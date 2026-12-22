@@ -48,7 +48,10 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
       />
       {isCreating && canCreate ? <CreateGroupForm onCreated={onOpenGroup} /> : null}
       {groups.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('list.failed')}</p>
           <TableButton tone="paper" size="bar" onPress={() => void groups.refetch()}>
             {t('retry')}
@@ -56,7 +59,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         </div>
       ) : null}
       {groups.isSuccess && groups.data.length === 0 && !isCreating ? (
-        <p className="text-ink-soft py-8 text-center">
+        <p className="text-ink-soft py-8 text-center text-balance">
           {t(canCreate ? 'list.empty' : 'list.emptyWithoutSession')}
         </p>
       ) : null}

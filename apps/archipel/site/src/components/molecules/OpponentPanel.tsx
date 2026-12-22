@@ -33,11 +33,14 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
       )}
     >
       <span
-        className="flex h-6 items-center gap-0.5 px-1 text-sm leading-none"
+        className={clsx(
+          'flex h-6 items-center gap-0.5 px-1 leading-6',
+          panel.botLevel === null ? 'text-sm' : 'text-xs',
+        )}
         style={{ backgroundColor: paint.body, color: paint.ink }}
       >
         {panel.botLevel === null ? null : (
-          <GameIcon concept="marker.bot" size={14} className="shrink-0" />
+          <GameIcon concept="marker.bot" size={12} className="shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">{shortenNickname(name)}</span>
         {status === null ? null : (

@@ -49,12 +49,14 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
               style={{ borderTopColor: paint.body }}
             >
               <ColourDisc fill={paint.body} ink={paint.ink} size={52} />
-              <span className="max-w-full truncate text-base">{nameOf(victim.seat)}</span>
+              <span className="line-clamp-2 max-w-full text-sm wrap-anywhere">
+                {nameOf(victim.seat)}
+              </span>
               <span className="flex items-center gap-1">
                 {Array.from(
                   { length: Math.min(victim.handCount, SHOWN_CARD_BACKS) },
                   (_, index) => (
-                    <CardFace key={index} colour="back" className="h-8 w-6">
+                    <CardFace key={index} colour="back" className="h-7 w-5">
                       {null}
                     </CardFace>
                   ),

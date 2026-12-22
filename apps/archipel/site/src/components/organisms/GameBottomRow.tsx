@@ -53,6 +53,8 @@ const SETUP_STEP_CLASS = {
 
 const CLASSIC_TILE_COUNT = 4;
 
+const MOST_ANSWERS_PER_ROW = 3;
+
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameBottomRow(props: GameBottomRowProps) {
   const { t } = useTranslation('game');
@@ -69,16 +71,25 @@ export function GameBottomRow(props: GameBottomRowProps) {
           size="round"
           onPress={props.onWithdraw}
         />
-        {props.answers.map((answer) => (
-          <OfferAnswerButton
-            key={answer.seat}
-            answer={answer}
-            name={props.nameOf(answer.seat)}
-            paint={props.paintOf(answer.seat)}
-            label={t('trade.confirmWith', { name: props.nameOf(answer.seat) })}
-            onPress={() => props.onConfirmWith(answer.seat)}
-          />
-        ))}
+        <div
+          className={clsx(
+            'grid min-w-0 flex-1 gap-1',
+            props.answers.length > MOST_ANSWERS_PER_ROW
+              ? 'grid-cols-3'
+              : 'auto-cols-fr grid-flow-col',
+          )}
+        >
+          {props.answers.map((answer) => (
+            <OfferAnswerButton
+              key={answer.seat}
+              answer={answer}
+              name={props.nameOf(answer.seat)}
+              paint={props.paintOf(answer.seat)}
+              label={t('trade.confirmWith', { name: props.nameOf(answer.seat) })}
+              onPress={() => props.onConfirmWith(answer.seat)}
+            />
+          ))}
+        </div>
       </div>
     );
   }
@@ -179,7 +190,7 @@ export function GameBottomRow(props: GameBottomRowProps) {
         style={{ borderBottomColor: props.ownPaint?.body }}
       >
         <PointsCoin points={props.ownPoints} />
-        <span className="flex items-center gap-0.5 text-sm">
+        <span className="flex items-center gap-0.5 text-base leading-5">
           <GameIcon concept="marker.hand" size={14} />
           {props.ownCards}
         </span>

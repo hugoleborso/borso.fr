@@ -133,7 +133,9 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
           isGuest={shownPlayer.isGuest}
         />
       )}
-      {isGuest ? <p className="text-ink-soft text-left text-sm">{t('guest.explanation')}</p> : null}
+      {isGuest ? (
+        <p className="text-ink-soft text-left text-sm text-pretty">{t('guest.explanation')}</p>
+      ) : null}
       <div className="flex flex-1 flex-col gap-[5px] text-left">{VIEW_BODY[view]}</div>
     </PageShell>
   );

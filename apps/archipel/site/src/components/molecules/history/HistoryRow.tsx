@@ -42,7 +42,7 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
         onClick={onOpen}
       >
         <span className="flex shrink-0 flex-col">
-          <span className="font-display text-row leading-5 whitespace-nowrap">{moment}</span>
+          <span className="font-display text-sm leading-5 whitespace-nowrap">{moment}</span>
           <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
             {t(selectRowStatusKey(entry.status, entry.mode))}

@@ -184,17 +184,17 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
           {
             value: 'dice',
             label: t('stats.tab.dice'),
-            icon: <Dices aria-hidden="true" className="size-5" />,
+            icon: <Dices aria-hidden="true" className="size-4" />,
           },
           {
             value: 'cards',
             label: t('stats.tab.cards'),
-            icon: <Repeat aria-hidden="true" className="size-5" />,
+            icon: <Repeat aria-hidden="true" className="size-4" />,
           },
           {
             value: 'time',
             label: t('stats.tab.time'),
-            icon: <Clock aria-hidden="true" className="size-5" />,
+            icon: <Clock aria-hidden="true" className="size-4" />,
           },
         ]}
       />
@@ -205,7 +205,10 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
         </p>
       ) : null}
       {statistics.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('stats.failed')}</p>
           <TableButton tone="paper" size="bar" onPress={() => void statistics.refetch()}>
             {t('retry')}

@@ -52,7 +52,7 @@ export function RushOfferBar({
   const hasManyOffers = offerCount > 1;
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-panel flex h-14 shrink-0 items-center gap-1.5 border-l-8 px-2"
+      className="bg-parchment-light rounded-panel shadow-panel flex min-h-14 shrink-0 items-center gap-1.5 border-l-8 px-2"
       style={{
         borderLeftColor: proposer?.body ?? 'var(--color-parchment-edge)',
       }}
@@ -60,17 +60,19 @@ export function RushOfferBar({
       aria-label={t('offer.label', { name: proposer?.name ?? '' })}
       data-testid="rush-offer"
     >
-      <span
-        className="shrink-0 rounded px-1 text-xs whitespace-nowrap"
-        style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
-      >
-        {shortenNickname(proposer?.name ?? '')}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden">
-        <GameIcon concept="action.take-cards" size={16} className="text-yes shrink-0" />
-        <OfferCards cards={offer.give} />
-        <GameIcon concept="action.offer-trade" size={16} className="text-ink-soft shrink-0" />
-        <OfferCards cards={offer.receive} />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 gap-y-1 py-1">
+        <span
+          className="shrink-0 rounded px-1 text-xs whitespace-nowrap"
+          style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
+        >
+          {shortenNickname(proposer?.name ?? '')}
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 gap-y-2 pb-1">
+          <GameIcon concept="action.take-cards" size={16} className="text-yes shrink-0" />
+          <OfferCards cards={offer.give} />
+          <GameIcon concept="action.offer-trade" size={16} className="text-ink-soft shrink-0" />
+          <OfferCards cards={offer.receive} />
+        </span>
       </span>
       <IconButton
         concept="marker.refuse"

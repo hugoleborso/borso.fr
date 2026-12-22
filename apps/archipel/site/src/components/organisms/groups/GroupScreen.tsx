@@ -76,10 +76,10 @@ export function GroupScreen({
       <PageShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2" role="alert">
           <RefusalIcon aria-hidden="true" className="text-ink-soft size-12" />
-          <p className="font-display text-ink text-center text-lg">
+          <p className="font-display text-ink text-center text-lg text-balance">
             {t(REFUSAL_MESSAGE_KEY[refusal])}
           </p>
-          <p className="text-ink-soft text-center">{t('refused.howToJoin')}</p>
+          <p className="text-ink-soft text-center text-balance">{t('refused.howToJoin')}</p>
         </div>
         <TableButton tone="primary" size="action" onPress={onHome}>
           <GameIcon concept="ui.home" size={22} />
@@ -128,7 +128,10 @@ export function GroupScreen({
         </>
       ) : null}
       {group.isError || leaderboard.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('group.failed')}</p>
           <TableButton
             tone="paper"
@@ -149,7 +152,7 @@ export function GroupScreen({
           onClick={() => onOpenGame(liveGame.code)}
         >
           <Radio aria-hidden="true" className="text-yes size-5 shrink-0" />
-          <span className="font-display flex-1">{t(LIVE_GAME_KEY[liveGame.status])}</span>
+          <span className="font-display text-row flex-1">{t(LIVE_GAME_KEY[liveGame.status])}</span>
           <span className="font-display text-yes-ink">{t('live.join')}</span>
         </button>
       )}
@@ -173,7 +176,7 @@ export function GroupScreen({
       {isLeaderboard && leaderboard.data !== undefined ? (
         <TableCard>
           {leaderboard.data.rows.length === 0 ? (
-            <p className="text-ink-soft py-4 text-center">{t('board.empty')}</p>
+            <p className="text-ink-soft py-4 text-center text-balance">{t('board.empty')}</p>
           ) : (
             <ol className="flex flex-col gap-1" aria-label={t('group.leaderboard')}>
               {leaderboard.data.rows.map((row) => (
@@ -212,7 +215,7 @@ export function GroupScreen({
         </>
       ) : null}
       {!isLeaderboard && isLeaderboardEmpty ? (
-        <p className="text-ink-soft py-4 text-center">{t('games.empty')}</p>
+        <p className="text-ink-soft py-4 text-center text-balance">{t('games.empty')}</p>
       ) : null}
       {start.isError ? (
         <p role="alert" className="text-center text-sm">

@@ -15,9 +15,9 @@ Third-party work that Archipel ships, with its author and its licence.
   - Quoting: `card-play`.
   - Skoll: `mounted-knight`.
 
-- Display font [Bree Serif](https://fonts.google.com/specimen/Bree+Serif) by
-  TypeTogether, under the [SIL Open Font License 1.1](https://openfontlicense.org/),
-  shipped through `@fontsource/bree-serif`.
+- Display font [Modern Antiqua](https://fonts.google.com/specimen/Modern+Antiqua) by
+  wmk69, under the [SIL Open Font License 1.1](https://openfontlicense.org/),
+  shipped through `@fontsource/modern-antiqua`.
 
 - Interface icons from [Lucide](https://lucide.dev/), under the ISC licence,
   shipped through `lucide-react`.

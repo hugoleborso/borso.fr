@@ -105,7 +105,10 @@ export function GameSummaryScreen({
       )}
       {showsGroupForm ? <CreateGroupForm fromGame={code} onCreated={onOpenGroup} /> : null}
       {statistics.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('stats.failed')}</p>
           <TableButton tone="paper" size="bar" onPress={() => void statistics.refetch()}>
             {t('retry')}

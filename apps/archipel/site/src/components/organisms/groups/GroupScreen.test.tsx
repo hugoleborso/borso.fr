@@ -219,10 +219,10 @@ describe('GroupScreen', () => {
   });
 
   it.each([
-    ['fr', frenchGroups, 30, 31],
+    ['fr', frenchGroups, 29, 31],
     ['en', englishGroups, 35, 34],
   ] as const)(
-    'keeps the %s live banner within the letters 227 px of Bree Serif hold, and the invite within 301 px, so each fits one line at 375 px',
+    'keeps the %s live banner within the letters its room holds in 15 px Modern Antiqua, 222 px in French and 267 px in English, and the invite within the 297 px of its button, so each fits one line at 375 px',
     (_language, catalogue, bannerLetters, inviteLetters) => {
       for (const status of [catalogue.live.lobby, catalogue.live.live]) {
         expect(status.length).toBeLessThanOrEqual(bannerLetters);

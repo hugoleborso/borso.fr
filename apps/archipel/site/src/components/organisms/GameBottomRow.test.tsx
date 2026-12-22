@@ -181,6 +181,26 @@ describe('GameBottomRow', () => {
     expect(props.onWithdraw).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    [3, 'grid-flow-col'],
+    [5, 'grid-cols-3'],
+  ] as const)('lays out %i answers so each name keeps its ten letters', (count, className) => {
+    const answers = Array.from({ length: count }, (_, index) => ({
+      seat: ([1, 2, 3, 4, 5] as const)[index] ?? 1,
+      mark: 'waiting' as const,
+      canConfirm: false,
+      countered: null,
+    }));
+    mount(
+      <GameBottomRow {...rowProps({ mode: 'own-offer', answers, nameOf: () => 'Bartholomew' })} />,
+    );
+    const buttons = [...document.querySelectorAll('[data-answer]')];
+    expect(buttons.map((button) => button.textContent)).toStrictEqual(
+      answers.map(() => 'Bartholome…'),
+    );
+    expect(buttons[0]?.parentElement?.className.split(' ')).toContain(className);
+  });
+
   it('shows the setup steps during the opening placement', () => {
     mount(<GameBottomRow {...rowProps({ mode: 'setup', setupStep: 1 })} />);
     expect(findLabelled(translate('setup.label'))?.children).toHaveLength(4);

@@ -32,7 +32,7 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
             </span>
           </span>
           {group.liveGame === null ? null : (
-            <span className="text-yes-ink flex items-center gap-1 text-sm leading-[18px]">
+            <span className="text-yes-ink flex items-center gap-1 text-xs leading-[18px]">
               <Radio aria-hidden="true" className="size-4 shrink-0" />
               {t(LIVE_GAME_KEY[group.liveGame.status])}
             </span>

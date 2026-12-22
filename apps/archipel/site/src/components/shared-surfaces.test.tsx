@@ -99,6 +99,27 @@ describe('ScreenHeader', () => {
     act(() => back?.click());
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['fits one line at full size beside a button', 'Mercredi 30 sept.', true, 'text-title'],
+    [
+      'takes two smaller lines beside a button',
+      'Les marins du dimanche soir',
+      true,
+      'line-clamp-2',
+    ],
+    ['keeps its full size with the row to itself', 'Mot de passe oublié', false, 'text-title'],
+  ] as const)('writes a title that %s', (_case, title, hasAside, className) => {
+    const header = mount(
+      <ScreenHeader
+        title={title}
+        backLabel="Retour"
+        onBack={vi.fn()}
+        aside={hasAside ? <span>chip</span> : undefined}
+      />,
+    );
+    expect(classesOf(header.querySelector('h1'))).toContain(className);
+  });
 });
 
 describe('ActionRow', () => {

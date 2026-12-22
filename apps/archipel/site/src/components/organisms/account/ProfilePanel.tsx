@@ -114,7 +114,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           ))}
         </ul>
         {player.email === null ? null : (
-          <p className="text-muted text-sm break-all">
+          <p className="text-muted text-sm wrap-anywhere">
             {player.email} ·{' '}
             {player.isEmailVerified ? t('profile.emailVerified') : t('profile.emailUnverified')}
           </p>

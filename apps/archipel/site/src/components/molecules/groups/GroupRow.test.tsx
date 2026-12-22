@@ -43,7 +43,7 @@ describe('GroupRow', () => {
     ['fr', frenchGroups],
     ['en', englishGroups],
   ] as const)(
-    'keeps the %s third line within the letters of « Une partie attend des joueurs », measured 183 px on one line in a 375 px row beside four discs',
+    'keeps the %s third line within the letters of « Une partie attend des joueurs », measured 175 px in 12 px Modern Antiqua, in the 185 px a 375 px row leaves beside four discs',
     (_language, catalogue) => {
       for (const line of [catalogue.live.lobby, catalogue.live.live]) {
         expect(line.length).toBeLessThanOrEqual(lettersOfTheFrenchLineMeasuredOnOneLine);

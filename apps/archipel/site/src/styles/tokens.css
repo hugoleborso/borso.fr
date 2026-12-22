@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import '@fontsource/bree-serif/latin-400.css';
-@import '@fontsource/bree-serif/latin-ext-400.css';
+@import '@fontsource/modern-antiqua/latin-400.css';
+@import '@fontsource/modern-antiqua/latin-ext-400.css';
 
 @theme static {
   --color-oak: #a5703e;
@@ -114,14 +114,14 @@
   --color-player-black-edge: #eadfc6;
   --color-player-black-body: #3a3a48;
 
-  --font-display: 'Bree Serif', 'Georgia', serif;
-  --font-sans: 'Bree Serif', 'Georgia', serif;
+  --font-display: 'Modern Antiqua', 'Georgia', serif;
+  --font-sans: 'Modern Antiqua', 'Georgia', serif;
 
   --radius-panel: 6px;
   --radius-card: 4px;
   --radius-chip: 3px;
 
-  --text-nav: 0.6875rem;
+  --text-nav: 0.75rem;
   --text-nav--line-height: 1.125rem;
   --text-label: 0.8125rem;
   --text-label--line-height: 1.3125rem;
@@ -348,6 +348,7 @@
   body {
     margin: 0;
     font-family: var(--font-display);
+    font-synthesis: none;
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

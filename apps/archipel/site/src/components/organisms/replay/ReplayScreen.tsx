@@ -30,7 +30,10 @@ export function ReplayScreen({ code, onBack }: ReplayScreenProps) {
     <PageShell>
       <ScreenHeader title={t('title')} backLabel={t('back')} onBack={onBack} />
       {hasFailed ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('failed')}</p>
           <TableButton
             tone="paper"

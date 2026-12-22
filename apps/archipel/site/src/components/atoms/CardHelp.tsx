@@ -15,8 +15,8 @@ export function CardHelp({ name, sentence, reason }: CardHelpProps) {
       className={clsx('shrink-0 text-sm leading-5', canBeRefused ? 'min-h-21' : 'min-h-16')}
     >
       <p className="text-base leading-6">{name}</p>
-      <p className="text-ink-soft">{sentence}</p>
-      <p className="text-no">{reason}</p>
+      <p className="text-ink-soft text-pretty">{sentence}</p>
+      <p className="text-no text-pretty">{reason}</p>
     </div>
   );
 }

@@ -39,7 +39,7 @@ export function ResourceCard({
       data-card={card}
     >
       {rate === null ? null : (
-        <span className="bg-ink-chip text-on-dark rounded-chip absolute -top-2 left-0 z-10 px-1 text-[11px] leading-4">
+        <span className="bg-ink-chip text-on-dark rounded-chip absolute -top-2 left-0 z-10 px-1 text-xs leading-4">
           {`${rate}:1`}
         </span>
       )}

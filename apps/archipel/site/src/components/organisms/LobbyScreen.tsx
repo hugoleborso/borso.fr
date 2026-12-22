@@ -99,12 +99,12 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
     <TableButton
       tone="primary"
       size="action"
-      className="min-w-0"
+      className="min-w-0 max-sm:px-2"
       isDisabled={!canStartGame(cache)}
       isBusy={startGame.isPending}
       onPress={() => startGame.mutate()}
     >
-      <GameIcon concept="ui.start" size={22} className="shrink-0" />
+      <GameIcon concept="ui.start" size={18} className="shrink-0" />
       {t('start')}
     </TableButton>
   ) : (

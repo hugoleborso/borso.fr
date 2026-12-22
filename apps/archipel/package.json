@@ -32,7 +32,7 @@
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
-    "@fontsource/bree-serif": "5.3.1",
+    "@fontsource/modern-antiqua": "5.3.1",
     "@hono/aws-lambda": "catalog:",
     "@hono/zod-validator": "catalog:",
     "@sentry/aws-serverless": "catalog:",

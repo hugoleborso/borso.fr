@@ -1,4 +1,4 @@
-# ADR-2026-12-20T0959: Archipel takes its game icons from game-icons.net, its interface icons from Lucide and its display font from Bree Serif, and composes pieces, tiles and ports as geometry
+# ADR-2026-12-20T0959: Archipel takes its game icons from game-icons.net, its interface icons from Lucide and its display font from Modern Antiqua, and composes pieces, tiles and ports as geometry
 
 - **Status:** proposed
 - **Date:** 2026-12-20
@@ -7,7 +7,7 @@
 
 ## Context
 
-The operator set two rules for Archipel's screens: no words in the game interface except player names and log entries, and no hand-drawn icons (spec Q.O.D., 2026-12-19). Every resource, card, action and state on the game screen is therefore an icon, and those icons must come from an existing set. He picked the "Table" direction on 2026-12-20, a board game on an oak table with parchment panels and Bree Serif as the display font (`docs/features/archipel/core-game/spec/spec.md`). Archipel is an original game of its genre and must not reuse the published game's art (`docs/features/archipel/core-game/spec/research.md`). Any third-party asset carries a licence the app must honour, and a new dependency needs an ADR (CLAUDE.md). The question is where the icons, the font and the board graphics come from.
+The operator set two rules for Archipel's screens: no words in the game interface except player names and log entries, and no hand-drawn icons (spec Q.O.D., 2026-12-19). Every resource, card, action and state on the game screen is therefore an icon, and those icons must come from an existing set. He picked the "Table" direction on 2026-12-20, a board game on an oak table with parchment panels and Bree Serif as the display font, then replaced that font by Modern Antiqua on 2026-12-22, after refusing fonts too childish or too bold (`docs/features/archipel/core-game/spec/spec.md`). Archipel is an original game of its genre and must not reuse the published game's art (`docs/features/archipel/core-game/spec/research.md`). Any third-party asset carries a licence the app must honour, and a new dependency needs an ADR (CLAUDE.md). The question is where the icons, the font and the board graphics come from.
 
 ## Criteria
 
@@ -20,7 +20,7 @@ The operator set two rules for Archipel's screens: no words in the game interfac
 
 ## Decision
 
-**Game icons from game-icons.net through the npm package `@iconify-json/game-icons`, interface icons from `lucide-react`, the display font Bree Serif through `@fontsource/bree-serif`, and pieces, tiles and ports as composed geometry.** `npm view` reports `@iconify-json/game-icons` 1.2.4 under `CC-BY-3.0` and `@fontsource/bree-serif` 5.3.1 under `OFL-1.1` (read 2026-12-20). `lucide-react` is already in the repository catalogue at 1.87.0 (`pnpm-workspace.yaml`) and used by skull-king and talos. The app shows a credit line naming game-icons.net and CC BY 3.0, and `apps/archipel/CREDITS.md` names the icon authors, as `apps/skull-king/CREDITS.md` already does for one game-icons.net icon. Settlements, cities, roads, ships, tiles and port coins are SVG shapes built from geometry, coloured per player. This option alone meets the no-hand-drawing rule while covering the game's vocabulary.
+**Game icons from game-icons.net through the npm package `@iconify-json/game-icons`, interface icons from `lucide-react`, the display font Modern Antiqua through `@fontsource/modern-antiqua`, and pieces, tiles and ports as composed geometry.** `npm view` reports `@iconify-json/game-icons` 1.2.4 under `CC-BY-3.0` and `@fontsource/modern-antiqua` 5.3.1 under `OFL-1.1` (read 2026-12-20 and 2026-12-22). `lucide-react` is already in the repository catalogue at 1.87.0 (`pnpm-workspace.yaml`) and used by skull-king and talos. The app shows a credit line naming game-icons.net and CC BY 3.0, and `apps/archipel/CREDITS.md` names the icon authors, as `apps/skull-king/CREDITS.md` already does for one game-icons.net icon. Settlements, cities, roads, ships, tiles and port coins are SVG shapes built from geometry, coloured per player. This option alone meets the no-hand-drawing rule while covering the game's vocabulary.
 
 ## Consequences
 
@@ -30,11 +30,11 @@ The operator set two rules for Archipel's screens: no words in the game interfac
 - `-` CC BY 3.0 requires credit. The credits screen and `CREDITS.md` must stay current with every icon added, and a missing credit is a licence breach no gate catches today.
 - `-` The whole icon set is 6,465,863 bytes unpacked (`npm view @iconify-json/game-icons dist.unpackedSize`, read 2026-12-20). The icon registry must take only the icons it names, or the bundle carries the set. How it extracts them is an implementation choice, checked by the built bundle size.
 - `-` The icons come from many authors in one style that Archipel does not control. A concept with no fitting icon in the set must be shown another way, never drawn.
-- `~` Two new dependencies, `@iconify-json/game-icons` and `@fontsource/bree-serif`, join the lockfile, added once by the site slice.
+- `~` Two new dependencies, `@iconify-json/game-icons` and `@fontsource/modern-antiqua`, join the lockfile, added once by the site slice.
 
 ## Alternatives considered
 
-### Option A. game-icons.net, Lucide, Bree Serif and composed geometry (chosen)
+### Option A. game-icons.net, Lucide, Modern Antiqua and composed geometry (chosen)
 
 - **Raised by:** operator
 - **Summary:** as in *Decision*. The spec's Q.O.D. row "Where do icons and illustrations come from?" records it as the operator's decision on 2026-12-19 and 2026-12-20.

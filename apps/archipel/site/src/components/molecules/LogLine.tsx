@@ -101,7 +101,9 @@ export function LogLine({
         </span>
       ))}
       {isRefusal ? (
-        <span className="text-no truncate text-sm">{sentence}</span>
+        <span className="text-no min-w-0 flex-1 text-left text-sm leading-5 text-balance">
+          {sentence}
+        </span>
       ) : (
         <span className="sr-only">{sentence}</span>
       )}

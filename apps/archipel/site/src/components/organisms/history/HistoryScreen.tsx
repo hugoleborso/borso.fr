@@ -75,7 +75,10 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
         ]}
       />
       {history.isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center text-balance"
+        >
           <p>{t('failed')}</p>
           <TableButton tone="paper" size="bar" onPress={() => void history.refetch()}>
             {t('retry')}
@@ -83,7 +86,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
         </div>
       ) : null}
       {history.isSuccess && rows.length === 0 ? (
-        <p className="text-ink-soft py-8 text-center">{t('empty')}</p>
+        <p className="text-ink-soft py-8 text-center text-balance">{t('empty')}</p>
       ) : null}
       <ul className="flex flex-col gap-[5px]" aria-busy={history.isPending}>
         {rows.map((entry) => (

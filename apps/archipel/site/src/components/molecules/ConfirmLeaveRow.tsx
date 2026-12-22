@@ -13,7 +13,7 @@ interface ConfirmLeaveRowProps {
 export function ConfirmLeaveRow(props: ConfirmLeaveRowProps) {
   return (
     <div className="flex shrink-0 flex-col gap-2">
-      <p className="text-ink text-center text-sm" role="status">
+      <p className="text-ink text-center text-sm text-balance" role="status">
         {props.question}
       </p>
       <div className="flex gap-2">

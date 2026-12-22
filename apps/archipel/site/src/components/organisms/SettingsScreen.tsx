@@ -94,7 +94,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
           </span>
         </button>
         {areRulesOpen ? (
-          <ol className="flex list-decimal flex-col gap-1.5 py-1 pr-2 pl-8 text-sm">
+          <ol className="flex list-decimal flex-col gap-1.5 py-1 pr-2 pl-8 text-sm text-pretty">
             {RULE_KEYS.map((key) => (
               <li key={key}>{t(key)}</li>
             ))}

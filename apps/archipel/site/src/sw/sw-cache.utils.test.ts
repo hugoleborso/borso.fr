@@ -25,7 +25,7 @@ describe('isFingerprintedAssetPath', () => {
   it('recognises the folders a build stamps a hash into', () => {
     expect(isFingerprintedAssetPath('/assets/index-a1b2c3.js')).toBe(true);
     expect(isFingerprintedAssetPath('/icons/icon-192.png')).toBe(true);
-    expect(isFingerprintedAssetPath('/fonts/bree-serif.woff2')).toBe(true);
+    expect(isFingerprintedAssetPath('/fonts/modern-antiqua.woff2')).toBe(true);
   });
 
   it('refuses anything else', () => {
