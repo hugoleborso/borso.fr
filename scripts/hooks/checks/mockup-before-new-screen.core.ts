@@ -3,15 +3,17 @@ import { ADDED_SPEC_PATTERN, listBranchAddedFiles } from '../branch-files.core.t
 import { type Check, PASS, refuse } from '../check.core.ts';
 
 const RULE = 'mockup-before-new-screen';
-const ROUTES = 'apps/*/site/src/routes/*';
-const TEST_FILE = /\.test\.tsx?$/u;
+const SITE_COMPONENTS = 'apps/*/site/src/*.tsx';
+const SCREEN_FILE = /\/(?:routes|organisms)\/.*(?:Page|Screen)\.tsx$/u;
 const MOCKUP_LINK = /claude\.ai\/(code\/)?artifact\/|\]\([^)\s]+\.html\)/u;
 
 export const mockupBeforeNewScreen: Check = {
   name: RULE,
   tools: /^(Bash|Write|Edit|MultiEdit)$/u,
   run: (_input, world) => {
-    const screen = listBranchAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
+    const screen = listBranchAddedFiles(world, SITE_COMPONENTS).find((path) =>
+      SCREEN_FILE.test(path),
+    );
     if (screen === undefined) return PASS;
     const hasMockup = listBranchAddedFiles(world, ADDED_SPEC_PATTERN).some((spec) =>
       MOCKUP_LINK.test(String(world.readText(`${world.projectDirectory}/${spec}`))),

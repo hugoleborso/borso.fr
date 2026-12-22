@@ -1,6 +1,6 @@
 # ADR-2026-12-22T0107: Every training answer is a review event with a new card kind
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** the agent, delegated by hugoleborso
 - **Tags:** coach, borsouvertures, data

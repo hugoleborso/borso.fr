@@ -44,4 +44,23 @@ describe('listBranchAddedFiles, through real git, since a faked git answers any 
     const world = buildRepository([staged]);
     expect(listBranchAddedFiles(world, 'apps/*/site/src/routes/')).toEqual([]);
   });
+
+  it('leaves out a file main deleted or added after the branch started', () => {
+    const world = buildRepository(['apps/talos/site/src/routes/OldPage.tsx']);
+    const git = (...args: string[]) =>
+      world.run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
+    git('commit', '-q', '-m', 'old page');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('checkout', '-q', '-b', 'feature');
+    git('checkout', '-q', '--detach', 'origin/main');
+    git('rm', '-q', 'apps/talos/site/src/routes/OldPage.tsx');
+    writeFileSync(join(world.projectDirectory, 'FromMainPage.tsx'), 'from main\n');
+    git('add', 'FromMainPage.tsx');
+    git('commit', '-q', '-m', 'main moves');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('checkout', '-q', 'feature');
+    expect(listBranchAddedFiles(world, '*Page.tsx')).toEqual([]);
+    git('merge', '-q', '--no-commit', '--no-ff', 'origin/main');
+    expect(listBranchAddedFiles(world, '*Page.tsx')).toEqual([]);
+  });
 });

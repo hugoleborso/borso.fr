@@ -85,3 +85,10 @@ PR #8 commit `6533eeb`.
 
 - [`pnpm-peer-warning-is-not-enforcement.md`](./pnpm-peer-warning-is-not-enforcement.md)
 - [`docs/dantotsus/built-my-own-before-checking-the-library.md`](../dantotsus/built-my-own-before-checking-the-library.md)
+
+## A quick drag can end without `onPieceDrop`
+
+On PR #552 a touch drag of 1 to 3 moves ended without `onPieceDrop`, and the
+piece stayed on its square, while every board test passed. borsouvertures now
+reads the pointer itself (`board-pointer.hook.ts`). Check a board with
+`scripts/phone.sh drag`, never with a component test alone.
