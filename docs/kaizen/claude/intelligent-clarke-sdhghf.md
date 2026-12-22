@@ -85,3 +85,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 07:03] `visual-2` the hook no-discarding-reset refused the command the brief gave and printed a longer one that saved a patch first; that one ran (where: agent brief: git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 07:03] `visual-2` the PNG was cropped to the 375 px viewport set earlier; agent-browser set viewport gave the full width (where: agent-browser --session v2 screenshot after CDP Emulation.setDeviceMetricsOverride 1280x800)
 - [2026-12-22 07:03] `visual-2` the quoted words not known yet do not say on which screens they show, and Progress says no answer yet (where: spec.md Values shown before anyone touches them)
+- [2026-12-22 07:07] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
+- [2026-12-22 07:16] `visual-3` the earlier visual runs checked the home at 375 x 667 only with blunders waiting, never with the first sentence and its link (where: coach home, new reader, 375 x 667, French)

@@ -32,7 +32,7 @@ interface SceneLook {
 
 const FIGURE_CLASS =
   DISPLAY_CLASS +
-  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number roomy:hidden [@media(max-height:46.25rem)]:hidden';
+  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number roomy:hidden [@media(max-height:50rem)]:hidden';
 
 function PointsFigure({ points }: ScenePointsProps) {
   return (
@@ -43,15 +43,20 @@ function PointsFigure({ points }: ScenePointsProps) {
 }
 
 const BUBBLE_CLASS =
-  'absolute z-2 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
+  'relative z-2 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
 
 const FILLED_BUBBLE_CLASS =
   BUBBLE_CLASS + 'bg-bubble border-(length:--border-card) border-outline shadow-bubble ';
 
 const TAILED_BUBBLE_CLASS =
   FILLED_BUBBLE_CLASS +
-  'right-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
+  'mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
   'before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble ';
+
+const SHORT_SCREEN_BUBBLE_CLASS = '[@media(max-height:46.25rem)]:mb-8';
+
+const ACTION_CLASS =
+  '-mx-2 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
 
 const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
   short: 'text-lg text-balance',
@@ -64,14 +69,14 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
     Points: EmptySlot,
     coach: 'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27',
     stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'bottom-34 max-[22rem]:bottom-14',
+    bubble: TAILED_BUBBLE_CLASS + 'mb-34 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
   },
   arcade: {
     Scene: SceneArcade,
     Points: EmptySlot,
     coach: 'absolute z-1 left-1 bottom-4 w-45.5 max-[22rem]:w-30',
     stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'bottom-22 max-[22rem]:bottom-14',
+    bubble: TAILED_BUBBLE_CLASS + 'mb-22 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
   },
   stickers: {
     Scene: SceneStickers,
@@ -80,14 +85,17 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
     stickPose: 'upright-left',
     bubble:
       FILLED_BUBBLE_CLASS +
-      'right-5 max-[22rem]:right-3 bottom-17 max-[22rem]:bottom-8 w-40 max-[22rem]:w-44 px-3.5 max-[22rem]:px-2 py-3 rounded-3xl rounded-bl-md rotate-3',
+      'mt-auto self-end mr-5 max-[22rem]:mr-3 mb-17 max-[22rem]:mb-8 w-40 max-[22rem]:w-44 px-3.5 max-[22rem]:px-2 py-3 ' +
+      'rounded-3xl rounded-bl-md rotate-3 ' +
+      SHORT_SCREEN_BUBBLE_CLASS,
   },
   grenadine: {
     Scene: SceneGrenadine,
     Points: PointsFigure,
-    coach: 'absolute z-1 -right-2 -bottom-4.5 w-51.5 max-[22rem]:w-36',
+    coach:
+      'absolute z-1 -right-2 -bottom-4.5 w-51.5 max-[22rem]:w-36 [@media(max-height:46.25rem)]:w-38',
     stickPose: 'upright-right',
-    bubble: BUBBLE_CLASS + 'left-4.5 top-[calc(env(safe-area-inset-top)+3.5rem)] w-68',
+    bubble: BUBBLE_CLASS + 'self-start ml-4.5 w-68',
   },
 };
 
@@ -105,11 +113,11 @@ export function CoachScene({ drawCoach, message, action, points, children }: Coa
         <div className="absolute inset-0 overflow-hidden">
           <Scene />
         </div>
-        <div className="relative flex-1 w-full max-w-xl mx-auto">
+        <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-[calc(env(safe-area-inset-top)+3.5rem)]">
           <Points points={points} />
           <div key={message} className={bubble}>
             <p className={MESSAGE_CLASS_BY_LENGTH[selectMessageLength(message)]}>{message}</p>
-            {action}
+            <div className={ACTION_CLASS}>{action}</div>
           </div>
           <div className={coachClass}>
             <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
