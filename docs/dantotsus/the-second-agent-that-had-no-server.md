@@ -63,10 +63,13 @@ splits its calls between two sessions, the trap of PR #494.
 ```
 
 **Proof it works:** two checkouts started side by side answered on 5173 and
-5174, and the second one's process ran in its own worktree (measured).
+5174, and the second one's process ran in its own worktree. On last-loop-lepin a
+write from either site reaches validation, and one from port 9999 answers 403.
+When the first server stops, the next `start` runs the whole app (measured).
 
 **Limit:** the API runs the first checkout's code. The script prints it, and an
-agent that changed the API still waits. The wall leaves `working-conditions.md`.
+agent that changed the API still waits. last-loop-lepin accepts writes from
+ports 5173 to 5175, so from three sites. A passkey works on the first site only. The wall leaves `working-conditions.md`.
 
 **Similar instances:** `grep -n "exit 1" scripts/dev-server.sh` lists the
 refusals left, and each is a server that did not start.

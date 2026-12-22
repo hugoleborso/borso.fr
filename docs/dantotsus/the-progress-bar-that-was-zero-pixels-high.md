@@ -60,4 +60,6 @@ it prints `reads a property nothing declares: --progress-height` and exits 1.
 **Similar instances:** the check passes on every app, so none is left. It does
 not read a utility built on a missing token, such as `rounded-progress`. Only
 pragma's `design-tokens.utils.test.ts` does. A name built at run time, such as
-`--color-${tone}`, is skipped.
+`--color-${tone}`, is skipped, and so is one read with a fallback. The first
+version missed `(length:--name)`, and
+`scripts/check-stylesheet-contents.test.ts` now holds both forms.

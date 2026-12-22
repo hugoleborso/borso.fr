@@ -31,6 +31,7 @@ const USAGE = [
   "covers the target's centre, then taps with a real touch",
   'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
   'with touch emulation at the current viewport, and prints which events reached it.',
+  'coverBeforeScroll is what covered the target where the page stood, null when nothing did.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
   'press: it prints the page during the hold too, and needs no click on the element.',
   '',
@@ -73,7 +74,7 @@ const COVER_SCRIPT = `(() => {
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   if (hit !== null && target.contains(hit)) return null;
   if (target.closest('[inert]') !== null) return 'an inert ancestor: a modal is open, so tap body to tap outside it';
-  return hit === null ? 'nothing' : hit.outerHTML.slice(0, 160);
+  return hit === null ? 'the edge of the screen: its centre is outside' : hit.outerHTML.slice(0, 160);
 })()`;
 
 async function waitUntilUncovered(send: CdpSend): Promise<void> {

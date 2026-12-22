@@ -63,8 +63,8 @@ serves_site_alone() {
 }
 
 api_answers() {
-  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] || serves_site_alone "$LOG_FILE" ||
-    grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
+  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] ||
+    grep -aqE '^\[api\] .*listening on http' "${WHOLE_APP_LOG:-$LOG_FILE}"
 }
 
 case "$ACTION" in
@@ -74,10 +74,16 @@ case "$ACTION" in
       [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
       serves_site_alone "${other%.pgid}.log" && continue
       command="$SITE_ALONE"
-      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), and its API ports and local database exist once. This starts your checkout's site alone, and all its /api calls go to that API, which runs the other checkout's code." >&2
+      WHOLE_APP_LOG="${other%.pgid}.log"
+      until site_url "$WHOLE_APP_LOG" >/dev/null || ! GROUP_FILE="$other" running_group >/dev/null; do sleep 1; done
+      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), and its API ports and local database exist once. This starts your checkout's site alone, and all its /api calls go to that API, which runs the other checkout's code. A passkey made there works on that first site only." >&2
       grep -aE '^\[dev:db\]' "${other%.pgid}.log" >&2 || true
     done
-    if running_group >/dev/null; then
+    if group="$(running_group)" && [[ "$(head -1 "$LOG_FILE")" != "$command" ]]; then
+      echo "[dev-server] the server whose API $APP ($LABEL) used has stopped, so this starts the whole app." >&2
+      kill -- "-$group"
+    fi
+    if [[ "$(head -1 "$LOG_FILE" 2>/dev/null)" == "$command" ]] && running_group >/dev/null; then
       echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
@@ -98,8 +104,8 @@ case "$ACTION" in
     done
     grep -aE '^\[dev:db\]' "$LOG_FILE" >&2 || true
     grep -aE '^\[api\] \[dev:api\]' "$LOG_FILE" | sed 's/^\[api\] //' | awk '!seen[$0]++' >&2 || true
-    site_url || {
-      echo "[dev-server] $APP printed no URL within ${START_TIMEOUT_SECONDS}s, log $LOG_FILE" >&2
+    { api_answers && site_url; } || {
+      echo "[dev-server] $APP did not answer within ${START_TIMEOUT_SECONDS}s, log $LOG_FILE" >&2
       exit 1
     }
     ;;

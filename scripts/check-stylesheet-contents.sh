@@ -303,8 +303,8 @@ done <<<"$(list_application_stylesheets | cut -d/ -f1,2 | uniq -d)"
 
 for source_folder in apps/*/site/src; do
   undeclared="$(comm -23 \
-    <(/usr/bin/grep -rhoE --include='*.ts' --include='*.tsx' --include='*.css' '\(--[a-z0-9-]+,?' "$source_folder" |
-      sed -n 's/^(\(.*[a-z0-9]\)$/\1/p' | sort -u) \
+    <(/usr/bin/grep -rhoE --include='*.ts' --include='*.tsx' --include='*.css' '\(([a-z-]+:)?--[a-z0-9-]+,?' "$source_folder" |
+      sed -nE 's/^\(([a-z-]+:)?(--.*[a-z0-9])$/\2/p' | sort -u) \
     <(/usr/bin/grep -rhoE "(--[a-z0-9-]+['\"]?\]?:|setProperty\('--[a-z0-9-]+)" "$source_folder" |
       /usr/bin/grep -oE -- '--[a-z0-9-]+' | sort -u))"
   [ -n "$undeclared" ] || continue

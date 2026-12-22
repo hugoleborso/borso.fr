@@ -2,9 +2,12 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { coverageGate } from '../../scripts/vitest-coverage-gate';
 
-const CONFIG_FILES_THAT_RERUN_EVERY_TEST = ['**/{vitest,vite}.config.*', '**/content/**/*.json'];
-
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+const FILES_THAT_RERUN_EVERY_TEST = [
+  '**/{vitest,vite}.config.*',
+  `${fromHere('./content')}/**/*.json`,
+];
 
 const workspaceAliases = {
   '@': fromHere('./site/src'),
@@ -23,7 +26,7 @@ const BACK_END_TESTS_THAT_NEED_NO_DATABASE = [
 export default defineConfig({
   resolve: { alias: workspaceAliases },
   test: {
-    forceRerunTriggers: CONFIG_FILES_THAT_RERUN_EVERY_TEST,
+    forceRerunTriggers: FILES_THAT_RERUN_EVERY_TEST,
     coverage: coverageGate(),
     projects: [
       {
