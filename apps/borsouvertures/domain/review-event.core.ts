@@ -10,7 +10,20 @@ import {
   sortByInstantThenId,
 } from './synced-event.core';
 
-export type CardKind = 'move' | 'name' | 'trap';
+export const TRAINING_CARD_KINDS = [
+  'tactic',
+  'endgame',
+  'pattern',
+  'strategy',
+  'word',
+  'vision',
+  'reflex',
+  'blunder',
+  'game',
+] as const;
+
+export type TrainingCardKind = (typeof TRAINING_CARD_KINDS)[number];
+export type CardKind = 'move' | 'name' | 'trap' | TrainingCardKind;
 export type ReviewOutcome = 'recalled' | 'missed';
 export type CardId = string;
 
@@ -36,6 +49,7 @@ const CARD_ID_SEPARATOR = ':';
 const MOVE_CARD_PATTERN = /^move:([0-9a-z]+(?:-[0-9a-z]+)*):([^:]+)$/;
 const NAME_CARD_PATTERN = /^name:([^:]+)$/;
 const TRAP_CARD_PATTERN = /^trap:([0-9A-Za-z]+)$/;
+const TRAINING_CARD_PATTERN = /^([a-z]+):([0-9A-Za-z]+(?:-[0-9A-Za-z]+)*)$/;
 
 // @FollowsBlueprint domain-shared-selection
 export function buildMoveCardId(deckId: string, positionKey: PositionKey): CardId {
@@ -61,8 +75,24 @@ function parseTrapCardId(value: string): ParsedCardId | null {
   return { kind: 'trap', deckId: null, subject };
 }
 
+export function buildTrainingCardId(kind: TrainingCardKind, subject: string): CardId {
+  return [kind, subject].join(CARD_ID_SEPARATOR);
+}
+
+function parseTrainingCardId(value: string): ParsedCardId | null {
+  const match = TRAINING_CARD_PATTERN.exec(value);
+  const kind = TRAINING_CARD_KINDS.find((trainingKind) => trainingKind === match?.[1]);
+  if (kind === undefined) return null;
+  return { kind, deckId: null, subject: String(match?.[2]) };
+}
+
 export function parseCardId(value: string): ParsedCardId | null {
-  return parseMoveCardId(value) ?? parseNameCardId(value) ?? parseTrapCardId(value);
+  return (
+    parseMoveCardId(value) ??
+    parseNameCardId(value) ??
+    parseTrapCardId(value) ??
+    parseTrainingCardId(value)
+  );
 }
 
 function parseKnownCardId(value: unknown): CardId | null {
