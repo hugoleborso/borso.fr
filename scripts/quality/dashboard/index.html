@@ -239,6 +239,38 @@
   .s3-scroll {
     overflow-x: auto;
   }
+  .s3-live table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--cds-font-size-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  .s3-live th,
+  .s3-live td {
+    border-top: 1px solid var(--color-border-line);
+    padding: 6px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .s3-live th:first-child,
+  .s3-live td:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+  .s3-live th {
+    font-weight: var(--cds-font-weight-medium);
+  }
+  .s3-live .s3-text {
+    text-align: left;
+  }
+  .s3-live .s3-issue {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .s3-live a {
+    color: inherit;
+  }
   .s3-maps table {
     border-collapse: collapse;
     font-size: var(--cds-font-size-caption);
@@ -289,6 +321,52 @@
     <h1>borso.fr 3S board</h1>
     <p class="s3-take dash-skeleton" data-source="indicators">—</p>
   </header>
+
+  <article class="s3-card s3-live" id="live">
+    <div class="s3-card-head">
+      <h2>Live from Sentry and pragma, last 7 days</h2>
+    </div>
+    <p class="s3-note">
+      Read each time this page opens. Times are measured inside the API in production, so they leave
+      out the cold start that the Speed card counts.
+    </p>
+    <div class="s3-scroll">
+      <table data-source="live_apps" data-row-key="app">
+        <thead>
+          <tr>
+            <th data-field="app">App</th>
+            <th data-field="mean">Mean, ms</th>
+            <th data-field="p50">p50, ms</th>
+            <th data-field="p95">p95, ms</th>
+            <th data-field="requests">Requests</th>
+            <th data-field="errors">Errors</th>
+          </tr>
+        </thead>
+        <tbody class="s3-live-apps"></tbody>
+      </table>
+    </div>
+    <h3 class="s3-note">Unresolved issues</h3>
+    <table data-source="live_issues" data-row-key="issue">
+      <thead>
+        <tr>
+          <th data-field="issue">Issue</th>
+          <th class="s3-text" data-field="app">App</th>
+          <th class="s3-issue" data-field="title">What happened</th>
+          <th data-field="events">Events</th>
+        </tr>
+      </thead>
+      <tbody class="s3-live-issues"></tbody>
+    </table>
+    <p class="s3-note">
+      Bugs reported by pragma users and still open:
+      <b class="s3-live-bugs" data-source="live_open_bugs">—</b>
+    </p>
+  </article>
+
+  <p class="s3-note">
+    Everything below was collected by a session on
+    <span class="s3-built" data-source="snapshot" data-field="builtAt" data-row="0">—</span>.
+  </p>
 
   <div class="s3-controls">
     <select class="dash-select s3-range" aria-label="Range">
@@ -801,4 +879,126 @@
       maps.append(heading, scroll);
     }
   }
+</script>
+
+<script>
+  dash.loader('live_latency', {
+    description: 'One row per production API, with its times in whole milliseconds.',
+    fn: ({ answer }) =>
+      answer.results.map(({ values }) => ({
+        app: values['service.name'].replace(/-api$/, ''),
+        requests: values['count()'],
+        mean: Math.round(values['avg(span.duration)']),
+        p50: Math.round(values['p50(span.duration)']),
+        p95: Math.round(values['p95(span.duration)']),
+      })),
+  });
+  dash.loader('live_errors', {
+    description: 'One row per app with the errors Sentry recorded.',
+    fn: ({ answer }) =>
+      answer.results.map(({ values }) => ({ app: values.app, errors: values['count()'] })),
+  });
+  dash.loader('live_issues', {
+    description: 'One row per unresolved issue.',
+    fn: ({ answer }) =>
+      answer.results.map(({ values, links }) => ({
+        issue: values.issue,
+        app: values.app,
+        title: values.title,
+        events: values['count()'],
+        lastSeen: values['last_seen()'],
+        url: links.issueUrl,
+      })),
+  });
+  dash.loader('live_improvements', {
+    description: 'One row per improvement or bug report.',
+    fn: ({ answer }) =>
+      answer.improvements.map(({ id, title, kind, status }) => ({ id, title, kind, status })),
+  });
+  dash.calc('live_apps', {
+    title: 'Times and errors per app',
+    description: 'The API times joined with the errors, one row per app.',
+    inputs: ['live_latency', 'live_errors'],
+    fn: (latency, errors) => {
+      const apps = [...new Set([...latency, ...errors].map((row) => row.app))];
+      return apps.map((app) => ({
+        requests: null,
+        mean: null,
+        p50: null,
+        p95: null,
+        ...latency.find((row) => row.app === app),
+        app,
+        errors: errors.find((row) => row.app === app)?.errors ?? 0,
+      }));
+    },
+  });
+  dash.calc('live_open_bugs', {
+    title: 'Open pragma bugs',
+    description: 'Bug reports nobody shipped yet.',
+    inputs: ['live_improvements'],
+    fn: (improvements) =>
+      improvements.filter((row) => row.kind === 'bug' && row.status !== 'shipped').length,
+  });
+
+  function liveRow(cells) {
+    const tr = document.createElement('tr');
+    for (const { content, className } of cells) {
+      const td = document.createElement('td');
+      if (className) td.className = className;
+      td.append(content);
+      tr.append(td);
+    }
+    return tr;
+  }
+
+  function fillLive(selector, set, toCells, columns) {
+    const body = document.querySelector(selector);
+    const placeholder = Array.from({ length: columns }, () => ({ content: '—' }));
+    const rows = set.status === 'ok' ? set.data.map(toCells) : [placeholder];
+    body.replaceChildren(...rows.map(liveRow));
+  }
+
+  function issueLink(row) {
+    const link = document.createElement('a');
+    link.href = row.url;
+    link.textContent = row.issue;
+    return link;
+  }
+
+  dash.onData(() => {
+    const figure = (value) => ({
+      content: value === null || value === undefined ? '—' : window.s3.count(value),
+    });
+    fillLive(
+      '.s3-live-apps',
+      dash.data('live_apps'),
+      (row) => [
+        { content: row.app },
+        figure(row.mean),
+        figure(row.p50),
+        figure(row.p95),
+        figure(row.requests),
+        figure(row.errors),
+      ],
+      6,
+    );
+    fillLive(
+      '.s3-live-issues',
+      dash.data('live_issues'),
+      (row) => [
+        { content: issueLink(row) },
+        { content: row.app, className: 's3-text' },
+        { content: row.title, className: 's3-issue' },
+        figure(row.events),
+      ],
+      4,
+    );
+    const bugs = dash.data('live_open_bugs');
+    document.querySelector('.s3-live-bugs').textContent =
+      bugs.status === 'ok' ? window.s3.count(bugs.data) : '—';
+    const [built] = window.s3.rowsOf('snapshot');
+    document.querySelector('.s3-built').textContent = built
+      ? d3.utcFormat('%d %B %Y, %H:%M UTC')(new Date(built.builtAt))
+      : '—';
+  });
 </script>

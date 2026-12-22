@@ -33,18 +33,19 @@ function buildDashSource(): string {
     const colours = ${JSON.stringify(SERIES_COLOURS)};
     let params = { range: 'week' };
     const listeners = [];
+    const columnsOf = (data) => Object.keys(Array.isArray(data) ? (data[0] ?? {}) : data);
     const notify = () => { for (const listener of listeners) listener(); };
     return {
       colors: colours,
       data: (id) => Object.prototype.hasOwnProperty.call(sets, id)
-        ? { status: 'ok', data: sets[id], columns: Object.keys(sets[id][0] ?? {}), message: '', refreshing: false, meta: {} }
+        ? { status: 'ok', data: sets[id], columns: columnsOf(sets[id]), message: '', refreshing: false, meta: {} }
         : { status: 'missing', data: [], columns: [], message: 'no such dataset', refreshing: false, meta: {} },
       onData: (listener) => { listeners.push(listener); listener(); },
       params: () => params,
       setParams: (next) => { params = { ...params, ...next }; notify(); },
       resetParams: () => { params = { range: 'week' }; notify(); },
-      calc: () => undefined,
-      loader: () => undefined,
+      calc: (id, { inputs, fn }) => { sets[id] = fn(...inputs.map((input) => sets[input])); },
+      loader: (id, { fn }) => { sets[id] = fn({ answer: sets[id] }); },
       refresh: () => undefined,
       setLink: () => undefined,
       draw: {},

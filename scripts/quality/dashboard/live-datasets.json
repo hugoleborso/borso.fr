@@ -1,0 +1,72 @@
+{
+  "live_latency": {
+    "title": "API times per app, live",
+    "description": "Requests, mean, p50 and p95 of each production API over seven days, timed by Sentry inside the Lambda.",
+    "source": {
+      "kind": "call",
+      "connector": "Sentry",
+      "tool": "search_traces",
+      "args": {
+        "organizationSlug": "borsofr",
+        "regionUrl": "https://de.sentry.io",
+        "period": "7d",
+        "query": "span.op:http.server is_transaction:true environment:prod",
+        "fields": [
+          "service.name",
+          "count()",
+          "avg(span.duration)",
+          "p50(span.duration)",
+          "p95(span.duration)"
+        ],
+        "sort": "-count()",
+        "limit": 50
+      }
+    }
+  },
+  "live_issues": {
+    "title": "Unresolved Sentry issues, live",
+    "description": "Events of each unresolved production issue over seven days.",
+    "source": {
+      "kind": "call",
+      "connector": "Sentry",
+      "tool": "search_errors",
+      "args": {
+        "organizationSlug": "borsofr",
+        "regionUrl": "https://de.sentry.io",
+        "period": "7d",
+        "query": "is:unresolved environment:prod",
+        "fields": ["app", "issue", "title", "count()", "last_seen()"],
+        "sort": "-count()",
+        "limit": 100
+      }
+    }
+  },
+  "live_errors": {
+    "title": "Sentry errors per app, live",
+    "description": "Every production error over seven days, resolved issues included.",
+    "source": {
+      "kind": "call",
+      "connector": "Sentry",
+      "tool": "search_errors",
+      "args": {
+        "organizationSlug": "borsofr",
+        "regionUrl": "https://de.sentry.io",
+        "period": "7d",
+        "query": "environment:prod",
+        "fields": ["app", "count()"],
+        "sort": "-count()",
+        "limit": 50
+      }
+    }
+  },
+  "live_improvements": {
+    "title": "What pragma users reported, live",
+    "description": "The band's improvements and bug reports, read from pragma.",
+    "source": {
+      "kind": "call",
+      "connector": "Pragma",
+      "tool": "list_improvements",
+      "args": {}
+    }
+  }
+}

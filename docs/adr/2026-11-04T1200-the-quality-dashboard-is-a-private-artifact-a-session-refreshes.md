@@ -64,3 +64,13 @@ The 3S board ([spec](../features/meta/quality-dashboard/spec/spec.md)) reads Clo
 
 - Spec: `docs/features/meta/quality-dashboard/spec/spec.md`
 - Files: `scripts/quality/quality-dashboard.ts`, `scripts/quality/quality-sources.adapter.ts`, `.claude/skills/quality-dashboard/SKILL.md`
+
+## Revisions
+
+### Revision 2026-12-22: the board queries Sentry and pragma when it opens
+
+What changed: the Dashboard artifact type runs a stored connector call in the reader's browser, with the reader's own access. The operator asked for a board that pulls its own data. Sentry errors, issues and response times, and pragma's bug reports, now come from such calls, stored in `scripts/quality/dashboard/live-datasets.json`.
+
+Why: it adds no role, token or database grant and shows nothing to a reader who lacks the access, so both high criteria still hold. CloudWatch, GitHub Actions, `pnpm audit` and the dantotsu record have no connector, so a session still collects them.
+
+Implication for the original decision: still valid. The consequence "the numbers move only when the operator asks a session" now covers the session-collected part alone.

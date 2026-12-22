@@ -1,4 +1,79 @@
 {
+  "snapshot": [
+    {
+      "builtAt": "2026-12-22T23:00:00.000Z"
+    }
+  ],
+  "live_latency": {
+    "results": [
+      {
+        "values": {
+          "service.name": "pragma-api",
+          "count()": 4000,
+          "avg(span.duration)": 228.69,
+          "p50(span.duration)": 74.4,
+          "p95(span.duration)": 894.9
+        }
+      },
+      {
+        "values": {
+          "service.name": "last-loop-lepin-api",
+          "count()": 2700,
+          "avg(span.duration)": 64.5,
+          "p50(span.duration)": 25.8,
+          "p95(span.duration)": 266.4
+        }
+      }
+    ]
+  },
+  "live_errors": {
+    "results": [
+      {
+        "values": {
+          "app": "pragma",
+          "count()": 6
+        }
+      },
+      {
+        "values": {
+          "app": "borso-fr",
+          "count()": 1
+        }
+      }
+    ]
+  },
+  "live_issues": {
+    "results": [
+      {
+        "values": {
+          "app": "pragma",
+          "issue": "BORSOFR-1",
+          "title": "Error: an example title long enough to wrap on a phone, with_an_unbreakable_identifier_inside_it",
+          "count()": 5,
+          "last_seen()": "2026-12-17T19:45:09+00:00"
+        },
+        "links": {
+          "issueUrl": "https://example.com/issues/1"
+        }
+      }
+    ]
+  },
+  "live_improvements": {
+    "improvements": [
+      {
+        "id": "1",
+        "title": "An open bug",
+        "kind": "bug",
+        "status": "idea"
+      },
+      {
+        "id": "2",
+        "title": "A shipped bug",
+        "kind": "bug",
+        "status": "shipped"
+      }
+    ]
+  },
   "indicators": [
     {
       "range": "week",
@@ -18266,30 +18341,126 @@
     }
   ],
   "weak_point_weeks": [
-    { "id": "gate-measures-nothing", "week": "2026-09-14", "count": 0 },
-    { "id": "gate-measures-nothing", "week": "2026-09-21", "count": 1 },
-    { "id": "gate-measures-nothing", "week": "2026-09-28", "count": 2 },
-    { "id": "gate-measures-nothing", "week": "2026-10-05", "count": 3 },
-    { "id": "gate-measures-nothing", "week": "2026-10-12", "count": 0 },
-    { "id": "gate-measures-nothing", "week": "2026-10-19", "count": 1 },
-    { "id": "gate-measures-nothing", "week": "2026-10-26", "count": 2 },
-    { "id": "gate-measures-nothing", "week": "2026-11-02", "count": 3 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-09-14", "count": 1 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-09-21", "count": 2 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-09-28", "count": 3 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-10-05", "count": 0 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-10-12", "count": 1 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-10-19", "count": 2 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-10-26", "count": 3 },
-    { "id": "prose-stands-in-for-a-check", "week": "2026-11-02", "count": 0 },
-    { "id": "optimistic-write-undone", "week": "2026-09-14", "count": 2 },
-    { "id": "optimistic-write-undone", "week": "2026-09-21", "count": 3 },
-    { "id": "optimistic-write-undone", "week": "2026-09-28", "count": 0 },
-    { "id": "optimistic-write-undone", "week": "2026-10-05", "count": 1 },
-    { "id": "optimistic-write-undone", "week": "2026-10-12", "count": 2 },
-    { "id": "optimistic-write-undone", "week": "2026-10-19", "count": 3 },
-    { "id": "optimistic-write-undone", "week": "2026-10-26", "count": 0 },
-    { "id": "optimistic-write-undone", "week": "2026-11-02", "count": 1 }
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-09-14",
+      "count": 0
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-09-21",
+      "count": 1
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-09-28",
+      "count": 2
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-10-05",
+      "count": 3
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-10-12",
+      "count": 0
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-10-19",
+      "count": 1
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-10-26",
+      "count": 2
+    },
+    {
+      "id": "gate-measures-nothing",
+      "week": "2026-11-02",
+      "count": 3
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-09-14",
+      "count": 1
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-09-21",
+      "count": 2
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-09-28",
+      "count": 3
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-10-05",
+      "count": 0
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-10-12",
+      "count": 1
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-10-19",
+      "count": 2
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-10-26",
+      "count": 3
+    },
+    {
+      "id": "prose-stands-in-for-a-check",
+      "week": "2026-11-02",
+      "count": 0
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-09-14",
+      "count": 2
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-09-21",
+      "count": 3
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-09-28",
+      "count": 0
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-10-05",
+      "count": 1
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-10-12",
+      "count": 2
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-10-19",
+      "count": 3
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-10-26",
+      "count": 0
+    },
+    {
+      "id": "optimistic-write-undone",
+      "week": "2026-11-02",
+      "count": 1
+    }
   ],
   "defects": [
     {
