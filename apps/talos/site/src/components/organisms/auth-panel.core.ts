@@ -7,19 +7,25 @@ export function selectAuthStep(isRegistered: boolean): AuthStep {
   return isRegistered ? 'sign-in' : 'register';
 }
 
+export interface AuthFailure {
+  readonly request: 'registration-options' | 'passkey';
+  readonly status: number;
+}
+
 const BAD_REQUEST_STATUS = 400;
 const UNAUTHORISED_STATUS = 401;
-const FORBIDDEN_STATUS = 403;
 
-const ERROR_KEY_BY_STATUS: Readonly<Record<number, ParseKeys>> = {
-  [BAD_REQUEST_STATUS]: 'auth.error.refused',
-  [UNAUTHORISED_STATUS]: 'auth.error.refused',
-  [FORBIDDEN_STATUS]: 'auth.error.code',
-};
+const REFUSED_STATUSES: ReadonlySet<number> = new Set([BAD_REQUEST_STATUS, UNAUTHORISED_STATUS]);
 
-export function selectAuthErrorKey(status: number | null): ParseKeys {
-  if (status === null) return 'auth.error.cancelled';
-  return ERROR_KEY_BY_STATUS[status] ?? 'auth.error.generic';
+const REFUSED_KEY_BY_REQUEST = {
+  'registration-options': 'auth.error.code',
+  passkey: 'auth.error.refused',
+} as const satisfies Record<AuthFailure['request'], ParseKeys>;
+
+export function selectAuthErrorKey(failure: AuthFailure | null): ParseKeys {
+  if (failure === null) return 'auth.error.cancelled';
+  if (!REFUSED_STATUSES.has(failure.status)) return 'auth.error.generic';
+  return REFUSED_KEY_BY_REQUEST[failure.request];
 }
 
 export function canSubmitBootstrapCode(code: string): boolean {

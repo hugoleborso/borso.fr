@@ -9,6 +9,8 @@ import { SIGNED_IN, sessionKeys } from './session.queries';
 
 const PASSKEY_WRITE_SCOPE = { id: 'passkey-writes' } as const;
 
+export class RegistrationOptionsError extends ApiError {}
+
 export const passkeyKeys = {
   all: ['passkeys'] as const,
   list: () => [...passkeyKeys.all, 'list'] as const,
@@ -32,7 +34,7 @@ export function usePasskeys() {
 async function registerPasskey(body: RegistrationBody) {
   const optionsResponse = await api.api.auth.registration.options.$post({ json: body });
   if (!optionsResponse.ok) {
-    throw new ApiError(
+    throw new RegistrationOptionsError(
       optionsResponse.status,
       'registration-options',
       await readFailureBody(optionsResponse),

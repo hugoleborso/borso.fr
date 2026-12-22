@@ -11,12 +11,23 @@ import { Spinner } from '../atoms/Spinner';
 import { Tondo } from '../atoms/Tondo';
 import { ApiError } from '../../lib/api.client';
 import { isPasskeySupported } from '../../lib/passkey.adapter';
-import { usePasskeySignIn, useRegisterPasskey } from '../../lib/queries/passkey.queries';
+import {
+  RegistrationOptionsError,
+  usePasskeySignIn,
+  useRegisterPasskey,
+} from '../../lib/queries/passkey.queries';
 import { useSession } from '../../lib/queries/session.queries';
-import { canSubmitBootstrapCode, selectAuthErrorKey, selectAuthStep } from './auth-panel.core';
+import {
+  type AuthFailure,
+  canSubmitBootstrapCode,
+  selectAuthErrorKey,
+  selectAuthStep,
+} from './auth-panel.core';
 
-function readFailureStatus(error: unknown): number | null {
-  return error instanceof ApiError ? error.status : null;
+function readAuthFailure(error: unknown): AuthFailure | null {
+  if (!(error instanceof ApiError)) return null;
+  const request = error instanceof RegistrationOptionsError ? 'registration-options' : 'passkey';
+  return { request, status: error.status };
 }
 
 interface StepProps {
@@ -97,7 +108,7 @@ export function AuthPanel(): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSession();
-  const [failureStatus, setFailureStatus] = useState<number | null | undefined>(undefined);
+  const [failure, setFailure] = useState<AuthFailure | null | undefined>(undefined);
   const isSupported = isPasskeySupported();
   const Step = STEP_VIEW[selectAuthStep(session.data?.registered === true)];
   if (session.data?.signedIn === true) return <Navigate to="/" replace />;
@@ -119,12 +130,12 @@ export function AuthPanel(): JSX.Element {
               void navigate('/', { replace: true });
             }}
             onFailure={(error) => {
-              setFailureStatus(readFailureStatus(error));
+              setFailure(readAuthFailure(error));
             }}
           />
         ) : null}
-        {failureStatus === undefined ? null : (
-          <Notice tone="danger">{t(selectAuthErrorKey(failureStatus))}</Notice>
+        {failure === undefined ? null : (
+          <Notice tone="danger">{t(selectAuthErrorKey(failure))}</Notice>
         )}
       </div>
     </CenteredScreen>
