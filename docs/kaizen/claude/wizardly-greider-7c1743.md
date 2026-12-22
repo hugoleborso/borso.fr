@@ -8,3 +8,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 02:36] `visual-validator` a create() left pending with automaticPresenceSimulation false stayed pending after it was set to true (where: WebAuthn.setAutomaticPresenceSimulation on /login)
 - [2026-12-22 02:36] `visual-validator` the page reloaded once by itself while a passkey ceremony was pending, window globals were gone and no message showed; it did not recur (where: http://localhost:5180/login)
 - [2026-12-22 02:36] `visual-validator` No such file or directory (where: visual-validator brief, scripts/browser/broken-images.sh)
+- [2026-12-22 02:40] `technical-validator` the brief asks for a bare hard reset, and hook:no-discarding-reset refused it (where: technical-validator brief, git reset --hard claude/wizardly-greider-7c1743)
+- [2026-12-22 02:42] `visual-validator` each fresh launch prints a Chrome CVE warning advising 'agent-browser install', which this repo forbids (where: agent-browser open http://localhost:5180/login)
