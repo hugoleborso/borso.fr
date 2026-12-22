@@ -4,7 +4,7 @@ export type SegmentedControlLayout = 'four' | 'five' | 'auto';
 
 const LAYOUT_CLASS_BY_LAYOUT: Readonly<Record<SegmentedControlLayout, string>> = {
   four: 'grid-cols-[repeat(2,1fr)] [&>button:nth-child(2)]:border-r-0 [&>button:nth-child(-n+2)]:border-b atelier-quad:grid-cols-[repeat(4,1fr)] atelier-quad:[&>button:nth-child(2)]:border-r atelier-quad:[&>button:nth-child(-n+2)]:border-b-0',
-  five: 'grid-cols-[repeat(2,1fr)] [&>button:last-child]:col-span-full [&>button:nth-child(2n)]:border-r-0 [&>button:nth-child(-n+4)]:border-b atelier-quint:grid-cols-[repeat(5,1fr)] atelier-quint:[&>button:last-child]:col-span-1 atelier-quint:[&>button:nth-child(2n)]:border-r atelier-quint:[&>button:nth-child(-n+4)]:border-b-0',
+  five: 'grid-cols-[repeat(2,1fr)] [&>button:last-child]:col-span-full [&>button:nth-child(2n)]:border-r-0 [&>button:nth-child(-n+4)]:border-b atelier-quint:grid-cols-[repeat(5,1fr)] atelier-quint:[&>button:last-child]:col-span-1 atelier-quint:[&>button:nth-child(2n)]:border-r atelier-quint:[&>button:nth-child(-n+4)]:border-b-0 atelier-quint:[&>button:last-child]:border-r-0! atelier-desk:[&>button]:px-1 atelier-desk:[&>button]:text-[13px]',
   auto: 'grid-cols-[repeat(2,1fr)]',
 };
 

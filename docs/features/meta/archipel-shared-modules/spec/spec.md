@@ -27,6 +27,9 @@ applications sees no change.
    Evidence: `packages/shared/account-handling/account-handling.core.test.ts`.
 5. Pragma keeps `qrcode.react` 4.2.0, now named once in the catalogue of
    `pnpm-workspace.yaml`.
+6. The five palettes of the Mondrian studio stay inside their column from 961 px
+   up, in one row with one line at each edge. They stuck out by 23 px at
+   1280 px, in production too. The review of this change found it.
 
 ## Out of scope
 
