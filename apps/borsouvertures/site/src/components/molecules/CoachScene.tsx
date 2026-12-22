@@ -19,7 +19,7 @@ const SKY_CLASS =
   'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
 
 const STARS_CLASS =
-  'absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent_calc(3rem+env(safe-area-inset-top)),black_calc(4rem+env(safe-area-inset-top)))]';
+  'absolute inset-0 [body:has([data-band])_&]:hidden [mask-image:linear-gradient(to_bottom,transparent_calc(3rem+env(safe-area-inset-top)),black_calc(4rem+env(safe-area-inset-top)))]';
 
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +

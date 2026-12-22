@@ -14,8 +14,10 @@ export function CampfireScene() {
       className="block size-full overflow-visible"
       aria-hidden="true"
     >
-      <circle cx="294" cy="127" r="23" fill="#ffe08a" />
-      <circle cx="282" cy="120" r="21" className="fill-page" />
+      <g className="[body:has([data-band])_&]:hidden">
+        <circle cx="294" cy="127" r="23" fill="#ffe08a" />
+        <circle cx="282" cy="120" r="21" className="fill-page" />
+      </g>
       <ellipse cx="360" cy="430" rx="210" ry="150" fill="#1b4d3f" />
       <ellipse cx="20" cy="420" rx="230" ry="150" fill="#1f5847" />
       {TREES.map(({ left, foot }) => (
