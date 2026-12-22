@@ -201,7 +201,7 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   }
 
   function playOpponentReply(step: MovesStep, fenAfterMove: string): void {
-    const replyUci = step.solutionUci[run.playedMoveCount + 1] ?? null;
+    const replyUci = step.solutionUci[run.playedMoveCount + 1];
     run.playedMoveCount += PLIES_PER_TURN;
     publish({ fen: fenAfterMove, isBoardMoving: true });
     scheduleUnlessChanged(() => {

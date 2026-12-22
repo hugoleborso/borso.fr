@@ -33,7 +33,7 @@ export function playLineMove(fen: string, uci: string): PlayedLineMove | null {
   };
 }
 
-export function selectFenAfterMove(fen: string, uci: string | null): string {
+export function selectFenAfterMove(fen: string, uci: string | null | undefined): string {
   return playLineMove(fen, String(uci))?.fenAfter ?? fen;
 }
 
