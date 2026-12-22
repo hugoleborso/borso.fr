@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -16,7 +17,6 @@ import {
   startSceneAutoScroll,
   stopSceneAutoScroll,
 } from '../../lib/scene-scroll.adapter';
-import { useNavigateTo } from '../../lib/navigation.hook';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSong } from '../../lib/queries/songs.queries';
@@ -34,7 +34,7 @@ const NO_LINEUP = {};
 // @FollowsBlueprint route-detail-page
 export function SongScenePage(): JSX.Element {
   const { t } = useTranslation();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const { songId } = useParams<{ songId: string }>();
   const [searchParams] = useSearchParams();
   const songQuery = useSong(songId ?? '', songId !== undefined);
@@ -68,7 +68,7 @@ export function SongScenePage(): JSX.Element {
   const chordproText = selectChordProText(chordProCharts[chartSwitch.shownIndex]);
   const leaveScene = (): void => {
     stopSceneAutoScroll();
-    navigateTo(selectSceneExitPath(song.id, searchParams.get(SCENE_BACK_PARAM)));
+    returnTo(selectSceneExitPath(song.id, searchParams.get(SCENE_BACK_PARAM)));
   };
 
   const toggleAutoScroll = (): void => {

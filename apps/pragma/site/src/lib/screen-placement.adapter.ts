@@ -6,13 +6,13 @@ import {
   listScreenPlacementBreaches,
   type ScreenPlacementBreach,
   type ScreenPlacementMeasurement,
+  SETTLE_DELAY_MS,
   type VerticalSpan,
   type VisibleArea,
   visibleSpanOf,
 } from './screen-placement.core';
 
 const TAB_BAR_SELECTOR = '[data-bottom-bar]';
-export const SETTLE_DELAY_MS = 400;
 
 export interface PlacementHost {
   readonly innerHeight: number;
@@ -46,9 +46,12 @@ export function watchScreenPlacement(
   const reportOnce = (breach: ScreenPlacementBreach, element: VerticalSpan): void => {
     if (reported.has(breach)) return;
     reported.add(breach);
-    report(breach, { element, visible: visibleSpanOf(area), layoutHeight: host.innerHeight });
+    const measuredArea = { top: area.offsetTop, bottom: area.offsetTop + area.height };
+    report(breach, { element, visible: measuredArea, layoutHeight: host.innerHeight });
   };
   const checkPlacement = (): void => {
+    const visible = visibleSpanOf(area, host.innerHeight);
+    if (visible === null) return;
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
     const field = host.document.activeElement;
     const isFieldTyped = isTypedField(field);
@@ -56,7 +59,7 @@ export function watchScreenPlacement(
       tabBar: tabBar === null ? null : spanOf(tabBar),
       focusedField: isFieldTyped ? spanOf(field) : null,
     };
-    for (const { breach, element } of listScreenPlacementBreaches(placed, visibleSpanOf(area))) {
+    for (const { breach, element } of listScreenPlacementBreaches(placed, visible)) {
       reportOnce(breach, element);
     }
   };

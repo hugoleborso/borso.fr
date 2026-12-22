@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
@@ -41,6 +42,7 @@ export function SongEditPage(): JSX.Element {
   const { t } = useTranslation();
   const { songId } = useParams<{ songId: string }>();
   const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const [searchParams, setSearchParams] = useSearchParams();
   const prefilledTitle = searchParams.get('title') ?? '';
   const isNew = songId === undefined || songId === 'new';
@@ -101,7 +103,7 @@ export function SongEditPage(): JSX.Element {
         navigateTo(`/catalog/${created.song.id}`, { replace: true });
       } else {
         updateSong.mutate({ id: songId, ...body });
-        navigateTo(`/catalog/${songId}`);
+        returnTo(`/catalog/${songId}`);
       }
     } catch (error) {
       setSaveRefusal(selectSongSaveRefusal(error));

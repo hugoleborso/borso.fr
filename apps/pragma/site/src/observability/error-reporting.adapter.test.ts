@@ -12,6 +12,7 @@ import {
   startErrorReporting,
 } from './error-reporting.adapter';
 import { ApiError } from '../lib/api.client';
+import { NetworkDropError } from '../lib/read-batch.core';
 
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
 
@@ -180,8 +181,14 @@ describe('flame read failures', () => {
     vi.clearAllMocks();
   });
 
-  it('reports the failed read with its name', () => {
-    const failure = new Error('streaks 500');
+  it('leaves out a read the network dropped, which no code of ours can fix', () => {
+    sentry.captureException.mockClear();
+    reportStreaksReadFailed(new NetworkDropError(new TypeError('Load failed')));
+    expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('reports an answer it cannot read with its name', () => {
+    const failure = new SyntaxError('Unexpected token');
     sentry.captureException.mockClear();
     reportStreaksReadFailed(failure);
     expect(sentry.captureException.mock.calls).toStrictEqual([
@@ -218,7 +225,7 @@ describe('reportReadBatchFailed', () => {
     });
   });
 
-  it('reports a batch the network dropped with no status', () => {
+  it('reports a batch whose answer cannot be read with no status', () => {
     reportReadBatchFailed({ status: null, size: 2 });
 
     expect(sentry.captureMessage).toHaveBeenCalledWith('read-batch-failed', {

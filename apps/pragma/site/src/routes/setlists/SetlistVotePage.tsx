@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { IconButton } from '../../components/atoms/IconButton';
@@ -50,13 +51,12 @@ import {
   type VoteMode,
 } from './vote-deck.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
-import { useNavigateTo } from '../../lib/navigation.hook';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistVotePage(): JSX.Element {
   const { t } = useTranslation();
   const { setlistId = '' } = useParams<{ setlistId: string }>();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const signedInMember = useSignedInMember();
   const memberId = signedInMember.data?.memberId ?? '';
   const board = useVoteBoard(setlistId);
@@ -106,7 +106,7 @@ export function SetlistVotePage(): JSX.Element {
     'lock-unchanged': () =>
       setVoteStatus.mutate(
         { status: 'locked', targetSongCount },
-        { onSuccess: () => navigateTo(`/setlists/${setlistId}`) },
+        { onSuccess: () => returnTo(`/setlists/${setlistId}`) },
       ),
   } as const;
 
@@ -190,7 +190,7 @@ export function SetlistVotePage(): JSX.Element {
               { songIds },
               {
                 onSuccess: () => {
-                  navigateTo(`/setlists/${setlistId}`);
+                  returnTo(`/setlists/${setlistId}`);
                 },
               },
             );

@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
 import { Button } from '../../components/atoms/Button';
 import { Icon } from '../../components/atoms/Icon';
@@ -21,7 +22,6 @@ import {
   startSceneAutoScroll,
   stopSceneAutoScroll,
 } from '../../lib/scene-scroll.adapter';
-import { useNavigateTo } from '../../lib/navigation.hook';
 import { useScenePreferences } from '../../lib/scene-preferences.store';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
@@ -65,7 +65,7 @@ export function SetlistScenePage(): JSX.Element {
 // @FollowsBlueprint route-detail-page
 function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Element {
   const { t } = useTranslation();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
@@ -116,7 +116,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
 
   const leaveScene = (): void => {
     stopSceneAutoScroll();
-    navigateTo(`/setlists/${setlistId}`);
+    returnTo(`/setlists/${setlistId}`);
   };
 
   const goToIndex = (nextIndex: number): void => {

@@ -6,6 +6,8 @@ import { REALTIME_CLIENT_ID } from './api.client';
 import {
   advanceLiveConnection,
   INITIAL_LIVE_CONNECTION,
+  KEEP_ALIVE_FRAME,
+  KEEP_ALIVE_INTERVAL_MS,
   type LiveConnectionEffects,
   type LiveConnectionEvent,
   selectInvalidationFilters,
@@ -16,6 +18,7 @@ import { queryClient } from './query-client.setup';
 
 const VISIBLE = 'visible';
 const VISIBILITY_CHANGE_EVENT = 'visibilitychange';
+const CONNECTIVITY_EVENTS = ['online', 'offline'] as const;
 
 export interface LiveSocketListeners {
   readonly onOpen: () => void;
@@ -24,6 +27,7 @@ export interface LiveSocketListeners {
 }
 
 export interface LiveSocket {
+  readonly send: (frame: string) => void;
   readonly close: () => void;
 }
 
@@ -34,6 +38,8 @@ export interface LiveInvalidationSettings {
   readonly openSocket: (address: string, listeners: LiveSocketListeners) => LiveSocket;
   readonly isPageVisible: () => boolean;
   readonly onPageVisibilityChange: (listener: () => void) => void;
+  readonly isOnline: () => boolean;
+  readonly onConnectivityChange: (listener: () => void) => void;
   readonly wait: (milliseconds: number, callback: () => void) => () => void;
 }
 
@@ -51,10 +57,25 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   let state = INITIAL_LIVE_CONNECTION;
   let socket: LiveSocket | null = null;
   let cancelRetry: (() => void) | null = null;
+  let cancelKeepAlive: (() => void) | null = null;
+
+  function stopKeepingAlive(): void {
+    cancelKeepAlive?.();
+    cancelKeepAlive = null;
+  }
+
+  function keepAlive(): void {
+    stopKeepingAlive();
+    cancelKeepAlive = settings.wait(KEEP_ALIVE_INTERVAL_MS, () => {
+      socket?.send(KEEP_ALIVE_FRAME);
+      keepAlive();
+    });
+  }
 
   function stop(): void {
     cancelRetry?.();
     cancelRetry = null;
+    stopKeepingAlive();
     socket?.close();
     socket = null;
   }
@@ -62,6 +83,9 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   function open(generation: number, address: string): void {
     socket = settings.openSocket(address, {
       onOpen: () => {
+        const isAbandoned = generation !== state.generation;
+        if (isAbandoned) return;
+        keepAlive();
         dispatch({ kind: 'socket-opened', generation, isMutating: client.isMutating() > 0 });
       },
       onMessage: (data) => {
@@ -73,6 +97,9 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
         });
       },
       onClose: () => {
+        const isAbandoned = generation !== state.generation;
+        if (isAbandoned) return;
+        stopKeepingAlive();
         dispatch({ kind: 'socket-closed', generation });
       },
     });
@@ -116,6 +143,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
       kind: 'conditions-changed',
       isSignedIn: isSignedIn(client),
       isPageVisible: settings.isPageVisible(),
+      isOnline: settings.isOnline(),
     });
   }
 
@@ -124,6 +152,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
     dispatch({ kind: 'mutations-changed', isMutating: client.isMutating() > 0 });
   });
   settings.onPageVisibilityChange(refresh);
+  settings.onConnectivityChange(refresh);
 
   return { refresh };
 }
@@ -135,7 +164,7 @@ function openBrowserSocket(address: string, listeners: LiveSocketListeners): Liv
     listeners.onMessage(event.data);
   });
   socket.addEventListener('close', listeners.onClose);
-  return { close: () => socket.close() };
+  return { send: (frame) => socket.send(frame), close: () => socket.close() };
 }
 
 function isDocumentVisible(): boolean {
@@ -144,6 +173,14 @@ function isDocumentVisible(): boolean {
 
 function listenToVisibility(listener: () => void): void {
   document.addEventListener(VISIBILITY_CHANGE_EVENT, listener);
+}
+
+function isBrowserOnline(): boolean {
+  return navigator.onLine;
+}
+
+function listenToConnectivity(listener: () => void): void {
+  for (const event of CONNECTIVITY_EVENTS) window.addEventListener(event, listener);
 }
 
 function waitInBrowser(milliseconds: number, callback: () => void): () => void {
@@ -159,6 +196,8 @@ export function startLiveInvalidation(): void {
     openSocket: openBrowserSocket,
     isPageVisible: isDocumentVisible,
     onPageVisibilityChange: listenToVisibility,
+    isOnline: isBrowserOnline,
+    onConnectivityChange: listenToConnectivity,
     wait: waitInBrowser,
   }).refresh();
 }

@@ -3,6 +3,7 @@
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -74,6 +75,7 @@ export function PracticeModePage(): JSX.Element {
 function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const labelOf = useSessionLabel();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const sessionQuery = useSession(sessionId);
@@ -173,7 +175,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const endPractice = (): void => {
     recordProductEvent('practice_mode_ended', { songs_moved_through: screen.position.number });
     position.forget();
-    navigateTo(sessionPath);
+    returnTo(sessionPath);
   };
   const recordTake = (): void => {
     const subject = { songId: current.entry.songId, songTitle: current.title, sessionId };

@@ -12,6 +12,7 @@ import {
 } from 'react-router-dom';
 import { ApiError } from '../lib/api.client';
 import type { ReadBatchFailure } from '../lib/read-batch.adapter';
+import { NetworkDropError } from '../lib/read-batch.core';
 import type {
   ScreenPlacementBreach,
   ScreenPlacementMeasurement,
@@ -108,6 +109,7 @@ const STREAKS_READ_FAILED = 'StreaksReadFailed';
 const UNAUTHORIZED_STATUS = 401;
 
 export function reportStreaksReadFailed(error: Error): void {
+  if (error instanceof NetworkDropError) return;
   if (!(error instanceof ApiError)) {
     Sentry.captureException(error, { extra: { name: STREAKS_READ_FAILED } });
     return;

@@ -4,7 +4,8 @@ import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -25,7 +26,7 @@ const NO_INSPIRATIONS: readonly never[] = [];
 // @FollowsBlueprint route-detail-page
 export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const returnTo = useReturnTo();
   const { compositionId } = useParams<{ compositionId: string }>();
   const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined);
   const inspirationsQuery = useInspirationsList();
@@ -105,7 +106,7 @@ export function SketchPage(): JSX.Element {
           onConfirm={() => {
             remove.mutate({ id: composition.id });
             setIsDeleting(false);
-            void navigate('/compos');
+            returnTo('/compos');
           }}
           onCancel={() => setIsDeleting(false)}
         />

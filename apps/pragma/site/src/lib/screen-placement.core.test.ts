@@ -14,7 +14,22 @@ const TAB_BAR_HEIGHT = 56;
 
 describe('visibleSpanOf', () => {
   it('places the visible screen at its offset in the layout viewport', () => {
-    expect(visibleSpanOf({ offsetTop: 120, height: 500 })).toEqual({ top: 120, bottom: 620 });
+    expect(visibleSpanOf({ offsetTop: 120, height: 500 }, 800)).toEqual({ top: 120, bottom: 620 });
+  });
+
+  it.each([
+    ['above its top', -64, 0],
+    ['below its bottom', 38, 36],
+  ])('holds the visible screen inside a page bouncing %s', (_edge, offsetTop, top) => {
+    expect(visibleSpanOf({ offsetTop, height: 764 }, 800)).toEqual({ top, bottom: top + 764 });
+  });
+
+  it('keeps a visible screen taller than the layout viewport', () => {
+    expect(visibleSpanOf({ offsetTop: 0, height: 800 }, 500)).toEqual({ top: 0, bottom: 800 });
+  });
+
+  it.each([0, -136])('refuses a visible height of %i', (height) => {
+    expect(visibleSpanOf({ offsetTop: 186, height }, 802)).toBeNull();
   });
 });
 
@@ -57,6 +72,10 @@ describe('isFieldOffScreen', () => {
     const top = ABOVE_KEYBOARD.bottom - MINIMUM_VISIBLE_FIELD_PX;
 
     expect(isFieldOffScreen({ top, bottom: top + 40 }, ABOVE_KEYBOARD)).toBe(false);
+  });
+
+  it('accepts a field shorter than the minimum height that shows entirely', () => {
+    expect(isFieldOffScreen({ top: 300, bottom: 314 }, ABOVE_KEYBOARD)).toBe(false);
   });
 
   it('flags a field showing less than the minimum height', () => {

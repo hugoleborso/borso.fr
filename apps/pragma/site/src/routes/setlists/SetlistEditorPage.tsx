@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -12,7 +13,6 @@ import { SetlistEditor } from '../../components/organisms/SetlistEditor';
 import { SetlistHeaderActions } from '../../components/organisms/SetlistHeaderActions';
 import { VoteInProgressBanner } from '../../components/molecules/VoteInProgressBanner';
 import { formatSessionDate } from '../../lib/formatters.utils';
-import { useNavigateTo } from '../../lib/navigation.hook';
 import { MEMBER_FILTER_PARAM } from '../../lib/next-concert.core';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
@@ -57,7 +57,7 @@ export function SetlistEditorPage(): JSX.Element {
 
 function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntries(setlistId);
@@ -148,7 +148,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
             status={resolveSetlistStatus(setlist.status)}
             isConcert={sessions.some((session) => session.kind === 'concert')}
             onCopyOrder={copyOrder.copy}
-            onDeleted={() => navigateTo('/setlists')}
+            onDeleted={() => returnTo('/setlists')}
           />
         }
       />

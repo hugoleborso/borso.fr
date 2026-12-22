@@ -20,14 +20,18 @@ function isPlainPrimaryClick(click: BackLinkClick): boolean {
   );
 }
 
+export function isParentEntry(previousEntryUrl: string | null, parentPath: string): boolean {
+  if (previousEntryUrl === null) return false;
+  const parentPathname = new URL(parentPath, previousEntryUrl).pathname;
+  return new URL(previousEntryUrl).pathname === parentPathname;
+}
+
 // @FollowsBlueprint core-decision
 export function selectBackLinkMove(
   click: BackLinkClick,
   previousEntryUrl: string | null,
   parentPath: string,
 ): BackLinkMove {
-  if (previousEntryUrl === null || !isPlainPrimaryClick(click)) return 'follow-link';
-  const previousPathname = new URL(previousEntryUrl).pathname;
-  const parentPathname = new URL(parentPath, previousEntryUrl).pathname;
-  return previousPathname === parentPathname ? 'step-back' : 'follow-link';
+  const isSteppingBack = isPlainPrimaryClick(click) && isParentEntry(previousEntryUrl, parentPath);
+  return isSteppingBack ? 'step-back' : 'follow-link';
 }
