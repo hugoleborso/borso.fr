@@ -11,21 +11,20 @@ interface CoachSceneProps {
   children: ReactNode;
 }
 
-const GROUND_CLASS =
-  'relative flex flex-1 flex-col min-h-[calc(15rem-env(safe-area-inset-top))] short:min-h-[calc(13rem-env(safe-area-inset-top))]';
+const GROUND_CLASS = 'relative flex flex-1 flex-col min-h-47 short:min-h-42';
 
 const SKY_CLASS =
   'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
 
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
-  'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:[--bubble-lift:2rem] max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-48 rounded-card bg-bubble shadow-bubble ' +
+  'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:[--bubble-lift:2rem] max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
   'font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
 const COACH_CLASS =
   'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-37 ' +
-  '[body:has([data-band]_button)_&]:short:w-33';
+  '[body:has([data-band]_button)_&]:w-38 [body:has([data-band])_&]:short:w-32 [body:has([data-band]_button)_&]:short:w-29';
 
 const ACTION_CLASS =
   '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
@@ -48,7 +47,10 @@ const SHEET_CLASS =
 export function CoachScene({ band, coach, message, action, children }: CoachSceneProps) {
   const length = selectMessageLength(message);
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6">
+    <div
+      data-coach-scene
+      className="flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6"
+    >
       <div className="relative z-1 w-full max-w-xl mx-auto px-4">{band}</div>
       <div className={GROUND_CLASS}>
         <div className={SKY_CLASS}>

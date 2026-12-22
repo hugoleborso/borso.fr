@@ -16,8 +16,12 @@ import { useSyncStatus } from '@/review/sync.store';
 import { AppScreens } from './AppScreens';
 import { TopBar } from './TopBar';
 
+const SCREEN_CLASS =
+  'flex flex-col min-h-svh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] has-[[data-board-stage]]:p-0 ' +
+  '[@media(min-height:45rem)]:has-[[data-coach-scene]]:h-svh [@media(min-height:45rem)]:has-[[data-coach-scene]]:[container-type:size]';
+
 const SHELL_CLASS =
-  'flex flex-col w-full max-w-5xl min-h-svh mx-auto px-4 pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom)+1.5rem)] roomy:px-6 ' +
+  'flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] roomy:px-6 ' +
   'has-[[data-board-stage]]:max-w-none has-[[data-board-stage]]:p-0! has-[[data-board-stage]]:[&>:not(main)]:hidden';
 
 const SHELL_CLASS_BY_ROOM: ValueByFlag<string> = {
@@ -52,15 +56,17 @@ export function TrainerShell() {
   const TopSlot = TOP_BY_ROOM[room];
   const TabsSlot = TABS_BY_ROOM[room];
   return (
-    <div className={SHELL_CLASS_BY_ROOM[room]}>
-      <TopSlot />
-      {isSyncPaused ? <SyncPausedBanner /> : null}
-      <main className="flex flex-col flex-1 gap-5">
-        <Suspense fallback={<OpeningsLoadingPanel />}>
-          <AppScreens />
-        </Suspense>
-      </main>
-      <TabsSlot />
+    <div className={SCREEN_CLASS}>
+      <div className={SHELL_CLASS_BY_ROOM[room]}>
+        <TopSlot />
+        {isSyncPaused ? <SyncPausedBanner /> : null}
+        <main className="flex flex-col flex-1 gap-5">
+          <Suspense fallback={<OpeningsLoadingPanel />}>
+            <AppScreens />
+          </Suspense>
+        </main>
+        <TabsSlot />
+      </div>
     </div>
   );
 }

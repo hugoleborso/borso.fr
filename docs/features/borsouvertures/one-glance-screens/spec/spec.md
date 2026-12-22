@@ -63,7 +63,7 @@ A *board screen* shows a board he plays or reads on: a training question and its
 
 20. A prompt gives only what the screen does not already say. The skill is known and the board is there, so no prompt says to touch, to play or to look. A screen reader still hears a full sentence where the short one would be ambiguous.
 21. A prompt of at most three characters, such as a square, is drawn at display size.
-22. Whose turn it is is said once, by a disc and *Aux Blancs* or *Aux Noirs*. On a screen under 740 px high, a question that also has a prompt and answers keeps the disc alone, and a screen reader still hears the words. (agent, reversible)
+22. Whose turn it is is said once, by a disc and *Aux Blancs* or *Aux Noirs*. On a screen with at most 720 px between its insets, a question that also has a prompt and answers keeps the disc alone, and a screen reader still hears the words. (agent, reversible)
 23. The texts below replace the current ones, in French and in English. Any other text of the app that repeats a title, an icon or the button beside it goes by the same rule. (agent, reversible)
 
 | Where | Today | Becomes |
