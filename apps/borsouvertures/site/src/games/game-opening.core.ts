@@ -7,7 +7,7 @@ const PLIES_SHOWN_WITHOUT_A_NAME = 8;
 export interface GameOpening {
   openingName: string | null;
   name: string | null;
-  variationName: string | null;
+  fullName: string | null;
   fen: string;
 }
 
@@ -20,7 +20,7 @@ export function describeGameOpening(game: PlayedGame, index: OpeningIndex): Game
   return {
     openingName,
     name,
-    variationName: name === openingName ? null : name,
+    fullName: name === openingName ? null : name,
     fen: replayMoves(game.movesUci.slice(0, ply)),
   };
 }

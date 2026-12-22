@@ -25,7 +25,7 @@ it('names the opening and shows the position its name stands for', () => {
   expect(describeGameOpening(buildPlayedGame({ movesUci: [...MOVES] }), index)).toEqual({
     openingName: 'Italian Game',
     name: 'Italian Game: Main Line',
-    variationName: 'Italian Game: Main Line',
+    fullName: 'Italian Game: Main Line',
     fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3',
   });
 });
@@ -36,7 +36,7 @@ it('shows the position after four moves each when the book has no name for it', 
   ).toEqual({
     openingName: null,
     name: null,
-    variationName: null,
+    fullName: null,
     fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 5',
   });
 });
@@ -47,5 +47,5 @@ it('names no variation when the game only reached the opening', () => {
   ]);
   const opening = describeGameOpening(buildPlayedGame({ movesUci: [...MOVES] }), index);
   expect(opening.name).toBe('Italian Game');
-  expect(opening.variationName).toBeNull();
+  expect(opening.fullName).toBeNull();
 });

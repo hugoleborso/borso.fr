@@ -9,7 +9,7 @@ import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ExternalLink } from '@/components/atoms/ExternalLink';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
-import { GameVariation } from '@/components/atoms/GameVariation';
+import { GameFullName } from '@/components/atoms/GameFullName';
 import { Panel } from '@/components/atoms/Panel';
 import { GameBlunderRow } from '@/components/molecules/GameBlunderRow';
 import { GameHeader } from '@/components/molecules/GameHeader';
@@ -180,7 +180,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
   return (
     <div
       ref={showPageFromTheTop}
-      className="flex flex-col gap-2 w-full lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8 lg:items-start"
+      className="flex flex-col gap-1 roomy:gap-2 w-full lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8 lg:items-start"
     >
       <div className="lg:col-span-2">
         <GameHeader game={game} onBack={openGames} />
@@ -207,7 +207,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
           stepCount={steps.length}
           onMove={(control) => setPosition(moveLineStepPosition(position, control, steps.length))}
         />
-        <GameVariation game={game} />
+        <GameFullName game={game} />
         {blunders.length === 0 ? null : (
           <DisplayTitle text={t('games.page.blunders')} size="section" />
         )}

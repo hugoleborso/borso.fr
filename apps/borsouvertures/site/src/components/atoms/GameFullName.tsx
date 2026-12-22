@@ -3,12 +3,12 @@ import { describeGameOpening } from '@/games/game-opening.core';
 import { readOpeningIndexRequest } from '@/games/game-openings.setup';
 import type { PlayedGame } from '@/games/played-game.types';
 
-interface GameVariationProps {
+interface GameFullNameProps {
   game: PlayedGame;
 }
 
 // @FollowsBlueprint atom-null-render
-export function GameVariation({ game }: GameVariationProps) {
-  const { variationName } = describeGameOpening(game, use(readOpeningIndexRequest()));
-  return variationName === null ? null : <p className="font-bold leading-snug">{variationName}</p>;
+export function GameFullName({ game }: GameFullNameProps) {
+  const { fullName } = describeGameOpening(game, use(readOpeningIndexRequest()));
+  return fullName === null ? null : <p className="font-bold leading-snug">{fullName}</p>;
 }
