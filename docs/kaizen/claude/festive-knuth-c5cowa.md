@@ -235,3 +235,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-21 23:18] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
 - [2026-12-21 23:41] `visual-fix-10` a game whose only human had left and was watched only by spectators stayed at its revision past its takeover deadline while each advance answered 200 (where: POST /api/games/<code>/advance from a spectator browser, games KYH88 DQXS5 L6WLV)
 - [2026-12-21 23:41] `visual-fix-10` the brief names HEAD as the base while every change is uncommitted in the worktree; the run graded history-keys.core.ts and navigation.core.ts (where: scripts/mutate-changed.sh HEAD apps/archipel)
+- [2026-12-21 23:49] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
+- [2026-12-21 23:55] `decisions` npx prettier rewrote the file with double quotes; the repository formatter is oxfmt (pnpm exec oxfmt) (where: npx prettier --write apps/archipel/site/src/components/game-controls.test.ts)
