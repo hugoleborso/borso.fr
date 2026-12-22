@@ -73,7 +73,7 @@ flowchart LR
 10. **Vision.** Name a square, tap a square, say its colour, knight routes, and find a move after two moves played without seeing them on the board.
 11. **The look before a move.** On a real position, count the checks, count the captures, count your pieces in danger, then play the move.
 12. **Import.** The reader types his Chess.com or Lichess name. Games arrive newest first, month by month, with visible progress, and he can stop and resume. A later visit reads only what is new.
-13. **Analysis.** Stockfish reads a game in the browser and marks the reader's blunders. Rapid and blitz games go first. The reader sees the count and opens each position.
+13. **Analysis.** Stockfish reads a game in the browser and marks the reader's blunders. All cadences are read, newest first, and a rapid or blitz game goes ahead of a bullet game of the same week. The reader sees the count and opens each position.
 14. **Blunder cards.** Each blunder becomes a card: the position before it, and the best move to find. Any move about as good as the best is accepted.
 15. **Ratings.** Each skill has a training rating replayed from the answers. Each opening has a game rating (performance over his games) and a training rating, each with its number of games or answers. Views: all openings, one opening, the last 20 games.
 16. **Gap.** When an opening does much better in training than in games, or the reverse, the coach gives an advice or congratulates.
@@ -108,6 +108,7 @@ flowchart LR
 | How are the two compared, when bullet games sit 300 points below? | (a) Raw numbers. (b) Each against its own average. | **(b), agent, reversible.** The game side is the performance minus his own rating in the same games. The training side is the opening's rating minus his overall opening rating. A gap of 100 with 8 games and 8 answers speaks. |
 | How is a game performance computed? | (a) Linear formula. (b) Glicko. | **(a), agent, reversible.** Average opponent rating plus 400 × (wins − losses) ÷ games. It is readable and needs no state. |
 | What is a training rating? | (a) Percent. (b) Elo against the card's difficulty. | **(b), agent, reversible.** Start 1200, K 40 for the first 20 answers then 20. The first answer to a card on a day counts. |
+| Do bullet games count? | (a) Yes, for openings and blunders. (b) Rapid and blitz only. | **(a), operator, 2026-12-22.** A blunder played with under 10 seconds left makes no card. The 10 seconds are the agent's guess. |
 | What is a blunder? | (a) Fixed centipawns. (b) A drop in winning chances. | **(b), agent, reversible.** 15 points of winning percentage or more, from a position not already lost (20% or more). |
 | Is there an anti-tilt? | (a) A message when he opens this app. (b) A push notification, which needs a server polling Chess.com. (c) None. | **(c), operator, 2026-12-22.** |
 | Which cadences trigger clock advice? | All, or rapid and blitz. | **Rapid and blitz, agent**, because bullet is his leisure (operator, 2026-12-22). |
