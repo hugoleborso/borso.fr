@@ -9,6 +9,7 @@ import {
   listSeatDepartures,
   listTokenHashes,
   readGameRow,
+  readGameRowVersion,
   readKeptGame,
   runWithWritesToTableHeld,
   truncateAllTables,
@@ -167,6 +168,15 @@ describe('games controller (back-e2e)', () => {
     expect(await countIssuedTokens(hosted.code)).toBe(0);
     const unknown = await cleo.request('POST', '/api/games/ZZZZZ/seats/me');
     expect(unknown.status).toBe(404);
+  });
+
+  it('writes nothing to the game row for a reader who holds no seat', async () => {
+    const hosted = await hostAs(new Browser(), 'Ada');
+    const cleo = new Browser();
+    await cleo.request('POST', '/api/accounts/guest', { nickname: 'Cleo' });
+    const before = await readGameRowVersion(hosted.code);
+    for (const reader of [cleo, new Browser()]) await openOwnSeatAs(reader, hosted.code);
+    expect(await readGameRowVersion(hosted.code)).toBe(before);
   });
 
   it('drops the tokens of a freed seat, so the second device does not open the seat of the next guest', async () => {

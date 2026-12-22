@@ -291,21 +291,3 @@ const ACTIVATION_KEYS: ReadonlySet<string> = new Set(['Enter', ' ']);
 export function isActivationKey(key: string): boolean {
   return ACTIVATION_KEYS.has(key);
 }
-
-export interface HeldMove {
-  readonly revision: number;
-  readonly from: BoardAddress;
-}
-
-export function readHeldMove(held: HeldMove | null, revision: number): BoardAddress | null {
-  return held?.revision === revision ? held.from : null;
-}
-
-export interface HeldChoice {
-  readonly revision: number;
-  readonly target: BoardTarget;
-}
-
-export function readHeldChoice(choice: HeldChoice | null, revision: number): BoardTarget | null {
-  return choice?.revision === revision ? choice.target : null;
-}

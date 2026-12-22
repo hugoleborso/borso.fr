@@ -5,6 +5,7 @@ import {
   countDiscarded,
   countHand,
   isDiscardComplete,
+  keepHeldCards,
   projectDiscardCards,
   removeFromDiscard,
 } from './discard-draft.core';
@@ -85,5 +86,17 @@ describe('projectDiscardCards untouched', () => {
       false,
       false,
     ]);
+  });
+
+  it('keeps of the picked cards only the ones still held, and no more than asked', () => {
+    expect(keepHeldCards({ wood: 2, ore: 2 }, { wood: 3, ore: 1 }, 4)).toStrictEqual({
+      wood: 2,
+      ore: 1,
+    });
+    expect(keepHeldCards({ wood: 2, coin: 2 }, { wood: 2, coin: 2 }, 3)).toStrictEqual({
+      wood: 2,
+      coin: 1,
+    });
+    expect(keepHeldCards({ wood: 1 }, { ore: 2 }, 1)).toStrictEqual({});
   });
 });

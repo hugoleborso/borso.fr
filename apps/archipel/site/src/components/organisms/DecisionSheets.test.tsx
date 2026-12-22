@@ -1,3 +1,5 @@
+import type { HandCardCounts } from '@domain/board/board.types';
+import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import '@site/i18n/i18n.setup';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
@@ -62,6 +64,43 @@ const PANELS = projectPanels(makeFixtureCache());
 function mountSheets(view: SeatView, onSend = vi.fn()): typeof onSend {
   mount(<DecisionSheets view={view} panels={PANELS} nameOf={() => 'Hugo'} onSend={onSend} />);
   return onSend;
+}
+
+const OWN_DELAY = { kind: 'turn-timer', seat: 0, at: '2026-12-22T10:00:30.000Z' } as const;
+const NEXT_DELAY = { ...OWN_DELAY, at: '2026-12-22T10:01:00.000Z' } as const;
+
+function owing(revision: number, change: Partial<SeatView>, hand: HandCardCounts = {}): SeatView {
+  const base = makeFixtureView();
+  const ownHand = base.ownHand === null ? null : { ...base.ownHand, hand };
+  return { ...base, revision, turn: null, ownHand, deadlines: [OWN_DELAY], ...change };
+}
+
+function makeDebt(count: number): SeatView['pending'] {
+  return [{ kind: 'discard', seat: 0, count, cause: 'sabotage' }];
+}
+
+function isPressed(label: string): boolean {
+  return findLabelled(label)?.getAttribute('aria-pressed') === 'true';
+}
+
+function offerDiscards(revision: number, cards: readonly ProgressCardKind[]): SeatView {
+  return owing(revision, {
+    pending: [{ kind: 'discard-progress-card', seat: 0 }],
+    legalActions: cards.map((card) => ({ type: 'discard-progress-card', card })),
+  });
+}
+
+function offerGold(revision: number): SeatView {
+  return owing(revision, {
+    pending: [{ kind: 'choose-gold', seat: 0, count: 2 }],
+    legalActions: [{ type: 'choose-gold', resources: { ore: 1, wood: 1 } }],
+  });
+}
+
+function readPicked(): string | undefined {
+  return [...document.querySelectorAll('[role=dialog] span')]
+    .map((label) => label.textContent)
+    .find((text) => /^\d+\/\d+$/u.test(text));
 }
 
 // @FollowsBlueprint test-component-render
@@ -167,5 +206,51 @@ describe('DecisionSheets', () => {
     press(translate('discard.autoPick'));
     press(translateCities('decision.give-cards'));
     expect(onSend).toHaveBeenCalledWith({ type: 'give-cards', cards: { ore: 1 } });
+  });
+
+  it('keeps the picked cards while other seats play and the same decision stays open', () => {
+    mountSheets(owing(4, { pending: makeDebt(4) }, { ore: 8 }));
+    press(translate('discard.autoPick'));
+    expect(readPicked()).toBe('4/4');
+    mountSheets(owing(5, { pending: makeDebt(4) }, { ore: 8 }));
+    expect(readPicked()).toBe('4/4');
+  });
+
+  it('starts the next decision of the same kind with nothing picked', () => {
+    mountSheets(owing(4, { pending: makeDebt(4) }, { ore: 8 }));
+    press(translate('discard.autoPick'));
+    mountSheets(owing(5, { pending: makeDebt(4), deadlines: [NEXT_DELAY] }, { ore: 8 }));
+    expect(readPicked()).toBe('0/4');
+  });
+
+  it('drops a picked card the player no longer holds, and sends only held cards', () => {
+    const onSend = mountSheets(owing(4, { pending: makeDebt(4) }, { wood: 2, ore: 2 }));
+    press(translate('discard.autoPick'));
+    expect(readPicked()).toBe('4/4');
+    mountSheets(owing(5, { pending: makeDebt(4) }, { wood: 3, ore: 1 }), onSend);
+    expect(readPicked()).toBe('3/4');
+    mountSheets(owing(6, { pending: makeDebt(2) }, { wood: 1, ore: 1 }), onSend);
+    expect(readPicked()).toBe('2/2');
+    press(translate('discard.submit'));
+    expect(onSend).toHaveBeenCalledWith({ type: 'discard', cards: { wood: 1, ore: 1 } });
+  });
+
+  it('keeps the picked progress card while other seats play, until it is no longer offered', () => {
+    const sabotage = translateCities('progress.sabotage');
+    mountSheets(offerDiscards(4, ['spy', 'sabotage']));
+    press(sabotage);
+    mountSheets(offerDiscards(5, ['spy', 'sabotage']));
+    expect(isPressed(sabotage)).toBe(true);
+    const onSend = mountSheets(offerDiscards(6, ['spy']));
+    expect(document.querySelector('[role=dialog] [role=status]')?.textContent).toBe('');
+    press(translate('confirm'));
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('keeps the picked gold field resources while other seats play', () => {
+    mountSheets(offerGold(4));
+    press(translate('resource.ore'));
+    mountSheets(offerGold(5));
+    expect(readPicked()).toBe('1/2');
   });
 });

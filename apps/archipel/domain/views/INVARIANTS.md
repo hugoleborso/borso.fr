@@ -36,6 +36,19 @@ Held by: `seat-view.core.test.ts` › shows progress cards to their holder and a
 - A view carries the barbarian strength and each seat's active defender
   strength, so no screen sums the defenders itself.
 Held by: `seat-view.core.test.ts` › shows the barbarian strength and the active defender strength of every seat
+- What a player has picked for a decision stays while that decision stays open,
+  whatever the other seats do.
+Held by: `site/src/components/organisms/DecisionSheets.test.tsx` › keeps the picked cards while other seats play and the same decision stays open
+- The next decision starts with nothing picked, even one of the same kind.
+Held by: `site/src/components/organisms/DecisionSheets.test.tsx` › starts the next decision of the same kind with nothing picked
+- A picked card the player no longer holds is dropped from the pick.
+Held by: `site/src/components/organisms/DecisionSheets.test.tsx` › drops a picked card the player no longer holds, and sends only held cards
+- A move begun on the board stays while other seats play, as long as the rules
+  still allow it.
+Held by: `site/src/components/organisms/Board.test.tsx` › keeps a move under way while other seats play, and drops it for good once it is no longer legal
+- A choice open on the board stays while other seats play, and offers only the
+  actions still allowed.
+Held by: `site/src/components/organisms/Board.test.tsx` › keeps an open choice while other seats play, with the actions still legal, and closes it for good without any
 - The actions a seat may take come from the rules, so no screen re-derives
   them.
 Held by: `seat-view.core.test.ts` › gives a seat the actions the rules allow it, and copies the public state as it is

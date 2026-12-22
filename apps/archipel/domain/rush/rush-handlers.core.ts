@@ -131,7 +131,10 @@ function preparePausedAction(
     const settled: RushGame = { ...applied, rush: state.rush, turn: null };
     return applied.phase === 'main'
       ? resumeRush(settled, setAside, context.at)
-      : { ...settled, phase: 'rush-paused' };
+      : scheduleDecisionDelays(
+          dropDecisionDelay({ ...settled, phase: 'rush-paused' }, seat),
+          context.at,
+        );
   });
 }
 

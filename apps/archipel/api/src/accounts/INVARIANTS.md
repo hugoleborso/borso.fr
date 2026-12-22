@@ -25,6 +25,13 @@ Held by: `accounts.controller.test.ts` › moves the seats and groups of a secon
   seat. The guest's seat stays playable with its token and belongs to no account.
 Held by: `accounts.controller.test.ts` › keeps one seat per player when a guest signs in to a player already at the table
 
+- An account that joins a table while its guest seated there signs in keeps one seat.
+Held by: `accounts.repository.test.ts` › keeps one seat for an account that joins a table while its guest there signs in
+
+- Two guests of one table who sign in to one account at the same moment leave it one seat,
+  in a lobby and in a running game.
+Held by: `accounts.repository.test.ts` › keeps one seat for an account two guests of one table sign in to at once, in a %s game
+
 ## Guest
 
 - A guest whose sign-up confirmation e-mail is refused stays a guest, with the

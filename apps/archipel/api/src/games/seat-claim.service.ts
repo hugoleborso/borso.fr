@@ -54,6 +54,18 @@ async function openSeatOfPlayer(
   return held.seatIndex;
 }
 
+async function openSeatStillHeld(
+  executor: DatabaseExecutor,
+  code: string,
+  playerId: string | null,
+  tokenHash: string,
+  now: Date,
+): Promise<SeatIndex | null> {
+  if (playerId === null || (await findSeatOfPlayer(executor, code, playerId)) === null) return null;
+  await didHoldLobby(executor, code);
+  return await openSeatOfPlayer(executor, code, playerId, tokenHash, now);
+}
+
 async function claimJoiningSeat(
   executor: DatabaseExecutor,
   game: StoredGame,
@@ -140,9 +152,8 @@ export async function openOwnSeat(
     async () =>
       await runInOneTransaction(async (executor) => {
         const game = await getGameOrRefuse(executor, code);
-        await didHoldLobby(executor, game.code);
         const tokenHash = hashPlayerToken(seatToken);
-        const seat = await openSeatOfPlayer(executor, game.code, playerId, tokenHash, now);
+        const seat = await openSeatStillHeld(executor, game.code, playerId, tokenHash, now);
         return { seat, loaded: await loadGame(executor, game) };
       }),
   );

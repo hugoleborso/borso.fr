@@ -182,6 +182,12 @@ export async function readGameRow(
   return { settings: row.settings, mapSeed: row.map_seed, hostSeat: row.host_seat };
 }
 
+export async function readGameRowVersion(code: string): Promise<string | null> {
+  const rows = await testSql()<{ version: string }[]>`
+    SELECT xmin::text AS version FROM game WHERE code = ${code}`;
+  return rows[0]?.version ?? null;
+}
+
 const SIMULATED_CONFLICT_SEQUENCE = 'simulated_conflict_attempt';
 const SIMULATED_CONFLICT_FUNCTION = 'abort_with_simulated_conflict';
 const SIMULATED_CONFLICT_TRIGGER = 'simulated_conflict_at_commit';

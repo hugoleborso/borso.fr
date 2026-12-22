@@ -4,6 +4,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { DiscardSheet } from '@site/components/organisms/DiscardSheet';
 import { ResourcePickSheet } from '@site/components/organisms/ResourcePickSheet';
 import { StealSheet } from '@site/components/organisms/StealSheet';
+import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import {
   listRobbablePanels,
   type PanelState,
@@ -48,6 +49,7 @@ const RESOURCE_DECISION_CONCEPT = {
 export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsProps) {
   const { t: translateSea } = useTranslation('sea');
   const { t: translateCities } = useTranslation('cities');
+  const moment = readDecisionMoment(view);
   const discard = selectDiscardDecision(view);
   const steal = selectStealDecision(view);
   const resourceDecision = selectResourceDecision(view);
@@ -62,7 +64,7 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
     <>
       {discard === null ? null : (
         <DiscardSheet
-          key={view.revision}
+          key={moment}
           hand={view.ownHand?.hand ?? {}}
           required={discard.count}
           onDiscard={(cards) => onSend({ type: 'discard', cards })}
@@ -77,7 +79,7 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
       )}
       {choice === null ? null : (
         <ChoiceSheet
-          key={view.revision}
+          key={moment}
           title={translateCities(CHOICE_TITLE_KEY[choice.kind])}
           concept={`action.${choice.kind}`}
           options={choice.options}
@@ -88,7 +90,7 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
       )}
       {cards === null ? null : (
         <DiscardSheet
-          key={view.revision}
+          key={moment}
           hand={cards.hand}
           required={cards.required}
           title={translateCities(CARDS_TITLE_KEY[cards.kind])}
@@ -99,7 +101,7 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
       )}
       {resourceDecision === null ? null : (
         <ResourcePickSheet
-          key={view.revision}
+          key={moment}
           title={resourceTitle}
           concept={RESOURCE_DECISION_CONCEPT[resourceDecision.kind]}
           required={resourceDecision.required}

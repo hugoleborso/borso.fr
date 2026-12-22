@@ -46,6 +46,14 @@ export function readPickedSeat(play: ProgressCardPlay): SeatIndex | null {
   }
 }
 
+export function findPickedPlay(
+  plays: readonly ProgressCardPlay[],
+  picked: ProgressCardPlay | null,
+): ProgressCardPlay | null {
+  const wanted = JSON.stringify(picked);
+  return plays.find((play) => JSON.stringify(play) === wanted) ?? null;
+}
+
 function placeDie(picked: DicePair | null, index: DieIndex, value: DieFace): DicePair {
   const [first, second] = picked ?? [value, value];
   return index === 0 ? [value, second] : [first, value];

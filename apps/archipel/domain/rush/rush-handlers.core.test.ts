@@ -379,7 +379,7 @@ describe('a seven in a rush', () => {
       'rush-paused',
       { kind: 'paused', setAside: [waiting] },
       [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
-      [],
+      [{ kind: 'turn-timer', seat: 0, at: secondsLater(60) }],
     ]);
     expect(refusalAt(seven, 1, { type: 'vote-done' })).toBe('wrong-phase');
     const move = { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN } as const;
@@ -392,6 +392,49 @@ describe('a seven in a rush', () => {
         { kind: 'rush-roll', at: secondsLater(65) },
         { kind: 'turn-timer', seat: 3, at: secondsLater(65) },
       ],
+    ]);
+  });
+
+  it('gives each seat a seven awaits its own delay, whole again at each step and never pushed back by another', () => {
+    const crowded = withHand(
+      withHand(withBuilding(makeRushGame(), 1, BRICK_CORNER_OF_SEAT_1), 1, { wood: 8 }),
+      0,
+      { ore: 8 },
+    );
+    const seven = rollAt(crowded, [5, 2], secondsLater(30));
+    expect(seven.deadlines).toEqual([
+      { kind: 'turn-timer', seat: 0, at: secondsLater(60) },
+      { kind: 'turn-timer', seat: 1, at: secondsLater(60) },
+    ]);
+    const first = actAt(seven, 0, { type: 'discard', cards: { ore: 4 } }, secondsLater(40));
+    expect(first.deadlines).toEqual([{ kind: 'turn-timer', seat: 1, at: secondsLater(60) }]);
+    const second = actAt(first, 1, { type: 'discard', cards: { wood: 4 } }, secondsLater(45));
+    expect(second.deadlines).toEqual([{ kind: 'turn-timer', seat: 0, at: secondsLater(75) }]);
+    const moved = actAt(
+      second,
+      0,
+      { type: 'move-blocker', blocker: 'blocker', tile: BRICK_EIGHT },
+      secondsLater(50),
+    );
+    expect([moved.phase, moved.deadlines]).toEqual([
+      'rush-paused',
+      [{ kind: 'turn-timer', seat: 0, at: secondsLater(80) }],
+    ]);
+  });
+
+  it('gives a decision set aside a whole delay again, even to the seat that settled the seven', () => {
+    const holding = withDevelopmentCards(makeRushGame(), 0, { knight: 1 });
+    const seven = rollAt(actAt(holding, 0, KNIGHT, secondsLater(10)), [3, 4], secondsLater(30));
+    expect(seven.deadlines).toEqual([{ kind: 'turn-timer', seat: 0, at: secondsLater(60) }]);
+    const settled = actAt(
+      seven,
+      0,
+      { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN },
+      secondsLater(35),
+    );
+    expect(settled.deadlines).toEqual([
+      { kind: 'rush-roll', at: secondsLater(65) },
+      { kind: 'turn-timer', seat: 0, at: secondsLater(65) },
     ]);
   });
 

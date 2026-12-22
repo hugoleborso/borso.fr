@@ -1,7 +1,8 @@
 # Invariants of archipel, in `domain/rush`
 
 The rules the terms of [the vocabulary](../../VOCABULARY.md) hold in this folder,
-and the test that holds each one. A `Held by` file name sits in this folder.
+and the test that holds each one. A `Held by` file name sits in this folder,
+and a path is relative to `apps/archipel/`.
 
 ## Rush
 
@@ -54,9 +55,17 @@ Held by: `rush-handlers.core.test.ts` › lets two knights wait on their own sea
 Held by: `rush-handlers.core.test.ts` › settles a decision left without an answer after the delay of an absent seat, counted once
 - Each step of a decision has a whole delay.
 Held by: `rush-handlers.core.test.ts` › gives each step of one decision a whole delay
+- A decision a seven raises has the same delay, whole again at each step, though
+  the roll clock is stopped.
+Held by: `rush-handlers.core.test.ts` › gives each seat a seven awaits its own delay, whole again at each step and never pushed back by another
+- A connected player who ignores the decision a seven raised does not hold the
+  pause. A bot settles it after the delay and the clock restarts.
+Held by: `api/src/play/due-work.core.test.ts` › has bots settle a seven connected rush players ignore, one delay per step, then ends the pause
 - A seven sets aside the decisions still owed, and gives them back with a new
   delay once it is settled.
 Held by: `rush-handlers.core.test.ts` › pauses while a knight waits, sets its move aside and gives it back once the seven is settled
+- That new delay is whole even for the seat that has just settled the seven.
+Held by: `rush-handlers.core.test.ts` › gives a decision set aside a whole delay again, even to the seat that settled the seven
 - A seat wins on the record that takes it to the target, the acting seat first,
   then the others clockwise from it.
 Held by: `rush-victory.core.test.ts` › crowns the acting seat first, then the others clockwise from it

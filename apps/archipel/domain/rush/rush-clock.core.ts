@@ -89,14 +89,19 @@ export function startRush(state: GameState, firstSeat: SeatIndex, occurredAt: st
   );
 }
 
-export function pauseRush(state: RushGame, setAside: readonly PendingDecision[]): RushGame {
-  return {
+export function pauseRush(
+  state: RushGame,
+  setAside: readonly PendingDecision[],
+  occurredAt: string,
+): GameState {
+  const paused: RushGame = {
     ...state,
     phase: 'rush-paused',
     turn: null,
     rush: { ...state.rush, clock: { kind: 'paused', setAside } },
     deadlines: withoutDeadlines(state, ['rush-roll', 'turn-timer']),
   };
+  return scheduleDecisionDelays(paused, occurredAt);
 }
 
 export function resumeRush(
@@ -105,7 +110,7 @@ export function resumeRush(
   occurredAt: string,
 ): GameState {
   const resumed = scheduleRushRoll(
-    state,
+    { ...state, deadlines: withoutDeadlines(state, ['turn-timer']) },
     { ...state.rush, nextBlockerMover: nextSeatAfter(state, state.rush.nextBlockerMover) },
     addClock(state, occurredAt),
   );

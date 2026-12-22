@@ -13,6 +13,7 @@ import {
   readProgressAim,
   requiresPicker,
 } from '@site/lib/cities-screen.core';
+import { findPickedPlay } from '@site/lib/progress-picks.core';
 import {
   selectCardRefusalLabelKey,
   selectProgressHelpKey,
@@ -47,8 +48,9 @@ export function ProgressCardSheet({
   const { t } = useTranslation('cities');
   const { t: translateGame } = useTranslation('game');
   const [chosen, setChosen] = useState<ProgressCardKind | null>(null);
-  const [picked, setPicked] = useState<ProgressCardPlay | null>(null);
+  const [lastPicked, setPicked] = useState<ProgressCardPlay | null>(null);
   const chosenCard = cards.find((card) => card.kind === chosen) ?? null;
+  const picked = findPickedPlay(chosenCard?.plays ?? [], lastPicked);
   const isBoardAim = readProgressAim(chosenCard?.plays ?? []) === 'board';
   const pickableCards = cards.filter(requiresPicker);
   const name = chosenCard === null ? null : t(selectProgressLabelKey(chosenCard.kind));

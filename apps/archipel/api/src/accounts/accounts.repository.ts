@@ -1,8 +1,8 @@
 import type { PlayerColour } from '@domain/game-settings.types';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { type Database, getDatabase } from '../database/client';
+import { type Database, type DatabaseExecutor, getDatabase } from '../database/client';
 import { authAccountTable, authPasskeyTable } from '../database/schema';
-import { seatTable } from '../games/games.schema';
+import { gameTable, seatTable } from '../games/games.schema';
 import { friendGroupMemberTable } from '../groups/groups.schema';
 import { accountAttemptTable, authUserTable } from './accounts.schema';
 
@@ -109,23 +109,44 @@ export async function changeProfile(
     .where(eq(authUserTable.id, playerId));
 }
 
+async function holdGamesOfPlayer(
+  executor: DatabaseExecutor,
+  playerId: string,
+): Promise<readonly string[]> {
+  const seated = await executor
+    .select({ gameCode: seatTable.gameCode })
+    .from(seatTable)
+    .where(eq(seatTable.playerId, playerId));
+  const codes = seated.map((seat) => seat.gameCode);
+  await executor
+    .update(gameTable)
+    .set({ hostSeat: sql`${gameTable.hostSeat}` })
+    .where(inArray(gameTable.code, codes));
+  return codes;
+}
+
+async function moveSeats(executor: DatabaseExecutor, link: PlayerLink): Promise<void> {
+  const codes = await holdGamesOfPlayer(executor, link.anonymousUserId);
+  const heldByAccount = executor
+    .select({ gameCode: seatTable.gameCode })
+    .from(seatTable)
+    .where(eq(seatTable.playerId, link.newUserId));
+  await executor
+    .update(seatTable)
+    .set({ playerId: null })
+    .where(
+      and(eq(seatTable.playerId, link.anonymousUserId), inArray(seatTable.gameCode, heldByAccount)),
+    );
+  await executor
+    .update(seatTable)
+    .set({ playerId: link.newUserId })
+    .where(and(eq(seatTable.playerId, link.anonymousUserId), inArray(seatTable.gameCode, codes)));
+}
+
 // @FollowsBlueprint repository-owned-transaction
 export async function movePlayerRecords(link: PlayerLink): Promise<void> {
   await getDatabase().transaction(async (executor) => {
-    const heldGames = executor
-      .select({ gameCode: seatTable.gameCode })
-      .from(seatTable)
-      .where(eq(seatTable.playerId, link.newUserId));
-    await executor
-      .update(seatTable)
-      .set({ playerId: null })
-      .where(
-        and(eq(seatTable.playerId, link.anonymousUserId), inArray(seatTable.gameCode, heldGames)),
-      );
-    await executor
-      .update(seatTable)
-      .set({ playerId: link.newUserId })
-      .where(eq(seatTable.playerId, link.anonymousUserId));
+    await moveSeats(executor, link);
     const memberships = await executor
       .select({
         groupId: friendGroupMemberTable.groupId,

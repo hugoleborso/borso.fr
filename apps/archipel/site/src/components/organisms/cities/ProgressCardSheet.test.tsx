@@ -58,16 +58,18 @@ const REFUSED: ProgressCardState = {
 function mountSheet(cards: readonly ProgressCardState[]) {
   const onPlay = vi.fn<(play: ProgressCardPlay) => void>();
   const onAim = vi.fn();
-  render(
+  const showing = (shown: readonly ProgressCardState[]) => (
     <ProgressCardSheet
-      cards={cards}
+      cards={shown}
       seatOf={() => ({ name: 'Hugo', colour: 'blue' })}
       onPlay={onPlay}
       onAim={onAim}
       onDismiss={vi.fn()}
-    />,
+    />
   );
-  return { onPlay, onAim };
+  const { rerender } = render(showing(cards));
+  const receive = (shown: readonly ProgressCardState[]) => rerender(showing(shown));
+  return { onPlay, onAim, receive };
 }
 
 function press(name: string): void {
@@ -133,6 +135,19 @@ describe('ProgressCardSheet', () => {
     press(choice);
     press(translate('progress.play'));
     expect(onPlay).toHaveBeenCalledWith(play);
+  });
+
+  it('keeps the choice lit when another seat plays, and drops it once the rules refuse it', () => {
+    const { receive } = mountSheet([LEVY]);
+    const ore = translateGame('resource.ore');
+    press(translate('progress.resource-levy'));
+    press(ore);
+    const lit = screen.getByRole('button', { name: ore }).outerHTML;
+    receive(structuredClone([LEVY]));
+    expect(screen.getByRole('button', { name: ore }).outerHTML).toBe(lit);
+    expect(canPlay()).toBe(true);
+    receive([{ ...LEVY, plays: LEVY.plays.slice(0, 1) }]);
+    expect(canPlay()).toBe(false);
   });
 
   it('reserves the pickers of every held card, and lets only the chosen one be reached', () => {

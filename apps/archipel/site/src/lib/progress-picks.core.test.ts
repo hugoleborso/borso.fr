@@ -2,6 +2,7 @@ import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import { DIE_FACES } from '@domain/rules/dice.core';
 import { describe, expect, it } from 'vitest';
 import {
+  findPickedPlay,
   listDieChoices,
   listSeatChoices,
   listTrackChoices,
@@ -85,5 +86,15 @@ describe('listTrackChoices and listSeatChoices', () => {
       { seat: 1, isPicked: true, play: seats[0] },
       { seat: 3, isPicked: false, play: seats[1] },
     ]);
+  });
+
+  it('finds the picked play again among the plays of a new view, and nothing once it is gone', () => {
+    const plays: readonly ProgressCardPlay[] = [
+      { kind: 'spy', victim: 1 },
+      { kind: 'spy', victim: 2 },
+    ];
+    expect(findPickedPlay(plays, { kind: 'spy', victim: 2 })).toBe(plays[1]);
+    expect(findPickedPlay(plays, { kind: 'spy', victim: 3 })).toBeNull();
+    expect(findPickedPlay(plays, null)).toBeNull();
   });
 });

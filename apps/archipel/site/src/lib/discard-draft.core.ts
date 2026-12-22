@@ -49,6 +49,17 @@ export function autoPickDiscard(hand: HandCardCounts, required: number): HandCar
   return chosen;
 }
 
+export function keepHeldCards(
+  chosen: HandCardCounts,
+  hand: HandCardCounts,
+  required: number,
+): HandCardCounts {
+  return HAND_CARDS.reduce<HandCardCounts>((kept, card) => {
+    const room = required - totalOf(kept);
+    return withCount(kept, card, Math.min(countOf(chosen, card), countOf(hand, card), room));
+  }, {});
+}
+
 export function countDiscarded(chosen: HandCardCounts): number {
   return totalOf(chosen);
 }

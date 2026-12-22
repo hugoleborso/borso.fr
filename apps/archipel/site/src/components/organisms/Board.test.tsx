@@ -63,6 +63,10 @@ function readButtonLabels(): (string | null)[] {
   );
 }
 
+function countChoices(): number {
+  return document.querySelectorAll('[data-testid=board-choice] button').length;
+}
+
 function press(label: string): void {
   const button = [...document.querySelectorAll('[data-testid=board-choice] button')].find(
     (candidate) => candidate.getAttribute('aria-label') === label,
@@ -196,6 +200,40 @@ describe('Board', () => {
     tap(toClient(view, source));
     tap(toClient(view, destination));
     expect(onAction).toHaveBeenCalledWith(moves[0]);
+  });
+
+  it('keeps a move under way while other seats play, and drops it for good once it is no longer legal', () => {
+    const base = { ...buildFixtureView('base', 'setup'), turn: null };
+    const legalActions: Action[] = [{ type: 'move-defender', from: 1, to: 2 }];
+    const view: SeatView = { ...base, legalActions };
+    render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const idle = readButtonLabels();
+    tap(toClient(view, scene.layout.vertices.get(1) ?? { x: 0, y: 0 }));
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here']);
+    render({ ...view, revision: view.revision + 1 });
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here']);
+    render({ ...view, revision: view.revision + 2, legalActions: [] });
+    render({ ...view, revision: view.revision + 3 });
+    expect(readButtonLabels()).toEqual(idle);
+  });
+
+  it('keeps an open choice while other seats play, with the actions still legal, and closes it for good without any', () => {
+    const base = { ...buildFixtureView('base', 'setup'), turn: null };
+    const wall: Action = { type: 'build-city-wall', vertex: 5 };
+    const view: SeatView = { ...base, legalActions: [{ type: 'place-city', vertex: 5 }, wall] };
+    render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
+    const open = countChoices();
+    expect(open).toBeGreaterThan(0);
+    render({ ...view, revision: view.revision + 1 });
+    expect(countChoices()).toBe(open);
+    render({ ...view, revision: view.revision + 2, legalActions: [wall] });
+    expect(countChoices()).toBe(open - 1);
+    render({ ...view, revision: view.revision + 3, legalActions: [] });
+    render({ ...view, revision: view.revision + 4 });
+    expect(countChoices()).toBe(0);
   });
 
   it('offers a choice when one spot carries several actions, and plays the one picked', () => {

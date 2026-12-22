@@ -44,7 +44,9 @@ function rollRush(state: RushGame, context: PlayContext): GameState {
   const resolved = resolveRoll(asTurn, roller, context);
   const owed = [...state.pending, ...resolved.raisedFirst];
   const settled: RushGame = { ...resolved.state, rush, turn: null };
-  if (sumDice(dice) === BLOCKER_TOTAL) return settleRushVictory(pauseRush(settled, owed), roller);
+  if (sumDice(dice) === BLOCKER_TOTAL) {
+    return settleRushVictory(pauseRush(settled, owed, context.at), roller);
+  }
   const live = scheduleRushRoll(settled, rush, addClock(state, context.at));
   const waiting = fitOwedDecisions({ ...live, pending: [...owed, ...settled.pending] });
   return settleRushVictory(scheduleDecisionDelays(waiting, context.at), roller);

@@ -6,13 +6,16 @@ import {
   type BoardTarget,
   decideTap,
   decideTapOn,
+  listBoardTargets,
+  routeTap,
+  type TapHandlers,
+} from '@site/lib/board/board-targets.core';
+import {
   type HeldChoice,
   type HeldMove,
   readHeldChoice,
   readHeldMove,
-  routeTap,
-  type TapHandlers,
-} from '@site/lib/board/board-targets.core';
+} from '@site/lib/board/board-holding.core';
 import { averagePoints } from '@site/lib/board/board-geometry.core';
 import { steerTagsClear } from '@site/lib/board/port-tag-steering.core';
 import {
@@ -23,6 +26,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAreFigureImagesReady } from '@site/lib/board/figure-images.store';
+import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { BoardDrawing, type BoardRefusal } from './BoardDrawing';
 import { BoardFrame } from './BoardFrame';
@@ -57,8 +61,18 @@ export function Board({
   const { t } = useTranslation('game');
   const [held, setHeld] = useState<HeldMove | null>(null);
   const [choosing, setChoosing] = useState<HeldChoice | null>(null);
-  const movingFrom = readHeldMove(held, view.revision);
-  const choice = readHeldChoice(choosing, view.revision);
+  const moment = readDecisionMoment(view);
+  const { legalActions } = view;
+  const movingFrom = useMemo(
+    () => readHeldMove(held, moment, listBoardTargets(legalActions, shownTypes, null)),
+    [held, moment, legalActions, shownTypes],
+  );
+  const choice = useMemo(
+    () => readHeldChoice(choosing, moment, listBoardTargets(legalActions, shownTypes, movingFrom)),
+    [choosing, moment, legalActions, shownTypes, movingFrom],
+  );
+  if (held !== null && movingFrom === null) setHeld(null);
+  if (choosing !== null && choice === null) setChoosing(null);
   const scene = useMemo(
     () => composeBoardScene({ view, seatColours, shownTypes, movingFrom, choice, plans, awaited }),
     [view, seatColours, shownTypes, movingFrom, choice, plans, awaited],
@@ -70,10 +84,10 @@ export function Board({
       setChoosing(null);
       onAction(action);
     },
-    choose: (target) => setChoosing({ revision: view.revision, target }),
+    choose: (target) => setChoosing({ moment, target }),
     startMove: (from) => {
       setChoosing(null);
-      setHeld({ revision: view.revision, from });
+      setHeld({ moment, from });
     },
     cancelMove: () => setHeld(null),
   };

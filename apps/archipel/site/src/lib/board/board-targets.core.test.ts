@@ -8,9 +8,7 @@ import {
   isActivationKey,
   keyOfAddress,
   listBoardTargets,
-  readHeldMove,
   readReach,
-  readHeldChoice,
   routeTap,
   selectChosenSpot,
 } from './board-targets.core';
@@ -342,23 +340,8 @@ describe('selectChosenSpot', () => {
   });
 });
 
-describe('isActivationKey and readHeldMove', () => {
+describe('isActivationKey', () => {
   it('activates a target with Enter or Space only', () => {
     expect(['Enter', ' ', 'Tab'].map(isActivationKey)).toEqual([true, true, false]);
-  });
-
-  it('forgets a choice once the view moves on to a new revision', () => {
-    const target = makeTarget({ actions: [] });
-    const held = { revision: 4, target };
-    expect(readHeldChoice(held, 4)).toBe(target);
-    expect(readHeldChoice(held, 5)).toBeNull();
-    expect(readHeldChoice(null, 4)).toBeNull();
-  });
-
-  it('forgets a move once the view moves on to a new revision', () => {
-    const held = { revision: 4, from: VERTEX_ONE };
-    expect(readHeldMove(held, 4)).toEqual(VERTEX_ONE);
-    expect(readHeldMove(held, 5)).toBeNull();
-    expect(readHeldMove(null, 4)).toBeNull();
   });
 });

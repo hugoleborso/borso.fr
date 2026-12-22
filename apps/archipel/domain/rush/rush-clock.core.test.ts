@@ -161,7 +161,10 @@ describe('the rush roll', () => {
     const waiting = { ...live, deadlines: [...live.deadlines, botDue] };
     const rolled = rollAt(waiting, [2, 3], secondsLater(30));
     expect(rolled.deadlines).toEqual([botDue, { kind: 'rush-roll', at: secondsLater(60) }]);
-    expect(rollAt(waiting, [3, 4], secondsLater(30)).deadlines).toEqual([botDue]);
+    expect(rollAt(waiting, [3, 4], secondsLater(30)).deadlines).toEqual([
+      botDue,
+      { kind: 'turn-timer', seat: 0, at: secondsLater(60) },
+    ]);
   });
 
   it('draws the pair from the balanced deck', () => {
@@ -175,7 +178,7 @@ describe('the rush roll', () => {
     expect([seven.phase, seven.rush?.clock, seven.deadlines, seven.pending]).toEqual([
       'rush-paused',
       { kind: 'paused', setAside: [] },
-      [],
+      [{ kind: 'turn-timer', seat: 2, at: secondsLater(60) }],
       [{ kind: 'discard', seat: 2, count: 4, cause: 'seven' }],
     ]);
   });

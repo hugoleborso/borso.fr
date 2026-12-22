@@ -6,7 +6,7 @@ import {
   makeMainPhase,
   MOMENT,
 } from '@domain/rules/game-fixture.test-utils';
-import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
+import { makeRushGame, rollAt, secondsLater } from '@domain/rush/rush-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
 import {
   BOT_THINK_MILLISECONDS,
@@ -23,6 +23,8 @@ import {
   STALL_THRESHOLD_MILLISECONDS,
   withScheduledDeadlines,
 } from './due-work.core';
+import { resolveDueEntry } from './bot-driver.core';
+import { applyEntry } from './record-draft.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 
 const NOW = new Date(MOMENT);
@@ -70,6 +72,36 @@ function inSetup(seat: SeatIndex): GameState {
 
 function context(change: Partial<DueContext> = {}): DueContext {
   return { presence: CONNECTED, lastRecordAt: null, now: NOW, isChainingBots: false, ...change };
+}
+
+const ONE_MINUTE = 60;
+const WHOLE_TABLE: Presence = { connectedSeats: [0, 1, 2, 3], absences: [], callerSeat: null };
+
+function leaveUnanswered(state: GameState, from: number, seconds: number): GameState {
+  let current = state;
+  let lastRecordAt = secondsLater(from);
+  for (let second = from; second <= from + seconds; second += 1) {
+    const moment = secondsLater(second);
+    const due = {
+      presence: WHOLE_TABLE,
+      lastRecordAt,
+      now: new Date(moment),
+      isChainingBots: false,
+    };
+    for (const work of selectDueWork(current, due).slice(0, 1)) {
+      const chosen = resolveDueEntry(current, work, WHOLE_TABLE.connectedSeats, () => 0);
+      if (chosen === null) throw new Error(`Nothing to play for ${work.kind}`);
+      const drafted = applyEntry(current, chosen.actor, chosen.entry, {
+        revisionSeen: current.revision,
+        at: moment,
+        pick: () => 0,
+      });
+      if (drafted.kind === 'refused') throw new Error(`Refused ${drafted.refusal}`);
+      current = drafted.state;
+      lastRecordAt = moment;
+    }
+  }
+  return current;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -292,6 +324,22 @@ describe('selectDueWork', () => {
     expect(selectDueWork(other, context())).toStrictEqual([
       { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
     ]);
+  });
+
+  it('has bots settle a seven connected rush players ignore, one delay per step, then ends the pause', () => {
+    const crowded = changeSeat(makeRushGame({ rushClockSeconds: 45 }), 1, { hand: { wood: 8 } });
+    const seven = rollAt(crowded, [3, 4], secondsLater(10));
+    const discarded = leaveUnanswered(seven, 10, ONE_MINUTE - 20);
+    expect([discarded.phase, discarded.seats[1]?.hand, discarded.pending]).toStrictEqual([
+      'rush-paused',
+      { wood: 4 },
+      [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
+    ]);
+    const settled = leaveUnanswered(seven, 10, ONE_MINUTE + 10);
+    expect([settled.phase, settled.pending]).toStrictEqual(['rush-live', []]);
+    expect(settled.seats.map((current) => current.controller.kind)).toStrictEqual(
+      settled.seats.map(() => 'human'),
+    );
   });
 
   it('gives back a seat its turn timer took once the game no longer awaits it', () => {

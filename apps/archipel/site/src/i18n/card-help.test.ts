@@ -19,9 +19,11 @@ import { DEVELOPMENT_CARDS, type GameState } from '@domain/game-state.types';
 import { DISCARD_SHARE_DIVISOR } from '@domain/rules/blocker.core';
 import { ROAD_BUILDING_ROADS } from '@domain/rules/development-card.core';
 import {
+  act,
   makeMainPhase,
   refusalOf,
   withDevelopmentCards,
+  withHand,
 } from '@domain/rules/game-fixture.test-utils';
 import { CHEAP_TRADE_RATE } from '@domain/rules/trade-rate.core';
 import { countPublicVictoryPoints, countVictoryPoints } from '@domain/rules/victory.core';
@@ -125,5 +127,20 @@ describe('the words of the sentences', () => {
     expect(DISCARD_SHARE_DIVISOR).toBe(2);
     expect(HELP_BY_LOCALE.fr.sabotage).toContain('la moitié');
     expect(HELP_BY_LOCALE.en.sabotage).toContain('half');
+  });
+
+  it('say up to one resource per player for a forced exchange, because the last resource ends it', () => {
+    const givers = [1, 2].reduce(
+      (state, giver) => withHand(state, giver, { coin: 1 }),
+      withCitiesSeat(CITIES, SEAT, { progressCards: { 'forced-exchange': 1 } }),
+    );
+    const askedWith = (wool: number) =>
+      act(withHand(givers, SEAT, { wool }), SEAT, {
+        type: 'play-progress-card',
+        card: { kind: 'forced-exchange' },
+      }).pending.length;
+    expect([askedWith(1), askedWith(2)]).toStrictEqual([1, 2]);
+    expect(HELP_BY_LOCALE.fr['forced-exchange']).toContain('jusqu’à une ressource par joueur');
+    expect(HELP_BY_LOCALE.en['forced-exchange']).toContain('up to one resource per player');
   });
 });

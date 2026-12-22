@@ -11,6 +11,7 @@ import {
   countDiscarded,
   countHand,
   isDiscardComplete,
+  keepHeldCards,
   projectDiscardCards,
   removeFromDiscard,
 } from '@site/lib/discard-draft.core';
@@ -36,7 +37,8 @@ export function DiscardSheet({
   concept = 'action.discard',
 }: DiscardSheetProps) {
   const { t } = useTranslation('game');
-  const [chosen, setChosen] = useState<HandCardCounts>({});
+  const [picked, setPicked] = useState<HandCardCounts>({});
+  const chosen = keepHeldCards(picked, hand, required);
   const handTotal = countHand(hand);
   const cards = projectDiscardCards(hand, chosen);
   return (
@@ -58,7 +60,7 @@ export function DiscardSheet({
             label={t(selectCardLabelKey(card))}
             count={kept}
             isDimmed={!isKept}
-            onPress={() => setChosen(addToDiscard(chosen, card, hand, required))}
+            onPress={() => setPicked(addToDiscard(chosen, card, hand, required))}
           />
         ))}
       </div>
@@ -72,7 +74,7 @@ export function DiscardSheet({
               label={t('discard.takeBack', { card: t(selectCardLabelKey(card)) })}
               count={discarded}
               isRaised
-              onPress={() => setChosen(removeFromDiscard(chosen, card))}
+              onPress={() => setPicked(removeFromDiscard(chosen, card))}
             />
           ) : (
             <span
@@ -87,13 +89,13 @@ export function DiscardSheet({
           concept="ui.auto-pick"
           label={t('discard.autoPick')}
           size="square"
-          onPress={() => setChosen(autoPickDiscard(hand, required))}
+          onPress={() => setPicked(autoPickDiscard(hand, required))}
         />
         <IconButton
           concept="ui.reset"
           label={t('discard.reset')}
           size="square"
-          onPress={() => setChosen({})}
+          onPress={() => setPicked({})}
         />
         <span className="flex-1" />
         <IconButton

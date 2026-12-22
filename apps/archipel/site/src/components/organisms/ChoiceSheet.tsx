@@ -28,7 +28,8 @@ export function ChoiceSheet({
   onChoose,
 }: ChoiceSheetProps) {
   const { t } = useTranslation('game');
-  const [picked, setPicked] = useState<ChoiceOption | null>(null);
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const picked = options.find((option) => option.key === pickedKey) ?? null;
   const isExplained = options.some((option) => helpOf(option) !== null);
   const name = picked === null ? null : labelOf(picked);
   const sentence = picked === null ? null : helpOf(picked);
@@ -46,7 +47,7 @@ export function ChoiceSheet({
               type="button"
               aria-label={labelOf(option)}
               aria-pressed={isPicked}
-              onClick={() => setPicked(option)}
+              onClick={() => setPickedKey(option.key)}
               className="pressable relative w-14"
               data-choice={option.key}
             >

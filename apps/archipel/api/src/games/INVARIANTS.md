@@ -35,6 +35,10 @@ Held by: `games.controller.test.ts` › gives one seat to one player who claims 
   and the first phone keeps its own token.
 Held by: `games.controller.test.ts` › opens the seat a player already holds on their second device, in the lobby and in a live game, and keeps the first device seated
 
+- A reader who holds no seat writes nothing to the game row, so watching a game never
+  makes a player's write wait or run again.
+Held by: `games.controller.test.ts` › writes nothing to the game row for a reader who holds no seat
+
 - A freed seat drops every token issued for it.
 Held by: `games.controller.test.ts` › drops the tokens of a freed seat, so the second device does not open the seat of the next guest
 
