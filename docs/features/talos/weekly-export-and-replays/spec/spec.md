@@ -17,7 +17,7 @@ Measured on 2026-12-22, in CloudWatch, the Lambda logs and Sentry.
 1. The weekly job writes a complete export whatever the size of the memory. No single Lambda answer carries the whole export, so growth cannot bring the 413 back.
 2. A restore from what the job writes gives back every row the export covers, and each other caller of the export keeps working or moves with it.
 3. An export run that fails reaches Sentry, with the reason.
-4. Two `POST /api/agent/changes` that carry one idempotency key and run at the same time apply the batch once. The later one answers as a replay does, never 500.
+4. Two `POST /api/agent/changes` that carry one idempotency key and run at the same time apply the batch once. The later one answers as a replay does, never 500. When the first is still running after about 5 s, the later one answers 429 and asks for the same call again, as `MEMORY-CONTRACT.md` says.
 5. A cold first request and `/api/agent/context` wait on fewer sequential steps than before. The proof is a count of sequential waits or a local measurement, stated beside the change. A gain in production is labelled inferred until the deploy measures it.
 
 ## Out of scope
