@@ -106,3 +106,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 19:38] `visual-validator` every page load stayed blank for over 14 s while a page.route handler was set; replacing fetch from an init script loaded the same page in 2 s (where: playwright page.route on http://localhost:5174)
 - [2026-12-23 19:40] `technical-validator` the run took 33 minutes 55 seconds for 3069 mutants in 54 files (where: scripts/mutate-changed.sh a869d9efe0d362af632fbceb3031892efe7b0645 apps/pragma)
 - [2026-12-23 19:41] `technical-validator` it asks a find function for null rather than a sentinel, and docs/standards/06-data-fetching.md asks for findRow, which answers 'unread' or 'gone' (where: docs/standards/01-naming.md:342)
+- [2026-12-23 19:41] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 19:41] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)

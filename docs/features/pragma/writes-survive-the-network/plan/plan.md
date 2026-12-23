@@ -53,3 +53,16 @@ Owns `apps/pragma/site`. Behaviours 1 to 4, 6 to 9, 11 and 12.
 - The three cases of the spec's *Evidence*, run again with the real hooks.
 - Behaviour 3 in a real browser: offline, edit, reload, online.
 - `/technical-validation` and `/visual-validation`, run by the main session.
+
+## What the reviews of 2026-12-23-1856 change
+
+Each line names a cause and the direction that removes it. The reports hold the failing cases.
+
+1. `noteFailureSaid` marks a failure as said for good and erases the kept refusal. A claim holds only while its sentence is mounted, and never deletes the change. A failure that keeps nothing, such as a wrong password, is not said again once its form said it, and shows no secret. A read whose sentence leaves while it is still in error is said by the notice. The two tests that expect silence for good are rewritten to the spec.
+2. A refused change in the notice carries its reason when the code of the server is known, so the song page needs no sentence of its own for an edit whose form is closed.
+3. `typed-texts.core.ts` is a list kept by hand, and it drifted. It is replaced by a rule that cannot: every text of the body except the identifiers, closed choices and secrets, or the fields of the shared request schemas, with a test that fails when a schema gains a text that is neither shown nor hidden with a reason.
+4. `outbox-rows.core.ts` knows a `PUT` by its path and field names. One rule reads what identifies the row in the body too, tested over every route that names its row there.
+5. Leaving a field and closing the sheet send the same value twice. One edit is one change.
+6. The focus leaves the sheet after a refused save. The shared component keeps it.
+7. A result computed from a read that failed is not shown as whole. `one-missing-read.test.tsx` catches a page that drops a warning the whole page gives.
+8. `01-naming.md` and `06-data-fetching.md` agree on `findRow`.
