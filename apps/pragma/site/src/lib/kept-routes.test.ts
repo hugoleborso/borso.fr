@@ -32,7 +32,6 @@ const NUMBERS_NEVER_SHOWN = {
   offsetSeconds: 'a place on the timeline',
   points: 'a vote picked on a scale',
   position: 'a place in a list',
-  score: 'a level picked on a scale',
 } as const;
 
 function readName(path: readonly string[]): string {

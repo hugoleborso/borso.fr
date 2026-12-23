@@ -38,14 +38,28 @@ export function selectSectionLabelKey(root: string): SectionLabelKey {
   return hasSectionLabel(root) ? SECTION_LABEL_KEYS[root] : OTHER_SECTION_LABEL_KEY;
 }
 
-export const TYPED_NUMBER_LABEL_KEYS = {
+const TYPED_NUMBER_LABEL_KEYS = {
   capacity: 'sessions.capacity',
   capo: 'setlist.capo',
   targetSongCount: 'voting.targetSongCount',
   friendsCountPerMember: 'sessions.friendsCountPerMember',
   startSeconds: 'inspirations.fields.start',
   endSeconds: 'inspirations.fields.end',
+  score: 'mastery.score',
 } as const satisfies Record<TypedNumbers['name'], string>;
+
+export type TypedNumberLabelKey =
+  | (typeof TYPED_NUMBER_LABEL_KEYS)[TypedNumbers['name']]
+  | 'bars.capacity';
+
+// @FollowsBlueprint core-label-key
+export function selectNumberLabelKey(
+  root: string,
+  name: TypedNumbers['name'],
+): TypedNumberLabelKey {
+  const isBarCapacity = root === 'bars' && name === 'capacity';
+  return isBarCapacity ? 'bars.capacity' : TYPED_NUMBER_LABEL_KEYS[name];
+}
 
 const LONGEST_TEXT_SHOWN_WHOLE = 80;
 const MOST_TEXTS_SHOWN_WHOLE = 2;

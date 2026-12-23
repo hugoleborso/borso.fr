@@ -24,8 +24,7 @@ function readRow(change: KeptChange): readonly string[] {
 }
 
 function readRowFields(change: KeptChange): Readonly<Record<string, unknown>> {
-  const isNamedByBody = change.method !== 'POST' && readRow(change).length === 0;
-  return isNamedByBody ? selectNamingFields(readBody(change)) : {};
+  return readRow(change).length === 0 ? selectNamingFields(readBody(change)) : {};
 }
 
 function isWithin(identifiers: readonly string[], others: readonly string[]): boolean {
@@ -117,13 +116,13 @@ export function withDeparture(
 }
 
 function identifySending(change: KeptChange): string {
-  const created = readCreatedId(change) ?? (change.method === 'POST' ? change.body : null);
+  const isCreation = change.method === 'POST';
   return JSON.stringify([
     change.method,
     readPathname(change.path),
-    created,
-    readRowFields(change),
-    readFieldNames(change),
+    isCreation
+      ? (readCreatedId(change) ?? change.body)
+      : [readRowFields(change), readFieldNames(change)],
   ]);
 }
 

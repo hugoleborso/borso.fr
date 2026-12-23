@@ -1,3 +1,4 @@
+import type { QueryCacheNotifyEvent } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
 import { KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
@@ -17,6 +18,7 @@ export interface ReadProgress {
 
 export interface ShownRead extends ReadProgress {
   readonly isShown: boolean;
+  readonly isLastAnswerFailed: boolean;
 }
 
 export interface SentChange {
@@ -39,6 +41,12 @@ export interface FailedChange {
 export function isReadUnanswered(read: ReadProgress): boolean {
   if (read.status !== 'pending') return read.status === 'error';
   return read.errorUpdateCount > 0 || read.fetchStatus === 'paused';
+}
+
+// @FollowsBlueprint core-decision
+export function isReadAnswered(event: QueryCacheNotifyEvent): boolean {
+  if (event.type !== 'updated' || event.action.type !== 'success') return false;
+  return event.action.manual !== true;
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {
@@ -75,7 +83,8 @@ export function listReadFailures(
   error: unknown,
   said: SaidFailures,
 ): readonly unknown[] {
-  const isTold = !read.isShown || !isReadUnanswered(read) || said.has(error);
+  const isFailing = read.isLastAnswerFailed || isReadUnanswered(read);
+  const isTold = !read.isShown || !isFailing || said.has(error);
   return isTold ? [] : [error];
 }
 

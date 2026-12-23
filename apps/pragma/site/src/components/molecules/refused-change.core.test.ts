@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isShortEnoughToShow, selectSectionLabelKey } from './refused-change.core';
+import {
+  isShortEnoughToShow,
+  selectNumberLabelKey,
+  selectSectionLabelKey,
+} from './refused-change.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectSectionLabelKey', () => {
@@ -10,6 +14,15 @@ describe('selectSectionLabelKey', () => {
 
   it('names the account for a root with no section of its own, such as notifications', () => {
     expect(selectSectionLabelKey('notifications')).toBe('account.title');
+  });
+});
+
+describe('selectNumberLabelKey', () => {
+  it('names a number as its own form does', () => {
+    expect(selectNumberLabelKey('bars', 'capacity')).toBe('bars.capacity');
+    expect(selectNumberLabelKey('sessions', 'capacity')).toBe('sessions.capacity');
+    expect(selectNumberLabelKey('setlists', 'capo')).toBe('setlist.capo');
+    expect(selectNumberLabelKey('bars', 'capo')).toBe('setlist.capo');
   });
 });
 

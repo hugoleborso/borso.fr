@@ -255,9 +255,7 @@ describe('the setlist editor page', () => {
     void client.invalidateQueries({ queryKey: setlistKeys.detail(SETLIST_ID) });
     expect(await screen.findByText('Take Five')).toBeTruthy();
     expect(
-      await screen.findByText(
-        'Something on this page cannot be found. Another member may have deleted it.',
-      ),
+      await screen.findByText('Something on this page cannot be found. It may have been deleted.'),
     ).toBeTruthy();
   });
 });

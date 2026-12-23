@@ -262,7 +262,7 @@
     "offlineHint": "Tes modifications sont gardées et partiront au retour du réseau.",
     "offlineTitle": "Hors ligne",
     "readFailed": "Les dernières données n’ont pas pu être chargées. Vérifie la connexion.",
-    "readGone": "Un élément de cette page est introuvable. Un autre membre l’a peut-être supprimé.",
+    "readGone": "Un élément de cette page est introuvable. Il a peut-être été supprimé.",
     "save": "Enregistrer",
     "search": "Chercher",
     "searchFailed": "La recherche n'a pas répondu. Réessaie dans un instant.",
@@ -412,6 +412,7 @@
   },
   "mastery": {
     "noData": "Crée des membres et des instruments pour remplir la matrice.",
+    "score": "Niveau de maîtrise",
     "title": "Matrice de maîtrise"
   },
   "members": {

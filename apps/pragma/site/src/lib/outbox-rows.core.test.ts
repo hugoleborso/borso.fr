@@ -322,11 +322,11 @@ describe('the refusal of an edit whose path names the row', () => {
 });
 
 describe('the refusal of a creation', () => {
-  it('goes once the same creation goes through, whatever was picked in between', () => {
+  it('goes once the same creation goes through, whatever was picked or left out in between', () => {
     const creation = { method: 'POST', path: '/api/tasks' };
     const refused = buildKeptChange({
       ...creation,
-      body: JSON.stringify({ id: 'task-1', status: 'todo' }),
+      body: JSON.stringify({ id: 'task-1', status: 'todo', dueDate: '2026-12-24' }),
       state: 'refused',
     });
     const accepted = buildKeptChange({

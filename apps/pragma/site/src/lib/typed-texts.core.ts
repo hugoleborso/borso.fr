@@ -56,6 +56,7 @@ export const TYPED_NUMBERS = [
   'friendsCountPerMember',
   'startSeconds',
   'endSeconds',
+  'score',
 ] as const;
 
 export interface TypedNumbers {

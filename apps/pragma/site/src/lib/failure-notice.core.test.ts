@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { ApiError, KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
@@ -5,6 +6,7 @@ import {
   type ChangeOutcome,
   type FailedChange,
   listReadFailures,
+  isReadAnswered,
   isReadUnanswered,
   listUnsaid,
   readKeptRefusals,
@@ -25,6 +27,7 @@ const FAILED_READ = {
   fetchStatus: 'idle',
   errorUpdateCount: 1,
   isShown: true,
+  isLastAnswerFailed: false,
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -65,6 +68,34 @@ describe('isReadUnanswered', () => {
   });
 });
 
+async function listAnswers(run: (client: QueryClient) => unknown): Promise<readonly string[]> {
+  const client = new QueryClient();
+  const answers: string[] = [];
+  client.getQueryCache().subscribe((event) => {
+    if (isReadAnswered(event)) answers.push(event.type);
+  });
+  await run(client);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return answers;
+}
+
+function readWith(answer: () => Promise<unknown>) {
+  return { queryKey: ['a'], queryFn: answer, retry: false };
+}
+
+describe('isReadAnswered', () => {
+  it('is so once, when the server answers a read', async () => {
+    const answered = readWith(() => Promise.resolve([]));
+    expect(await listAnswers((client) => client.query(answered))).toEqual(['updated']);
+  });
+
+  it('is not so for a read that failed, nor for a change written over the copy', async () => {
+    const failed = readWith(() => Promise.reject(REFUSAL));
+    expect(await listAnswers((client) => client.query(failed).catch(() => null))).toEqual([]);
+    expect(await listAnswers((client) => client.setQueryData(['a'], []))).toEqual([]);
+  });
+});
+
 describe('listReadFailures', () => {
   it('tells the failure of a read the shown screen waits for, by default', () => {
     expect(listReadFailures(FAILED_READ, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
@@ -76,6 +107,11 @@ describe('listReadFailures', () => {
     const answered = { ...FAILED_READ, status: 'success' } as const;
     expect(listReadFailures(hidden, REFUSAL, NOTHING_SAID)).toEqual([]);
     expect(listReadFailures(answered, REFUSAL, NOTHING_SAID)).toEqual([]);
+  });
+
+  it('still tells it once a change was written over the saved copy', () => {
+    const written = { ...FAILED_READ, status: 'success', isLastAnswerFailed: true } as const;
+    expect(listReadFailures(written, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
   });
 
   it('stays quiet only for the very error a sentence said', () => {

@@ -122,12 +122,24 @@ describe('FailureNotice', () => {
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
   });
 
+  it('keeps telling a failed read when a change is written over the saved copy, until a read is answered', async () => {
+    client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+    const answers: Promise<unknown>[] = [refuseRead(), Promise.resolve([])];
+    render(around(client, <SongsScreen read={() => answers.shift() ?? refuseRead()} />));
+    await screen.findByText(READ_FAILED);
+    act(() => void client.setQueryData(SONGS_KEY, ['typed']));
+    await flushTasks();
+    expect(readAlerts()).toEqual([READ_FAILED]);
+    act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
+    await waitFor(() => expect(readAlerts()).toEqual([]));
+  });
+
   it('says that a deleted record cannot be found, without blaming the connection', async () => {
     client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
     render(around(client, <SongsScreen read={readDeletedSong} />));
     await screen.findByRole('alert');
     expect(readAlerts()).toEqual([
-      'Something on this page cannot be found. Another member may have deleted it.',
+      'Something on this page cannot be found. It may have been deleted.',
     ]);
   });
 

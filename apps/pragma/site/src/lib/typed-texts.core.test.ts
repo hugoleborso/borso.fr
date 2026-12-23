@@ -60,7 +60,7 @@ describe('listTypedTexts', () => {
 
 describe('listTypedNumbers', () => {
   it('finds a number a member types, a zero included, and none that is picked', () => {
-    expect(listTypedNumbers({ capo: 0, capacity: 321, score: 4, title: 'Naima' })).toEqual([
+    expect(listTypedNumbers({ capo: 0, capacity: 321, energy: 4, title: 'Naima' })).toEqual([
       { name: 'capacity', values: [321] },
       { name: 'capo', values: [0] },
     ]);

@@ -8,7 +8,7 @@ import { selectQueryRootsDerivedFrom } from './query-read-roots.core';
  * @Blueprint query-write-keeping-staleness
  * @BlueprintName Cache Write That Keeps Another Member's Staleness
  * @BlueprintUsage Use for every `setQueryData` a mutation makes on a key a stale message can invalidate, in `onMutate`, `onSuccess` and the `onError` rollback alike.
- * @BlueprintDescription `setQueryData` records a fresh fetch, so it clears the invalidation a stale message set and stamps the entry as just loaded. A member who writes after another member's write would then keep the other member's change hidden behind a list marked fresh, across a reload too, since the persisted cache keeps that freshness. Writing through this function puts the invalidation back when the entry already had it, with `Query.invalidate`, which marks the entry stale without refetching, so the write never triggers the read-after-write `GET` the optimistic blueprints refuse.
+ * @BlueprintDescription `setQueryData` records a fresh fetch, so it clears the invalidation a stale message set and stamps the entry as just loaded. A member who writes after another member's write would then keep the other member's change hidden behind a list marked fresh, across a reload too, since the persisted cache keeps that freshness. Writing through this function puts the invalidation back when the entry already had it or when its last read failed, with `Query.invalidate`, which marks the entry stale without refetching, so the write never triggers the read-after-write `GET` the optimistic blueprints refuse.
  */
 export function writeKeepingStaleness<Data>(
   queryClient: QueryClient,
@@ -16,7 +16,7 @@ export function writeKeepingStaleness<Data>(
   update: Updater<Data | undefined, Data | undefined>,
 ): void {
   const query = queryClient.getQueryCache().find<Data>({ queryKey, exact: true });
-  const wasStale = query?.state.isInvalidated === true;
+  const wasStale = query?.state.isInvalidated === true || query?.state.status === 'error';
   queryClient.setQueryData<Data>(queryKey, update);
   if (wasStale) query.invalidate();
 }
