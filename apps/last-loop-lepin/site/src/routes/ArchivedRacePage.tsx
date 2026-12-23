@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../components/atoms/ButtonLink';
 import { Card, CardBody } from '../components/atoms/Card';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { CourseSummary } from '../components/molecules/CourseSummary';
 import { ArchiveBanner } from '../components/atoms/ArchiveBanner';
@@ -103,24 +104,24 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
   });
 
   return (
-    <div className="flex flex-col gap-4 p-4 pb-36 sm:p-6 sm:pb-36">
-      <ArchiveBanner
-        backHref={ARCHIVES_PATH}
-        backLabel={t('archived-race.back')}
-        title={t(isAtEnd ? 'archived-race.banner-archive' : 'archived-race.banner-replay', {
-          date: formatRaceDate(new Date(edition.startsAt), i18n.language),
-        })}
-      />
-      <LiveTicker
-        loopIndex={currentLoopIndex(edition, instantMs)}
-        msUntilTop={projectNextLoopBoundaryMs(edition, instantMs) - instantMs}
-        runnersInRace={countStandingRunners(standings.ranked)}
-        isRaceOver={isAtEnd}
-      />
-      <LiveTabs
-        panels={{
-          map: (
-            <>
+    <div className="contents" data-hides-bottom-navigation>
+      <Screen width="full">
+        <ArchiveBanner
+          backHref={ARCHIVES_PATH}
+          backLabel={t('archived-race.back')}
+          title={t(isAtEnd ? 'archived-race.banner-archive' : 'archived-race.banner-replay', {
+            date: formatRaceDate(new Date(edition.startsAt), i18n.language),
+          })}
+        />
+        <LiveTicker
+          loopIndex={currentLoopIndex(edition, instantMs)}
+          msUntilTop={projectNextLoopBoundaryMs(edition, instantMs) - instantMs}
+          runnersInRace={countStandingRunners(standings.ranked)}
+          isRaceOver={isAtEnd}
+        />
+        <LiveTabs
+          panels={{
+            map: (
               <CourseCard
                 edition={edition}
                 ranked={everyEntry}
@@ -128,44 +129,42 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
                 stations={stations}
                 observedFractions={observedFractions}
                 onPickRunner={setChosenSlug}
-                layout="ratio"
                 footer={<CourseSummary edition={edition} />}
+                runner={listPresent(focusedRunner).map((entry) => (
+                  <RunnerFocusCard
+                    key={entry.runner.slug}
+                    editionSlug={edition.slug}
+                    focus={buildRunnerFocus({
+                      edition,
+                      entry,
+                      stations,
+                      passages: passagesSoFar,
+                      loopFinishes: eventsSoFar.loopFinishes,
+                      nowMs: instantMs,
+                    })}
+                    loopDistanceMetres={edition.gpx.distanceMeters}
+                    loopFraction={progress.get(entry.runner.slug) ?? null}
+                    isRaceOver={isAtEnd}
+                    follow={null}
+                  />
+                ))}
               />
-              {listPresent(focusedRunner).map((entry) => (
-                <RunnerFocusCard
-                  key={entry.runner.slug}
-                  editionSlug={edition.slug}
-                  focus={buildRunnerFocus({
-                    edition,
-                    entry,
-                    stations,
-                    passages: passagesSoFar,
-                    loopFinishes: eventsSoFar.loopFinishes,
-                    nowMs: instantMs,
-                  })}
-                  loopDistanceMetres={edition.gpx.distanceMeters}
-                  loopFraction={progress.get(entry.runner.slug) ?? null}
-                  isRaceOver={isAtEnd}
-                  follow={null}
-                  onPunch={null}
-                />
-              ))}
-            </>
-          ),
-          list: (
-            <RunnerList
-              isRaceOver={isAtEnd}
-              editionSlug={edition.slug}
-              ranked={standings.ranked}
-              relayRanked={standings.relayRanked}
-              progressBySlug={progress}
-              loopDistanceMetres={edition.gpx.distanceMeters}
-              follow={null}
-            />
-          ),
-          feed: <LiveFeed entries={feed} followedSlugs={null} />,
-        }}
-      />
+            ),
+            list: (
+              <RunnerList
+                isRaceOver={isAtEnd}
+                editionSlug={edition.slug}
+                ranked={standings.ranked}
+                relayRanked={standings.relayRanked}
+                progressBySlug={progress}
+                loopDistanceMetres={edition.gpx.distanceMeters}
+                follow={null}
+              />
+            ),
+            feed: <LiveFeed entries={feed} followedSlugs={null} />,
+          }}
+        />
+      </Screen>
       <ReplayBar
         bounds={bounds}
         instantMs={instantMs}

@@ -5,10 +5,10 @@ import { ButtonLink } from '../components/atoms/ButtonLink';
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 text-center sm:p-6">
+    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-center gap-3 p-4 text-center">
       <p
         aria-hidden="true"
-        className="m-0 font-display text-[96px] font-black leading-none text-rust"
+        className="m-0 font-display text-[72px] font-black leading-none text-rust"
       >
         404
       </p>
@@ -19,7 +19,7 @@ export function NotFoundPage() {
       <img
         src="/404.jpeg"
         alt={t('not-found.image-alt')}
-        className="max-h-[40vh] max-w-full border-2 border-ink object-contain"
+        className="min-h-0 max-w-full shrink border-2 border-ink object-contain"
       />
       <ButtonLink href="/" variant="primary">
         {t('not-found.home')}

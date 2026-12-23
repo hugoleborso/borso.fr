@@ -31,7 +31,7 @@ export function FilterChips<Value extends string>({
   onSelect,
 }: FilterChipsProps<Value>) {
   return (
-    <div className="flex gap-2">
+    <div className="flex shrink-0 gap-2">
       {chips.map((chip) => (
         <button
           type="button"

@@ -42,7 +42,7 @@ export function ReplayBar({
   return (
     <section
       aria-label={t('archived-race.replay-label')}
-      className="fixed inset-x-0 bottom-[68px] z-4 flex flex-col gap-2 border-t-2 border-ink bg-card px-3.5 pb-3 pt-2.5 md:bottom-0 print:hidden"
+      className="flex shrink-0 flex-col gap-1 border-t-2 border-ink bg-card px-3.5 pb-1 pt-2 print:hidden"
     >
       <div className="mx-auto flex w-full max-w-2xl items-center gap-2.5">
         <button

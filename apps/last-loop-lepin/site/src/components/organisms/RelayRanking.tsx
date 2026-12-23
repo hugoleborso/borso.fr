@@ -56,7 +56,10 @@ export function RelayRanking({
       <Show when={searched.length === 0}>
         <p className="m-0 text-ink-3">{t('live.relay.empty')}</p>
       </Show>
-      <ol className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The relay teams are the one list of this tab.
+        className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
+      >
         {searched.map((team) => {
           const standing = selectStanding(team.status, isRaceOver);
           const isFollowing = followedSlugs.has(team.runner.slug);

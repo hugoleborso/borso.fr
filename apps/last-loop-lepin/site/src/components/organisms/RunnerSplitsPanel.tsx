@@ -24,7 +24,7 @@ export function RunnerSplitsPanel({ timing, finishedLoops }: RunnerSplitsPanelPr
   return (
     <section
       aria-label={t('runner-profile.splits-label')}
-      className="flex flex-col gap-3 border-2 border-ink bg-card p-4"
+      className="flex min-h-0 flex-col gap-2 border-2 border-ink bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">
@@ -43,7 +43,10 @@ export function RunnerSplitsPanel({ timing, finishedLoops }: RunnerSplitsPanelPr
       <Show when={summary.splits.length === 0}>
         <p className="m-0 text-ink-3">{t('runner-profile.no-loop')}</p>
       </Show>
-      <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The loop times are the one list of the runner page.
+        className="m-0 flex min-h-0 list-none flex-col gap-1.5 overflow-y-auto p-0"
+      >
         {summary.splits.map((split) => (
           <li
             key={split.loopIndex}

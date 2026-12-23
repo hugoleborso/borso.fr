@@ -17,7 +17,7 @@ export function CourseSummary({ edition }: CourseSummaryProps) {
     metres: formatElevationMetres(edition.gpx.elevationGainMeters),
   });
   return (
-    <div className="border-t border-line-soft px-5 py-3">
+    <div className="border-t border-line-soft shrink-0 px-3 py-2">
       <MonoNote>{t('course-map.summary', { distance, elevation })}</MonoNote>
     </div>
   );

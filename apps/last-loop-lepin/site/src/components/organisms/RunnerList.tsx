@@ -80,7 +80,7 @@ export function RunnerList({
   const shown = filterRunnerList(ranked, { filter, search, followedSlugs });
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex min-h-0 flex-1 flex-col gap-3">
       <label className="flex min-h-12 items-center gap-2 border-2 border-ink bg-card px-3">
         <Icon name="search" />
         <input
@@ -94,14 +94,30 @@ export function RunnerList({
           }}
         />
       </label>
-      <Show when={relayRanked.length > 0}>
-        <SegmentedChoice
-          label={t('live.race-kind')}
-          options={RACE_KINDS.map((kind) => ({ value: kind, label: t(RACE_KIND_LABEL_KEY[kind]) }))}
-          selected={raceKind}
-          onSelect={setRequestedKind}
-        />
-      </Show>
+      <div className="flex shrink-0 flex-wrap gap-2 *:flex-auto">
+        <Show when={relayRanked.length > 0}>
+          <SegmentedChoice
+            label={t('live.race-kind')}
+            options={RACE_KINDS.map((kind) => ({
+              value: kind,
+              label: t(RACE_KIND_LABEL_KEY[kind]),
+            }))}
+            selected={raceKind}
+            onSelect={setRequestedKind}
+          />
+        </Show>
+        <Show when={raceKind === 'solo'}>
+          <SegmentedChoice
+            label={t('live.list-filter')}
+            options={listRunnerListFilters(follow !== null).map((option) => ({
+              value: option,
+              label: t(FILTER_LABEL_KEY[option], { count: filterCounts[option] }),
+            }))}
+            selected={filter}
+            onSelect={setFilter}
+          />
+        </Show>
+      </div>
       <Show when={raceKind === 'relay'}>
         <RelayRanking
           isRaceOver={isRaceOver}
@@ -114,19 +130,13 @@ export function RunnerList({
         />
       </Show>
       <Show when={raceKind === 'solo'}>
-        <SegmentedChoice
-          label={t('live.list-filter')}
-          options={listRunnerListFilters(follow !== null).map((option) => ({
-            value: option,
-            label: t(FILTER_LABEL_KEY[option], { count: filterCounts[option] }),
-          }))}
-          selected={filter}
-          onSelect={setFilter}
-        />
         <Show when={shown.length === 0}>
           <p className="m-0 text-ink-3">{t('live.list-empty')}</p>
         </Show>
-        <ul className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this tab.
+          className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
+        >
           {shown.map((entry) => {
             const standing = selectStanding(entry.status, isRaceOver);
             const isFollowing = followedSlugs.has(entry.runner.slug);

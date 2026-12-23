@@ -22,7 +22,7 @@ export function RunnerProfileFields({
 }: RunnerProfileFieldsProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-2 items-end gap-3">
       <DatePickerField
         id={`${idPrefix}-birth-date`}
         label={t('profile.birth-date')}
@@ -34,27 +34,6 @@ export function RunnerProfileFields({
           onFieldChange('birthDate', value);
         }}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField
-          id={`${idPrefix}-emergency-name`}
-          label={t('profile.emergency-name')}
-          required
-          value={values.emergencyContactName}
-          onValueChange={(value) => {
-            onFieldChange('emergencyContactName', value);
-          }}
-        />
-        <FormField
-          id={`${idPrefix}-emergency-phone`}
-          label={t('profile.emergency-phone')}
-          type="tel"
-          required
-          value={values.emergencyContactPhone}
-          onValueChange={(value) => {
-            onFieldChange('emergencyContactPhone', value);
-          }}
-        />
-      </div>
       <FormField
         id={`${idPrefix}-phone`}
         label={t('profile.phone')}
@@ -63,6 +42,25 @@ export function RunnerProfileFields({
         value={values.phone}
         onValueChange={(value) => {
           onFieldChange('phone', value);
+        }}
+      />
+      <FormField
+        id={`${idPrefix}-emergency-name`}
+        label={t('profile.emergency-name')}
+        required
+        value={values.emergencyContactName}
+        onValueChange={(value) => {
+          onFieldChange('emergencyContactName', value);
+        }}
+      />
+      <FormField
+        id={`${idPrefix}-emergency-phone`}
+        label={t('profile.emergency-phone')}
+        type="tel"
+        required
+        value={values.emergencyContactPhone}
+        onValueChange={(value) => {
+          onFieldChange('emergencyContactPhone', value);
         }}
       />
       <Show when={requiresLicenceOrPps}>

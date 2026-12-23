@@ -595,10 +595,6 @@
         "apps/*/site/src/**/*.test.{ts,tsx}",
         "apps/borso-fr/site/src/components/organisms/StudioRail.tsx",
         "apps/borsouvertures/site/src/components/atoms/Modal.tsx",
-        "apps/last-loop-lepin/site/src/components/atoms/Card.tsx",
-        "apps/last-loop-lepin/site/src/components/organisms/CreateEditionForm.tsx",
-        "apps/last-loop-lepin/site/src/components/organisms/EditionEditForm.tsx",
-        "apps/last-loop-lepin/site/src/components/organisms/FollowSheet.tsx",
         "apps/talos/site/src/components/organisms/NeighbourList.tsx"
       ],
       "rules": {

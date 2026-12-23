@@ -87,6 +87,17 @@ export function hasNoGap(gaps: FormGaps): boolean {
   return gaps.missing.length === 0 && gaps.invalid.length === 0;
 }
 
+export function countGaps(gaps: FormGaps): number {
+  return gaps.missing.length + gaps.invalid.length;
+}
+
+export type RegistrationFormTab = 'main' | 'details';
+
+// @FollowsBlueprint core-view-intent
+export function selectOpeningTab(gaps: FormGaps): RegistrationFormTab {
+  return hasNoGap(gaps) ? 'main' : 'details';
+}
+
 // @FollowsBlueprint core-view-intent
 export function deriveProfileFormGaps(
   values: RunnerProfileFormValues,

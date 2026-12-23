@@ -25,7 +25,7 @@ export function FollowedRunnersStrip({
 }: FollowedRunnersStripProps) {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex shrink-0 flex-col gap-2">
       <div className="flex items-center gap-2.5">
         <h2 className="m-0 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[2px]">
           {t('live.followed')}
@@ -40,7 +40,7 @@ export function FollowedRunnersStrip({
                   aria-pressed={isFocused}
                   aria-label={t('live.followed-pick', { name: entry.runner.displayName })}
                   className={clsx(
-                    'flex h-10 w-10 items-center justify-center rounded-full bg-rust p-0 font-display text-[16px] font-black uppercase text-on-rust',
+                    'flex h-11 w-11 items-center justify-center rounded-full bg-rust p-0 font-display text-[16px] font-black uppercase text-on-rust',
                     AVATAR_RING[isFocused ? 'focused' : 'other'],
                   )}
                   onClick={() => {
@@ -56,7 +56,7 @@ export function FollowedRunnersStrip({
         <button
           type="button"
           aria-label={t('follow.sheet.open')}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-ink bg-transparent p-0 text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-ink bg-transparent p-0 text-ink"
           onClick={onOpenSheet}
         >
           <Icon name="plus" />

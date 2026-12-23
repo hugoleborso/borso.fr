@@ -52,7 +52,7 @@ const EMPTY_PASSAGES: readonly {
 }[] = [];
 
 const TILE_CLASS =
-  'flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
+  'flex h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
 const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   pending: 'bg-bg-elev text-ink',
@@ -76,12 +76,7 @@ const MODE_LABEL_KEY = {
 } as const satisfies Readonly<Record<PunchMode, string>>;
 
 const LAST_MARK_BAR_CLASS =
-  'flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper';
-
-const LAST_MARK_BAR_POSITION_CLASS_BY_MODE = {
-  grid: 'sticky bottom-0',
-  keypad: '',
-} as const satisfies Readonly<Record<PunchMode, string>>;
+  'mt-auto flex shrink-0 items-center gap-3 border-2 border-ink bg-ink py-0.5 pl-4 pr-0.5 font-mono text-[13px] font-semibold text-paper';
 
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
@@ -214,7 +209,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex min-h-0 flex-1 flex-col gap-1.5">
       <HeadlineTicket
         eyebrow={t('admin.punch.ticket.eyebrow')}
         headline={t('admin.punch.ticket.loop', { loop: loopIndex })}
@@ -225,39 +220,39 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
           runners: tiles.length,
         })}
       />
-      <Show when={stations.length > 0}>
-        <label className="flex flex-col gap-1.5" htmlFor="punch-place">
-          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3">
-            {t('admin.punch.place-label')}
-          </span>
-          <Select
-            id="punch-place"
-            value={punchPlace}
-            options={[
-              { value: FINISH_PLACE, label: t('admin.punch.place-finish') },
-              ...stations.map((candidate) => ({ value: candidate.id, label: candidate.name })),
-            ]}
-            onSelect={selectPunchPlace}
-          />
-        </label>
-      </Show>
-      <div className="grid grid-cols-2 overflow-hidden border-2 border-ink">
-        {PUNCH_MODES.map((candidate) => (
-          <button
-            type="button"
-            key={candidate}
-            aria-pressed={mode === candidate}
-            className={clsx(
-              MODE_BUTTON_CLASS,
-              MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
-            )}
-            onClick={() => {
-              setMode(candidate);
-            }}
-          >
-            {t(MODE_LABEL_KEY[candidate])}
-          </button>
-        ))}
+      <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
+        <Show when={stations.length > 0}>
+          <label className="contents" htmlFor="punch-place">
+            <span className="sr-only">{t('admin.punch.place-label')}</span>
+            <Select
+              id="punch-place"
+              value={punchPlace}
+              options={[
+                { value: FINISH_PLACE, label: t('admin.punch.place-finish') },
+                ...stations.map((candidate) => ({ value: candidate.id, label: candidate.name })),
+              ]}
+              onSelect={selectPunchPlace}
+            />
+          </label>
+        </Show>
+        <div className="grid grid-cols-2 border-2 border-ink">
+          {PUNCH_MODES.map((candidate) => (
+            <button
+              type="button"
+              key={candidate}
+              aria-pressed={mode === candidate}
+              className={clsx(
+                MODE_BUTTON_CLASS,
+                MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
+              )}
+              onClick={() => {
+                setMode(candidate);
+              }}
+            >
+              {t(MODE_LABEL_KEY[candidate])}
+            </button>
+          ))}
+        </div>
       </div>
       <Show when={failure !== null}>
         <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
@@ -267,40 +262,44 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
       </Show>
       <Show when={mode === 'grid'}>
         <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
-        <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
+          className="m-0 grid min-h-0 list-none grid-cols-5 content-start gap-1.5 overflow-y-auto p-0 sm:grid-cols-8 lg:grid-cols-10"
+        >
           {filterPunchTiles(tiles, tileFilter).map((tile) => {
             const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
             const runner = tile.entry.runner;
             return (
-              <button
-                type="button"
-                className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
-                data-tone={tone}
-                key={runner.slug}
-                aria-label={t('admin.punch.tile-label', {
-                  runner: describeRunnerForPunch(runner),
-                })}
-                onClick={() => {
-                  markRunner(runner);
-                }}
-                disabled={isPending}
-              >
-                <span className="font-display text-[24px] leading-none tabular-nums">
-                  {selectRunnerBibText(runner.bib)}
-                </span>
-                <span className="max-w-full truncate font-mono text-[9px] font-semibold">
-                  {runner.displayName}
-                </span>
-              </button>
+              <li key={runner.slug} className="flex min-w-0">
+                <button
+                  type="button"
+                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
+                  data-tone={tone}
+                  aria-label={t('admin.punch.tile-label', {
+                    runner: describeRunnerForPunch(runner),
+                  })}
+                  onClick={() => {
+                    markRunner(runner);
+                  }}
+                  disabled={isPending}
+                >
+                  <span className="font-display text-[24px] leading-none tabular-nums">
+                    {selectRunnerBibText(runner.bib)}
+                  </span>
+                  <span className="max-w-full truncate font-mono text-[9px] font-semibold">
+                    {runner.displayName}
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </Show>
       <Show when={mode === 'keypad'}>
         <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
       </Show>
       {lastMark === null ? null : (
-        <div className={clsx(LAST_MARK_BAR_CLASS, LAST_MARK_BAR_POSITION_CLASS_BY_MODE[mode])}>
+        <div className={LAST_MARK_BAR_CLASS}>
           <span aria-hidden>✓</span>
           <span className="min-w-0 flex-1 truncate">
             {t('admin.punch.last-mark', {

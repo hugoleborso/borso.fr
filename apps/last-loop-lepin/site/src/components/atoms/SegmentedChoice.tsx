@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 
-const GROUP_CLASS = 'grid auto-cols-fr grid-flow-col border-2 border-ink bg-card';
+const GROUP_CLASS = 'grid shrink-0 auto-cols-fr grid-flow-col border-2 border-ink bg-card';
 
 const OPTION_CLASS =
-  'min-h-11 border-0 border-l-2 border-ink px-2 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] first:border-l-0';
+  'min-h-11 border-0 border-l-2 border-ink px-1 font-mono text-[12px] font-semibold uppercase sm:px-2 sm:tracking-[0.08em] first:border-l-0';
 
 const OPTION_CLASS_BY_STATE: Readonly<Record<'on' | 'off', string>> = {
   on: 'bg-ink text-paper',

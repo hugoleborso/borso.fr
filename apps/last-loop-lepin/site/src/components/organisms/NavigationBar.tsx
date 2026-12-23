@@ -23,6 +23,7 @@ import {
   selectActiveTab,
   selectAppTabState,
 } from './app-tabs.core';
+import { LegalTextLink } from './LegalTextLink';
 import { isEditionLive, selectRacingEdition } from './spectator.core';
 
 const HOME_PATH = '/';
@@ -120,7 +121,7 @@ export function NavigationBar() {
   const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(nowMs));
   return (
     <>
-      <header className="sticky top-0 z-5 flex h-[60px] items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 lg:gap-7 lg:pr-8 print:hidden">
+      <header className="z-5 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 lg:gap-7 lg:pr-8 print:hidden">
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
@@ -144,7 +145,10 @@ export function NavigationBar() {
             {t('spectator.live')}
           </span>
         </Show>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 md:gap-2">
+          <LegalTextLink document="privacy" look="header">
+            {t('nav.privacy')}
+          </LegalTextLink>
           <LanguageToggle />
           <Show when={isOrganiser}>
             <a

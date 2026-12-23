@@ -33,17 +33,22 @@ export function selectScheduleRefetchIntervalMs(
   return SHOTGUN_SCHEDULE_POLL_INTERVAL_MS;
 }
 
-export type OpeningLabelKey = 'shotgun.opens-at' | 'shotgun.opened-at';
-
-export function selectOpeningLabelKey(phase: ShotgunPhase): OpeningLabelKey {
-  return phase === 'open' ? 'shotgun.opened-at' : 'shotgun.opens-at';
-}
-
 export function listOfferedKinds(
   settings: PublicRegistrationSettingsDto,
 ): readonly RegistrationKindDto[] {
   if (settings.relaySeats === 0) return ['solo'];
   return ['solo', 'relay'];
+}
+
+export type ShotgunCardPlace = 'home' | 'shotgun';
+
+export function listKindsPricedOnCard(
+  place: ShotgunCardPlace,
+  settings: PublicRegistrationSettingsDto,
+): readonly RegistrationKindDto[] {
+  const kinds = listOfferedKinds(settings);
+  const isPricedOnKindChoice = place === 'shotgun' && kinds.length > 1;
+  return isPricedOnKindChoice ? [] : kinds;
 }
 
 export interface SeatTally {

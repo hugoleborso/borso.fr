@@ -14,7 +14,7 @@ interface LiveTickerProps {
 export function LiveTicker({ loopIndex, msUntilTop, runnersInRace, isRaceOver }: LiveTickerProps) {
   const { t } = useTranslation();
   return (
-    <dl aria-live="off" className="m-0 flex border-2 border-ink bg-card text-ink">
+    <dl aria-live="off" className="m-0 flex shrink-0 border-2 border-ink bg-card text-ink">
       <TickerFigure tone="paper" label={t('live.ticker.loop')} value={loopIndex} />
       <Show when={!isRaceOver}>
         <TickerFigure

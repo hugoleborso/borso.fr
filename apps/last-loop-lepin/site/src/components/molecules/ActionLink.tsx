@@ -3,14 +3,15 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { navigate } from '../../lib/navigation';
 
-export type ActionLinkVariant = 'primary' | 'secondary';
+export type ActionLinkVariant = 'primary' | 'secondary' | 'compact';
 
 const ACTION_LINK_BASE_CLASS =
-  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink px-4 font-display text-[20px] font-black uppercase no-underline';
+  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink font-display font-black uppercase no-underline';
 
 const ACTION_LINK_CLASS_BY_VARIANT: Readonly<Record<ActionLinkVariant, string>> = {
-  primary: 'bg-rust text-on-rust',
-  secondary: 'bg-bg-elev text-ink',
+  primary: 'bg-rust px-4 text-[20px] text-on-rust',
+  secondary: 'bg-bg-elev px-4 text-[20px] text-ink',
+  compact: 'bg-bg-elev px-3 text-[16px] leading-tight text-ink',
 };
 
 interface ActionLinkProps {

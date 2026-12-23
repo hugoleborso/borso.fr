@@ -50,7 +50,7 @@ export function RunnerProfileForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       data-testid="runner-profile-form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -75,7 +75,7 @@ export function RunnerProfileForm({
       <button
         type="submit"
         disabled={!hasNoGap(gaps) || isSubmitting}
-        className="flex min-h-14 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}
       </button>

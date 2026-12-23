@@ -22,9 +22,9 @@ import {
   selectSubmitLabelKey,
   splitCountdown,
   type ShotgunFormValues,
-  selectOpeningLabelKey,
   selectScheduleRefetchIntervalMs,
   SHOTGUN_SCHEDULE_POLL_INTERVAL_MS,
+  listKindsPricedOnCard,
 } from './shotgun-card.core';
 
 const OPENS_AT = '2027-01-17T11:00:00.000Z';
@@ -69,14 +69,6 @@ describe('selectShotgunPhase', () => {
   it('counts down until the opening, then opens at the exact millisecond', () => {
     expect(selectShotgunPhase(OPENS_AT, OPENS_AT_MS - 1)).toBe('before-opening');
     expect(selectShotgunPhase(OPENS_AT, OPENS_AT_MS)).toBe('open');
-  });
-});
-
-describe('selectOpeningLabelKey', () => {
-  it('says when the shotgun opens, then when it opened', () => {
-    expect(selectOpeningLabelKey('before-opening')).toBe('shotgun.opens-at');
-    expect(selectOpeningLabelKey('unscheduled')).toBe('shotgun.opens-at');
-    expect(selectOpeningLabelKey('open')).toBe('shotgun.opened-at');
   });
 });
 
@@ -310,5 +302,19 @@ describe('selectSubmitLabelKey', () => {
 
   it('shows the request is on its way whatever the seats', () => {
     expect(selectSubmitLabelKey(true, true)).toBe('shotgun.submitting');
+  });
+});
+
+describe('listKindsPricedOnCard', () => {
+  it('prices every offered kind on the home page', () => {
+    expect(listKindsPricedOnCard('home', buildSettings())).toEqual(['solo', 'relay']);
+  });
+
+  it('leaves the prices to the choice of kind on the shotgun page', () => {
+    expect(listKindsPricedOnCard('shotgun', buildSettings())).toEqual([]);
+  });
+
+  it('keeps the price on the shotgun page when there is no kind to choose', () => {
+    expect(listKindsPricedOnCard('shotgun', buildSettings({ relaySeats: 0 }))).toEqual(['solo']);
   });
 });

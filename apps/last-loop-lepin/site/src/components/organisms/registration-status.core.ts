@@ -76,8 +76,14 @@ export function requiresWaiverSignature(registration: RegistrationDto): boolean 
   return !hasSignedCurrentWaiver(registration.waiver);
 }
 
-export function isTeamFullySigned(completeness: TeamCompletenessDto): boolean {
-  return completeness.signedCount === completeness.size;
+export type PaymentView = 'transfer-and-waiver' | 'transfer' | 'waiver' | 'none';
+
+// @FollowsBlueprint core-view-intent
+export function selectPaymentView(registration: RegistrationDto): PaymentView {
+  const isPaying = selectRegistrationStep(registration.status) === 'pay';
+  const isUnsigned = requiresWaiverSignature(registration);
+  if (isPaying) return isUnsigned ? 'transfer-and-waiver' : 'transfer';
+  return isUnsigned ? 'waiver' : 'none';
 }
 
 export function isTeamFull(completeness: TeamCompletenessDto): boolean {

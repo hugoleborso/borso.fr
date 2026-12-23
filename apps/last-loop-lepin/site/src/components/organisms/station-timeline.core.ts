@@ -72,10 +72,6 @@ export function buildStationTimeline(inputs: StationTimelineInputs): readonly Ti
   return nodes.map((node) => ({ ...node, state: stateOf(node, nextKey) }));
 }
 
-export function selectLastSighting(nodes: readonly TimelineNode[]): TimelineNode | null {
-  return nodes.findLast((node) => node.passedAt !== null) ?? null;
-}
-
 export function selectNextNode(nodes: readonly TimelineNode[]): TimelineNode | null {
   return nodes.find((node) => node.state === 'next') ?? null;
 }

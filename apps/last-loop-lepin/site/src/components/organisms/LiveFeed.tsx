@@ -58,7 +58,7 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
   const [filter, setFilter] = useState<LiveFeedFilter>('all');
   const shown = filterLiveFeed(entries, filter, followedSlugs ?? NOBODY);
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex min-h-0 flex-1 flex-col gap-3">
       <SegmentedChoice
         label={t('live.feed.filter')}
         options={listLiveFeedFilters(followedSlugs !== null).map((option) => ({
@@ -71,7 +71,10 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
       <Show when={shown.length === 0}>
         <p className="m-0 text-ink-3">{t('live.feed.empty')}</p>
       </Show>
-      <ol className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The race events are the one list of this tab.
+        className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
+      >
         {shown.map((entry) => {
           const [who, what] = describeEntry(entry, t);
           return (

@@ -52,6 +52,10 @@ export function isTabBlockedByMissingEdition(tab: AdminTabName, hasEdition: bool
   return tab !== 'setup';
 }
 
+export function isPasswordResetAlone(tab: AdminTabName, hasEdition: boolean): boolean {
+  return tab === 'registrations' && !hasEdition;
+}
+
 export function isRaceOverInPractice(totalRunners: number, runnersInRace: number): boolean {
   if (totalRunners === 0) return false;
   return runnersInRace === 0;

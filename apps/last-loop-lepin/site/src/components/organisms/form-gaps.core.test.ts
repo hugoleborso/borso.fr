@@ -5,6 +5,8 @@ import {
   deriveTeamJoinFormGaps,
   hasNoGap,
   selectSubmitIconName,
+  countGaps,
+  selectOpeningTab,
 } from './form-gaps.core';
 import {
   buildProfileFormDefaults,
@@ -131,5 +133,28 @@ describe('selectSubmitIconName', () => {
     expect(selectSubmitIconName(false, false)).toBe('lock');
     expect(selectSubmitIconName(true, false)).toBe('arrow-right');
     expect(selectSubmitIconName(false, true)).toBe('arrow-right');
+  });
+});
+
+describe('countGaps', () => {
+  it('adds the missing and the invalid fields', () => {
+    expect(
+      countGaps({
+        missing: ['form-gap.birth-date', 'form-gap.waiver'],
+        invalid: ['form-gap.phone'],
+      }),
+    ).toBe(3);
+    expect(countGaps({ missing: [], invalid: [] })).toBe(0);
+  });
+});
+
+describe('selectOpeningTab', () => {
+  it('opens on the details while one is missing or invalid', () => {
+    expect(selectOpeningTab({ missing: ['form-gap.birth-date'], invalid: [] })).toBe('details');
+    expect(selectOpeningTab({ missing: [], invalid: ['form-gap.phone'] })).toBe('details');
+  });
+
+  it('opens on the main tab once nothing is missing', () => {
+    expect(selectOpeningTab({ missing: [], invalid: [] })).toBe('main');
   });
 });

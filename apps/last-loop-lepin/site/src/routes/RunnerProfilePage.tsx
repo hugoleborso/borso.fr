@@ -1,9 +1,10 @@
-import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import { StandingBadge } from '../components/atoms/StandingBadge';
 import { countValidPunches } from '../components/organisms/runner-loop-history.core';
 import { RunnerProfileHeader } from '../components/organisms/RunnerProfileHeader';
 import { RunnerSplitsPanel } from '../components/organisms/RunnerSplitsPanel';
@@ -24,13 +25,12 @@ import {
   hasRaceEnded,
   selectLiveEditionSlug,
   selectProfileEditionSlug,
+  selectStanding,
 } from './runner-profile.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
 const EMPTY_PASSAGES: readonly StationPassageDto[] = [];
 const EMPTY_FOLLOWED: readonly string[] = [];
-
-const PAGE_CLASS = 'flex flex-col gap-4 p-4 sm:p-6';
 
 interface RunnerProfilePageProps {
   readonly editionSlug: string;
@@ -60,36 +60,44 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
     [...(standings.data?.standings.ranked ?? []), ...(standings.data?.standings.relayRanked ?? [])],
     runnerSlug,
   );
+  const isRaceOver = hasRaceEnded(
+    edition.data?.edition,
+    standings.data?.standings.raceEnded === true,
+  );
   const punchRows = punches.data?.punches ?? [];
   const isFollowing = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED).has(runnerSlug);
 
   return (
     <>
       <Show when={runner.isError}>
-        <div className={PAGE_CLASS}>
+        <Screen width="cards">
           <Card>
             <CardBody className="font-mono text-[12px] text-danger">
               {t('runner-profile.not-found')}
             </CardBody>
           </Card>
-        </div>
+        </Screen>
       </Show>
       <Show when={isLoadingRunnerProfile(runner.isError, runner.data !== undefined)}>
-        <div className={PAGE_CLASS}>
+        <Screen width="cards">
           <Card>
             <CardBody className="text-ink-3">{t('common.loading')}</CardBody>
           </Card>
-        </div>
+        </Screen>
       </Show>
       {listPresent(runner.data?.runner).map((profile) => {
         const rank = formatCurrentRank(entry?.rank, t('common.ex-aequo'), t('common.empty-value'));
         return (
-          <div className={clsx(PAGE_CLASS, 'mx-auto w-full max-w-2xl')} key={profile.slug}>
+          <Screen width="cards" key={profile.slug}>
             <RunnerProfileHeader
               displayName={profile.displayName}
               editionName={edition.data?.edition.displayName ?? null}
               bib={profile.bib}
               rank={rank}
+              validatedCount={countValidPunches(punchRows)}
+              badge={listPresent(entry).map((ranked) => (
+                <StandingBadge key="badge" standing={selectStanding(ranked.status, isRaceOver)} />
+              ))}
               isFollowable={liveSlug !== ''}
               isFollowing={isFollowing}
               isFollowPending={toggleFollow.isPending}
@@ -107,12 +115,8 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 key="standing"
                 entry={ranked}
                 rank={rank}
-                validatedCount={countValidPunches(punchRows)}
                 liveEditionSlug={liveSlug}
-                isRaceOver={hasRaceEnded(
-                  edition.data?.edition,
-                  standings.data?.standings.raceEnded === true,
-                )}
+                isRaceOver={isRaceOver}
                 edition={edition.data?.edition ?? null}
                 stations={settings.data?.registration.stations ?? EMPTY_STATIONS}
                 passages={passages.data?.passages ?? EMPTY_PASSAGES}
@@ -123,7 +127,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
             {listPresent(edition.data?.edition).map((timedEdition) => (
               <RunnerSplitsPanel key="splits" timing={timedEdition} finishedLoops={punchRows} />
             ))}
-          </div>
+          </Screen>
         );
       })}
     </>

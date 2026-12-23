@@ -17,7 +17,7 @@ import {
 import type { PunchTile } from './punch-panel.core';
 
 const KEY_CLASS =
-  'h-12 sm:h-16 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
+  'min-h-11 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
 
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
@@ -67,11 +67,11 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-stretch border-2 border-ink overflow-hidden">
-        <div className="flex flex-1 items-center gap-3 px-4 py-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+      <div className="flex shrink-0 items-stretch border-2 border-ink">
+        <div className="flex flex-1 items-center gap-3 px-4 py-1">
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
-          <span className="min-w-20 font-display text-[56px] leading-none tabular-nums text-ink">
+          <span className="min-w-20 font-display text-[40px] leading-none tabular-nums text-ink">
             {typed === '' ? t('common.empty-value') : typed}
           </span>
         </div>
@@ -103,7 +103,7 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
           </Show>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid min-h-0 max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1">
         {KEYPAD_KEYS.map((view) => (
           <button
             type="button"
@@ -121,7 +121,7 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
       </div>
       <button
         type="button"
-        className="h-16 border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+        className="min-h-12 shrink-0 border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
         disabled={!canPunch}
         onClick={punchTypedBib}
       >

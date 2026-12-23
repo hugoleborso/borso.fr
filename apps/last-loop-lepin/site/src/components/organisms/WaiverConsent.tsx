@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '../atoms/Checkbox';
-import { TextLink } from '../atoms/TextLink';
-
-const WAIVER_PATH = '/reglement';
+import { LegalTextLink } from './LegalTextLink';
 
 interface WaiverConsentProps {
   readonly id: string;
@@ -10,16 +8,19 @@ interface WaiverConsentProps {
   readonly onCheckedChange: (isChecked: boolean) => void;
 }
 
-// @FollowsBlueprint molecule-presentational
+// @FollowsBlueprint organism-presentational
 export function WaiverConsent({ id, isChecked, onCheckedChange }: WaiverConsentProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-2 border-2 border-ink bg-bg-elev p-3 sm:flex-row sm:items-center sm:justify-between">
-      <label htmlFor={id} className="flex min-h-11 items-center gap-3 text-[15px] font-semibold">
+    <div className="flex items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-3 py-1">
+      <label
+        htmlFor={id}
+        className="flex min-h-11 items-center gap-2 text-[14px] font-semibold leading-tight"
+      >
         <Checkbox id={id} isChecked={isChecked} onCheckedChange={onCheckedChange} />
         {t('waiver.consent')}
       </label>
-      <TextLink href={WAIVER_PATH}>{t('waiver.read-link')}</TextLink>
+      <LegalTextLink document="waiver">{t('waiver.read-link')}</LegalTextLink>
     </div>
   );
 }

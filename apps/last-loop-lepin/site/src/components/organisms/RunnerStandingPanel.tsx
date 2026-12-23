@@ -1,6 +1,4 @@
-import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { formatHourMinute } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type {
   OutReasonDto,
@@ -17,27 +15,12 @@ import {
 import { Show } from '../atoms/Show';
 import { buildRunnerFocus, type LoopFinish, type RunnerFocusInputs } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
-import { nameTimelineNode, selectLastSighting } from './station-timeline.core';
-
-const STANDING_KEY_BY_KIND = {
-  'in-race': 'runner-profile.standing.in-race',
-  finisher: 'runner-profile.standing.finisher',
-  'did-not-finish': 'runner-profile.standing.did-not-finish',
-  'did-not-start': 'runner-profile.standing.did-not-start',
-} as const;
 
 const OUT_TITLE_KEY_BY_KIND = {
   'in-race': 'runner-profile.out-title.did-not-finish',
   finisher: 'runner-profile.out-title.did-not-finish',
   'did-not-finish': 'runner-profile.out-title.did-not-finish',
   'did-not-start': 'runner-profile.out-title.did-not-start',
-} as const;
-
-const BADGE_CLASS_BY_KIND = {
-  'in-race': 'border-ink bg-ink',
-  finisher: 'border-forest bg-forest',
-  'did-not-finish': 'border-rust bg-rust',
-  'did-not-start': 'border-rust bg-rust',
 } as const;
 
 const OUT_CODE_KEY_BY_KIND = {
@@ -59,7 +42,6 @@ const SECTION_LABEL_CLASS =
 interface RunnerStandingPanelProps {
   readonly entry: RunnerFocusInputs['entry'];
   readonly rank: string;
-  readonly validatedCount: number;
   readonly liveEditionSlug: string;
   readonly isRaceOver: boolean;
   readonly edition: RaceEditionDto | null;
@@ -73,7 +55,6 @@ interface RunnerStandingPanelProps {
 export function RunnerStandingPanel({
   entry,
   rank,
-  validatedCount,
   liveEditionSlug,
   isRaceOver,
   edition,
@@ -85,25 +66,12 @@ export function RunnerStandingPanel({
   const { t } = useTranslation();
   const standing = selectStanding(entry.status, isRaceOver);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          className={clsx(
-            'border-2 px-3 py-1 font-mono text-[12px] font-semibold uppercase text-paper',
-            BADGE_CLASS_BY_KIND[standing.kind],
-          )}
-        >
-          {t(STANDING_KEY_BY_KIND[standing.kind], { loop: standing.loopIndex })}
-        </span>
-        <span className="font-mono text-[12px] uppercase text-ink-3">
-          {t('runner-profile.validated-count', { count: validatedCount })}
-        </span>
-      </div>
+    <div className="flex shrink-0 flex-col gap-3">
       <Show when={isOutStanding(standing)}>
         <section className="flex border-2 border-ink bg-card">
-          <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
             <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>
-            <strong className="font-display text-[56px] font-black uppercase leading-[0.9] text-rust">
+            <strong className="font-display text-[44px] font-black uppercase leading-[0.9] text-rust">
               {t(OUT_CODE_KEY_BY_KIND[standing.kind])}
             </strong>
             <span className="font-mono text-[12px] uppercase text-ink-3">
@@ -133,18 +101,10 @@ export function RunnerStandingPanel({
           return (
             <section
               key={liveEdition.slug}
-              className="flex flex-col gap-3 border-2 border-ink bg-card p-4"
+              className="flex flex-col gap-3 border-2 border-ink bg-card px-4 py-3"
             >
               <h2 className={SECTION_LABEL_CLASS}>{t('runner-profile.position')}</h2>
               <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
-              {listPresent(selectLastSighting(focus.nodes)).map((node) => (
-                <p key={node.key} className="m-0 font-mono text-[12px] text-ink-3">
-                  {t('runner-profile.last-seen', {
-                    place: nameTimelineNode(node, t),
-                    time: formatHourMinute(new Date(node.passedAt ?? 0)),
-                  })}
-                </p>
-              ))}
             </section>
           );
         })}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import english from '../i18n/en.json';
-import french from '../i18n/fr.json';
-import { flattenKeys } from '../i18n/i18n.utils';
-import { PRIVACY_SECTIONS } from './privacy-page.core';
+import english from '../../i18n/en.json';
+import french from '../../i18n/fr.json';
+import { flattenKeys } from '../../i18n/i18n.utils';
+import { PRIVACY_SECTIONS } from './privacy-text.core';
 
 const ENGLISH_KEYS = new Set(flattenKeys(english));
 const FRENCH_KEYS = new Set(flattenKeys(french));

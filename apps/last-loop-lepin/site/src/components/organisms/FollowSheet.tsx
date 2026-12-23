@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
@@ -29,12 +30,6 @@ const WHERE_KEY_BY_STANDING = {
   'did-not-finish': 'live.where.did-not-finish',
   'did-not-start': 'live.where.did-not-start',
 } as const;
-
-// @FollowsBlueprint ref-callback-browser-api
-function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
-  dialog?.showModal();
-  return () => dialog?.close();
-}
 
 interface FollowSheetProps {
   readonly entries: readonly RankedRunnerDto[];
@@ -119,7 +114,10 @@ export function FollowSheet({
         <Show when={shown.length === 0}>
           <p className="m-0 text-ink-3">{t('live.list-empty')}</p>
         </Show>
-        <ul className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners to follow are the one list of this sheet.
+          className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0"
+        >
           {shown.map((entry) => {
             const standing = selectStanding(entry.status, isRaceOver);
             const isFollowing = followedSlugs.has(entry.runner.slug);

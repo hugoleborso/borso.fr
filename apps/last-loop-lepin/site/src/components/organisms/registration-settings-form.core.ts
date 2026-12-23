@@ -170,3 +170,30 @@ export function addOrganiserEmail(
 export function removeOrganiserEmail(emails: readonly string[], email: string): readonly string[] {
   return emails.filter((entry) => entry !== email);
 }
+
+export type SettingsTab = 'shotgun' | 'payment' | 'stations' | 'organisers';
+
+export const SETTINGS_TABS: readonly SettingsTab[] = [
+  'shotgun',
+  'payment',
+  'stations',
+  'organisers',
+];
+
+const INVALIDATABLE_FIELDS_BY_TAB: Readonly<Record<SettingsTab, readonly SettingsFieldName[]>> = {
+  shotgun: ['shotgunOpensAt'],
+  payment: ['price', 'relayPrice', 'payeeIban', 'whatsappUrl'],
+  stations: [],
+  organisers: [],
+};
+
+export function hasInvalidField(
+  tab: SettingsTab,
+  invalidFields: ReadonlySet<SettingsFieldName>,
+): boolean {
+  return INVALIDATABLE_FIELDS_BY_TAB[tab].some((field) => invalidFields.has(field));
+}
+
+export function hasInvalidPrice(invalidFields: ReadonlySet<SettingsFieldName>): boolean {
+  return invalidFields.has('price') || invalidFields.has('relayPrice');
+}

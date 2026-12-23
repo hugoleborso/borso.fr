@@ -6,6 +6,7 @@ import {
   listFollowedRunners,
   type RunnerFocusInputs,
   selectFocusedRunner,
+  selectRunnerToPunch,
   selectFocusRankLabel,
   selectFocusWhereLabel,
 } from './runner-focus.core';
@@ -59,6 +60,26 @@ describe('selectFocusedRunner', () => {
   it('falls back to the leader, then to nobody', () => {
     expect(selectFocusedRunner(ranked, new Set(), null, null)).toBe(LEADER);
     expect(selectFocusedRunner([], new Set(), null, null)).toBeNull();
+  });
+});
+
+describe('selectRunnerToPunch', () => {
+  const ranked = [LEADER, OUT_FOLLOWED, RUNNING_FOLLOWED];
+
+  it('gives an organiser the runner in focus', () => {
+    const organiser = { isOrganiser: true, ownKey: 'running' };
+    expect(selectRunnerToPunch(ranked, LEADER, organiser)).toBe(LEADER);
+  });
+
+  it('gives a runner their own bib whoever is in focus', () => {
+    const runner = { isOrganiser: false, ownKey: 'running' };
+    expect(selectRunnerToPunch(ranked, LEADER, runner)).toBe(RUNNING_FOLLOWED);
+    expect(selectRunnerToPunch(ranked, null, runner)).toBe(RUNNING_FOLLOWED);
+  });
+
+  it('gives a spectator nobody', () => {
+    const spectator = { isOrganiser: false, ownKey: null };
+    expect(selectRunnerToPunch(ranked, LEADER, spectator)).toBeNull();
   });
 });
 

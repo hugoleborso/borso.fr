@@ -29,7 +29,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
   const avatar = initialsAvatar(account.displayName);
 
   return (
-    <section className="flex flex-col gap-[18px]">
+    <section className="flex flex-col gap-3">
       <div className="flex items-center gap-3.5">
         <InitialsAvatar
           initials={avatar.initials}

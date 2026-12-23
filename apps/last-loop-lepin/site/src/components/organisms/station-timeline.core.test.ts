@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto, RunnerStatusDto, StationPassageDto } from '../../lib/race.types';
 import {
   buildStationTimeline,
-  selectLastSighting,
   selectNextNode,
   selectTimelineLoop,
   nameTimelineNode,
@@ -71,7 +70,6 @@ describe('buildStationTimeline', () => {
       inputs({ passages: [passage('s1'), passage('s2', 2), passage('s2', 3, 'lea')] }),
     );
     expect(nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next', 'ahead']);
-    expect(selectLastSighting(nodes)?.name).toBe('Les Granges');
     expect(selectNextNode(nodes)?.name).toBe('Le Pont');
   });
 
@@ -84,13 +82,6 @@ describe('buildStationTimeline', () => {
     );
     expect(nodes.every((node) => node.state === 'passed')).toBe(true);
     expect(selectNextNode(nodes)).toBeNull();
-    expect(selectLastSighting(nodes)?.kind).toBe('finish');
-  });
-});
-
-describe('selectLastSighting', () => {
-  it('answers nothing for a timeline with no point passed', () => {
-    expect(selectLastSighting([])).toBeNull();
   });
 });
 
