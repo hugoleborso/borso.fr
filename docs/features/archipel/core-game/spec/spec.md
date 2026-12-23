@@ -76,7 +76,7 @@ Edge cases:
 - Two actions arrive with the same revision. One commits, the other is retried or refused on the new state.
 - A guest opens the link of a full or started game. They can watch as a spectator.
 - An anonymous player creates an account. Their history and group memberships follow them.
-- A trade offer targets a seat played by a bot. The bot answers within its think time and never gives a trade that lets the partner win that turn with what the bot can see. Cards the partner has yet to draw, or takes from the others with a card it holds hidden, are not counted.
+- A trade offer targets a seat played by a bot. The bot answers within its think time and never gives a trade that lets the partner win that turn with what the bot can see. Cards the partner has yet to draw, or takes from the others with a card it holds hidden, are not counted (default, main session, 2026-12-23).
 - 5 and 6 players use a larger map and, in classic, a build window between turns.
 - The host leaves. The oldest remaining human becomes host.
 

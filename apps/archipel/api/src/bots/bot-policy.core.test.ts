@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameSettings, BotProfile } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
-import { makeCitiesMain } from '@domain/cities/cities-fixture.test-utils';
+import { makeCitiesMain, withPath } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
 import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
 import { countCards } from '@domain/rules/hand.core';
@@ -161,6 +161,29 @@ describe('decideBotAction', () => {
       const traded = act(act(state, 0, answer), 1, { type: 'confirm-trade', offer: 3, partner: 0 });
       const upgraded = act(traded, 1, { type: 'place-city', vertex: 30 });
       expect(act(upgraded, 1, { type: 'place-road', edge: road }).winner).toBe(1);
+    },
+  );
+
+  it.each(EVERY_LEVEL)(
+    'refuses at $level the last card of a defender that would cut the longest road and win',
+    (profile) => {
+      const partner = withBuilding(makeCitiesMain(1), 1, 15);
+      const roads = withPath(partner, 1, [14, 15, 16, 17, 3, 4]);
+      const rival = withPath(withBuilding(roads, 2, 1), 2, [0, 1, 2, 14, 19, 29, 30]);
+      const paid = withHand(rival, 1, { wool: 1, wood: 1 });
+      const state: GameState = {
+        ...withHand(paid, 0, { ore: 2, brick: 1, wheat: 1, wool: 1 }),
+        settings: { ...rival.settings, pointTarget: 3 },
+        awards: { ...rival.awards, longestRoad: 2 },
+        trades: [makeOffer({ from: 1, recipients: [0], give: { wood: 1 }, receive: { ore: 1 } })],
+      };
+      const answer = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } } as const;
+      expect(decideBotAction(viewOf(state, 0), profile, SAME_DRAW)).toEqual({
+        ...answer,
+        answer: { kind: 'refuse' },
+      });
+      const traded = act(act(state, 0, answer), 1, { type: 'confirm-trade', offer: 3, partner: 0 });
+      expect(act(traded, 1, { type: 'build-defender', vertex: 14 }).winner).toBe(1);
     },
   );
 

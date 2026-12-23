@@ -4,6 +4,7 @@ import { MERCHANT_POINTS, POINTS_PER_METROPOLIS } from '@domain/cities/city-poin
 import { IMPROVEMENT_TRACKS, type ImprovementTrack } from '@domain/cities/cities.types';
 import { METROPOLIS_LEVEL, TOP_IMPROVEMENT_LEVEL } from '@domain/cities/improvement.core';
 import { BANK_GIFT_CARDS, FREE_ROADS } from '@domain/cities/progress-card.core';
+import { listBlockersBeside } from '@domain/combinations/sea-with-cities.core';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { LONGEST_ROAD_MINIMUM } from '@domain/rules/award.core';
 import { BUILD_COSTS } from '@domain/rules/build-cost.core';
@@ -129,17 +130,39 @@ function listSpots(
     });
 }
 
+function listCuttingCorners(
+  view: SeatView,
+  spots: readonly { readonly vertex: VertexId }[],
+  linksTo: ReadonlyMap<VertexId, number>,
+): VertexId[] {
+  const built = new Set(view.buildings.map((building) => building.vertex));
+  return view.cities === null
+    ? spots.map(({ vertex }) => vertex)
+    : [...linksTo.keys()].filter((vertex) => !built.has(vertex));
+}
+
+function countCardsADefenderSteals(view: SeatView, seat: SeatIndex): number {
+  const defenders = view.cities?.defenders ?? [];
+  const canChase = defenders.some(
+    (defender) =>
+      defender.seat === seat &&
+      defender.isActive &&
+      listBlockersBeside(view, defender.vertex).length > 0,
+  );
+  return canChase ? 1 : 0;
+}
+
 function measureRoadToBeat(
   view: SeatView,
   seat: SeatIndex,
-  spots: readonly { readonly vertex: VertexId }[],
+  cuttingCorners: readonly VertexId[],
 ): number {
   const uncut = view.seats
     .filter((current) => current.seat !== seat)
     .filter((rival) => {
       const links = new Set(listLinkEdges(view, rival.seat));
-      return !spots.some(
-        ({ vertex }) =>
+      return !cuttingCorners.some(
+        (vertex) =>
           requireVertex(view.board, vertex).edges.filter((edge) => links.has(edge)).length >=
           LINKS_A_CUT_NEEDS,
       );
@@ -149,8 +172,9 @@ function measureRoadToBeat(
 
 function readTurnReach(view: SeatView, seat: SeatIndex, mostLinks: number): TurnReach {
   const network = readNetwork(view, seat);
-  const spots = listSpots(view, seat, measureLinksToVertices(network, mostLinks));
-  const length = measureRoadToBeat(view, seat, spots) + 1;
+  const linksTo = measureLinksToVertices(network, mostLinks);
+  const spots = listSpots(view, seat, linksTo);
+  const length = measureRoadToBeat(view, seat, listCuttingCorners(view, spots, linksTo)) + 1;
   return {
     linksToLongestRoad:
       view.awards.longestRoad === seat ? null : findFewestLinksToLength(network, length, mostLinks),
@@ -213,10 +237,11 @@ function countMostPointsFor(purchases: readonly Purchase[], cards: number): numb
 export function countMostPointsInATurn(view: SeatView, seat: SeatIndex, handCount: number): number {
   const { supply } = readPublicState(view, seat);
   const ships = listShipEdges(view, seat).length;
+  const held = handCount + countCardsADefenderSteals(view, seat);
   const openings = listDevelopmentGains(view, seat).flatMap((played) =>
     listProgressGains(view, seat).map((progress) => ({
       points: played.points + progress.points,
-      cards: handCount + played.cards + progress.cards,
+      cards: held + played.cards + progress.cards,
       links: played.links + progress.links + Math.min(ships, 1),
     })),
   );

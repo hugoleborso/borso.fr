@@ -983,7 +983,8 @@ The most points a seat could add in one turn, read from the table and the count 
 its cards. A bot trades with no partner whose turn gain reaches the target, and an
 Expert searches its own turn only when its own gain does. It leaves out what the
 view cannot bound: the pile a monopoly takes, the card a hidden tile pays, the cards
-of the next roll, and a rival road cut by a defender or a progress card. A win that
+of the next roll, a rival road cut by a progress card, and the cards beyond one per
+rival a progress card collects. A win that
 rests on one of them can still follow a trade.
 
 Lives in: `api/src/bots/`

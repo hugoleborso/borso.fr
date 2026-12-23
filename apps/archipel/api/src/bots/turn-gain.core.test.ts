@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { requireAt, requireVertex } from '@domain/board/board-graph.core';
+import type { Defender } from '@domain/cities/cities.types';
 import {
   makeCitiesMain,
+  makeDefender,
   withCities,
   withCitiesSeat,
+  withDefenders,
   withImprovement,
 } from '@domain/cities/cities-fixture.test-utils';
 import type { DevelopmentCardCounts, GameState } from '@domain/game-state.types';
@@ -29,6 +33,7 @@ import { canWinInATurn, countMostPointsInATurn } from './turn-gain.core';
 const FOUR_ROADS: readonly number[] = [30, 29, 19, 18, 8];
 const THREE_ROADS = FOUR_ROADS.slice(0, -1);
 const NO_ROOM = { settlements: 0, cities: 0 };
+const NO_LINKS = { ...NO_ROOM, roads: 0 };
 
 function withDeck(state: GameState, developmentCards: DevelopmentCardCounts): GameState {
   return { ...state, decks: { ...state.decks, developmentCards } };
@@ -104,6 +109,31 @@ describe('countMostPointsInATurn on the awards', () => {
     const crossed = withPath(line, 2, [6, 7, 12, 20, 24, 33]);
     expect(listGains(crossed, 1, 2)).toEqual([0, 2]);
     expect(listGains(withBuilding(crossed, 2, 7), 3, 4)).toEqual([0, 2]);
+  });
+
+  it('cuts a rival road with a defender where the city expansion is on and no building stands', () => {
+    const crossing = (table: GameState): GameState => {
+      const line = withPath(withBuilding(table, 1, 15, 'city'), 1, [14, 15, 16, 17, 3, 4]);
+      const rival = withPath(line, 2, [0, 1, 2, 14, 19, 29, 30]);
+      return withSupply({ ...rival, awards: { ...rival.awards, longestRoad: 2 } }, NO_LINKS);
+    };
+    expect(countGain(crossing(cities), 2)).toBe(2);
+    expect(countGain(crossing(plain), 2)).toBe(0);
+    expect(countGain(withBuilding(crossing(cities), 2, 14), 2)).toBe(0);
+  });
+
+  it('counts the card a ready defender beside the robber steals', () => {
+    const boxed = withSupply(withBuilding(cities, 1, 30), { roads: 0 });
+    const blocker = requireAt(requireVertex(boxed.board, 29).tiles, 0);
+    const settled = { ...boxed, blocker };
+    const awayFromBlocker = boxed.board.vertices.findIndex(({ tiles }) => !tiles.includes(blocker));
+    const guardedBy = (change: Partial<Defender>): GameState =>
+      withDefenders(settled, [makeDefender(1, 29, { isActive: true, ...change })]);
+    expect(listGains(guardedBy({}), 3, 4)).toEqual([0, 1]);
+    expect(countGain(guardedBy({ isActive: false }), 4)).toBe(0);
+    expect(countGain(guardedBy({ seat: 2 }), 4)).toBe(0);
+    expect(countGain(guardedBy({ vertex: awayFromBlocker }), 4)).toBe(0);
+    expect(countGain(settled, 4)).toBe(0);
   });
 
   it('counts its own line against the rivals only', () => {
