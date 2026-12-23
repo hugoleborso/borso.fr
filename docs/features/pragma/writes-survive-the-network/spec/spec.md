@@ -1,0 +1,57 @@
+# What a member enters in pragma survives the network
+
+## Who it is for
+
+The band, on phones, in rehearsal rooms and venues with a poor signal. What changes for them: a change they made is kept until the server has it. Today a network cut can erase it.
+
+The operator asked for it on 2026-12-23: a network cut is a problem when it breaks something, so find why the data is not resilient, and remove the cause.
+
+## Evidence
+
+Measured on 2026-12-23 with the real hooks of `tasks.queries.ts` against a stubbed `fetch`.
+
+| Case | What happens today |
+| --- | --- |
+| A member renames a task and the network drops during the request | One request, no retry. The old title comes back on the screen and the new one exists nowhere |
+| A member renames a task with no network, then the phone closes the app | The new title shows. No request left and 0 writes are on disk, so it is lost |
+| A member adds a task, the server saves it, and the answer is lost | The task disappears from the screen. The member adds it again, and the server holds two |
+
+Only recorded takes are safe, through `site/src/lib/take-queue.store.ts`. `apps/pragma/site/src/lib/query-client.setup.ts` keeps no write on disk (`isMutationPersisted` answers `false`) and retries none (`mutations: { retry: 0 }`).
+
+Sentry holds one network failure in 90 days, `BORSOFR-17`. How many edits were lost is unknown, because a lost write reports nothing.
+
+This replaces one line of [the first spec](../../first-features/spec/spec.md), section 5, "Edits made offline? Not supported in v1", which the operator's request overrides.
+
+## Behaviours
+
+1. **Kept before it leaves.** Every change a member makes is on the phone's disk before its request leaves, and stays there until the server answers.
+2. **A network cut undoes nothing.** The change stays on the screen, and it is sent again when the network returns. The same holds for a server that answers 408, 429, 500, 502, 503 or 504.
+3. **Closing the app loses nothing.** At the next opening the waiting changes leave first, in the order they were made, and the screens then read fresh data.
+4. **Order is kept.** Changes under one API root, such as `/api/setlists`, reach the server one at a time in the order they were made. A change waiting under one root does not hold another root.
+5. **Sent twice, applied once.** A change whose answer was lost and is sent again is applied once. The second send gets the first answer, even when somebody changed the same thing in between.
+6. **What was just added can be edited at once.** A row added with no network can be edited, moved or deleted before the server knows it, and everything arrives.
+7. **The member knows.** While a change waits, the banner says how many wait. With no network it no longer says the application is read only.
+8. **A refusal is said.** When the server refuses a change after the app was closed, the member is told what was refused. With the app open, the screen that made the change says it, as today.
+9. **Nothing private lingers.** A password, a passkey answer or a token is never written to disk by this mechanism. A waiting change is sent only as the member who made it. It waits when that member signs out, and another member on the same phone neither sees nor sends it.
+10. **A new write is covered without anyone thinking of it.** A write is kept by default. The writes that are not are in one list, each with its reason, and a test fails when a route the API serves is in neither group or when the list names a route that does not exist.
+11. **Reads recover too.** A read that fails on the network keeps showing the saved copy when there is one, and is read again by itself when the network returns.
+12. **Sentry hears when data is at risk.** Reported: a change that could not be written to disk, a change refused after a restart, and a change still waiting after 24 hours. A network cut that lost nothing stays silent.
+
+## Data shapes
+
+- **Waiting change, on the phone (IndexedDB).** `key` (UUID), `memberId`, `root`, `sequence`, `method`, `path`, `body`, the allowed headers, `madeAt`, `state`: `waiting` or `refused`.
+- **`Idempotency-Key` header.** The `key` above, sent with each attempt.
+- **`idempotent_write` table.** `key` (primary key), `member_id`, `request_fingerprint` (method, path and body), `status`, `body`, `created_at`, `answered_at`. Rows older than 30 days go with the existing daily job. A change that waited more than 14 days is shown as refused and is not sent.
+- **Creates.** A create accepts the `id` the phone chose. A second create of the same `id` answers with the row that exists.
+
+## Limits
+
+- Two members who edit the same field while one is offline: the last one to arrive wins, as today.
+- Safari may erase the storage of a site not opened for 7 days when it is not installed on the home screen. The installed application is not concerned (to confirm against WebKit's documentation in the pull request).
+- A change made by an assistant through MCP does not go through the phone, so it is out of scope.
+- Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.
+
+## Out of scope
+
+- Merging two concurrent edits of one text.
+- The other applications. The dantotsu lists the ones that hold the same defect.
