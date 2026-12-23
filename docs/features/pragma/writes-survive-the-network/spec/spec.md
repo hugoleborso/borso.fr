@@ -34,7 +34,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 8. **A refusal is said.** When the server refuses a change after the app was closed, the member is told what was refused. With the app open, the screen that made the change says it, as today.
 9. **Nothing private lingers.** A password, a passkey answer or a token is never written to disk by this mechanism. A waiting change is sent only as the member who made it. It waits when that member signs out, and another member on the same phone neither sees nor sends it.
 10. **A new write is covered without anyone thinking of it.** A write is kept by default. The writes that are not are in one list, each with its reason, and a test fails when a route the API serves is in neither group or when the list names a route that does not exist.
-11. **Reads recover too.** A read that fails on the network keeps showing the saved copy when there is one, and is read again by itself when the network returns.
+11. **Reads recover too.** A read that fails on the network keeps showing the saved copy when there is one, and is read again by itself when the network returns. A page nobody has touched for nine minutes waits for the next gesture, then reads at once.
 12. **Sentry hears when data is at risk.** Reported: a change that could not be written to disk, a change refused after a restart, and a change still waiting after 24 hours. A network cut that lost nothing stays silent. An alert raised with no network leaves once the server has answered a request again. The browser saying it is online is not enough, and closing the app does not lose it. A disk that stays unreadable is reported too.
 
 ## Data shapes
