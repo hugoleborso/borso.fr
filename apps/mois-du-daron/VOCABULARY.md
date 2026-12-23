@@ -1,0 +1,130 @@
+# Vocabulary — mois-du-daron
+
+`mois-du-daron` runs one competition between friends, in January 2027. Members
+propose responsible-adult tasks, admins vote what each is worth, and everyone
+declares the ones they did, with or without a photo.
+
+This file names the things the application talks about. Use these words in
+identifiers, file names, commit messages and specs. The French name is what a
+member reads on the screen. The English word is the one code uses. The names
+come from [the spec](../../docs/features/mois-du-daron/competition/spec/spec.md).
+
+The rules each term holds, and the tests that hold them, sit beside the code in
+the `INVARIANTS.md` its `Invariants:` line names. The repository's own words are
+in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
+
+## Competition
+
+The one month the application exists for, from 1 January to 1 February 2027,
+Paris time. It has three phases: before, running and over. The French screen
+calls the frozen result « Palmarès ».
+
+Lives in: `domain/`
+
+- Code: `CompetitionPhase`, `selectPhase`
+
+## Member
+
+A person with an account, known to the others by a pseudo. The account belongs
+to the sign-in library; the member is what the application adds to it: a photo,
+a goal and the admin right.
+
+Lives in: `api/src/`
+
+Often confused with **admin**, a member who may also vote and refuse.
+
+## Admin
+
+A member who sets the value of a task by voting, refuses a success and names
+other admins.
+
+Lives in: `api/src/`
+
+## First admin
+
+The admin whose pseudo the deployment names, before any admin can name one in
+the application.
+
+Lives in: `cdk/lib/stack.ts`
+
+- Code: `FIRST_ADMIN_PARAMETER`, `FIRST_ADMIN_PSEUDO`
+
+## Goal
+
+The number of points a member aims for in the month. « Objectif » on screen.
+
+Lives in: `domain/`
+
+- Code: `goalPoints`
+
+## Task
+
+Something a responsible adult does, proposed by a member, with a title and a
+limit. « Tâche » on screen. It is being voted on, adopted with a number of
+points, or discarded.
+
+Lives in: `domain/`
+
+- Code: `TaskStatus`, `decideTaskStatus`
+
+Often confused with **success**, one member having done the task once.
+
+## Limit
+
+How often one member may score a task: once, once a day, once a week, or as
+often as they like.
+
+Lives in: `domain/`
+
+- Code: `TaskLimit`, `selectPeriodKey`
+
+## Vote
+
+One admin's answer to a proposed task: a number of points, or a refusal of the
+task.
+
+Lives in: `domain/`
+
+- Code: `Vote`, `RevealedVote`
+
+Often confused with **refusal of a success**, which one admin decides alone
+after the fact.
+
+## Success
+
+A member's declaration that they did a task, worth the task's points. « C'est
+fait » is the action that makes one, and « Fil » the list of them.
+
+Lives in: `domain/`
+
+## Proof
+
+The optional photo of a success. Its author may keep it to the admins.
+
+Lives in: `domain/`
+
+- Code: `ProofAccess`, `isProofAdminsOnly`
+
+Often confused with **portrait**, the photo of a member.
+
+## Refusal
+
+The application's named answer to a request its rules do not allow, such as a
+declaration after the end. One closed list of codes, each with its status.
+
+Lives in: `api/src/helpers/errors/`
+
+- Code: `CompetitionRefusalError`, `COMPETITION_REFUSAL_CODES`
+
+## Assistant
+
+A program, such as Claude, that acts for the member who connected it.
+
+Lives in: `api/src/`
+
+## Words we do not use
+
+- **user** or **player**. Say member.
+- **challenge**. Say competition for the month and task for one thing to do.
+- **score** for a task. Say points.
+- **validation**. A success counts at once, and an admin only refuses.

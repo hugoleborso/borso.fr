@@ -20,8 +20,9 @@
     "Build Moi, Équipe, Assistant, Autoriser and the installable app",
     "Seed a month and walk the whole journey"
   ],
-  "slicesDone": 0,
+  "slicesDone": 1,
   "counts": {
-    "technical-conception": 1
+    "technical-conception": 1,
+    "implementation": 1
   }
 }

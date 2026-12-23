@@ -36,6 +36,7 @@ export default {
         'borso-fr',
         'borsouvertures',
         'last-loop-lepin',
+        'mois-du-daron',
         'pragma',
         'skull-king',
         'talos',
