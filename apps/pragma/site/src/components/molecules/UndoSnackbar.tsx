@@ -17,7 +17,7 @@ const SNACKBAR_CLASS =
 export function UndoSnackbar({ message, undoLabel, onUndo }: UndoSnackbarProps): JSX.Element {
   return (
     <div role="status" aria-live="polite" className={SNACKBAR_CLASS}>
-      <span className="min-w-0 flex-auto truncate">{message}</span>
+      <span className="min-w-0 flex-auto break-words">{message}</span>
       <Button variant="secondary" size="sm" icon="undo" onClick={onUndo}>
         {undoLabel}
       </Button>

@@ -163,8 +163,8 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         <span className="flex items-center gap-3">
           <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="sheet" />
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate">{song.title}</span>
-            <span className="truncate font-sans text-meta text-ink-soft">
+            <span className="break-words">{song.title}</span>
+            <span className="break-words font-sans text-meta text-ink-soft">
               {lengthLabel === null ? song.artist : `${song.artist} · ${lengthLabel}`}
             </span>
             <span className="font-sans text-label text-ink-soft">

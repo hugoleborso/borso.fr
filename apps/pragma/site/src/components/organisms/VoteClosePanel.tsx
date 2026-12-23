@@ -146,7 +146,7 @@ export function VoteClosePanel({
                   key={song.id}
                   className="flex items-center gap-2 rounded-lg border border-dashed border-rule px-3 py-2"
                 >
-                  <span className="flex-1 min-w-0 line-clamp-2 text-ink-soft">{song.title}</span>
+                  <span className="flex-1 min-w-0 break-words text-ink-soft">{song.title}</span>
                   <IconButton
                     icon="plus"
                     label={t('voting.addToProposal')}

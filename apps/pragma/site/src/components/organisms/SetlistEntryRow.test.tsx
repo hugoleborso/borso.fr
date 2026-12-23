@@ -175,4 +175,13 @@ describe('a setlist row', () => {
     expect(screen.getByText('Lead vocals')).toBeTruthy();
     expect(screen.queryAllByTitle('Drums')).toHaveLength(0);
   });
+
+  it('writes the artist and the key whole, on a line of their own when the lineup leaves no room', () => {
+    renderRow(buildProps({ artist: 'Mark Ronson feat. Bruno Mars', keyLabel: 'Em → G' }));
+    const line = screen.getByText(/Mark Ronson feat. Bruno Mars/);
+    expect(line.textContent).toBe('Mark Ronson feat. Bruno Mars · Em → G');
+    expect(line.className).not.toMatch(/truncate|line-clamp/);
+    expect(line.classList.contains('basis-28')).toBe(true);
+    expect(line.parentElement?.classList.contains('flex-wrap')).toBe(true);
+  });
 });

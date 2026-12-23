@@ -36,7 +36,7 @@ export function StageChannelList({ rows, note, onSelect }: StageChannelListProps
                 {row.channel}
               </span>
               <span className="min-w-0 flex-1 text-body">{row.label}</span>
-              <span className="max-w-2/5 truncate text-meta text-ink-soft">{row.model}</span>
+              <span className="max-w-2/5 break-words text-meta text-ink-soft">{row.model}</span>
             </ListRow>
           </li>
         ))}

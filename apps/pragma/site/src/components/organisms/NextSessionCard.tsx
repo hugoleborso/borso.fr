@@ -54,7 +54,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
         ) : (
           <div className="flex min-w-0 items-center gap-2 border-t border-rule pt-2 text-meta text-ink">
             <Icon name="setlist" className="shrink-0 text-ink-soft" />
-            <span className="min-w-0 truncate font-medium">{props.setlistName}</span>
+            <span className="min-w-0 break-words font-medium">{props.setlistName}</span>
             <span className="shrink-0 text-ink-soft">{setlistFacts.join(' · ')}</span>
           </div>
         )}

@@ -41,7 +41,8 @@ export interface SketchTimelineProps {
 const DRAG_ACTIVATION_DISTANCE_PX = 6;
 const DRAG_TOUCH_DELAY_MS = 200;
 const DRAG_TOUCH_TOLERANCE_PX = 8;
-const ROW_CLASS = 'h-12 border-t border-rule';
+const ROW_CLASS = 'border-t border-rule';
+const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
 
 interface SketchLaneTrackProps {
@@ -56,7 +57,11 @@ function SketchLaneTrack({ lane, clipLabelOf, onClipTapped }: SketchLaneTrackPro
     <div
       ref={setNodeRef}
       data-lane-id={lane.id}
-      className={composeClassName('relative', ROW_CLASS, isOver && 'bg-hover')}
+      className={composeClassName(
+        'grid grid-cols-[minmax(0,1fr)]',
+        ROW_CLASS,
+        isOver && 'bg-hover',
+      )}
     >
       {lane.clips.map((clip) => (
         <SketchClipBlock
@@ -110,23 +115,26 @@ export function SketchTimeline({
   };
 
   return (
-    <div className="flex gap-2">
+    <div
+      className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2"
+      style={{ gridTemplateRows: `1.5rem repeat(${timeline.lanes.length}, minmax(3rem, auto))` }}
+    >
       <ul
-        className="m-0 flex w-32 shrink-0 list-none flex-col p-0 sm:w-40"
+        className={composeClassName('m-0 w-32 list-none p-0 sm:w-40', LANE_ROWS_CLASS)}
         aria-label={t('sketch.lanes')}
       >
-        <li aria-hidden="true" className="h-6" />
+        <li aria-hidden="true" />
         {timeline.lanes.map((lane) => (
           <li key={lane.id} className={composeClassName('flex items-center gap-0.5', ROW_CLASS)}>
             <Button
               icon="edit"
               variant="quiet"
               size="sm"
-              className="min-w-0 flex-1 justify-start px-1.5"
+              className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 py-1 text-left whitespace-normal"
               aria-label={t('sketch.renameLane', { name: lane.name })}
               onClick={() => onLaneOpened(lane.id)}
             >
-              <span className="truncate">{lane.name}</span>
+              <span className="min-w-0 break-words">{lane.name}</span>
             </Button>
             <IconButton
               icon="plus"
@@ -142,9 +150,15 @@ export function SketchTimeline({
         ref={scrollerRef}
         role="region"
         aria-label={t('sketch.timeline')}
-        className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
+        className={composeClassName(
+          'min-w-0 overflow-x-auto overscroll-x-contain',
+          LANE_ROWS_CLASS,
+        )}
       >
-        <div className="relative min-w-full" style={{ width: timeline.widthPixels }}>
+        <div
+          className={composeClassName('min-w-full', LANE_ROWS_CLASS)}
+          style={{ width: timeline.widthPixels }}
+        >
           <div className="relative h-6" aria-hidden="true">
             {timeline.ticks.map((tick) => (
               <span

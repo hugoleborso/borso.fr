@@ -44,14 +44,14 @@ export function PoolSongRow({
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-body truncate">{title}</span>
+          <span className="font-medium text-body break-words">{title}</span>
           {notConcertReadyLabelKey === null ? null : (
             <Chip tone={isChosenByThisBallot ? 'solid' : 'default'}>
               {t(notConcertReadyLabelKey)}
             </Chip>
           )}
         </span>
-        <span className="truncate text-meta text-ink-soft">{artist}</span>
+        <span className="break-words text-meta text-ink-soft">{artist}</span>
       </span>
       <Badge
         tone={isChosenByThisBallot ? 'solid' : 'mono'}

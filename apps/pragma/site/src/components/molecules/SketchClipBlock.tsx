@@ -5,7 +5,6 @@ import { CSS } from '@dnd-kit/utilities';
 import type { JSX } from 'react';
 import { isTapKey, type TimelineClip } from '../../routes/compos/sketch-timeline.core';
 import { composeClassName } from '../atoms/class-name.utils';
-import { Icon } from '../atoms/Icon';
 
 export interface SketchClipBlockProps {
   readonly clip: TimelineClip;
@@ -14,8 +13,8 @@ export interface SketchClipBlockProps {
 }
 
 const BLOCK_CLASS =
-  'absolute inset-y-1 flex min-w-0 cursor-grab items-center gap-1 overflow-hidden rounded-sm ' +
-  'border border-accent bg-accent-soft px-1.5 text-meta text-ink touch-manipulation select-none ' +
+  'my-1 flex min-h-10 min-w-0 cursor-grab items-center justify-self-start rounded-sm [grid-area:1/1] ' +
+  'border border-accent bg-accent-soft px-1 text-label text-ink touch-manipulation select-none ' +
   'focus-visible:outline-3 focus-visible:outline-focus';
 
 // @FollowsBlueprint molecule-presentational
@@ -40,14 +39,13 @@ export function SketchClipBlock({ clip, label, onTap }: SketchClipBlockProps): J
         if (isTap) onTap();
       }}
       style={{
-        left: clip.leftPixels,
+        marginLeft: clip.leftPixels,
         width: clip.widthPixels,
         transform: CSS.Translate.toString(transform),
       }}
       className={composeClassName(BLOCK_CLASS, isDragging && 'z-10 cursor-grabbing shadow-cover')}
     >
-      <Icon name="play" className="shrink-0 text-accent" />
-      <span className="truncate">{clip.title}</span>
+      <span className="min-w-min">{clip.title}</span>
     </div>
   );
 }

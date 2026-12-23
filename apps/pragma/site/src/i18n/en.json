@@ -654,6 +654,8 @@
     "friendsRegistered_other": "registered",
     "friendsExpected_one": "expected",
     "friendsExpected_other": "expected",
+    "friendsExpectedFact_one": "{{count}} friend expected",
+    "friendsExpectedFact_other": "{{count}} friends expected",
     "friendsVenueFill": "Venue fill",
     "gear": "Gear",
     "kindConcert": "Concert",

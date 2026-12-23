@@ -16,13 +16,19 @@ const DEFAULT_SONG_EDIT_SECTION: SongEditSection = 'identity';
 
 export type SongLineupDraft = Readonly<Record<string, readonly string[]>>;
 
+const SECTIONS_FILLING_THE_SCREEN: ReadonlySet<SongEditSection> = new Set([
+  'chords',
+  'links',
+  'notes',
+]);
+
 // @FollowsBlueprint core-decision
 export function readSongEditSection(requested: string | null): SongEditSection {
   return SONG_EDIT_SECTIONS.find((section) => section === requested) ?? DEFAULT_SONG_EDIT_SECTION;
 }
 
 export function isSectionFillingScreen(section: SongEditSection): boolean {
-  return section === 'chords' || section === 'links';
+  return SECTIONS_FILLING_THE_SCREEN.has(section);
 }
 
 // @FollowsBlueprint core-decision

@@ -74,6 +74,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
               <li key={group.songId} className="flex flex-col gap-1.5">
                 {song === undefined ? null : <SongCard {...toSongCard(song, song.artist)} />}
                 <TakeList
+                  page="session"
                   rows={mergePendingTakes(
                     serverTakes.filter((take) => take.songId === group.songId),
                     queuedHere,

@@ -114,7 +114,7 @@ export function SetlistOrderList({
           <Icon name="chart" />
           {t('setlist.energyCurve')}
         </Chip>
-        <span className="truncate text-meta text-ink-soft">{summary}</span>
+        <span className="break-words text-meta text-ink-soft">{summary}</span>
       </div>
       {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
       <DndContext
@@ -172,10 +172,10 @@ function SortableOrderRow({
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       data-order-row
       className={composeClassName(
-        'flex h-11 items-center gap-2 border-b border-rule',
+        'flex min-h-11 items-center gap-2 border-b border-rule',
         isBreak && 'border-dashed border-rule-strong bg-sunk',
         isLifted && 'relative z-10 bg-raised shadow-cover',
       )}
@@ -192,7 +192,7 @@ function SortableOrderRow({
           <span className="flex w-5 shrink-0 justify-end text-ink-soft">
             <Icon name="pause" />
           </span>
-          <span className="min-w-0 flex-1 truncate font-display text-body tracking-wide text-ink-soft uppercase">
+          <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight tracking-wide break-words text-ink-soft uppercase">
             {row.title}
           </span>
         </>
@@ -215,7 +215,9 @@ function SongOrderCells({ row, position, onEnergyChange }: SongOrderCellsProps):
       <span className="w-5 shrink-0 text-right font-mono text-label text-ink-faint">
         {String(position).padStart(POSITION_DIGITS, '0')}
       </span>
-      <span className="min-w-0 flex-1 truncate font-display text-body text-ink">{row.title}</span>
+      <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight break-words text-ink">
+        {row.title}
+      </span>
       <SetlistEntryEnergyField
         entryEnergy={row.entryEnergy}
         songEnergy={row.songEnergy}

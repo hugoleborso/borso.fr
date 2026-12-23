@@ -130,7 +130,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
               <li key={connected.id} className="border-b border-rule">
                 <ListRow onClick={() => props.onSelect(connected.id)}>
                   <span className="min-w-0 flex-1 text-body">{connected.label}</span>
-                  <span className="max-w-2/5 truncate text-meta text-ink-soft">
+                  <span className="max-w-2/5 break-words text-meta text-ink-soft">
                     {formatItemDetail(connected)}
                   </span>
                 </ListRow>

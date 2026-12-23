@@ -67,7 +67,7 @@ export function SceneSongPill({ pill, onSelect }: SceneSongPillProps): JSX.Eleme
       {isCurrent ? null : (
         <span
           className={composeClassName(
-            'max-w-[9rem] truncate text-meta',
+            'text-meta whitespace-nowrap',
             TITLE_CLASS_BY_STATE[pill.state],
           )}
         >

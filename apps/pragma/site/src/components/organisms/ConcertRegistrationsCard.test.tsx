@@ -122,7 +122,9 @@ describe('the sign-ups tab of a concert', () => {
     const fetchStub = renderPanel([LEA, MAX]);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
     expect(
-      screen.getByText(/Remove Léa \(lea@example.com\) from the concert and the draw\?/),
+      screen.getByText(
+        /Remove Léa \(lea\u200B@example\.\u200Bcom\) from the concert and the draw\?/,
+      ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(fetchStub.calls.some((call) => call.method === 'DELETE')).toBe(false);

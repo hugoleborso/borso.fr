@@ -143,7 +143,7 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
             className="flex min-w-0 items-center gap-1 text-meta text-ink"
           >
             <Icon name={INSTRUMENT_ICON_GLYPH[row.original.instrument.icon]} size="md" />
-            <span className="truncate">
+            <span className="break-words">
               {namedInWords.has(row.original.instrument.id) ? row.original.instrument.name : null}
             </span>
           </span>

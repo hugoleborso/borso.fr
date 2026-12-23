@@ -2,9 +2,8 @@
 
 import { useTranslation } from 'react-i18next';
 import { Card } from '../atoms/Card';
-import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { formatSessionDate } from '../../lib/formatters.utils';
 
 export interface PracticeReadViewSession {
@@ -23,6 +22,7 @@ export interface PracticeReadViewProps {
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
 const SELECT_ID = 'practice-prepared-concert';
+const NO_CONCERT_VALUE = '';
 
 // @FollowsBlueprint organism-presentational
 export function PracticeReadView({
@@ -37,28 +37,20 @@ export function PracticeReadView({
       <label htmlFor={SELECT_ID} className={composeClassName(LABEL_CLASS, 'mb-2.5 block')}>
         {t('sessions.preparedConcert')}
       </label>
-      <div className="relative">
-        <select
-          id={SELECT_ID}
-          className={composeClassName(inputVariants({ size: 'md' }), 'appearance-none pr-10')}
-          value={session.preparedConcertId ?? ''}
-          onChange={(event) => {
-            const next = event.target.value.length === 0 ? null : event.target.value;
-            onChangePreparedConcert(next);
-          }}
-        >
-          <option value="">—</option>
-          {upcomingConcerts.map((concert) => (
-            <option key={concert.id} value={concert.id}>
-              {formatSessionDate(concert.date, language)} — {concert.venue ?? '—'}
-            </option>
-          ))}
-        </select>
-        <Icon
-          name="chevD"
-          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-soft"
-        />
-      </div>
+      <Select
+        id={SELECT_ID}
+        value={session.preparedConcertId ?? NO_CONCERT_VALUE}
+        options={[
+          { value: NO_CONCERT_VALUE, label: '—' },
+          ...upcomingConcerts.map((concert) => ({
+            value: concert.id,
+            label: `${formatSessionDate(concert.date, language)} — ${concert.venue ?? '—'}`,
+          })),
+        ]}
+        onSelect={(concertId) =>
+          onChangePreparedConcert(concertId === NO_CONCERT_VALUE ? null : concertId)
+        }
+      />
     </Card>
   );
 }

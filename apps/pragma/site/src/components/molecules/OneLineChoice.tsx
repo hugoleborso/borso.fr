@@ -1,6 +1,6 @@
 import { type JSX, type ReactNode, useState } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { useIsContentCut } from './cut-content.hook';
 import { isCutSideways } from './cut-content.utils';
 
@@ -38,20 +38,7 @@ export function OneLineChoice({
       >
         <div className="w-max min-w-full">{children}</div>
       </div>
-      {isCut ? (
-        <select
-          aria-label={label}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={inputVariants({ size: 'md' })}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : null}
+      {isCut ? <Select label={label} value={value} options={options} onSelect={onChange} /> : null}
     </div>
   );
 }

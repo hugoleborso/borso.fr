@@ -46,7 +46,12 @@ export function SongDetailHeader({
         </span>
       }
       actions={
-        <ButtonLink to={`/catalog/${song.id}/edit`} variant="secondary" size="sm" icon="edit">
+        <ButtonLink
+          to={`/catalog/${song.id}/edit`}
+          variant="secondary"
+          icon="edit"
+          labelDisplay="wide-only"
+        >
           {t('common.edit')}
         </ButtonLink>
       }

@@ -203,7 +203,7 @@ describe('song page', () => {
     );
     expect(within(header).queryByText('F#m')).toBeNull();
     expect(title.classList.contains('wrap-anywhere')).toBe(true);
-    expect(title.classList.contains('line-clamp-3')).toBe(true);
+    expect(title.className).not.toMatch(/line-clamp|truncate/);
 
     fireEvent.click(within(header).getByRole('link', { name: 'Edit' }));
     expect(await screen.findByText('Song edit form')).toBeTruthy();

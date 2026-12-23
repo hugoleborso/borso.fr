@@ -29,6 +29,7 @@ describe('SongLinksPanel', () => {
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
     expect(document.querySelector('iframe')?.title).toContain('youtube');
     expect(screen.getByText('Live')).toBeTruthy();
+    expect(document.querySelector('iframe')?.closest('.min-h-30')).not.toBeNull();
 
     await user.click(screen.getByRole('radio', { name: 'Deezer' }));
 

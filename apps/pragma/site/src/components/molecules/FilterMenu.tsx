@@ -15,7 +15,10 @@ export interface FilterMenuProps<TValue extends string> {
   readonly onChange: (next: TValue) => void;
 }
 
-const TRIGGER_CLASS = composeClassName(chipVariants({ tone: 'choice', size: 'md' }), 'max-w-full');
+const TRIGGER_CLASS = composeClassName(
+  chipVariants({ tone: 'choice', size: 'md' }),
+  'max-w-full whitespace-normal leading-tight text-left',
+);
 
 // @FollowsBlueprint molecule-presentational
 export function FilterMenu<TValue extends string>({
@@ -33,7 +36,7 @@ export function FilterMenu<TValue extends string>({
         icon: 'filter',
         text: chosenLabel,
         className: TRIGGER_CLASS,
-        textClassName: 'truncate',
+        textClassName: 'min-w-0 break-words',
       }}
       items={options.map((option) => ({
         label: option.label,

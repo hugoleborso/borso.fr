@@ -14,7 +14,7 @@ import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
 import { Sheet } from '../molecules/Sheet';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
@@ -45,7 +45,6 @@ export interface TaskFormProps {
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
-const SELECT_CLASS = inputVariants({ size: 'md' });
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
   todo: 'tasks',
@@ -146,6 +145,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                     <Chip
                       pressed={field.state.value === member.id}
                       onPress={() => field.handleChange(member.id)}
+                      className="py-1.5 text-left leading-tight whitespace-normal"
                     >
                       <Avatar
                         size="xs"
@@ -187,19 +187,15 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             </label>
             <form.Field name="songId">
               {(field) => (
-                <select
+                <Select
                   id="task-song"
                   value={field.state.value ?? NO_LINK_VALUE}
-                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-                  className={SELECT_CLASS}
-                >
-                  <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
-                  {props.songs.map((song) => (
-                    <option key={song.id} value={song.id}>
-                      {song.title}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: NO_LINK_VALUE, label: t('tasks.noSong') },
+                    ...props.songs.map((song) => ({ value: song.id, label: song.title })),
+                  ]}
+                  onSelect={(songId) => field.handleChange(linkedIdFromValue(songId))}
+                />
               )}
             </form.Field>
           </div>
@@ -209,19 +205,18 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             </label>
             <form.Field name="sessionId">
               {(field) => (
-                <select
+                <Select
                   id="task-session"
                   value={field.state.value ?? NO_LINK_VALUE}
-                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-                  className={SELECT_CLASS}
-                >
-                  <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
-                  {props.sessions.map((session) => (
-                    <option key={session.id} value={session.id}>
-                      {session.label}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: NO_LINK_VALUE, label: t('tasks.noSession') },
+                    ...props.sessions.map((session) => ({
+                      value: session.id,
+                      label: session.label,
+                    })),
+                  ]}
+                  onSelect={(sessionId) => field.handleChange(linkedIdFromValue(sessionId))}
+                />
               )}
             </form.Field>
           </div>

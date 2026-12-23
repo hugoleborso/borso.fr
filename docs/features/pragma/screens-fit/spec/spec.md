@@ -82,7 +82,11 @@ Counted without `{{placeholders}}`, as `scripts/pr/copy-length.core.ts` does. 27
 
 ## Behaviours
 
-"Pinned" means drawn in the children of `PageHeader`, which already keeps its room. The list under it is then the only thing that moves, and no new scroller appears. Heights after the change are inferred from the measures above, so each behaviour is checked with `SCROLL_SCAN` at both sizes.
+"Pinned" means drawn in the children of `PageHeader`, which already keeps its room. The list under it is then the only thing that moves, and no new scroller appears.
+
+**Names are never cut.** The name of a person, a bar, a song, a band or a gear holder, a page title and a key carry no clamp and no ellipsis. They wrap at a space or a hyphen, and what stands beside them gives way. A list may have rows of different heights. A page title takes as many lines as it needs, in a smaller size on the phone past 40 characters. An e-mail address breaks only before "@" or after a dot, a hyphen or an underscore. A closed select shows its chosen option whole, over a native select. Only a long free text that opens whole in the text viewer is clamped.
+
+Heights after the change are inferred from the measures above, so each behaviour is checked with `SCROLL_SCAN` at both sizes.
 
 A video path starts signed in as `hugo`, in French, with the full data loaded. `CONCERT`, `SETLIST` and `SONG` are the ids that the data script prints. Each path is run at both sizes, and "scroll" means one wheel or swipe down to the end, then back.
 
@@ -96,16 +100,16 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Songs
 
-3. **Song page.** Five stacked tabs replace four: Info, Notes, Accords, Prises, Liens. Info holds energy, lineup and setlists, and the lineup scrolls alone when it does not fit. Past three listen buttons, the phone shows their logos alone, up to six per row. Notes shows the lines that fit and opens the viewer. Liens shows one embedded player at a time, chosen by a `SegmentedChoice` named after the provider, or by a select when the names do not fit on one line, and the player takes the room left. Title, listen buttons and tabs are pinned. `?tab=info|chords|takes` keep working. The i18n parity test names `catalog.viewTabInfo`, so that key stays.
+3. **Song page.** Five stacked tabs replace four: Info, Notes, Accords, Prises, Liens. Info holds energy, lineup and setlists, and the lineup scrolls alone when it does not fit. Past three listen buttons, the phone shows their logos alone, up to six per row. Notes shows the lines that fit and opens the viewer. Liens shows one embedded player at a time, chosen by a `SegmentedChoice` named after the provider, or by a select when the names do not fit on one line, and the player takes the room left, never under 120 px. The install banner is not drawn on this tab, so it never takes that room. The phone shows Modifier as an icon, with its name as accessible name. Title, listen buttons and tabs are pinned. `?tab=info|chords|takes` keep working. The i18n parity test names `catalog.viewTabInfo`, so that key stays.
    *Video path:* `/catalog/SONG`. Scroll, then tap Notes, Liens and the second provider.
 
 4. **Song, Accords.** The tab shows the chart switcher, a select when its pills do not fit on one line, the transposition and the first lines of the chart, in the room left. A tap opens the whole chart in the viewer, at the chosen transposition. A tablature wider than the phone scrolls sideways only inside the viewer.
    *Video path:* `/catalog/SONG?tab=chords`. Scroll, tap the chart, scroll, close.
 
-5. **Song, Prises.** The take list is the only thing that scrolls. A take opens in the sheet the session page already uses, and `&take=<id>` opens that sheet. In the sheet the player is the `subheader`, the comment form is the footer, and only the comments scroll. This also fixes the take sheet of a session.
+5. **Song, Prises.** The take list is the only thing that scrolls. A row says date, venue, length, author and the number of comments when there are any, and leaves out the song title, which the page already says. A take opens in the sheet the session page already uses, and `&take=<id>` opens that sheet. In the sheet the player is the `subheader`, the comment form is the footer, and only the comments scroll. This also fixes the take sheet of a session.
    *Video path:* `/catalog/SONG?tab=takes`. Scroll the list, tap the take with six comments, scroll the comments, close.
 
-6. **Song edit and new song.** Title and artist share one row. The links and the Deezer track move to their own tab, Liens, beside Identité. There each link is one row with its delete button, without a player, and the links are the only thing that scrolls. Musique keeps its other fields, and the charts move to their own tab, Accords, which shows one chart at a time with the existing `ChordChartSwitcher`. The chord text field has a fixed height and scrolls like any text field. A button opens the preview in the viewer. Save stays in reach on every tab, and one save covers all of them. `?section=identity|music|notes|lineup` keep working.
+6. **Song edit and new song.** Title and artist share one row. The links and the Deezer track move to their own tab, Liens, beside Identité. There each link is one row with its delete button, without a player, and the links are the only thing that scrolls. Musique keeps its other fields, and the charts move to their own tab, Accords, which shows one chart at a time with the existing `ChordChartSwitcher`. The chord text field has a fixed height and scrolls like any text field. On Notes, the free notes take the height that is left and scroll the same way, so the page does not scroll. A button opens the preview in the viewer. Save stays in reach on every tab, and one save covers all of them. `?section=identity|music|notes|lineup` keep working.
    *Video path:* `/catalog/SONG/edit?section=music`. Scroll, tap Accords, tap the second chart, open the preview, close.
 
 7. **Setlist entry sheet, Accords.** It behaves as behaviour 4 inside the sheet.
@@ -113,19 +117,19 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Sessions
 
-8. **Session tabs.** The strip is stacked, an icon over a short label, and no longer scrolls sideways. The six concert tabs read Setlist, Tâches, Prises, Détails, Public, Inscrits. The audience vote link and Modifier become two icon buttons beside the title, with their present names as accessible names, so the header loses a row on the phone. Six stacked tabs were tried on the running page at 375 px, with "Page" in the place of "Public". They measured 343 in 343, each 54 x 44. The i18n parity test names `sessions.view.setlist`, so that key stays. `?view=` values do not change.
+8. **Session tabs.** The strip is stacked, an icon over a short label, and no longer scrolls sideways. The six concert tabs read Setlist, Tâches, Prises, Détails, Public, Inscrits. The audience vote link and Modifier become two icon buttons beside the title, with their present names as accessible names, so the header loses a row on the phone. The line under the title reads "141 amis attendus" in French and "141 friends expected" in English, with its singular. Six stacked tabs were tried on the running page at 375 px, with "Page" in the place of "Public". They measured 343 in 343, each 54 x 44. The i18n parity test names `sessions.view.setlist`, so that key stays. `?view=` values do not change.
    *Video path:* `/sessions/CONCERT`. Swipe the strip sideways, then tap Public and Inscrits.
 
 9. **Session, Setlist.** The setlists are one `ul` of cards, the only thing that scrolls. The open-setlist strip shows on this tab only.
    *Video path:* `/sessions/CONCERT?view=setlist`. Scroll.
 
-10. **Session, Tâches and Prises.** The headings "Qui fait quoi" and "Prises enregistrées à cette session" go, because the tab says it. Their text stays as the accessible name of the list. The add button is pinned. The takes are one `ul`, each item a song with its takes.
+10. **Session, Tâches and Prises.** The headings "Qui fait quoi" and "Prises enregistrées à cette session" go, because the tab says it. Their text stays as the accessible name of the list. The add button is pinned. The takes are one `ul`, each item a song with its takes. The row of a take leaves out the venue and the date, which the page already says.
     *Video path:* `/sessions/CONCERT?view=tasks`. Scroll, tap Prises, scroll.
 
 11. **Concert, Détails.** The "Lieu" card goes, because the page title is the venue. Friends expected and gear stay. Friends are laid out in two columns. When the band outgrows the screen, the members are the one list that scrolls, and the gear stays in reach.
     *Video path:* `/sessions/CONCERT?view=details`. Scroll.
 
-12. **Concert, Public.** A `SegmentedChoice` splits the tab in Affiche (poster, QR code, link to the page) and Lot et message (the form).
+12. **Concert, Public.** A `SegmentedChoice` splits the tab in Affiche (poster, QR code, link to the page) and Lot et message (the form). The form fits the screen with the install banner too. Its message takes the height that is left and scrolls inside its field, and Enregistrer stays in reach.
     *Video path:* `/sessions/CONCERT?view=public`. Scroll, tap Lot et message, scroll.
 
 13. **Concert, Inscrits.** The title goes. The search and the draw button share one pinned row. After a draw the winner is one pinned text, on two lines at most, or three when the three names are very long. No name is cut. The registrations are the only thing that scrolls.
@@ -134,7 +138,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 14. **Concert edit form.** Venue and capacity share one row, and the friends expected per member sit in two columns. The session tabs are hidden while the form is open, and Save and Cancel are pinned at the bottom.
     *Video path:* `/sessions/CONCERT`. Tap Modifier, scroll, cancel.
 
-15. **Gear.** On the phone the three tabs are Scène, Matériel and Pistes. Scène holds the stage and its view buttons, which wrap. Matériel holds the holder tiles, pinned, and the list. When an item is selected its card shows whole and the stage takes the room left, at both sizes. The two rows of buttons on the stage never meet. A note over two lines is cut and opens whole in the text viewer. On a wide screen the stage, the tiles and the tabs are pinned, and only the list scrolls.
+15. **Gear.** On the phone the three tabs are Scène, Matériel and Pistes. Scène holds the stage and its view buttons, which wrap. Matériel holds the holder tiles, pinned, and the list. When an item is selected its card shows whole and the stage takes the room left, at both sizes. The two rows of buttons on the stage never meet. A note over two lines is clamped and opens whole in the text viewer. On a wide screen the stage, the tiles and the tabs are pinned, and only the list scrolls.
     *Video path:* `/sessions/CONCERT/gear`. Scroll, tap Matériel, scroll, tap an item.
 
 16. **Audience vote panel**, for a concert and for a setlist. Three tabs: Vote (panel and open button), Classement (standings), Tours (history). In each, the list is the only thing that scrolls. "En ouvrir un donne trente secondes à la salle" goes, because the button says thirty seconds.
@@ -151,8 +155,13 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 19. **Setlist vote.** The sentences `voting.howItRunsScore`, `voting.howItRunsClose` and `voting.votingNowHint` go. The target "Combien de chansons ?" moves to the Résultats tab, above the ranking it cuts. Tabs, budget and mode are pinned over the list. Swipe mode shows the card alone and fits. The songs already scored stay in Liste, with their points.
     *Video path:* `/setlists/0000006c-0000-4000-8000-000000000003/vote`. Scroll, tap Balayage, scroll, tap Résultats.
 
-20. **Closing a vote.** Two tabs with their counts, Gardées and Écartées, each with one list. A long title wraps on two lines, and the buttons of its row take a line of their own on the phone. The confirm button and the over-target line stay visible on both.
+20. **Closing a vote.** Two tabs with their counts, Gardées and Écartées, each with one list. A long title wraps on as many lines as it needs, and the buttons of its row take a line of their own on the phone. The confirm button and the over-target line stay visible on both.
     *Video path:* the same URL. Tap the close-vote button in the header, scroll, tap Écartées, scroll.
+
+### Practice mode
+
+33. **Practice mode.** The song starts under the pinned header, never behind it. Its takes are the only thing that scrolls. The note and the transition note show two lines and open whole in the text viewer.
+    *Video path:* `/sessions/00000074-0000-4000-8000-000000000001/practice`. Scroll the takes, tap the note.
 
 ### Home, band, account
 
@@ -247,7 +256,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 These screens conform at both sizes and are not touched, apart from the shared texts and strips named above.
 
-- Pages: login, password recovery, public landing, vote gate, vote page with no round, add a song (empty and with results), song edit notes, song edit lineup, sessions, free slots, practice songs, practice details, practice mode, gear Pistes, setlists, setlist order, closed vote, bars list, compositions, inspirations, my tasks, members, instruments, account calendar, account language, assistant consent, not found.
+- Pages: login, password recovery, public landing, vote gate, vote page with no round, add a song (empty and with results), song edit lineup, sessions, free slots, practice songs, practice details, gear Pistes, setlists, setlist order, closed vote, bars list, compositions, inspirations, my tasks, members, instruments, account calendar, account language, assistant consent, not found.
 - Sheets: QR code, new practice, new concert, confirmation, new setlist, outreach message, improvement, band link, new composition, rename composition, new member, instrument, gear item (new and edit), choose songs, attach a setlist, practice song list, practice note, transition note, setlist entry Info, setlist entry Line-up, lineup editor, take upload, microphone refused, sign-up, suggest a song, remove a registration, sketch clip, band calendar guide, install steps.
 - Not measured: bars kanban, setlist line-up cell sheet, passkey name sheet, a recording in progress, a real assistant request, a landing with a poster, take playback, PDF and image charts, crash screen, offline banner. The sheet that follows a sign-up is switched off in the code. The implementation scans those it can reach.
 17. **On stage, the scene is the viewer of the chart.** You keep zoom, transposition, automatic scroll and the strip of songs, and nothing changes there. The chart carries `data-text-viewer`. Rejected: a bare chart with a close button, which would take those controls away while playing.

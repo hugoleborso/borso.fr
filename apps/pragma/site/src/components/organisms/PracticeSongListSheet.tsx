@@ -45,13 +45,13 @@ export function PracticeSongListSheet(props: PracticeSongListSheetProps): JSX.El
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span
                     className={composeClassName(
-                      'truncate font-display text-body',
+                      'break-words font-display text-body',
                       isCurrent ? 'font-semibold text-ink' : 'text-ink',
                     )}
                   >
                     {song.title}
                   </span>
-                  <span className="truncate text-label text-ink-soft">{song.setlistName}</span>
+                  <span className="break-words text-label text-ink-soft">{song.setlistName}</span>
                 </span>
                 {isCurrent ? (
                   <span className="flex items-center gap-1 text-label text-ink-soft">

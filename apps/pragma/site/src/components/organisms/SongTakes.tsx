@@ -54,6 +54,7 @@ export function SongTakes({
         <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
       ) : (
         <TakeList
+          page="song"
           rows={rows}
           sessions={sessions}
           selectedTakeId={selectedTakeId}

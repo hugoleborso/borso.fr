@@ -20,8 +20,8 @@ interface SongLinesProps {
 function SongLines({ title, detail }: SongLinesProps): JSX.Element {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block truncate font-display text-title text-ink">{title}</span>
-      <span className="block truncate text-meta text-ink-soft">{detail}</span>
+      <span className="block break-words font-display text-title text-ink">{title}</span>
+      <span className="block break-words text-meta text-ink-soft">{detail}</span>
     </span>
   );
 }

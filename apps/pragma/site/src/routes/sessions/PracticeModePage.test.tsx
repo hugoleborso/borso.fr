@@ -10,6 +10,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
+import { HEADER_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
 import { PracticeModePage } from './PracticeModePage';
 
 vi.mock('../../observability/product-event.adapter', () => ({
@@ -114,6 +115,21 @@ describe('practice mode', () => {
     stub?.restore();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+  });
+
+  it('keeps room under its fixed header, so the title of the song is never behind it', async () => {
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    expect(document.documentElement.style.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toBe('0px');
+  });
+
+  it('fits the screen, and scrolls its takes alone', async () => {
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+    expect(document.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
   });
 
   it('starts on the first song, and Next song moves on without writing to the server', async () => {

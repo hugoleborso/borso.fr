@@ -10,7 +10,9 @@ import {
 import { pickDrawWinners } from '../../routes/concerts/concert-public-page.core';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { EmailAddress } from '../atoms/EmailAddress';
 import { Icon } from '../atoms/Icon';
+import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
@@ -55,7 +57,9 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
   return (
     <>
       <span className="font-medium text-ink">{registration.firstName}</span>
-      <span className="break-all text-meta text-ink-soft">{registration.email}</span>
+      <span className="break-words text-meta text-ink-soft">
+        <EmailAddress address={registration.email} />
+      </span>
       {registration.comingFor === null ? null : (
         <span className="text-meta text-ink-soft">
           {t('sessions.comingFor', { name: registration.comingFor.firstName })}
@@ -113,7 +117,10 @@ export function ConcertRegistrationsCard({
               <span key={winner.id}>
                 {index === 0 ? null : ', '}
                 {winner.firstName}
-                <span className="max-sm:sr-only">{` (${winner.email})`}</span>
+                <span className="max-sm:sr-only">
+                  {' ('}
+                  <EmailAddress address={winner.email} />)
+                </span>
               </span>
             ))}
           </p>
@@ -178,7 +185,7 @@ export function ConcertRegistrationsCard({
         <ConfirmDialog
           question={t('sessions.registrationRemoveConfirm', {
             name: registrationToRemove.firstName,
-            email: registrationToRemove.email,
+            email: allowEmailBreaks(registrationToRemove.email),
           })}
           confirmLabel={t('sessions.registrationRemove')}
           onConfirm={() => confirmRemoval(registrationToRemove)}

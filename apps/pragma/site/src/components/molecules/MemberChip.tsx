@@ -11,7 +11,7 @@ export interface MemberChipProps {
   nameClassName?: string;
 }
 
-const DEFAULT_NAME_CLASS = 'min-w-0 truncate text-meta font-medium text-ink';
+const DEFAULT_NAME_CLASS = 'min-w-0 break-words text-meta font-medium text-ink';
 
 // @FollowsBlueprint molecule-presentational
 export function MemberChip({

@@ -29,7 +29,7 @@ export function VoteProposalRow(props: VoteProposalRowProps): JSX.Element {
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       data-dragging={isDragging}
       className="flex flex-wrap items-center justify-end gap-x-2 rounded-lg border border-rule bg-leaf px-3 py-2 touch-none"
     >
@@ -43,7 +43,7 @@ export function VoteProposalRow(props: VoteProposalRowProps): JSX.Element {
           {...listeners}
         />
         <span className="w-6 text-right tabular-nums text-ink-soft">{props.position + 1}</span>
-        <span className="min-w-0 flex-1 line-clamp-2 text-ink">{props.title}</span>
+        <span className="min-w-0 flex-1 break-words text-ink">{props.title}</span>
         <PointsBadge points={props.points} />
       </div>
       <div className="flex shrink-0 gap-2">

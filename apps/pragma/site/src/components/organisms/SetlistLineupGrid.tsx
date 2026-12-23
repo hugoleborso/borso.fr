@@ -22,14 +22,14 @@ export interface SetlistLineupGridProps {
 }
 
 const COLUMNS_CLASS_BY_COUNT = [
-  'grid-cols-[7rem_repeat(1,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(2,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(3,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(4,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(5,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(6,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(1,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(2,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(3,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(4,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(5,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(6,minmax(0,1fr))]',
 ] as const;
-const WIDEST_COLUMNS_CLASS = 'grid-cols-[7rem_repeat(6,minmax(0,1fr))]';
+const WIDEST_COLUMNS_CLASS = 'grid-cols-[var(--title-column)_repeat(6,minmax(0,1fr))]';
 const POSITION_DIGITS = 2;
 const NAME_SEPARATOR = ', ';
 const CELL_BUTTON_CLASS =
@@ -144,7 +144,7 @@ function RowTitle({ row }: { readonly row: LineupGridRow }): JSX.Element {
         <span className="shrink-0 font-mono text-ink-faint">
           {String(row.position).padStart(POSITION_DIGITS, '0')}
         </span>
-        <span className="truncate font-medium">{row.title}</span>
+        <span className="break-words font-medium">{row.title}</span>
       </p>
       {isBadgeShown ? (
         <span
@@ -171,7 +171,7 @@ export function SetlistLineupGrid({
   const { t } = useTranslation();
   const columnsClass = columnsClassFor(grid.columns.length);
   return (
-    <div data-lineup-grid>
+    <div data-lineup-grid className="[--title-column:7rem] lg:[--title-column:13rem]">
       <div className={composeClassName('grid gap-x-1 pt-1', columnsClass)}>
         <span aria-hidden="true" />
         {grid.columns.map((column) => (

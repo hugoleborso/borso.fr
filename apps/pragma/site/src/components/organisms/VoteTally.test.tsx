@@ -17,7 +17,7 @@ describe('VoteTally', () => {
         membersById={new Map([['ada', { id: 'ada', firstName: 'Ada', color: '#c0392b' }]])}
       />,
     );
-    expect(screen.getByText(TITLE).classList.contains('line-clamp-2')).toBe(true);
+    expect(screen.getByText(TITLE).classList.contains('break-words')).toBe(true);
     const list = screen.getByRole('list');
     expect(['px-4', 'sm:px-9'].every((name) => list.classList.contains(name))).toBe(true);
   });

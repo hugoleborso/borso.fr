@@ -1,7 +1,7 @@
 /** @Feature songs */
 
 import type { JSX } from 'react';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 
 export interface EnumSelectFieldProps<Value extends string> {
   readonly id: string;
@@ -30,22 +30,16 @@ export function EnumSelectField<Value extends string>({
       <label className={labelClassName} htmlFor={id}>
         {label}
       </label>
-      <select
+      <Select
         id={id}
         value={value}
-        onChange={(event) => {
-          const chosen = options.find((option) => option === event.target.value);
+        options={options.map((option) => ({ value: option, label: labelOf(option) }))}
+        onSelect={(picked) => {
+          const chosen = options.find((option) => option === picked);
           if (chosen !== undefined) onChange(chosen);
         }}
         onBlur={onBlur}
-        className={inputVariants({ size: 'md' })}
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labelOf(option)}
-          </option>
-        ))}
-      </select>
+      />
     </>
   );
 }

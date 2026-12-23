@@ -190,7 +190,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const nextLine = formatPracticeNextLine(screen.next);
 
   return (
-    <section className="flex max-w-[720px] flex-col gap-4 px-4 pt-1 pb-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen
+      className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 sm:gap-4 sm:px-9 sm:pt-7"
+    >
       <PracticeHeader
         sessionPath={sessionPath}
         sessionLabel={sessionLabel}
@@ -219,20 +222,26 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         onOpenNote={() => setIsNoteOpen(true)}
       />
 
-      <section className="flex flex-col gap-1.5" aria-labelledby="practice-takes-title">
+      <section className="flex min-h-0 flex-col gap-1.5" aria-labelledby="practice-takes-title">
         <h2
           id="practice-takes-title"
           className="m-0 text-label font-medium text-ink-soft uppercase"
         >
           {t('practice.takesTitle')}
         </h2>
-        <TakeList
-          rows={takeRows}
-          sessions={sessionsQuery.data?.sessions ?? NO_ROWS}
-          selectedTakeId={selectedTakeId}
-          onSelect={setSelectedTakeId}
-          onRetry={(takeId) => void takeQueue.retry(takeId)}
-        />
+        <div
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the takes, the one list of a page that does not scroll
+          className="min-h-14 overflow-y-auto overscroll-contain"
+        >
+          <TakeList
+            page="session"
+            rows={takeRows}
+            sessions={sessionsQuery.data?.sessions ?? NO_ROWS}
+            selectedTakeId={selectedTakeId}
+            onSelect={setSelectedTakeId}
+            onRetry={(takeId) => void takeQueue.retry(takeId)}
+          />
+        </div>
         {selectedTake === null ? null : (
           <TakeSheet
             key={selectedTake.id}

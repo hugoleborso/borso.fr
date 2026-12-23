@@ -127,6 +127,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   };
   const isEditingConcert = isConcert && view === 'details' && isEditRequested;
   const isFriendsListAlone = isConcert && view === 'details' && !isEditRequested;
+  const isFillingScreen = isFriendsListAlone || (isConcert && view === 'public');
   const pills = selectSessionPills({
     isLoading: props.isSetlistsLoading || practiceSongs.isLoading,
     isPractice,
@@ -195,7 +196,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     capacity: session.capacity,
     guestCount: friendsTotal,
     capacityLabel: t('sessions.capacity'),
-    guestsLabel: t('sessions.friendsCount').toLowerCase(),
+    guestsLabel: t('sessions.friendsExpectedFact', { count: friendsTotal }),
   });
   const titleText = isConcert ? (session.venue ?? formattedDate) : t('sessions.kindPractice');
 
@@ -249,7 +250,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   return (
     <section
-      data-fits-screen={isFriendsListAlone ? true : undefined}
+      data-fits-screen={isFillingScreen ? true : undefined}
       className="flex max-w-[960px] flex-col gap-5 px-4 py-4 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 max-sm:data-[fits-screen]:py-2 sm:px-9 sm:py-7"
     >
       <PageHeader

@@ -24,7 +24,7 @@ export function HolderTileGroup({
     <div
       role="group"
       aria-label={t('gear.stage.holdersLabel')}
-      className="grid grid-cols-4 gap-1.5 stage-landscape:grid-cols-3"
+      className="grid grid-cols-3 gap-1.5"
     >
       {tiles.map((tile) => {
         const isNobody = tile.holderKey === NOBODY_HOLDER_KEY;
@@ -41,9 +41,9 @@ export function HolderTileGroup({
               installed: tile.installedCount,
               total: tile.totalCount,
             })}
-            className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-2 text-left"
+            className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-2 text-left leading-tight whitespace-normal"
           >
-            <span className="truncate">{name}</span>
+            <span className="break-words">{name}</span>
             <span className="font-mono text-body tabular-nums">
               {tile.installedCount}/{tile.totalCount}
             </span>

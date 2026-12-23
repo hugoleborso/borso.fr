@@ -6,7 +6,7 @@ const CONCERT = {
   capacity: 120,
   guestCount: 3,
   capacityLabel: 'Capacity',
-  guestsLabel: 'guests',
+  guestsLabel: '3 guests',
 };
 
 describe('selectSessionFacts', () => {

@@ -3,8 +3,10 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
+import { PageTitle } from '../atoms/PageTitle';
 import { RoundAction } from '../atoms/RoundAction';
 import { LineupSlots } from '../molecules/LineupSlots';
+import { ReadableText } from '../molecules/ReadableText';
 import type { LineupColumnView } from '../molecules/lineup-slots.core';
 
 export interface PracticeCurrentSongProps {
@@ -30,14 +32,12 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
     props.capo === null ? null : t('setlist.capoValue', { capo: props.capo }),
   ].filter((part) => part !== null);
   return (
-    <section className="flex flex-col gap-3" aria-label={props.title}>
+    <section className="flex shrink-0 flex-col gap-2 sm:gap-3" aria-label={props.title}>
       <div className="flex items-center gap-3">
         <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sheet" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="m-0 font-display text-display leading-tight text-ink wrap-anywhere">
-            {props.title}
-          </h1>
-          <span className="truncate text-meta text-ink-soft">{props.artist}</span>
+          <PageTitle title={props.title} />
+          <span className="break-words text-meta text-ink-soft">{props.artist}</span>
           {keyParts.length === 0 ? null : (
             <span className="font-mono text-meta text-ink">{keyParts.join(DETAIL_SEPARATOR)}</span>
           )}
@@ -45,12 +45,18 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
       </div>
       <LineupSlots column={props.lineupColumn} />
       {props.note.length === 0 ? null : (
-        <p className="m-0 font-display text-body leading-snug text-ink italic">{props.note}</p>
+        <ReadableText
+          name={t('practice.note')}
+          text={props.note}
+          className="font-display text-body leading-snug text-ink italic"
+        />
       )}
       {props.transitionNote.length === 0 ? null : (
-        <p className="m-0 font-display text-meta text-pencil italic">
-          {t('practice.towardsNext', { note: props.transitionNote })}
-        </p>
+        <ReadableText
+          name={t('setlist.transitionCommentTitle')}
+          text={t('practice.towardsNext', { note: props.transitionNote })}
+          className="font-display text-meta text-pencil italic"
+        />
       )}
       <div className="flex items-start gap-6">
         <RoundAction kind="link" icon="text" label={t('practice.chords')} to={props.chordsTo} />

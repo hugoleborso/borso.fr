@@ -124,7 +124,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
         >
           <span className={NAME_CLASS}>
             <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
-            <span className="truncate">{t('sessions.friendsNoPreference')}</span>
+            <span className="break-words">{t('sessions.friendsNoPreference')}</span>
           </span>
           <div className={TRACK_CLASS} aria-hidden="true">
             <span

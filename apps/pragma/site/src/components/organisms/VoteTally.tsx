@@ -42,10 +42,10 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
         >
           <span className="w-6 text-right tabular-nums text-ink-soft">{rank + 1}</span>
           <div className="min-w-0 flex-1 basis-36">
-            <p className="text-ink m-0 line-clamp-2">
+            <p className="text-ink m-0 break-words">
               {songsById.get(tally.songId)?.title ?? tally.songId}
             </p>
-            <p className="text-meta text-ink-soft m-0 truncate">
+            <p className="text-meta text-ink-soft m-0 break-words">
               {songsById.get(tally.songId)?.artist ?? ''}
             </p>
           </div>

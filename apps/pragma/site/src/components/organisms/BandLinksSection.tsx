@@ -70,8 +70,8 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
             >
               <Icon name="link" className="text-accent" />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate">{bandLink.label}</span>
-                <span className="truncate text-meta text-ink-soft">
+                <span className="break-words">{bandLink.label}</span>
+                <span className="break-words text-meta text-ink-soft">
                   {readAddressHost(bandLink.url)}
                 </span>
               </span>

@@ -11,7 +11,7 @@ import { HeldInstrumentGlyphs, type HeldInstrumentGlyph } from '../molecules/Hel
 import { Menu, type MenuItem } from '../molecules/Menu';
 
 const POSITION_DIGITS = 2;
-const TITLE_CLASS = 'block truncate font-display text-title text-ink';
+const TITLE_CLASS = 'block break-words font-display text-title text-ink';
 const CHANGE_CLASS =
   'inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-highlight px-1.5 py-0.5';
 const CHANGE_SEPARATOR = ' · ';
@@ -85,7 +85,7 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
             <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sm" />
             <span className="block min-w-0 flex-auto">
               <span className={TITLE_CLASS}>{props.title}</span>
-              <span className="flex min-w-0 items-center gap-1.5 text-label text-ink-soft">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-label text-ink-soft">
                 {props.isMemberView ? null : (
                   <span
                     className="inline-flex min-w-6 shrink"
@@ -94,7 +94,7 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
                     <LineupSlots column={props.lineupColumn} />
                   </span>
                 )}
-                <span className="min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 basis-28 break-words">
                   {props.artist}
                   {keyParts.length === 0 ? null : (
                     <span className="font-mono">{` · ${keyParts.join(' · ')}`}</span>

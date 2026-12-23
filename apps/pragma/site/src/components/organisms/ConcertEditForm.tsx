@@ -9,7 +9,7 @@ import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Input } from '../atoms/Input';
-import { MemberChip } from '../molecules/MemberChip';
+import { MemberMark } from '../atoms/MemberMark';
 
 export interface ConcertEditFormMember {
   readonly id: string;
@@ -106,13 +106,14 @@ export function ConcertEditForm({
                 0,
               )}
             </legend>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4">
               {members.map((member) => (
                 <div key={member.id} className="flex items-center gap-2">
-                  <span className="flex min-w-0 flex-1">
-                    <MemberChip memberName={member.firstName} memberColor={member.color} withName />
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-meta font-medium text-ink">
+                    <MemberMark color={member.color} shape="dot" />
+                    <span className="min-w-0 break-words">{member.firstName}</span>
                   </span>
-                  <div className="w-17 shrink-0">
+                  <div className="w-13 shrink-0 sm:w-17">
                     <Input
                       type="number"
                       min={0}
@@ -129,7 +130,7 @@ export function ConcertEditForm({
                         });
                       }}
                       onBlur={friendsField.handleBlur}
-                      className="text-right font-mono"
+                      className="px-2 text-right font-mono sm:px-3"
                       aria-label={`${t('sessions.friendsCount')} — ${member.firstName}`}
                     />
                   </div>

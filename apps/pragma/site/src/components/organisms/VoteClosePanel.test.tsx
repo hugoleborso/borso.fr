@@ -60,11 +60,11 @@ describe('VoteClosePanel', () => {
       />,
     );
     const kept = screen.getByText('One');
-    expect(kept.classList.contains('line-clamp-2')).toBe(true);
+    expect(kept.classList.contains('break-words')).toBe(true);
     expect(kept.closest('li')?.classList.contains('flex-wrap')).toBe(true);
     expect(screen.getByRole('tablist').closest('.-mt-4')).toBeNull();
     expect(screen.getByRole('list').closest('.sm\\:px-9')).not.toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
-    expect(screen.getByText('Two').classList.contains('line-clamp-2')).toBe(true);
+    expect(screen.getByText('Two').classList.contains('break-words')).toBe(true);
   });
 });

@@ -32,7 +32,7 @@ export function StageGearRow({
 }: StageGearRowProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_6.5rem_2.75rem] items-center gap-1.5 border-b border-rule">
+    <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_7.5rem_2.75rem] items-center gap-1.5 border-b border-rule">
       <ListRow
         isChevronShown={false}
         aria-label={t('gear.stage.show', { label: item.label })}
@@ -40,7 +40,7 @@ export function StageGearRow({
         className="min-w-0 flex-col items-start justify-center gap-0 py-1.5"
       >
         <span className="text-body">{item.label}</span>
-        <span className="max-w-full truncate text-meta text-ink-soft">
+        <span className="max-w-full break-words text-meta text-ink-soft">
           {formatItemDetail(item)}
         </span>
       </ListRow>

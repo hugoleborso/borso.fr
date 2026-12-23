@@ -34,7 +34,7 @@ export function SongExternalLinks({ links, onRemove }: SongExternalLinksProps): 
           </span>
           <ExternalLink
             address={link.url}
-            className="min-w-0 flex-1 truncate leading-11 text-accent hover:underline"
+            className="flex min-h-11 min-w-0 flex-1 items-center break-all text-accent hover:underline"
           />
           <IconButton
             icon="trash"

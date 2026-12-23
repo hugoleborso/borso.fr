@@ -188,4 +188,15 @@ describe('the public page tab of a concert', () => {
     });
     expect(await screen.findByText('Add a poster')).toBeTruthy();
   });
+
+  it('gives the message the height that is left, and scrolls it inside its field', async () => {
+    renderPanel();
+    await screen.findByRole('button', { name: 'Remove' });
+    openPrizeAndMessage();
+    const message = document.querySelector('textarea');
+    expect(message?.classList.contains('flex-auto')).toBe(true);
+    expect(message?.classList.contains('min-h-11')).toBe(true);
+    expect(message?.classList.contains('overflow-hidden')).toBe(false);
+    expect(message?.closest('form')?.classList.contains('min-h-0')).toBe(true);
+  });
 });

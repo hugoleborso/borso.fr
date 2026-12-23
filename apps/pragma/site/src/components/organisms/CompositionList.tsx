@@ -23,7 +23,7 @@ export function CompositionList({ compositions }: CompositionListProps): JSX.Ele
       {compositions.map((composition) => (
         <li key={composition.id}>
           <Link to={`/compos/${composition.id}/sketch`} className={ROW_CLASS}>
-            <span className="min-w-0 flex-1 truncate text-body">{composition.title}</span>
+            <span className="min-w-0 flex-1 break-words text-body">{composition.title}</span>
             {composition.songId === null ? null : (
               <Badge tone="accent">{t('compos.inCatalogue')}</Badge>
             )}

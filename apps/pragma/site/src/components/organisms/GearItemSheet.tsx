@@ -25,7 +25,7 @@ import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { MemberChip } from '../molecules/MemberChip';
 import { Sheet } from '../molecules/Sheet';
 
@@ -215,23 +215,22 @@ export function GearItemSheet({
         </label>
         <form.Field name="channelChoice">
           {(field) => (
-            <select
+            <Select
               id="gear-item-channel"
               value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              className={inputVariants({ size: 'md' })}
-            >
-              <option value={NO_CHANNEL_CHOICE}>{t('gear.channelField.none')}</option>
-              {channels.map(({ source, channels: sourceChannels, sourceNameKey }) => (
-                <option key={source} value={source}>
-                  {formatChannelOption(
+              options={[
+                { value: NO_CHANNEL_CHOICE, label: t('gear.channelField.none') },
+                ...channels.map(({ source, channels: sourceChannels, sourceNameKey }) => ({
+                  value: source,
+                  label: formatChannelOption(
                     sourceChannels,
                     t(sourceNameKey, { channel: sourceChannels }),
-                  )}
-                </option>
-              ))}
-            </select>
+                  ),
+                })),
+              ]}
+              onSelect={field.handleChange}
+              onBlur={field.handleBlur}
+            />
           )}
         </form.Field>
         {messageKey === null ? null : (

@@ -19,7 +19,6 @@ import {
   PUBLIC_MESSAGE_MAX_LENGTH,
   selectPublicPageSaveErrorKey,
 } from '../../routes/concerts/concert-public-page.core';
-import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -27,6 +26,7 @@ import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { PreviewImage } from '../atoms/PreviewImage';
+import { Textarea } from '../atoms/Textarea';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
 import { SegmentedChoice } from '../molecules/SegmentedChoice';
@@ -72,7 +72,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
   });
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex min-h-0 flex-1 flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -103,9 +103,10 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
       </label>
       <form.Field name="message">
         {(field) => (
-          <AutoGrowTextarea
+          <Textarea
             id="concert-public-message"
             rows={MESSAGE_ROWS}
+            className="min-h-11 flex-auto"
             value={field.state.value}
             maxLength={PUBLIC_MESSAGE_MAX_LENGTH}
             onChange={(event) => field.handleChange(event.target.value)}
@@ -167,7 +168,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
       <SegmentedChoice
         legend={t('sessions.view.public')}
         options={[
@@ -231,8 +232,8 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         </div>
       </div>
 
-      <div hidden={part !== 'announcement'}>
-        <Card className={composeClassName(PANEL_CARD_CLASS, 'py-3')}>
+      <div hidden={part !== 'announcement'} className="flex max-h-120 min-h-0 flex-1 flex-col">
+        <Card className={composeClassName(PANEL_CARD_CLASS, 'min-h-0 flex-1 py-3')}>
           {announcement.data === undefined ? null : (
             <AnnouncementForm
               initialValues={{

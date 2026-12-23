@@ -60,7 +60,7 @@ export function AttachSetlistDialog({
             leading={<Icon name="plus" className="text-accent" />}
             className="rounded-md px-3 py-2.5 hover:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate font-medium text-ink">
+            <span className="min-w-0 flex-1 break-words font-medium text-ink">
               {t('setlist.attach.newForSession')}
             </span>
           </ListRow>
@@ -79,7 +79,7 @@ export function AttachSetlistDialog({
             leading={<Icon name="setlist" className="text-ink-soft" />}
             className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
           >
-            <span className="min-w-0 flex-1 truncate text-ink">
+            <span className="min-w-0 flex-1 break-words text-ink">
               {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
             </span>
             <span className="text-meta text-ink-soft">

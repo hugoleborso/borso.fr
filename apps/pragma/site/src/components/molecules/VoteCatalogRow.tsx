@@ -33,8 +33,8 @@ export function VoteCatalogRow({
     <li className="flex min-h-12 items-center gap-2 border-b border-rule px-1 py-1">
       <AlbumCover title={title} deezerAlbumId={deezerAlbumId} size="sm" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-ink">{title}</span>
-        <span className="block truncate text-label uppercase tracking-wider text-ink-soft">
+        <span className="block break-words text-ink">{title}</span>
+        <span className="block break-words text-label uppercase tracking-wider text-ink-soft">
           {artist}
         </span>
       </span>

@@ -654,6 +654,8 @@
     "friendsRegistered_other": "inscrits",
     "friendsExpected_one": "attendu",
     "friendsExpected_other": "attendus",
+    "friendsExpectedFact_one": "{{count}} ami attendu",
+    "friendsExpectedFact_other": "{{count}} amis attendus",
     "friendsVenueFill": "Jauge de la salle",
     "gear": "Matériel",
     "kindConcert": "Concert",

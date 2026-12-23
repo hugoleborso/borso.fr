@@ -83,7 +83,7 @@ export function RecordingSheetDialogs({
           title={
             <span className="flex min-w-0 items-center gap-2">
               {view.isRecording ? <PulsingDot tone="danger" /> : <Icon name="mic" />}
-              <span className="truncate">{songTitle}</span>
+              <span className="break-words">{songTitle}</span>
             </span>
           }
           label={t('takes.recording.title', { title: songTitle })}

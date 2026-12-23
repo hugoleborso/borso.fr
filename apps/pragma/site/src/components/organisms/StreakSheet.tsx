@@ -47,8 +47,8 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
         {sortMembersByFlame(view.members).map((member) => (
           <li key={member.memberId} className="flex min-h-11 items-center gap-3">
             <MemberMark shape="dot" color={member.color} />
-            <span className="min-w-0 truncate text-body text-ink">{member.firstName}</span>
-            <span className="min-w-0 flex-auto truncate text-meta text-ink-soft">
+            <span className="min-w-0 break-words text-body text-ink">{member.firstName}</span>
+            <span className="min-w-0 flex-auto break-words text-meta text-ink-soft">
               {member.flame.isTodayCounted ? null : t('streaks.todayOpen')}
             </span>
             <span className="flex shrink-0 items-center gap-1 text-meta font-semibold text-ink tabular-nums">

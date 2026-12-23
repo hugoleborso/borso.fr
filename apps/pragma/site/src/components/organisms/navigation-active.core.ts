@@ -1,6 +1,7 @@
 /** @Feature shell */
 
 import type { ParseKeys } from 'i18next';
+import { SONG_VIEW_TAB_PARAM, type SongPageTab } from '../../routes/catalog/song-view-tab.core';
 import type { IconName } from '../atoms/Icon';
 
 export type ShellTabId = 'home' | 'sessions' | 'setlists' | 'songs' | 'band';
@@ -22,6 +23,7 @@ export const SHELL_TABS: readonly ShellTab[] = [
 
 export const RETURN_PATH_PARAM = 'back';
 
+const SONG_LINKS_TAB: SongPageTab = 'links';
 const HOME_PATH = '/app';
 const PATH_SEPARATOR = '/';
 
@@ -44,6 +46,19 @@ const DESTINATIONS_BY_TAB: readonly (readonly [ShellTabId, readonly string[]])[]
     ],
   ],
 ];
+
+const SONG_PAGE_PATTERN = /^\/catalog\/[^/]+\/?$/;
+
+export interface ShellLocation {
+  readonly pathname: string;
+  readonly search: string;
+}
+
+// @FollowsBlueprint core-decision
+export function isInstallOfferGivingWay({ pathname, search }: ShellLocation): boolean {
+  const isLinksTab = new URLSearchParams(search).get(SONG_VIEW_TAB_PARAM) === SONG_LINKS_TAB;
+  return isLinksTab && SONG_PAGE_PATTERN.test(pathname);
+}
 
 function isAtOrBelow(pathname: string, destination: string): boolean {
   return pathname === destination || pathname.startsWith(`${destination}${PATH_SEPARATOR}`);

@@ -67,8 +67,12 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             {t(TASK_STATUS_LABEL_KEY[props.status])}
           </Badge>
           {props.songTitle === null ? null : (
-            <Badge tone="default" size="sm" className="min-w-0 max-w-full">
-              <span className="truncate">{props.songTitle}</span>
+            <Badge
+              tone="default"
+              size="sm"
+              className="min-w-0 max-w-full rounded-lg leading-tight whitespace-normal"
+            >
+              <span className="min-w-0 break-words">{props.songTitle}</span>
             </Badge>
           )}
           {props.dueLabel === null ? null : (

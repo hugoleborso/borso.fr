@@ -40,7 +40,7 @@ function PreviewBody({
         <span className="shrink-0 text-label tracking-[0.18em] uppercase text-stage-ink-dim">
           {t('scene.transitionThen')}
         </span>
-        <span className={composeClassName('min-w-0 truncate', TITLE_CLASS_BY_LAYOUT[layout])}>
+        <span className={composeClassName('min-w-0 break-words', TITLE_CLASS_BY_LAYOUT[layout])}>
           {nextTitle}
         </span>
         {nextTonality === null ? null : (
@@ -77,7 +77,7 @@ function StripLine({
       <span className="shrink-0 text-label tracking-[0.18em] uppercase text-stage-ink-dim">
         {t('scene.transitionThen')}
       </span>
-      <span className="min-w-0 truncate text-meta font-medium">{nextTitle}</span>
+      <span className="min-w-0 break-words text-meta font-medium">{nextTitle}</span>
       {nextTonality === null ? null : (
         <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
       )}

@@ -35,6 +35,16 @@ function stubWideScreen(): void {
   }));
 }
 
+function renderAt(address: string): void {
+  render(
+    <QueryClientProvider client={createIsolatedQueryClient()}>
+      <MemoryRouter initialEntries={[address]}>
+        <AppShell />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 // @FollowsBlueprint test-component-render
 describe('the application shell', () => {
   let stub: FetchStub | null = null;
@@ -76,5 +86,20 @@ describe('the application shell', () => {
     expect(shell?.classList.contains('min-h-svh')).toBe(true);
     expect(shell?.classList.contains('has-[[data-fits-screen]]:h-svh')).toBe(true);
     expect(shell?.className).not.toContain('dvh');
+  });
+
+  it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Safari/604.1',
+      maxTouchPoints: 5,
+      language: 'en',
+    });
+    renderAt('/catalog/7?tab=notes');
+    await screen.findByText('Gui');
+    expect(screen.getByRole('complementary', { name: 'Install pragma' })).toBeTruthy();
+    cleanup();
+    renderAt('/catalog/7?tab=links');
+    await screen.findByText('Gui');
+    expect(screen.queryByRole('complementary', { name: 'Install pragma' })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectActiveTab, SHELL_TABS } from './navigation-active.core';
+import { isInstallOfferGivingWay, selectActiveTab, SHELL_TABS } from './navigation-active.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectActiveTab', () => {
@@ -51,5 +51,19 @@ describe('selectActiveTab', () => {
   it('marks the section a page was opened from when it carries a return path', () => {
     expect(selectActiveTab('/setlists/s1/order', '/sessions/p1')).toBe('sessions');
     expect(selectActiveTab('/setlists/s1/order', null)).toBe('setlists');
+  });
+});
+
+describe('isInstallOfferGivingWay', () => {
+  it('gives the room of the offer to the player, on the links tab of a song only', () => {
+    expect(isInstallOfferGivingWay({ pathname: '/catalog/7', search: '?tab=links' })).toBe(true);
+    expect(isInstallOfferGivingWay({ pathname: '/catalog/7/', search: '?tab=links' })).toBe(true);
+    expect(isInstallOfferGivingWay({ pathname: '/catalog/7', search: '?tab=notes' })).toBe(false);
+    expect(isInstallOfferGivingWay({ pathname: '/catalog/7', search: '' })).toBe(false);
+    expect(isInstallOfferGivingWay({ pathname: '/catalog', search: '?tab=links' })).toBe(false);
+    expect(isInstallOfferGivingWay({ pathname: '/catalog/7/edit', search: '?tab=links' })).toBe(
+      false,
+    );
+    expect(isInstallOfferGivingWay({ pathname: '/x/catalog/7', search: '?tab=links' })).toBe(false);
   });
 });

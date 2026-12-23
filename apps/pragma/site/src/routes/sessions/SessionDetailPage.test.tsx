@@ -37,6 +37,7 @@ const OTHER_SETLIST = {
   sessionIds: [],
 };
 
+const friendsCount: { current: number } = { current: 0 };
 const sessionSetlists: { current: readonly (typeof SESSION_SETLIST)[] } = { current: [] };
 
 const CONCERT_GEAR = [
@@ -91,8 +92,12 @@ const CONCERT_TAKES = CONCERT_SONGS.map((song, index) => ({
 
 function answerSessionApi(request: Request): Response {
   const { pathname } = new URL(request.url);
-  if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: CONCERT });
-  if (pathname === '/api/sessions') return jsonResponse({ sessions: [CONCERT] });
+  const concert = {
+    ...CONCERT,
+    friendsCountPerMember: { 'ffffffff-6666-4666-8666-666666666666': friendsCount.current },
+  };
+  if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: concert });
+  if (pathname === '/api/sessions') return jsonResponse({ sessions: [concert] });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/setlists') {
     return jsonResponse({ setlists: [...sessionSetlists.current, OTHER_SETLIST] });
@@ -131,6 +136,7 @@ describe('the concert page', () => {
 
   beforeEach(() => {
     sessionSetlists.current = [];
+    friendsCount.current = 0;
     stub = stubFetch((request) => Promise.resolve(answerSessionApi(request)));
   });
 
@@ -241,6 +247,25 @@ describe('the concert page', () => {
     expect(within(sheet).getByRole('heading', { name: 'Take Five' })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('fits the public page tab in the screen, and leaves the takes to scroll', async () => {
+    renderSessionPage('?view=public');
+    await screen.findByRole('radio', { name: 'Poster' });
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+    cleanup();
+    renderSessionPage('?view=takes');
+    await screen.findByRole('heading', { level: 1 });
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
+  });
+
+  it.each([
+    [1, '1 friend expected'],
+    [141, '141 friends expected'],
+  ])('says %i friends are expected, in words that name them', async (count, fact) => {
+    friendsCount.current = count;
+    renderSessionPage();
+    expect(await screen.findByText(new RegExp(`· ${fact}$`, 'u'))).toBeTruthy();
   });
 
   it('names the venue in its title only, not again on the details', async () => {

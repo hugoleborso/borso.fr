@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { SceneStage } from '../../components/atoms/SceneStage';
+import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
 import { Icon } from '../../components/atoms/Icon';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -189,9 +190,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
               {' · '}
               {setlistName}
             </p>
-            <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 mt-1 truncate">
-              {headline.title ?? t('scene.unknownSong')}
-            </h2>
+            <SceneTitle title={headline.title ?? t('scene.unknownSong')} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
               {headline.artist === '' ? null : <span>{headline.artist}</span>}
               {headline.tonalityLabel === null ? null : (
