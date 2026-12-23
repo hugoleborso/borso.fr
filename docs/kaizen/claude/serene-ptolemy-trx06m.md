@@ -181,3 +181,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 15:48] `pragma-visual-1516` the phone it writes has 33 characters, and the bar form at 32 kept Enregistrer disabled with no message (where: /tmp/claude-0/s/548265915802/scratchpad/fix-pragma-7/names.sql)
 - [2026-12-23 15:48] `pragma-visual-1516` a refused write was made by replacing window.fetch in the page, one eval per sheet, for 43 saves (where: agent-browser network route --help)
 - [2026-12-23 15:48] `pragma-visual-1516` earlier runs read the install banner at 375 only and the Info tab with a song that is in one setlist (where: screens-fit/validation/visual-validation-2026-12-23-1333.md)
+- [2026-12-23 16:13] `pragma-visual-1553` "names up to three setlists on one line of text" could not be turned into a check: ordinary names take two lines at 375 px (where: docs/features/pragma/screens-fit/spec/spec.md behaviour 48)
+- [2026-12-23 16:13] `pragma-visual-1553` a row inserted with psql after the sign-in did not show on the page; it showed when inserted before the sign-in (where: http://localhost:5174/inspirations)

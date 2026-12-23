@@ -23,7 +23,7 @@ export type SetlistsLine =
   | { readonly kind: 'counted'; readonly setlists: readonly SetlistOfSong[] };
 
 const SETLIST_NAME_SEPARATOR = ', ';
-const MAX_SETLISTS_WRITTEN_ON_THE_PAGE = 3;
+const MAX_SETLISTS_WRITTEN_ON_THE_PAGE = 2;
 
 export function describeSetlistsOfSong(
   setlists: readonly SetlistOfSong[],

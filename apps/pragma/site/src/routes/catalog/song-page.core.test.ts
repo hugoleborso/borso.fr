@@ -32,12 +32,12 @@ describe('describeSetlistsOfSong', () => {
     });
   });
 
-  it('names three setlists, and lists them apart from the fourth on', () => {
-    const setlists = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, songIds: ['song-1'] }));
-    expect(describeSetlistsOfSong(setlists.slice(0, 3), 'song-1')).toEqual({
+  it('names two setlists, and lists them apart from the third on', () => {
+    const setlists = ['a', 'b', 'c'].map((id) => ({ id, name: id, songIds: ['song-1'] }));
+    expect(describeSetlistsOfSong(setlists.slice(0, 2), 'song-1')).toEqual({
       kind: 'written',
       messageKey: 'catalog.inSetlists',
-      names: 'a, b, c',
+      names: 'a, b',
     });
     expect(describeSetlistsOfSong(setlists, 'song-1')).toEqual({ kind: 'counted', setlists });
   });
