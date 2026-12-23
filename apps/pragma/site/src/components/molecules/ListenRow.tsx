@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongListenLink, SongListenProvider } from '../../lib/listen-links.utils';
+import { SONG_LINK_PROVIDER_LABEL_KEY } from '../../routes/catalog/song-links.core';
 import { BrandLogo } from '../atoms/BrandLogo';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
@@ -10,13 +11,6 @@ import { Icon } from '../atoms/Icon';
 export interface ListenRowProps {
   readonly links: readonly SongListenLink[];
 }
-
-const PROVIDER_LABEL_KEY = {
-  deezer: 'catalog.listenDeezer',
-  spotify: 'catalog.listenSpotify',
-  youtube: 'catalog.listenYoutube',
-  other: 'catalog.listenOther',
-} as const satisfies Readonly<Record<SongListenProvider, string>>;
 
 function ProviderMark({ provider }: { readonly provider: SongListenProvider }): JSX.Element {
   if (provider === 'other') return <Icon name="external" size="sm" />;
@@ -37,7 +31,7 @@ export function ListenRow({ links }: ListenRowProps): JSX.Element | null {
             size="sm"
             mark={<ProviderMark provider={link.provider} />}
           >
-            {t(PROVIDER_LABEL_KEY[link.provider])}
+            {t(SONG_LINK_PROVIDER_LABEL_KEY[link.provider])}
           </ButtonAnchor>
         </li>
       ))}

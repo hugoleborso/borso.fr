@@ -14,14 +14,14 @@ describe('SongViewTabs', () => {
     cleanup();
   });
 
-  it('shows the song page its three tabs, with the number of takes', () => {
+  it('shows the song page its five tabs, with the number of takes', () => {
     render(<SongViewTabs tabs={SONG_PAGE_TABS} value="info" takeCount={4} onChange={vi.fn()} />);
-    expect(readTabNames()).toEqual(['Info', 'Chords', 'Takes (4)']);
+    expect(readTabNames()).toEqual(['Info', 'Notes', 'Chords', 'Takes (4)', 'Links']);
   });
 
   it('names the takes tab plainly while their number is unknown', () => {
     render(<SongViewTabs tabs={SONG_PAGE_TABS} value="info" takeCount={null} onChange={vi.fn()} />);
-    expect(readTabNames()).toEqual(['Info', 'Chords', 'Takes']);
+    expect(readTabNames()).toEqual(['Info', 'Notes', 'Chords', 'Takes', 'Links']);
   });
 
   it('keeps the lineup tab where a caller still asks for it', () => {

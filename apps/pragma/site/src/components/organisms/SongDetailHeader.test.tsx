@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -6,7 +6,7 @@ import { SongDetailHeader, type SongDetailHeaderProps } from './SongDetailHeader
 
 const PREVIEW_URL = 'https://cdnt-preview.dzcdn.net/api/1/1/c/8/a/0/c8a6.mp3?hdnea=exp=1';
 
-function renderHeader(overrides: Partial<SongDetailHeaderProps> = {}): void {
+function renderHeader(overrides: Partial<Pick<SongDetailHeaderProps, 'previewUrl'>> = {}): void {
   render(
     <MemoryRouter>
       <SongDetailHeader
@@ -19,7 +19,9 @@ function renderHeader(overrides: Partial<SongDetailHeaderProps> = {}): void {
         }}
         previewUrl={PREVIEW_URL}
         {...overrides}
-      />
+      >
+        <p>Pinned tabs</p>
+      </SongDetailHeader>
     </MemoryRouter>,
   );
 }
@@ -35,6 +37,11 @@ describe('SongDetailHeader', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Get Lucky' })).toBeTruthy();
     expect(screen.getByText('Daft Punk')).toBeTruthy();
     expect(screen.getByText('In progress')).toBeTruthy();
+  });
+
+  it('pins what it is given under the title', () => {
+    renderHeader();
+    expect(within(screen.getByRole('banner')).getByText('Pinned tabs')).toBeTruthy();
   });
 
   it('offers the excerpt over the cover when the song has one', () => {

@@ -111,7 +111,7 @@ describe('CalendarFeedForm', () => {
     const [removeWork] = screen.getAllByRole('button', { name: 'Remove' });
     if (removeWork === undefined) throw new Error('no Remove button');
     fireEvent.click(removeWork);
-    expect(screen.getByText(/Remove the calendar Work\?/)).not.toBeNull();
+    expect(screen.getByText(/Remove Work\?/)).not.toBeNull();
     const confirmButtons = screen.getAllByRole('button', { name: 'Remove' });
     const confirm = confirmButtons.at(-1);
     if (confirm === undefined) throw new Error('no confirm button');

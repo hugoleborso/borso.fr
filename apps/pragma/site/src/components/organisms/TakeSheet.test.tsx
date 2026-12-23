@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import type { ListedTake } from '../../lib/queries/takes.queries';
-import { TakePlayer } from './TakePlayer';
+import { TakeSheet } from './TakeSheet';
 
 const IDLE_MUTATION = { mutate: vi.fn(), mutateAsync: vi.fn(), isError: false };
 const takes = vi.hoisted(() => ({
@@ -42,16 +42,13 @@ function comment(id: string, atSeconds: number | null, body: string): Record<str
   };
 }
 
-function renderPlayer(
-  comments: readonly Record<string, unknown>[],
-  layout: 'panel' | 'sheet' = 'panel',
-): void {
+function renderSheet(comments: readonly Record<string, unknown>[]): void {
   takes.useTakePlaybackUrl.mockReturnValue({ data: { getUrl: 'blob:take' }, isError: false });
   takes.useTakeComments.mockReturnValue({ data: { comments } });
   takes.useCreateTakeComment.mockReturnValue(IDLE_MUTATION);
   takes.useDeleteTake.mockReturnValue(IDLE_MUTATION);
   takes.useDeleteTakeComment.mockReturnValue(IDLE_MUTATION);
-  render(<TakePlayer take={TAKE} layout={layout} onClose={vi.fn()} />);
+  render(<TakeSheet take={TAKE} songTitle="Get Lucky" onClose={vi.fn()} />);
 }
 
 function readReach(markButton: HTMLElement): { left: string; width: string } {
@@ -70,14 +67,14 @@ function hasTouchTargetClasses(control: HTMLElement): boolean {
 }
 
 // @FollowsBlueprint test-component-render
-describe('TakePlayer', () => {
+describe('TakeSheet', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
   it('gives each timeline mark a 44 px square to tap while the mark itself stays 12 by 24 px', () => {
-    renderPlayer([comment('bass', 20, 'the bass comes in late')]);
+    renderSheet([comment('bass', 20, 'the bass comes in late')]);
 
     const markButton = screen.getByRole('button', { name: 'Go to 0:20' });
     expect(markButton.classList.contains('h-11')).toBe(true);
@@ -92,7 +89,7 @@ describe('TakePlayer', () => {
   });
 
   it('splits the track halfway between two close marks, so a tap reaches the nearer one only', () => {
-    renderPlayer([comment('first', 20, 'drums rush'), comment('second', 22, 'bass late')]);
+    renderSheet([comment('first', 20, 'drums rush'), comment('second', 22, 'bass late')]);
 
     const first = readReach(screen.getByRole('button', { name: 'Go to 0:20' }));
     const second = readReach(screen.getByRole('button', { name: 'Go to 0:22' }));
@@ -102,7 +99,7 @@ describe('TakePlayer', () => {
 
   it('jumps to the moment of a tapped mark and offers to pin the next comment there', async () => {
     const user = userEvent.setup();
-    renderPlayer([comment('bass', 12, 'the bass comes in late')]);
+    renderSheet([comment('bass', 12, 'the bass comes in late')]);
 
     await user.click(screen.getByRole('button', { name: 'Go to 0:12' }));
 
@@ -111,27 +108,38 @@ describe('TakePlayer', () => {
   });
 
   it('gives every other control of the player and its thread at least 44 by 44 px', () => {
-    renderPlayer([comment('bass', 12, 'the bass comes in late')]);
+    renderSheet([comment('bass', 12, 'the bass comes in late')]);
 
     const controls = [
       screen.getByRole('button', { name: 'Close' }),
       screen.getByRole('button', { name: 'Delete comment' }),
+      screen.getByRole('button', { name: 'Delete take' }),
       screen.getByRole('button', { name: '0:12' }),
     ];
     for (const control of controls) {
       expect(hasTouchTargetClasses(control)).toBe(true);
     }
-    expect(screen.getByRole('button', { name: /Delete take/ }).classList.contains('min-h-11')).toBe(
-      true,
-    );
   });
 
-  it('leaves the close to the sheet that frames it and draws Delete take as a destructive button', () => {
-    renderPlayer([], 'sheet');
+  it('scrolls the comments alone, with the player above them and the form below', () => {
+    renderSheet([comment('bass', 12, 'the bass comes in late')]);
 
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    const deleteTake = screen.getByRole('button', { name: /Delete take/ });
-    expect(deleteTake.getAttribute('data-variant')).toBe('danger');
-    expect(deleteTake.querySelector('svg')).not.toBeNull();
+    const body = document.querySelector('[data-sheet-body]');
+    expect(body?.contains(screen.getByText('the bass comes in late'))).toBe(true);
+    expect(body?.contains(screen.getByRole('group', { name: 'Comments on the timeline' }))).toBe(
+      false,
+    );
+    expect(body?.contains(screen.getByRole('textbox'))).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Get Lucky' })).toBeTruthy();
+  });
+
+  it('asks before deleting the take', async () => {
+    const user = userEvent.setup();
+    renderSheet([]);
+
+    await user.click(screen.getByRole('button', { name: 'Delete take' }));
+
+    expect(IDLE_MUTATION.mutate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
   });
 });

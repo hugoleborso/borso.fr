@@ -44,7 +44,7 @@ export function AppShell(): JSX.Element {
   );
 
   return (
-    <div className="min-h-dvh flex bg-paper text-ink pt-[var(--page-header-height,env(safe-area-inset-top))] lg:pt-[env(safe-area-inset-top)]">
+    <div className="min-h-dvh has-[[data-fits-screen]]:h-dvh flex bg-paper text-ink pt-[var(--page-header-height,env(safe-area-inset-top))] lg:pt-[env(safe-area-inset-top)]">
       <div className="sticky top-0 hidden h-dvh self-start lg:block">
         <nav className="flex h-full w-[232px] min-w-[232px] flex-col gap-3.5 border-r border-rule bg-sunk px-3.5 py-4">
           <div className="px-2 pt-1.5 pb-1">
@@ -80,7 +80,7 @@ export function AppShell(): JSX.Element {
         </nav>
       </div>
 
-      <main className="flex-1 min-w-0 relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <OfflineBanner isVisible={!isOnline} />
         <InstallOffer />
         <Outlet />

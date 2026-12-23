@@ -10,6 +10,8 @@ import {
   withChartCardAdded,
   withChartCardChanged,
   withoutChartCard,
+  selectShownCardIndex,
+  toSwitchableChartCard,
 } from './song-chart-cards.core';
 
 const CHORDPRO_CARD: SongChartCardDraft = {
@@ -71,5 +73,39 @@ describe('chartsFromCards', () => {
         { ...BLANK_CHART_CARD, kind: 'none', imageS3Key: 'a.png' },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('toSwitchableChartCard', () => {
+  it('names a card with no chart yet as chord text, and drops a blank label', () => {
+    expect(toSwitchableChartCard({ ...BLANK_CHART_CARD, label: '  ' })).toEqual({
+      kind: 'chordpro',
+      instrumentIds: [],
+      label: null,
+    });
+  });
+
+  it('keeps the kind, instruments and label of an uploaded chart', () => {
+    expect(
+      toSwitchableChartCard({
+        ...BLANK_CHART_CARD,
+        kind: 'pdf',
+        instrumentIds: ['bass'],
+        label: 'Solo',
+      }),
+    ).toEqual({ kind: 'pdf', instrumentIds: ['bass'], label: 'Solo' });
+  });
+});
+
+describe('selectShownCardIndex', () => {
+  const cards = ['a', 'b', 'c'].map((cardId) => ({ ...BLANK_CHART_CARD, cardId }));
+
+  it('follows the picked card', () => {
+    expect(selectShownCardIndex(cards, 'c')).toBe(2);
+  });
+
+  it('shows the first card before a pick and once the picked card is removed', () => {
+    expect(selectShownCardIndex(cards, null)).toBe(0);
+    expect(selectShownCardIndex(cards, 'gone')).toBe(0);
   });
 });

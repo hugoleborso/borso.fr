@@ -21,11 +21,17 @@ import type {
   LineupMember,
   SongLineupRow,
 } from '../../routes/catalog/song-lineup.core';
-import { SONG_PAGE_TABS, type SongPageTab } from '../../routes/catalog/song-view-tab.core';
+import {
+  isTabFillingScreen,
+  isTakesTab,
+  SONG_PAGE_TABS,
+  type SongPageTab,
+} from '../../routes/catalog/song-view-tab.core';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { Card } from '../atoms/Card';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { LineupEditor, type LineupRecord } from '../molecules/LineupEditor';
@@ -38,9 +44,10 @@ import { RecordingSheetDialogs } from './RecordingSheet';
 import { useRecordingSheet } from './recording-sheet.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongDetailHeader } from './SongDetailHeader';
-import { SongLinksCard } from './SongLinksCard';
-import { SongNotesCard } from './SongNotesCard';
+import { SongLinksPanel } from './SongLinksPanel';
+import { SongNotesPanel } from './SongNotesPanel';
 import { SongTakes } from './SongTakes';
+import { TakeUploadAction } from './TakeUploadAction';
 
 export interface SongDetailProps {
   readonly song: SongRecord;
@@ -56,6 +63,7 @@ export interface SongDetailProps {
 }
 
 const NO_SETLISTS: readonly never[] = [];
+const FILLING_CLASS = 'min-h-0 flex-1';
 const ENERGY_LABEL_CLASS =
   'm-0 shrink-0 whitespace-nowrap text-label tracking-wider uppercase text-ink-soft font-medium';
 
@@ -85,6 +93,8 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
       })),
     [instruments],
   );
+  const isUploadOffered = isTakesTab(props.tab);
+  const isFillingScreen = isTabFillingScreen(props.tab);
   const listenLinks = useMemo(() => selectSongListenLinks(song, { isIos: isDeviceIos() }), [song]);
   const setlistsLine = describeSetlistsOfSong(setlistsQuery.data?.setlists ?? NO_SETLISTS, song.id);
 
@@ -93,17 +103,22 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-3xl flex-col gap-5 px-4 py-4 sm:px-9 sm:py-7">
-      <SongDetailHeader song={song} previewUrl={previewQuery.data?.previewUrl ?? null} />
-
-      <ListenRow links={listenLinks} />
-
-      <SongViewTabs
-        tabs={SONG_PAGE_TABS}
-        value={props.tab}
-        takeCount={takesQuery.data?.takes.length ?? null}
-        onChange={props.onTabChange}
-      />
+    <section
+      data-fits-screen={isFillingScreen ? true : undefined}
+      className={composeClassName(
+        'flex max-w-3xl flex-col gap-3 px-4 pt-3 sm:px-9 sm:pt-7',
+        isFillingScreen ? FILLING_CLASS : null,
+      )}
+    >
+      <SongDetailHeader song={song} previewUrl={previewQuery.data?.previewUrl ?? null}>
+        <ListenRow links={listenLinks} />
+        <SongViewTabs
+          tabs={SONG_PAGE_TABS}
+          value={props.tab}
+          takeCount={takesQuery.data?.takes.length ?? null}
+          onChange={props.onTabChange}
+        />
+      </SongDetailHeader>
 
       {props.hasSideLoadFailed ? (
         <p className="text-danger text-meta" role="alert">
@@ -125,12 +140,14 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
         </p>
       ) : null}
 
-      <div role="tabpanel" className="flex flex-col gap-5">
+      <div
+        role="tabpanel"
+        className={composeClassName('flex flex-col gap-3', isFillingScreen ? FILLING_CLASS : null)}
+      >
         {
           {
             info: (
               <>
-                <SongNotesCard song={song} />
                 <Card
                   variant="flat"
                   className="flex items-center gap-3 bg-sunk border-0 py-1 sm:py-1"
@@ -147,7 +164,6 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                   <Icon name="setlist" size="sm" />
                   {t(setlistsLine.messageKey, { names: setlistsLine.names })}
                 </p>
-                <SongLinksCard links={song.links} />
                 {props.compositionId === null ? null : (
                   <Link
                     to={`/compos/${props.compositionId}/sketch`}
@@ -159,27 +175,28 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 )}
               </>
             ),
+            notes: <SongNotesPanel song={song} />,
+            links: <SongLinksPanel links={song.links} />,
             chords: (
-              <>
-                <ButtonLink
-                  to={`/catalog/${song.id}/scene`}
-                  variant="secondary"
-                  size="sm"
-                  icon="expand"
-                  className="self-start"
-                >
-                  {t('catalog.fullScreen')}
-                </ButtonLink>
-                <SongChartPreviews
-                  charts={song.charts}
-                  instruments={instruments}
-                  heldInstrumentIds={selectHeldInstrumentIds(
-                    song.defaultLineup,
-                    signedInMember.data,
-                  )}
-                  surface="song"
-                />
-              </>
+              <SongChartPreviews
+                charts={song.charts}
+                instruments={instruments}
+                heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
+                surface="song"
+                previewClassName="min-h-40 flex-1"
+                action={
+                  <ButtonLink
+                    to={`/catalog/${song.id}/scene`}
+                    variant="secondary"
+                    size="sm"
+                    icon="expand"
+                    labelDisplay="wide-only"
+                    aria-label={t('catalog.fullScreen')}
+                  >
+                    {t('catalog.fullScreen')}
+                  </ButtonLink>
+                }
+              />
             ),
             takes: (
               <SongTakes
@@ -204,6 +221,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
       />
       <RecordingSheetDialogs controller={recording} />
       <BottomActions>
+        {isUploadOffered ? <TakeUploadAction songId={song.id} songTitle={song.title} /> : null}
         <Button
           variant="primary"
           size="lg"

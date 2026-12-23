@@ -18,6 +18,7 @@ export interface SheetProps extends SheetVariantProps {
   readonly isFooterHiddenWhileTyping?: boolean;
   readonly isDismissible?: boolean;
   readonly isTitleARecordName?: boolean;
+  readonly isTextViewer?: boolean;
   readonly onSubmit?: (event: SyntheticEvent<HTMLFormElement>) => void;
   readonly isCloseDisabled?: boolean;
   readonly role?: 'dialog' | 'alertdialog';
@@ -45,6 +46,7 @@ export function Sheet({
   size,
   isDismissible = true,
   isTitleARecordName = false,
+  isTextViewer = false,
   onSubmit,
   isCloseDisabled = false,
   role = 'dialog',
@@ -54,7 +56,11 @@ export function Sheet({
   const swipe = useSheetSwipe(isSwipeClosable, onClose);
   const content = (
     <>
-      <div data-sheet-body className={SHEET_BODY_CLASS}>
+      <div
+        data-sheet-body
+        data-text-viewer={isTextViewer ? true : undefined}
+        className={SHEET_BODY_CLASS}
+      >
         {children}
       </div>
       {footer === undefined ? null : (

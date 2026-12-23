@@ -19,7 +19,7 @@ import { useRecordingSheet } from '../../components/organisms/recording-sheet.ho
 import { indexById } from '../../components/organisms/setlist-editor.utils';
 import { selectPracticeTakes } from '../../components/organisms/take-list.core';
 import { TakeList } from '../../components/organisms/TakeList';
-import { TakePlayer } from '../../components/organisms/TakePlayer';
+import { TakeSheet } from '../../components/organisms/TakeSheet';
 import { indexTransitionComments } from '../../components/organisms/transition-view.core';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useStoredPracticePosition } from '../../lib/practice-position.store';
@@ -234,9 +234,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           onRetry={(takeId) => void takeQueue.retry(takeId)}
         />
         {selectedTake === null ? null : (
-          <TakePlayer
+          <TakeSheet
             key={selectedTake.id}
             take={selectedTake}
+            songTitle={current.title}
             onClose={() => setSelectedTakeId(null)}
           />
         )}

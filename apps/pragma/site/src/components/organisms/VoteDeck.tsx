@@ -112,7 +112,7 @@ export function VoteDeck({
   }
 
   return (
-    <div className="relative w-full max-w-[320px] mx-auto aspect-[4/3] select-none">
+    <div className="relative mx-auto h-full max-h-60 min-h-40 w-full max-w-[320px] select-none">
       <div className="absolute inset-y-0 right-0 w-1/2 flex flex-col pointer-events-none">
         {SCORING_ZONES.map((scoring) => (
           <div

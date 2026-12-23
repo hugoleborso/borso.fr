@@ -900,8 +900,8 @@ to.
   and once placed on a lane it is a **sketch clip**.
 - **musician**, **bandmate**: the person is a **member**. **player**
   names a member only in relation to one instrument (an instrument's
-  `players`, `InstrumentPlayerLink`), and `TakePlayer` is the audio
-  player; it never names the person in the band.
+  `players`, `InstrumentPlayerLink`), and in `takes.player` it is the
+  audio player; it never names the person in the band.
 - **user**: the person is a **member**. **account** is allowed as everyday
   prose for a **member credential**, which is the word identifiers use.
 - **admin**, **role**, **permission**: every member can do everything,

@@ -12,11 +12,10 @@ import {
   groupTakesBySong,
   toggleTakeSelection,
 } from '../../routes/sessions/session-page.core';
-import { Sheet } from '../molecules/Sheet';
 import { SongCard } from './SongCard';
 import { mergePendingTakes } from './take-list.core';
 import { TakeList } from './TakeList';
-import { TakePlayer } from './TakePlayer';
+import { TakeSheet } from './TakeSheet';
 
 export interface SessionTakesProps {
   readonly sessionId: string;
@@ -90,19 +89,12 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
         );
       })}
       {selectedTake === null ? null : (
-        <Sheet
-          title={songsById.get(selectedTake.songId)?.title ?? t('takes.player.title')}
-          label={t('takes.player.title')}
-          isTitleARecordName
+        <TakeSheet
+          key={selectedTake.id}
+          take={selectedTake}
+          songTitle={songsById.get(selectedTake.songId)?.title ?? t('takes.player.title')}
           onClose={closeTake}
-        >
-          <TakePlayer
-            key={selectedTake.id}
-            take={selectedTake}
-            layout="sheet"
-            onClose={closeTake}
-          />
-        </Sheet>
+        />
       )}
     </section>
   );

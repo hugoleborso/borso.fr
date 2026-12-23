@@ -13,7 +13,7 @@ const STRIP_CLASS =
 export function BottomActions({ children }: BottomActionsProps): JSX.Element {
   return (
     <>
-      <div aria-hidden="true" className="h-20 lg:h-16" />
+      <div aria-hidden="true" className="h-20 shrink-0 lg:h-16" />
       <div data-bottom-actions className={STRIP_CLASS}>
         {children}
       </div>

@@ -1,6 +1,6 @@
 /** @Feature songs */
 
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -12,10 +12,15 @@ import { StatusChip } from '../molecules/StatusChip';
 export interface SongDetailHeaderProps {
   readonly song: Pick<SongRecord, 'id' | 'title' | 'artist' | 'status' | 'deezerAlbumId'>;
   readonly previewUrl: string | null;
+  readonly children: ReactNode;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SongDetailHeader({ song, previewUrl }: SongDetailHeaderProps): JSX.Element {
+export function SongDetailHeader({
+  song,
+  previewUrl,
+  children,
+}: SongDetailHeaderProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
@@ -45,6 +50,8 @@ export function SongDetailHeader({ song, previewUrl }: SongDetailHeaderProps): J
           {t('common.edit')}
         </ButtonLink>
       }
-    />
+    >
+      <div className="flex flex-col gap-2">{children}</div>
+    </PageHeader>
   );
 }

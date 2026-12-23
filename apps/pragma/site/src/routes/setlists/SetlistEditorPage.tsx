@@ -10,6 +10,7 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistEditor } from '../../components/organisms/SetlistEditor';
 import { SetlistHeaderActions } from '../../components/organisms/SetlistHeaderActions';
+import { SetlistViewTabs } from '../../components/molecules/SetlistViewTabs';
 import { VoteInProgressBanner } from '../../components/molecules/VoteInProgressBanner';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -86,6 +87,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     setSearchParams(buildSetlistViewParams(view, memberId), { replace: true });
   };
 
+  const selectView = (view: SetlistView): void => {
+    recordProductEvent('setlist_view_changed', { view: describeSetlistViewForEvent(view) });
+    showView(view, viewChoice.memberId);
+  };
+
   const copyText = useCopyText();
   const copyOrder = {
     feedback: copyText.feedback,
@@ -151,8 +157,10 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
             onDeleted={() => navigateTo('/setlists')}
           />
         }
-      />
-      {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
+      >
+        {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
+        <SetlistViewTabs value={viewChoice.view} onChange={selectView} />
+      </PageHeader>
       {copyFeedback === null ? null : (
         <p
           role={copyFeedback === 'copied' ? 'status' : 'alert'}
@@ -166,10 +174,6 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         setlistName={displayedName}
         view={viewChoice.view}
         memberId={viewChoice.memberId}
-        onSelectView={(view) => {
-          recordProductEvent('setlist_view_changed', { view: describeSetlistViewForEvent(view) });
-          showView(view, viewChoice.memberId);
-        }}
         onSelectMember={(memberId) => showView('my-part', memberId)}
       />
     </section>

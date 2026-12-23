@@ -14,6 +14,7 @@ export interface MenuItem {
   readonly label: string;
   readonly icon: IconName;
   readonly tone: 'default' | 'danger';
+  readonly isIconHidden?: boolean;
   readonly onSelect: () => void;
 }
 
@@ -21,6 +22,7 @@ export interface MenuLinkItem {
   readonly label: string;
   readonly icon: IconName;
   readonly tone: 'default';
+  readonly isIconHidden?: boolean;
   readonly href: string;
   readonly opensInNewTab: boolean;
 }
@@ -38,7 +40,7 @@ export interface MenuProps {
   readonly label: string;
   readonly items: readonly MenuEntry[];
   readonly trigger?: MenuTriggerLook;
-  readonly placement?: 'bottom end' | 'top end';
+  readonly placement?: 'bottom end' | 'bottom start' | 'top end';
 }
 
 const MORE_TRIGGER: MenuTriggerLook = {
@@ -93,7 +95,7 @@ export function Menu({
                 ITEM_TONE_CLASS[item.tone],
               )}
             >
-              <Icon name={item.icon} />
+              <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
               {item.label}
             </MenuListItem>
           ))}

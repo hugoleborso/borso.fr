@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -126,6 +126,10 @@ describe('the entry sheet', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Chords' }));
     expect(screen.getByRole('tab', { name: 'Guitar' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Guitar riff')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Chord chart' }));
+    const viewer = screen.getByRole('dialog', { name: 'Chord chart' });
+    expect(within(viewer).getByText('Guitar riff').closest('[data-text-viewer]')).not.toBeNull();
   });
 
   it('opens on the Lineup tab, focused on the lineup, when opened from the Lineup grid', () => {

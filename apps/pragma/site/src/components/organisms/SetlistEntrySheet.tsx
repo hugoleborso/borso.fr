@@ -4,7 +4,11 @@ import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SONG_VIEW_TABS, type SongViewTab } from '../../routes/catalog/song-view-tab.core';
+import {
+  isTakesTab,
+  SONG_VIEW_TABS,
+  type SongEntryTab,
+} from '../../routes/catalog/song-view-tab.core';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import {
   selectHeldInstrumentIds,
@@ -35,6 +39,7 @@ import { formatDuration } from '../molecules/song-duration.utils';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
+import { TakeUploadAction } from './TakeUploadAction';
 import {
   describeEntryLineup,
   type EntryLineupMember,
@@ -89,7 +94,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
   const { entry, song } = props;
   const [hasTypedNote, setHasTypedNote] = useState(false);
-  const [tab, setTab] = useState<SongViewTab>(props.focus);
+  const [tab, setTab] = useState<SongEntryTab>(props.focus);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [isBuildingSongLineup] = useState(() => !isLineupStaffed(song.defaultLineup));
   const form = useSetlistEntryForm({
@@ -149,6 +154,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     } as const;
     saveTo[selectLineupSaveTarget(isBuildingSongLineup, edited)]();
   };
+  const isUploadOffered = isTakesTab(tab);
   const lengthLabel = song.durationSeconds === null ? null : formatDuration(song.durationSeconds);
 
   return (
@@ -176,6 +182,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
       isFooterHiddenWhileTyping
       footer={
         <>
+          {isUploadOffered ? (
+            <TakeUploadAction songId={entry.songId} songTitle={song.title} />
+          ) : null}
           <ButtonLink variant="secondary" icon="song" to={`/catalog/${entry.songId}`}>
             {t('setlist.openSong')}
           </ButtonLink>
@@ -244,6 +253,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                   props.signedInMember,
                 )}
                 surface="setlist-sheet"
+                previewClassName="h-52"
               />
             ),
             takes: (

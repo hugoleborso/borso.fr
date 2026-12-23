@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -89,6 +89,23 @@ describe('the setlist editor page', () => {
   afterEach(() => {
     cleanup();
     for (const stub of activeStubs.splice(0)) stub.restore();
+  });
+
+  it('pins the view tabs with the title, so the list slides under them', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
+    const header = title.closest('header');
+    if (header === null) throw new Error('no page header');
+    expect(
+      within(header)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Songs', 'Lineup', 'My part']);
+    fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
+    expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
   });
 
   it('copies the running order with each key, and says so', async () => {

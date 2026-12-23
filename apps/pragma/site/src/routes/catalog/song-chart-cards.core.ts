@@ -65,6 +65,31 @@ export function cardsFromCharts(charts: readonly SongChart[]): SongChartCardDraf
     : charts.map((chart, index) => cardFromChart(chart, index));
 }
 
+export interface SwitchableChartCard {
+  readonly kind: Exclude<SongChartKind, 'none'>;
+  readonly instrumentIds: readonly string[];
+  readonly label: string | null;
+}
+
+// @FollowsBlueprint core-view-projection
+export function toSwitchableChartCard(card: SongChartCardDraft): SwitchableChartCard {
+  return {
+    kind: card.kind === 'none' ? 'chordpro' : card.kind,
+    instrumentIds: card.instrumentIds,
+    label: normalizeChartLabel(card.label),
+  };
+}
+
+export function selectShownCardIndex(
+  cards: readonly SongChartCardDraft[],
+  pickedCardId: string | null,
+): number {
+  return Math.max(
+    0,
+    cards.findIndex((card) => card.cardId === pickedCardId),
+  );
+}
+
 function chartFromCard(card: SongChartCardDraft): SongChart | null {
   const assignment = {
     instrumentIds: [...card.instrumentIds],

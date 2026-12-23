@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { readSongEditSection, toggleLineupInstrument } from './song-edit-page.core';
+import {
+  isSectionFillingScreen,
+  readSongEditSection,
+  toggleLineupInstrument,
+} from './song-edit-page.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readSongEditSection', () => {
   it('reads a section named in the address', () => {
+    expect(readSongEditSection('identity')).toBe('identity');
+    expect(readSongEditSection('music')).toBe('music');
+    expect(readSongEditSection('links')).toBe('links');
+    expect(readSongEditSection('chords')).toBe('chords');
     expect(readSongEditSection('lineup')).toBe('lineup');
     expect(readSongEditSection('notes')).toBe('notes');
   });
@@ -11,6 +19,13 @@ describe('readSongEditSection', () => {
   it('opens on the identity of the song for a missing or unknown section', () => {
     expect(readSongEditSection(null)).toBe('identity');
     expect(readSongEditSection('chart')).toBe('identity');
+  });
+});
+
+describe('isSectionFillingScreen', () => {
+  it('gives the room left to the chart, whose text field scrolls', () => {
+    expect(isSectionFillingScreen('chords')).toBe(true);
+    expect(isSectionFillingScreen('music')).toBe(false);
   });
 });
 

@@ -10,6 +10,7 @@ import { Chip } from '../../components/atoms/Chip';
 import { Icon, type IconName } from '../../components/atoms/Icon';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
+import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -136,7 +137,22 @@ export function ImprovementsPage(): JSX.Element {
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
-        <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
+        <div className="sm:hidden">
+          <FilterMenu
+            options={filterOptions.map((option) => ({
+              value: option.value,
+              label: `${option.label} (${String(option.count)})`,
+            }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </div>
+        <FilterPillGroup
+          options={filterOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="max-sm:hidden"
+        />
       </PageHeader>
       {lastError === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">

@@ -238,6 +238,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
 
       <div
         ref={attachSceneScrollBody}
+        data-text-viewer
         {...swipeHandlers}
         className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
         style={{ fontSize: `${preferences.fontSizePx}px` }}

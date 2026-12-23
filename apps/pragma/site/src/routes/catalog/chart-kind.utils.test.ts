@@ -2,11 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   extractChartKind,
   hasChosenChart,
+  isChordTextKind,
   selectChordProCharts,
   selectChordProText,
 } from './chart-kind.utils';
 
 // @FollowsBlueprint test-pure-unit
+describe('isChordTextKind', () => {
+  it('names the kind typed as text, not the uploaded files', () => {
+    expect(isChordTextKind('chordpro')).toBe(true);
+    expect(isChordTextKind('pdf')).toBe(false);
+  });
+});
+
 describe('extractChartKind', () => {
   it('returns null for a missing chart (the regression case — API field is `chart`, not `chordChart`)', () => {
     expect(extractChartKind(null)).toBe(null);

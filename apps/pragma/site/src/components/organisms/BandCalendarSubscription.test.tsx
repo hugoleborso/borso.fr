@@ -32,7 +32,7 @@ describe('BandCalendarSubscription', () => {
     const sheet = screen.getByRole('dialog', { name: 'Subscribe to the band calendar' });
     const steps = within(sheet).getAllByRole('listitem');
     expect(steps.map((step) => step.textContent)).toEqual([
-      'Open Settings, then Calendar, then Accounts, and add the Google account that has access to the band calendar.',
+      "In Settings, Calendar, Accounts, add the band's Google account.",
       'Open the Calendar app, tap Calendars at the bottom, and tick "Activités groupe Pragma".',
     ]);
     const fallback = within(sheet).getByRole('link', { name: 'Open in Google Calendar' });

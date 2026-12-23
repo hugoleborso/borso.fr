@@ -2,9 +2,9 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { FilterMenu } from '../molecules/FilterMenu';
 import { ADD_SONGS_FILTERS, type AddSongsFilter } from './add-songs.core';
 
 export interface AddSongsSearchBarProps {
@@ -46,21 +46,15 @@ export function AddSongsSearchBar({
           className="pl-9"
         />
       </div>
-      <div
-        role="group"
-        aria-label={t('setlist.addSongsFilterLabel')}
-        className="-mx-4 flex gap-2 overflow-x-auto overflow-y-hidden transform-gpu px-4 [scrollbar-width:none]"
-      >
-        {ADD_SONGS_FILTERS.map((option) => (
-          <Chip
-            key={option}
-            pressed={option === props.filter}
-            onPress={() => props.onFilterChange(option)}
-            className="shrink-0"
-          >
-            {t(FILTER_LABEL_KEY[option])}
-          </Chip>
-        ))}
+      <div>
+        <FilterMenu
+          options={ADD_SONGS_FILTERS.map((option) => ({
+            value: option,
+            label: t(FILTER_LABEL_KEY[option]),
+          }))}
+          value={props.filter}
+          onChange={props.onFilterChange}
+        />
       </div>
     </>
   );
