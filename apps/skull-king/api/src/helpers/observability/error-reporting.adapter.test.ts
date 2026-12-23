@@ -8,7 +8,8 @@ import {
   startErrorReporting,
   traceIncomingRequest,
 } from './error-reporting.adapter';
-import { redactDatabaseSpan } from './database-span.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 
 const requestSpan = vi.hoisted(() => ({
   setAttribute: vi.fn(),
@@ -75,6 +76,7 @@ describe('startErrorReporting', () => {
       enableRuntimeChannelInjection: false,
       ignoreSpans: [{ op: 'middleware' }],
       integrations: [{ name: 'PostgresJs' }],
+      beforeSend: redactFailedQuery,
       beforeSendSpan: redactDatabaseSpan,
     });
   });

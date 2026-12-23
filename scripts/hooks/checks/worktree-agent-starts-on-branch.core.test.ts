@@ -94,6 +94,23 @@ describe('worktreeAgentStartsOnBranch', () => {
     );
   });
 
+  it('accepts a brief that gives the reset and the guard advice in other words', () => {
+    const prompt =
+      'First run `git reset --hard claude/feature`. Run each git command alone on its line.';
+
+    expect(
+      worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),
+    ).toBe(PASS);
+  });
+
+  it('refuses a brief that resets onto a branch whose name only begins the same', () => {
+    const prompt = `Run \`git reset --hard claude/feature-2\`.\n${GUARD_RULE}`;
+
+    expect(
+      worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),
+    ).toMatchObject({ lines: [...PREAMBLE, `${TAG} ${describeBase('claude/feature')}`] });
+  });
+
   it('passes a call with no input', () => {
     expect(
       worktreeAgentStartsOnBranch.run(

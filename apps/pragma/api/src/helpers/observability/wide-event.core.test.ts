@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildFailureFields,
   buildHttpEndingFields,
   buildOpeningFields,
   buildReturnedFields,
   buildServiceFields,
-  describeThrownValue,
   mergeWideEventFields,
   selectLambdaRequestId,
   selectRequestId,
@@ -34,43 +32,6 @@ describe('selectRequestOutcome', () => {
     [503, 'failed'],
   ])('answers status %i as %s', (status, outcome) => {
     expect(selectRequestOutcome(status)).toBe(outcome);
-  });
-});
-
-describe('describeThrownValue', () => {
-  it('names an error after its class and keeps its message and stack', () => {
-    expect(describeThrownValue(buildNamedFailure())).toEqual({
-      type: 'TypeError',
-      message: 'cannot read the song',
-      stack: 'TypeError: cannot read the song\n    at songs.service.ts:12',
-    });
-  });
-
-  it('describes a thrown value that is not an error by its text, with no stack', () => {
-    expect(describeThrownValue('plain refusal')).toEqual({
-      type: 'NonErrorThrown',
-      message: 'plain refusal',
-      stack: undefined,
-    });
-  });
-});
-
-describe('buildFailureFields', () => {
-  it('marks the event failed and carries the error type, message and stack', () => {
-    expect(buildFailureFields(buildNamedFailure())).toEqual({
-      outcome: 'failed',
-      'error.type': 'TypeError',
-      'error.message': 'cannot read the song',
-      'error.stack': 'TypeError: cannot read the song\n    at songs.service.ts:12',
-    });
-  });
-
-  it('leaves the stack out when the thrown value has none', () => {
-    expect(buildFailureFields(42)).toStrictEqual({
-      outcome: 'failed',
-      'error.type': 'NonErrorThrown',
-      'error.message': '42',
-    });
   });
 });
 

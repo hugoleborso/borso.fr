@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import '@site/i18n/i18n.setup';
 import englishAccount from '@site/i18n/en/account.json';
 import frenchAccount from '@site/i18n/fr/account.json';
 import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
+import { accountKeys, type PlayerView } from '@site/lib/account/account.queries';
 import { AccountScreen } from './AccountScreen';
 
 vi.mock('@simplewebauthn/browser', () => ({
@@ -33,7 +34,7 @@ const STRANGER: Routes = {
   'GET /api/accounts/config': { status: 200, body: { googleClientId: null } },
 };
 
-const KEPT_PLAYER = {
+const KEPT_PLAYER: PlayerView = {
   id: 'p-1',
   nickname: 'Ada',
   colour: null,
@@ -76,10 +77,11 @@ function serve(routes: Routes): SentRequest[] {
   return sent;
 }
 
-function showAccount(search = '') {
+function showAccount(search = '', cachedPlayer?: PlayerView) {
   const onBack = vi.fn();
   const onLeaveLink = vi.fn();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (cachedPlayer !== undefined) queryClient.setQueryData(accountKeys.me(), cachedPlayer);
   render(
     <QueryClientProvider client={queryClient}>
       <AccountScreen search={search} onBack={onBack} onLeaveLink={onLeaveLink} />
@@ -349,6 +351,30 @@ describe('AccountScreen', () => {
     expect(screen.getByText('ada@example.org')).toBeDefined();
     await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
+  });
+
+  it('stays signed out when an account read begun before the sign-out answers after it', async () => {
+    serve({ 'POST /api/accounts/sign-out': { status: 200, body: { player: null } }, ...STRANGER });
+    const answerAtOnce = globalThis.fetch;
+    let answerLate: (response: Response) => void = vi.fn();
+    const lateRead = new Promise<Response>((resolve) => {
+      answerLate = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) =>
+      input.endsWith('/api/me') ? await lateRead : await answerAtOnce(input, init),
+    );
+    const { user } = showAccount('', KEPT_PLAYER);
+    await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
+    expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
+
+    await act(async () => {
+      answerLate(Response.json({ player: KEPT_PLAYER }));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+
+    expect(screen.queryByRole('button', { name: translate('profile.signOut') })).toBeNull();
   });
 
   it('offers to add a passkey when the browser can make one', async () => {

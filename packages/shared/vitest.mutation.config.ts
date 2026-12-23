@@ -7,6 +7,7 @@ export default defineConfig({
       'persistence/**/*.test.ts',
       'http/**/*.test.ts',
       'notifications/**/*.test.ts',
+      'observability/**/*.test.ts',
       'random/**/*.test.ts',
     ],
     environment: 'jsdom',

@@ -3,7 +3,8 @@
  */
 
 import * as Sentry from '@sentry/aws-serverless';
-import { redactDatabaseSpan } from './database-span.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 import { type ErrorReportingSettings, isUnrecordedOutgoingRequest } from './error-reporting.core';
 
 const FLUSH_TIMEOUT_MILLISECONDS = 2_000;
@@ -56,6 +57,7 @@ export function startErrorReporting(settings: ErrorReportingSettings | undefined
       Sentry.nativeNodeFetchIntegration({ ignoreOutgoingRequests: isUnrecordedOutgoingRequest }),
       Sentry.postgresJsIntegration(),
     ],
+    beforeSend: redactFailedQuery,
     beforeSendSpan: redactDatabaseSpan,
   });
 }
