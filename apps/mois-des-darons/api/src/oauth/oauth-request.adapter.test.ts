@@ -1,0 +1,129 @@
+/**
+ * @vitest-environment node
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import { selectAuthorizationCodeClaimIdentifier } from './oauth-code-claim.utils';
+import { answerOAuthRequestWith, type OAuthRequestHandler } from './oauth-request.adapter';
+
+const ISSUER = 'https://mois-des-darons.example';
+const TEN_MINUTES_MS = 600_000;
+const CODE_EXCHANGE = 'grant_type=authorization_code&code=the-code&client_id=client-1';
+
+interface FakeAccountHandling {
+  readonly accountHandling: OAuthRequestHandler;
+  readonly handled: Request[];
+  readonly reserve: ReturnType<typeof vi.fn>;
+  readonly release: ReturnType<typeof vi.fn>;
+}
+
+function fakeAccountHandling(
+  isClaimed: boolean,
+  answer: () => Promise<Response> = async () =>
+    await Promise.resolve(Response.json({}, { status: 200 })),
+): FakeAccountHandling {
+  const handled: Request[] = [];
+  const reserve = vi.fn(async () => await Promise.resolve(isClaimed));
+  const release = vi.fn(async () => {
+    await Promise.resolve();
+  });
+  const accountHandling: OAuthRequestHandler = {
+    handler: async (request) => {
+      handled.push(request);
+      return await answer();
+    },
+    $context: Promise.resolve({
+      internalAdapter: {
+        reserveVerificationValue: reserve,
+        deleteVerificationByIdentifier: release,
+      },
+    }),
+  };
+  return { accountHandling, handled, reserve, release };
+}
+
+function codeExchange(): Request {
+  return new Request(`${ISSUER}/oauth/token`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: CODE_EXCHANGE,
+  });
+}
+
+// @FollowsBlueprint test-node-adapter
+describe('answerOAuthRequestWith', () => {
+  it('hands any request other than a code exchange to Better Auth on its own path, unclaimed', async () => {
+    const fake = fakeAccountHandling(true);
+
+    await answerOAuthRequestWith(
+      fake.accountHandling,
+      new Request(`${ISSUER}/oauth/authorize?scope=x`),
+    );
+    await answerOAuthRequestWith(
+      fake.accountHandling,
+      new Request(`${ISSUER}/oauth/token`, { method: 'POST', body: 'grant_type=refresh_token' }),
+    );
+
+    expect(fake.handled.map((request) => new URL(request.url).pathname)).toEqual([
+      '/oauth2/authorize',
+      '/oauth2/token',
+    ]);
+    expect(fake.reserve).not.toHaveBeenCalled();
+  });
+
+  it('claims the code for ten minutes, exchanges it, then drops the claim', async () => {
+    const fake = fakeAccountHandling(true);
+    const before = Date.now();
+
+    const response = await answerOAuthRequestWith(fake.accountHandling, codeExchange());
+
+    const identifier = selectAuthorizationCodeClaimIdentifier('the-code');
+    expect(response.status).toBe(200);
+    expect(await fake.handled[0]?.text()).toBe(CODE_EXCHANGE);
+    expect(fake.reserve).toHaveBeenCalledExactlyOnceWith({
+      identifier,
+      value: '{}',
+      expiresAt: expect.any(Date),
+    });
+    const [claim] = fake.reserve.mock.calls[0] ?? [];
+    const expiresAt: unknown = Reflect.get(Object(claim), 'expiresAt');
+    expect(expiresAt instanceof Date ? expiresAt.getTime() - before : 0).toBeGreaterThanOrEqual(
+      TEN_MINUTES_MS,
+    );
+    expect(expiresAt instanceof Date ? expiresAt.getTime() - Date.now() : 0).toBeLessThanOrEqual(
+      TEN_MINUTES_MS,
+    );
+    expect(fake.release).toHaveBeenCalledExactlyOnceWith(identifier);
+  });
+
+  it('refuses an exchange whose code another exchange holds, without asking Better Auth', async () => {
+    const fake = fakeAccountHandling(false);
+
+    const response = await answerOAuthRequestWith(fake.accountHandling, codeExchange());
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('pragma')).toBe('no-cache');
+    expect(await response.json()).toEqual({
+      error_description: 'invalid code',
+      error: 'invalid_grant',
+    });
+    expect(fake.handled).toEqual([]);
+    expect(fake.release).not.toHaveBeenCalled();
+  });
+
+  it('drops the claim even when Better Auth fails, so a retry can exchange the code', async () => {
+    const fake = fakeAccountHandling(
+      true,
+      async () => await Promise.reject(new Error('database down')),
+    );
+
+    await expect(answerOAuthRequestWith(fake.accountHandling, codeExchange())).rejects.toThrow(
+      'database down',
+    );
+
+    expect(fake.release).toHaveBeenCalledExactlyOnceWith(
+      selectAuthorizationCodeClaimIdentifier('the-code'),
+    );
+  });
+});

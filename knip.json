@@ -65,7 +65,7 @@
         "test/**/*.ts"
       ]
     },
-    "apps/mois-du-daron": {
+    "apps/mois-des-darons": {
       "entry": [
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
