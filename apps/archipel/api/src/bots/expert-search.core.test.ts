@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action, ActionType } from '@domain/action.types';
+import {
+  makeCitiesMain,
+  makeDefender,
+  withDefenders,
+} from '@domain/cities/cities-fixture.test-utils';
 import type { BotStyle } from '@domain/game-settings.types';
-import type { GameState } from '@domain/game-state.types';
+import type { GameState, SetupState } from '@domain/game-state.types';
 import {
   act,
   changeSeat,
@@ -17,15 +22,17 @@ import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
 import { listTilesToReveal } from '@domain/sea/hidden-tile.core';
 import { makeSeaMain } from '@domain/sea/sea-fixture.test-utils';
 import type { SeatView } from '@domain/views/seat-view.types';
-import { viewOf } from './bot-game.test-utils';
+import { inSetup, viewOf } from './bot-game.test-utils';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { chooseCasualMove } from './casual-bot.core';
 import {
   EXPERT_NODE_BUDGET,
   EXPERT_RUSH_NODE_BUDGET,
+  MOST_POINTS_IN_A_TURN,
   WIN_VALUE,
   chooseExpertMove,
+  isWinInReach,
   readNodeBudget,
   searchOwnTurn,
   selectFrontier,
@@ -41,6 +48,7 @@ const COASTAL_CORNER = 28;
 const REVEALING_EDGE = 34;
 const COASTAL_EDGE = 39;
 const WHEAT_SIX = 23;
+const WHEAT_FIVE = 24;
 const BOXED_EDGES: ReadonlySet<number> = new Set([53, 54, 58]);
 
 type Chooser = (view: SeatView, style: BotStyle, draw: RandomDraw) => Action | null;
@@ -231,6 +239,17 @@ describe('readNodeBudget', () => {
   });
 });
 
+function viewWithOnePoint(pointTarget: number): SeatView {
+  return viewOf(withBuilding(makeMainPhase(0, { pointTarget }), 0, 30), 0);
+}
+
+describe('isWinInReach', () => {
+  it('searches only within the points one turn can bring', () => {
+    expect(isWinInReach(viewWithOnePoint(1 + MOST_POINTS_IN_A_TURN))).toBe(true);
+    expect(isWinInReach(viewWithOnePoint(2 + MOST_POINTS_IN_A_TURN))).toBe(false);
+  });
+});
+
 describe('chooseExpertMove', () => {
   it('ends its turn when no line gains, and chooses nothing with no move listed', () => {
     const idle = withHand(withBuilding(makeMainPhase(0), 0, 30), 0, { wood: 1 });
@@ -252,6 +271,9 @@ describe('chooseExpertMove', () => {
     expect(search.value).toBeLessThan(WIN_VALUE);
     expect(solid).toEqual({ type: 'place-road', edge: COASTAL_EDGE });
     expect(chooseExpertMove(view, 'builder', NO_NOISE)).toEqual(solid);
+    const close = { ...view, settings: { ...view.settings, pointTarget: MOST_POINTS_IN_A_TURN } };
+    expect(isWinInReach(close)).toBe(true);
+    expect(chooseExpertMove(close, 'builder', NO_NOISE)).toEqual(solid);
   });
 
   it('plays its timed card before it searches', () => {
@@ -267,6 +289,37 @@ describe('chooseExpertMove', () => {
       type: 'play-development-card',
       card: { kind: 'knight' },
     });
+  });
+
+  it('opens on the resources it lacks where a Confirmé adds up the harvest', () => {
+    const table = withBuilding(withBuilding(inSetup(makeMainPhase(0)), 1, 30), 0, 43);
+    const second = viewOf(table, 0);
+    expect(chooseExpertMove(second, 'merchant', NO_NOISE)).toEqual({
+      type: 'place-settlement',
+      vertex: 2,
+    });
+    expect(chooseSolidMove(second, 'merchant', NO_NOISE)).toEqual({
+      type: 'place-settlement',
+      vertex: 41,
+    });
+  });
+
+  it('points its setup road where an Amateur does not', () => {
+    const setup: SetupState = { order: [0, 1, 1, 0], step: 0, awaiting: 'road', lastBuilding: 2 };
+    const table = { ...withBuilding(inSetup(makeMainPhase(0)), 0, 2), setup };
+    const road = chooseExpertMove(viewOf(table, 0), 'merchant', NO_NOISE);
+    expect(road).toEqual({ type: 'place-road', edge: listPathEdges(table, [2, 14])[0] });
+    expect(chooseCasualMove(viewOf(table, 0), 'merchant', NO_NOISE)).not.toEqual(road);
+  });
+
+  it('chases the blocker off its own tile with an active defender', () => {
+    const table = withDefenders(withBuilding(makeCitiesMain(0), 0, 30), [
+      makeDefender(0, 29, { isActive: true }),
+    ]);
+    const view = viewOf({ ...table, blocker: WHEAT_FIVE }, 0);
+    const chase: Action = { type: 'chase-blocker', defender: 29 };
+    expect(view.legalActions).toContainEqual(chase);
+    expect(chooseExpertMove(view, 'merchant', NO_NOISE)).toEqual(chase);
   });
 
   it('rolls and decides as a Confirmé outside its building phases', () => {

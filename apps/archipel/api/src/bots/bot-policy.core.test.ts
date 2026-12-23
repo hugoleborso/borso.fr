@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameSettings, BotProfile } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
+import { makeCitiesMain } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
 import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
 import { countCards } from '@domain/rules/hand.core';
@@ -172,21 +173,17 @@ describe('decideBotAction', () => {
     expect(decideBotAction(viewOf(rolled, 0), BEGINNER, () => 0)?.type).not.toBe('offer-trade');
   });
 
-  it('lets Confirmé and Expert refuse an offer that helps the leader, where an Amateur accepts', () => {
-    const offered = {
-      ...withBuilding(withHand(makeMainPhase(1), 0, { wheat: 2, ore: 2, wood: 1 }), 0, 30),
-      trades: [makeOffer()],
-    };
-    const leading = { ...offered, awards: { ...offered.awards, largestArmy: 1 } };
-    const accept = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } };
-    expect(decideBotAction(viewOf(leading, 0), CASUAL, SAME_DRAW)).toEqual(accept);
-    for (const profile of [SOLID, EXPERT]) {
-      expect(decideBotAction(viewOf(offered, 0), profile, SAME_DRAW)).toEqual(accept);
-      expect(decideBotAction(viewOf(leading, 0), profile, SAME_DRAW)).toEqual({
-        ...accept,
-        answer: { kind: 'refuse' },
-      });
-    }
+  it('saves its commodities at an Expert when it must discard, where a Confirmé throws them first', () => {
+    const state = awaiting(withHand(makeCitiesMain(1), 0, { wood: 5, wool: 1, paper: 2 }), {
+      kind: 'discard',
+      seat: 0,
+      count: 4,
+      cause: 'seven',
+    });
+    const discardAt = (profile: BotProfile) =>
+      decideBotAction(viewOf(state, 0), profile, SAME_DRAW);
+    expect(discardAt(EXPERT)).toEqual({ type: 'discard', cards: { wood: 4 } });
+    expect(discardAt(SOLID)).toMatchObject({ type: 'discard', cards: { paper: 2 } });
   });
 
   it('builds with a Confirmé and an Expert when it can, like an Amateur', () => {

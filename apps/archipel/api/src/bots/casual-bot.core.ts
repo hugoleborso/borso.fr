@@ -68,23 +68,23 @@ function listValuedMoves(view: SeatView): readonly Action[] {
   return view.legalActions.filter((action) => readHarvest(view, action) === best);
 }
 
-export interface ValuedMove {
-  readonly action: Action;
+export interface ValuedMove<TMove extends Action> {
+  readonly action: TMove;
   readonly value: number;
   readonly ranked: number;
 }
 
-export function selectBestMove(
-  actions: readonly Action[],
-  valueOf: (action: Action) => number,
+export function selectBestMove<TMove extends Action>(
+  actions: readonly TMove[],
+  valueOf: (action: TMove) => number,
   draw: RandomDraw,
-): ValuedMove | undefined {
+): ValuedMove<TMove> | undefined {
   return actions
     .map((action) => {
       const value = valueOf(action);
       return { action, value, ranked: value + TIE_BREAK_NOISE * draw() };
     })
-    .reduce<ValuedMove | undefined>(
+    .reduce<ValuedMove<TMove> | undefined>(
       (kept, entry) => (kept === undefined || entry.ranked > kept.ranked ? entry : kept),
       undefined,
     );

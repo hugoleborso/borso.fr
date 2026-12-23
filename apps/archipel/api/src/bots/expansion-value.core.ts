@@ -9,7 +9,7 @@ import { BARBARIAN_TRACK_LENGTH } from '@domain/cities/barbarian.core';
 import { DEFENDER_STRENGTH } from '@domain/cities/cities-access.core';
 import { METROPOLIS_LEVEL } from '@domain/cities/improvement.core';
 import { BANK_GIFT_CARDS } from '@domain/cities/progress-card.core';
-import { changeCount, countCards } from '@domain/rules/hand.core';
+import { changeCount, countCards, readCount } from '@domain/rules/hand.core';
 import type { EdgeId, HandCard, Resource, TileId } from '@domain/board/board.types';
 import type { CitiesPublicState, SeatView } from '@domain/views/seat-view.types';
 import type { SeatIndex } from '@domain/game-settings.types';
@@ -24,13 +24,20 @@ import {
 import type { StyleWeights } from './bot-styles.core';
 import { readOwnSeat } from './bot-view.core';
 import { measureChanceToHold } from './hidden-estimate.core';
-import { scoreBlockerTarget } from './solid-threat.core';
+import { readLeader, scoreBlockerTile } from './bot-decision.core';
+import { addIslandPoints, addLongestRoadPoints } from './point-gain.core';
 
 export const BARBARIAN_ALERT_STEPS = 2;
 export const METROPOLIS_POINTS_VALUE = 20;
 export const IMPROVEMENT_LEVEL_VALUE = 1;
 export const BLOCKER_SWEEP_SHARE = 0.1;
 export const IDLE_DEFENDER_COST = 1.5;
+export const LEADER_VICTIM_VALUE = 1;
+export const OWN_ROAD_COST = 5;
+export const MERCHANT_SHARE_VALUE = 0.2;
+export const CHEAP_TRADE_CARDS = 2;
+export const CHEAP_TRADE_VALUE = 0.8;
+export const CHEAP_TRADE_MINIMUM_CARDS = 4;
 
 function gain(position: BotPosition, card: HandCard, count: number): BotPosition {
   return { ...position, hand: changeCount(position.hand, card, count) };
@@ -135,6 +142,38 @@ function scoreTokenSwap(view: SeatView, [first, second]: readonly [TileId, TileI
   );
 }
 
+function scoreMerchantTile(view: SeatView, tile: TileId): number {
+  const pips = countPips(requireTile(view.board, tile).face);
+  return MERCHANT_SHARE_VALUE * measureOwnShare(view, tile) * pips;
+}
+
+function projectMerchant(view: SeatView, position: BotPosition, tile: TileId): BotPosition {
+  // Stryker disable next-line OptionalChaining: equivalent mutant, since only a game with the city expansion lists the merchant
+  const held = view.cities?.merchant;
+  if (held?.seat === position.seat) {
+    return reward(position, scoreMerchantTile(view, tile) - scoreMerchantTile(view, held.tile));
+  }
+  return reward(
+    { ...position, victoryPoints: position.victoryPoints + 1 },
+    scoreMerchantTile(view, tile),
+  );
+}
+
+function scoreCheapTrades(position: BotPosition, card: HandCard): number {
+  const held = readCount(position.hand, card);
+  if (held < CHEAP_TRADE_MINIMUM_CARDS) return 0;
+  return CHEAP_TRADE_VALUE * Math.floor(held / CHEAP_TRADE_CARDS);
+}
+
+function scoreRoadRemoval(view: SeatView, edge: EdgeId): number {
+  const isOwn = view.roads.some((road) => road.edge === edge && road.seat === readOwnSeat(view));
+  return isOwn ? -OWN_ROAD_COST : PROGRESS_CARD_PLAY_VALUE;
+}
+
+function scoreVictim(view: SeatView, victim: SeatIndex): number {
+  return PROGRESS_CARD_PLAY_VALUE + (victim === readLeader(view) ? LEADER_VICTIM_VALUE : 0);
+}
+
 function projectProgress(
   view: SeatView,
   position: BotPosition,
@@ -177,16 +216,20 @@ function projectProgress(
     case 'activate-all-defenders':
       return reward(position, scoreDefenderNeed(view));
     case 'blocker-sweep':
-      return reward(position, BLOCKER_SWEEP_SHARE * scoreBlockerTarget(view, card.tile));
-    case 'forced-exchange':
-    case 'take-from-leader':
+      return reward(position, BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, card.tile));
     case 'place-merchant':
+      return projectMerchant(view, position, card.tile);
     case 'cheap-trades':
-    case 'desert-defender':
+      return reward(position, scoreCheapTrades(position, card.card));
     case 'remove-road':
+      return reward(position, scoreRoadRemoval(view, card.edge));
+    case 'take-from-leader':
+    case 'desert-defender':
+    case 'spy':
+      return reward(position, scoreVictim(view, card.victim));
+    case 'forced-exchange':
     case 'displace-defender':
     case 'sabotage':
-    case 'spy':
     case 'collect-gifts':
       return reward(position, PROGRESS_CARD_PLAY_VALUE);
   }
@@ -211,6 +254,11 @@ export function projectSolidAction(
   switch (action.type) {
     case 'move-ship':
       return moveShip(position, action.from, action.to);
+    case 'place-road':
+    case 'place-ship':
+      return addLongestRoadPoints(view, projected);
+    case 'place-settlement':
+      return addIslandPoints(view, projected, action.vertex);
     case 'improve-city':
       return view.cities === null
         ? projected

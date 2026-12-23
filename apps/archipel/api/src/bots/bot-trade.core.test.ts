@@ -118,7 +118,7 @@ describe('settleOwnOffers', () => {
     const state = withHand(withHand(withOffers(makeMainPhase(0), offer), 0, { ore: 1 }), 2, {
       wood: 1,
     });
-    expect(settleOwnOffers(viewOf(state, 0))).toEqual({
+    expect(settleOwnOffers(viewOf(state, 0), 'merchant')).toEqual({
       type: 'confirm-trade',
       offer: 7,
       partner: 2,
@@ -132,18 +132,91 @@ describe('settleOwnOffers', () => {
         { seat: 2, answer: REFUSE },
       ],
     });
-    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), refused), 0))).toEqual({
+    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), refused), 0), 'merchant')).toEqual({
       type: 'withdraw-trade',
       offer: 7,
     });
     const open = makeOffer({ answers: [{ seat: 1, answer: REFUSE }] });
-    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), open), 0))).toBeNull();
+    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), open), 0), 'merchant')).toBeNull();
     const foreign = makeOffer({
       from: 1,
       recipients: [0],
       answers: [{ seat: 0, answer: ACCEPT }],
     });
-    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(1), foreign), 0))).toBeNull();
+    expect(
+      settleOwnOffers(viewOf(withOffers(makeMainPhase(1), foreign), 0), 'merchant'),
+    ).toBeNull();
+  });
+});
+
+function counteredBy(partner: number, answer: TradeAnswerEntry['answer']): GameState {
+  const offer = makeOffer({ recipients: [partner], answers: [{ seat: partner, answer }] });
+  const table = withBuilding(withOffers(makeMainPhase(0), offer), 0, 30);
+  return withHand(withHand(table, 0, { wheat: 2, ore: 3, wood: 1 }), partner, { ore: 1, wool: 1 });
+}
+
+describe('settleOwnOffers with a counter-offer', () => {
+  it('confirms a counter-offer that raises its position', () => {
+    const short = withHand(
+      counteredBy(1, { kind: 'counter', give: { ore: 1 }, receive: { wood: 1 } }),
+      0,
+      { wheat: 2, ore: 2, wood: 1 },
+    );
+    expect(settleOwnOffers(viewOf(short, 0), 'merchant')).toEqual({
+      type: 'confirm-trade',
+      offer: 7,
+      partner: 1,
+    });
+  });
+
+  it('withdraws rather than confirm a counter-offer that breaks its city', () => {
+    const greedy = counteredBy(1, { kind: 'counter', give: { wool: 1 }, receive: { ore: 3 } });
+    expect(settleOwnOffers(viewOf(greedy, 0), 'merchant')).toEqual({
+      type: 'withdraw-trade',
+      offer: 7,
+    });
+  });
+
+  it('confirms with the partner who accepted when another one countered badly', () => {
+    const offer = makeOffer({
+      answers: [
+        { seat: 1, answer: { kind: 'counter', give: { wool: 1 }, receive: { ore: 3 } } },
+        { seat: 2, answer: ACCEPT },
+      ],
+    });
+    const table = withBuilding(withOffers(makeMainPhase(0), offer), 0, 30);
+    const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 1, { wool: 1 });
+    expect(settleOwnOffers(viewOf(withHand(held, 2, { wood: 1 }), 0), 'merchant')).toEqual({
+      type: 'confirm-trade',
+      offer: 7,
+      partner: 2,
+    });
+  });
+});
+
+function nearTarget(state: GameState, seats: readonly number[]): GameState {
+  const close = { ...state, settings: { ...state.settings, pointTarget: 3 } };
+  return seats.reduce((placed, seat) => withBuilding(placed, seat, 10 + seat * 10), close);
+}
+
+describe('a partner two points from the target', () => {
+  it('is never the one its own offer is confirmed with', () => {
+    const offer = makeOffer({ recipients: [2], answers: [{ seat: 2, answer: ACCEPT }] });
+    const held = withHand(withOffers(makeMainPhase(0), offer), 0, { ore: 1 });
+    const state = nearTarget(withHand(held, 2, { wood: 1 }), [2]);
+    expect(settleOwnOffers(viewOf(state, 0), 'merchant')).toEqual({
+      type: 'withdraw-trade',
+      offer: 7,
+    });
+  });
+
+  it('is left out of the offer, and no offer goes out when every seat is that close', () => {
+    const rolled = justRolled(withHand(makeMainPhase(0), 0, { wheat: 2, ore: 2, wood: 3 }));
+    expect(proposeOneOffer(viewOf(nearTarget(rolled, [2]), 0))).toMatchObject({
+      type: 'offer-trade',
+      recipients: [1, 3],
+    });
+    expect(proposeOneOffer(viewOf(nearTarget(rolled, [1, 2, 3]), 0))).toBeNull();
   });
 });
 

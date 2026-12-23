@@ -4,6 +4,7 @@ import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import type { TradeAnswer, TradeOffer } from '@domain/game-state.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
 import { countCards, readCount } from '@domain/rules/hand.core';
+import type { TradeTerms } from '@domain/rules/trade.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
@@ -43,15 +44,19 @@ export function answerByCount(offer: TradeOffer): TradeAnswer['kind'] {
   return countCards(offer.give) >= countCards(offer.receive) ? 'accept' : 'refuse';
 }
 
-export function isNearTarget(view: SeatView, offer: TradeOffer): boolean {
-  const proposer = view.seats.find((current) => current.seat === offer.from);
-  const points = proposer?.publicVictoryPoints ?? 0;
+function isSeatNearTarget(view: SeatView, seat: SeatIndex): boolean {
+  const partner = view.seats.find((current) => current.seat === seat);
+  const points = partner?.publicVictoryPoints ?? 0;
   return points + POINTS_FROM_TARGET_NEVER_HELPED >= view.settings.pointTarget;
+}
+
+export function isNearTarget(view: SeatView, offer: TradeOffer): boolean {
+  return isSeatNearTarget(view, offer.from);
 }
 
 export function answerByValue(
   view: SeatView,
-  offer: TradeOffer,
+  offer: TradeTerms,
   style: BotStyle,
 ): TradeAnswer['kind'] {
   const weights = STYLE_WEIGHTS[style];
@@ -67,9 +72,25 @@ export function answerByValue(
   return gainedValue > TRADE_MARGINS[style] ? 'accept' : 'refuse';
 }
 
-export function settleOwnOffers(view: SeatView): Action | null {
+function isWorthConfirming(
+  view: SeatView,
+  offer: TradeOffer,
+  partner: SeatIndex,
+  style: BotStyle,
+): boolean {
+  if (isSeatNearTarget(view, partner)) return false;
+  const answer = offer.answers.find((entry) => entry.seat === partner)?.answer;
+  if (answer?.kind !== 'counter') return true;
+  return answerByValue(view, answer, style) === 'accept';
+}
+
+export function settleOwnOffers(view: SeatView, style: BotStyle): Action | null {
   const offers = listOwnOffers(view);
-  const confirmed = listLegalOfType(view, 'confirm-trade')[0];
+  const confirmed = listLegalOfType(view, 'confirm-trade').find((action) =>
+    offers.some(
+      (offer) => offer.id === action.offer && isWorthConfirming(view, offer, action.partner, style),
+    ),
+  );
   if (confirmed !== undefined) return confirmed;
   const closed = offers.find((offer) => offer.answers.length === offer.recipients.length);
   return (
@@ -117,7 +138,10 @@ export function proposeOneOffer(view: SeatView): Action | null {
   if (!canOffer(view) || !hasRolledJustNow(view)) return null;
   const seat = readOwnSeat(view);
   const hand = readOwnHand(view).hand;
-  const recipients = view.seats.map((current) => current.seat).filter((other) => other !== seat);
+  const recipients = view.seats
+    .map((current) => current.seat)
+    .filter((other) => other !== seat && !isSeatNearTarget(view, other));
+  if (recipients.length === 0) return null;
   return PROPOSAL_TARGETS.reduce<Action | null>((proposal, target) => {
     if (proposal !== null) return proposal;
     const cost = BUILD_COSTS[target];

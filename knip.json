@@ -47,6 +47,7 @@
     "apps/archipel": {
       "entry": [
         "api/src/main*.ts",
+        "api/src/bots/bot-tournament.setup.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "domain/**/*.types.test.ts",

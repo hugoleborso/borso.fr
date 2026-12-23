@@ -34,6 +34,16 @@ Held by: `bot-policy.core.test.ts` › lets an Amateur, a Confirmé and an Exper
   no trade it gives lets its partner win.
 Held by: `bot-policy.core.test.ts` › refuses at every level an offer from a seat two points from the target, so no trade lets the partner win
 
+- A bot never confirms its own offer with a seat two points from the target.
+Held by: `bot-trade.core.test.ts` › is never the one its own offer is confirmed with
+
+- A bot addresses no offer to a seat two points from the target.
+Held by: `bot-trade.core.test.ts` › is left out of the offer, and no offer goes out when every seat is that close
+
+- A bot confirms a counter-offer only when it would have accepted the same terms as an
+  offer, so a bad counter is never taken because it was answered first.
+Held by: `bot-trade.core.test.ts` › withdraws rather than confirm a counter-offer that breaks its city
+
 - An Amateur ends its turn once no move is worth more than its position, so its turns
   end.
 Held by: `casual-bot.core.test.ts` › ends its turn when no move is worth more than the position
@@ -53,6 +63,31 @@ Held by: `bot-decision.core.test.ts` › gives away the cards it values least an
 
 - An Amateur lets its weakest defender change sides.
 Held by: `bot-decision.core.test.ts` › lets its weakest defender change sides
+
+- A Confirmé counts the two points of the longest road when a road or a ship takes it.
+Held by: `solid-bot.core.test.ts` › takes the longest road rather than settle one more corner
+
+- A Confirmé counts the extra point of its first settlement on another island.
+Held by: `point-gain.core.test.ts` › counts the point of the first settlement on another island
+
+- A Confirmé never removes its own road with a progress card.
+Held by: `expansion-value.core.test.ts` › removes the road of a rival, never its own
+
+- A Confirmé aims a card that names a victim at the leader.
+Held by: `expansion-value.core.test.ts` › aims a card at the leader rather than at another seat
+
+- A Confirmé places the merchant for its point, on the tile it harvests most, and moves
+  one it holds only to a better tile.
+Held by: `expansion-value.core.test.ts` › places the merchant for its point, on the tile that harvests it most
+
+- A Confirmé opens cheap trades only on a card it holds four of.
+Held by: `expansion-value.core.test.ts` › opens cheap trades only on a card it holds four of
+
+- An Expert keeps its commodities when it must discard and holds other cards.
+Held by: `bot-policy.core.test.ts` › saves its commodities at an Expert when it must discard, where a Confirmé throws them first
+
+- An Expert chases the blocker off its own tile with an active defender.
+Held by: `expert-search.core.test.ts` › chases the blocker off its own tile with an active defender
 
 - A Confirmé chooses the dice its own cities harvest and the token swap that brings
   them a better number.
@@ -79,18 +114,21 @@ Held by: `expert-search.core.test.ts` › values a knight by its projection, sin
 - An Expert plays the move that starts a winning line of its own turn when one exists.
 Held by: `expert-search.core.test.ts` › finds the two roads that take the longest road and win this turn
 
-- An Expert plays the Confirmé move unless its search finds a line that wins this turn.
+- An Expert plays the Confirmé move unless its search finds a line that wins this turn,
+  or its commodities or a chase of the blocker change what it values most.
 Held by: `expert-search.core.test.ts` › plays the Confirmé move over a better line that wins nothing this turn
 
-## Threat
+## Opening
 
-- A Confirmé or an Expert never accepts an offer from the leader while the leader is
-  ahead of it.
-Held by: `solid-trade.core.test.ts` › declines to feed the leader an offer an Amateur takes
+- A Confirmé opens on the corner of best weighted harvest, where wheat and ore weigh
+  more than wood and brick, and wool less.
+Held by: `solid-bot.core.test.ts` › opens on wheat and ore where an Amateur counts only the pips
 
-- A Confirmé weighs a blocker tile by the threat of its owners and the scarcity of
-  its resource, never onto its own building.
-Held by: `solid-threat.core.test.ts` › weighs each building by its level, its seat threat and its resource scarcity
+- An Expert sets its second settlement on the resources its first one lacks.
+Held by: `opening.core.test.ts` › sets its second settlement on the resources its first one lacks
+
+- An Expert points its setup road at the richest corner it can settle next.
+Held by: `opening.core.test.ts` › points its setup road at the richest free corner within three roads, not at the nearest
 
 ## Build plan
 
@@ -107,6 +145,14 @@ Held by: `build-plan.core.test.ts` › starts with the very trade the rules list
 - An Expert stops expanding once it has valued its node budget, so its thinking time
   is bounded by a count and the same view gives the same move.
 Held by: `expert-search.core.test.ts` › stops at its node budget and skips a move its rebuilt state refuses
+
+- An Expert searches its turn only once the target is within the points one turn can
+  bring, so an early turn costs it no thinking time.
+Held by: `expert-search.core.test.ts` › searches only within the points one turn can bring
+
+- A bot follows a road network once for all the moves that leave it as it is, so a card
+  that lists hundreds of moves costs no more thinking time than one that lists a few.
+Held by: `greedy-value.core.test.ts` › follows one network once, however many moves leave it as it is
 
 - An Expert thinks with a smaller node budget in a live rush.
 Held by: `expert-search.core.test.ts` › thinks with a smaller node budget in a live rush

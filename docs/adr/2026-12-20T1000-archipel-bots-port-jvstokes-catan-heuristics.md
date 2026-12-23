@@ -33,6 +33,22 @@ Weak bots are one of the complaints the operator named about Colonist.io (`docs/
 - `~` The MIT notice must ship with the port. The ported files carry `SPDX-License-Identifier: MIT` and `SPDX-FileCopyrightText` lines, which `eslint-rules/no-comments.js` accepts, and the full licence text sits in `apps/archipel/CREDITS.md`.
 - `~` The latency of each level in TypeScript is unknown until prototype P2 measures it.
 
+## Amendment, 2026-12-23: what separates the levels
+
+The first measured ladder showed Confirmé level with Amateur on the plain map and in rush, 50.3 % of 1000 and of 600 games. Two of its rules brought nothing, 47.7 % with the threat-aimed robber and 50.8 % with the refusal of trades that help the leader, so both are deleted. Confirmé now opens on a weighted harvest, plans one build two trades ahead and counts the points a move takes. Expert plans its opening and its first road, values commodities in hand, and searches its own turn only when a win is within reach.
+
+Each cell is how often the higher level wins, four seats, two per level, on generated maps. One standard error is 1.6 points on the plain map, 2.0 in rush and 2.5 elsewhere.
+
+| Mode | Games | Confirmé over Amateur | Expert over Confirmé |
+|---|---|---|---|
+| plain | 1000 | 56.4 % | 57.5 % |
+| rush | 600 | 56.2 % | 56.2 % |
+| sea | 400 | 55.3 % | 59.3 % |
+| cities | 400 | 67.0 % | 62.0 % |
+| sea and cities | 400 | 71.8 % | 60.3 % |
+
+The target was 65 % on the plain map and 60 % elsewhere. Purchases, robber play, trades and random playouts were each tried on the plain map, and none moved the result further.
+
 ## Alternatives considered
 
 ### Option A. Port jvstokes/catan's scripted heuristics, MIT (chosen)
@@ -105,5 +121,5 @@ Weak bots are one of the complaints the operator named about Colonist.io (`docs/
 - Plan: `docs/features/archipel/core-game/plan/plan.md` (rows "Q.O.D. bots, four levels", "Q.O.D. bots see what a human sees", "Q.O.D. bot styles", "Q.O.D. Expert placement", prototype P2, risk register row "No CI test proves a higher bot level beats a lower one", pre-flight gate 9)
 - Source: `https://github.com/jvstokes/catan`, `engine/catan.cpp` (`BotStyle`, `STYLES`, `spot_value`, `greedy_value`, `greedy_action`) and its MIT `LICENSE`, both read 2026-12-20
 - Commit: stamped by `/after-task-kaizen` on merge
-- Files: `apps/archipel/api/src/bots/greedy-value.core.ts`, `apps/archipel/api/src/bots/bot-styles.core.ts`, `apps/archipel/api/src/bots/bot-policy.core.ts`, `apps/archipel/api/src/bots/tournament.dev.ts`, `apps/archipel/CREDITS.md`
+- Files: `apps/archipel/api/src/bots/greedy-value.core.ts`, `apps/archipel/api/src/bots/bot-styles.core.ts`, `apps/archipel/api/src/bots/bot-policy.core.ts`, `apps/archipel/api/src/bots/bot-tournament.setup.ts`, `apps/archipel/CREDITS.md`
 - Related ADRs: ADR-2026-12-20T0957 (bots read a seat view of the logged state), ADR-2026-12-20T0958 (a bot's move falls due and a client wakes the server)

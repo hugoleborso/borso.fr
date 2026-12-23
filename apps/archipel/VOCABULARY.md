@@ -810,9 +810,9 @@ Invariants: `domain/views/INVARIANTS.md`
 A program that plays a seat, at one of four levels and in one of three styles.
 It decides from its own seat view only, and every move it returns is one the
 rules allow. Débutant plays at random, Amateur plays the move of best greedy
-value, Confirmé adds a build plan, timed development cards and the threat of each
-seat, and Expert plays the Confirmé move unless a bounded search over its own
-turn finds a line that wins.
+value, Confirmé adds a weighted opening, a build plan, timed development cards
+and the points a move takes, and Expert adds a planned opening, the worth of
+commodities and a bounded search over its own turn for a line that wins.
 
 Lives in: `api/src/bots/`
 
@@ -833,7 +833,7 @@ Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `scoreGreedyValue`, `scoreSpot`, `BotPosition`, `readPosition`, `projectAction`
+- Code: `scoreGreedyValue`, `scoreSpot`, `BotPosition`, `readPosition`, `projectAction`, `projectSolidAction`, `projectExpertAction`
 
 ## Board target
 
@@ -921,17 +921,18 @@ Lives in: `site/src/components/organisms/`
 
 - Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `frameLegibly`, `settleCamera`
 
-## Threat
+## Opening
 
-How much a Confirmé fears a seat: one, plus a share while the seat leads and is
-ahead of it, plus a larger share once the seat is two points from the target. It
-weighs where the blocker goes, whom to steal from and whom to trade with.
+Where a bot sets its two first settlements and its setup roads. An Amateur
+counts the pips of a corner. A Confirmé weighs each resource and cares a little
+for variety. An Expert cares a lot for variety and points its road at the corner
+it wants next.
 
 Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `measureThreat`, `isFeedingTheLeader`, `measureScarcity`, `scoreBlockerTarget`
+- Code: `chooseHarvestOpening`, `choosePlannedOpening`, `scoreCorners`, `scoreRoadAhead`
 
 ## Build plan
 
