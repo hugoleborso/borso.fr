@@ -17,11 +17,13 @@ import {
   planStoredDraftStatus,
   selectDrafts,
 } from './drafts.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const DRAFTS_DIRECTORY = 'etat/brouillons';
 const DELETE_SUMMARY_PREFIX = 'pwa : brouillon supprimé';
 
 function readChangedDraft(outcome: DraftStatusOutcome): Draft {
+  addWideEventFields({ 'draft.outcome': outcome.kind });
   if (outcome.kind === 'not-found') throw new TalosError('draft-not-found');
   if (outcome.kind === 'conflict') throw new TalosError('draft-status-conflict');
   return outcome.draft;
@@ -30,7 +32,9 @@ function readChangedDraft(outcome: DraftStatusOutcome): Draft {
 // @FollowsBlueprint service-orchestration
 export async function listDrafts(): Promise<Draft[]> {
   const files = (await listContentDirectory(DRAFTS_DIRECTORY)).filter(isDraftFile);
-  return selectDrafts(await readContentFiles(files));
+  const drafts = selectDrafts(await readContentFiles(files));
+  addWideEventFields({ 'draft.stored': files.length, 'draft.listed': drafts.length });
+  return drafts;
 }
 
 interface DraftChange {
@@ -62,6 +66,7 @@ async function editStoredDraft(
 }
 
 export async function deleteDraft(slug: string, now: Date): Promise<void> {
+  addWideEventFields({ 'draft.action': 'delete' });
   const memorySlug = stripMarkdownExtension(buildDraftPath(slug));
   if ((await renderMemoryDraft(memorySlug)) === null) throw new TalosError('draft-not-found');
   const response = await recordPwaChanges(

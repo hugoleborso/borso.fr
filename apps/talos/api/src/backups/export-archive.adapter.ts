@@ -6,6 +6,10 @@ import {
   exportObjectKey,
   summariseExport,
 } from './export-archive.core';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 
 export type ExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -54,10 +58,15 @@ export async function archiveExport(
     throw new ExportArchiveError(`${configuration.AGENT_TOKEN_PARAMETER} could not be read`);
   }
   const fetcher = dependencies.fetcher ?? fetch;
-  const response = await fetcher(configuration.EXPORT_URL, {
-    method: 'GET',
-    headers: buildExportRequestHeaders(token),
-  });
+  const response = await measureOutboundCall(
+    'talos_api',
+    async () =>
+      await fetcher(configuration.EXPORT_URL, {
+        method: 'GET',
+        headers: buildExportRequestHeaders(token),
+      }),
+  );
+  addWideEventFields({ 'talos_api.status_code': response.status });
   if (!response.ok) throw new ExportArchiveError(`the export answered ${response.status}`);
   const body = await response.text();
   const summary = summariseExport(body);
@@ -66,5 +75,10 @@ export async function archiveExport(
   const objectKey = exportObjectKey(dependencies.now ?? new Date());
   const storeObject = dependencies.storeObject ?? putJsonObject;
   await storeObject(configuration.EXPORT_BUCKET, objectKey, body);
+  addWideEventFields({
+    'export.object_key': objectKey,
+    'export.length': body.length,
+    'export.tables': summary.tableCount,
+  });
   return { objectKey, ...summary };
 }

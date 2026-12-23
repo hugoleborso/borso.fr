@@ -185,3 +185,34 @@ describe('countInWideEvent', () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+describe('measureOutboundCall', () => {
+  it('adds the count, the time and the failures of each call to the event', async () => {
+    const write = captureWrittenLines();
+    vi.spyOn(performance, 'now').mockReturnValue(5_000);
+    const { measureOutboundCall, runInWideEvent } = await importFreshAdapter();
+
+    const answer = await runInWideEvent({}, async () => {
+      const read = await measureOutboundCall('database', async () => await Promise.resolve('rows'));
+      await measureOutboundCall('database', async () => {
+        await Promise.reject(new Error('lost'));
+      }).catch(() => undefined);
+      return read;
+    });
+
+    expect(answer).toBe('rows');
+    expect(readWrittenEvents(write)).toMatchObject([
+      { 'database.calls': 2, 'database.duration_ms': 0, 'database.failures': 1 },
+    ]);
+  });
+
+  it('passes the answer and the failure through outside any event', async () => {
+    const { measureOutboundCall } = await importFreshAdapter();
+    const lost = new Error('lost');
+
+    await expect(measureOutboundCall('database', () => Promise.resolve('rows'))).resolves.toBe(
+      'rows',
+    );
+    await expect(measureOutboundCall('database', () => Promise.reject(lost))).rejects.toBe(lost);
+  });
+});

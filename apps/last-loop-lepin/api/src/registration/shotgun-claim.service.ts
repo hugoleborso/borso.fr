@@ -210,6 +210,7 @@ export async function lookUpUnclaimedRequests(
   const settings = await getEditionSettingsOfExistingEdition(input.editionSlug);
   const facts = await readEditionAllocation(settings, now);
   const allocations = [...facts.allocationById.values()];
+  addWideEventFields({ 'registration.clicks_looked_up': input.clicks.length });
   return selectReadableClicks(facts.requests, input.clicks).map(({ request, claimToken }) =>
     projectUnclaimedRequestView({
       request,

@@ -9,9 +9,11 @@ import {
   selectRouteStatus,
   selectSocketRoute,
 } from './socket-route.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const ACCEPTED = 200;
 const REFUSED = 400;
+const UNKNOWN_GAME = 'game-not-found';
 
 export interface SocketEvent {
   readonly requestContext: { readonly connectionId?: string; readonly routeKey?: string };
@@ -24,7 +26,10 @@ export interface SocketReply {
 
 async function openConnection(route: OpeningRoute): Promise<SocketReply> {
   const gameId = await findGameIdForSocket(normalizeJoinCode(route.joinCode));
-  if (gameId === null) return { statusCode: REFUSED };
+  if (gameId === null) {
+    addWideEventFields({ 'refusal.reason': UNKNOWN_GAME });
+    return { statusCode: REFUSED };
+  }
   await rememberConnection({ connectionId: route.connectionId, gameId });
   return { statusCode: ACCEPTED };
 }
@@ -41,6 +46,7 @@ export async function buildSocketReply(event: SocketEvent): Promise<SocketReply>
     event.requestContext.routeKey,
     event.queryStringParameters,
   );
+  addWideEventFields({ 'socket.decision': route.kind });
   if (isOpeningRoute(route)) return await openConnection(route);
   if (isClosingRoute(route)) return await closeConnection(route);
   return { statusCode: selectRouteStatus(route) };

@@ -2,7 +2,10 @@
  * @DependsOnExternal web-push
  */
 
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import { describeThrownValue } from '../helpers/observability/wide-event.core';
 import {
   deliverWebPush,
@@ -113,6 +116,10 @@ export async function updatePreference(
   memberId: string,
   input: PreferencesUpdateInput,
 ): Promise<CategoryToggle[]> {
+  addWideEventFields({
+    'push.category': input.category,
+    'push.is_category_enabled': input.enabled,
+  });
   await savePreference({ memberId, category: input.category, enabled: input.enabled });
   return await getPreferences(memberId);
 }
@@ -175,11 +182,15 @@ async function deliverPayload(
     Promise.all(
       recipients.map(
         async (recipient) =>
-          await deliverWebPush(recipient, encodedNotification, {
-            vapidKeys: delivery.vapidKeys,
-            subject: VAPID_SUBJECT,
-            timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
-          }),
+          await measureOutboundCall(
+            'push_service',
+            async () =>
+              await deliverWebPush(recipient, encodedNotification, {
+                vapidKeys: delivery.vapidKeys,
+                subject: VAPID_SUBJECT,
+                timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
+              }),
+          ),
       ),
     ),
   );
@@ -218,6 +229,10 @@ async function notifyRecipients(event: NotificationEvent): Promise<NotifyOutcome
   const recipients = selectRecipients(subscriptions, preferences, {
     actorMemberId: event.actorMemberId,
     category,
+  });
+  addWideEventFields({
+    'push.events': [event.kind],
+    'push.recipient_counts': [String(recipients.length)],
   });
   if (recipients.length === 0) return 'no-recipients';
   return await deliverToRecipients(recipients, event, await readVapidKeys());

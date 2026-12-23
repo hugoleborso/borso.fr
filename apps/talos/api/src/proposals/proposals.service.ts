@@ -25,6 +25,7 @@ import {
   isProposalFile,
   selectProposals,
 } from './proposals.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const PROPOSALS_DIRECTORY = 'etat/propositions';
 
@@ -79,7 +80,9 @@ async function editProposal<Outcome>(edit: ProposalEdit<Outcome>): Promise<Outco
 // @FollowsBlueprint service-orchestration
 export async function listProposals(status: string | undefined): Promise<Proposal[]> {
   const files = (await listContentDirectory(PROPOSALS_DIRECTORY)).filter(isProposalFile);
-  return selectProposals(await readContentFiles(files), status);
+  const proposals = selectProposals(await readContentFiles(files), status);
+  addWideEventFields({ 'proposal.stored': files.length, 'proposal.listed': proposals.length });
+  return proposals;
 }
 
 export async function decideProposal(params: {
@@ -89,6 +92,7 @@ export async function decideProposal(params: {
   readonly comment?: string | undefined;
   readonly now: Date;
 }): Promise<Proposal> {
+  addWideEventFields({ 'proposal.decision': params.decision });
   const record = {
     decision: params.decision,
     option: params.option,
@@ -103,6 +107,7 @@ export async function decideProposal(params: {
     decisionLine: formatDecisionLine(record),
     now: params.now,
   });
+  addWideEventFields({ 'proposal.outcome': outcome.kind });
   const proposal = readDecidedProposal(outcome);
   if (!isDecisionActionable(params.decision)) return proposal;
   await launchProposalRun(
@@ -117,6 +122,7 @@ export async function cancelProposalDecision(params: {
   readonly slug: string;
   readonly now: Date;
 }): Promise<Proposal> {
+  addWideEventFields({ 'proposal.decision': 'cancel' });
   const cancelledAt = formatParisMinute(params.now);
   const outcome = await editProposal({
     slug: params.slug,
@@ -126,5 +132,6 @@ export async function cancelProposalDecision(params: {
     decisionLine: formatCancellationLine(cancelledAt),
     now: params.now,
   });
+  addWideEventFields({ 'proposal.outcome': outcome.kind });
   return readReopenedProposal(outcome);
 }

@@ -8,8 +8,10 @@ import type {
   AccountEmailOutcome,
   DeliverAccountEmail,
 } from './account-email.core';
+import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 
 const CHARSET = 'UTF-8';
+const EMAIL_DEPENDENCY = 'ses';
 const UNNAMED_FAILURE = 'unknown';
 
 export interface EmailSender {
@@ -47,7 +49,10 @@ export function deliverThroughSes(
 ): DeliverAccountEmail {
   return async (message): Promise<AccountEmailOutcome> => {
     try {
-      const answer = await client.send(buildCommand(sender, message));
+      const answer = await measureOutboundCall(
+        EMAIL_DEPENDENCY,
+        async () => await client.send(buildCommand(sender, message)),
+      );
       return { outcome: 'sent', messageId: answer.MessageId ?? UNNAMED_FAILURE };
     } catch (error) {
       return { outcome: 'refused', reason: nameFailure(error) };

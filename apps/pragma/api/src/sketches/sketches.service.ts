@@ -33,18 +33,21 @@ import type {
   SketchRefusal,
   SketchRefused,
 } from './sketches.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 function refuse(reason: SketchRefusal): SketchRefused {
   return { kind: 'refused', reason };
 }
 
 export async function readSketch(compositionId: string): Promise<SketchReadOutcome> {
+  addWideEventFields({ 'composition.id': compositionId });
   const [composition, lanes, clips] = await Promise.all([
     findSketchComposition(compositionId),
     listLanesOfComposition(compositionId),
     listClipsOfComposition(compositionId),
   ]);
   if (composition === null) return refuse('composition-not-found');
+  addWideEventFields({ 'sketch.lanes': lanes.length, 'sketch.clips': clips.length });
   return { kind: 'ok', sketch: { composition, lanes, clips } };
 }
 
@@ -52,6 +55,7 @@ export async function createLane(
   compositionId: string,
   input: SketchLaneCreateInput,
 ): Promise<SketchLaneOutcome> {
+  addWideEventFields({ 'composition.id': compositionId, 'sketch_lane.id': input.id });
   return await runInOneSketchTransaction(async (executor): Promise<SketchLaneOutcome> => {
     if (!(await didClaimSketchCompositionWithin(executor, compositionId)))
       return refuse('composition-not-found');
@@ -67,6 +71,7 @@ export async function renameLane(
   laneId: string,
   input: SketchLaneRenameInput,
 ): Promise<SketchLaneOutcome> {
+  addWideEventFields({ 'composition.id': compositionId, 'sketch_lane.id': laneId });
   const lane = await findRenamedLane(compositionId, laneId, input.name);
   if (lane === null) return refuse('lane-not-found');
   return { kind: 'ok', lane };
@@ -76,6 +81,7 @@ export async function removeLane(
   compositionId: string,
   laneId: string,
 ): Promise<SketchDeletionOutcome> {
+  addWideEventFields({ 'composition.id': compositionId, 'sketch_lane.id': laneId });
   if (!(await didDeleteLaneWithClips(compositionId, laneId))) return refuse('lane-not-found');
   return { kind: 'ok' };
 }
@@ -89,6 +95,12 @@ export async function placeClip(
   compositionId: string,
   input: SketchClipCreateInput,
 ): Promise<SketchClipOutcome> {
+  addWideEventFields({
+    'composition.id': compositionId,
+    'sketch_lane.id': input.laneId,
+    'sketch_clip.id': input.id,
+    'inspiration.id': input.inspirationId,
+  });
   const placement = await runInOneSketchTransaction(async (executor): Promise<ClipPlacement> => {
     if (!(await didClaimLaneOfCompositionWithin(executor, compositionId, input.laneId))) {
       return refuse('lane-not-found');
@@ -102,6 +114,7 @@ export async function placeClip(
     return { kind: 'placed', clip, isNewClip };
   });
   if (placement.kind === 'refused') return placement;
+  addWideEventFields({ 'sketch_clip.is_new': placement.isNewClip });
   if (placement.isNewClip)
     recordProductEvent({ event: 'sketch_clip_placed', composition_id: compositionId });
   return { kind: 'ok', clip: placement.clip };
@@ -112,6 +125,11 @@ export async function moveClip(
   clipId: string,
   input: SketchClipMoveInput,
 ): Promise<SketchClipOutcome> {
+  addWideEventFields({
+    'composition.id': compositionId,
+    'sketch_lane.id': input.laneId,
+    'sketch_clip.id': clipId,
+  });
   const outcome = await runInOneSketchTransaction(async (executor): Promise<SketchClipOutcome> => {
     if (!(await didClaimLaneOfCompositionWithin(executor, compositionId, input.laneId))) {
       return refuse('lane-not-found');
@@ -129,6 +147,7 @@ export async function removeClip(
   compositionId: string,
   clipId: string,
 ): Promise<SketchDeletionOutcome> {
+  addWideEventFields({ 'composition.id': compositionId, 'sketch_clip.id': clipId });
   if (!(await didDeleteClip(compositionId, clipId))) return refuse('clip-not-found');
   return { kind: 'ok' };
 }

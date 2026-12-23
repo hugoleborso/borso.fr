@@ -24,8 +24,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 // @FollowsBlueprint test-node-adapter
 describe('fireRoutine', () => {
+  it('records the call and its status, and never the address, on the wide event', async () => {
+    const event = await readEventOf(() =>
+      fireRoutine('proposition', 'p.md', {
+        fetcher: async () => await Promise.resolve(new Response('{}', { status: 401 })),
+        readSecret: CONFIGURED,
+      }),
+    );
+    expect(event).toMatchObject({ 'routine.calls': 1, 'routine.status_code': 401 });
+    expect(JSON.stringify(event)).not.toContain('api.anthropic.com');
+  });
+
   it('skips the call when no fire url is configured', async () => {
     const fetcher = vi.fn();
     expect(

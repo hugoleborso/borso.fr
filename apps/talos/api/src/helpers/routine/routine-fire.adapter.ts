@@ -2,7 +2,7 @@
  * @DependsOnExternal claude-routine
  */
 
-import { addWideEventFields } from '../observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
 import { describeThrownValue } from '../observability/wide-event.core';
 import { readTalosSecret, type SecretReader } from '../secrets/secrets.setup';
 import {
@@ -38,11 +38,16 @@ export async function fireRoutine(
     readSecret('secret-phrase'),
   ]);
   try {
-    const response = await fetcher(fireUrl, {
-      method: 'POST',
-      headers: buildFireHeaders(token),
-      body: buildFireBody(secretPhrase, trigger, subject, options.choice),
-    });
+    const response = await measureOutboundCall(
+      'routine',
+      async () =>
+        await fetcher(fireUrl, {
+          method: 'POST',
+          headers: buildFireHeaders(token),
+          body: buildFireBody(secretPhrase, trigger, subject, options.choice),
+        }),
+    );
+    addWideEventFields({ 'routine.status_code': response.status });
     const answer: unknown = await response.json().catch(() => undefined);
     return readFireOutcome(response.status, answer);
   } catch (error) {

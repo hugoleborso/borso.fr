@@ -12,6 +12,7 @@ import { reportGameFailure, tagGameScope } from '../helpers/observability/error-
 import { findStall, type Presence, withScheduledDeadlines } from '../play/due-work.core';
 import { broadcastGame, broadcastTable, readPresenceOf } from '../realtime/realtime.service';
 import {
+  describeGameFacts,
   buildGameAnswer,
   buildTable,
   type GameAnswer,
@@ -67,11 +68,13 @@ export async function getGameOrRefuse(
   const game = await findGame(executor, normalizeJoinCode(code));
   if (game === null) throw new GameError('game-not-found');
   tagGameScope({ gameCode: game.code, revision: game.revision });
+  addWideEventFields(describeGameFacts(game));
   return game;
 }
 
 export async function loadGame(executor: DatabaseExecutor, game: StoredGame): Promise<LoadedGame> {
   const records = await listRecords(executor, game.code);
+  addWideEventFields({ 'game.records': records.length });
   return { game, records, state: restoreState(game, records) };
 }
 
@@ -81,7 +84,9 @@ export async function findTokenSeat(
   token: string | null,
 ): Promise<SeatRow | null> {
   if (token === null) return null;
-  return await findSeatByTokenHash(executor, code, hashPlayerToken(token));
+  const seat = await findSeatByTokenHash(executor, code, hashPlayerToken(token));
+  addWideEventFields({ 'game.is_token_known': seat !== null, 'game.seat_index': seat?.seatIndex });
+  return seat;
 }
 
 export function selectViewer(seat: SeatRow | null): Viewer {
@@ -100,6 +105,7 @@ export function reportStall(
     now,
   );
   if (stall !== null) {
+    addWideEventFields({ 'game.is_stalled': true });
     reportGameFailure(stall, { gameCode: seen.game.code, revision: seen.state.revision });
   }
 }
@@ -183,6 +189,7 @@ export async function findSocketSubject(
   return await runInOneTransaction(async (executor) => {
     const game = await findGame(executor, normalizeJoinCode(code));
     if (game === null) return null;
+    addWideEventFields(describeGameFacts(game));
     const seat = await findTokenSeat(executor, game.code, token);
     return { code: game.code, status: game.status, seatIndex: seat?.seatIndex ?? null };
   });

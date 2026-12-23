@@ -39,6 +39,7 @@ const DECISION_HEADING = 'Décision';
 const FOCUS_UPDATED_ON_KEY = 'focus.updated_on';
 const WEEKLY_JOURNAL_PATTERN = /-S\d{2}-hebdo$/;
 
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export function refuseUnknown(what: string, slug: string): never {
   throw new TalosError('memory-not-found', { message: `${what} inconnu : ${slug}` });
 }

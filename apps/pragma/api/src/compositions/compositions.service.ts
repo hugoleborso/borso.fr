@@ -13,6 +13,7 @@ import {
 } from './compositions.repository';
 import type { CompositionCreateInput, CompositionRenameInput } from './compositions.schema';
 import type { CompositionDeletion, CompositionOutcome, CompositionRow } from './compositions.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const NOT_FOUND = { kind: 'composition-not-found' } as const;
 
@@ -21,7 +22,9 @@ type Cataloguing =
   | typeof NOT_FOUND;
 
 export async function listCompositions(): Promise<CompositionRow[]> {
-  return await listCompositionsNewestFirst();
+  const compositions = await listCompositionsNewestFirst();
+  addWideEventFields({ 'composition.listed': compositions.length });
+  return compositions;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -40,6 +43,10 @@ export async function createComposition(
   if (recording.composition === null) {
     throw new Error('the written composition is not visible to its own transaction');
   }
+  addWideEventFields({
+    'composition.id': input.id,
+    'composition.is_new': recording.isNewComposition,
+  });
   if (recording.isNewComposition) {
     recordProductEvent({ event: 'composition_created', composition_id: input.id });
   }
@@ -50,12 +57,14 @@ export async function renameComposition(
   id: string,
   input: CompositionRenameInput,
 ): Promise<CompositionOutcome> {
+  addWideEventFields({ 'composition.id': id });
   const composition = await findRenamedComposition(id, input.title);
   if (composition === null) return NOT_FOUND;
   return { kind: 'ok', composition };
 }
 
 export async function removeComposition(id: string): Promise<CompositionDeletion> {
+  addWideEventFields({ 'composition.id': id });
   return await runInOneCompositionTransaction(async (executor): Promise<CompositionDeletion> => {
     if (!(await didDeleteCompositionWithin(executor, id))) return NOT_FOUND;
     await deleteSketchOfDeletedComposition(executor, id);
@@ -64,6 +73,7 @@ export async function removeComposition(id: string): Promise<CompositionDeletion
 }
 
 export async function catalogueComposition(id: string): Promise<CompositionOutcome> {
+  addWideEventFields({ 'composition.id': id });
   const cataloguing = await runInOneCompositionTransaction(
     async (executor): Promise<Cataloguing> => {
       const claimed = await findClaimedCompositionWithin(executor, id);
@@ -75,6 +85,10 @@ export async function catalogueComposition(id: string): Promise<CompositionOutco
     },
   );
   if (cataloguing.kind !== 'ok') return cataloguing;
+  addWideEventFields({
+    'song.id': cataloguing.composition.songId,
+    'song.is_new': cataloguing.isNewSong,
+  });
   if (cataloguing.isNewSong) {
     recordProductEvent({ event: 'composition_cataloged', composition_id: id });
   }

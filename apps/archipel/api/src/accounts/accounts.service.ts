@@ -48,6 +48,7 @@ import type {
 } from './accounts.schema';
 import { describePlayer, type PlayerView } from './player-view.core';
 import { addSetCookies } from './session-cookie.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 export type { PlayerView } from './player-view.core';
@@ -113,6 +114,7 @@ async function readPlayerOrRefuse(playerId: string): Promise<PlayerView> {
 }
 
 async function toSignedIn(answer: CeremonyAnswer<{ playerId: string }>): Promise<SignedIn> {
+  addWideEventFields({ 'player.id': answer.body.playerId });
   return { player: await readPlayerOrRefuse(answer.body.playerId), cookies: answer.cookies };
 }
 
@@ -132,6 +134,7 @@ export async function spendAccountAttempt(
     now,
     readWindowFloor(now, budget),
   );
+  addWideEventFields({ 'account.attempts': bucket.count });
   if (isOverBudget(bucket.count, budget)) throw new GameError('too-many-attempts');
 }
 
@@ -147,6 +150,7 @@ export async function ensurePlayer(
 ): Promise<SessionPlayer> {
   if (playerId !== null) return { playerId, cookies: [] };
   const guest = await startGuestSession(requestHeaders);
+  addWideEventFields({ 'player.id': guest.body.playerId, 'account.is_new_guest': true });
   await changeProfile(guest.body.playerId, { name: nickname ?? GUEST_NICKNAME_UNSET }, now);
   return { playerId: guest.body.playerId, cookies: guest.cookies };
 }
@@ -182,6 +186,7 @@ export async function signUp(
   );
   const playerId = watched.answer.body.playerId;
   const isUndone = isSignUpUndone(watched.emailDelivery);
+  addWideEventFields({ 'account.is_sign_up_undone': isUndone });
   if (isUndone) {
     await returnToGuest({ playerId, placeholderEmail: composeGuestEmail(playerId) }, now);
   }
@@ -265,6 +270,7 @@ export async function confirmEmail(token: string): Promise<void> {
 
 export async function resendVerification(playerId: string): Promise<EmailDelivery> {
   const player = await readPlayerOrRefuse(playerId);
+  addWideEventFields({ 'account.is_email_verified': player.isEmailVerified });
   if (player.email === null || player.isEmailVerified) return 'none';
   const email = player.email;
   const watched = await watchingAccountEmail(async () => {

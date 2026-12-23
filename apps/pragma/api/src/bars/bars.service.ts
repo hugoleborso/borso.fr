@@ -13,6 +13,7 @@ import {
 } from './bars.repository';
 import { type BarSearchOutcome, searchPlacesForBars } from './bar-search.adapter';
 import type { barCreateSchema, barUpdateSchema } from './bars.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type BarCreateInput = z.infer<typeof barCreateSchema>;
 type BarUpdateInput = z.infer<typeof barUpdateSchema>;
@@ -51,19 +52,26 @@ function valuesFromUpdate(input: BarUpdateInput): BarPersistedShape {
 
 export async function getBarsSortedByName(): Promise<BarRow[]> {
   const rows = await listBars();
+  addWideEventFields({ 'bar.listed': rows.length });
   return rows.toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
 export async function searchBarsInPlaces(query: string): Promise<BarSearchOutcome> {
-  return await searchPlacesForBars(query);
+  const outcome = await searchPlacesForBars(query);
+  const found = outcome.kind === 'ok' ? outcome.hits.length : undefined;
+  addWideEventFields({ 'bar.search_outcome': outcome.kind, 'bar.search_hits': found });
+  return outcome;
 }
 
 export async function getBarById(id: string): Promise<BarRow | null> {
+  addWideEventFields({ 'bar.id': id });
   return await findBarById(id);
 }
 
 export async function createBar(input: BarCreateInput): Promise<BarRow> {
-  return await insertBar(valuesFromCreate(input));
+  const bar = await insertBar(valuesFromCreate(input));
+  addWideEventFields({ 'bar.id': bar.id, 'bar.status': bar.status });
+  return bar;
 }
 
 /**
@@ -77,6 +85,7 @@ export async function patchBar(
   input: BarUpdateInput,
 ): Promise<{ kind: 'ok'; bar: BarRow } | { kind: 'empty' } | { kind: 'not-found' }> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'bar.id': id, 'bar.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const bar = await updateBar(id, updates);
   if (bar === null) return { kind: 'not-found' };
@@ -84,6 +93,7 @@ export async function patchBar(
 }
 
 export async function removeBar(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'bar.id': id });
   return await deleteBar(id);
 }
 

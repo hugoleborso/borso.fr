@@ -4,6 +4,7 @@ import {
   findRegistrationHoldingToken,
 } from './concert-registrations.repository';
 import { refuse, type Refused } from './concert-registrations.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export interface CheckRegistrationParams {
   readonly registrationId: string;
@@ -16,6 +17,7 @@ export type RegistrationCheckOutcome = { kind: 'ok' } | Refused;
 export async function checkRegistration(
   params: CheckRegistrationParams,
 ): Promise<RegistrationCheckOutcome> {
+  addWideEventFields({ 'registration.id': params.registrationId });
   const holder = await findRegistrationHoldingToken(
     params.registrationId,
     hashEditToken(params.editToken),

@@ -9,6 +9,7 @@ import {
   listQuietSenders,
   nameReactionSender,
 } from './reaction-rate.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const sentAtBySender = new Map<string, readonly number[]>();
 
@@ -35,6 +36,11 @@ export async function sendReaction(
   }
   const admission = admitReaction(sentAtBySender.get(sender) ?? [], now.getTime());
   sentAtBySender.set(sender, admission.sentAt);
+  addWideEventFields({
+    'reaction.name': sent.reaction,
+    'reaction.target_seat': sent.target,
+    'reaction.is_admitted': admission.isAdmitted,
+  });
   if (!admission.isAdmitted) return;
   await broadcastReaction(game.code, { from, reaction: sent.reaction, target: sent.target });
 }

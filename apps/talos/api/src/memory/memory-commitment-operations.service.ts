@@ -11,6 +11,7 @@ import { refuseUnknown } from './memory-record-operations.service';
 type OperationOf<Name extends ChangeOperation['op']> = Extract<ChangeOperation, { op: Name }>;
 
 // @FollowsBlueprint service-orchestration
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export async function removeCommitmentOperation(
   context: OperationContext,
   operation: OperationOf<'commitment.delete'>,

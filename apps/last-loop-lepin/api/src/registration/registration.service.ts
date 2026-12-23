@@ -26,6 +26,7 @@ import {
 } from './registration.repository';
 import type { RegistrationView, ShotgunRequestRecord } from './registration.types';
 import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export {
@@ -60,10 +61,16 @@ export async function getMyRegistration(
   const request = getClaimedRequestAmong(facts.requests, claim.shotgunRequestId);
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   const teamViews = await buildTeamViews(team === null ? [] : [team], [request], facts);
+  const allocation = getAllocation(facts, request.id);
+  addWideEventFields({
+    'registration.request_id': request.id,
+    'registration.role': claim.role,
+    'registration.status': allocation.status,
+  });
   return projectRegistrationView({
     request,
     role: claim.role,
-    allocation: getAllocation(facts, request.id),
+    allocation,
     settings: facts.settings,
     bib:
       request.runnerSlug === null ? null : (facts.bibByRunnerSlug.get(request.runnerSlug) ?? null),

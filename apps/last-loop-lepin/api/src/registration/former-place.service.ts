@@ -15,6 +15,7 @@ import {
   hasParticipantClaimOnForUpdate,
 } from './shotgun-claim.repository';
 import type { HeldPlace, ParticipantClaim, ShotgunRequestRecord } from './registration.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const SERIALIZATION_FAILURE_CODE = '40001';
 
@@ -76,6 +77,7 @@ async function takeEndedPlaceWithin(
     throw refuseRegistration('already-registered');
   }
   refuseOnRace(await didMoveParticipantClaim(executor, claim, held.request.id));
+  addWideEventFields({ 'registration.replaced_request_id': held.request.id });
   return held;
 }
 

@@ -2,6 +2,7 @@ import { buildConcertCalendar, CONCERT_CALENDAR_FILE_NAME } from './concert-cale
 import { isUpcomingConcert } from './concert-registrations.core';
 import { findConcertAnnouncement } from './concert-registrations.repository';
 import { refuse, type Refused } from './concert-registrations.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export interface ReadConcertCalendarParams {
   readonly sessionId: string;
@@ -14,6 +15,7 @@ export type ConcertCalendarOutcome = { kind: 'ok'; calendar: string; fileName: s
 export async function readConcertCalendar(
   params: ReadConcertCalendarParams,
 ): Promise<ConcertCalendarOutcome> {
+  addWideEventFields({ 'concert.id': params.sessionId });
   const concert = await findConcertAnnouncement(params.sessionId);
   if (concert === null || !isUpcomingConcert(concert, params.now)) {
     return refuse('not-an-upcoming-concert');

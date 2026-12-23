@@ -219,7 +219,60 @@ two concurrent requests cannot both read the old count. See the
 `repository-atomic-counter` blueprint and
 [the dantotsu](../dantotsus/rate-limits-keyed-on-a-header-the-client-writes.md).
 
+## One wide event per unit of work
+
+Every request, socket message, scheduled run and custom resource emits exactly
+one JSON line, the wide event, as [loggingsucks.com](https://loggingsucks.com)
+describes. That line alone tells what was asked, on which objects, what was
+decided and what each outside call cost, so nobody joins several lines to
+explain one failure.
+
+The envelope is written for you. `recordWideEvents`, mounted on `*` in
+`app.ts`, and `runInWideEvent`, around every other handler, add the route, the
+status, the duration, the release, `outcome`, `refusal.reason` on a 4xx and the
+error on a 5xx. Three functions of
+`helpers/observability/wide-event.adapter.ts` add the business context:
+
+- `addWideEventFields` merges facts, and appends when both values are lists.
+  It drops `null` and `undefined`.
+- `countInWideEvent` adds to a number, for what happens several times.
+- `measureOutboundCall('<dependency>', call)` wraps a call that leaves the
+  process and adds `<dependency>.calls`, `.duration_ms` and `.failures`. The
+  database client already does it for every query.
+
+```ts
+export async function removeSong(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'song.id': id });
+```
+
+Name a field `<slice>.<fact>`, in the words of the app's `VOCABULARY.md`. Add,
+in the service:
+
+- the id of each object touched, before the first read that can refuse
+- the figures of the action, such as the round, the bid or the seats left
+- the decision taken, and the names of the changed fields, never their values
+- on a read, the count of what it returned
+
+Send ids, figures and enumerated words only. A name, an email, a phone number,
+an address, free text, a password, a token, a session id, a code that grants
+access and a URL with its query string stay out, and so does a slug built from
+a name. An error message is a field too, so it quotes none of them. The apps
+that carry no identity are listed in
+[ADR-2026-11-11T1318](../adr/2026-11-11T1318-pragma-api-emits-one-wide-event-per-request.md).
+
+A function that only runs inside another slice's event is an exception, and it
+says on its line which file adds the field.
+
 ## Enforced by
+
+- `oxlint:borso/api-slice-adds-wide-event-fields` rejects a `*.service.ts`, or a
+  controller whose slice has no service, that never calls `addWideEventFields`
+  or `countInWideEvent`.
+- `oxlint:borso/entrypoint-runs-in-wide-event` rejects an `app.ts` that does not
+  mount `recordWideEvents` on `*`, and a Lambda `handler` that neither calls
+  `runInWideEvent` nor is `handle(app)` alone.
+- `reviewer` checks that no wide-event field can identify a person or open a
+  door.
 
 - `oxlint:borso/no-controller-imports-outside-service` keeps a controller to its
   own service, its own schema, and the framework.

@@ -40,6 +40,7 @@ import {
   runRealtimeTransaction,
   type SocketConnectionRow,
 } from './realtime.repository';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 export async function leaveConnection(connectionId: string, now: Date): Promise<string | null> {
   return await runRealtimeTransaction(async (executor) => {
@@ -81,6 +82,7 @@ async function didMoveHost(
   if (table === null) return false;
   const heir = await selectHeir(executor, gameCode, table, takenOver, changedSeat);
   if (heir === null) return false;
+  addWideEventFields({ 'game.host_moved_to_seat': heir });
   await moveHost(executor, gameCode, table.hostSeat, heir);
   return true;
 }
@@ -140,6 +142,7 @@ async function deliver(
   connections: readonly SocketConnectionRow[],
   messageFor: (connection: SocketConnectionRow) => LiveMessage,
 ): Promise<void> {
+  countInWideEvent('broadcast.connections', connections.length);
   const poster = resolveConnectionPoster();
   if (poster === null) return;
   const emptiedGames = await Promise.all(
@@ -180,6 +183,7 @@ export async function broadcastGame(
 ): Promise<void> {
   const connections = await listOpenConnections(lendRealtimeDatabase(), gameCode);
   const connectedSeats = listConnectedSeats(connections);
+  addWideEventFields({ 'broadcast.connected_seats': connectedSeats.length });
   await deliver(connections, (connection) => {
     const viewer = selectConnectionViewer(connection.seatIndex);
     return {

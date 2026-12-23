@@ -102,6 +102,7 @@ async function consumeSignInAttempt(email: string, now: Date): Promise<void> {
   const windowFloor = windowFloorFor(now, PASSWORD_SIGN_IN_BUDGET);
   await purgeEndedSignInWindows(windowFloor);
   const attempts = await countSignInAttempt(email, now, windowFloor);
+  addWideEventFields({ 'auth.attempts': attempts });
   if (isOverBudget(attempts, PASSWORD_SIGN_IN_BUDGET)) {
     throw denyPasswordSignIn('too-many-attempts');
   }
@@ -175,7 +176,7 @@ export async function resetPassword(input: PasswordResetInput): Promise<void> {
     return resetAccountId;
   });
   if (accountId === null) {
-    throw new PasswordAccountNotFoundError(`no password account for "${email}"`);
+    throw new PasswordAccountNotFoundError('no password account for this email');
   }
-  addWideEventFields({ 'auth.password_reset_account': accountId });
+  addWideEventFields({ 'auth.is_password_reset': true });
 }

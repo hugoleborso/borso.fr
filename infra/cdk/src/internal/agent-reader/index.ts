@@ -1,5 +1,6 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import postgres from 'postgres';
+import { type AddWideEventFields, runInWideEvent } from '../wide-event/wide-event.js';
 import {
   buildReadOnlySessionCommands,
   decideReadOnlyQuery,
@@ -11,6 +12,7 @@ const PG_DATABASE = 'postgres';
 const PG_PORT = 5432;
 const CONNECTION_CLOSE_TIMEOUT_SECONDS = 5;
 const BLOCKLIST_SEPARATOR = ',';
+const SERVICE_NAME = 'agent-reader';
 
 export const ENDPOINT_VARIABLE = 'DSQL_ENDPOINT';
 export const SCHEMA_VARIABLE = 'DSQL_SCHEMA';
@@ -80,7 +82,10 @@ async function runInReadOnlyTransaction(
   }
 }
 
-export async function handler(event: AgentReadEvent): Promise<AgentReadResult> {
+async function answerRead(
+  event: AgentReadEvent,
+  addWideEventFields: AddWideEventFields,
+): Promise<AgentReadResult> {
   if (typeof event.query !== 'string') return { refused: MISSING_QUERY_REFUSAL };
 
   const queryDecision = decideReadOnlyQuery(event.query);
@@ -91,6 +96,7 @@ export async function handler(event: AgentReadEvent): Promise<AgentReadResult> {
 
   const schema = requireEnvironment(SCHEMA_VARIABLE);
   const role = requireEnvironment(ROLE_VARIABLE);
+  addWideEventFields({ 'reader.schema': schema, 'reader.role': role });
   const sql = await connectAsReader(schema, role);
   try {
     const rows = await runInReadOnlyTransaction(sql, tableAccess.statement);
@@ -98,4 +104,16 @@ export async function handler(event: AgentReadEvent): Promise<AgentReadResult> {
   } finally {
     await sql.end({ timeout: CONNECTION_CLOSE_TIMEOUT_SECONDS });
   }
+}
+
+export async function handler(event: AgentReadEvent): Promise<AgentReadResult> {
+  return await runInWideEvent(SERVICE_NAME, async (addWideEventFields) => {
+    const answer = await answerRead(event, addWideEventFields);
+    addWideEventFields(
+      'refused' in answer
+        ? { outcome: 'refused', 'refusal.reason': answer.refused }
+        : { 'reader.rows': answer.rowCount, 'reader.is_capped': answer.capped },
+    );
+    return answer;
+  });
 }

@@ -21,6 +21,7 @@ import {
   upsertMasteryDefault,
   upsertMasteryOverride,
 } from './mastery.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 /**
  * @Blueprint service-passthrough
@@ -29,10 +30,17 @@ import {
  * @BlueprintDescription Forwards to one repository function with no branching and no reshaping, which keeps the controller-to-repository import ban intact and leaves the first business rule a place to land without moving any caller.
  */
 export async function getMasteryDefaults(): Promise<MasteryDefaultRow[]> {
-  return await listMasteryDefaults();
+  const defaults = await listMasteryDefaults();
+  addWideEventFields({ 'mastery.defaults': defaults.length });
+  return defaults;
 }
 
 export async function saveMasteryDefault(row: MasteryDefaultRow): Promise<void> {
+  addWideEventFields({
+    'mastery.member_id': row.memberId,
+    'instrument.id': row.instrumentId,
+    'mastery.score': row.score,
+  });
   await upsertMasteryDefault(row);
 }
 
@@ -40,22 +48,35 @@ export async function removeMasteryDefault(
   memberId: string,
   instrumentId: string,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({ 'mastery.member_id': memberId, 'instrument.id': instrumentId });
   return await deleteMasteryDefault(memberId, instrumentId);
 }
 
 export async function getMasteryOverridesForSong(songId: string): Promise<MasteryOverrideRow[]> {
-  return await listMasteryOverridesForSong(songId);
+  const overrides = await listMasteryOverridesForSong(songId);
+  addWideEventFields({ 'song.id': songId, 'mastery.overrides': overrides.length });
+  return overrides;
 }
 
 export async function getAllMasteryOverrides(): Promise<MasteryOverrideRow[]> {
-  return await listAllMasteryOverrides();
+  const overrides = await listAllMasteryOverrides();
+  addWideEventFields({ 'mastery.overrides': overrides.length });
+  return overrides;
 }
 
 export async function getScoreHistoryOfSong(songId: string): Promise<MasteryScoreChangeRow[]> {
-  return await listScoreChangesForSong(songId);
+  const changes = await listScoreChangesForSong(songId);
+  addWideEventFields({ 'song.id': songId, 'mastery.score_changes': changes.length });
+  return changes;
 }
 
 export async function saveMasteryOverride(row: MasteryOverrideRow, now: Date): Promise<void> {
+  addWideEventFields({
+    'song.id': row.songId,
+    'mastery.member_id': row.memberId,
+    'instrument.id': row.instrumentId,
+    'mastery.score': row.score,
+  });
   await upsertMasteryOverride(row, now);
 }
 
@@ -63,6 +84,11 @@ export async function removeMasteryOverride(
   query: { memberId: string; instrumentId: string; songId: string },
   now: Date,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({
+    'song.id': query.songId,
+    'mastery.member_id': query.memberId,
+    'instrument.id': query.instrumentId,
+  });
   return await deleteMasteryOverride(query.memberId, query.instrumentId, query.songId, now);
 }
 

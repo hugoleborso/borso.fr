@@ -26,11 +26,8 @@ import {
   type GameRow,
   insertGameUnlessCodeTaken,
   linkSeat,
-  listGamesOpenedBy,
   listPlayers,
-  listPlayersOfGames,
   listRoundEntries,
-  listRoundEntriesOfGames,
   listRounds,
   type PlayerToSeat,
   recordRematch,
@@ -43,7 +40,7 @@ import {
 } from './games.repository';
 import type { GameView } from './games.types';
 import { buildJoinCode } from './join-code.utils';
-import { buildMyGames, type MyGameView } from './my-games.core';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
@@ -80,12 +77,21 @@ async function describeGame(
     listRounds(executor, game.id),
     listRoundEntries(executor, game.id),
   ]);
+  addWideEventFields({
+    'game.id': game.id,
+    'game.phase': game.phase,
+    'game.round': game.currentRound,
+    'game.revision': game.revision,
+    'game.players': players.length,
+    'game.entries': entries.length,
+  });
   return buildGameView({ game, players, rounds, entries, readAt: now });
 }
 
 async function getGameOrRefuse(executor: DatabaseExecutor, joinCode: string): Promise<GameRow> {
   const game = await findGameByJoinCode(executor, joinCode);
   if (game === null) throw new GameError('game-not-found');
+  addWideEventFields({ 'game.id': game.id });
   return game;
 }
 
@@ -110,6 +116,7 @@ async function writeGame(joinCode: string, visit: Visit, write: GameWrite): Prom
   const written = await retryOnConflictAbort(
     async () =>
       await runInOneTransaction(async (executor): Promise<WrittenGame> => {
+        countInWideEvent('game.write_attempts', 1);
         const game = await takeGameTurn(executor, joinCode, visit.now);
         const after = await write(executor, game);
         return { gameId: game.id, view: await describeGame(executor, after, visit.now) };
@@ -167,6 +174,7 @@ export async function findGameIdForSocket(joinCode: string): Promise<string | nu
   const game = await runInOneTransaction(
     async (executor) => await findGameByJoinCode(executor, joinCode),
   );
+  addWideEventFields({ 'game.id': game?.id });
   return game?.id ?? null;
 }
 
@@ -176,6 +184,11 @@ export async function writeEntry(
   visit: Visit,
 ): Promise<GameView> {
   const changes = selectEntryChanges(input);
+  addWideEventFields({
+    'entry.round': address.roundNumber,
+    'entry.player_id': address.playerId,
+    'entry.changed': Object.keys(changes),
+  });
   return await writeGame(address.joinCode, visit, async (executor, game) => {
     const before = await describeGame(executor, game, visit.now);
     const refusal = refuseEntryWrite({
@@ -204,6 +217,7 @@ export async function writeRound(
   changes: WriteRoundInput,
   visit: Visit,
 ): Promise<GameView> {
+  addWideEventFields({ 'round.number': roundNumber, 'round.changed': Object.keys(changes) });
   return await writeGame(joinCode, visit, async (executor, game) => {
     const refusal = refuseRoundWrite(roundNumber, game.currentRound);
     if (refusal !== null) throw new GameError(refusal);
@@ -217,6 +231,7 @@ export async function movePhase(
   target: MovePhaseInput,
   visit: Visit,
 ): Promise<GameView> {
+  addWideEventFields({ 'move.to_phase': target.phase, 'move.to_round': target.round });
   return await writeGame(joinCode, visit, async (executor, game) => {
     const before = await describeGame(executor, game, visit.now);
     const refusal = refusePhaseMove({
@@ -237,6 +252,7 @@ export async function changePlayer(
   changes: UpdatePlayerInput,
   visit: Visit,
 ): Promise<GameView> {
+  addWideEventFields({ 'player.id': playerId, 'player.changed': Object.keys(changes) });
   return await writeGame(joinCode, visit, async (executor, game) => {
     const player = await updatePlayer(executor, game.id, playerId, selectPlayerChanges(changes));
     if (player === null) throw new GameError('player-not-found');
@@ -253,6 +269,7 @@ export async function claimSeat(
   if (accountId === null) throw new GameError('session-required');
   return await writeGame(joinCode, visit, async (executor, game) => {
     const claim = decideSeatClaim(await listPlayers(executor, game.id), playerId, accountId);
+    addWideEventFields({ 'player.id': playerId, 'seat.is_linking': claim.isLinking });
     if (claim.refusal !== null) throw new GameError(claim.refusal);
     if (claim.isLinking) await linkSeat(executor, game.id, playerId, accountId);
     return game;
@@ -260,6 +277,10 @@ export async function claimSeat(
 }
 
 async function seatRematch(executor: DatabaseExecutor, game: GameRow, now: Date): Promise<GameRow> {
+  addWideEventFields({
+    'rematch.is_new': game.rematchJoinCode === null,
+    'rematch.of_game_id': game.id,
+  });
   if (game.rematchJoinCode !== null) return game;
   const players = await listPlayers(executor, game.id);
   const rematch = await insertGameWithFreeCode(
@@ -286,24 +307,4 @@ export async function startRematch(joinCode: string, visit: Visit): Promise<Game
   );
   if (finished.rematchJoinCode === null) throw new Error('the rematch was not recorded');
   return await readGame(finished.rematchJoinCode, visit);
-}
-
-export async function listMyGames(accountId: string): Promise<MyGameView[]> {
-  const opened = await listGamesOpenedBy(accountId);
-  const gameIds = opened.map((row) => row.game.id);
-  const [players, entries] = await Promise.all([
-    listPlayersOfGames(gameIds),
-    listRoundEntriesOfGames(gameIds),
-  ]);
-  return buildMyGames(
-    opened.map(({ game, openedAt }) => ({
-      joinCode: game.joinCode,
-      phase: game.phase,
-      currentRound: game.currentRound,
-      openedAt,
-      players: players.filter((player) => player.gameId === game.id),
-      entries: entries.filter((entry) => entry.gameId === game.id),
-    })),
-    accountId,
-  );
 }

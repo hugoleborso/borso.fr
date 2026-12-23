@@ -3,8 +3,8 @@
  */
 
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
-import { addWideEventFields } from '../observability/wide-event.adapter';
 import { describeThrownValue } from '../observability/wide-event.core';
+import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
 
 const DEFAULT_REGION = 'eu-west-3';
 
@@ -18,8 +18,12 @@ function getClient(): SSMClient {
 
 export async function readSecureParameter(parameterName: string): Promise<string | undefined> {
   try {
-    const answer = await getClient().send(
-      new GetParameterCommand({ Name: parameterName, WithDecryption: true }),
+    const answer = await measureOutboundCall(
+      'parameter_store',
+      async () =>
+        await getClient().send(
+          new GetParameterCommand({ Name: parameterName, WithDecryption: true }),
+        ),
     );
     return answer.Parameter?.Value;
   } catch (error) {

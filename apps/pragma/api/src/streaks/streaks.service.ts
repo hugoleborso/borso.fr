@@ -12,6 +12,7 @@ import {
 import { recordPresence } from './presences.service';
 import { listPresencesSince } from './streaks.repository';
 import type { MemberFlame, StreaksView } from './streaks.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 async function readFlameInputs(now: Date) {
   const today = parisCalendarDay(now);
@@ -21,6 +22,7 @@ async function readFlameInputs(now: Date) {
     getMembersSortedByFirstName(),
     listPresencesSince(firstDay),
   ]);
+  addWideEventFields({ 'streak.presences': presences.length, 'streak.members': members.length });
   return {
     today,
     members,

@@ -10,6 +10,7 @@ import {
   latestCompletedRecoveryPoint,
   type RecoveryPointSummary,
 } from './restore-drill.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export interface RestoreDrillDependencies {
   readonly listPoints?: (vaultName: string, resourceArn: string) => Promise<RecoveryPointSummary[]>;
@@ -75,6 +76,10 @@ export async function runRestoreDrill(
       resourceArn: configuration.CLUSTER_ARN,
       serviceRoleArn: configuration.BACKUP_ROLE_ARN,
     });
+    addWideEventFields({
+      'restore_drill.step': 'backup-started',
+      'restore_drill.backup_job_id': backupJobId,
+    });
     return { step: 'backup-started', backupJobId: requireJobId(backupJobId, 'backup') };
   }
   const startRestore = dependencies.startRestore ?? startRestoreJob;
@@ -82,6 +87,11 @@ export async function runRestoreDrill(
     recoveryPointArn,
     serviceRoleArn: configuration.BACKUP_ROLE_ARN,
     metadata: buildRestoreMetadata(configuration.AWS_REGION),
+  });
+  addWideEventFields({
+    'restore_drill.step': 'restore-started',
+    'restore_drill.recovery_point_arn': recoveryPointArn,
+    'restore_drill.restore_job_id': restoreJobId,
   });
   return {
     step: 'restore-started',

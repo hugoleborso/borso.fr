@@ -103,8 +103,23 @@ describe('recordWideEvents', () => {
       'http.route': '/api/songs/:songId/missing',
       'http.response.status_code': 404,
       outcome: 'refused',
+      'refusal.reason': 'song-not-found',
     });
     expect(event).not.toHaveProperty('error.type');
+  });
+
+  it('records a refusal whose answer is plain text without a reason', async () => {
+    const write = captureWrittenLines();
+    const app = new Hono()
+      .use('*', recordWideEvents)
+      .get('/api/closed', (context) => context.text('Forbidden', 403));
+
+    const response = await app.request('/api/closed');
+
+    expect(await response.text()).toBe('Forbidden');
+    const [event] = readWrittenEvents(write);
+    expect(event).toMatchObject({ 'http.route': '/api/closed', outcome: 'refused' });
+    expect(event).not.toHaveProperty(['refusal.reason']);
   });
 
   it('records the error behind a 500 as error fields', async () => {

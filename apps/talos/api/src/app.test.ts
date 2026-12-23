@@ -1,5 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import { requestJson, signIn, buildTestContext } from '../../test/app-utils';
+import { truncateAllTables } from '../../test/database-utils';
+import { seedMemoryInDatabase } from '../../test/memory-fixture';
 
 describe('the talos api', () => {
   it('answers the health check without a session', async () => {
@@ -47,5 +50,41 @@ describe('createApp — wide event', () => {
         outcome: 'success',
       }),
     ]);
+  });
+});
+
+function readEvents(write: { readonly mock: { readonly calls: readonly unknown[][] } }): unknown[] {
+  return write.mock.calls.map(([line]) => {
+    const writtenEvent: unknown = JSON.parse(String(line));
+    return writtenEvent;
+  });
+}
+
+describe('createApp — business context of the wide event', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('tells how many drafts were stored and listed, and nothing they say', async () => {
+    await seedMemoryInDatabase();
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await requestJson(app, '/api/drafts', { cookie });
+
+    expect(readEvents(write)).toContainEqual(
+      expect.objectContaining({
+        'http.route': '/api/drafts',
+        'draft.stored': 1,
+        'draft.listed': 1,
+        outcome: 'success',
+      }),
+    );
+    expect(JSON.stringify(readEvents(write))).not.toMatch(/alice|cafe/i);
   });
 });

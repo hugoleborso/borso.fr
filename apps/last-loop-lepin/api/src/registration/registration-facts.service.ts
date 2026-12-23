@@ -79,6 +79,10 @@ export async function readEditionAllocation(
 ): Promise<EditionAllocation> {
   const requests = await listEditionRequests(settings.editionSlug, executor);
   const allocations = allocateSeats(requests, selectSeatCounts(settings), now);
+  addWideEventFields({
+    'edition.slug': settings.editionSlug,
+    'registration.edition_requests': requests.length,
+  });
   return {
     requests,
     allocationById: new Map(allocations.map((allocation) => [allocation.requestId, allocation])),
@@ -97,6 +101,10 @@ export async function getPublicRegistrationSettings(
     [...allocation.allocationById.values()],
     selectSeatCounts(settings),
   );
+  addWideEventFields({
+    'registration.solo_seats_left': seatsLeft.solo,
+    'registration.relay_seats_left': seatsLeft.relay,
+  });
   return projectPublicRegistrationSettings(settings, seatsLeft);
 }
 
@@ -199,10 +207,12 @@ export async function settleRequestInOneTransaction(
   requestId: string,
   settle: SettleRequest,
 ): Promise<SettledRequest> {
+  addWideEventFields({ 'registration.request_id': requestId });
   return runInOneTransaction(async (executor) => {
     const before = await findShotgunRequestForUpdate(executor, requestId);
     if (before === null) throw refuseRegistration('request-not-found');
     const change = await settle(executor, before);
+    addWideEventFields({ 'registration.changed': Object.keys(change) });
     if (Object.keys(change).length > 0) await updateShotgunRequest(executor, before.id, change);
     return { before, after: { ...before, ...change } };
   });

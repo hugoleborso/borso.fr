@@ -3,6 +3,7 @@ import { refuseRegistration } from './registration-facts.service';
 import { findParticipantClaim, upsertWaiverAcceptance } from './registration.repository';
 import type { WaiverStatus } from './registration.types';
 import { CURRENT_WAIVER_VERSION, findWaiverText, type WaiverText } from './waiver-text.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 function computeSha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
@@ -25,6 +26,7 @@ export async function acceptWaiver(
   textVersion: string,
   now: Date,
 ): Promise<WaiverStatus> {
+  addWideEventFields({ 'edition.slug': editionSlug, 'waiver.version': textVersion });
   if ((await findParticipantClaim(editionSlug, accountId)) === null) {
     throw refuseRegistration('not-registered');
   }

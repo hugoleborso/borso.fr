@@ -4,6 +4,8 @@ import {
   reportTaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
 import { buildItemRequest } from './read-batch.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { selectRequestOutcome } from '../helpers/observability/wide-event.core';
 
 export { parseJsonOrNull } from '../helpers/json/json.core';
 
@@ -35,6 +37,9 @@ export async function answerReadBatch(params: AnswerReadBatchParams): Promise<Re
       };
     }),
   );
+  addWideEventFields({
+    'read_batch.outcomes': answers.map((answer) => selectRequestOutcome(answer.status)),
+  });
   return { answers };
 }
 

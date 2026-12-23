@@ -3,6 +3,7 @@ import {
   readMemoryFile,
   readMemoryFiles,
 } from '../memory/memory-files.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export type { FileEdit, FileEditor } from './content.types';
 
@@ -18,5 +19,7 @@ export async function listContentDirectory(directory: string): Promise<string[]>
 export async function readContentFiles(
   paths: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
-  return await readMemoryFiles(paths);
+  const files = await readMemoryFiles(paths);
+  addWideEventFields({ 'content.files_asked': paths.length, 'content.files_read': files.size });
+  return files;
 }

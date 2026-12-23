@@ -12,6 +12,7 @@ import {
   type songCreateInputSchema,
   type songUpdateInputSchema,
 } from './songs.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type SongChartToolInput = z.infer<typeof songChartToolInputSchema>;
 type SongCharts = z.output<typeof songChordChartsSchema>;
@@ -22,6 +23,7 @@ type SongUpdateInput = z.infer<typeof songUpdateInputSchema>;
 async function resolveChartInstrumentsOrRefuse(
   charts: readonly SongChartToolInput[],
 ): Promise<SongCharts> {
+  addWideEventFields({ 'song.charts': charts.length });
   const candidates = listNameCandidates((await readLineupNames()).instruments);
   const resolved = charts.map(({ instruments, label, ...content }) => ({
     ...content,

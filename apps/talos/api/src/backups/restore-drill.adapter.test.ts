@@ -9,6 +9,7 @@ import {
   startRestoreJob,
 } from '../helpers/backup/backup-vault.client';
 import { RestoreDrillError, runRestoreDrill } from './restore-drill.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 vi.mock('../helpers/backup/backup-vault.client', () => ({
   listRecoveryPoints: vi.fn(),
@@ -37,8 +38,43 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 // @FollowsBlueprint test-node-adapter
 describe('runRestoreDrill', () => {
+  it('records the step and its job on the wide event', async () => {
+    const backedUp = await readEventOf(() =>
+      runRestoreDrill({
+        listPoints: listsNothing,
+        startBackup: answersJob('backup-1'),
+        environment: ENVIRONMENT,
+      }),
+    );
+    const restored = await readEventOf(() =>
+      runRestoreDrill({
+        listPoints: listsCompletedPoint,
+        startRestore: answersJob('restore-1'),
+        environment: ENVIRONMENT,
+      }),
+    );
+    expect(backedUp).toMatchObject({
+      'restore_drill.step': 'backup-started',
+      'restore_drill.backup_job_id': 'backup-1',
+    });
+    expect(restored).toMatchObject({
+      'restore_drill.step': 'restore-started',
+      'restore_drill.recovery_point_arn': COMPLETED_POINT.recoveryPointArn,
+      'restore_drill.restore_job_id': 'restore-1',
+    });
+  });
+
   it('starts a backup of the cluster when the vault holds no completed point', async () => {
     const startBackup = answersJob('backup-1');
     const startRestore = answersJob('restore-1');

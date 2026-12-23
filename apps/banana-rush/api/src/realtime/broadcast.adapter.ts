@@ -3,8 +3,11 @@
  */
 
 import { z } from 'zod';
+import { countInWideEvent, measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 
 export const GONE_STATUS_CODE = 410;
+
+const BROADCAST_DEPENDENCY = 'broadcast';
 
 export interface DeliveryOutcome {
   readonly isGone: boolean;
@@ -35,13 +38,19 @@ export async function postToConnection(
   payload: unknown,
 ): Promise<DeliveryOutcome> {
   try {
-    await poster.postToConnection({
-      ConnectionId: connectionId,
-      Data: JSON.stringify(payload),
-    });
+    await measureOutboundCall(
+      BROADCAST_DEPENDENCY,
+      async () =>
+        await poster.postToConnection({
+          ConnectionId: connectionId,
+          Data: JSON.stringify(payload),
+        }),
+    );
     return { isGone: false };
   } catch (error) {
-    if (readStatusCode(error) === GONE_STATUS_CODE) return { isGone: true };
-    throw error;
+    const isGone = readStatusCode(error) === GONE_STATUS_CODE;
+    if (!isGone) throw error;
+    countInWideEvent('broadcast.gone', 1);
+    return { isGone };
   }
 }

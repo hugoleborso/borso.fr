@@ -14,6 +14,7 @@ import {
   listReceivedAtByIds,
   listReviewEventsAfter,
 } from './review-events.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const ONE_ROW_BEYOND_THE_PAGE = 1;
 
@@ -24,11 +25,16 @@ export interface StoreReviewEventsParams {
 
 // @FollowsBlueprint service-clock-injected
 export async function storeReviewEvents(params: StoreReviewEventsParams): Promise<PushReceipt[]> {
+  addWideEventFields({ 'review_events.pushed': params.events.length });
   if (params.events.length === 0) return [];
   await insertReviewEventsUnlessStored(
     params.events.map((event) => buildReviewEventRow(event, params.now)),
   );
-  return projectPushReceipts(await listReceivedAtByIds(params.events.map((event) => event.id)));
+  const receipts = projectPushReceipts(
+    await listReceivedAtByIds(params.events.map((event) => event.id)),
+  );
+  addWideEventFields({ 'review_events.acknowledged': receipts.length });
+  return receipts;
 }
 
 export async function storeReviewEventsWithin(
@@ -50,5 +56,9 @@ export async function readReviewEventsPage(
     selectPullFloor(cursor),
     REVIEW_EVENT_BATCH_LIMIT + ONE_ROW_BEYOND_THE_PAGE,
   );
+  addWideEventFields({
+    'review_events.has_cursor': after !== undefined,
+    'review_events.read': rows.length,
+  });
   return buildPulledPage(rows, REVIEW_EVENT_BATCH_LIMIT, cursor, projectReviewEvent);
 }

@@ -9,6 +9,7 @@ import {
 } from './edition-settings.repository';
 import type { EditionSettingsInput } from './edition-settings.schema';
 import { EditionNotFoundError, getEdition } from './edition.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { EditionNotFoundError };
@@ -48,6 +49,13 @@ export async function replaceEditionSettings(
     updatedAt: now,
     updatedByAccountId,
   };
+  addWideEventFields({
+    'settings.solo_seats': settings.soloSeats,
+    'settings.relay_seats': settings.relaySeats,
+    'settings.stations': settings.stations.length,
+    'settings.organisers': settings.organiserEmails.length,
+    'settings.shotgun_opens_at': settings.shotgunOpensAt?.toISOString(),
+  });
   await upsertEditionSettings({ ...settings, updatedAt: now });
   await handOverSeatsWithoutFailing(async () =>
     settleSeats(async () => getEditionSettings(editionSlug), now),

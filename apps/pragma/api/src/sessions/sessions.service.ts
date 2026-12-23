@@ -40,6 +40,7 @@ import {
   sessionPersistedUpdateSchema,
   type sessionUpdateSchema,
 } from './sessions.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type SessionCreateInput = z.infer<typeof sessionCreateSchema>;
 type SessionUpdateInput = z.infer<typeof sessionUpdateSchema>;
@@ -60,7 +61,9 @@ function valuesFromUpdate(input: SessionUpdateInput): SessionPersistedUpdate {
 
 // @FollowsBlueprint service-clock-injected
 export async function getSessions(now: Date): Promise<SessionRow[]> {
-  return orderSessionsForListing(await listSessions(), now);
+  const sessions = await listSessions();
+  addWideEventFields({ 'session.listed': sessions.length });
+  return orderSessionsForListing(sessions, now);
 }
 
 async function notifySessionWritten(
@@ -81,6 +84,7 @@ export async function createSession(
   actor: WriteActor,
 ): Promise<SessionRow> {
   const session = await insertSession(buildSessionInsertShape(input));
+  addWideEventFields({ 'session.id': session.id, 'session.kind': session.kind });
   await notifySessionWritten('session-created', session, actor);
   return session;
 }
@@ -92,6 +96,7 @@ export async function patchSession(
   actor: WriteActor,
 ): Promise<{ kind: 'ok'; session: SessionRow } | { kind: 'empty' } | { kind: 'not-found' }> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'session.id': id, 'session.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const session = await updateSession(id, updates);
   if (session === null) return { kind: 'not-found' };
@@ -118,11 +123,13 @@ export async function resolveSessionId(reference: string, now: Date): Promise<st
 export type SessionToolView = ReturnType<typeof projectSessionForTool>;
 
 export async function readSessionForTool(id: string): Promise<SessionToolView | null> {
+  addWideEventFields({ 'session.id': id });
   const [session, names] = await Promise.all([findSessionById(id), readLineupNames()]);
   if (session === null) return null;
   return projectSessionForTool(session, names.members);
 }
 
 export async function removeSession(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'session.id': id });
   return await deleteSessionWithCascade(id);
 }

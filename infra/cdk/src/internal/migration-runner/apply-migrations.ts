@@ -74,11 +74,12 @@ export async function applyMigrations(
   schemaName: string,
   migrations: readonly Migration[],
   indexBuildDeadline: number,
-): Promise<void> {
+): Promise<readonly string[]> {
   await settleInFlightIndexBuilds(sql, schemaName, indexBuildDeadline);
   const appliedNames = await readAppliedMigrationNames(sql, schemaName);
+  const pendingMigrations = selectPendingMigrations(migrations, appliedNames);
   let unrecorded: SubmittedMigration[] = [];
-  for (const migration of selectPendingMigrations(migrations, appliedNames)) {
+  for (const migration of pendingMigrations) {
     await sql.unsafe(`SET search_path TO "${schemaName}"`);
     let unsettled: SubmittedStatement[] = [];
     for (const statement of splitStatements(migration.sql)) {
@@ -98,4 +99,5 @@ export async function applyMigrations(
     unrecorded.push({ name: migration.name, statements: unsettled });
   }
   await settleAndRecord(sql, schemaName, unrecorded, indexBuildDeadline);
+  return pendingMigrations.map((migration) => migration.name);
 }

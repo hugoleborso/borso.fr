@@ -8,6 +8,7 @@ import {
   StartBackupJobCommand,
   StartRestoreJobCommand,
 } from '@aws-sdk/client-backup';
+import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
 
 const DEFAULT_REGION = 'eu-west-3';
 
@@ -56,28 +57,37 @@ export async function listRecoveryPoints(
       });
     }
   }
+  addWideEventFields({ 'backup_vault.recovery_points': recoveryPoints.length });
   return recoveryPoints;
 }
 
 export async function startBackupJob(request: BackupJobRequest): Promise<string | undefined> {
-  const answer = await getClient().send(
-    new StartBackupJobCommand({
-      BackupVaultName: request.vaultName,
-      ResourceArn: request.resourceArn,
-      IamRoleArn: request.serviceRoleArn,
-    }),
+  const answer = await measureOutboundCall(
+    'backup_vault',
+    async () =>
+      await getClient().send(
+        new StartBackupJobCommand({
+          BackupVaultName: request.vaultName,
+          ResourceArn: request.resourceArn,
+          IamRoleArn: request.serviceRoleArn,
+        }),
+      ),
   );
   return answer.BackupJobId;
 }
 
 export async function startRestoreJob(request: RestoreJobRequest): Promise<string | undefined> {
-  const answer = await getClient().send(
-    new StartRestoreJobCommand({
-      RecoveryPointArn: request.recoveryPointArn,
-      IamRoleArn: request.serviceRoleArn,
-      Metadata: request.metadata,
-      CopySourceTagsToRestoredResource: true,
-    }),
+  const answer = await measureOutboundCall(
+    'backup_vault',
+    async () =>
+      await getClient().send(
+        new StartRestoreJobCommand({
+          RecoveryPointArn: request.recoveryPointArn,
+          IamRoleArn: request.serviceRoleArn,
+          Metadata: request.metadata,
+          CopySourceTagsToRestoredResource: true,
+        }),
+      ),
   );
   return answer.RestoreJobId;
 }

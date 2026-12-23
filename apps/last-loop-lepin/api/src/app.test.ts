@@ -1,6 +1,9 @@
 import * as Sentry from '@sentry/aws-serverless';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import { organiserSessionCookie, truncateAllTables } from '../../test/database-utils';
+import { makeEdition } from '../../test/fixtures';
+import { didInsertEdition } from './edition/edition.repository';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
 
@@ -140,5 +143,50 @@ describe('createApp — unhandled error report', () => {
 
     expect(response.status).toBe(500);
     expect(reportedFailures).toStrictEqual(['route failed']);
+  });
+});
+
+function readEvents(write: { readonly mock: { readonly calls: readonly unknown[][] } }): unknown[] {
+  return write.mock.calls.map(([line]) => {
+    const writtenEvent: unknown = JSON.parse(String(line));
+    return writtenEvent;
+  });
+}
+
+describe('createApp — business context of the wide event', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('tells the edition and the bib decision of a new runner, and never the runner', async () => {
+    await didInsertEdition(makeEdition({ status: 'setup' }));
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request('/api/admin/runners', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({
+        editionSlug: 'lepin-2026',
+        slug: 'carla-martin',
+        displayName: 'Carla Martin',
+        bib: 3,
+      }),
+    });
+
+    expect(readEvents(write)).toContainEqual(
+      expect.objectContaining({
+        'http.route': '/api/admin/runners',
+        'edition.slug': 'lepin-2026',
+        'runner.has_bib': true,
+        'auth.is_organiser': true,
+        outcome: 'success',
+      }),
+    );
+    expect(JSON.stringify(readEvents(write))).not.toMatch(/carla|google-sub/i);
   });
 });

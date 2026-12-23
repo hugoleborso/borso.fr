@@ -16,6 +16,10 @@ import {
 } from './push.core';
 import { deleteSubscription, listSubscriptions, saveSubscription } from './push.repository';
 import type { PushSubscriptionInput } from './push.schema';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 
 export type { DeliveryReport, PushMessage } from './push.core';
 
@@ -58,19 +62,30 @@ export async function pushToEverySubscription(push: PushMessage): Promise<Delive
   const subscriptions = await listSubscriptions();
   const deliveries = await Promise.all(
     subscriptions.map(async (subscription) => {
-      const outcome = await deliverWebPush(
-        {
-          endpoint: subscription.endpoint,
-          p256dh: subscription.publicKey,
-          auth: subscription.authenticationSecret,
-        },
-        pushPayload,
-        { vapidKeys, subject: VAPID_SUBJECT, urgency },
+      const outcome = await measureOutboundCall(
+        'push_service',
+        async () =>
+          await deliverWebPush(
+            {
+              endpoint: subscription.endpoint,
+              p256dh: subscription.publicKey,
+              auth: subscription.authenticationSecret,
+            },
+            pushPayload,
+            { vapidKeys, subject: VAPID_SUBJECT, urgency },
+          ),
       );
       return outcome.delivery;
     }),
   );
-  await Promise.all(selectExpiredEndpoints(subscriptions, deliveries).map(deleteSubscription));
+  const expiredEndpoints = selectExpiredEndpoints(subscriptions, deliveries);
+  addWideEventFields({
+    'push.subscriptions': subscriptions.length,
+    'push.expired': expiredEndpoints.length,
+    'push.deliveries': deliveries,
+    'push.urgency': urgency,
+  });
+  await Promise.all(expiredEndpoints.map(deleteSubscription));
   return summarizeDeliveries(deliveries);
 }
 

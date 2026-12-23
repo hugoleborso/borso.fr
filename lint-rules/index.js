@@ -49,10 +49,14 @@ import noVerticalScrollContainer from './no-vertical-scroll-container.js';
 import pureFunctionsLiveInCoreFiles from './pure-functions-live-in-core-files.js';
 import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
+import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
+import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
 
 export const borsoPlugin = {
   meta: { name: 'borso' },
   rules: {
+    'api-slice-adds-wide-event-fields': apiSliceAddsWideEventFields,
+    'entrypoint-runs-in-wide-event': entrypointRunsInWideEvent,
     'atomic-design-composition': atomicDesignComposition,
     'atomic-design-import-direction': atomicDesignImportDirection,
     'conditions-live-in-pure-functions': conditionsLiveInPureFunctions,

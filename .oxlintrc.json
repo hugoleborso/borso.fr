@@ -532,6 +532,7 @@
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
         "borso/no-array-methods-in-controllers": "error",
+        "borso/api-slice-adds-wide-event-fields": "error",
         "borso/no-horizontal-folders-in-api": "error",
         "borso/no-cross-slice-repository-imports": "error",
         "borso/no-database-client-outside-repository": "error",
@@ -714,6 +715,7 @@
         "borso/verb-promises-match-return-type": "error",
         "borso/no-french-identifiers": "error",
         "borso/test-file-has-sibling-source": "error",
+        "borso/entrypoint-runs-in-wide-event": "error",
         "no-magic-numbers": [
           "error",
           {

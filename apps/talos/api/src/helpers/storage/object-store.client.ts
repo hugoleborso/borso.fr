@@ -3,6 +3,7 @@
  */
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { measureOutboundCall } from '../observability/wide-event.adapter';
 
 const DEFAULT_REGION = 'eu-west-3';
 const JSON_CONTENT_TYPE = 'application/json';
@@ -16,7 +17,16 @@ function getClient(): S3Client {
 }
 
 export async function putJsonObject(bucket: string, key: string, body: string): Promise<void> {
-  await getClient().send(
-    new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: JSON_CONTENT_TYPE }),
+  await measureOutboundCall(
+    'object_store',
+    async () =>
+      await getClient().send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: body,
+          ContentType: JSON_CONTENT_TYPE,
+        }),
+      ),
   );
 }

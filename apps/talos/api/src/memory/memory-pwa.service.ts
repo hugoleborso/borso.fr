@@ -18,6 +18,7 @@ import {
 import { findDraft } from './memory-drafts.repository';
 import { isDraftVisible } from './memory-page.core';
 import { renderProposalPage, renderRecordPage } from './page-rendering.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { readSummarizedMemoryPage } from './memory-page.service';
 export { searchMemory } from './memory-read.service';
@@ -70,9 +71,11 @@ export async function recordPwaChanges(
   operations: readonly ChangeOperation[],
   now: Date,
 ): Promise<ChangeResponse> {
+  const idempotencyKey = `${PWA_ACTOR}-${randomUUID()}`;
+  addWideEventFields({ 'memory.change_key': idempotencyKey });
   return await applyChanges(
     {
-      idempotencyKey: `${PWA_ACTOR}-${randomUUID()}`,
+      idempotencyKey,
       actor: PWA_ACTOR,
       summary,
       operations: [...operations],

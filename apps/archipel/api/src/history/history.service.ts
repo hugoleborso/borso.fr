@@ -7,6 +7,7 @@ import { cutHistoryPage, readHistoryCursor } from './history-cursor.core';
 import { buildHistoryEntries, describeTable } from './history-entry.core';
 import { listPlayedGames, listPlayedSeats, listTableSeats } from './history.repository';
 import type { HistoryCursor, HistoryPage, StatisticsAnswer } from './history.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
@@ -29,6 +30,11 @@ export async function readHistory(
   if (playerId === null) return EMPTY_HISTORY;
   const seats = await listPlayedSeats(playerId, cursor, HISTORY_PAGE_SIZE + 1);
   const { page, next } = cutHistoryPage(seats, HISTORY_PAGE_SIZE);
+  addWideEventFields({
+    'history.has_cursor': cursor !== null,
+    'history.games': page.length,
+    'history.has_next': next !== null,
+  });
   const codes = page.map((seat) => seat.gameCode);
   const [games, tableSeats] = await Promise.all([listPlayedGames(codes), listTableSeats(codes)]);
   return { games: buildHistoryEntries(page, games, tableSeats), next };

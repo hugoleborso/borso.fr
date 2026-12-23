@@ -22,16 +22,20 @@ import {
   type StoredTodo,
   type TodoRestoration,
 } from './todos.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export type { TodoList } from '@domain/todo-list.core';
 
 async function listVisibleTodos(list: TodoList): Promise<StoredTodo[]> {
-  return (await listMemoryTodos(list.memoryList)).filter((stored) => !stored.removed);
+  const visible = (await listMemoryTodos(list.memoryList)).filter((stored) => !stored.removed);
+  addWideEventFields({ 'todo.list': list.memoryList, 'todo.visible': visible.length });
+  return visible;
 }
 
 async function readSavedTodo(id: string): Promise<Todo> {
   const stored = await findMemoryTodo(id);
   if (stored === null) throw new TalosError('todo-not-found');
+  addWideEventFields({ 'todo.id': stored.id, 'todo.is_done': stored.done });
   return projectStoredTodo(stored);
 }
 
@@ -73,6 +77,7 @@ export async function changeTodo(
   changes: TodoChanges,
   now: Date,
 ): Promise<Todo> {
+  addWideEventFields({ 'todo.id': id, 'todo.changed': Object.keys(changes) });
   const visible = await listVisibleTodos(list);
   const stored = getVisibleTodo(visible, id);
   const text = changes.text ?? stored.text;
@@ -96,6 +101,7 @@ export async function changeTodo(
 }
 
 export async function deleteTodo(list: TodoList, id: string, now: Date): Promise<RemovedTodo> {
+  addWideEventFields({ 'todo.id': id });
   const visible = await listVisibleTodos(list);
   const stored = getVisibleTodo(visible, id);
   await recordPwaChanges(describeTodoRemoval(list, stored.text), [{ op: 'todo.remove', id }], now);
@@ -151,6 +157,7 @@ export async function reinstateTodo(
   if (restored === undefined) throw new TalosError('invalid-input');
   const match = matchRestoredTodo(await listMemoryTodos(list.memoryList), restored);
   if (match.kind === 'duplicate') throw new TalosError('todo-duplicate');
+  addWideEventFields({ 'todo.list': list.memoryList, 'todo.restoration': match.kind });
   const stored = match.kind === 'removed' ? match.todo : null;
   const isIdFree = stored === null && (await findMemoryTodo(restored.id)) === null;
   const freeId = isIdFree ? restored.id : null;

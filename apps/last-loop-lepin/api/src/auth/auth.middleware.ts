@@ -42,7 +42,7 @@ function guardAccount(access: AccountAccess) {
     if (isOriginRejected(context)) return context.json({ error: 'origin rejected' }, 403);
     const account = await readSessionAccount(context);
     if (account === null) return context.json({ error: 'sign-in required' }, 401);
-    addWideEventFields({ 'account.id': account.id });
+    addWideEventFields({ 'auth.is_organiser': account.isOrganiser });
     if (access === 'organiser' && !account.isOrganiser) {
       return context.json({ error: 'organiser required' }, 403);
     }

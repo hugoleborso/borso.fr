@@ -5,9 +5,15 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
-import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
+import {
+  measuringCallsOf,
+  retryingConflictAbortsOf,
+} from '@borso/shared/persistence/database/conflict-abort';
+import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 import { buildDsqlClientOptions, buildLocalClientOptions } from './client-options.core';
 import * as schema from './schema';
+
+const DATABASE_DEPENDENCY = 'database';
 
 type DrizzleClient = ReturnType<typeof drizzle<typeof schema>>;
 export type Database = DrizzleClient;
@@ -77,6 +83,10 @@ export function getDatabase(): Database {
       'Database not configured: set DSQL_ENDPOINT+DSQL_SCHEMA+DSQL_ROLE or DATABASE_URL.',
     );
   }
-  cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });
+  const measuredClient = measuringCallsOf(
+    client,
+    async (call) => await measureOutboundCall(DATABASE_DEPENDENCY, call),
+  );
+  cachedDatabase = drizzle(retryingConflictAbortsOf(measuredClient, waitFor), { schema });
   return cachedDatabase;
 }

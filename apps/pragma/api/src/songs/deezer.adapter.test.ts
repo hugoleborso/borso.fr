@@ -15,6 +15,7 @@ import {
   searchExternal,
 } from './deezer.adapter';
 import type { ExternalSearchCacheEntry } from './deezer.core';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 const CACHE_TTL_MS = 60_000;
 const RATE_FLOOR_MS = 100;
@@ -27,7 +28,30 @@ function respondWith(body: unknown, status = 200): ExternalFetcher {
   return () => Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 describe('searchExternal', () => {
+  it('records the call and its status, then the cached answer, on the wide event', async () => {
+    const options = { fetcher: respondWith(FIXTURE), now: () => 0, state: freshState() };
+    const asked = await readEventOf(() => searchExternal('Get Lucky', options));
+    const cached = await readEventOf(() => searchExternal('Get Lucky', options));
+
+    expect(asked).toMatchObject({
+      'deezer.calls': 1,
+      'deezer.status_code': 200,
+      'deezer.is_cached': false,
+    });
+    expect(cached).toMatchObject({ 'deezer.is_cached': true });
+    expect(cached).not.toHaveProperty(['deezer.calls']);
+  });
+
   it('asks nothing of the service when the query is blank', async () => {
     const fetcher = vi.fn(respondWith(FIXTURE));
     const hits = await searchExternal('   ', { fetcher, now: () => 0, state: freshState() });

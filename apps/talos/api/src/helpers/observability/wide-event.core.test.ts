@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addOutboundCall,
+  addToWideEventCount,
   buildFailureFields,
   buildHttpEndingFields,
   buildOpeningFields,
   buildReturnedFields,
   buildServiceFields,
   describeThrownValue,
+  dropAbsentValues,
   mergeWideEventFields,
   selectLambdaRequestId,
+  selectRefusalReason,
   selectRequestOutcome,
   serializeWideEvent,
 } from './wide-event.core';
@@ -39,6 +43,7 @@ describe('describeThrownValue', () => {
     expect(describeThrownValue(buildNamedFailure())).toEqual({
       type: 'TypeError',
       message: 'cannot read the row',
+      code: undefined,
       stack: 'TypeError: cannot read the row\n    at rows.service.ts:12',
     });
   });
@@ -48,6 +53,7 @@ describe('describeThrownValue', () => {
       type: 'NonErrorThrown',
       message: 'plain refusal',
       stack: undefined,
+      code: undefined,
     });
   });
 });
@@ -72,15 +78,18 @@ describe('buildFailureFields', () => {
 });
 
 describe('buildServiceFields', () => {
-  it('names the service and its stage', () => {
-    expect(buildServiceFields('prod')).toStrictEqual({
+  it('names the service, its stage and its version', () => {
+    expect(buildServiceFields({ stage: 'prod', version: '0123abcd' })).toStrictEqual({
       'service.name': 'talos-api',
       'service.stage': 'prod',
+      'service.version': '0123abcd',
     });
   });
 
-  it('leaves out a stage the environment does not set', () => {
-    expect(buildServiceFields(undefined)).toStrictEqual({ 'service.name': 'talos-api' });
+  it('leaves out a stage and a version the environment does not set', () => {
+    expect(buildServiceFields({ stage: undefined, version: undefined })).toStrictEqual({
+      'service.name': 'talos-api',
+    });
   });
 });
 
@@ -88,7 +97,7 @@ describe('buildOpeningFields', () => {
   it('opens the first event of an instance with the service and the base fields', () => {
     expect(
       buildOpeningFields(
-        { stage: 'prod', isColdStart: true },
+        { service: { stage: 'prod', version: undefined }, isColdStart: true },
         { 'event.kind': 'http', 'request.id': REQUEST_ID, 'lambda.request_id': undefined },
       ),
     ).toStrictEqual({
@@ -101,7 +110,12 @@ describe('buildOpeningFields', () => {
   });
 
   it('marks a warm event as no cold start', () => {
-    expect(buildOpeningFields({ stage: undefined, isColdStart: false }, {})).toStrictEqual({
+    expect(
+      buildOpeningFields(
+        { service: { stage: undefined, version: undefined }, isColdStart: false },
+        {},
+      ),
+    ).toStrictEqual({
       'service.name': 'talos-api',
       'lambda.cold_start': false,
     });
@@ -116,6 +130,7 @@ describe('buildHttpEndingFields', () => {
         status: 200,
         durationMilliseconds: 12,
         failure: undefined,
+        refusalBody: undefined,
       }),
     ).toStrictEqual({
       'http.route': '/api/rows/:rowId',
@@ -132,6 +147,7 @@ describe('buildHttpEndingFields', () => {
         status: 404,
         durationMilliseconds: 3,
         failure: buildNamedFailure(),
+        refusalBody: undefined,
       }),
     ).toStrictEqual({
       'http.route': '/api/rows',
@@ -148,6 +164,7 @@ describe('buildHttpEndingFields', () => {
         status: 500,
         durationMilliseconds: 7,
         failure: buildNamedFailure(),
+        refusalBody: undefined,
       }),
     ).toStrictEqual({
       'http.route': '/api/rows',
@@ -167,6 +184,7 @@ describe('buildHttpEndingFields', () => {
         status: 502,
         durationMilliseconds: 7,
         failure: undefined,
+        refusalBody: undefined,
       }),
     ).toStrictEqual({
       'http.route': '/api/rows',
@@ -226,6 +244,133 @@ describe('mergeWideEventFields', () => {
     mergeWideEventFields(held, { tags: ['two'] });
 
     expect(held).toStrictEqual({ tags: ['one'] });
+  });
+});
+
+describe('addToWideEventCount', () => {
+  it('starts a count missing from the event at the amount added', () => {
+    expect(addToWideEventCount({ outcome: 'success' }, 'rows.retries', 2)).toStrictEqual({
+      outcome: 'success',
+      'rows.retries': 2,
+    });
+  });
+
+  it('adds the amount to the count the event already holds', () => {
+    expect(addToWideEventCount({ 'rows.retries': 2 }, 'rows.retries', 3)).toStrictEqual({
+      'rows.retries': 5,
+    });
+  });
+});
+
+describe('dropAbsentValues', () => {
+  it('keeps every fact that has a value, zero and false included, and drops the others', () => {
+    expect(
+      dropAbsentValues({ 'a.count': 0, 'a.done': false, 'a.gone': null, 'a.unset': undefined }),
+    ).toStrictEqual({ 'a.count': 0, 'a.done': false });
+  });
+});
+
+function buildStatementFailure(parameters: string): Error {
+  const failure = new Error(`Failed query: select 1\nparams: ${parameters}`);
+  failure.stack = `Error: ${failure.message}\n    at rows.repository.ts:4\n    at rows.service.ts:9`;
+  return failure;
+}
+
+describe('describeThrownValue, for a failed statement', () => {
+  it('leaves the statement parameters out of the message and the stack, line breaks included', () => {
+    expect(describeThrownValue(buildStatementFailure('ada@example.test,first\nsecond'))).toEqual({
+      type: 'Error',
+      message: 'Failed query: select 1',
+      stack: 'Error: Failed query: select 1\n    at rows.repository.ts:4\n    at rows.service.ts:9',
+      code: undefined,
+    });
+  });
+
+  it('keeps an error with no stack without one', () => {
+    const failure = new Error('cannot read');
+    delete failure.stack;
+    expect(describeThrownValue(failure).stack).toBeUndefined();
+  });
+
+  it('names the code of the error, or else of its cause', () => {
+    const cause = Object.assign(new Error('duplicate key'), { code: '23505' });
+    expect(describeThrownValue(cause).code).toBe('23505');
+    expect(buildFailureFields(new Error('Failed query', { cause }))).toHaveProperty(
+      ['error.code'],
+      '23505',
+    );
+    expect(describeThrownValue(Object.assign(new Error('odd'), { code: 12 })).code).toBeUndefined();
+  });
+});
+
+describe('selectRefusalReason', () => {
+  it('reads the code of the refusal, then the reason and the error the answer gives', () => {
+    const body = { error: 'not found', reason: 'slug-taken' };
+    expect(selectRefusalReason({ code: 'not-host' }, body)).toBe('not-host');
+    expect(selectRefusalReason(undefined, body)).toBe('slug-taken');
+    expect(selectRefusalReason(null, { error: 'not found' })).toBe('not found');
+  });
+
+  it('names a body the input schema refused', () => {
+    expect(selectRefusalReason(undefined, { error: { name: 'ZodError', message: '[]' } })).toBe(
+      'invalid-input',
+    );
+    expect(selectRefusalReason(undefined, { error: { name: 'Other' } })).toBeUndefined();
+  });
+
+  it('answers nothing for a text that may quote what the person typed', () => {
+    expect(selectRefusalReason(undefined, { error: 'row "ada" not found' })).toBeUndefined();
+    expect(selectRefusalReason(undefined, { error: '"ada" not found' })).toBeUndefined();
+    expect(selectRefusalReason(undefined, 'Unauthorized')).toBeUndefined();
+  });
+});
+
+describe('buildHttpEndingFields, for a refusal', () => {
+  const ending = {
+    route: '/api/rows',
+    durationMilliseconds: 3,
+    failure: undefined,
+    refusalBody: { error: 'row-not-found' },
+  };
+
+  it('carries the reason of a refused request, and of no other', () => {
+    expect(buildHttpEndingFields({ ...ending, status: 404 })).toStrictEqual({
+      'http.route': '/api/rows',
+      'http.response.status_code': 404,
+      duration_ms: 3,
+      'refusal.reason': 'row-not-found',
+      outcome: 'refused',
+    });
+    expect(buildHttpEndingFields({ ...ending, status: 200 })).not.toHaveProperty([
+      'refusal.reason',
+    ]);
+  });
+});
+
+describe('addOutboundCall', () => {
+  it('adds up the calls, the time and the failures of one dependency', () => {
+    const answered = addOutboundCall(
+      { outcome: 'success' },
+      { dependency: 'database', durationMilliseconds: 12, hasFailed: false },
+    );
+    expect(answered).toStrictEqual({
+      outcome: 'success',
+      'database.calls': 1,
+      'database.duration_ms': 12,
+      'database.failures': 0,
+    });
+    expect(
+      addOutboundCall(answered, {
+        dependency: 'database',
+        durationMilliseconds: 5,
+        hasFailed: true,
+      }),
+    ).toStrictEqual({
+      outcome: 'success',
+      'database.calls': 2,
+      'database.duration_ms': 17,
+      'database.failures': 1,
+    });
   });
 });
 

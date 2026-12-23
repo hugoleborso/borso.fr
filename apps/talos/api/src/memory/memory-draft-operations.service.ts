@@ -10,6 +10,7 @@ import { upsertDraft } from './memory-write.repository';
 type OperationOf<Name extends ChangeOperation['op']> = Extract<ChangeOperation, { op: Name }>;
 
 // @FollowsBlueprint service-orchestration
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export async function upsertDraftOperation(
   context: OperationContext,
   operation: OperationOf<'draft.upsert'>,

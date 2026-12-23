@@ -5,6 +5,7 @@ import {
   resetMigrationRunnerMockState,
   state,
 } from './helpers/migration-runner-mock.js';
+import { captureWideEvents } from './helpers/written-events.js';
 
 vi.mock('postgres', () => ({
   default: vi.fn(() => makeSql()),
@@ -32,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -634,5 +636,46 @@ describe('migration-runner handler', () => {
       'boom',
     );
     expect(state.ended).toBe(1);
+  });
+});
+
+describe('migration-runner wide event', () => {
+  it('writes the schema, the migrations it applied and none it had already applied', async () => {
+    const readEvents = captureWideEvents();
+
+    await handler({ RequestType: 'Create', ResourceProperties: baseProps });
+    await handler({
+      RequestType: 'Update',
+      PhysicalResourceId: 'dsql-schema:test_app',
+      ResourceProperties: baseProps,
+    });
+
+    const [created, updated] = readEvents();
+    expect(created).toMatchObject({
+      'service.name': 'migration-runner',
+      outcome: 'success',
+      'cloudformation.request_type': 'Create',
+      'migration.schema': 'test_app',
+      'migration.declared': 2,
+      'migration.applied': ['0001_init.sql', '0002_more.sql'],
+    });
+    expect(updated).toMatchObject({
+      'cloudformation.request_type': 'Update',
+      'migration.applied': [],
+    });
+  });
+
+  it('applies no migration when the schema is deleted', async () => {
+    const readEvents = captureWideEvents();
+
+    await handler({
+      RequestType: 'Delete',
+      PhysicalResourceId: 'dsql-schema:test_app',
+      ResourceProperties: baseProps,
+    });
+
+    expect(readEvents()).toMatchObject([
+      { 'cloudformation.request_type': 'Delete', 'migration.applied': [] },
+    ]);
   });
 });

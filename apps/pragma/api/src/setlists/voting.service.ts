@@ -26,6 +26,7 @@ import {
   updateVoteStatus,
   upsertVote,
 } from './voting.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export async function deleteVotesOfDeletedMember(
   executor: DatabaseExecutor,
@@ -56,12 +57,14 @@ export async function readVoteBoard(
   setlistId: string,
   memberId: string,
 ): Promise<VoteBoardOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId });
   const setlist = await findSetlistById(setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
   const [allVotes, votesOfMember] = await Promise.all([
     listVotesOfSetlist(setlistId),
     listVotesOfMember(setlistId, memberId),
   ]);
+  addWideEventFields({ 'vote.listed': allVotes.length, 'vote.own': votesOfMember.length });
   return {
     kind: 'ok',
     board: {
@@ -81,6 +84,11 @@ export async function setVoteStatus(params: {
   readonly status: 'voting' | 'locked';
   readonly targetSongCount: number | null;
 }): Promise<VoteStatusOutcome> {
+  addWideEventFields({
+    'setlist.id': params.setlistId,
+    'vote.status': params.status,
+    'vote.target_songs': params.targetSongCount,
+  });
   const setlist = await findSetlistById(params.setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
   const target = selectTargetSongCount(params.targetSongCount, setlist.targetSongCount);
@@ -106,6 +114,11 @@ export async function scoreSong(params: {
   readonly points: number;
   readonly now: Date;
 }): Promise<ScoreOutcome> {
+  addWideEventFields({
+    'setlist.id': params.setlistId,
+    'song.id': params.songId,
+    'vote.points': params.points,
+  });
   const setlist = await findSetlistById(params.setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
   if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
@@ -152,6 +165,7 @@ export type ProposalOutcome =
   | { kind: 'no-votes' };
 
 export async function readClosingProposal(setlistId: string): Promise<ProposalOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId });
   const setlist = await findSetlistById(setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
   if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
@@ -170,6 +184,7 @@ export async function closeVote(params: {
   readonly setlistId: string;
   readonly songIds: readonly string[];
 }): Promise<CloseOutcome> {
+  addWideEventFields({ 'setlist.id': params.setlistId, 'vote.songs_kept': params.songIds.length });
   const setlist = await findSetlistById(params.setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
   if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };

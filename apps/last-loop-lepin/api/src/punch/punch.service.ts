@@ -32,6 +32,7 @@ import {
   runInOneTransaction,
 } from './punch.repository';
 import type { LoopPunch, ManualDidNotFinish } from './punch.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 
@@ -87,6 +88,14 @@ async function recordPunchUnlessLoopTaken(
     await insertPunch(executor, punch, recordedByAccountId);
     await alsoWithin?.(executor);
     return true;
+  });
+  addWideEventFields({
+    'punch.id': isRecorded ? punch.id : null,
+    'punch.loop_index': punch.loopIndex,
+    'punch.source': punch.source,
+    'punch.is_loop_taken': !isRecorded,
+    'punch.distance_from_center_m': punch.distanceFromCenterM,
+    'punch.accuracy_m': punch.clientAccuracyM,
   });
   if (!isRecorded) throw await buildConflictError(punch);
   return punch;
@@ -180,6 +189,7 @@ export async function correctPunch(
   now: Date,
   recordedByAccountId: string,
 ): Promise<LoopPunch> {
+  addWideEventFields({ 'punch.id': id, 'punch.event': 'punch_corrected' });
   const existing = await findPunchById(id);
   if (existing === null) throw new PunchNotFoundError(id);
   const newFinishedAt = new Date(finishedAtIso);
@@ -192,6 +202,7 @@ export async function voidPunch(
   now: Date,
   recordedByAccountId: string,
 ): Promise<LoopPunch> {
+  addWideEventFields({ 'punch.id': id, 'punch.event': 'punch_voided' });
   const existing = await findPunchById(id);
   if (existing === null) throw new PunchNotFoundError(id);
   await runInOneTransaction(async (executor) => {
@@ -220,12 +231,18 @@ export async function recordManualDidNotFinish(
   now: Date,
 ): Promise<ManualDidNotFinish> {
   const manualDidNotFinish: ManualDidNotFinish = { ...input, decidedAt: now };
+  addWideEventFields({
+    'did_not_finish.out_at_loop': input.outAtLoop,
+    'did_not_finish.reason': input.reason,
+  });
   await recordDidNotFinishOfRunnerInRace(manualDidNotFinish);
   return manualDidNotFinish;
 }
 
 export async function listEditionPunches(editionSlug: string): Promise<readonly LoopPunch[]> {
-  return listPunchesForEdition(editionSlug);
+  const punches = await listPunchesForEdition(editionSlug);
+  addWideEventFields({ 'punch.listed': punches.length });
+  return punches;
 }
 
 export async function listManualDidNotFinishes(

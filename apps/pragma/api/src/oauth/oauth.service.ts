@@ -115,6 +115,7 @@ export async function registerAssistantClient(
     return { kind: 'rate-limited' };
   }
   const verdict = judgeClientRegistration(params.registration);
+  addWideEventFields({ 'oauth.registration': verdict.kind });
   if (verdict.kind === 'invalid-redirect-uri') return verdict;
   await deleteClientsWithoutGrantCreatedBefore(selectSweepFloor(params.now));
   const response = await answerOAuthRequest(
@@ -151,6 +152,7 @@ export async function exchangeToken(params: ExchangeTokenParams): Promise<Respon
     buildForwardedRequest(params.request, FORM_CONTENT_TYPE, toFormBody(params.form)),
   );
   const refusal = response.ok ? null : await readRefusalOf(response);
+  addWideEventFields({ 'oauth.grant_type': params.form.grant_type, 'oauth.refusal': refusal });
   const answer = classifyTokenAnswer(response.ok, params.form.grant_type, refusal);
   const isGrantCreated = answer === 'grant-created';
   const isGrantRefused = answer === 'grant-refused';
@@ -203,6 +205,7 @@ export interface DecideConsentParams {
 
 // @FollowsBlueprint service-clock-injected
 export async function decideConsent(params: DecideConsentParams): Promise<ConsentOutcome> {
+  addWideEventFields({ 'oauth.consent_decision': params.decision });
   const decided = await decideAssistantConsent({
     isAccepted: params.decision === 'allow',
     oauthQuery: params.oauthQuery,
@@ -217,6 +220,7 @@ export async function listAssistantGrants(
   now: Date,
 ): Promise<AssistantGrantSummary[]> {
   const rows = await listGrantsOfMember(memberId, now);
+  addWideEventFields({ 'oauth.grants': rows.length });
   return rows.map((row) => summarizeAssistantGrant(row, now));
 }
 
@@ -226,6 +230,7 @@ export async function revokeAssistantGrant(
   memberId: string,
   grantId: string,
 ): Promise<GrantRevocationOutcome> {
+  addWideEventFields({ 'oauth.grant_id': grantId });
   const deletedCount = await deleteGrantOfMember(memberId, grantId);
   if (deletedCount === 0) return { kind: 'assistant-grant-not-found' };
   recordProductEvent({ event: 'assistant_grant_revoked', via: 'account' });

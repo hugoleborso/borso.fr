@@ -29,6 +29,7 @@ import {
   updateTaskWithin,
 } from './tasks.repository';
 import type { taskCreateSchema, taskUpdateSchema } from './tasks.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type TaskCreateInput = z.infer<typeof taskCreateSchema>;
 type TaskUpdateInput = z.infer<typeof taskUpdateSchema>;
@@ -89,7 +90,9 @@ async function findLinkRefusalWithin(
 }
 
 export async function getTasksSortedByUrgency(): Promise<readonly TaskRow[]> {
-  return sortTasksByUrgency(await listTasks());
+  const tasks = await listTasks();
+  addWideEventFields({ 'task.listed': tasks.length });
+  return sortTasksByUrgency(tasks);
 }
 
 export async function createTask(input: TaskCreateInput): Promise<TaskCreateOutcome> {
@@ -99,6 +102,13 @@ export async function createTask(input: TaskCreateInput): Promise<TaskCreateOutc
     if (refusal !== null) return refusal;
     return { kind: 'ok', task: await insertTaskWithin(executor, values) };
   });
+  const taskId = outcome.kind === 'ok' ? outcome.task.id : undefined;
+  addWideEventFields({
+    'task.id': taskId,
+    'task.status': values.status,
+    'song.id': values.songId,
+    'session.id': values.sessionId,
+  });
   const createdEvent = describeTaskCreatedEvent(outcome);
   if (createdEvent !== null) recordProductEvent({ ...createdEvent });
   return outcome;
@@ -107,6 +117,7 @@ export async function createTask(input: TaskCreateInput): Promise<TaskCreateOutc
 // @FollowsBlueprint service-crud-update
 export async function patchTask(id: string, input: TaskUpdateInput): Promise<TaskWriteOutcome> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'task.id': id, 'task.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   return await runInOneTaskTransaction(async (executor): Promise<TaskWriteOutcome> => {
     const refusal = await findLinkRefusalWithin(executor, updates);
@@ -118,6 +129,7 @@ export async function patchTask(id: string, input: TaskUpdateInput): Promise<Tas
 }
 
 export async function removeTask(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'task.id': id });
   return await deleteTask(id);
 }
 

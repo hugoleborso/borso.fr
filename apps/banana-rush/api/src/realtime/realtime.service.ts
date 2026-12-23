@@ -16,6 +16,7 @@ import {
   selectRouteStatus,
   selectSocketRoute,
 } from './socket-route.core';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 export interface GameBroadcast {
   readonly kind: 'game';
@@ -27,6 +28,7 @@ export async function broadcastGame(gameId: string, game: GameView): Promise<voi
   const poster = resolveConnectionPoster();
   if (poster === null) return;
   const connections = await listConnectionsForGame(gameId);
+  countInWideEvent('broadcast.connections', connections.length);
   const message: GameBroadcast = { kind: 'game', game };
   await Promise.all(
     connections.map(async (connection) => {
@@ -38,6 +40,7 @@ export async function broadcastGame(gameId: string, game: GameView): Promise<voi
 
 const ACCEPTED = 200;
 const REFUSED = 400;
+const UNKNOWN_GAME = 'game-not-found';
 
 export interface SocketEvent {
   readonly requestContext: { readonly connectionId?: string; readonly routeKey?: string };
@@ -50,7 +53,14 @@ export interface SocketReply {
 
 async function openConnection(route: OpeningRoute): Promise<SocketReply> {
   const subject = await findSocketSubject(normalizeJoinCode(route.joinCode), route.token);
-  if (subject === null) return { statusCode: REFUSED };
+  if (subject === null) {
+    addWideEventFields({ 'refusal.reason': UNKNOWN_GAME });
+    return { statusCode: REFUSED };
+  }
+  addWideEventFields({
+    'game.id': subject.gameId,
+    'socket.is_spectator': subject.playerId === null,
+  });
   await rememberConnection({
     connectionId: route.connectionId,
     gameId: subject.gameId,
@@ -76,6 +86,7 @@ export async function buildSocketReply(event: SocketEvent): Promise<SocketReply>
     event.requestContext.routeKey,
     event.queryStringParameters,
   );
+  addWideEventFields({ 'socket.decision': route.kind });
   if (isOpeningRoute(route)) return await openConnection(route);
   if (isClosingRoute(route)) return await closeConnection(route);
   return { statusCode: selectRouteStatus(route) };
