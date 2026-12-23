@@ -1,8 +1,10 @@
 import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { ApiError } from './api-failure.core';
+import { UnreadablePhotoError } from './photo-size.core';
 
 type RefusalLabelKey =
   | `refusal.${CompetitionRefusalCode}`
+  | 'refusal.photo-unreadable'
   | 'refusal.unexpected-failure'
   | 'refusal.unreachable';
 
@@ -42,5 +44,6 @@ export function selectRefusalLabelKey(failure: unknown): RefusalLabelKey {
   if (failure instanceof ApiError) {
     return LABEL_KEYS.get(failure.code) ?? 'refusal.unexpected-failure';
   }
+  if (failure instanceof UnreadablePhotoError) return 'refusal.photo-unreadable';
   return failure instanceof TypeError ? 'refusal.unreachable' : 'refusal.unexpected-failure';
 }

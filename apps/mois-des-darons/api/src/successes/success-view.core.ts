@@ -1,4 +1,5 @@
 import type { ProofAccess } from '@domain/competition.types';
+import { selectPhotoVersion } from '../photos/photo-key.core';
 import type { TaskView } from '../tasks/task-view.core';
 import {
   isAuthorOrAdmin,
@@ -11,6 +12,7 @@ export interface StoredSuccess extends ProofFacts {
   readonly id: string;
   readonly taskId: string;
   readonly memberPseudo: string;
+  readonly memberPhotoKey: string | null;
   readonly declaredAt: Date;
   readonly refusalReason: string | null;
 }
@@ -18,7 +20,11 @@ export interface StoredSuccess extends ProofFacts {
 export interface SuccessView {
   readonly id: string;
   readonly task: { readonly id: string; readonly title: string };
-  readonly declaredBy: { readonly memberId: string; readonly pseudo: string };
+  readonly declaredBy: {
+    readonly memberId: string;
+    readonly pseudo: string;
+    readonly photoVersion: string | null;
+  };
   readonly declaredAt: string;
   readonly points: number;
   readonly proof: ProofAccess;
@@ -36,7 +42,11 @@ function projectSuccess(
   const facts: SuccessView = {
     id: success.id,
     task: { id: task.id, title: task.title },
-    declaredBy: { memberId: success.memberId, pseudo: success.memberPseudo },
+    declaredBy: {
+      memberId: success.memberId,
+      pseudo: success.memberPseudo,
+      photoVersion: selectPhotoVersion(success.memberPhotoKey),
+    },
     declaredAt: success.declaredAt.toISOString(),
     points,
     proof: selectProofAccess(success, viewer),

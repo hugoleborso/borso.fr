@@ -5,7 +5,7 @@ import type { SuccessView } from './success-view.core';
 const SUCCESS: SuccessView = {
   id: 'success-1',
   task: { id: 'task-1', title: 'Trier le garage' },
-  declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule' },
+  declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule', photoVersion: null },
   declaredAt: '2027-01-12T09:00:00.000Z',
   points: 37,
   proof: 'admins-only',

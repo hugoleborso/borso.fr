@@ -11,29 +11,53 @@ import { GoalForm } from './GoalForm';
 interface GoalStarburstProps {
   readonly goalPoints: number | null;
   readonly phase: CompetitionPhase;
+  readonly isChangeable?: boolean;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function GoalStarburst({ goalPoints, phase }: GoalStarburstProps) {
+export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalStarburstProps) {
   const { t } = useTranslation();
   const [isPicking, setIsPicking] = useState(false);
 
-  if (goalPoints !== null) return <Starburst label={t('goal.label')}>{goalPoints}</Starburst>;
+  const isMissing = goalPoints === null;
+  const canChange = isChangeable && phase === 'before';
+  const isLocked = isChangeable && phase === 'running';
+  if (!isMissing && !canChange) {
+    return (
+      <span className="relative">
+        <Starburst label={t('goal.label')}>{goalPoints}</Starburst>
+        {isLocked ? (
+          <span
+            title={t('goal.locked')}
+            className="absolute -right-2 -bottom-2 grid size-9 place-items-center bg-paper"
+          >
+            <Icon name="private" className="size-4.5" />
+            <span className="sr-only">{t('goal.locked')}</span>
+          </span>
+        ) : null}
+      </span>
+    );
+  }
   if (phase === 'over') return null;
   return (
     <>
       <button
         type="button"
-        aria-label={t('goal.pick')}
-        title={t('goal.pick')}
+        aria-label={isMissing ? t('goal.pick') : t('goal.change', { goal: goalPoints })}
+        title={isMissing ? t('goal.pick') : t('goal.change', { goal: goalPoints })}
         onClick={() => {
           setIsPicking(true);
         }}
-        className="transition-transform hover:rotate-6"
+        className="relative transition-transform hover:rotate-6"
       >
         <Starburst label={t('goal.label')}>
-          <Icon name="add" className="size-11" strokeWidth={3} />
+          {goalPoints ?? <Icon name="add" className="size-11" strokeWidth={3} />}
         </Starburst>
+        {isMissing ? null : (
+          <span className="absolute -right-2 -bottom-2 grid size-9 place-items-center bg-paper">
+            <Icon name="edit" className="size-4.5" />
+          </span>
+        )}
       </button>
       {isPicking ? (
         <Sheet
@@ -43,7 +67,7 @@ export function GoalStarburst({ goalPoints, phase }: GoalStarburstProps) {
           }}
         >
           <GoalForm
-            goalPoints={null}
+            goalPoints={goalPoints}
             isLockedAtOnce={phase === 'running'}
             onSaved={() => {
               setIsPicking(false);

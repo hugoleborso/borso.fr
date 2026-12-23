@@ -1,17 +1,24 @@
+import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 
+const WIDTH_CLASS = {
+  form: 'max-w-lg',
+  photo: 'max-w-lg lg:max-w-5xl',
+} as const;
+
 interface SheetProps {
   readonly title: string;
   readonly onClose: () => void;
+  readonly width?: keyof typeof WIDTH_CLASS;
   readonly children: ReactNode;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, onClose, width = 'form', children }: SheetProps) {
   const { t } = useTranslation();
   return (
     <dialog
@@ -31,7 +38,12 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         onClick={onClose}
         className="absolute inset-0 size-full cursor-default bg-scrim"
       />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit">
+      <div
+        className={clsx(
+          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit',
+          WIDTH_CLASS[width],
+        )}
+      >
         <header className="flex items-start gap-2 bg-butter py-2 pr-2 pl-5">
           <h2 className="min-w-0 flex-auto self-center font-display text-2xl leading-tight wrap-break-word">
             {title}

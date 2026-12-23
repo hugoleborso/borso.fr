@@ -5,6 +5,7 @@ import { projectSuccesses, type StoredSuccess } from './success-view.core';
 const STRANGER = { viewerId: 'member-2', isViewerAdmin: false };
 const AUTHOR = { viewerId: 'member-1', isViewerAdmin: false };
 const ADMIN = { viewerId: 'admin-1', isViewerAdmin: true };
+const PORTRAIT_VERSION = '0b0e7c1e-3d5a-4c43-9a37-6c1f5f3f2a10';
 const REASON = 'La photo montre un autre évier';
 
 const TASK_FACTS = {
@@ -37,6 +38,7 @@ const VALID: StoredSuccess = {
   taskId: 'task-1',
   memberId: 'member-1',
   memberPseudo: 'Papa Poule',
+  memberPhotoKey: `portraits/member-1/${PORTRAIT_VERSION}.jpg`,
   declaredAt: new Date('2027-01-12T08:00:00.000Z'),
   proofKey: 'proofs/member-1/one.jpg',
   isProofAdminsOnly: true,
@@ -46,7 +48,7 @@ const REFUSED: StoredSuccess = { ...VALID, refusalReason: REASON };
 const VALID_VIEW = {
   id: 'success-1',
   task: { id: 'task-1', title: 'Déboucher l’évier' },
-  declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule' },
+  declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule', photoVersion: PORTRAIT_VERSION },
   declaredAt: '2027-01-12T08:00:00.000Z',
   points: 37,
   proof: 'admins-only',

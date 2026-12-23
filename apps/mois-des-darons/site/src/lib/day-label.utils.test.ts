@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMonthDay, formatWeekday } from './day-label.utils';
+import { formatHour, formatMonthDay, formatShortWeekday, formatWeekday } from './day-label.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('formatWeekday', () => {
@@ -11,5 +11,17 @@ describe('formatWeekday', () => {
 describe('formatMonthDay', () => {
   it('names the number and the month', () => {
     expect(formatMonthDay('2027-01-17')).toBe('17 janvier');
+  });
+});
+
+describe('formatShortWeekday', () => {
+  it('fits a day beside an hour', () => {
+    expect(formatShortWeekday('2027-01-17')).toBe('dim. 17');
+  });
+});
+
+describe('formatHour', () => {
+  it('reads the hour of Paris on two digits', () => {
+    expect(formatHour('2027-01-17T07:05:00.000Z')).toBe('08:05');
   });
 });

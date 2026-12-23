@@ -4,7 +4,6 @@ import { AppShell } from '../components/organisms/AppShell';
 import { LoadFailure } from '../components/organisms/LoadFailure';
 import { useAddressQuery, usePlace } from '../lib/navigation.store';
 import { useMe } from '../lib/queries/account.queries';
-import { AssistantPage } from './AssistantPage';
 import { ConsentPage } from './ConsentPage';
 import { DeclarePage } from './DeclarePage';
 import { EntrancePage } from './EntrancePage';
@@ -22,7 +21,7 @@ const PAGE_BY_SCREEN: Readonly<Record<ScreenName, ComponentType<ScreenPageProps>
   declare: DeclarePage,
   feed: FeedPage,
   me: MePage,
-  assistant: AssistantPage,
+  assistant: MePage,
 };
 
 // @FollowsBlueprint route-one-screen-at-a-time

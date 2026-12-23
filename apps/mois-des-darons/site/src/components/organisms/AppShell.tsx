@@ -4,6 +4,7 @@ import type { CompetitionPhase } from '@domain/competition.types';
 import type { ReactNode } from 'react';
 import { openScreen, type ScreenName } from '../../lib/navigation.core';
 import { navigateTo } from '../../lib/navigation.store';
+import { InstallInvitation } from './InstallInvitation';
 import { NavigationBar } from './NavigationBar';
 
 interface AppShellProps {
@@ -24,6 +25,7 @@ export function AppShell({ screen, phase, children }: AppShellProps) {
         }}
       />
       <main className="flex flex-auto flex-col">{children}</main>
+      <InstallInvitation />
     </div>
   );
 }

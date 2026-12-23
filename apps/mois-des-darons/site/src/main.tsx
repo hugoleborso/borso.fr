@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import { queryClient } from './lib/query-client.setup';
+import './lib/service-worker.setup';
 import { RootPage } from './routes/RootPage';
 import './styles/tokens.css';
 

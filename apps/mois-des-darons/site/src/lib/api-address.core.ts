@@ -11,10 +11,21 @@ export function selectApiBase(configured: unknown): string {
   return configured.replace(TRAILING_SLASHES, '');
 }
 
+function selectOrigin(apiBase: string): string {
+  return apiBase === PAGE_ORIGIN ? '' : apiBase;
+}
+
 // @FollowsBlueprint core-projection
 export function composePortraitAddress(apiBase: string, member: PortraitOwner): string | null {
   if (member.photoVersion === null) return null;
-  const origin = apiBase === PAGE_ORIGIN ? '' : apiBase;
   const version = encodeURIComponent(member.photoVersion);
-  return `${origin}/api/members/${encodeURIComponent(member.id)}/photo?v=${version}`;
+  return `${selectOrigin(apiBase)}/api/members/${encodeURIComponent(member.id)}/photo?v=${version}`;
+}
+
+export function composeProofAddress(apiBase: string, successId: string): string {
+  return `${selectOrigin(apiBase)}/api/successes/${encodeURIComponent(successId)}/proof`;
+}
+
+export function composeAssistantAddress(apiBase: string, pageOrigin: string): string {
+  return `${apiBase === PAGE_ORIGIN ? pageOrigin : apiBase}/mcp`;
 }

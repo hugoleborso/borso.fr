@@ -43,7 +43,7 @@ function buildSuccess(taskId: string, change: Partial<Success> = {}): Success {
   return {
     id: `success-${taskId}`,
     task: { id: taskId, title: taskId },
-    declaredBy: { memberId: 'me', pseudo: 'Pantoufle' },
+    declaredBy: { memberId: 'me', pseudo: 'Pantoufle', photoVersion: null },
     declaredAt: '2027-01-17T08:00:00.000Z',
     points: 25,
     proof: 'none',
@@ -118,7 +118,9 @@ describe('selectDoneTaskIds', () => {
   it('leaves out the success of somebody else, and one an admin refused', () => {
     const tasks = [buildAdoptedTask('a'), buildAdoptedTask('b')];
     const successes = [
-      buildSuccess('a', { declaredBy: { memberId: 'other', pseudo: 'Moustache' } }),
+      buildSuccess('a', {
+        declaredBy: { memberId: 'other', pseudo: 'Moustache', photoVersion: null },
+      }),
       buildSuccess('b', { isRefused: true }),
     ];
     expect(selectDoneTaskIds(tasks, successes, reading).size).toBe(0);

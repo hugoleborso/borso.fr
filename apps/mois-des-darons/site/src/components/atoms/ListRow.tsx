@@ -13,6 +13,7 @@ interface ListRowProps {
   readonly end?: ReactNode;
   readonly endVariant?: keyof typeof CLASS_BY_END;
   readonly onOpen?: () => void;
+  readonly isCurrent?: boolean;
 }
 
 const ROW_CLASS = 'flex min-h-16.5 w-full items-center gap-3 pl-5 text-left';
@@ -25,6 +26,7 @@ export function ListRow({
   end,
   endVariant = 'plain',
   onOpen,
+  isCurrent = false,
 }: ListRowProps) {
   const content = (
     <>
@@ -48,16 +50,18 @@ export function ListRow({
     </>
   );
   return (
-    <li className="border-b border-line bg-paper">
+    <li className={clsx('border-b border-line', isCurrent ? 'bg-butter-deep' : 'bg-paper')}>
       {onOpen === undefined ? (
         <div className={ROW_CLASS}>{content}</div>
       ) : (
         <button
           type="button"
+          aria-current={isCurrent ? 'true' : undefined}
           onClick={onOpen}
           className={clsx(
             ROW_CLASS,
-            'transition-colors hover:bg-sunk focus-visible:-outline-offset-3',
+            'transition-colors focus-visible:-outline-offset-3',
+            isCurrent ? null : 'hover:bg-sunk',
           )}
         >
           {content}

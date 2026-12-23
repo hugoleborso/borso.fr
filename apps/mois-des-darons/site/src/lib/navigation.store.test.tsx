@@ -96,6 +96,19 @@ describe('openInPlace', () => {
     expect(window.history.length).toBe(entriesBefore);
   });
 
+  it('still closes like the back button after its view changed', async () => {
+    act(() => {
+      replaceWith(list);
+      openInPlace({ ...list, taskId: 't1' });
+      replaceWith({ ...list, view: 'refus', taskId: 't1' });
+      closeInPlace(list);
+    });
+    await vi.waitFor(() => {
+      expect(readShownPlace()).toBe('tasks au-vote');
+    });
+    expect(readOpenedTask()).toBeNull();
+  });
+
   it('stays in the application when the task was opened by a link', () => {
     act(() => {
       replaceWith({ ...list, taskId: 't1' });

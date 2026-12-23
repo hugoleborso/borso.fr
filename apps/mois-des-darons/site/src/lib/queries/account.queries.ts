@@ -3,11 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
+import { membersKeys } from './members.queries';
+import { forgetDevice } from './push.queries';
 import { standingsKeys } from './standings.queries';
 
 const signUpRoute = api.api.accounts['sign-up'].$post;
 const signInRoute = api.api.accounts['sign-in'].$post;
+const signOutRoute = api.api.accounts['sign-out'].$post;
 const goalRoute = api.api.me.goal.$put;
+const portraitRoute = api.api.me.photo.$put;
 
 type SignUpBody = InferRequestType<typeof signUpRoute>['json'];
 type SignInBody = InferRequestType<typeof signInRoute>['json'];
@@ -34,7 +38,7 @@ export function useMe() {
 
 function useWriteMember() {
   const queryClient = useQueryClient();
-  return (member: SignedInMember) => {
+  return (member: SignedInMember | null) => {
     queryClient.setQueryData<MeAnswer>(accountKeys.me(), (known) =>
       known === undefined ? undefined : { ...known, member },
     );
@@ -84,6 +88,45 @@ export function useChangeGoal(onSaved: () => void) {
       onSaved();
       writeMember(member);
       await queryClient.invalidateQueries({ queryKey: standingsKeys.all });
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useChangePortrait() {
+  const queryClient = useQueryClient();
+  const writeMember = useWriteMember();
+  return useMutation({
+    mutationFn: async (objectKey: string) => {
+      const response = await portraitRoute({ json: { objectKey } });
+      await refuseUnlessAccepted(response);
+      return (await response.json()).member;
+    },
+    onSuccess: async (member) => {
+      writeMember(member);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: standingsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: membersKeys.all }),
+      ]);
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useSignOut(onSignedOut: () => void) {
+  const queryClient = useQueryClient();
+  const writeMember = useWriteMember();
+  return useMutation({
+    mutationFn: async () => {
+      await forgetDevice();
+      await refuseUnlessAccepted(await signOutRoute());
+    },
+    onSuccess: () => {
+      onSignedOut();
+      writeMember(null);
+      queryClient.removeQueries({
+        predicate: ({ queryKey }) => queryKey[0] !== accountKeys.all[0],
+      });
     },
   });
 }

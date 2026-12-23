@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composePortraitAddress, selectApiBase } from './api-address.core';
+import {
+  composeAssistantAddress,
+  composePortraitAddress,
+  composeProofAddress,
+  selectApiBase,
+} from './api-address.core';
 
 const PREVIEW_API = 'https://mois-des-darons-pr-7-api.preview.borso.fr';
 
@@ -29,5 +34,20 @@ describe('composePortraitAddress', () => {
     expect(composePortraitAddress(PREVIEW_API, { id: 'm1', photoVersion: 'v2' })).toBe(
       `${PREVIEW_API}/api/members/m1/photo?v=v2`,
     );
+  });
+});
+
+describe('composeAssistantAddress', () => {
+  it('gives the address of the site, and the API host on a preview', () => {
+    const site = 'https://mois-des-darons.borso.fr';
+    expect(composeAssistantAddress('/', site)).toBe(`${site}/mcp`);
+    expect(composeAssistantAddress(PREVIEW_API, site)).toBe(`${PREVIEW_API}/mcp`);
+  });
+});
+
+describe('composeProofAddress', () => {
+  it('points at the proof of one success, here and on a preview', () => {
+    expect(composeProofAddress('/', 's/1')).toBe('/api/successes/s%2F1/proof');
+    expect(composeProofAddress(PREVIEW_API, 's1')).toBe(`${PREVIEW_API}/api/successes/s1/proof`);
   });
 });

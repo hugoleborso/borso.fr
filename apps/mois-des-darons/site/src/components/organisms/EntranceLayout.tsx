@@ -4,14 +4,15 @@ import type { ReactNode } from 'react';
 import { EntrancePoster } from './EntrancePoster';
 
 interface EntranceLayoutProps {
+  readonly poster?: ReactNode;
   readonly children: ReactNode;
 }
 
 // @FollowsBlueprint organism-shell
-export function EntranceLayout({ children }: EntranceLayoutProps) {
+export function EntranceLayout({ poster = <EntrancePoster />, children }: EntranceLayoutProps) {
   return (
     <main className="flex min-h-svh flex-col pt-safe lg:grid lg:grid-cols-[minmax(0,1.72fr)_minmax(0,1fr)]">
-      <EntrancePoster />
+      {poster}
       <div className="flex flex-auto flex-col bg-paper px-5 pt-4 pb-safe lg:justify-center lg:px-12 lg:py-8">
         <div className="mx-auto flex w-full max-w-lg flex-auto flex-col lg:flex-none">
           {children}

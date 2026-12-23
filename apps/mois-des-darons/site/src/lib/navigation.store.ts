@@ -37,7 +37,7 @@ export function navigateTo(place: Place): void {
 }
 
 export function replaceWith(place: Place): void {
-  window.history.replaceState(null, '', composePlaceAddress(place));
+  window.history.replaceState(window.history.state, '', composePlaceAddress(place));
   refreshPlace();
 }
 

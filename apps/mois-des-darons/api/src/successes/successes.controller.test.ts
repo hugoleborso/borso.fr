@@ -60,7 +60,7 @@ describe('declaring a success', () => {
     const success = await readSuccess(response);
     expect(success).toMatchObject({
       task: { id: task.id, title: task.title },
-      declaredBy: { memberId: author.member.id, pseudo: 'Papa Poule' },
+      declaredBy: { memberId: author.member.id, pseudo: 'Papa Poule', photoVersion: null },
       points: 37,
       proof: 'none',
       isRefused: false,

@@ -41,7 +41,7 @@ function buildSuccess(overrides: Partial<SuccessView> = {}): SuccessView {
   return {
     id: 'success-1',
     task: { id: 'task-1', title: 'Trier le garage' },
-    declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule' },
+    declaredBy: { memberId: 'member-1', pseudo: 'Papa Poule', photoVersion: null },
     declaredAt: '2027-01-12T07:00:00.000Z',
     points: 37,
     proof: 'none',
@@ -153,7 +153,10 @@ describe('projectTasksForTool', () => {
 
   it.each([
     ['of another task', { task: { id: 'task-9', title: 'x' } }],
-    ['of another member', { declaredBy: { memberId: 'member-2', pseudo: 'x' } }],
+    [
+      'of another member',
+      { declaredBy: { memberId: 'member-2', pseudo: 'x', photoVersion: null } },
+    ],
     ['an admin refused', { isRefused: true }],
     ['of the day before', { declaredAt: '2027-01-11T07:00:00.000Z' }],
   ])('does not count a success %s', (_label, overrides) => {

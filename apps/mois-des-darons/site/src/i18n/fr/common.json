@@ -72,7 +72,8 @@
     "authorization-request-invalid": "La demande a expiré. Recommence depuis Claude.",
     "assistant-grant-not-found": "Cet assistant est déjà déconnecté.",
     "unexpected-failure": "Ça n'a pas marché. Réessaie.",
-    "unreachable": "Pas de réseau. Vérifie ta connexion et réessaie."
+    "unreachable": "Pas de réseau. Vérifie ta connexion et réessaie.",
+    "photo-unreadable": "Cette photo est illisible. Choisis-en une autre."
   },
   "load-failure": "Impossible de charger",
   "goal": {
@@ -84,7 +85,9 @@
     "submit": "Valider",
     "later": "Plus tard",
     "pick": "Choisir mon objectif",
-    "error": "Un nombre entier de 1 à 9 999"
+    "error": "Un nombre entier de 1 à 9 999",
+    "change": "Changer mon objectif de {{goal}} points",
+    "locked": "Objectif verrouillé"
   },
   "standings": {
     "views": "Vues",
@@ -171,5 +174,91 @@
       "detail": "Détail (facultatif)",
       "submit": "Proposer"
     }
+  },
+  "me": {
+    "views": "Moi et l'équipe",
+    "team": "Équipe",
+    "camera": "Prendre une photo",
+    "files": "Choisir une photo",
+    "sign-out": "Se déconnecter"
+  },
+  "team": {
+    "admin": "Admin",
+    "first-admin": "Premier admin",
+    "name-admin": "Nommer admin",
+    "remove-admin": "Retirer des admins",
+    "new-password": "Nouveau mot de passe",
+    "password-warning": "{{pseudo}} sera déconnecté de partout, assistants compris.",
+    "give-password": "Donner",
+    "password-once": "Affiché une seule fois"
+  },
+  "copy": {
+    "action": "Copier",
+    "done": "Copié",
+    "failed": "Copie refusée. Sélectionne le texte."
+  },
+  "alerts": {
+    "label": "Alertes de vote",
+    "blocked": "Bloquées. Autorise les notifications dans les réglages de ton appareil.",
+    "unsupported": "Impossibles dans ce navigateur",
+    "install": "Les alertes passent par l'app installée"
+  },
+  "install": {
+    "title": "Installe l'app",
+    "share": "Partager",
+    "home-screen": "Sur l'écran d'accueil"
+  },
+  "assistant": {
+    "address": "À coller dans Claude",
+    "empty": "Aucun assistant connecté",
+    "since": "Depuis le {{day}}",
+    "disconnect": "Déconnecter {{name}}",
+    "confirm-title": "Déconnecter {{name}} ?",
+    "confirm": "Déconnecter"
+  },
+  "consent": {
+    "account": "Il agira au nom de",
+    "scope": "Sans toucher aux photos, aux mots de passe ni à l'équipe.",
+    "allow": "Autoriser",
+    "refuse": "Refuser",
+    "invalid": "Demande expirée",
+    "restart": "Recommence depuis Claude",
+    "leave": "Ouvrir le classement"
+  },
+  "photo": {
+    "label": "Photo",
+    "camera": "Prendre une photo",
+    "files": "Choisir une photo",
+    "remove": "Retirer la photo"
+  },
+  "declare": {
+    "submit": "C'est fait",
+    "sending": "Envoi…",
+    "admins-only": "Admins seulement",
+    "done": "Déjà fait",
+    "empty": "Aucune tâche prête",
+    "before": "1er janvier",
+    "over": "Terminé",
+    "open-tasks": "Voir les tâches",
+    "open-standings": "Voir le palmarès",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "won": "+{{points}}",
+    "total": "total",
+    "open-feed": "Voir le fil"
+  },
+  "feed": {
+    "empty-before": "Dès le 1er janvier",
+    "empty-running": "Tout reste à faire",
+    "empty-over": "Personne n'a rien déclaré",
+    "photo": "Preuve de {{pseudo}}",
+    "open-photo": "Agrandir la preuve de {{pseudo}}",
+    "private": "Preuve réservée aux admins",
+    "refused": "Refusée",
+    "refuse": "Refuser",
+    "refuse-one": "Refuser la réussite de {{pseudo}}",
+    "reason": "Motif",
+    "reason-missing": "Il manque le motif",
+    "declare-again": "Redéclarer"
   }
 }

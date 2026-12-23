@@ -19,6 +19,7 @@ function selectSuccessesWithAuthor() {
       taskId: successTable.taskId,
       memberId: successTable.memberId,
       memberPseudo: authUserTable.name,
+      memberPhotoKey: authUserTable.photoKey,
       declaredAt: successTable.declaredAt,
       proofKey: successTable.proofKey,
       isProofAdminsOnly: successTable.isProofAdminsOnly,

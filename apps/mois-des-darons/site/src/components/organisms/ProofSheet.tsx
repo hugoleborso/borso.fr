@@ -1,0 +1,61 @@
+/** @Feature successes */
+
+import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+import { getPortraitAddress, getProofAddress } from '../../lib/api.client';
+import type { Success } from '../../lib/queries/successes.queries';
+import { Button } from '../atoms/Button';
+import { Icon } from '../atoms/Icon';
+import { Portrait } from '../atoms/Portrait';
+import { Sheet } from '../molecules/Sheet';
+import { RefuseSuccessForm } from './RefuseSuccessForm';
+
+interface ProofSheetProps {
+  readonly success: Success;
+  readonly canRefuse: boolean;
+  readonly isRefusing: boolean;
+  readonly onRefuse: (successId: string) => void;
+  readonly onClose: () => void;
+}
+
+// @FollowsBlueprint organism-presentational
+export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }: ProofSheetProps) {
+  const { t } = useTranslation();
+  const { id, task, declaredBy, points } = success;
+  const { memberId, pseudo, photoVersion } = declaredBy;
+  const hasPhoto = success.proof === 'visible';
+  return (
+    <Sheet title={task.title} width={hasPhoto ? 'photo' : 'form'} onClose={onClose}>
+      {hasPhoto ? (
+        <img
+          src={getProofAddress(id)}
+          alt={t('feed.photo', { pseudo })}
+          className={clsx(
+            '-mx-5 -mt-5 min-h-40 w-[calc(100%+2.5rem)] max-w-none shrink-0 bg-ink object-contain',
+            isRefusing ? 'max-h-[26dvh] lg:max-h-[40dvh]' : 'max-h-[54dvh] lg:max-h-[62dvh]',
+          )}
+        />
+      ) : null}
+      <div className="flex shrink-0 items-center gap-3">
+        <Portrait
+          pseudo={pseudo}
+          photoAddress={getPortraitAddress({ id: memberId, photoVersion })}
+        />
+        <span className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">{pseudo}</span>
+        <span className="font-display text-3xl">{points}</span>
+        {canRefuse && !isRefusing ? (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              onRefuse(id);
+            }}
+          >
+            <Icon name="refuse" className="size-5" />
+            {t('feed.refuse')}
+          </Button>
+        ) : null}
+      </div>
+      {canRefuse && isRefusing ? <RefuseSuccessForm successId={id} onRefused={onClose} /> : null}
+    </Sheet>
+  );
+}

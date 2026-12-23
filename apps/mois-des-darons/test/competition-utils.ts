@@ -36,7 +36,11 @@ const taskSchema = z.union([openTaskSchema, closedTaskSchema]);
 const successSchema = z.strictObject({
   id: z.guid(),
   task: z.strictObject({ id: z.guid(), title: z.string() }),
-  declaredBy: z.strictObject({ memberId: z.string(), pseudo: z.string() }),
+  declaredBy: z.strictObject({
+    memberId: z.string(),
+    pseudo: z.string(),
+    photoVersion: z.string().nullable(),
+  }),
   declaredAt: z.iso.datetime(),
   points: z.number(),
   proof: z.enum(['none', 'visible', 'admins-only']),

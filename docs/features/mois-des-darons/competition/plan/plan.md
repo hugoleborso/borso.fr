@@ -271,15 +271,18 @@ Tools take a task by id or exact title. Projections start from the slice's view,
 
 | New file | Blueprint |
 |---|---|
-| `site/src/lib/photo-size.core.ts`, `photo-encoding.adapter.ts`, `object-upload.adapter.ts` | `core-decision`, `injected-browser-api`, `adapter-direct-upload` |
+| `site/src/lib/photo-size.core.ts`, `photo-encoding.adapter.ts`, `photo-preview.adapter.ts`, `object-upload.adapter.ts` | `core-decision`, `injected-browser-api`, `ref-callback-browser-api`, `adapter-direct-upload` |
+| `site/src/lib/task-choice.core.ts`, `site/src/components/atoms/PosterBand.tsx`, `site/src/components/molecules/TaskChoiceRow.tsx` | `core-projection`, `atom-lookup-variants`, `molecule-presentational` |
 | `site/src/components/molecules/PhotoField.tsx` | `molecule-field` |
 | `site/src/routes/DeclarePage.tsx`, `site/src/components/organisms/DeclareSuccessForm.tsx`, `declare-success-form.core.ts` | `route-one-screen-at-a-time`, `organism-form`, `core-form-schema` |
+| `site/src/components/organisms/DeclareClosedPanel.tsx`, `WonPointsPanel.tsx`, `won-points-panel.core.ts` | `organism-screen-that-cannot-scroll` twice, `core-view-projection` |
 | `site/src/routes/FeedPage.tsx`, `feed-page.core.ts` | `route-list-page`, `core-view-intent` |
-| `site/src/components/molecules/SuccessRow.tsx` | `molecule-presentational` |
-| `site/src/components/organisms/ProofSheet.tsx`, `RefuseSuccessForm.tsx` | `organism-presentational`, `organism-form` |
+| `site/src/components/organisms/FeedBoard.tsx`, `feed-board.core.ts` | `organism-presentational`, `core-view-projection` |
+| `site/src/components/molecules/SuccessRow.tsx`, `success-row.core.ts` | `molecule-presentational`, `core-view-projection` |
+| `site/src/components/organisms/ProofSheet.tsx`, `RefuseSuccessForm.tsx`, `refuse-success-form.core.ts` | `organism-presentational`, `organism-form`, `core-form-schema` |
 | `site/src/lib/queries/successes.queries.ts`, `photos.queries.ts` | `query-module` with `query-pessimistic-mutation`, `query-uncached-mutation` |
 
-The upload finishes before the declaration is sent. A failure keeps the task, the photo and the box as they were.
+The upload finishes before the declaration is sent. A failure keeps the task, the photo and the box as they were. The feed also carries the `photoVersion` of each author, for the portrait.
 
 ### 14. Build Classement
 
