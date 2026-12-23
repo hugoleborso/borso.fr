@@ -15,7 +15,7 @@
 Seven friends give themselves one challenge a month. In January 2027 every responsible-adult action (paperwork, health, money, home) earns points. Without the app, somebody keeps a spreadsheet and argues over what a dentist appointment is worth.
 
 - **Output metric:** the group still declares successes in the last week of January.
-- **Input metrics:** a visitor signs up with a goal and proposes a task; an admin is alerted and votes; a member declares a success with a photo from a phone; the leaderboard shows it at the next read.
+- **Input metrics:** a visitor signs up, picks a goal and proposes a task; an admin is alerted and votes; a member declares a success with a photo from a phone; the leaderboard shows it at the next read.
 - **Field observation:** the operator's message to his friends, which describes a points goal for each and a healthy, productive competition. Examples he gave: going to bed early, groceries, the dentist, managing money.
 
 ## Result
@@ -32,12 +32,12 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 
 | Screen | What it holds |
 | --- | --- |
-| **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". Creating an account also asks for the points goal. |
+| **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". Nothing else is asked there. |
 | **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against my goal, then a toggle `Classement` / `Course` / `Records`. Each ranked member shows their points against their own goal. After: "Palmarès", the same content with every action gone. |
 | **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points tape. A tap opens the detail, which names each vote once the vote is closed. A `+` proposes a task. |
 | **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", confirm. A task whose limit is reached is shown as done and cannot be picked. |
 | **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |
-| **Moi** | Photo (camera or files), pseudo, points, goal (editable until 1 January), sign out. For admins, the switch for alerts on this phone, and a toggle to `Équipe`: name or remove an admin, give a member a new password. |
+| **Moi** | Photo (camera or files), pseudo, points, goal (set or changed here until 1 January), sign out. For admins, the switch for alerts on this phone, and a toggle to `Équipe`: name or remove an admin, give a member a new password. |
 | **Assistant** (inside Moi, one tap) | The address to paste in Claude, with a copy button, and the assistants already connected, each with a button to disconnect it. |
 | **Autoriser** | The consent page an assistant opens: who asks, for which account, allow or refuse. A signed-out visitor signs in first and comes back to it. |
 | **Invite** | On an iPhone, outside the installed app, a dismissible invitation to add the app to the home screen, showing the share icon and the entry to pick. An admin who turns alerts on there gets the same invitation, since iOS sends push only to an installed app. |
@@ -55,7 +55,7 @@ stateDiagram-v2
 
 ### Happy path
 
-1. A visitor chooses a pseudo, a password and a points goal, and is signed in. Everyone can see each member's goal. Its owner can change it until 1 January 2027 00:00 Paris time, when it locks.
+1. A visitor chooses a pseudo and a password, and is signed in. The app then invites them to pick their points goal, now or later. Everyone can see each member's goal. Its owner can change it until 1 January 2027 00:00 Paris time, when it locks.
 2. They add a profile photo, taken with the camera or picked from their files.
 3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote` with the time left. Every admin who turned alerts on receives a push, which opens the vote.
 4. An admin votes a number of points from 1 to 100, or refuses. They can change their vote while the vote is open. Until it closes, amounts and refusals are hidden from everyone, API answers included. An admin sees only their own vote.
@@ -71,7 +71,7 @@ stateDiagram-v2
 - One refusal and at least one points vote: adopted, the refusal does not enter the mean. One refusal alone: discarded. No vote: discarded.
 - A second refusal closes the vote before 24 h, so it also reveals the votes at once.
 - An admin alone to vote sets the value. An admin's vote on their own proposal counts like any other.
-- An account created after 1 January picks its goal at sign-up, and it is locked at once.
+- A member with no goal is ranked without one. From 1 January on, a member who never picked a goal can still pick it once, and it is locked at once.
 - Two declarations of a once-only task sent at the same instant: one is written, the other is answered "already done".
 - A day and a week are Paris calendar ones, the week starting on Monday. A success counts for the day it is declared.
 - A refused success does not use up its limit, so the member can declare again. The new declaration counts for the day it is made.
@@ -121,7 +121,9 @@ The server is at `/mcp`. An assistant acts as the member who allowed it, through
 | Limits | Per task / none | Once, daily, weekly, unlimited. The proposer picks, an admin corrects. Full points each time (operator, 2026-12-22) |
 | Who sees a proof | Everyone / admins / choice | Every member, with an "admins seulement" box, enforced by the API (operator, 2026-12-22) |
 | Admins at the start | One / several | The operator alone, configured outside the repository. An admin then names the next ones in the app (operator, 2026-12-23) |
-| Points goal | Personal / shared | Each member picks theirs at sign-up. Visible to all, locked on 1 January 2027 Paris time (operator, 2026-12-23) |
+| Points goal | Personal / shared | Each member picks theirs. Visible to all, locked on 1 January 2027 Paris time (operator, 2026-12-23) |
+| When the goal is asked | At sign-up / after | After sign-up, never on the sign-up form (operator, 2026-12-23, replacing his earlier answer) |
+| Name | Mois du daron / Mois des darons | « Mois des darons » (operator, 2026-12-23). The app folder, the address and the parameter follow: `mois-des-darons` |
 | Admin voting on their own proposal | Allow / forbid | Allowed, and it counts like the others. Alone to vote, they set the value (operator, 2026-12-23) |
 | Alerting admins | Nothing / push | A push to every admin at each proposal, an installable PWA and an invitation to install it on iPhone (operator, 2026-12-23) |
 | Votes while open | Visible / hidden | Amounts and refusals hidden, API included, then revealed to all with who voted what (operator, 2026-12-23) |
@@ -135,7 +137,7 @@ The server is at `/mcp`. An assistant acts as the member who allowed it, through
 | A success with a photo from an assistant | Upload tool / app only | App only (delegated, 2026-12-23) |
 | How many voted, while open | Show / hide | Hide, only one's own vote is shown (delegated, 2026-12-23) |
 | Who reads a refusal's reason | All / author and admins | Author and admins (delegated, 2026-12-23) |
-| Goal of a late sign-up | Free / locked / none | Picked at sign-up, then locked at once (delegated, 2026-12-23) |
+| No goal on 1 January | None for good / one pick | One pick, then locked at once (delegated, 2026-12-23) |
 | Rounding | Decimals / whole | The mean is rounded to the nearest whole, half up (delegated, 2026-12-23) |
 | Goal bounds | — | A whole number from 1 to 9,999 (delegated, 2026-12-23) |
 | Removing an admin | — | Any admin can remove another, never themselves, never the first admin (delegated, 2026-12-23) |
@@ -175,9 +177,9 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 
 | Route | Body → answer |
 | --- | --- |
-| `POST /api/accounts/sign-up` | `{ pseudo, password, goalPoints }` → `{ member }` |
+| `POST /api/accounts/sign-up` | `{ pseudo, password }` → `{ member }` |
 | `POST /api/accounts/sign-in`, `/sign-out` | `{ pseudo, password }` / none → `{ member }` |
-| `GET /api/me` | → `{ member \| null, competition: { phase, now, startsAt, endsAt } }`, `member` carrying `goalPoints` |
+| `GET /api/me` | → `{ member \| null, competition: { phase, now, startsAt, endsAt } }`, `member` carrying `goalPoints`, null until picked |
 | `PUT /api/me/goal` | `{ goalPoints }` → `{ member }` |
 | `PUT /api/me/photo` | `{ objectKey }` → `{ member }` |
 | `POST /api/photos/sign` | `{ purpose: 'proof' \| 'portrait', contentLength }` → `{ uploadUrl, objectKey }` |
