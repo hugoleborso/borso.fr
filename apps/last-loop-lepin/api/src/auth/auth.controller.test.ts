@@ -13,6 +13,10 @@ import {
   TEST_GOOGLE_CERTIFICATES,
   TEST_GOOGLE_CLIENT_ID,
 } from '../../../test/fixtures';
+import {
+  forgetRecordedAccountEmails,
+  listRecordedAccountEmails,
+} from '@borso/shared/account-handling/recorded-account-email';
 import { createApp } from '../app';
 import { findSignedInAccount } from './auth.service';
 
@@ -268,6 +272,60 @@ describe('auth controller', () => {
       body: JSON.stringify({ email: 'lou@example.fr', password: 'loop after loop' }),
     });
     expect(response.status).toBe(403);
+  });
+
+  it('mails a reset link, takes the new password once, then answers 410 reset-link-expired', async () => {
+    forgetRecordedAccountEmails();
+    const lou = { email: 'lou@example.fr', password: 'loop after loop' };
+    await postJson('/api/auth/password/sign-up', { ...lou, displayName: 'Lou' });
+    const asked = await postJson('/api/auth/password/reset-request', { email: 'Lou@Example.fr' });
+    const askedForNobody = await postJson('/api/auth/password/reset-request', {
+      email: 'ghost@example.fr',
+    });
+    expect([asked.status, askedForNobody.status]).toEqual([200, 200]);
+    expect(await askedForNobody.text()).toBe(await asked.text());
+    expect(listRecordedAccountEmails()).toHaveLength(1);
+    const token = /reset=(\S+)/.exec(listRecordedAccountEmails()[0]?.text ?? '')?.[1];
+    const choice = { token, password: 'one more loop' };
+    expect((await postJson('/api/auth/password/reset', choice)).status).toBe(200);
+    const signIn = await postJson('/api/auth/password/sign-in', {
+      email: lou.email,
+      password: choice.password,
+    });
+    expect(signIn.status).toBe(200);
+    const again = await postJson('/api/auth/password/reset', choice);
+    expect(again.status).toBe(410);
+    expect(deniedResponseSchema.parse(await again.json()).reason).toBe('reset-link-expired');
+  });
+
+  it('POST /password/reset-request answers 409 for a Google email and 429 past 5 requests', async () => {
+    await signInWithGoogleCredential(makeGoogleIdToken());
+    const requestPath = '/api/auth/password/reset-request';
+    const camille = { email: 'camille@example.fr' };
+    for (let request = 0; request < 5; request += 1) {
+      const refused = await postJson(requestPath, camille);
+      expect(refused.status).toBe(409);
+      expect(deniedResponseSchema.parse(await refused.json()).reason).toBe('email-uses-google');
+    }
+    const tooMany = await postJson(requestPath, camille);
+    expect(tooMany.status).toBe(429);
+    expect(deniedResponseSchema.parse(await tooMany.json()).reason).toBe('too-many-attempts');
+  });
+
+  it.each([
+    ['/api/auth/password/reset-request', { email: 'lou@example.fr' }],
+    ['/api/auth/password/reset', { token: 'token', password: 'loop after loop' }],
+  ])('POST %s refuses a foreign Origin with 403', async (path, body) => {
+    const response = await createApp().request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example.com' },
+      body: JSON.stringify(body),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('serves the recorded e-mails nowhere but on the development server', async () => {
+    expect((await createApp().request('/api/dev/account-emails')).status).toBe(404);
   });
 
   it('POST /google takes over the password account of its email, then the password answers 409 email-uses-google', async () => {

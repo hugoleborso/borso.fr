@@ -981,6 +981,102 @@
         "Type": "CNAME"
       }
     },
+    "LastLoopLepinMailIdentity75DADDC3": {
+      "Type": "AWS::SES::EmailIdentity",
+      "Properties": {
+        "EmailIdentity": "last-loop-lepin.borso.fr"
+      }
+    },
+    "LastLoopLepinMailDkim0B1AEAF20": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "LastLoopLepinMailIdentity75DADDC3",
+                  "DkimDNSTokenName1"
+                ]
+              },
+              "."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "LastLoopLepinMailIdentity75DADDC3",
+              "DkimDNSTokenValue1"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
+    "LastLoopLepinMailDkim15AA67933": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "LastLoopLepinMailIdentity75DADDC3",
+                  "DkimDNSTokenName2"
+                ]
+              },
+              "."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "LastLoopLepinMailIdentity75DADDC3",
+              "DkimDNSTokenValue2"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
+    "LastLoopLepinMailDkim29E6D05B6": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "LastLoopLepinMailIdentity75DADDC3",
+                  "DkimDNSTokenName3"
+                ]
+              },
+              "."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "LastLoopLepinMailIdentity75DADDC3",
+              "DkimDNSTokenValue3"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
     "Budget2": {
       "Type": "AWS::Budgets::Budget",
       "Properties": {

@@ -1,4 +1,6 @@
 import {
+  PASSWORD_RESET_MAXIMUM_REQUESTS,
+  PASSWORD_RESET_WINDOW_MINUTES,
   PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS,
   PASSWORD_SIGN_IN_WINDOW_MINUTES,
 } from '@domain/account-limits.core';
@@ -12,7 +14,8 @@ export type AuthDenialReason =
   | 'too-many-attempts'
   | 'email-uses-google'
   | 'email-uses-password'
-  | 'password-change-required';
+  | 'password-change-required'
+  | 'reset-link-expired';
 
 /**
  * @Blueprint core-lookup-table
@@ -29,6 +32,7 @@ const HTTP_STATUS_BY_DENIAL_REASON = {
   'email-uses-google': 409,
   'email-uses-password': 409,
   'password-change-required': 409,
+  'reset-link-expired': 410,
 } as const;
 
 export type AuthDenialStatus =
@@ -125,21 +129,26 @@ export const SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY;
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-export interface SignInBudget {
+export interface AttemptBudget {
   readonly maximumAttempts: number;
   readonly windowMilliseconds: number;
 }
 
-export const PASSWORD_SIGN_IN_BUDGET: SignInBudget = {
+export const PASSWORD_SIGN_IN_BUDGET: AttemptBudget = {
   maximumAttempts: PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS,
   windowMilliseconds: PASSWORD_SIGN_IN_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE,
 };
 
-export function windowFloorFor(now: Date, budget: SignInBudget): Date {
+export const PASSWORD_RESET_BUDGET: AttemptBudget = {
+  maximumAttempts: PASSWORD_RESET_MAXIMUM_REQUESTS,
+  windowMilliseconds: PASSWORD_RESET_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE,
+};
+
+export function windowFloorFor(now: Date, budget: AttemptBudget): Date {
   return new Date(now.getTime() - budget.windowMilliseconds);
 }
 
 // @FollowsBlueprint core-decision
-export function isOverBudget(attemptsInWindow: number, budget: SignInBudget): boolean {
+export function isOverBudget(attemptsInWindow: number, budget: AttemptBudget): boolean {
   return attemptsInWindow > budget.maximumAttempts;
 }

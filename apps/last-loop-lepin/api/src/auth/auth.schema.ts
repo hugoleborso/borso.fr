@@ -44,11 +44,19 @@ export const passwordCredentialsTable = pgTable('password_credentials', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
 
-export const passwordSignInFailuresTable = pgTable('password_sign_in_failures', {
-  email: text('email').primaryKey(),
-  attemptCount: integer('attempt_count').notNull(),
-  windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
-});
+function attemptWindowTable(name: string) {
+  return pgTable(name, {
+    email: text('email').primaryKey(),
+    attemptCount: integer('attempt_count').notNull(),
+    windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
+  });
+}
+
+export type AttemptWindowTable = ReturnType<typeof attemptWindowTable>;
+
+export const passwordSignInFailuresTable = attemptWindowTable('password_sign_in_failures');
+
+export const passwordResetRequestsTable = attemptWindowTable('password_reset_requests');
 
 // @FollowsBlueprint schema-dsql-constraints
 export const authUserTable = pgTable('auth_user', {
@@ -62,6 +70,8 @@ export const GOOGLE_PROVIDER_ID = 'google';
 export const PASSWORD_PROVIDER_ID = 'credential';
 
 const MAXIMUM_ID_TOKEN_LENGTH = 4_096;
+
+const MAXIMUM_RESET_TOKEN_LENGTH = 128;
 
 export const googleSignInInputSchema = z.object({
   credential: z.string().min(1).max(MAXIMUM_ID_TOKEN_LENGTH),
@@ -80,6 +90,13 @@ export const passwordSignInInputSchema = z.object({
 export const passwordResetInputSchema = z.object({
   email: emailInputSchema,
   temporaryPassword: newPasswordSchema,
+});
+
+export const passwordResetRequestInputSchema = z.object({ email: emailInputSchema });
+
+export const newPasswordInputSchema = z.object({
+  token: z.string().min(1).max(MAXIMUM_RESET_TOKEN_LENGTH),
+  password: newPasswordSchema,
 });
 
 export const passwordSignUpInputSchema = z.object({

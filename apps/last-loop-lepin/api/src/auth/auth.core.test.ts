@@ -5,6 +5,7 @@ import {
   isOverBudget,
   isRequestOriginRejected,
   normaliseEmail,
+  PASSWORD_RESET_BUDGET,
   PASSWORD_SIGN_IN_BUDGET,
   parseAllowedOrigins,
   parseEmailList,
@@ -41,6 +42,10 @@ describe('httpStatusForAuthDenial', () => {
     expect(httpStatusForAuthDenial('email-uses-google')).toBe(409);
     expect(httpStatusForAuthDenial('email-uses-password')).toBe(409);
     expect(httpStatusForAuthDenial('password-change-required')).toBe(409);
+  });
+
+  it('answers 410 for a reset link that no longer works', () => {
+    expect(httpStatusForAuthDenial('reset-link-expired')).toBe(410);
   });
 });
 
@@ -213,6 +218,10 @@ describe('accountReleasingTheEmail', () => {
 describe('the password sign-in budget', () => {
   it('allows 5 attempts per email over 15 minutes', () => {
     expect(PASSWORD_SIGN_IN_BUDGET).toEqual({ maximumAttempts: 5, windowMilliseconds: 900_000 });
+  });
+
+  it('allows 5 reset links in 60 minutes', () => {
+    expect(PASSWORD_RESET_BUDGET).toEqual({ maximumAttempts: 5, windowMilliseconds: 3_600_000 });
   });
 
   it('starts the window 15 minutes before now', () => {

@@ -78,6 +78,44 @@ Held by: `auth.controller.test.ts` › refuses a reset by a runner with 403 and 
 - A reset reaches only a password account, so an organiser resetting a Google account gets 404.
 Held by: `auth.controller.test.ts` › answers 404 to an organiser resetting a Google account
 
+## Password reset link
+
+- A reset link leaves only for a password account: a Google account is told it signs in with Google, and an unknown email gets the same answer as a known one.
+Held by: `password-reset.service.test.ts` › sends nothing to a Google account and says it signs in with Google
+
+- No other flow sends an e-mail, a sign-up included.
+Held by: `password-reset.service.test.ts` › sends nothing at a sign-up, nor at a Google sign-in
+
+- More than 5 requests for one email within 60 minutes are refused, whether or not it has an account.
+Held by: `password-reset.service.test.ts` › refuses the sixth request within 60 minutes for an address %s, then takes it again
+
+- Requests for a link and sign-in attempts are counted apart, so neither blocks nor clears the other.
+Held by: `password-reset.service.test.ts` › counts requests apart from sign-ins, so neither blocks nor clears the other
+
+- A link works for one hour.
+Held by: `password-reset.service.test.ts` › takes a link for one hour, then refuses it and keeps the old password
+
+- A link works once, even when two resets arrive at once.
+Held by: `password-reset.service.test.ts` › changes the password once out of two resets sent at once with one link
+
+- A reset ends every session of the account.
+Held by: `password-reset.service.test.ts` › stores the new password and ends every session of the account
+
+- A reset clears the failed sign-in attempts of the email.
+Held by: `password-reset.service.test.ts` › clears the failed sign-in attempts, so the new password works at once
+
+- A reset lifts the new password an organiser's reset asks for.
+Held by: `password-reset.service.test.ts` › lifts the step an organiser's reset left, so no second password is asked
+
+- A reset never gives a password to a Google account, even one taking the account over at that moment.
+Held by: `password-reset.service.test.ts` › gives no password to an account a Google sign-in is taking over at the same moment
+
+- A refused e-mail changes nothing in the answer, and neither the address nor the token reaches the wide event or the error report.
+Held by: `password-reset.service.test.ts` › answers the same when SES refuses, and reports the refusal with no address and no token
+
+- Only the development server shows the e-mails it recorded.
+Held by: `auth.controller.test.ts` › serves the recorded e-mails nowhere but on the development server
+
 ## Account session
 
 - A session lasts 30 days and its cookie is httpOnly and SameSite=Lax.

@@ -7,7 +7,8 @@ import {
   PreviewableApp,
   type Stage,
 } from '@borso/infra';
-import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import type { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { Schedule, ScheduleExpression, ScheduleTargetInput } from 'aws-cdk-lib/aws-scheduler';
 import { LambdaInvoke } from 'aws-cdk-lib/aws-scheduler-targets';
@@ -26,6 +27,9 @@ import {
 
 const APP_SLUG = 'last-loop-lepin';
 const PHOTOS_CDN_PROD_HOSTNAME = 'photos-cdn.borso.fr';
+const ACCOUNT_EMAIL_DOMAIN = 'last-loop-lepin.borso.fr';
+const ACCOUNT_EMAIL_ADDRESS = `compte@${ACCOUNT_EMAIL_DOMAIN}`;
+const SEND_EMAIL_ACTION = 'ses:SendEmail';
 
 const SECRET_TABLES = [
   'admin_credentials',
@@ -35,6 +39,7 @@ const SECRET_TABLES = [
   'account_sessions',
   'password_credentials',
   'password_sign_in_failures',
+  'password_reset_requests',
   'auth_user',
   'auth_session',
   'auth_account',
@@ -133,6 +138,15 @@ function scheduleRegistrationSweep(scope: Construct, apiHandler: IFunction): voi
   });
 }
 
+function allowAccountEmail(scope: Construct): PolicyStatement {
+  const stack = Stack.of(scope);
+  return new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: [SEND_EMAIL_ACTION],
+    resources: [`arn:aws:ses:${stack.region}:${stack.account}:identity/${ACCOUNT_EMAIL_DOMAIN}`],
+  });
+}
+
 // @FollowsBlueprint app-cdk-stack
 export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProps): void {
   const photosBucket = new Bucket(props.scope, 'PhotosBucket', {
@@ -183,6 +197,7 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
           { app: APP_SLUG, stage: props.stage, prNumber: props.prNumber },
           props.domainName,
         ),
+        ACCOUNT_EMAIL_ADDRESS,
         ...buildErrorReportingEnvironment(props.errorReporting),
         ...SIGN_IN_ENVIRONMENT_BY_STAGE[signInStage](props),
       },
@@ -211,5 +226,6 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
   if (previewableApp.api === undefined) return;
   photosBucket.grantPut(previewableApp.api.handler);
   photosBucket.grantRead(previewableApp.api.handler);
+  previewableApp.api.handler.addToRolePolicy(allowAccountEmail(props.scope));
   if (isProduction) scheduleRegistrationSweep(props.scope, previewableApp.api.handler);
 }

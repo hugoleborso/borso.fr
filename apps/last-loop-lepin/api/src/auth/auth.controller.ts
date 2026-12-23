@@ -8,6 +8,8 @@ import {
 } from './auth.middleware';
 import {
   googleSignInInputSchema,
+  newPasswordInputSchema,
+  passwordResetRequestInputSchema,
   passwordSignInInputSchema,
   passwordSignUpInputSchema,
 } from './auth.schema';
@@ -21,10 +23,11 @@ import {
   signOut,
 } from './auth.service';
 import { signInWithPassword, signUpWithPassword } from './password-account.service';
+import { chooseNewPassword, requestPasswordReset } from './password-reset.service';
 
-async function answerSignIn(context: Context, signingIn: () => Promise<SignInResult>) {
+async function answerDenials<Answer>(context: Context, answering: () => Promise<Answer>) {
   try {
-    return answerSignedIn(context, await signingIn());
+    return await answering();
   } catch (error) {
     if (error instanceof AuthDeniedError) {
       return context.json(
@@ -34,6 +37,10 @@ async function answerSignIn(context: Context, signingIn: () => Promise<SignInRes
     }
     throw error;
   }
+}
+
+async function answerSignIn(context: Context, signingIn: () => Promise<SignInResult>) {
+  return answerDenials(context, async () => answerSignedIn(context, await signingIn()));
 }
 
 // @FollowsBlueprint controller-public-router
@@ -62,6 +69,26 @@ const authRouter = new Hono()
     zValidator('json', passwordSignInInputSchema, answerInvalidInput),
     async (context) =>
       answerSignIn(context, () => signInWithPassword(context.req.valid('json'), new Date())),
+  )
+  .post(
+    '/password/reset-request',
+    rejectForeignOrigin,
+    zValidator('json', passwordResetRequestInputSchema, answerInvalidInput),
+    async (context) =>
+      answerDenials(context, async () => {
+        await requestPasswordReset(context.req.valid('json'), new Date());
+        return context.json({ ok: true });
+      }),
+  )
+  .post(
+    '/password/reset',
+    rejectForeignOrigin,
+    zValidator('json', newPasswordInputSchema, answerInvalidInput),
+    async (context) =>
+      answerDenials(context, async () => {
+        await chooseNewPassword(context.req.valid('json'), new Date());
+        return context.json({ ok: true });
+      }),
   )
   .post('/logout', rejectForeignOrigin, async (context) => {
     const cookieHeader = forgetSessionCookie(context);

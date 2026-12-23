@@ -24,7 +24,7 @@ import {
   forgetRecordedAccountEmails,
   listRecordedAccountEmails,
   refuseNextAccountEmails,
-} from './recorded-account-email.adapter';
+} from '@borso/shared/account-handling/recorded-account-email';
 
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'staple battery horse';

@@ -103,6 +103,12 @@ screen to choose the new password, and the SES identity of the sender.
   joins the secret tables hidden from the production reader and from preview
   clones.
 
+### Records
+
+| Record | Its own record, or part of what | Created from | Operator's answer |
+| --- | --- | --- | --- |
+| password_reset_requests | part of the sign-in protection, one short-lived counter per e-mail, shown on no screen | "Envoyer le lien" on the forgotten password form | its own counter, apart from the sign-in attempts, 2026-12-23 |
+
 ## Out of scope
 
 - Confirming the address of a new account by e-mail. No sign-up sends one.

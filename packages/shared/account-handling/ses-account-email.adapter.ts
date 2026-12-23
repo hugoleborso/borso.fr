@@ -3,10 +3,11 @@
  */
 
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
-import type {
-  AccountEmailMessage,
-  AccountEmailOutcome,
-  DeliverAccountEmail,
+import {
+  type AccountEmailMessage,
+  type AccountEmailOutcome,
+  type DeliverAccountEmail,
+  encodeSenderName,
 } from './account-email.core';
 
 const CHARSET = 'UTF-8';
@@ -16,16 +17,16 @@ export interface EmailSender {
   send(command: SendEmailCommand): Promise<{ readonly MessageId?: string | undefined }>;
 }
 
-let sharedClient: SESv2Client | null = null;
+const shared: { client: SESv2Client | null } = { client: null };
 
 function getClient(): SESv2Client {
-  sharedClient ??= new SESv2Client({});
-  return sharedClient;
+  shared.client ??= new SESv2Client({});
+  return shared.client;
 }
 
 function buildCommand(sender: string, message: AccountEmailMessage): SendEmailCommand {
   return new SendEmailCommand({
-    FromEmailAddress: sender,
+    FromEmailAddress: encodeSenderName(sender),
     Destination: { ToAddresses: [message.to] },
     Content: {
       Simple: {

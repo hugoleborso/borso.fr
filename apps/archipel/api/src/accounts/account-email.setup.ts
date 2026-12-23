@@ -1,15 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AccountEmail } from '@borso/shared/account-handling/account-handling';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   type AccountEmailOutcome,
-  composeAccountEmail,
   type DeliverAccountEmail,
   describeAccountEmailOutcome,
-} from './account-email.core';
+} from '@borso/shared/account-handling/account-email';
+import { deliverToRecorder } from '@borso/shared/account-handling/recorded-account-email';
+import { deliverThroughSes } from '@borso/shared/account-handling/ses-account-email';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { composeAccountEmail } from './account-email.core';
 import { readAccountEmailSender } from './accounts.environment';
-import { deliverToRecorder } from './recorded-account-email.adapter';
-import { deliverThroughSes } from './ses-account-email.adapter';
 
 interface OutcomeHolder {
   outcome: AccountEmailOutcome | null;

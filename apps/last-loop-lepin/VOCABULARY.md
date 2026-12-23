@@ -189,9 +189,23 @@ Invariants: `api/src/auth/INVARIANTS.md`
 The salted scrypt hash a password account signs in with, one per email, kept
 in `auth_account` beside the account's sign-in row in `auth_user`. An organiser
 can replace it with a temporary password, which its owner must change at the
-next sign-in.
+next sign-in. Its owner can replace it alone with a **password reset link**.
 
 Lives in: `api/src/auth/`
+
+Invariants: `api/src/auth/INVARIANTS.md`
+
+## Password reset link
+
+The link e-mailed to the owner of a password account who asked for one, to
+choose a new password without the old one. It opens `/compte?reset=<token>`,
+works once and for one hour. The token waits in `auth_verification`, and
+`password_reset_requests` counts the requests of each email.
+
+Not to be confused with: the temporary password an organiser sets by hand on a
+**password credential**.
+
+Lives in: `api/src/auth/`, `domain/password-reset-link.core.ts`
 
 Invariants: `api/src/auth/INVARIANTS.md`
 

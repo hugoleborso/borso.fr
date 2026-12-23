@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildAccountLink,
-  composeAccountEmail,
-  describeAccountEmailOutcome,
-  isSignUpUndone,
-} from './account-email.core';
+import { buildAccountLink, composeAccountEmail, isSignUpUndone } from './account-email.core';
 
 const SITE = 'https://archipel.borso.fr';
 
@@ -67,20 +62,6 @@ describe('composeAccountEmail', () => {
     expect(message.text.startsWith('Bonjour Ada,')).toBe(true);
     expect(message.text).toContain('Hello Ada,');
     expect(message.text).toContain('https://archipel.borso.fr/account?reset=t2');
-  });
-});
-
-describe('describeAccountEmailOutcome', () => {
-  it('names the message SES accepted', () => {
-    expect(
-      describeAccountEmailOutcome('verification', { outcome: 'sent', messageId: 'm-1' }),
-    ).toEqual({ 'account.email_kind': 'verification', 'account.email_message_id': 'm-1' });
-  });
-
-  it('names the reason SES refused', () => {
-    expect(
-      describeAccountEmailOutcome('password-reset', { outcome: 'refused', reason: 'Throttling' }),
-    ).toEqual({ 'account.email_kind': 'password-reset', 'account.email_refused': 'Throttling' });
   });
 });
 

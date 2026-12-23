@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
-    "@aws-sdk/client-sesv2": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",

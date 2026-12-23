@@ -107,6 +107,40 @@ export function usePasswordSignUp() {
   });
 }
 
+type PasswordResetLinkVariables = InferRequestType<
+  (typeof api.api.auth.password)['reset-request']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordResetLinkRequest() {
+  return useMutation({
+    mutationFn: async (variables: PasswordResetLinkVariables) => {
+      const response = await api.api.auth.password['reset-request'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+  });
+}
+
+type NewPasswordVariables = InferRequestType<
+  (typeof api.api.auth.password)['reset']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useNewPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: NewPasswordVariables) => {
+      const response = await api.api.auth.password.reset.$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+  });
+}
+
 type PasswordResetVariables = InferRequestType<
   (typeof api.api.admin)['password-accounts']['reset']['$post']
 >['json'];
