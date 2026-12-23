@@ -43,6 +43,11 @@ async function answerSignIn(context: Context, signingIn: () => Promise<SignInRes
   return answerDenials(context, async () => answerSignedIn(context, await signingIn()));
 }
 
+async function signOutBrowser(context: Context): Promise<void> {
+  const cookieHeader = forgetSessionCookie(context);
+  if (cookieHeader !== undefined) await signOut(cookieHeader);
+}
+
 // @FollowsBlueprint controller-public-router
 const authRouter = new Hono()
   .get('/config', (context) => context.json(readSignInConfiguration()))
@@ -87,12 +92,12 @@ const authRouter = new Hono()
     async (context) =>
       answerDenials(context, async () => {
         await chooseNewPassword(context.req.valid('json'), new Date());
+        await signOutBrowser(context);
         return context.json({ ok: true });
       }),
   )
   .post('/logout', rejectForeignOrigin, async (context) => {
-    const cookieHeader = forgetSessionCookie(context);
-    if (cookieHeader !== undefined) await signOut(cookieHeader);
+    await signOutBrowser(context);
     return context.json({ ok: true });
   });
 

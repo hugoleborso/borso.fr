@@ -99,6 +99,9 @@ screen to choose the new password, and the SES identity of the sender.
 - After a sign-out, `/compte` shows the sign-in form alone. It kept the
   registration block of the account that left until a reload, on `main` too
   (inferred from its code). The visual validation found it.
+- The next account to sign in on that page never sees the registration or the
+  profile of the one that left, which stayed in the page's memory until its own
+  answer came back (inferred from the code).
 
 ## Decisions taken
 

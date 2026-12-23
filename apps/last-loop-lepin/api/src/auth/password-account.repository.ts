@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, inArray, lte, type SQL, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, like, lte, type SQL, sql } from 'drizzle-orm';
 import {
   authAccountTable,
   authVerificationTable,
@@ -155,21 +155,34 @@ export async function replaceVerifiedPassword(
 const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
 
 // @FollowsBlueprint repository-conditional-claim
-export async function spendPasswordResetToken(
+export async function spendPasswordResetLinks(
   executor: DatabaseExecutor,
   token: string,
   now: Date,
 ): Promise<string | null> {
+  const identifier = `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`;
+  const holder = executor
+    .select({ accountId: authVerificationTable.value })
+    .from(authVerificationTable)
+    .where(
+      and(
+        eq(authVerificationTable.identifier, identifier),
+        gt(authVerificationTable.expiresAt, now),
+      ),
+    );
   const spent = await executor
     .delete(authVerificationTable)
     .where(
       and(
-        eq(authVerificationTable.identifier, `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`),
-        gt(authVerificationTable.expiresAt, now),
+        like(authVerificationTable.identifier, `${PASSWORD_RESET_IDENTIFIER_PREFIX}%`),
+        inArray(authVerificationTable.value, holder),
       ),
     )
-    .returning({ accountId: authVerificationTable.value });
-  return spent[0]?.accountId ?? null;
+    .returning({
+      identifier: authVerificationTable.identifier,
+      accountId: authVerificationTable.value,
+    });
+  return spent.find((link) => link.identifier === identifier)?.accountId ?? null;
 }
 
 export async function replacePasswordOfAccount(

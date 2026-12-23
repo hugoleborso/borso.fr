@@ -71,8 +71,6 @@ export const PASSWORD_PROVIDER_ID = 'credential';
 
 const MAXIMUM_ID_TOKEN_LENGTH = 4_096;
 
-const MAXIMUM_RESET_TOKEN_LENGTH = 128;
-
 export const googleSignInInputSchema = z.object({
   credential: z.string().min(1).max(MAXIMUM_ID_TOKEN_LENGTH),
 });
@@ -95,7 +93,7 @@ export const passwordResetInputSchema = z.object({
 export const passwordResetRequestInputSchema = z.object({ email: emailInputSchema });
 
 export const newPasswordInputSchema = z.object({
-  token: z.string().min(1).max(MAXIMUM_RESET_TOKEN_LENGTH),
+  token: z.string(),
   password: newPasswordSchema,
 });
 

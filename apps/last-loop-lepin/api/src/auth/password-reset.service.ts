@@ -1,7 +1,13 @@
 import type { z } from 'zod';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { sendPasswordResetEmail } from './account-handling.adapter';
-import { isOverBudget, normaliseEmail, PASSWORD_RESET_BUDGET, windowFloorFor } from './auth.core';
+import {
+  isOverBudget,
+  isPasswordResetTokenMalformed,
+  normaliseEmail,
+  PASSWORD_RESET_BUDGET,
+  windowFloorFor,
+} from './auth.core';
 import {
   deleteAccountSessions,
   isEmailHeldByGoogleAccount,
@@ -13,7 +19,7 @@ import {
   findPasswordCredential,
   forgetSignInAttempts,
   replacePasswordOfAccount,
-  spendPasswordResetToken,
+  spendPasswordResetLinks,
 } from './password-account.repository';
 import { denyPasswordSignIn } from './password-account.service';
 import { hashWithFreshSalt } from './password-hash.utils';
@@ -43,16 +49,16 @@ export type NewPasswordInput = z.infer<typeof newPasswordInputSchema>;
 
 // @FollowsBlueprint service-orchestration
 export async function chooseNewPassword(input: NewPasswordInput, now: Date): Promise<void> {
+  if (isPasswordResetTokenMalformed(input.token)) throw denyPasswordSignIn('reset-link-expired');
   const passwordHash = await hashWithFreshSalt(input.password);
   const resetAccountId = await runInOneTransaction(async (executor) => {
-    const accountId = await spendPasswordResetToken(executor, input.token, now);
-    if (accountId === null) return null;
+    const accountId = await spendPasswordResetLinks(executor, input.token, now);
+    if (accountId === null) throw denyPasswordSignIn('reset-link-expired');
     const email = await replacePasswordOfAccount(executor, { accountId, passwordHash });
-    if (email === null) return null;
+    if (email === null) throw denyPasswordSignIn('reset-link-expired');
     await deleteAccountSessions(accountId, executor);
     await forgetSignInAttempts(email, executor);
     return accountId;
   });
-  if (resetAccountId === null) throw denyPasswordSignIn('reset-link-expired');
   addWideEventFields({ 'auth.password_reset_account': resetAccountId });
 }

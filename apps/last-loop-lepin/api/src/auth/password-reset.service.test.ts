@@ -157,6 +157,26 @@ describe('password-reset.service', () => {
     },
   );
 
+  it('lets at most 5 of 6 requests for one email sent at once leave', async () => {
+    await signUpWithPassword(LOU, new Date());
+    const requestCount = MAXIMUM_REQUESTS + 1;
+    await openConnectionsForConcurrentRequests();
+    const denials = await runWithWritesToTableHeld(
+      'password_reset_requests',
+      requestCount,
+      async () =>
+        await Promise.all(
+          Array.from(
+            { length: requestCount },
+            async () => await readDenial(requestPasswordReset({ email: LOU.email }, new Date())),
+          ),
+        ),
+    );
+    expect(denials.filter((denial) => denial === null)).toHaveLength(MAXIMUM_REQUESTS);
+    expect(denials.filter((denial) => denial === 'too-many-attempts')).toHaveLength(1);
+    expect(listRecordedAccountEmails()).toHaveLength(MAXIMUM_REQUESTS);
+  });
+
   it('counts requests apart from sign-ins, so neither blocks nor clears the other', async () => {
     await signUpWithPassword(LOU, new Date());
     for (let request = 0; request < MAXIMUM_REQUESTS; request += 1) await askForLink();
@@ -249,6 +269,63 @@ describe('password-reset.service', () => {
     expect(new Set(denials)).toEqual(new Set([null, 'reset-link-expired']));
     const signIns = await Promise.all(
       passwords.map(async (password) => await readDenial(signIn(password))),
+    );
+    expect(signIns).toEqual(
+      denials.map((denial) => (denial === null ? null : 'invalid-credentials')),
+    );
+  });
+
+  it('cancels the other unused links of the account, and no link of another account', async () => {
+    const sam = { ...LOU, email: 'sam@example.fr' };
+    await signUpWithPassword(sam, new Date());
+    await requestPasswordReset({ email: sam.email }, new Date());
+    const samToken = readLastToken();
+    await signUpWithPassword(LOU, new Date());
+    const olderToken = await askForLink();
+    const newerToken = await askForLink();
+    await chooseNewPassword({ token: newerToken, password: NEW_PASSWORD }, new Date());
+    expect(
+      await readDenial(
+        chooseNewPassword({ token: olderToken, password: 'a third password' }, new Date()),
+      ),
+    ).toBe('reset-link-expired');
+    expect(await readDenial(signIn(NEW_PASSWORD))).toBeNull();
+    expect(
+      await readDenial(chooseNewPassword({ token: samToken, password: NEW_PASSWORD }, new Date())),
+    ).toBeNull();
+  });
+
+  it('keeps the unused links of an account when another link is refused', async () => {
+    await signUpWithPassword(LOU, new Date());
+    const spentToken = await askForLink();
+    await chooseNewPassword({ token: spentToken, password: NEW_PASSWORD }, new Date());
+    const freshToken = await askForLink();
+    await readDenial(chooseNewPassword({ token: spentToken, password: NEW_PASSWORD }, new Date()));
+    expect(
+      await readDenial(
+        chooseNewPassword({ token: freshToken, password: 'a third password' }, new Date()),
+      ),
+    ).toBeNull();
+  });
+
+  it('changes the password once out of two resets sent at once with two links of one account', async () => {
+    await signUpWithPassword(LOU, new Date());
+    const choices = [
+      { token: await askForLink(), password: 'first new password' },
+      { token: await askForLink(), password: 'second new password' },
+    ];
+    await openConnectionsForConcurrentRequests();
+    const denials = await runWithWritesToTableHeld(
+      'auth_verification',
+      choices.length,
+      async () =>
+        await Promise.all(
+          choices.map(async (choice) => await readDenial(chooseNewPassword(choice, new Date()))),
+        ),
+    );
+    expect(new Set(denials)).toEqual(new Set([null, 'reset-link-expired']));
+    const signIns = await Promise.all(
+      choices.map(async ({ password }) => await readDenial(signIn(password))),
     );
     expect(signIns).toEqual(
       denials.map((denial) => (denial === null ? null : 'invalid-credentials')),

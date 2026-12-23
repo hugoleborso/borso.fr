@@ -195,12 +195,16 @@ Lives in: `api/src/auth/`
 
 Invariants: `api/src/auth/INVARIANTS.md`
 
+Not to be confused with: the claim token, which claims a signed-out shotgun
+click and signs nobody in.
+
 ## Password reset link
 
 The link e-mailed to the owner of a password account who asked for one, to
 choose a new password without the old one. It opens `/compte?reset=<token>`,
-works once and for one hour. The token waits in `auth_verification`, and
-`password_reset_requests` counts the requests of each email.
+works once and for one hour, and using it cancels the account's other unused
+links. The token waits in `auth_verification`, and `password_reset_requests`
+counts the requests of each email.
 
 Not to be confused with: the temporary password an organiser sets by hand on a
 **password credential**.
@@ -208,9 +212,6 @@ Not to be confused with: the temporary password an organiser sets by hand on a
 Lives in: `api/src/auth/`, `domain/password-reset-link.core.ts`
 
 Invariants: `api/src/auth/INVARIANTS.md`
-
-Not to be confused with: the claim token, which claims a signed-out shotgun
-click and signs nobody in.
 
 ## Payment reference
 

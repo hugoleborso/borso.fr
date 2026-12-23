@@ -32,7 +32,7 @@ function AccountOverview() {
       {listPresent(account).map((signedInAccount) => (
         <AccountMenu key={signedInAccount.id} account={signedInAccount} />
       ))}
-      <Show when={registration.isSuccess && profile.isSuccess}>
+      <Show when={isSignedIn && registration.isSuccess && profile.isSuccess}>
         <RegistrationSummary
           registration={registration.data?.registration ?? null}
           profile={profile.data?.profile ?? null}

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../i18n/i18n';
+import { navigate } from '../lib/navigation';
 
 interface Answer {
   readonly ok: boolean;
@@ -18,7 +19,10 @@ const server = vi.hoisted(() => ({
   me: vi.fn<() => Promise<unknown>>(),
   resetRequest: vi.fn<(input: { readonly json: unknown }) => Promise<unknown>>(),
   reset: vi.fn<(input: { readonly json: unknown }) => Promise<unknown>>(),
+  logout: vi.fn<() => Promise<unknown>>(),
 }));
+
+const cachedRegistration = vi.hoisted(() => ({ isSuccess: false }));
 
 vi.mock('../lib/api', async () => ({
   ApiError: (await import('../lib/api-error')).ApiError,
@@ -27,6 +31,7 @@ vi.mock('../lib/api', async () => ({
     api: {
       auth: {
         me: { $get: server.me },
+        logout: { $post: server.logout },
         config: {
           $get: async () =>
             await Promise.resolve({
@@ -45,9 +50,10 @@ vi.mock('../lib/api', async () => ({
 
 vi.mock('../lib/queries/editions', () => ({ useCurrentEdition: () => ({ data: undefined }) }));
 
-vi.mock('../lib/queries/registration.queries', () => ({
-  useMyRegistration: () => ({ data: undefined, isSuccess: false }),
-  useMyProfile: () => ({ data: undefined, isSuccess: false }),
+vi.mock('../lib/queries/registration.queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/queries/registration.queries')>()),
+  useMyRegistration: () => ({ data: undefined, isSuccess: cachedRegistration.isSuccess }),
+  useMyProfile: () => ({ data: undefined, isSuccess: cachedRegistration.isSuccess }),
 }));
 
 const { AccountPage } = await import('./AccountPage');
@@ -89,6 +95,8 @@ describe('AccountPage, a forgotten password', () => {
     server.me.mockReset().mockResolvedValue(answering(200, { account: null }));
     server.resetRequest.mockReset().mockResolvedValue(answering(200, { ok: true }));
     server.reset.mockReset().mockResolvedValue(answering(200, { ok: true }));
+    server.logout.mockReset().mockResolvedValue(answering(200, { ok: true }));
+    cachedRegistration.isSuccess = false;
   });
 
   afterEach(() => {
@@ -163,6 +171,32 @@ describe('AccountPage, a forgotten password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(globalThis.location.pathname + globalThis.location.search).toBe('/compte');
     expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
+  });
+
+  it('opens the sign-in form once the password is chosen, even when another account was signed in', async () => {
+    server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
+    renderWithQueries(<AccountPage />);
+    expect(await screen.findByText('Lou')).toBeDefined();
+    act(() => {
+      navigate('/compte?reset=the-token');
+    });
+    server.me.mockReturnValue(new Promise(() => undefined));
+    await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'one more loop');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Se connecter' }));
+    expect(screen.getByLabelText('Mot de passe')).toBeDefined();
+    expect(screen.queryByText('Lou')).toBeNull();
+  });
+
+  it('shows the sign-in form alone after a sign-out, without the registration of the account that left', async () => {
+    cachedRegistration.isSuccess = true;
+    server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
+    renderWithQueries(<AccountPage />);
+    expect(await screen.findByText('Mon inscription')).toBeDefined();
+    server.me.mockResolvedValue(answering(200, { account: null }));
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnexion' }));
+    expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
+    expect(screen.queryByText('Mon inscription')).toBeNull();
   });
 
   it('asks for a new link when this one no longer works, and leads back to the account page', async () => {

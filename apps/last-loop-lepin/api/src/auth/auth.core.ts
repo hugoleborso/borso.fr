@@ -152,3 +152,10 @@ export function windowFloorFor(now: Date, budget: AttemptBudget): Date {
 export function isOverBudget(attemptsInWindow: number, budget: AttemptBudget): boolean {
   return attemptsInWindow > budget.maximumAttempts;
 }
+
+const PASSWORD_RESET_TOKEN_PATTERN = /^[\w-]{1,128}$/;
+
+// @FollowsBlueprint core-decision
+export function isPasswordResetTokenMalformed(token: string): boolean {
+  return !PASSWORD_RESET_TOKEN_PATTERN.test(token);
+}

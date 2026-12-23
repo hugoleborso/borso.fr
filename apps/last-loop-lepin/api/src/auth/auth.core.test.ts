@@ -3,6 +3,7 @@ import {
   httpStatusForAuthDenial,
   isOrganiser,
   isOverBudget,
+  isPasswordResetTokenMalformed,
   isRequestOriginRejected,
   normaliseEmail,
   PASSWORD_RESET_BUDGET,
@@ -233,5 +234,26 @@ describe('the password sign-in budget', () => {
   it('refuses from the sixth attempt, not the fifth', () => {
     expect(isOverBudget(5, PASSWORD_SIGN_IN_BUDGET)).toBe(false);
     expect(isOverBudget(6, PASSWORD_SIGN_IN_BUDGET)).toBe(true);
+  });
+});
+
+describe('isPasswordResetTokenMalformed', () => {
+  it.each([
+    ['one character', 'a'],
+    ['the letters and digits of a link', 'u2unuitblDGjonSokf85Nfsq'],
+    ['a dash and an underscore', 'a-b_c'],
+    ['128 characters', 'x'.repeat(128)],
+  ])('takes %s', (_case, token) => {
+    expect(isPasswordResetTokenMalformed(token)).toBe(false);
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['129 characters', 'x'.repeat(129)],
+    ['a character no token has at the start', '%abc'],
+    ['a character no token has at the end', 'abc%'],
+    ['a null byte, which the database refuses', 'abc\u0000def'],
+  ])('refuses %s', (_case, token) => {
+    expect(isPasswordResetTokenMalformed(token)).toBe(true);
   });
 });

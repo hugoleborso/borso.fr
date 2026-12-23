@@ -41,10 +41,9 @@ describe('newPasswordInputSchema', () => {
     ]);
   });
 
-  it('refuses an empty token and one far longer than any link carries', () => {
-    expect([0, 1, 128, 129].map((length) => isAccepted('x'.repeat(length), 'long enough'))).toEqual(
-      [false, true, true, false],
-    );
+  it('takes a token of any length, which the service then refuses as a link that no longer works', () => {
+    expect(isAccepted('x'.repeat(200), 'long enough')).toBe(true);
+    expect(newPasswordInputSchema.safeParse({ password: 'long enough' }).success).toBe(false);
   });
 });
 

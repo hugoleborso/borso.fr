@@ -298,6 +298,60 @@ describe('auth controller', () => {
     expect(deniedResponseSchema.parse(await again.json()).reason).toBe('reset-link-expired');
   });
 
+  it('signs out the browser that chose the password, even when another account was signed in on it', async () => {
+    forgetRecordedAccountEmails();
+    await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'loop after loop',
+      displayName: 'Lou',
+    });
+    await postJson('/api/auth/password/reset-request', { email: 'lou@example.fr' });
+    const token = /reset=(\S+)/.exec(listRecordedAccountEmails()[0]?.text ?? '')?.[1];
+    const otherSignIn = await signInWithGoogleCredential(makeGoogleIdToken());
+    const otherSession = readCookieValue(otherSignIn.headers.get('set-cookie'), 'lastloop_session');
+    const choose = async () =>
+      createApp().request('/api/auth/password/reset', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: ALLOWED_ORIGIN,
+          cookie: `lastloop_session=${otherSession}`,
+        },
+        body: JSON.stringify({ token, password: 'one more loop' }),
+      });
+    expect(await findSessionAccount(otherSession ?? '')).not.toBeNull();
+    const chosen = await choose();
+    expect(chosen.status).toBe(200);
+    expect(chosen.headers.get('set-cookie')).toMatch(/^lastloop_session=;.*Max-Age=0/);
+    expect(await findSessionAccount(otherSession ?? '')).toBeNull();
+  });
+
+  it('leaves the browser signed in when the link is refused', async () => {
+    const cookie = await runnerSessionCookie();
+    const refused = await createApp().request('/api/auth/password/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN, cookie },
+      body: JSON.stringify({ token: 'unknown', password: 'one more loop' }),
+    });
+    expect(refused.status).toBe(410);
+    expect(refused.headers.get('set-cookie')).toBeNull();
+    expect(await findSignedInAccount(cookie)).not.toBeNull();
+  });
+
+  it.each([
+    ['unknown', 'unknown'],
+    ['longer than any token', 'x'.repeat(200)],
+    ['cut to nothing', ''],
+    ['holding a character no token has', 'abc\u0000def'],
+  ])('answers 410 reset-link-expired to a link that is %s', async (_case, token) => {
+    const refused = await postJson('/api/auth/password/reset', {
+      token,
+      password: 'one more loop',
+    });
+    expect(refused.status).toBe(410);
+    expect(deniedResponseSchema.parse(await refused.json()).reason).toBe('reset-link-expired');
+  });
+
   it('POST /password/reset-request answers 409 for a Google email and 429 past 5 requests', async () => {
     await signInWithGoogleCredential(makeGoogleIdToken());
     const requestPath = '/api/auth/password/reset-request';

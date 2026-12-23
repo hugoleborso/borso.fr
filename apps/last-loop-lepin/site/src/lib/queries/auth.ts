@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { ApiError, api, testSeedApi } from '../api';
+import { registrationKeys } from './registration.queries';
 
 // @FollowsBlueprint query-module
 export const authKeys = {
@@ -23,6 +24,12 @@ function writeTheSignedInAccount(queryClient: QueryClient, answer: SignedInAnswe
   queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), {
     account: answer.account,
   });
+}
+
+export function forgetTheSignedInAccount(queryClient: QueryClient): void {
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account: null });
+  queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
+  queryClient.removeQueries({ queryKey: registrationKeys.profile() });
 }
 
 export function useSignInConfiguration() {
@@ -136,7 +143,7 @@ export function useNewPassword() {
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+      forgetTheSignedInAccount(queryClient);
     },
   });
 }
@@ -181,7 +188,7 @@ export function useSignOut() {
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+      forgetTheSignedInAccount(queryClient);
     },
   });
 }
