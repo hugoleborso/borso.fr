@@ -162,6 +162,23 @@ describe('admin edition controller', () => {
     expect(reasonEnvelopeSchema.parse(await replaced.json()).reason).toBe('ends-before-start');
   });
 
+  it.each([
+    { startsAt: '0000-05-15T05:00:00Z' },
+    { endsAt: '9999-12-31T23:59:59-23:59' },
+    { displayName: 'a\u0000b' },
+  ])('answers 400, never 500, for %o, which Postgres cannot hold', async (change) => {
+    const edition = {
+      slug: 'lepin-2027',
+      displayName: 'Lépin 2027',
+      startsAt: '2027-05-15T05:00:00+02:00',
+      endsAt: '2027-05-15T20:00:00+02:00',
+      gpxXml: MINIMAL_GPX,
+    };
+    const answer = await postEdition({ ...edition, ...change }, await adminCookie());
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).not.toHaveProperty('reason');
+  });
+
   it('refuses to create an edition without admin cookie', async () => {
     const response = await postEdition(
       {

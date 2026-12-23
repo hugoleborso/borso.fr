@@ -109,6 +109,18 @@ describe('admin punch controller', () => {
     ]);
   });
 
+  it('answers 400, never 500, when a correction names an instant Postgres cannot hold', async () => {
+    const cookie = await adminCookie();
+    const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
+    const { punch } = punchResponseSchema.parse(await created.json());
+    const corrected = await app.request(`/api/admin/punches/${punch.id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ finishedAt: '0000-05-15T05:00:00Z' }),
+    });
+    expect(corrected.status).toBe(400);
+  });
+
   it('voids a punch (sets voided_at)', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
     const cookie = await adminCookie();

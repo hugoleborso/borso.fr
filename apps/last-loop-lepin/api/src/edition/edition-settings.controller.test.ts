@@ -43,11 +43,11 @@ describe('edition settings controller', () => {
     await didInsertEdition(makeEdition({ slug: 'lepin-2027', status: 'setup' }));
   });
 
-  async function putSettings(cookie: string, slug = 'lepin-2027') {
+  async function putSettings(cookie: string, slug = 'lepin-2027', change = {}) {
     return app.request(`/api/admin/editions/${slug}/settings`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(SETTINGS_INPUT),
+      body: JSON.stringify({ ...SETTINGS_INPUT, ...change }),
     });
   }
 
@@ -65,6 +65,14 @@ describe('edition settings controller', () => {
       payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
       updatedByAccountId: 'google-sub-test-organiser',
     });
+  });
+
+  it('answers 400, never 500, for an opening Postgres cannot hold', async () => {
+    const cookie = await organiserSessionCookie();
+    const answer = await putSettings(cookie, 'lepin-2027', {
+      shotgunOpensAt: '0000-05-15T05:00:00Z',
+    });
+    expect(answer.status).toBe(400);
   });
 
   it('answers the default settings of an edition no organiser configured yet', async () => {

@@ -53,7 +53,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 ## Limits
 
 - Two members who edit the same field while one is offline: the last one to arrive wins, as today.
-- Safari may erase the storage of a site not opened for 7 days when it is not installed on the home screen. The installed application is not concerned (to confirm against WebKit's documentation in the pull request).
+- Safari erases the storage of a site after 7 days of Safari use without a gesture on it. An application installed on the home screen is exempt ([WebKit](https://webkit.org/tracking-prevention/), read on 2026-12-23).
 - A change made by an assistant through MCP does not go through the phone, so it is out of scope.
 - Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.
 - A visitor with no account, who votes or changes a registration, needs the network. Nothing of theirs is kept, because their token must not reach the disk.

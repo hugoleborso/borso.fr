@@ -105,6 +105,15 @@ describe('station passages', () => {
     expect(errorAnswerSchema.parse(await answer.json()).error).toBe('unknown-station');
   });
 
+  it('answers 400, never 500, for a passage at an instant Postgres cannot hold', async () => {
+    const answer = await recordPassage(
+      { stationId: String(STATIONS[0]?.id), passedAt: '0000-05-15T05:00:00Z' },
+      await organiserSessionCookie(),
+    );
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).toMatchObject({ success: false });
+  });
+
   it('refuses a passage for a runner who is not in the edition with 400', async () => {
     const answer = await recordPassage(
       { stationId: 'col', runnerSlug: 'nobody' },
