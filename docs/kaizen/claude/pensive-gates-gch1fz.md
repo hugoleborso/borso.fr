@@ -88,3 +88,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:41] `visual-validator` it listed ApiError: contact 422 for a refusal the check itself had injected (where: screenshot-page-health hook)
 - [2026-12-23 14:46] `visual-validator` A list that was never read could only be shown by editing pragma.query-cache in localStorage, because a reload offline does not load the dev site (where: http://localhost:5174/tasks)
 - [2026-12-23 15:01] `outbox-site` the two-tab hanging request test stayed green with the second look of the other tab removed, while both tabs were opened at the moment of the change (where: apps/pragma/site/src/lib/outbox-pairs.store.test.ts:559)
+- [2026-12-23 15:02] `main` the patch carried back to the branch lacked the files the agent had deleted, three times (where: git add -N . then git diff in an agent worktree)
