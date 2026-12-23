@@ -84,9 +84,9 @@ Counted without `{{placeholders}}`, as `scripts/pr/copy-length.core.ts` does. 27
 
 "Pinned" means drawn in the children of `PageHeader`, which already keeps its room. The list under it is then the only thing that moves, and no new scroller appears.
 
-**Names are never cut.** The name of a person, a bar, a song, a band or a gear holder, a page title and a key carry no clamp and no ellipsis. They wrap at a space or a hyphen, and what stands beside them gives way. A list may have rows of different heights. A page title takes as many lines as it needs, in a smaller size on the phone past 40 characters, and in the size of a text past 120. A word longer than its line breaks inside itself, so no word pushes a page sideways. An e-mail address breaks only before "@" or after a dot, a hyphen or an underscore. A closed select shows its chosen option whole, over a native select. Only a long free text that opens whole in the text viewer is clamped.
+**Names are never cut.** The name of a person, a bar, a song, a band or a gear holder, a page title and a key carry no clamp and no ellipsis. They wrap at a space or a hyphen, and what stands beside them gives way. A list may have rows of different heights. A page title takes as many lines as it needs, in a smaller size on the phone past 40 characters, and in the size of a text past 120. A word longer than its line breaks inside itself, so no word pushes a page sideways. An e-mail address breaks only before "@" or after a dot, a hyphen or an underscore. A closed select shows its chosen option whole, over a native select. It does not look empty when its record is gone or over: a bar whose referent left the band says "ancien membre", and a practice names the concert it prepared once that concert is over, or says "séance supprimée". Only a long free text that opens whole in the text viewer is clamped.
 
-**One field is the exception.** A one-line text field may hide the end of a value longer than itself, because the person edits it there and moves the caret. An e-mail address is not in that case (behaviour 40).
+**One field is the exception.** A one-line text field may hide the end of a value longer than itself, because the person edits it there and moves the caret. An e-mail address is not in that case in the bar sheet (behaviour 40), where one reads the address of someone else. The member's own address in the profile and the visitor's in the public sign-up stay in a one-line e-mail field, which keeps the browser's autofill.
 
 Heights after the change are inferred from the measures above, so each behaviour is checked with `SCROLL_SCAN` at both sizes.
 
@@ -94,10 +94,10 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Shared pieces
 
-1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7), and every free text drawn elsewhere (behaviours 33, 34 and 38). One component, `ReadableText`, clamps and opens, and a test refuses a clamp in any other file.
+1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7), and every free text drawn elsewhere (behaviours 33, 34 and 38). One component, `ReadableText`, clamps and opens, and keeps the line breaks the member typed, and a test refuses a clamp in any other file.
    *Video path:* `/catalog/SONG?tab=notes`. Tap the notes, scroll, close.
 
-2. **Filters behind one button.** Catalog, Improvements and the Add songs sheet show one filter button that names the current filter. It opens the existing `Menu` with every filter, and Improvements keeps its counts there. No filter row scrolls sideways at either size. On a wide screen Catalog and Improvements keep their wrapped chips.
+2. **Filters behind one button.** Catalog, Improvements and the Add songs sheet show one filter button that names the current filter. It opens the existing `Menu` with every filter, and Improvements keeps its counts there. No filter row scrolls sideways at either size. On a wide screen Catalog and Improvements keep their wrapped chips. At 1024 px and more the catalog lays its songs in as many columns as fit, each at least 22 rem wide.
    *Video path:* `/catalog`. Tap the filter button, pick a filter. Then `/improvements`, the same.
 
 ### Songs
@@ -134,7 +134,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 12. **Concert, Public.** A `SegmentedChoice` splits the tab in Affiche (poster, QR code, link to the page) and Lot et message (the form). The form fits the screen with the install banner too. Its message takes the height that is left and scrolls inside its field, and Enregistrer stays in reach.
     *Video path:* `/sessions/CONCERT?view=public`. Scroll, tap Lot et message, scroll.
 
-13. **Concert, Inscrits.** The title goes. The search and the draw button share one pinned row. After a draw the winner is one pinned text, on two lines at most, or three when the three names are very long. No name is cut. The registrations are the only thing that scrolls.
+13. **Concert, Inscrits.** The title goes. The search and the draw button share one pinned row. After a draw the winner is one pinned text, on two lines at most, or more when the three names are very long. No name is cut. The registrations are the only thing that scrolls.
     *Video path:* `/sessions/CONCERT?view=registrations`. Draw, scroll.
 
 14. **Concert edit form.** Venue and capacity share one row, and the friends expected per member sit in two columns. The session tabs are hidden while the form is open, and Save and Cancel are pinned at the bottom.
@@ -231,7 +231,10 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 43. **A sheet with a text field never scrolls.** The field takes the room that is left and scrolls inside itself while one edits. Everything beside it keeps its height. The rule sits once in `styles/tokens.css`, for every sheet that holds a text field of several lines, the notes of a new task and the transition sheet at 1280 included.
     *Video path:* `/tasks`. Tap the add button, fill the notes with thirty lines, scroll them.
 
-44. **Names up to 60 characters.** Every screen fits with names of up to 60 characters. The longest name of a song, an artist or a bar in production is 51 characters (read on 2026-12-23). A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
+44. **Long names.** Every screen fits, with the install banner too, when a song, an artist, a venue, a setlist, a bar, a gear item or a prize has a name of up to 60 characters, and a member or an agenda one of up to 24. In production the longest are 51 for a song title and 5 for a first name (read on 2026-12-23). The names of agendas were not read, because the reader is refused that table. A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
+45. **A closed select shows two lines at most.** The names it holds are whole in its open list, so this is the one place besides a text field where a name may lose its end.
+46. **A poster takes the room left.** On a phone the poster of the public landing shrinks until the date, the venue, the message and the prize all stand above "Je serai là". A tap opens the poster alone on the full screen.
+    *Video path:* `/`, signed out, with a poster. Tap the poster, close it.
 
 ### Texts
 

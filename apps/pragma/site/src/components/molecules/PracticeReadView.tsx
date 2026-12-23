@@ -15,7 +15,8 @@ export interface PracticeReadViewSession {
 
 export interface PracticeReadViewProps {
   readonly session: PracticeReadViewSession;
-  readonly upcomingConcerts: readonly PracticeReadViewSession[];
+  readonly concerts: readonly PracticeReadViewSession[];
+  readonly isPreparedConcertGone: boolean;
   readonly onChangePreparedConcert: (concertId: string | null) => void;
   readonly language: string;
 }
@@ -27,11 +28,13 @@ const NO_CONCERT_VALUE = '';
 // @FollowsBlueprint organism-presentational
 export function PracticeReadView({
   session,
-  upcomingConcerts,
+  concerts,
+  isPreparedConcertGone,
   onChangePreparedConcert,
   language,
 }: PracticeReadViewProps): JSX.Element {
   const { t } = useTranslation();
+  const chosenConcertId = session.preparedConcertId ?? NO_CONCERT_VALUE;
   return (
     <Card>
       <label htmlFor={SELECT_ID} className={composeClassName(LABEL_CLASS, 'mb-2.5 block')}>
@@ -39,13 +42,16 @@ export function PracticeReadView({
       </label>
       <Select
         id={SELECT_ID}
-        value={session.preparedConcertId ?? NO_CONCERT_VALUE}
+        value={chosenConcertId}
         options={[
           { value: NO_CONCERT_VALUE, label: '—' },
-          ...upcomingConcerts.map((concert) => ({
+          ...concerts.map((concert) => ({
             value: concert.id,
             label: `${formatSessionDate(concert.date, language)} — ${concert.venue ?? '—'}`,
           })),
+          ...(isPreparedConcertGone
+            ? [{ value: chosenConcertId, label: t('takes.unknownSession') }]
+            : []),
         ]}
         onSelect={(concertId) =>
           onChangePreparedConcert(concertId === NO_CONCERT_VALUE ? null : concertId)

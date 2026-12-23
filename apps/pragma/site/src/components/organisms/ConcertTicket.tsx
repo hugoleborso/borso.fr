@@ -262,7 +262,7 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
           <div
             className={composeClassName(
               STACKED_PART_CLASS,
-              'flex flex-col whitespace-pre-line text-body text-ink-soft ticket-split:text-ticket-message',
+              'flex flex-col text-body text-ink-soft ticket-split:text-ticket-message',
               look.message,
             )}
           >

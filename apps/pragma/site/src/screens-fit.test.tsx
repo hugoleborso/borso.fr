@@ -18,6 +18,8 @@ import { VoteCatalogRow } from './components/molecules/VoteCatalogRow';
 import { BarsKanban } from './components/organisms/BarsKanban';
 import { ConcertEditForm } from './components/organisms/ConcertEditForm';
 import { SetlistOrderList } from './components/organisms/SetlistOrderList';
+import { SketchClipSheet } from './components/organisms/SketchClipSheet';
+import { StageItemCard } from './components/organisms/StageItemCard';
 import { TransitionStrip } from './components/organisms/TransitionStrip';
 
 const CUTTING_PATTERN = /\b(truncate|line-clamp-\w+|text-ellipsis)\b/;
@@ -215,7 +217,65 @@ describe('every free text drawn in a row', () => {
     isInstalled: false,
   } as const;
 
+  const GEAR_CARD = {
+    cableMetres: null,
+    members: [],
+    venueName: 'Le Petit Bain',
+    onSelect: vi.fn(),
+    onShowWholeList: vi.fn(),
+    onHoldingChange: vi.fn(),
+    onInstalledChange: vi.fn(),
+    onEdit: vi.fn(),
+  } as const;
+
   const ROWS = [
+    {
+      row: 'the note of a sketch clip',
+      name: 'Note',
+      draw: () => (
+        <SketchClipSheet
+          passage={{
+            title: 'Teardrop',
+            detail: '0:45 → 1:05',
+            note: LONG_NOTE,
+            youtubeVideoId: 'u7K72X4eo_s',
+            startSeconds: 45,
+            endSeconds: 65,
+          }}
+          onRemove={vi.fn()}
+          onClose={vi.fn()}
+        />
+      ),
+    },
+    {
+      row: 'the model on the card of a gear item',
+      name: 'Clavier Nord',
+      draw: () => (
+        <StageItemCard
+          {...GEAR_CARD}
+          item={{ ...GEAR_ITEM, placement: null, note: null }}
+          connectedItems={[]}
+        />
+      ),
+    },
+    {
+      row: 'the model of an item connected to a gear item',
+      name: 'Clavier Nord',
+      draw: () => (
+        <StageItemCard
+          {...GEAR_CARD}
+          item={{
+            ...GEAR_ITEM,
+            id: 'gear-2',
+            label: 'DI',
+            model: null,
+            placement: null,
+            note: null,
+          }}
+          connectedItems={[GEAR_ITEM]}
+        />
+      ),
+    },
     {
       row: 'an inspiration',
       name: 'Note',

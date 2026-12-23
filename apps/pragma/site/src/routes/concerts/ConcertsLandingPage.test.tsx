@@ -91,8 +91,9 @@ async function signUp(email = 'lea@example.com'): Promise<void> {
 }
 
 function selectMessagePart(message: HTMLElement): HTMLElement {
-  const part = message.closest<HTMLElement>('.whitespace-pre-line');
-  if (part === null) throw new Error('the message has no part of its own on the ticket');
+  const part = message.parentElement?.parentElement;
+  if (part === null || part === undefined)
+    throw new Error('the message has no part of its own on the ticket');
   return part;
 }
 
@@ -116,9 +117,7 @@ describe('the public concert sign-up page', () => {
       'https://www.google.com/maps/search/?api=1&query=Le+Pop-Up+du+Label',
     );
     expect(screen.queryByText('Le Grand Mix')).toBeNull();
-    expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).toContain(
-      'whitespace-pre-line',
-    );
+    expect(screen.getByText(/Entrée libre/).classList.contains('whitespace-pre-line')).toBe(true);
     expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).not.toContain(
       'order-last',
     );
@@ -183,13 +182,13 @@ describe('the public concert sign-up page', () => {
     expect(instagram.getAttribute('target')).toBe('_blank');
   });
 
-  it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
+  it('moves the message after the prize coupon on a stacked ticket, on two lines, only when the concert has a poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
-    expect(selectMessagePart(await screen.findByText(/Entrée libre/)).className).toContain(
-      'ticket-stacked:order-last',
-    );
+    const message = await screen.findByText(/Entrée libre/);
+    expect(selectMessagePart(message).className).toContain('ticket-stacked:order-last');
+    expect(message.classList.contains('line-clamp-2')).toBe(true);
   });
 
   it('keeps an A4 frame while the poster loads, then sizes the poster part to the poster', async () => {

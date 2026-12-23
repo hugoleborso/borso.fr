@@ -5,6 +5,7 @@ import {
   findSelectedTake,
   groupTakesBySong,
   isPreparedConcertPickerShown,
+  listPreparableConcerts,
   listSessionViews,
   type PreviewEntry,
   type PreviewSong,
@@ -227,6 +228,19 @@ describe('isPreparedConcertPickerShown', () => {
     const past = { sessionDate: '2026-10-20T19:00:00.000Z', now };
     expect(isPreparedConcertPickerShown({ ...past, preparedConcertId: null })).toBe(false);
     expect(isPreparedConcertPickerShown({ ...past, preparedConcertId: 'concert-1' })).toBe(true);
+  });
+});
+
+describe('listPreparableConcerts', () => {
+  const now = new Date('2026-10-28T10:00:00.000Z').getTime();
+  const over = { id: 'over', kind: 'concert', date: '2026-10-01T19:00:00.000Z' };
+  const prepared = { id: 'prepared', kind: 'concert', date: '2026-10-20T19:00:00.000Z' };
+  const upcoming = { id: 'upcoming', kind: 'concert', date: '2026-11-20T19:00:00.000Z' };
+
+  it('offers the concerts to come, and the one already prepared even once it is over', () => {
+    const sessions = [over, prepared, upcoming];
+    expect(listPreparableConcerts(sessions, 'prepared', now)).toEqual([prepared, upcoming]);
+    expect(listPreparableConcerts(sessions, null, now)).toEqual([upcoming]);
   });
 });
 

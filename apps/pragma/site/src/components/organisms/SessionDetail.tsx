@@ -1,12 +1,12 @@
 /** @Feature sessions */
 
-import { selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { ApiError } from '../../lib/api.client';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
+import { isRecordGone } from '../../lib/missing-record.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import type { ListedMember } from '../../lib/queries/members.queries';
 import {
@@ -22,6 +22,7 @@ import { isPracticeModeOffered } from '../../routes/sessions/practice-mode.core'
 import { selectSessionFacts } from '../../routes/sessions/session-facts.core';
 import {
   isPreparedConcertPickerShown,
+  listPreparableConcerts,
   listSessionViews,
   readSessionView,
   SESSION_VIEW_PARAM,
@@ -103,9 +104,9 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     }),
     [session, friendsCounts],
   );
-  const upcomingConcerts = useMemo(
-    () => selectUpcomingConcerts(sessions, nowEpochMs),
-    [sessions, nowEpochMs],
+  const preparableConcerts = useMemo(
+    () => listPreparableConcerts(sessions, session.preparedConcertId, nowEpochMs),
+    [sessions, session.preparedConcertId, nowEpochMs],
   );
   const friendsTotal = Object.values(friendsCounts).reduce((total, value) => total + value, 0);
   const isPractice = session.kind === 'practice';
@@ -218,7 +219,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   ) : isPickerShown ? (
     <PracticeReadView
       session={session}
-      upcomingConcerts={upcomingConcerts}
+      concerts={preparableConcerts}
+      isPreparedConcertGone={isRecordGone(sessions, session.preparedConcertId ?? '')}
       onChangePreparedConcert={setPreparedConcert}
       language={i18n.language}
     />

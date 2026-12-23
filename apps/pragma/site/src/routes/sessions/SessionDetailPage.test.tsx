@@ -239,6 +239,7 @@ describe('the concert page', () => {
     for (const [index, song] of CONCERT_SONGS.entries()) {
       const songRow = songItems.find((candidate) => candidate.textContent.includes(song.title));
       expect(songRow?.textContent).toContain(`1:0${String(index)}`);
+      expect(songRow?.textContent).not.toMatch(/2026|Le Petit Bain/);
     }
     expect(screen.queryByRole('heading', { name: 'Takes recorded at this session' })).toBeNull();
   });
@@ -392,6 +393,7 @@ const ENTRIES_BY_SETLIST_PATH: Readonly<Record<string, readonly unknown[]>> = {
   ],
 };
 const practiceSetlists: { current: readonly unknown[] } = { current: [] };
+const preparedConcertId: { current: string | null } = { current: null };
 
 interface RecordedWrite {
   readonly method: string;
@@ -410,7 +412,11 @@ function answerPracticeApi(writes: RecordedWrite[]) {
       }
       return jsonResponse({ entries: [] }, 201);
     }
-    if (pathname === `/api/sessions/${PRACTICE.id}`) return jsonResponse({ session: PRACTICE });
+    if (pathname === `/api/sessions/${PRACTICE.id}`) {
+      return jsonResponse({
+        session: { ...PRACTICE, preparedConcertId: preparedConcertId.current },
+      });
+    }
     if (pathname === '/api/sessions') {
       return jsonResponse({ sessions: [PRACTICE, OLD_CONCERT, RECENT_CONCERT] });
     }
@@ -430,10 +436,10 @@ function ShownAddress(): JSX.Element {
   return <p data-testid="address">{`${location.pathname}${location.search}`}</p>;
 }
 
-function renderPracticePage(): void {
+function renderPracticePage(search = ''): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}`]}>
+      <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}${search}`]}>
         <Routes>
           <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
           <Route path="/setlists/:setlistId/order" element={<ShownAddress />} />
@@ -456,6 +462,23 @@ describe('the practice page', () => {
     cleanup();
     stub?.restore();
     practiceSetlists.current = [];
+    preparedConcertId.current = null;
+  });
+
+  it('names the concert it prepared once that concert is over', async () => {
+    preparedConcertId.current = OLD_CONCERT.id;
+    renderPracticePage('?view=details');
+    await screen.findByRole('combobox', { name: 'Prepared concert' });
+    expect(document.querySelector('[data-chosen-option]')?.textContent).toMatch(
+      /2025.*Le Petit Bain$/,
+    );
+  });
+
+  it('says so when the concert it prepared was deleted', async () => {
+    preparedConcertId.current = 'deleted-concert';
+    renderPracticePage('?view=details');
+    await screen.findByRole('combobox', { name: 'Prepared concert' });
+    expect(document.querySelector('[data-chosen-option]')?.textContent).toBe('session removed');
   });
 
   it('opens the Order screen of its own setlist, writing nothing, and comes back to the practice', async () => {

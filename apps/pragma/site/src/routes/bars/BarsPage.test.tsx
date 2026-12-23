@@ -36,9 +36,11 @@ function renderBarsPage(): void {
 
 const CREATED_BAR = { ...BLANK_BAR_FORM, id: 'bar-1', name: 'Le Klub', capacity: null };
 
+const listedBars: { current: readonly unknown[] } = { current: [] };
+
 function answerBarsApi(request: Request): Response {
   if (request.method === 'POST') return jsonResponse({ bar: CREATED_BAR }, 201);
-  if (request.url.includes('/api/bars')) return jsonResponse({ bars: [] });
+  if (request.url.includes('/api/bars')) return jsonResponse({ bars: listedBars.current });
   if (request.url.includes('/api/members')) return jsonResponse({ members: [MEMBER] });
   if (request.url.includes('/api/outreach')) return jsonResponse({ body: null });
   if (request.url.includes('/api/me')) return jsonResponse(SIGNED_IN);
@@ -63,6 +65,7 @@ describe('the bars page', () => {
     cleanup();
     vi.unstubAllGlobals();
     stub?.restore();
+    listedBars.current = [];
   });
 
   it('carries New bar as its one primary action, with no form on the page', async () => {
@@ -120,6 +123,18 @@ describe('the bars page', () => {
       contactPhone: '0102',
       notes: 'Loud',
     });
+  });
+
+  it('says the owner of a bar is a former member once that member left the band', async () => {
+    listedBars.current = [{ ...CREATED_BAR, ownerMemberId: 'member-gone' }];
+    renderBarsPage();
+    fireEvent.click(await screen.findByText('Le Klub'));
+    const owner = await screen.findByRole('combobox', { name: 'Owner' });
+    await waitFor(() =>
+      expect(owner.parentElement?.querySelector('[data-chosen-option]')?.textContent).toBe(
+        'former member',
+      ),
+    );
   });
 
   it('opens the outreach message from the header, in a sheet', async () => {

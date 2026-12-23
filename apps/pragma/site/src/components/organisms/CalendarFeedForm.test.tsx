@@ -57,7 +57,9 @@ describe('CalendarFeedForm', () => {
     expect(
       screen.getByRole('link', { name: 'Open Google Calendar settings' }).getAttribute('href'),
     ).toBe(GOOGLE_CALENDAR_SETTINGS_ADDRESS);
-    expect(screen.getByLabelText('Secret iCal address')).not.toBeNull();
+    expect(screen.getByLabelText('Secret iCal address').getAttribute('placeholder')).toBe(
+      'https://…/basic.ics',
+    );
     expect(screen.queryByRole('list')).toBeNull();
   });
 

@@ -41,7 +41,7 @@ export function ReadableText({
       <p
         ref={setShownLines}
         className={composeClassName(
-          'm-0 wrap-anywhere',
+          'm-0 whitespace-pre-line wrap-anywhere',
           LINES_CLASS_BY_FIT[fit],
           isCut && fit !== 'room-left' && 'pr-6',
         )}

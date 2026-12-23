@@ -18,6 +18,7 @@ import {
   parseConcertMood,
   toggleSupport,
 } from '../../routes/bars/bar-form.core';
+import { isRecordGone } from '../../lib/missing-record.utils';
 import { Select } from '../atoms/Select';
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
@@ -77,6 +78,7 @@ export function BarOwnerField({
   onBlur,
 }: BarOwnerFieldProps): JSX.Element {
   const { t } = useTranslation();
+  const isOwnerGone = isRecordGone(owners, value);
   return (
     <div className={FIELD_CLASS}>
       <label className={FIELD_LABEL_CLASS} htmlFor="bar-owner">
@@ -88,6 +90,7 @@ export function BarOwnerField({
         options={[
           { value: '', label: t('bars.ownerNone') },
           ...owners.map((owner) => ({ value: owner.id, label: owner.firstName })),
+          ...(isOwnerGone ? [{ value, label: t('takes.formerMember') }] : []),
         ]}
         onSelect={onChange}
         onBlur={onBlur}

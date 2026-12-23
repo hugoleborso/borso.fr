@@ -2,6 +2,7 @@
 
 import { bandDayOf } from '@domain/session-schedule.core';
 import type { Lineup } from '@domain/lineup.core';
+import { type DatedSession, selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { sumKnownDurations } from '../../components/molecules/song-duration.utils';
 import {
   compactLineup,
@@ -115,6 +116,15 @@ export interface PreparedConcertPickerInput {
 export function isPreparedConcertPickerShown(input: PreparedConcertPickerInput): boolean {
   const isPast = bandDayOf(input.sessionDate) < bandDayOf(input.now);
   return !isPast || input.preparedConcertId !== null;
+}
+
+export function listPreparableConcerts<TSession extends DatedSession & { readonly id: string }>(
+  sessions: readonly TSession[],
+  preparedConcertId: string | null,
+  nowEpochMs: number,
+): TSession[] {
+  const upcoming = new Set(selectUpcomingConcerts(sessions, nowEpochMs));
+  return sessions.filter((session) => upcoming.has(session) || session.id === preparedConcertId);
 }
 
 export interface SessionPills {

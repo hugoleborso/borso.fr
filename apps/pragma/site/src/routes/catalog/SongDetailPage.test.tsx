@@ -84,7 +84,7 @@ const OTHER_COMPOSITION = {
 const TAKE = {
   id: 'take-1',
   songId: SONG.id,
-  sessionId: null,
+  sessionId: 'session-1',
   memberId: 'member-1',
   authorName: 'Hugo',
   objectKey: 'take/song-1/take-1.webm',
@@ -93,6 +93,16 @@ const TAKE = {
   recordedAt: '2026-10-24T18:00:00.000Z',
   createdAt: '2026-10-24T18:00:00.000Z',
   commentCount: 0,
+};
+
+const TAKE_SESSION = {
+  id: TAKE.sessionId,
+  kind: 'concert',
+  date: TAKE.recordedAt,
+  venue: 'Le Petit Bain',
+  capacity: null,
+  friendsCountPerMember: {},
+  preparedConcertId: null,
 };
 
 const PREVIEW_URL = 'https://cdnt-preview.dzcdn.net/api/1/1/c/8/a/0/c8a6.mp3?hdnea=exp=1';
@@ -119,7 +129,7 @@ function answerSongApi(
   if (pathname.startsWith('/api/mastery/')) return jsonResponse({ overrides: [], history: [] });
   if (pathname === '/api/takes') return jsonResponse({ takes: [TAKE] });
   if (pathname === `/api/takes/${TAKE.id}/comments`) return jsonResponse({ comments: [] });
-  if (pathname === '/api/sessions') return jsonResponse({ sessions: [] });
+  if (pathname === '/api/sessions') return jsonResponse({ sessions: [TAKE_SESSION] });
   return new Response(null, { status: 404 });
 }
 
@@ -343,6 +353,14 @@ describe('song page', () => {
     expect(screen.queryByRole('heading', { name: 'Takes' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Takes (1)' }).getAttribute('aria-selected')).toBe(
       'true',
+    );
+  });
+
+  it('says the date and the venue of each take, which the page does not say', async () => {
+    renderSongPage('?tab=takes');
+    const take = await screen.findByRole('button', { name: /3:20/ });
+    await waitFor(() =>
+      expect(take.textContent).toMatch(/24.*2026.*Le Petit Bain\s· 3:20\s· Hugo$/),
     );
   });
 

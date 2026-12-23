@@ -56,6 +56,13 @@ describe('SongDetailHeader', () => {
     expect(document.querySelector('audio')).toBeNull();
   });
 
+  it('shows Edit as an icon on the phone, and keeps its name', () => {
+    renderHeader();
+    const edit = screen.getByRole('link', { name: 'Edit' });
+    expect(within(edit).getByText('Edit').classList.contains('max-sm:sr-only')).toBe(true);
+    expect(edit.querySelector('svg')).not.toBeNull();
+  });
+
   it('opens the song edit page in one tap, with no menu to open first', () => {
     renderHeader();
     expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(

@@ -22,6 +22,17 @@ describe('ReadableText', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('keeps the line breaks the member typed, and offers the viewer once their lines pass two', () => {
+    restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 60 });
+    const steps = '1. Open\n2. Tap\n3. Close';
+    render(<ReadableText name="Details" text={steps} />);
+    const shown = screen.getByText(/1\. Open/);
+    expect(shown.textContent).toBe(steps);
+    expect(shown.classList.contains('whitespace-pre-line')).toBe(true);
+    expect(shown.classList.contains('line-clamp-2')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Read it all: Details' })).toBeTruthy();
+  });
+
   it('gives a line up before anything around it when the screen is short, if asked to', () => {
     restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 80 });
     render(<ReadableText name="Note" text={NOTE} fit="one-line-when-short" />);

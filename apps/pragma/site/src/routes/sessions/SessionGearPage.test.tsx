@@ -9,6 +9,7 @@ import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -114,9 +115,9 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
   return writes;
 }
 
-function renderGearPage(): void {
+function renderGearPage(queryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[`/sessions/${CONCERT_ID}/gear`]}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
@@ -124,6 +125,13 @@ function renderGearPage(): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+async function renderSettledGearPage(): Promise<void> {
+  const queryClient = createIsolatedQueryClient();
+  renderGearPage(queryClient);
+  while (queryClient.isFetching() > 0) await flushTasks();
+  await flushTasks();
 }
 
 function sectionTitled(title: string): HTMLElement {
@@ -309,8 +317,8 @@ describe('the gear page of a concert', () => {
 
   it('shows the missing session notice for a practice, which holds no gear', async () => {
     stubGearApi({ items: [], copySource: null, gearStatus: 404 });
-    renderGearPage();
-    expect(await screen.findByText('This session is no longer in the schedule.')).toBeTruthy();
+    await renderSettledGearPage();
+    expect(screen.getByText('This session is no longer in the schedule.')).toBeTruthy();
   });
 
   describe('with gear placed on the stage', () => {

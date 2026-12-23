@@ -111,6 +111,15 @@ describe('the sign-ups tab of a concert', () => {
     expect(winnerLine.classList.contains('break-words')).toBe(true);
   });
 
+  it('breaks the address of a sign-up and of a winner at its signs alone', async () => {
+    renderPanel([LEA]);
+    const breakableAddress = 'lea<wbr>@example.<wbr>com<wbr>';
+    const address = await screen.findByText('lea@example.com');
+    expect(address.innerHTML).toBe(breakableAddress);
+    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
+    expect(screen.getByRole('status').innerHTML).toContain(breakableAddress);
+  });
+
   it('draws among every sign-up, whatever the search shows', async () => {
     renderPanel([LEA, MAX]);
     fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'max' } });

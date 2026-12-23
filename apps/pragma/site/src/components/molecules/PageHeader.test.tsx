@@ -61,6 +61,14 @@ describe('PageHeader', () => {
     expect(shortTitle.classList.contains('text-display')).toBe(true);
   });
 
+  it('writes a title past 120 characters in the size of a text on the phone', () => {
+    const longestTitle = 'Une chanson au titre interminable '.repeat(4).trim();
+    const header = renderHeader(<PageHeader title={longestTitle} />);
+    const title = within(header).getByRole('heading', { level: 1, name: longestTitle });
+    expect(title.classList.contains('text-meta')).toBe(true);
+    expect(title.classList.contains('sm:text-heading')).toBe(true);
+  });
+
   it('draws no back link and no pinned row when none is given', () => {
     const header = renderHeader(<PageHeader title="Band" />);
     expect(within(header).queryByRole('link')).toBeNull();
