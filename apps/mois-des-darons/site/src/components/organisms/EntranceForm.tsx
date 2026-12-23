@@ -5,10 +5,8 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSignIn, useSignUp } from '../../lib/queries/account.queries';
-import { selectRefusalLabelKey } from '../../lib/refusal-label.core';
 import { Button } from '../atoms/Button';
-import { Icon } from '../atoms/Icon';
-import { PaperPanel } from '../atoms/PaperPanel';
+import { FailureNote } from '../atoms/FailureNote';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { TextField } from '../atoms/TextField';
 import { PasswordField } from '../molecules/PasswordField';
@@ -26,10 +24,14 @@ function focusField(form: HTMLFormElement, name: string): void {
   if (field instanceof HTMLElement) field.focus();
 }
 
+interface EntranceFormProps {
+  readonly onSignedUp: () => void;
+}
+
 // @FollowsBlueprint organism-form
-export function EntranceForm() {
+export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   const { t } = useTranslation();
-  const signUp = useSignUp();
+  const signUp = useSignUp(onSignedUp);
   const signIn = useSignIn();
   const form = useForm({
     defaultValues: EMPTY_ENTRANCE_VALUES,
@@ -61,60 +63,54 @@ export function EntranceForm() {
   };
 
   return (
-    <PaperPanel>
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmittedMode(values.mode);
-          const [firstInvalidField] = selectInvalidFields(values);
-          if (firstInvalidField !== undefined) focusField(event.currentTarget, firstInvalidField);
-          void form.handleSubmit();
+    <form
+      noValidate
+      className="flex flex-auto flex-col gap-3.5 lg:flex-none lg:gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmittedMode(values.mode);
+        const [firstInvalidField] = selectInvalidFields(values);
+        if (firstInvalidField !== undefined) focusField(event.currentTarget, firstInvalidField);
+        void form.handleSubmit();
+      }}
+    >
+      <SegmentedChoice
+        legend={t('entrance.mode')}
+        options={[
+          { value: 'sign-up', label: t('entrance.sign-up') },
+          { value: 'sign-in', label: t('entrance.sign-in') },
+        ]}
+        value={values.mode}
+        onChange={changeMode}
+      />
+      <TextField
+        label={t('entrance.pseudo')}
+        name="pseudo"
+        value={values.pseudo}
+        onValueChange={(pseudo) => {
+          form.setFieldValue('pseudo', pseudo);
         }}
-      >
-        <SegmentedChoice
-          legend={t('entrance.mode')}
-          options={[
-            { value: 'sign-up', label: t('entrance.sign-up') },
-            { value: 'sign-in', label: t('entrance.sign-in') },
-          ]}
-          value={values.mode}
-          onChange={changeMode}
-        />
-        <TextField
-          label={t('entrance.pseudo')}
-          name="pseudo"
-          value={values.pseudo}
-          onValueChange={(pseudo) => {
-            form.setFieldValue('pseudo', pseudo);
-          }}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={INPUT_BOUNDS.pseudoLength.maximum}
-          error={sayError(errorKeys.pseudo)}
-        />
-        <PasswordField
-          name="password"
-          value={values.password}
-          onValueChange={(password) => {
-            form.setFieldValue('password', password);
-          }}
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
-          hint={isSignUp ? t('entrance.password-hint') : undefined}
-          error={sayError(errorKeys.password)}
-        />
-        {failure === null ? null : (
-          <p role="alert" className="text-sm font-medium text-brick">
-            {t(selectRefusalLabelKey(failure))}
-          </p>
-        )}
-        <Button type="submit" disabled={isPending}>
-          <Icon name={isSignUp ? 'join' : 'sign-in'} />
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={INPUT_BOUNDS.pseudoLength.maximum}
+        error={sayError(errorKeys.pseudo)}
+      />
+      <PasswordField
+        name="password"
+        value={values.password}
+        onValueChange={(password) => {
+          form.setFieldValue('password', password);
+        }}
+        autoComplete={isSignUp ? 'new-password' : 'current-password'}
+        error={sayError(errorKeys.password)}
+      />
+      <FailureNote failure={failure} />
+      <span className="mt-auto grid lg:mt-3">
+        <Button type="submit" size="lg" disabled={isPending}>
           {isSignUp ? t('entrance.submit-sign-up') : t('entrance.submit-sign-in')}
         </Button>
-      </form>
-    </PaperPanel>
+      </span>
+    </form>
   );
 }

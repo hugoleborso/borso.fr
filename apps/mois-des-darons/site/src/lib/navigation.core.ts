@@ -25,6 +25,8 @@ const SCREEN_NAMES = [
   'assistant',
 ] as const satisfies readonly ScreenName[];
 
+const CONSENT_PARAMETERS = ['client_id', 'sig'] as const;
+
 const HOME_SCREEN: ScreenName = 'standings';
 
 export interface Place {
@@ -45,6 +47,11 @@ export function parsePlace(search: string): Place {
     taskId: parameters.get(TASK_PARAMETER),
     successId: parameters.get(SUCCESS_PARAMETER),
   };
+}
+
+export function isConsentQuery(search: string): boolean {
+  const parameters = new URLSearchParams(search);
+  return CONSENT_PARAMETERS.every((name) => parameters.has(name));
 }
 
 export function composePlaceAddress(place: Place): string {

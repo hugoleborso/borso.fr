@@ -33,7 +33,7 @@ Governing decisions: [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragm
 | Photos on a developer machine | Same port, two adapters | `api/src/photos/photo-store.setup.ts` | `scripts/dev-server.sh start mois-des-darons`, then a success with a photo shows in Fil |
 | Records shown | Six records, ties by alphabetical order plus a count | `api/src/standings/records.core.ts` | One test per record and one tie each |
 | One page, `/?ecran=` | Own store, no router package | `site/src/lib/navigation.core.ts`, `navigation.store.ts` | `git diff main...HEAD -- infra/` is empty |
-| Visual direction | Tokens once, tape as one atom | `site/src/styles/tokens.css`, `site/src/components/atoms/LabelTape.tsx` | `/visual-validation` at 375 x 812 |
+| Visual direction | Tokens once, the starburst as one atom | `site/src/styles/tokens.css`, `site/src/components/atoms/Starburst.tsx` | `/visual-validation` at 375 x 812 |
 | Photos re-encoded | JPEG, 1,600 px at most, orientation applied | `site/src/lib/photo-encoding.adapter.ts`, `photo-size.core.ts` | Size test, and no EXIF block in the encoded bytes checked in the browser pass |
 | Changes → database | All `auth_user` columns in its `CREATE TABLE` | `api/src/accounts/accounts.schema.ts`, slice 3 | `git grep -n "ADD COLUMN" -- apps/mois-des-darons` prints nothing |
 | Changes → repository files | Name of the app | `.github/path-filters.yml`, `commitlint.config.js`, `knip.json`, `docs/VOCABULARY.md` | `scripts/check-app-registration.sh` |
@@ -41,7 +41,7 @@ Governing decisions: [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragm
 | First-admin command | Create the account first, then write the parameter | `docs/operator-backlog/mois-des-darons-first-admin.md` | The file has `status: open` and a `## Done when` |
 | Product events | Five events, no amount, reason or pseudo in a field | `recordProductEvent` in the service that succeeded | Event tests |
 | Vitest and Stryker | Two projects, `coverageGate()`, copied from archipel | `vitest.config.ts`, `vitest.mutation.config.ts`, `stryker.config.js` | the `test:core` script of the new workspace |
-| Pattern coherence | Server state in TanStack Query, address in one external store, forms in TanStack Form. No router, zustand, chart, date or image package. archipel's websocket, passkey, guest, Google, e-mail and QR parts are not copied | `package.json` | `git diff main...HEAD -- pnpm-workspace.yaml` is empty and `pnpm-lock.yaml` gains no new `packages:` entry |
+| Pattern coherence | Server state in TanStack Query, address in one external store, forms in TanStack Form. No router, zustand, chart, date or image package. The only new packages are the two fonts. archipel's websocket, passkey, guest, Google, e-mail and QR parts are not copied | `package.json` | `git diff main...HEAD -- pnpm-workspace.yaml` is empty and `pnpm-lock.yaml` gains two `packages:` entries, `@fontsource/anton` and `@fontsource-variable/archivo` |
 | Pattern coherence, duplication | `paris-time`, the observability helpers and the OAuth modules are copied, because the brief forbids changing pragma and `packages/shared` admits a module only when two apps import it | `domain/paris-calendar.core.ts`, `api/src/helpers/` | Named here as a choice. A later pull request may move them |
 | Out of scope | Comments, reactions, other pushes, e-mail, undoing a refusal, editing or deleting a task, deleting an account, other languages, other months | (out of scope) | No route, tool or key for them |
 
@@ -237,21 +237,24 @@ Left in pragma, since they served only its migration: `assistant_client`, `assis
 
 Tools take a task by id or exact title. Projections start from the slice's view, never from a row, so hidden votes, reasons and proofs are decided once. Admin rights are read again on each call.
 
-### 11. Lay the workshop wall, the shell and the entrance
+### 11. Lay the look, the shell and the entrance
 
 | New file | Blueprint |
 |---|---|
 | `site/src/styles/tokens.css` | none |
-| `site/src/components/atoms/LabelTape.tsx`, `Button.tsx`, `StampMark.tsx` | `atom-lookup-variants`, `atom-lookup-variants`, `atom-plain` |
+| `site/src/components/atoms/Button.tsx`, `Starburst.tsx`, `TextField.tsx`, `ScoreFigure.tsx`, `Gauge.tsx` | `atom-lookup-variants` |
 | `site/src/components/atoms/Icon.tsx` | `atom-icon-registry` |
-| `site/src/components/atoms/PegboardPage.tsx`, `TextField.tsx`, `Portrait.tsx` | `atom-plain` |
+| `site/src/components/atoms/Portrait.tsx`, `ListRow.tsx`, `PageBody.tsx`, `Panel.tsx`, `FailureNote.tsx`, `Wordmark.tsx` | `atom-plain` four times, `atom-message-from-a-code`, `molecule-presentational` |
 | `site/src/components/molecules/SegmentedChoice.tsx`, `EmptyState.tsx`, `Sheet.tsx`, `PasswordField.tsx` | `molecule-choice-without-a-select`, `molecule-presentational` twice, `molecule-local-state` |
-| `site/src/components/organisms/AppShell.tsx`, `BottomBar.tsx`, `AppErrorBoundary.tsx` | `organism-shell`, `organism-presentational`, `organism-error-boundary` |
+| `site/src/components/molecules/PageHeader.tsx`, `CheckboxField.tsx` | `molecule-presentational`, `molecule-field` |
+| `site/src/components/organisms/AppShell.tsx`, `NavigationBar.tsx`, `AppErrorBoundary.tsx` | `organism-shell`, `organism-presentational`, `organism-error-boundary` |
+| `site/src/components/organisms/EntranceLayout.tsx`, `EntrancePoster.tsx`, `LoadFailure.tsx` | `organism-shell`, then `organism-presentational` twice |
+| `site/src/components/organisms/GoalForm.tsx`, `goal-form.core.ts`, `GoalStarburst.tsx` | `organism-form`, `core-form-schema`, `organism-mutation-panel` |
 | `site/src/components/organisms/EntranceForm.tsx`, `entrance-form.core.ts` | `organism-form`, `core-form-schema` |
 | `site/src/lib/navigation.core.ts`, `navigation.store.ts` | `route-table`, `hook-external-store` |
 | `site/src/lib/api.client.ts`, `api-failure.core.ts`, `refusal-label.core.ts`, `query-client.setup.ts` | `typed-api-client`, `core-failure-code-from-an-untrusted-body`, `core-error-to-key`, none |
 | `site/src/lib/queries/account.queries.ts` | `query-module`, `query-pessimistic-mutation` |
-| `site/src/routes/RootPage.tsx`, `EntrancePage.tsx` | `route-one-screen-at-a-time` |
+| `site/src/routes/RootPage.tsx`, `root-page.core.ts`, `EntrancePage.tsx`, `GoalInvitationPage.tsx` | `route-one-screen-at-a-time`, `core-view-intent`, then `route-one-screen-at-a-time` twice |
 | `site/src/observability/error-reporting.adapter.ts` | `observability-adapter` |
 
 ### 12. Build Tâches
@@ -282,10 +285,13 @@ The upload finishes before the declaration is sent. A failure keeps the task, th
 
 | New file | Blueprint |
 |---|---|
-| `site/src/routes/StandingsPage.tsx`, `standings-page.core.ts` | `route-one-screen-at-a-time`, `core-view-intent` |
-| `site/src/components/molecules/RankedMemberRow.tsx`, `RecordRow.tsx`, `GoalGauge.tsx` | `molecule-sized-to-the-fullest-table`, `molecule-presentational` twice |
+| `site/src/routes/StandingsPage.tsx`, `site/src/components/organisms/standings-view.core.ts` | `route-one-screen-at-a-time`, `core-view-intent` |
+| `site/src/components/organisms/StandingsBoard.tsx`, `RankingList.tsx`, `RecordsList.tsx`, `records-list.core.ts` | `organism-presentational`, `core-view-projection` |
+| `site/src/components/organisms/OwnScore.tsx`, `own-score.core.ts` | `organism-presentational`, `core-view-projection` |
+| `site/src/components/molecules/RankedMemberRow.tsx`, `ranked-member-row.core.ts` | `molecule-presentational`, `core-projection` |
+| `site/src/components/organisms/DayCalendar.tsx`, `day-calendar.core.ts` | `organism-presentational`, `core-view-projection` |
 | `site/src/components/organisms/RaceChart.tsx`, `race-chart.utils.ts` | `organism-presentational`, `utils-geometry` |
-| `site/src/components/organisms/CountdownPanel.tsx` | `organism-screen-that-cannot-scroll` |
+| `site/src/components/organisms/CountdownPanel.tsx`, `countdown-panel.core.ts` | `organism-screen-that-cannot-scroll`, `core-countdown-from-two-instants` |
 | `site/src/lib/queries/standings.queries.ts` | `query-module` |
 
 The race is inline SVG. The slice reads the `dataviz` skill first. Lines differ by label as well as colour.
@@ -295,7 +301,7 @@ The race is inline SVG. The slice reads the `dataviz` skill first. Lines differ 
 | New file | Blueprint |
 |---|---|
 | `site/src/routes/MePage.tsx`, `AssistantPage.tsx`, `ConsentPage.tsx`, `consent.core.ts` | `route-one-screen-at-a-time`, `route-list-page`, `route-detail-page`, `core-view-intent` |
-| `site/src/components/organisms/GoalForm.tsx`, `PortraitPicker.tsx`, `TeamPanel.tsx`, `AlertsToggle.tsx`, `AssistantConnections.tsx` | `organism-form`, then `organism-mutation-panel` for each |
+| `site/src/components/organisms/PortraitPicker.tsx`, `TeamPanel.tsx`, `AlertsToggle.tsx`, `AssistantConnections.tsx` | `organism-mutation-panel` for each |
 | `site/src/components/organisms/InstallInvitation.tsx`, `install-invitation.core.ts`, `push-permission.core.ts` | `organism-presentational`, `core-decision`, `core-decision` |
 | `site/src/components/molecules/OneTimePassword.tsx`, `CopyAddressRow.tsx` | `molecule-presentational`, `molecule-handing-an-address-to-someone-else` |
 | `site/src/lib/clipboard.adapter.ts`, `display-mode.adapter.ts`, `push-subscription.adapter.ts` | `browser-clipboard-write`, `injected-browser-api` twice |

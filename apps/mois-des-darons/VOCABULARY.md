@@ -354,11 +354,11 @@ Invariants: `site/src/lib/INVARIANTS.md`
 
 - Code: `Place`, `parsePlace`, `usePlace`
 
-## Label tape
+## Starburst
 
-The strip printed by a label maker that carries a title, a rank or a number of
-points.
+The spiked dark badge that carries one number to remember: the goal of a member,
+or the month on the entrance.
 
 Lives in: `site/src/components/atoms/`
 
-- Code: `LabelTape`
+- Code: `Starburst`, `GoalStarburst`

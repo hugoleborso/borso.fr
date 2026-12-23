@@ -1,11 +1,17 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openScreen } from './navigation.core';
-import { navigateTo, replaceWith, usePlace } from './navigation.store';
+import { navigateTo, replaceWith, useAddressQuery, usePlace } from './navigation.store';
 
 function PlaceProbe() {
   const place = usePlace();
-  return <output>{[place.screen, place.view].join(' ')}</output>;
+  const query = useAddressQuery();
+  return (
+    <>
+      <output>{[place.screen, place.view].join(' ')}</output>
+      <code>{query}</code>
+    </>
+  );
 }
 
 function readShownPlace(): string | null {
@@ -54,5 +60,15 @@ describe('usePlace', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(readShownPlace()).toBe('me ');
+  });
+});
+
+describe('useAddressQuery', () => {
+  it('hands over the query as it was written', () => {
+    act(() => {
+      window.history.replaceState(null, '', '/?client_id=c%201&sig=a%2Bb');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('code').textContent).toBe('?client_id=c%201&sig=a%2Bb');
   });
 });

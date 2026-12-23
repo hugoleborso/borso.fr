@@ -31,9 +31,9 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         onClick={onClose}
         className="absolute inset-0 size-full cursor-default bg-scrim"
       />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-lg flex-col rounded-t-2xl bg-paper shadow-paper motion-safe:animate-sheet-up">
-        <header className="flex items-center gap-2 pt-3 pr-2 pl-4">
-          <h2 className="min-w-0 flex-auto text-xl leading-tight font-bold text-balance">
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit">
+        <header className="flex items-start gap-2 bg-butter py-2 pr-2 pl-5">
+          <h2 className="min-w-0 flex-auto self-center font-display text-2xl leading-tight wrap-break-word">
             {title}
           </h2>
           <Button
@@ -46,7 +46,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
             <Icon name="close" />
           </Button>
         </header>
-        <div className="flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-safe">
+        <div className="flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-5 pb-safe">
           {children}
         </div>
       </div>

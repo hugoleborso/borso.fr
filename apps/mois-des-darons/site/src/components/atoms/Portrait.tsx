@@ -2,9 +2,9 @@ import { clsx } from 'clsx';
 import { selectPortraitInitial } from './portrait-initial.core';
 
 const CLASS_BY_SIZE = {
-  sm: 'size-6 text-xs',
-  md: 'size-10 text-base',
-  lg: 'size-24 text-4xl',
+  sm: 'size-8 text-base',
+  md: 'size-11 text-xl',
+  lg: 'size-28 text-6xl',
 } as const;
 
 interface PortraitProps {
@@ -19,7 +19,7 @@ export function Portrait({ pseudo, photoAddress, size = 'md' }: PortraitProps) {
     <span
       aria-hidden="true"
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-mustard font-tape font-bold text-ink',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden bg-ink font-display text-butter',
         CLASS_BY_SIZE[size],
       )}
     >

@@ -48,7 +48,7 @@ export function PasswordField({
             setIsShown(!isShown);
           }}
         >
-          <Icon name={isShown ? 'hide' : 'show'} />
+          <Icon className="size-5.5" name={isShown ? 'hide' : 'show'} />
         </Button>
       }
     />

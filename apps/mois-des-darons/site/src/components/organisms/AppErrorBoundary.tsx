@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { reportRenderFailure } from '../../observability/error-reporting.adapter';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
-import { PegboardPage } from '../atoms/PegboardPage';
 import { EmptyState } from '../molecules/EmptyState';
 
 interface AppErrorBoundaryProps {
@@ -19,8 +18,8 @@ interface AppErrorBoundaryState {
 function CrashScreen() {
   const { t } = useTranslation();
   return (
-    <PegboardPage>
-      <EmptyState icon="hammer" title={t('crash.title')}>
+    <main className="flex min-h-svh flex-col">
+      <EmptyState icon="sleep" title={t('crash.title')}>
         <Button
           onClick={() => {
             window.location.reload();
@@ -30,7 +29,7 @@ function CrashScreen() {
           {t('crash.reload')}
         </Button>
       </EmptyState>
-    </PegboardPage>
+    </main>
   );
 }
 

@@ -24,13 +24,14 @@ function renderEntrance(status: number, body: unknown) {
   const send = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(body, { status })));
   vi.stubGlobal('fetch', send);
   const queryClient = new QueryClient();
+  const onSignedUp = vi.fn();
   queryClient.setQueryData(accountKeys.me(), { member: null, competition: COMPETITION });
   render(
     <QueryClientProvider client={queryClient}>
-      <EntranceForm />
+      <EntranceForm onSignedUp={onSignedUp} />
     </QueryClientProvider>,
   );
-  return { send, queryClient };
+  return { send, queryClient, onSignedUp };
 }
 
 function readRequest(send: ReturnType<typeof renderEntrance>['send']) {
@@ -48,7 +49,7 @@ afterEach(() => {
 // @FollowsBlueprint test-component-render
 describe('EntranceForm', () => {
   it('creates an account with a pseudo and a password alone, and signs the new member in with no second read', async () => {
-    const { send, queryClient } = renderEntrance(201, { member: MEMBER });
+    const { send, queryClient, onSignedUp } = renderEntrance(201, { member: MEMBER });
     await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'marteau-42');
     await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le défi' }));
@@ -60,6 +61,7 @@ describe('EntranceForm', () => {
       });
     });
     expect(send).toHaveBeenCalledOnce();
+    expect(onSignedUp).toHaveBeenCalledOnce();
     expect(readRequest(send)).toEqual({
       address: '/api/accounts/sign-up',
       body: { pseudo: 'Papa Perceuse', password: 'marteau-42' },

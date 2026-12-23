@@ -24,7 +24,7 @@ A French single-page app at `mois-des-darons.borso.fr`, installable on a phone a
 
 ### Visual direction, the softened flyer
 
-[Mockup, page "E, retenue"](https://claude.ai/artifact/Mm9C11KNzocSEjTxyi3BYm), phone and desktop. A supermarket flyer in calm colours: pale butter ground, brick red, aubergine ink, off-white rows. The signature is the huge condensed number and the starburst holding the goal. Titles and numbers use Anton, everything else uses Archivo. Neither font is in the repository yet, so the choice needs an ADR. Icons come from `lucide-react` and cover health, errands, money and sleep, never only tools. No pure yellow, red or black: the operator found the first flyer hard on the eyes.
+[Mockup, page "E, retenue"](https://claude.ai/artifact/Mm9C11KNzocSEjTxyi3BYm), phone and desktop. A supermarket flyer in calm colours: pale butter ground, brick red, aubergine ink, off-white rows. The signature is the huge condensed number and the starburst holding the goal. Titles and numbers use Anton, everything else uses Archivo. Neither font is in the repository yet, so [ADR-2026-12-23T1340](../../../../adr/2026-12-23T1340-mois-des-darons-is-set-in-anton-and-archivo.md) records the choice. Icons come from `lucide-react` and cover health, errands, money and sleep, never only tools. No pure yellow, red or black: the operator found the first flyer hard on the eyes.
 
 On a desktop the bottom bar becomes a top bar, the ranking sits beside the calendar, and the three task lists sit side by side.
 
@@ -157,7 +157,7 @@ The server is at `/mcp`. An assistant acts as the member who allowed it, through
 
 ## Architectural choices
 
-No decision of this feature needs a new ADR. It adds no dependency new to the repository and no secret. The MCP server follows [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragma-serves-mcp-from-its-api-lambda.md), stateless on the API Lambda, and its OAuth server is the Better Auth provider pragma uses. pragma and talos do not change. Push reuses `@borso/shared/notifications` as last-loop-lepin does, and each stage makes its own key pair on first use, so the operator has no key to create. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
+One decision needs a new ADR, the two fonts of the visual direction, and they are the only dependencies new to the repository: [ADR-2026-12-23T1340](../../../../adr/2026-12-23T1340-mois-des-darons-is-set-in-anton-and-archivo.md). The feature adds no secret. The MCP server follows [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragma-serves-mcp-from-its-api-lambda.md), stateless on the API Lambda, and its OAuth server is the Better Auth provider pragma uses. pragma and talos do not change. Push reuses `@borso/shared/notifications` as last-loop-lepin does, and each stage makes its own key pair on first use, so the operator has no key to create. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
 
 ## Changes
 

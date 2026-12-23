@@ -1,6 +1,22 @@
 import { clsx } from 'clsx';
 import { useId } from 'react';
 
+const CLASS_BY_VARIANT = {
+  field: {
+    row: 'bg-sunk text-[0.9375rem] lg:text-base',
+    segment: 'min-h-11 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+    selected: 'bg-ink text-paper',
+    other: 'text-ink-soft hover:text-ink',
+  },
+  tabs: {
+    row: 'bg-ink text-sm lg:text-base',
+    segment:
+      'min-h-11 has-[:focus-visible]:-outline-offset-5 has-[:focus-visible]:outline-butter lg:min-h-12',
+    selected: 'bg-brick text-paper',
+    other: 'text-paper hover:bg-ink-deep',
+  },
+} as const;
+
 interface SegmentedChoiceOption<TValue extends string> {
   readonly value: TValue;
   readonly label: string;
@@ -11,6 +27,7 @@ interface SegmentedChoiceProps<TValue extends string> {
   readonly options: readonly SegmentedChoiceOption<TValue>[];
   readonly value: TValue;
   readonly onChange: (value: TValue) => void;
+  readonly variant?: keyof typeof CLASS_BY_VARIANT;
 }
 
 // @FollowsBlueprint molecule-choice-without-a-select
@@ -19,20 +36,23 @@ export function SegmentedChoice<TValue extends string>({
   options,
   value,
   onChange,
+  variant = 'field',
 }: SegmentedChoiceProps<TValue>) {
   const groupName = useId();
+  const look = CLASS_BY_VARIANT[variant];
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="flex gap-1 rounded-lg bg-trough p-1">
+      <div className={clsx('flex font-bold', look.row)}>
         {options.map((option) => {
           const isSelected = option.value === value;
           return (
             <label
               key={option.value}
               className={clsx(
-                'flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-mustard-deep',
-                isSelected ? 'bg-paper text-ink shadow-paper' : 'text-ink-soft hover:text-ink',
+                'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center px-3.5 text-center transition-colors has-[:focus-visible]:outline-3',
+                look.segment,
+                isSelected ? look.selected : look.other,
               )}
             >
               <input

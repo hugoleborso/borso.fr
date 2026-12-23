@@ -2,15 +2,16 @@ import { clsx } from 'clsx';
 import type { ComponentProps } from 'react';
 
 const CLASS_BY_VARIANT = {
-  primary: 'bg-bottle text-on-bottle shadow-paper hover:bg-bottle-deep',
-  quiet: 'border border-line-strong bg-paper text-ink hover:bg-trough',
-  danger: 'bg-brick text-white shadow-paper hover:bg-brick-deep',
-  bare: 'text-ink-soft hover:text-ink',
+  primary: 'bg-brick text-paper hover:bg-brick-deep',
+  strong: 'bg-ink text-paper hover:bg-ink-deep',
+  quiet: 'bg-sunk text-ink hover:bg-line',
+  bare: 'text-ink hover:text-brick',
 } as const;
 
 const CLASS_BY_SIZE = {
-  md: 'min-h-12 gap-2 rounded-lg px-5 text-base font-semibold',
-  icon: 'size-11 rounded-full',
+  lg: 'min-h-15 gap-3 px-6 font-display text-2xl uppercase lg:min-h-16.5 lg:text-[1.6875rem]',
+  md: 'min-h-12 gap-2.5 px-5 text-base font-bold lg:min-h-13 lg:text-[1.0625rem]',
+  icon: 'size-12',
 } as const;
 
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'className'> {

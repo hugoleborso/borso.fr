@@ -5,17 +5,9 @@ import '../../i18n/i18n.setup';
 import { usePlace } from '../../lib/navigation.store';
 import { AppShell } from './AppShell';
 
-const MEMBER = {
-  id: 'm1',
-  pseudo: 'Papa Perceuse',
-  goalPoints: 300,
-  isAdmin: false,
-  photoVersion: null,
-};
-
 function ShellProbe({ phase }: { readonly phase: 'running' | 'over' }) {
   return (
-    <AppShell screen={usePlace().screen} phase={phase} member={MEMBER}>
+    <AppShell screen={usePlace().screen} phase={phase}>
       <p>Contenu</p>
     </AppShell>
   );
@@ -32,11 +24,12 @@ afterEach(() => {
 
 // @FollowsBlueprint test-component-render
 describe('AppShell', () => {
-  it('opens a place from the bar, titles it and lights its button', async () => {
+  it('opens a place from the bar and lights its button', async () => {
     render(<ShellProbe phase="running" />);
-    expect(screen.getByRole('heading', { name: 'Classement' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Classement' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Tâches' }));
-    expect(screen.getByRole('heading', { name: 'Tâches' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Tâches' }).getAttribute('aria-current')).toBe(
       'page',
     );

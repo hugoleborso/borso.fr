@@ -44,3 +44,11 @@ export function replaceWith(place: Place): void {
 export function usePlace(): Place {
   return useSyncExternalStore(subscribeToPlace, readPlace, readPlace);
 }
+
+function readSearch(): string {
+  return window.location.search;
+}
+
+export function useAddressQuery(): string {
+  return useSyncExternalStore(subscribeToPlace, readSearch, readSearch);
+}

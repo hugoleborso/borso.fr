@@ -9,3 +9,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 13:36] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 13:54] `site-foundation` the path was an empty directory when the agent started, and a readable file later (where: /tmp/claude-0/s/251304117503/scratchpad/BRIEF.md)
 - [2026-12-23 13:55] `api-days-seed` On the seeded month of 12 adopted tasks, list_tasks adopted answered 2,993 characters against the 2,500 the plan allows; the test's own month of 8 tasks had hidden it (where: apps/mois-des-darons/api/src/mcp/tool-budget.test.ts)
+- [2026-12-23 13:56] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; W=.claude/worktrees/agent-a97cfb5622257f483; S=/tmp/claude-0/s/251304117503/ … "days\|DayPoints" apps/mois-des-darons/site/src --include=*.ts --include=*.tsx | grep -v test | head)

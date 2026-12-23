@@ -3,65 +3,31 @@
 @theme static {
   --color-*: initial;
 
-  --font-sans: 'Geist Variable', system-ui, sans-serif;
-  --font-tape: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-display: 'Anton', Impact, sans-serif;
 
-  --color-white: #ffffff;
-  --color-wall: #f3ecdd;
-  --color-hole: #cdc1a8;
-  --color-hole-lip: #fffaf0;
-  --color-paper: #fffdf7;
-  --color-trough: #e9dfca;
-  --color-line: #d5c9b0;
-  --color-line-strong: #8b8069;
-  --color-ink: #1f1d1a;
-  --color-ink-soft: #5b5346;
-  --color-bottle: #14523f;
-  --color-bottle-deep: #0d3b2d;
-  --color-on-bottle: #f6f0e2;
-  --color-on-bottle-soft: #bed3c5;
-  --color-mustard: #e0a526;
-  --color-mustard-deep: #9a6300;
-  --color-brick: #9e3428;
-  --color-brick-deep: #7d2519;
-  --color-scrim: rgb(31 29 26 / 0.55);
+  --color-butter: #f8e3a3;
+  --color-butter-deep: #efd98f;
+  --color-butter-line: #d9bf6b;
+  --color-brick: #b8432f;
+  --color-brick-deep: #9c3625;
+  --color-ink: #33202b;
+  --color-ink-deep: #4a3340;
+  --color-ink-soft: #5b4a53;
+  --color-ink-mute: #6b5862;
+  --color-ink-faint: #8e7a85;
+  --color-paper: #fbf9f6;
+  --color-sunk: #f0ebe6;
+  --color-line: #e6ddd5;
+  --color-scrim: rgb(51 32 43 / 0.6);
 
-  --background-image-gloss: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.16) 0%,
-    rgb(255 255 255 / 0.02) 46%,
-    rgb(0 0 0 / 0.1) 100%
-  );
+  --color-heat-1: #f2cdbf;
+  --color-heat-2: #e5a48f;
+  --color-heat-3: #d5806a;
+  --color-heat-4: #b8432f;
+  --color-heat-5: #7e2a1e;
 
-  --text-shadow-emboss: 0 1px 0 rgb(0 0 0 / 0.4), 0 2px 3px rgb(0 0 0 / 0.3);
-
-  --shadow-tape:
-    inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 1px rgb(31 29 26 / 0.3),
-    0 5px 9px -3px rgb(31 29 26 / 0.35);
-  --shadow-paper: 0 1px 2px rgb(31 29 26 / 0.14), 0 14px 28px -14px rgb(31 29 26 / 0.38);
-  --shadow-knob:
-    inset 0 1px 0 rgb(255 255 255 / 0.45), 0 2px 3px rgb(31 29 26 / 0.3),
-    0 8px 14px -5px rgb(31 29 26 / 0.5);
-  --shadow-rail: 0 -6px 18px -8px rgb(31 29 26 / 0.45);
-  --shadow-peg: inset -1px -1px 2px rgb(0 0 0 / 0.4), 0 3px 4px rgb(31 29 26 / 0.35);
-
-  --animate-stamp: stamp 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-sheet-up: sheet-up 320ms cubic-bezier(0.16, 1, 0.3, 1);
-
-  @keyframes stamp {
-    0% {
-      transform: rotate(-14deg) scale(1.9);
-      filter: blur(2px);
-    }
-    55% {
-      transform: rotate(-7deg) scale(0.94);
-      filter: blur(0);
-    }
-    100% {
-      transform: rotate(-7deg) scale(1);
-      filter: blur(0);
-    }
-  }
+  --animate-sheet-up: sheet-up 280ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes sheet-up {
     from {
@@ -73,39 +39,38 @@
   }
 }
 
-@utility bg-pegboard {
-  background-color: var(--color-wall);
-  background-image:
-    radial-gradient(circle at 50% 50%, var(--color-hole) 0 2.4px, transparent 3px),
-    radial-gradient(circle at 50% calc(50% + 1px), var(--color-hole-lip) 0 3.2px, transparent 3.8px);
-  background-position: 50% 0;
-  background-size: 28px 28px;
-}
-
 @utility pt-safe {
-  padding-top: calc(env(safe-area-inset-top) + 16px);
+  padding-top: env(safe-area-inset-top);
 }
 
 @utility pb-safe {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 }
 
-@utility pb-rail {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+@utility pb-bar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+}
+
+@utility text-poster-phone {
+  font-size: min(100vw / 37.5, 49svh / 39.8);
+}
+
+@utility text-poster-desktop {
+  font-size: min(63.2vw / 80.9, 100svh / 80);
 }
 
 @layer base {
   :root {
     color-scheme: light;
-    accent-color: var(--color-bottle);
-    scrollbar-color: var(--color-line-strong) transparent;
+    accent-color: var(--color-brick);
+    scrollbar-color: var(--color-ink-faint) transparent;
   }
 
   body {
-    background-color: var(--color-wall);
+    background-color: var(--color-butter);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    caret-color: var(--color-bottle);
+    caret-color: var(--color-brick);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
@@ -115,12 +80,12 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-mustard-deep);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: var(--color-mustard);
-    color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-butter);
   }
 }

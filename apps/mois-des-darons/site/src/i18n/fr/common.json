@@ -1,15 +1,14 @@
 {
-  "app": {
-    "name": "Mois des darons"
-  },
   "common": {
+    "back": "Retour",
     "close": "Fermer",
     "retry": "Réessayer"
   },
   "wordmark": {
     "top": "Mois des",
     "main": "darons",
-    "month": "Janvier 2027"
+    "dates": "du 1er au 31",
+    "month": "Janvier"
   },
   "nav": {
     "label": "Écrans"
@@ -22,14 +21,13 @@
     "feed": "Fil",
     "me": "Moi",
     "assistant": "Assistant",
-    "not-built": "Bientôt accroché au mur"
+    "consent": "Autoriser"
   },
   "entrance": {
     "mode": "Compte",
     "sign-up": "Créer mon compte",
     "sign-in": "Se connecter",
     "pseudo": "Pseudo",
-    "password-hint": "8 caractères minimum",
     "submit-sign-up": "Rejoindre le défi",
     "submit-sign-in": "Entrer",
     "error": {
@@ -45,7 +43,7 @@
     "hide": "Masquer le mot de passe"
   },
   "crash": {
-    "title": "L'écran est tombé du mur",
+    "title": "L'écran est tombé",
     "reload": "Recharger"
   },
   "refusal": {
@@ -75,5 +73,50 @@
     "assistant-grant-not-found": "Cet assistant est déjà déconnecté.",
     "unexpected-failure": "Ça n'a pas marché. Réessaie.",
     "unreachable": "Pas de réseau. Vérifie ta connexion et réessaie."
+  },
+  "load-failure": "Impossible de charger",
+  "goal": {
+    "title": "Ton objectif",
+    "label": "objectif",
+    "points": "Points",
+    "locked-later": "Figé le 1er janvier",
+    "locked-now": "Définitif",
+    "submit": "Valider",
+    "later": "Plus tard",
+    "pick": "Choisir mon objectif",
+    "error": "Un nombre entier de 1 à 9 999"
+  },
+  "standings": {
+    "views": "Vues",
+    "ranking": "Classement",
+    "days": "Jours",
+    "race": "Course",
+    "records": "Records",
+    "place-none": "{{pseudo}}",
+    "place-first": "{{pseudo}}, {{rank}}er",
+    "place": "{{pseudo}}, {{rank}}e",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "empty": "Tout reste à faire",
+    "empty-over": "Personne n'a marqué",
+    "countdown": "J-{{days}}",
+    "countdown-label_one": "Début dans {{count}} jour",
+    "countdown-label_other": "Début dans {{count}} jours",
+    "ready-tasks_one": "Tâche prête",
+    "ready-tasks_other": "Tâches prêtes",
+    "day-cell_one": "{{day}}, {{count}} point",
+    "day-cell_other": "{{day}}, {{count}} points",
+    "day-to-come": "{{day}}, à venir",
+    "race-day": "Jour affiché",
+    "record": {
+      "most-done-task": "La plus faite",
+      "rarest-task": "La plus rare",
+      "best-ratio-task": "Points par daron",
+      "longest-streak": "Jours d'affilée",
+      "most-varied-member": "Tâches différentes",
+      "biggest-day": "Meilleure journée, {{day}}"
+    },
+    "shared-with_one": "et {{count}} autre",
+    "shared-with_other": "et {{count}} autres"
   }
 }

@@ -3,14 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
+import { standingsKeys } from './standings.queries';
 
 const signUpRoute = api.api.accounts['sign-up'].$post;
 const signInRoute = api.api.accounts['sign-in'].$post;
+const goalRoute = api.api.me.goal.$put;
 
 type SignUpBody = InferRequestType<typeof signUpRoute>['json'];
 type SignInBody = InferRequestType<typeof signInRoute>['json'];
 type MeAnswer = InferResponseType<typeof api.api.me.$get>;
 export type SignedInMember = NonNullable<MeAnswer['member']>;
+export type Competition = MeAnswer['competition'];
 
 export const accountKeys = {
   all: ['account'] as const,
@@ -39,7 +42,7 @@ function useWriteMember() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useSignUp() {
+export function useSignUp(onSignedUp: () => void) {
   const writeMember = useWriteMember();
   return useMutation({
     mutationFn: async (body: SignUpBody) => {
@@ -47,7 +50,10 @@ export function useSignUp() {
       await refuseUnlessAccepted(response);
       return (await response.json()).member;
     },
-    onSuccess: writeMember,
+    onSuccess: (member) => {
+      onSignedUp();
+      writeMember(member);
+    },
   });
 }
 
@@ -61,5 +67,23 @@ export function useSignIn() {
       return (await response.json()).member;
     },
     onSuccess: writeMember,
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useChangeGoal(onSaved: () => void) {
+  const queryClient = useQueryClient();
+  const writeMember = useWriteMember();
+  return useMutation({
+    mutationFn: async (goalPoints: number) => {
+      const response = await goalRoute({ json: { goalPoints } });
+      await refuseUnlessAccepted(response);
+      return (await response.json()).member;
+    },
+    onSuccess: async (member) => {
+      onSaved();
+      writeMember(member);
+      await queryClient.invalidateQueries({ queryKey: standingsKeys.all });
+    },
   });
 }

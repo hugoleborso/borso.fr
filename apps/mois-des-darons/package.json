@@ -34,6 +34,8 @@
     "@better-auth/oauth-provider": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource/anton": "5.3.1",
     "@hono/aws-lambda": "catalog:",
     "@hono/mcp": "catalog:",
     "@hono/zod-validator": "catalog:",

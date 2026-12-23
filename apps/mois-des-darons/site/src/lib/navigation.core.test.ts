@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   composePlaceAddress,
+  isConsentQuery,
   openScreen,
   parsePlace,
   selectRailScreen,
@@ -40,6 +41,19 @@ describe('parsePlace', () => {
       expect(parsePlace(search).screen).toBe('standings');
     }
   });
+});
+
+describe('isConsentQuery', () => {
+  it('recognises the signed request an assistant opens the page with', () => {
+    expect(isConsentQuery('?client_id=c1&scope=openid&sig=abc')).toBe(true);
+  });
+
+  it.each(['', '?client_id=c1', '?sig=abc', '?ecran=moi'])(
+    'takes %j for a plain page',
+    (search) => {
+      expect(isConsentQuery(search)).toBe(false);
+    },
+  );
 });
 
 describe('composePlaceAddress', () => {
