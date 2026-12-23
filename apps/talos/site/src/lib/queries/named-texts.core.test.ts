@@ -89,6 +89,15 @@ describe('the texts a screen draws', () => {
     ]);
   });
 
+  it('keep the title of a recipient page that reads as the end of its path', () => {
+    const page = 'second-brain/organisations/iliad';
+    const recipients = [{ name: 'iliad', page }];
+    const named = nameDrafts({
+      items: [{ recipients, body: '', pageTitles: { [page]: 'iliad' } }],
+    });
+    expect(named.items[0]?.recipients).toStrictEqual(recipients);
+  });
+
   it('name the pages of a proposal, and leave its reason and its options as stored', () => {
     const stored = { why: STORED, options: [STORED], pageTitles };
     expect(

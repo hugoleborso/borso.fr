@@ -186,6 +186,13 @@ describe('TodoRow', () => {
     expect(link.className).toContain('-ml-2.5');
   });
 
+  it('keeps the colour of its row in the circle and in the gap of its ring', () => {
+    renderRow({ emphasis: 'overdue' });
+    const { className } = screen.getByRole('checkbox');
+    expect(className).toContain('bg-transparent');
+    expect(className).toContain('ring-offset-surface in-[dialog]:ring-offset-surface-raised');
+  });
+
   it('takes the colour of the sheet that holds it, since it covers its swipe layers', () => {
     renderRow({});
     const surface = screen.getByText('Envoyer le CV').closest('[style]');

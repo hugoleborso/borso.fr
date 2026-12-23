@@ -70,7 +70,8 @@ interface Recipient {
 
 function nameRecipient(recipient: Recipient, pageTitles: PageTitles | undefined): Recipient {
   const { name, page } = recipient;
-  if (page !== undefined && name === selectPageLabel(page)) {
+  const hasNoTitle = page !== undefined && pageTitles?.[page] === undefined;
+  if (hasNoTitle && name === selectPageLabel(page)) {
     return { page, name: selectPageName(page) };
   }
   return nameTitles(recipient, ['name'], pageTitles);
