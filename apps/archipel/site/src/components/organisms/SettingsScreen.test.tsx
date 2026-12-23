@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { loadProfile, saveProfile } from '@site/lib/device-profile.store';
 import i18next from 'i18next';

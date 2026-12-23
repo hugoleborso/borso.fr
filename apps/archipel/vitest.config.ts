@@ -19,12 +19,13 @@ export default defineConfig({
   test: {
     forceRerunTriggers: CONFIG_FILES_THAT_RERUN_EVERY_TEST,
     coverage: coverageGate(),
+    maxWorkers: '100%',
     projects: [
       {
         resolve: { alias: workspaceAliases },
         test: {
           name: 'core',
-          environment: 'jsdom',
+          environment: 'node',
           include: [
             'domain/**/*.core.test.ts',
             'domain/**/*.types.test.ts',

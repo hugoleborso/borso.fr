@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { makeMainPhase, makeRecord } from '@domain/rules/game-fixture.test-utils';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';

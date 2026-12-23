@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { SeatView } from '@domain/views/seat-view.types';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

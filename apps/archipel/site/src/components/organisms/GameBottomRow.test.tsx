@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import i18next from 'i18next';

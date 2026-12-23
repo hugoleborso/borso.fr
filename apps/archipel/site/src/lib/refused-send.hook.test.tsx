@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

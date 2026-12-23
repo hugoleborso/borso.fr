@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatView } from '@domain/views/seat-view.types';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Chess } from 'chess.js';
 import { i18next } from '@/i18n/i18n';
 import { fireEvent, render, screen } from '@testing-library/react';

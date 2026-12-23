@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import type { HistoryEntry } from '@site/lib/history/history.queries';
 import { cleanup, render, screen } from '@testing-library/react';

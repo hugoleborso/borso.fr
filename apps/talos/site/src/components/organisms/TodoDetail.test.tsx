@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { TodoListName } from '@domain/todo-list.core';
 import { act } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';

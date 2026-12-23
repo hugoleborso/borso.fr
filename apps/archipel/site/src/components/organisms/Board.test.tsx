@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import '@site/i18n/i18n.setup';

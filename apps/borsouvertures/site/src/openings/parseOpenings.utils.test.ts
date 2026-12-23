@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { Chess } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import bundledOpeningsJson from './openings.json';
 import { parseOpenings } from './parseOpenings.utils';
@@ -172,9 +172,22 @@ const committedLines = committedOpenings.flatMap((opening) =>
   ),
 );
 
+const playedMoveByLineStart = new Map<string, Move>();
+
+function playOnceAfter(previous: Move | null, lineStart: string, san: string): Move {
+  const alreadyPlayed = playedMoveByLineStart.get(lineStart);
+  if (alreadyPlayed !== undefined) return alreadyPlayed;
+  const move = new Chess(previous?.after).move(san);
+  playedMoveByLineStart.set(lineStart, move);
+  return move;
+}
+
 function replaySanAsUci(movesSan: readonly string[]): string[] {
-  const game = new Chess();
-  return movesSan.map((san) => game.move(san).lan);
+  let previous: Move | null = null;
+  return movesSan.map((san, index) => {
+    previous = playOnceAfter(previous, movesSan.slice(0, index + 1).join(' '), san);
+    return previous.lan;
+  });
 }
 
 function readVariationName(lineName: string): string {

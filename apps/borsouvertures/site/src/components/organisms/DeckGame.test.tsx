@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
@@ -6,6 +7,7 @@ import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
 import { stockfishEvaluationKeys } from '@/lib/queries/stockfish-evaluation.queries';
 import { queryClient } from '@/lib/query-client.setup';
+import type * as MachineEffects from '@/openings/machineEffects';
 import { deckGameMachine } from '@/opponent/deck-game-machine.setup';
 import { readReviewLog } from '@/review/review-log.store';
 import {
@@ -24,6 +26,16 @@ const sentry = vi.hoisted(() => ({
 }));
 
 vi.mock('@sentry/react', () => sentry);
+
+vi.mock('@/openings/machineEffects', async (importOriginal) => {
+  const effects = await importOriginal<typeof MachineEffects>();
+  const scheduleOnTheFastClock: typeof effects.scheduleTimeoutCallback = (callback, delay) => {
+    effects.scheduleTimeoutCallback(callback, delay / CLOCK_SPEED_UP);
+  };
+  return { ...effects, scheduleTimeoutCallback: scheduleOnTheFastClock };
+});
+
+const CLOCK_SPEED_UP = 50;
 
 type WorkerListener = (event: { data?: string; message?: string }) => void;
 

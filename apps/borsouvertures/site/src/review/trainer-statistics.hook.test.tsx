@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { deriveCalendarDay } from '@domain/calendar-day.core';
 import { act, renderHook } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { withoutPrivateContent } from '@domain/error-reporting.core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startErrorReporting } from './error-reporting.adapter';
