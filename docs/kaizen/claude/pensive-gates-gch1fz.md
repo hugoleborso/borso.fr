@@ -83,3 +83,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:07] `technical-validator` console.log lines of a passing test were not printed, so a probe had to write its output to a file (where: pnpm --filter @borso-app/pragma exec vitest run --project core <file>)
 - [2026-12-23 14:09] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/pensive-gates-gch1fz)
 - [2026-12-23 14:09] `main` blocks each turn while .pending-upload/ holds screenshots, on a branch with no pull request yet, and asks for publish-screenshots.sh --pr <number>. The last three turns ended with it and none had opened a pull request (where: screens-shown Stop hook)
+- [2026-12-23 14:41] `visual-validator` another validator wrote tasks, setlists and vote status to the same local database during the run, and undoing my rows touched a setlist it may have used (where: http://localhost:5174/ pragma dev database)
+- [2026-12-23 14:41] `visual-validator` run from a worktree it prints a database name that does not exist, not the one the running dev server uses (where: scripts/local-postgres.sh url pragma dev)
+- [2026-12-23 14:41] `visual-validator` it listed ApiError: contact 422 for a refusal the check itself had injected (where: screenshot-page-health hook)

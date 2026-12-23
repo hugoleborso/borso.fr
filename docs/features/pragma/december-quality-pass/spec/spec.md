@@ -23,7 +23,12 @@ Measured on 2026-12-22, in Sentry, CloudWatch and the Lambda logs.
 5. A warm read waits on fewer sequential steps than before, where a trace shows a needless one. The proof is a trace, a query count or a local measurement, stated beside the change. A gain in production is labelled inferred.
 6. The back control of a page leads to its parent page, and the browser's own back does not bounce between the two.
 7. The practice screen shows the title of the current song under its header at every width. The header covered it on phones and tablets, because the class that pins a header was shared without the code that keeps room for it.
-8. A read or a change that fails tells the member so in a sentence of their language, never in a code such as `unknown-error` or `songs 500`. A failed read says the latest data could not be loaded, which stays true when the saved copy shows. A failed change says it could not be saved. A message that already says more, such as a track another song holds, stays as it is.
+8. A read or a change that fails tells the member so in a sentence of their language, never in a code such as `unknown-error` or `songs 500`. One place says it for every screen, public pages included, so a new screen cannot forget it. It is visible over an open sheet, and after the sheet is closed.
+   - A failed read says the latest data could not be loaded, with or without a saved copy, for as long as a read of the shown screen is in error. It says it once, however many reads failed.
+   - A failed change says it could not be saved, until the member closes the sentence or the same change goes through.
+   - A screen says more only when it knows more, such as a track another song holds, a wrong password or a note not saved in its open sheet. The one place then stays quiet, so nothing is said twice. It stays quiet too for a change set aside, which has its own notice.
+   - A screen whose data could not be read states nothing false about it, such as an empty list or a member with no name.
+9. The practice header shows a long setlist name cut with an ellipsis inside the screen, and "Next song" shows the new song from its title.
 
 ### Records
 
