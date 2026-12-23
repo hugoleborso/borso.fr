@@ -31,7 +31,7 @@ const SCROLL_SCAN = `(() => {
     const view = element[axis.view];
     if (view === 0 || content <= view + 1) return [];
     if (element === ROOT ? isLocked(axis.key) : !scrolls(getComputedStyle(element)['overflow' + axis.key])) return [];
-    const lists = [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
+    const lists = element === ROOT && axis.key === 'X' ? [] : [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
     const rows = Math.max(0, ...[...(element.matches(LISTS) ? [element] : []), ...lists].map((list) => measureRows(list, axis)));
     if (content - rows <= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
