@@ -162,7 +162,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Practice mode
 
-33. **Practice mode.** The song starts under the pinned header, never behind it. Its takes are the only thing that scrolls. They always keep room for at least one whole row, and "Ensuite" never covers anything. The note and the transition note show two lines and open whole in the text viewer. On a screen under 720 px high they show one line each, so they give way before the takes.
+33. **Practice mode.** The song starts under the pinned header, never behind it. Its takes are the only thing that scrolls. They always keep room for at least one whole row, and "Ensuite" never covers anything. The note and the transition note show two lines and open whole in the text viewer. On a screen under 720 px high they stand side by side on one line each, so they give way before the takes.
     *Video path:* `/sessions/00000074-0000-4000-8000-000000000001/practice`. Scroll the takes, tap the note.
 
 ### Free texts, scenes and boards
@@ -233,7 +233,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 44. **Long names.** Every screen but the concert ticket (behaviour 38) fits, with the install banner too, when a song, an artist, a venue, a setlist, a bar, a gear item or a prize has a name of up to 60 characters, and a member or an agenda one of up to 24. In production the longest are 51 for a song title and 5 for a first name (read on 2026-12-23). The names of agendas were not read, because the reader is refused that table. A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
 45. **A closed select shows two lines at most.** The names it holds are whole in its open list, so this is the one place besides a text field where a name may lose its end.
-46. **A refused save says so in the sheet.** The message stands inside the open sheet, near its button, in words and in both languages. It never shows a method and a status such as "update 400".
+46. **A refused save says so in the sheet.** The message stands inside the open sheet, near its button, in words and in both languages. It never shows a method and a status such as "update 400". The behaviour covers a refusal that comes while the sheet of that save is open. A refusal that comes after the sheet is closed or after another item is opened belongs to `writes-survive-the-network`, on the branch `claude/pensive-gates-gch1fz`. It draws one notice on every page, which names the item and offers to send the change again. Until both are merged, such a late refusal may be missing or stand in the sheet of the next item.
 
 47. **Two controls give way on a phone.** On the Info tab of a song, "Modifier" and "Ouvrir l'esquisse" show their icon alone and keep their name for a screen reader. On the stage, Câbles, Noms and Musiciens are hidden while the stage is under 138 px high. That takes the install banner, a gear item picked, a 667 px screen and every text at its limit.
 
