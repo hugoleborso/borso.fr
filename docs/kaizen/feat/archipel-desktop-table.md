@@ -10,3 +10,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:22] `visual-validator` run from a validator worktree it printed a database name that does not exist; the dev server's database was another archipel_dev_* found by querying each (where: scripts/local-postgres.sh url archipel dev)
 - [2026-12-23 14:22] `visual-validator` a seat left idle for a few minutes is taken over by a robot, so a prepared game moved on between two checks (where: http://localhost:5181/<code>)
 - [2026-12-23 15:17] `fixer` Passing one more prop put the file at 301 lines and oxlint max-lines refused it, so an unrelated const had to go to make room. (where: apps/archipel/site/src/components/organisms/GameScreen.tsx)
+- [2026-12-23 15:20] `technical-validator` it printed 'No files found to lint' and exited 1; the same files given from the repository root were linted (where: pnpm exec oxlint --type-aware components/organisms/GameScreen.tsx, run from apps/archipel/site/src)
+- [2026-12-23 15:34] `visual-validator` the validator brief says ffmpeg is in the image, and the shell answered 'command not found: ffmpeg' (where: ffmpeg on the operator's Mac)
