@@ -8,7 +8,7 @@
 - [x] **Product** — brief of 2026-12-22: open sign-up, admins alone set points by voting within one day, limits per task, successes valid until an admin refuses them. Answers of 2026-12-23: personal goals, hidden votes, a push to the admins, a reason with every refusal.
 - [x] **Tech-lead** — brief of 2026-12-22: no paid service, an authentication already in the repository, no new secret if possible, first admin configured outside the public repository.
 - [x] **Developer** — brief of 2026-12-22: proof privacy is enforced by the API down to the image. The rest is delegated.
-- [x] **Designer** — brief of 2026-12-22: 375 px first, a screen fits without scrolling except a list of like items, detail behind toggles or a tap, and it has to be beautiful. The direction is delegated, so no mockup was chosen by the operator.
+- [x] **Designer** — brief of 2026-12-22: 375 px first, a screen fits without scrolling except a list of like items, detail behind toggles or a tap, and it has to be beautiful. On 2026-12-23 the operator chose direction E of the [mockup](https://claude.ai/artifact/Mm9C11KNzocSEjTxyi3BYm), asked for a calendar of the points scored each day, and asked to see the desktop layout.
 
 ## Why
 
@@ -22,9 +22,11 @@ Seven friends give themselves one challenge a month. In January 2027 every respo
 
 A French single-page app at `mois-des-darons.borso.fr`, installable on a phone as a PWA. Anyone with the link can create an account. Nothing but the sign-in screen is readable without one. Audience: the friends, on their phones.
 
-### Visual direction, "l'atelier du daron"
+### Visual direction, the softened flyer
 
-The workshop wall of a tidy French father. The signature is the **embossed label-maker tape**: points, ranks and task values are printed in white raised capitals on a glossy coloured strip, slightly rotated, as if stuck by hand. The wall is a warm off-white pegboard with its regular holes. Colours: bottle green as the main colour, mustard as the accent, brick red for refusals, near-black ink. Tape uses JetBrains Mono bold in wide-tracked capitals, everything else uses Geist. Both fonts are already in the repository, so nothing new is installed. Icons come from `lucide-react`. The one flourish is a short stamp motion when a success is declared, absent under `prefers-reduced-motion`. No gradient hero, no glass, no emoji as an icon, no card inside a card.
+[Mockup, page "E, retenue"](https://claude.ai/artifact/Mm9C11KNzocSEjTxyi3BYm), phone and desktop. A supermarket flyer in calm colours: pale butter ground, brick red, aubergine ink, off-white rows. The signature is the huge condensed number and the starburst holding the goal. Titles and numbers use Anton, everything else uses Archivo. Neither font is in the repository yet, so the choice needs an ADR. Icons come from `lucide-react` and cover health, errands, money and sleep, never only tools. No pure yellow, red or black: the operator found the first flyer hard on the eyes.
+
+On a desktop the bottom bar becomes a top bar, the ranking sits beside the calendar, and the three task lists sit side by side.
 
 ### What the user sees / does
 
@@ -33,7 +35,7 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 | Screen | What it holds |
 | --- | --- |
 | **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". Nothing else is asked there. |
-| **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against my goal, then a toggle `Classement` / `Course` / `Records`. Each ranked member shows their points against their own goal. After: "Palmarès", the same content with every action gone. |
+| **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against my goal, then a toggle `Classement` / `Jours` / `Course` / `Records`. `Jours` is the January calendar: each day shows the points the whole group scored, darker when higher, and a tap on a day names who scored what. Each ranked member shows their points against their own goal. After: "Palmarès", the same content with every action gone. |
 | **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points tape. A tap opens the detail, which names each vote once the vote is closed. A `+` proposes a task. |
 | **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", confirm. A task whose limit is reached is shown as done and cannot be picked. |
 | **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |

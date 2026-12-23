@@ -51,7 +51,7 @@ describe('EntranceForm', () => {
     const { send, queryClient } = renderEntrance(201, { member: MEMBER });
     await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'marteau-42');
-    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le mois' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le défi' }));
 
     await vi.waitFor(() => {
       expect(queryClient.getQueryData(accountKeys.me())).toEqual({
@@ -69,7 +69,7 @@ describe('EntranceForm', () => {
   it('shows each rule and moves to the first refused field, sending nothing', async () => {
     const { send } = renderEntrance(201, { member: MEMBER });
     await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');
-    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le mois' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le défi' }));
 
     expect(screen.getByText('Il faut de 8 à 128 caractères')).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText('Mot de passe'));

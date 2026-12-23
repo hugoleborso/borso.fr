@@ -30,7 +30,7 @@
     "sign-in": "Se connecter",
     "pseudo": "Pseudo",
     "password-hint": "8 caractères minimum",
-    "submit-sign-up": "Rejoindre le mois",
+    "submit-sign-up": "Rejoindre le défi",
     "submit-sign-in": "Entrer",
     "error": {
       "pseudo": "De 2 à 24 lettres, chiffres, espaces, points ou tirets",
