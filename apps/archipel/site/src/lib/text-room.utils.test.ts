@@ -24,7 +24,7 @@ describe('estimateTextEms', () => {
 
   it('adds the letters, counts an accented one as its bare letter and an unknown one as the widest', () => {
     expect(estimateTextEms('Été')).toBeCloseTo(0.7 + 0.45 + 0.55);
-    expect(estimateTextEms('漢字')).toBeCloseTo(2.3);
+    expect(estimateTextEms('漢字')).toBeCloseTo(2.5);
     expect(estimateTextEms('’')).toBe(0.35);
   });
 });

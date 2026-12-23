@@ -15,8 +15,9 @@ const FRAUNCES_WIDTHS: readonly LetterWidth[] = [
   { ems: 0.8, letters: '%&DGKNOQRU' },
   { ems: 0.9, letters: 'wH' },
   { ems: 1, letters: '@Mm' },
+  { ems: 1.15, letters: 'W`' },
 ];
-const WIDEST_LETTER_EMS = 1.15;
+const WIDEST_LETTER_EMS = 1.25;
 const ACCENTS = /\p{M}/gu;
 const PARTS_WITH_THEIR_SPACE = /\s?[^\s?-]*[?-]?/g;
 

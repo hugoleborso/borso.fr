@@ -19,6 +19,7 @@ describe('selectTitleFit', () => {
   it.each([
     ['W'.repeat(9), 'one-line'],
     ['W'.repeat(10), 'two-lines'],
+    ['⚽'.repeat(9), 'two-lines'],
     ['M'.repeat(24), 'two-lines'],
     ['M'.repeat(25), 'three-lines'],
     ['W'.repeat(40), 'three-lines'],
