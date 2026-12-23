@@ -8,7 +8,7 @@ const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
 const SOME_ID = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
 const MIDDLEWARE_METHOD = 'ALL';
 
-type Audience = 'anyone' | 'member' | 'admin';
+type Audience = 'anyone' | 'member' | 'admin' | 'assistant';
 
 interface FrozenWrite {
   readonly body: unknown;
@@ -72,6 +72,9 @@ const GATES: Readonly<Record<string, RouteGate>> = {
   'POST /oauth/register': { audience: 'anyone' },
   'POST /oauth/token': { audience: 'anyone' },
   'POST /oauth/revoke': { audience: 'anyone' },
+  'POST /mcp': { audience: 'assistant' },
+  'GET /mcp': { audience: 'anyone' },
+  'DELETE /mcp': { audience: 'anyone' },
   'GET /.well-known/oauth-authorization-server': { audience: 'anyone' },
   'GET /.well-known/oauth-protected-resource': { audience: 'anyone' },
   'GET /.well-known/oauth-protected-resource/mcp': { audience: 'anyone' },

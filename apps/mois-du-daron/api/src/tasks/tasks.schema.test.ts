@@ -4,7 +4,11 @@ import {
   taskVoteTable,
   taskIdParamSchema,
   taskLimitChangeSchema,
+  taskLimitToolInputSchema,
+  taskListToolInputSchema,
   taskProposalSchema,
+  taskRefusalToolInputSchema,
+  taskVoteToolInputSchema,
   voteSchema,
 } from './tasks.schema';
 
@@ -89,5 +93,31 @@ describe('taskVoteTable', () => {
   it('holds one vote per admin and task', () => {
     const [primaryKey] = getTableConfig(taskVoteTable).primaryKeys;
     expect(primaryKey?.columns.map((column) => column.name)).toEqual(['task_id', 'admin_id']);
+  });
+});
+
+describe('the input of the task tools', () => {
+  it('lists every task or those of one status', () => {
+    expect(taskListToolInputSchema.safeParse({}).success).toBe(true);
+    expect(taskListToolInputSchema.safeParse({ status: 'voting' }).success).toBe(true);
+    expect(taskListToolInputSchema.safeParse({ status: 'open' }).success).toBe(false);
+    expect(taskListToolInputSchema.safeParse({ limit: 'once' }).success).toBe(false);
+  });
+
+  it('names a task and nothing the tool does not read', () => {
+    const task = 'Trier le garage';
+    expect(taskVoteToolInputSchema.safeParse({ task, points: 100 }).success).toBe(true);
+    expect(taskVoteToolInputSchema.safeParse({ task, points: 101 }).success).toBe(false);
+    expect(taskVoteToolInputSchema.safeParse({ task, points: 5, adminId: 'a' }).success).toBe(
+      false,
+    );
+    expect(taskRefusalToolInputSchema.parse({ task: ` ${task} ` })).toEqual({ task });
+    expect(taskRefusalToolInputSchema.safeParse({ task, reason: 'Trop facile' }).success).toBe(
+      false,
+    );
+    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(true);
+    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily', points: 5 }).success).toBe(
+      false,
+    );
   });
 });

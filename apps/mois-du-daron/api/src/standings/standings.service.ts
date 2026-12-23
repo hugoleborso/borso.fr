@@ -4,8 +4,10 @@ import { type Race, traceRace } from './race.core';
 import { type RankedMember, rankMembers } from './ranking.core';
 import { selectRecords, type StandingsRecord } from './records.core';
 import { scoreSuccesses } from './scored-success.core';
+import { projectStandingsForTool } from './standings-tool.core';
 import { listValidSuccessRows } from './standings.repository';
 
+export { defineTool } from '../mcp/mcp.service';
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
 
 export interface Standings {
@@ -24,4 +26,8 @@ export async function getStandings(reading: TaskReading): Promise<Standings> {
     race: traceRace(successes, ranking, reading.now),
     records: selectRecords(successes),
   };
+}
+
+export async function getStandingsForTool(isRaceAsked: boolean, reading: TaskReading) {
+  return projectStandingsForTool(await getStandings(reading), isRaceAsked);
 }

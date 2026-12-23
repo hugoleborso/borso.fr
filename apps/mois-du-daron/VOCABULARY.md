@@ -286,6 +286,21 @@ Invariants: `api/src/oauth/INVARIANTS.md`
 Often confused with a **session**, the cookie of a browser. Signing out ends the
 session and leaves the grants.
 
+## Tool
+
+One operation an assistant can call, for one route of the API and through the
+same service. A task is named to it by its identifier or its exact title, case
+and accents ignored.
+
+Lives in: `api/src/mcp/`
+
+Invariants: `api/src/mcp/INVARIANTS.md`
+
+- Code: `ToolDefinition`, `ASSISTANT_TOOLS`, `TOOL_EXCLUSIONS`
+
+Often confused with a **route**, which a browser calls with a cookie. A tool is
+called with the token of an assistant grant.
+
 ## Test clock
 
 The instant one browser asks the API to live at, so a tester sees January in

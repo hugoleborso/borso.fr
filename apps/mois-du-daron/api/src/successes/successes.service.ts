@@ -8,9 +8,11 @@ import { recordProductEvent } from '../helpers/observability/product-event.adapt
 import { getMember } from '../members/members.service';
 import { assertPhotoCanBeUsed, mintPhotoReadAddress } from '../photos/photos.service';
 import type { TaskReading } from '../tasks/task-view.core';
+import { pickTaskId } from '../tasks/task-tool.core';
 import { getTask, listTasks } from '../tasks/tasks.service';
 import { getReadableProofKey, type SuccessViewer } from './proof-access.core';
 import { assertLimitIsNotReached } from './success-limit.core';
+import { confirmDeclaration, projectFeedForTool, projectSuccessForTool } from './success-tool.core';
 import { projectSuccesses, type StoredSuccess, type SuccessView } from './success-view.core';
 import {
   didRefuseSuccess,
@@ -21,8 +23,9 @@ import {
   runDeclarationTransaction,
   touchMemberTask,
 } from './successes.repository';
-import type { SuccessDeclaration } from './successes.schema';
+import type { SuccessDeclaration, SuccessListToolInput } from './successes.schema';
 
+export { defineTool } from '../mcp/mcp.service';
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
@@ -105,4 +108,21 @@ export async function refuseSuccess(
 export async function mintProofAddress(successId: string, viewerId: string): Promise<string> {
   const [success, viewer] = await Promise.all([getSuccessRow(successId), getViewer(viewerId)]);
   return await mintPhotoReadAddress(getReadableProofKey(success, viewer));
+}
+
+export async function listSuccessesForTool(page: SuccessListToolInput, reading: TaskReading) {
+  return projectFeedForTool(await listSuccesses(reading), page);
+}
+
+export async function declareSuccessForTool(taskReference: string, reading: TaskReading) {
+  const taskId = pickTaskId(await listTasks(reading), taskReference);
+  return confirmDeclaration(await declareSuccess({ taskId, isProofAdminsOnly: false }, reading));
+}
+
+export async function refuseSuccessForTool(
+  successId: string,
+  reason: string,
+  reading: TaskReading,
+) {
+  return projectSuccessForTool(await refuseSuccess(successId, reason, reading));
 }

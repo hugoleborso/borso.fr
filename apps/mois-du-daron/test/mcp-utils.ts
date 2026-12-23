@@ -1,3 +1,6 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import type { Hono } from 'hono';
 import { z } from 'zod';
 import { createApp } from '@api/app';
 import type { Browser } from './account-utils';
@@ -26,6 +29,7 @@ const grantsSchema = z.strictObject({
     z.strictObject({ id: z.guid(), clientName: z.string(), createdAt: z.iso.datetime() }),
   ),
 });
+const toolContentSchema = z.tuple([z.object({ type: z.literal('text'), text: z.string() })]);
 const protocolErrorSchema = z.object({ error: z.string() });
 
 type Fields = Readonly<Record<string, string>>;
@@ -159,4 +163,59 @@ export async function connectAssistant(
 export async function readGrants(browser: Browser) {
   return (await readJson(await browser.request('GET', '/api/assistant-grants'), grantsSchema))
     .grants;
+}
+
+export interface ToolReply {
+  readonly isError: boolean;
+  readonly text: string;
+}
+
+export class ToolCaller {
+  private constructor(
+    public readonly client: Client,
+    public readonly tokens: AssistantTokens,
+    private readonly clock: { now: Date },
+  ) {}
+
+  public static async connect(browser: Browser, now: string): Promise<ToolCaller> {
+    const clock = { now: new Date(now) };
+    const tokens = await connectAssistant(browser);
+    const client = await openToolClient(
+      createApp(() => clock.now),
+      tokens.accessToken,
+    );
+    return new ToolCaller(client, tokens, clock);
+  }
+
+  public moveClock(now: string): void {
+    this.clock.now = new Date(now);
+  }
+
+  public async call(name: string, input: Record<string, unknown> = {}): Promise<ToolReply> {
+    const reply = await this.client.callTool({ name, arguments: input });
+    const [content] = toolContentSchema.parse(reply.content);
+    return { isError: reply.isError === true, text: content.text };
+  }
+
+  public async read(name: string, input: Record<string, unknown> = {}): Promise<unknown> {
+    const reply = await this.call(name, input);
+    if (reply.isError) throw new TypeError(`${name} answered ${reply.text}`);
+    const body: unknown = JSON.parse(reply.text);
+    return body;
+  }
+}
+
+export async function openToolClient(toolApp: Hono, accessToken: string): Promise<Client> {
+  const client = new Client({ name: ASSISTANT_NAME, version: '1.0.0' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(PROTECTED_RESOURCE), {
+      requestInit: { headers: { authorization: `Bearer ${accessToken}` } },
+      fetch: async (url, init) => await toolApp.request(url.toString(), init),
+    }),
+  );
+  return client;
+}
+
+export function refusal(code: string): ToolReply {
+  return { isError: true, text: JSON.stringify({ error: code }) };
 }

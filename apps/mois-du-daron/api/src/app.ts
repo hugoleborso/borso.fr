@@ -9,6 +9,7 @@ import { readSiteOrigin } from './helpers/http/site-origin.environment';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { buildMcpRouter } from './mcp/mcp.controller';
 import { buildMeRouter } from './me/me.controller';
 import { buildMembersRouter } from './members/members.controller';
 import { buildNotificationRouters } from './notifications/notifications.controller';
@@ -20,7 +21,7 @@ import { buildTasksRouter } from './tasks/tasks.controller';
 import { buildTaskAdminRouter } from './tasks/votes.controller';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
-function buildAppRouter() {
+function buildAppRouter(readAssistantNow: () => Date) {
   const successRouters = buildSuccessRouters();
   const notificationRouters = buildNotificationRouters();
   const oauthRouters = buildOAuthRouters();
@@ -55,12 +56,13 @@ function buildAppRouter() {
     .route('/api/standings', buildStandingsRouter())
     .route('/api/oauth', oauthRouters.consentRouter)
     .route('/api/assistant-grants', oauthRouters.grantsRouter)
+    .route('/mcp', buildMcpRouter(readAssistantNow))
     .route('/oauth', oauthRouters.authorizationRouter)
     .route('/.well-known', oauthRouters.discoveryRouter);
 }
 
-export function createApp(): Hono {
-  const app = buildAppRouter();
+export function createApp(readAssistantNow: () => Date = () => new Date()): Hono {
+  const app = buildAppRouter(readAssistantNow);
   const isTestClockMounted = isTestClockAllowed();
   if (isTestClockMounted) app.route('/api/__test/clock', buildTestClockRouter());
   return app;

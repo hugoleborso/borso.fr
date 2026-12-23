@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goalChangeSchema, portraitChangeSchema } from './me.schema';
+import { goalChangeSchema, meToolInputSchema, portraitChangeSchema } from './me.schema';
 
 // @FollowsBlueprint test-pure-unit
 describe('goalChangeSchema', () => {
@@ -20,5 +20,12 @@ describe('portraitChangeSchema', () => {
     });
     expect(portraitChangeSchema.safeParse({ objectKey: '' }).success).toBe(false);
     expect(portraitChangeSchema.safeParse({ objectKey: 'a', memberId: 'b' }).success).toBe(false);
+  });
+});
+
+describe('meToolInputSchema', () => {
+  it('asks for nobody, since a tool reads only the member it acts for', () => {
+    expect(meToolInputSchema.safeParse({}).success).toBe(true);
+    expect(meToolInputSchema.safeParse({ member: 'Papa Poule' }).success).toBe(false);
   });
 });

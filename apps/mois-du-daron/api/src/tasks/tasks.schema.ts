@@ -1,6 +1,6 @@
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import type { TaskLimit, Vote } from '@domain/competition.types';
+import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 
 const TASK_LIMITS = [
@@ -9,6 +9,11 @@ const TASK_LIMITS = [
   'weekly',
   'unlimited',
 ] as const satisfies readonly TaskLimit[];
+const TASK_STATUSES = [
+  'voting',
+  'adopted',
+  'discarded',
+] as const satisfies readonly TaskStatus['kind'][];
 const VOTE_KINDS = ['points', 'refusal'] as const satisfies readonly Vote['kind'][];
 const NO_DETAIL = '';
 
@@ -37,15 +42,23 @@ export const taskVoteTable = pgTable(
 
 const taskLimitSchema = z.enum(TASK_LIMITS);
 
+const taskTitleSchema = z
+  .string()
+  .trim()
+  .min(INPUT_BOUNDS.taskTitleLength.minimum)
+  .max(INPUT_BOUNDS.taskTitleLength.maximum);
+
+const votePointsSchema = z
+  .number()
+  .int()
+  .min(INPUT_BOUNDS.votePoints.minimum)
+  .max(INPUT_BOUNDS.votePoints.maximum);
+
 export const taskIdParamSchema = z.object({ id: z.guid() });
 
 export const taskProposalSchema = z
   .object({
-    title: z
-      .string()
-      .trim()
-      .min(INPUT_BOUNDS.taskTitleLength.minimum)
-      .max(INPUT_BOUNDS.taskTitleLength.maximum),
+    title: taskTitleSchema,
     detail: z
       .string()
       .trim()
@@ -62,14 +75,24 @@ export const voteSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('points'),
-      points: z
-        .number()
-        .int()
-        .min(INPUT_BOUNDS.votePoints.minimum)
-        .max(INPUT_BOUNDS.votePoints.maximum),
+      points: votePointsSchema,
     })
     .strict(),
   z.object({ kind: z.literal('refusal') }).strict(),
 ]);
+
+export const taskListToolInputSchema = z
+  .object({ status: z.enum(TASK_STATUSES).optional() })
+  .strict();
+
+export const taskVoteToolInputSchema = z
+  .object({ task: taskTitleSchema, points: votePointsSchema })
+  .strict();
+
+export const taskRefusalToolInputSchema = z.object({ task: taskTitleSchema }).strict();
+
+export const taskLimitToolInputSchema = z
+  .object({ task: taskTitleSchema, limit: taskLimitSchema })
+  .strict();
 
 export type TaskProposal = z.infer<typeof taskProposalSchema>;

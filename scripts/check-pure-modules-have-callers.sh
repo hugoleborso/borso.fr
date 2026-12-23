@@ -35,13 +35,12 @@ cd "$(dirname "$0")/.."
 # roster of exact paths made adding an application mean editing a gate that had
 # nothing to say about it. The list below is for the cases that are genuinely
 # per-application.
-ALLOWED_TEST_ONLY_PATTERN='^apps/[^/]+/site/src/i18n/i18n-parity\.core\.ts$'
-ALLOWED_TEST_ONLY_PATTERN_REASON="test-only by design: asserts en/fr catalogue parity"
+ALLOWED_TEST_ONLY_PATTERN='^apps/[^/]+/(site/src/i18n/i18n-parity|api/src/mcp/tool-coverage)\.core\.ts$'
+ALLOWED_TEST_ONLY_PATTERN_REASON="test-only by design: asserts en/fr catalogue parity, or that every mounted route has an MCP tool or a written exclusion"
 
 declare -A ALLOWED_TEST_ONLY=(
   [apps/last-loop-lepin/api/src/runner/runner.core.ts]="deliberately dormant: validateRunnerDraft waits on the relay-format decision, see PR #46"
   [apps/last-loop-lepin/site/src/lib/request-position.utils.ts]="never wired: the self-punch flow reads geolocation without it"
-  [apps/pragma/api/src/mcp/tool-coverage.core.ts]="test-only by design: mcp/tool-coverage.test.ts asserts every mounted route has an MCP tool or a written exclusion"
 )
 
 # The index, minus the files deleted from the working tree and not yet staged,

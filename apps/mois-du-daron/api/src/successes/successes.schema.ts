@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 import { photoKeySchema } from '../photos/photos.schema';
 
+const LISTED_SUCCESSES_DEFAULT = 20;
+const LISTED_SUCCESSES_MAX = 50;
+
 // @FollowsBlueprint schema-dsql-constraints
 export const successTable = pgTable('success', {
   id: uuid('id').primaryKey(),
@@ -37,14 +40,38 @@ export const successDeclarationSchema = z
   })
   .strict();
 
+const refusalReasonSchema = z
+  .string()
+  .trim()
+  .min(INPUT_BOUNDS.refusalReasonLength.minimum)
+  .max(INPUT_BOUNDS.refusalReasonLength.maximum);
+
 export const successRefusalSchema = z
   .object({
-    reason: z
-      .string()
-      .trim()
-      .min(INPUT_BOUNDS.refusalReasonLength.minimum)
-      .max(INPUT_BOUNDS.refusalReasonLength.maximum),
+    reason: refusalReasonSchema,
   })
   .strict();
 
+export const successListToolInputSchema = z
+  .object({
+    count: z.number().int().min(1).max(LISTED_SUCCESSES_MAX).default(LISTED_SUCCESSES_DEFAULT),
+    skip: z.number().int().min(0).default(0),
+  })
+  .strict();
+
+export const successDeclarationToolInputSchema = z
+  .object({
+    task: z
+      .string()
+      .trim()
+      .min(INPUT_BOUNDS.taskTitleLength.minimum)
+      .max(INPUT_BOUNDS.taskTitleLength.maximum),
+  })
+  .strict();
+
+export const successRefusalToolInputSchema = z
+  .object({ success: z.guid(), reason: refusalReasonSchema })
+  .strict();
+
+export type SuccessListToolInput = z.infer<typeof successListToolInputSchema>;
 export type SuccessDeclaration = z.infer<typeof successDeclarationSchema>;

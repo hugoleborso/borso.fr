@@ -7,3 +7,6 @@ export const goalChangeSchema = z.object({ goalPoints: goalPointsSchema }).stric
 
 // @FollowsBlueprint schema-input-only
 export const portraitChangeSchema = z.object({ objectKey: photoKeySchema }).strict();
+
+// @FollowsBlueprint schema-input-only
+export const meToolInputSchema = z.object({}).strict();

@@ -1019,9 +1019,15 @@ importers:
       '@hono/aws-lambda':
         specifier: 'catalog:'
         version: 1.0.2(hono@4.13.24)
+      '@hono/mcp':
+        specifier: 'catalog:'
+        version: 0.4.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(hono-rate-limiter@0.5.4(hono@4.13.24))(hono@4.13.24)(zod@4.6.7)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+      '@modelcontextprotocol/sdk':
+        specifier: 'catalog:'
+        version: 1.32.2(zod@4.6.7)
       '@sentry/aws-serverless':
         specifier: 'catalog:'
         version: 11.26.0(rollup@4.60.2)
