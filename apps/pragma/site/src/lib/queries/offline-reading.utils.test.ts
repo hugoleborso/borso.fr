@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSignInUpdate } from './offline-reading.utils';
+import { isSignInUpdate, selectProfileMemberId } from './offline-reading.utils';
 
 const SESSION_HASH = '["auth","session"]';
 const SIGN_IN = {
@@ -26,5 +26,15 @@ describe('isSignInUpdate', () => {
     ['an object without the field', { ...SIGN_IN, data: {} }],
   ])('ignores %s', (_case, update) => {
     expect(isSignInUpdate(update, SESSION_HASH)).toBe(false);
+  });
+});
+
+describe('selectProfileMemberId', () => {
+  it('reads the member of a profile', () => {
+    expect(selectProfileMemberId({ memberId: 'member-1' })).toBe('member-1');
+  });
+
+  it.each([undefined, null, 'member-1', {}, { memberId: 1 }])('reads no member from %j', (data) => {
+    expect(selectProfileMemberId(data)).toBeNull();
   });
 });

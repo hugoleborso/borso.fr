@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { revealTabInItsRow, TAB_OVERFLOW_CUE_WIDTH_PX } from './tab-reveal.adapter';
 

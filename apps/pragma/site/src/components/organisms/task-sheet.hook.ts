@@ -3,6 +3,7 @@
 import { nextStatusAfterToggle } from '@domain/task-status.core';
 import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { ApiError } from '../../lib/api.client';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
@@ -56,8 +57,11 @@ export function useTaskSheet(): TaskSheetController {
   const save = async (values: TaskFormShape): Promise<void> => {
     const taskWrite = payloadFromFormValues(values);
     if (taskWrite === null) return;
-    if (editedTaskId === null) await createTask.mutateAsync(taskWrite);
-    else await updateTask.mutateAsync({ id: editedTaskId, ...taskWrite });
+    await whenSaved(
+      editedTaskId === null
+        ? createTask.mutateAsync(taskWrite)
+        : updateTask.mutateAsync({ id: editedTaskId, ...taskWrite }),
+    );
     close();
   };
 

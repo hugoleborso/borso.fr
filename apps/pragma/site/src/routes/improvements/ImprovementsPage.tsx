@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { Badge } from '../../components/atoms/Badge';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -74,11 +75,11 @@ export function ImprovementsPage(): JSX.Element {
 
   const saveImprovement = async (values: ImprovementFormValues): Promise<void> => {
     const improvementId = edited?.improvementId ?? null;
-    if (improvementId === null) {
-      await create.mutateAsync(values);
-    } else {
-      await update.mutateAsync({ id: improvementId, ...values });
-    }
+    await whenSaved(
+      improvementId === null
+        ? create.mutateAsync(values)
+        : update.mutateAsync({ id: improvementId, ...values }),
+    );
     setEdited(null);
   };
 

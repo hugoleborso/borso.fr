@@ -5,11 +5,12 @@ import {
   appendSetlistToCache,
   applyEntryPatch,
   applySessionLinkInCache,
+  buildEntryBatch,
+  buildRestoredEntry,
   type EntriesCache,
   insertEntryAt,
   type MinimalSetlistEntry,
   type MinimalSetlistSummary,
-  placeEntryIdAt,
   removeEntryById,
   removeSetlistFromCache,
   settleRestoredEntry,
@@ -379,16 +380,6 @@ describe('insertEntryAt', () => {
   });
 });
 
-describe('placeEntryIdAt', () => {
-  it('places the id at the index among the others', () => {
-    expect(placeEntryIdAt(['a', 'c', 'n'], 'n', 1)).toEqual(['a', 'n', 'c']);
-  });
-
-  it('appends when the index is past the end', () => {
-    expect(placeEntryIdAt(['a'], 'n', 5)).toEqual(['a', 'n']);
-  });
-});
-
 describe('settleRestoredEntry', () => {
   it('swaps the placeholder for the stored entry at its index', () => {
     const cache: EntriesCache = {
@@ -418,5 +409,34 @@ describe('toWritableLineup', () => {
 
   it('keeps an absent lineup absent', () => {
     expect(toWritableLineup(null)).toBeNull();
+  });
+});
+
+describe('buildEntryBatch', () => {
+  it('sends each song beside the identifier its entry already has on the phone', () => {
+    const appends = [
+      { songId: 'song-1', temporaryId: 'entry-1' },
+      { songId: 'song-2', temporaryId: 'entry-2' },
+    ];
+    expect(buildEntryBatch(appends)).toEqual({
+      songIds: ['song-1', 'song-2'],
+      entryIds: ['entry-1', 'entry-2'],
+    });
+  });
+});
+
+describe('buildRestoredEntry', () => {
+  it('sends the whole entry and its place, under the identifier it had', () => {
+    const entry = makeEntry({ capo: 2, notes: 'Slow', lineupOverride: { m1: ['guitar'] } });
+    expect(buildRestoredEntry(entry, 3)).toEqual({
+      id: 'entry-1',
+      songId: 'song-1',
+      energy: entry.energy,
+      keyOverride: entry.keyOverride,
+      capo: 2,
+      notes: 'Slow',
+      lineupOverride: { m1: ['guitar'] },
+      index: 3,
+    });
   });
 });

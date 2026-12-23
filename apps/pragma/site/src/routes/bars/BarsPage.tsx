@@ -4,6 +4,7 @@ import { BAR_STATUSES, type BarStatus, type ConcertMood } from '@domain/bar-prof
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
@@ -136,13 +137,13 @@ export function BarsPage(): JSX.Element {
     setCopyMessage(isCopied ? t('bars.outreachCopied') : t('bars.outreachCopyFailed'));
   };
 
-  const reportError = (error: Error): void => {
+  const reportError = (error: unknown): void => {
     setLocalError(error instanceof ApiError ? error.message : 'unknown-error');
   };
 
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
-    const mutationOptions = {
-      onSuccess: () => {
+    const followUp = {
+      onSaved: () => {
         setFormInitial(null);
         setWriteCount((current) => current + 1);
       },
@@ -150,22 +151,19 @@ export function BarsPage(): JSX.Element {
     };
     applyBarWriteIntent(selectBarWriteIntent(id, payload), {
       skip: (): void => undefined,
-      create: (input) => createBar.mutate(input, mutationOptions),
-      update: (input) => updateBar.mutate(input, mutationOptions),
+      create: (input) => followSaving(createBar.mutateAsync(input), followUp),
+      update: (input) => followSaving(updateBar.mutateAsync(input), followUp),
     });
   };
 
   const removeBar = (barId: string): void => {
-    deleteBar.mutate(
-      { id: barId },
-      {
-        onSuccess: () =>
-          setFormInitial((current) =>
-            current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
-          ),
-        onError: reportError,
-      },
-    );
+    followSaving(deleteBar.mutateAsync({ id: barId }), {
+      onSaved: () =>
+        setFormInitial((current) =>
+          current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
+        ),
+      onError: reportError,
+    });
   };
 
   const openBar = (barId: string): void => {

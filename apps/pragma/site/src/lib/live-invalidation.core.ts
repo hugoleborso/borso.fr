@@ -113,7 +113,7 @@ function parseJsonText(text: string): { readonly value: unknown } {
   }
 }
 
-function readWrittenRoot(entry: string): WrittenRoot {
+export function readWrittenRoot(entry: string): WrittenRoot {
   return isWrittenRoot(entry) ? entry : EVERY_WRITTEN_ROOT;
 }
 

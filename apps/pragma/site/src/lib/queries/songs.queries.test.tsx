@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { selectInvalidationFilters } from '../live-invalidation.core';
 import { songKeys, useCreateSong, useDeleteSong, useUpdateSong } from './songs.queries';

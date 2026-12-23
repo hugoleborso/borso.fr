@@ -64,3 +64,10 @@ export function selectQueryRootsDerivedFrom(
     .filter(([queryRoot, reads]) => queryRoot !== ownQueryRoot && isReadingAny(reads, [written]))
     .map(([queryRoot]) => queryRoot);
 }
+
+export function selectWrittenRootsBehind(
+  queryRoot: unknown,
+  table: Readonly<Record<string, readonly ApiRoot[]>> = QUERY_READ_ROOTS,
+): readonly string[] {
+  return [...expandReadRoots(table[String(queryRoot)] ?? [])];
+}

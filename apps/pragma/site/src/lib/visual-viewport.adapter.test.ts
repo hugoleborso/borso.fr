@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SETTLE_DELAY_MS } from './screen-placement.core';
 import {

@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
@@ -59,12 +60,14 @@ export function InspirationsPage(): JSX.Element {
   const saveInspiration = async (fields: InspirationFieldsShape): Promise<void> => {
     const inspirationId = edited?.inspirationId ?? null;
     if (inspirationId === null) {
-      await create.mutateAsync({
-        inspiration: { id: crypto.randomUUID(), ...fields },
-        author: signedInMember.data ?? null,
-      });
+      await whenSaved(
+        create.mutateAsync({
+          inspiration: { id: crypto.randomUUID(), ...fields },
+          author: signedInMember.data ?? null,
+        }),
+      );
     } else {
-      await update.mutateAsync({ id: inspirationId, changes: fields });
+      await whenSaved(update.mutateAsync({ id: inspirationId, changes: fields }));
     }
     setEdited(null);
   };

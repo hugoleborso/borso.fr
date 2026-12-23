@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
+  deferred,
   flushMicrotasks,
   jsonResponse,
   mountWithClient,
@@ -134,6 +136,47 @@ describe('useSetlistBreakActions', () => {
     await flushMicrotasks();
 
     expect(stub.calls.some((request) => request.method === 'PUT')).toBe(false);
+    tree.unmount();
+  });
+
+  it('shows a new break after its song before the server answers, and takes it back on a refusal', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
+      entries: [makeEntry('a', 0), makeEntry('b', 1)],
+    });
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    const answer = deferred<Response>();
+    stub = stubFetch(() => answer.promise);
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+
+    slot.read().listProps.onAddBreakAfter('a');
+    await flushMicrotasks();
+
+    const inserted = readBreaks(queryClient)?.[1];
+    expect(inserted).toMatchObject({ label: '', songsBefore: 1 });
+    const post = stub.calls.find((request) => request.method === 'POST');
+    expect(await post?.clone().json()).toEqual({ id: inserted?.id, afterEntryId: 'a', label: '' });
+
+    answer.resolve(jsonResponse({ error: 'not-found' }, 404));
+    await flushMicrotasks();
+    expect(readBreaks(queryClient)).toEqual([INTERMISSION]);
+    tree.unmount();
+  });
+
+  it('renames then deletes a break on the screen while neither answer has come', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    stub = stubFetch(() => new Promise(() => undefined));
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+
+    slot.read().listProps.onRenameBreak('p', 'Raffle');
+    await flushMicrotasks();
+    expect(readBreaks(queryClient)?.[0]?.label).toBe('Raffle');
+    slot.read().listProps.onRemoveBreak('p');
+    await flushMicrotasks();
+    expect(readBreaks(queryClient)).toEqual([]);
     tree.unmount();
   });
 });

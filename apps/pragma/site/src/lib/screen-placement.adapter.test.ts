@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type BreachReporter, watchScreenPlacement } from './screen-placement.adapter';
 import { SETTLE_DELAY_MS } from './screen-placement.core';

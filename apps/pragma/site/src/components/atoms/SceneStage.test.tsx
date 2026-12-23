@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act } from 'react';
 import { Modal, ModalOverlay } from 'react-aria-components';
 import { createRoot, type Root } from 'react-dom/client';

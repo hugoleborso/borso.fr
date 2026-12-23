@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import {
   Box3Helper,

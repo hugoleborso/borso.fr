@@ -1,12 +1,18 @@
 /** @Feature improvements */
 
-import { rankImprovements } from '@domain/improvement.core';
+import {
+  DEFAULT_IMPROVEMENT_KIND,
+  DEFAULT_IMPROVEMENT_STATUS,
+  rankImprovements,
+} from '@domain/improvement.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
-import { replaceEntityById } from './optimistic.utils';
+import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
+import { readSessionMember } from '../session-marker.adapter';
 
 const IMPROVEMENTS_WRITE_SCOPE = { id: 'improvements-writes' } as const;
 
@@ -21,6 +27,14 @@ type ImprovementCreateVariables = Parameters<typeof api.api.improvements.$post>[
 type ImprovementUpdateVariables = { id: string } & Parameters<
   (typeof api.api.improvements)[':id']['$put']
 >[0]['json'];
+
+const NEW_IMPROVEMENT_DEFAULTS = {
+  details: '',
+  status: DEFAULT_IMPROVEMENT_STATUS,
+  kind: DEFAULT_IMPROVEMENT_KIND,
+  voteCount: 0,
+  votedByViewer: false,
+} as const satisfies Partial<ImprovementRow>;
 
 async function listImprovements() {
   const response = await api.api.improvements.$get();
@@ -48,15 +62,36 @@ function writeList(
 export function useCreateImprovement() {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: IMPROVEMENTS_WRITE_SCOPE,
     mutationKey: improvementKeys.all,
     mutationFn: async (variables: ImprovementCreateVariables) => {
-      const response = await api.api.improvements.$post({ json: variables });
+      const response = await api.api.improvements.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
     },
-    onSuccess: (data) => {
-      writeList(queryClient, (improvements) => [...improvements, data.improvement]);
+    onMutate: async (variables) => {
+      const listKey = improvementKeys.list();
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
+      const inserted: ImprovementRow = {
+        ...NEW_IMPROVEMENT_DEFAULTS,
+        ...variables,
+        id: readChosenId(variables),
+        authorMemberId: readSessionMember() ?? '',
+        createdAt: new Date().toISOString(),
+      };
+      writeList(queryClient, (improvements) => [...improvements, inserted]);
+      return { previousList };
+    },
+    onSuccess: (data, variables) => {
+      writeList(queryClient, (improvements) =>
+        settleTemporaryEntity(improvements, readChosenId(variables), data.improvement),
+      );
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousList === undefined) return;
+      writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
     },
   });
 }

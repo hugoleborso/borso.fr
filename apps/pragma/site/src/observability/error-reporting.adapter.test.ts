@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   recordTakeBreadcrumb,
+  reportKeptChangeAtRisk,
   reportReadBatchFailed,
   reportRenderFailure,
   reportEntryNoteSaveFailed,
@@ -253,4 +255,49 @@ describe('screen placement', () => {
       extra: measurement,
     });
   });
+});
+
+describe('reportKeptChangeAtRisk', () => {
+  const change = {
+    key: 'secret-key',
+    memberId: 'secret-member',
+    root: 'tasks',
+    sequence: 1,
+    method: 'PUT',
+    path: '/api/tasks/secret-task',
+    body: '{"title":"secret words"}',
+    headers: {},
+    madeAt: 1,
+    state: 'waiting',
+    canSendAgain: false,
+  } as const;
+
+  beforeEach(() => sentry.captureMessage.mockClear());
+
+  it.each([
+    [
+      { kind: 'not-kept', change, error: new DOMException('secret', 'QuotaExceededError') },
+      'KeptChangeNotWritten',
+      'none',
+      'QuotaExceededError',
+    ],
+    [{ kind: 'refused', change, status: 409 }, 'KeptChangeRefusedAfterRestart', '409', 'none'],
+    [{ kind: 'overdue', change }, 'KeptChangeStillWaiting', 'none', 'none'],
+  ] as const)(
+    'reports %o without what was written nor who wrote it',
+    (alert, name, status, error) => {
+      reportKeptChangeAtRisk(alert);
+
+      expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
+        level: 'error',
+        tags: {
+          'outbox.root': 'tasks',
+          'outbox.method': 'PUT',
+          'outbox.status': status,
+          'outbox.error': error,
+        },
+      });
+      expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
+    },
+  );
 });

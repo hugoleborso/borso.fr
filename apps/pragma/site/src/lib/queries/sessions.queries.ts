@@ -6,6 +6,7 @@ import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { buildOptimisticSession } from './optimistic-session.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 
 const SESSIONS_WRITE_SCOPE = { id: 'sessions-writes' } as const;
 
@@ -63,7 +64,7 @@ export function useCreateSession() {
     scope: SESSIONS_WRITE_SCOPE,
     mutationKey: sessionKeys.all,
     mutationFn: async (variables: Parameters<typeof api.api.sessions.$post>[0]['json']) => {
-      const response = await api.api.sessions.$post({ json: variables });
+      const response = await api.api.sessions.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -72,14 +73,20 @@ export function useCreateSession() {
       const key = sessionKeys.list();
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<SessionsListShape>(key);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = readChosenId(variables);
       const optimistic = buildOptimisticSession(temporaryId, variables);
       writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
         old === undefined ? old : { ...old, sessions: [...old.sessions, optimistic] },
       );
+      writeKeepingStaleness<SessionByIdShape>(queryClient, sessionKeys.byId(temporaryId), {
+        session: optimistic,
+      });
       return { previous, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
+      writeKeepingStaleness<SessionByIdShape>(queryClient, sessionKeys.byId(data.session.id), {
+        session: data.session,
+      });
       writeKeepingStaleness<SessionsListShape>(queryClient, sessionKeys.list(), (old) =>
         old === undefined
           ? old
@@ -89,7 +96,8 @@ export function useCreateSession() {
             },
       );
     },
-    onError: (_err, _vars, context) => {
+    onError: (_err, variables, context) => {
+      queryClient.removeQueries({ queryKey: sessionKeys.byId(readChosenId(variables)) });
       if (context?.previous !== undefined) {
         writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
       }

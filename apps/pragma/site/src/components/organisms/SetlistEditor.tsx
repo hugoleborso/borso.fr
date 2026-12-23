@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving, whenSaved } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -176,14 +177,18 @@ export function SetlistEditor({
 
   const undoRemoval = (removed: RemovedEntry): void => {
     removal.withdraw();
-    restoreEntry.mutate(
-      { setlistId, entry: removed.entry, index: removed.index },
-      { onError: failWith('setlist.failure.restore'), onSuccess: removed.putBreaksBack },
+    followSaving(
+      restoreEntry.mutateAsync({ setlistId, entry: removed.entry, index: removed.index }),
+      {
+        onError: failWith('setlist.failure.restore'),
+        onSaved: () => undefined,
+        onSavedAnywhere: removed.putBreaksBack,
+      },
     );
   };
 
-  const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<unknown> =>
-    updateEntry.mutateAsync({ setlistId, entryId, ...patch });
+  const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>
+    whenSaved(updateEntry.mutateAsync({ setlistId, entryId, ...patch }));
 
   if (entriesQuery.isLoading) {
     return <p className="text-meta text-ink-soft italic">{t('common.loading')}</p>;

@@ -10,6 +10,7 @@ import {
   restoreBreakPlacement,
   selectBreakTitle,
   selectChangedLabel,
+  selectInsertedBreakPosition,
   toOrderRows,
   withdrawSongFromBreaks,
 } from './setlist-breaks.core';
@@ -183,5 +184,21 @@ describe('restoreBreakPlacement', () => {
 
   it('drops a remembered break deleted before the undo', () => {
     expect(restoreBreakPlacement([], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([]);
+  });
+});
+
+describe('selectInsertedBreakPosition', () => {
+  it('puts a new break right after its song, before the breaks already there', () => {
+    const inserted = {
+      ...TUNING,
+      id: 'new',
+      position: selectInsertedBreakPosition([OPENING, INTERMISSION, TUNING], 2),
+    };
+    const grouped = groupBreaksBySongsBefore([OPENING, INTERMISSION, TUNING, inserted]);
+    expect(grouped.get(2)?.map((setlistBreak) => setlistBreak.id)).toEqual(['new', 'p2', 'p1']);
+  });
+
+  it('takes the place after the song when no break is there', () => {
+    expect(selectInsertedBreakPosition([OPENING], 3)).toBe(3);
   });
 });

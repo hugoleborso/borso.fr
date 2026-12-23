@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isEndedSessionBody, canAnswerEndedSession } from './session-end.core';
+import {
+  buildEndedSessionBody,
+  isEndedSessionBody,
+  canAnswerEndedSession,
+} from './session-end.core';
 
 describe('canAnswerEndedSession', () => {
   it('holds for an unauthorised answer only', () => {
@@ -30,4 +34,10 @@ describe('isEndedSessionBody', () => {
       expect(isEndedSessionBody(body)).toBe(false);
     },
   );
+});
+
+describe('buildEndedSessionBody', () => {
+  it('builds a body that reads as an ended session', () => {
+    expect(isEndedSessionBody(buildEndedSessionBody())).toBe(true);
+  });
 });

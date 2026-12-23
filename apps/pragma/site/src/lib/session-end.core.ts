@@ -1,11 +1,15 @@
 /** @Feature auth */
 
-const UNAUTHORISED_STATUS = 401;
+export const UNAUTHORISED_STATUS = 401;
 
 const ENDED_SESSION_ERRORS: ReadonlySet<unknown> = new Set(['session-required', 'session-invalid']);
 
 export function canAnswerEndedSession(status: number): boolean {
   return status === UNAUTHORISED_STATUS;
+}
+
+export function buildEndedSessionBody(): { readonly error: string } {
+  return { error: 'session-required' };
 }
 
 // @FollowsBlueprint core-decision

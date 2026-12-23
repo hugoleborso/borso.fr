@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';

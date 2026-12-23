@@ -4,6 +4,8 @@ import { selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { followSaving } from '../../lib/outbox-saving.setup';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { ApiError } from '../../lib/api.client';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
@@ -150,15 +152,15 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     if (session.kind !== 'concert') return;
     const trimmedVenue = payload.venue.trim();
     const trimmedCapacity = payload.capacity.trim();
-    updateSession.mutate(
-      {
+    followSaving(
+      updateSession.mutateAsync({
         id: session.id,
         ...(trimmedVenue.length > 0 ? { venue: trimmedVenue } : {}),
         ...(trimmedCapacity.length > 0 ? { capacity: Number(trimmedCapacity) } : {}),
         friendsCountPerMember: payload.friends,
-      },
+      }),
       {
-        onSuccess: () => setEditingConcert(false),
+        onSaved: () => setEditingConcert(false),
         onError: (error) =>
           setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
       },
@@ -172,14 +174,12 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   const sessionLabel = labelOf(session);
   const addSongsToNewSetlist = (): void => {
-    createSetlist.mutate(
-      { name: sessionLabel, sessionId: session.id },
-      {
-        onSuccess: (created) =>
-          setPickingInto({ id: created.setlist.id, name: created.setlist.name }),
-        onError: () => setLocalError(t('setlist.failure.create')),
-      },
-    );
+    const setlist = { name: sessionLabel, sessionId: session.id };
+    followSaving(createSetlist.mutateAsync(setlist), {
+      onSaved: () => setPickingInto({ id: readChosenId(setlist), name: setlist.name }),
+      onError: () => setLocalError(t('setlist.failure.create')),
+      asker: 'page',
+    });
   };
 
   const createSetlistFromChooser = (): void => {

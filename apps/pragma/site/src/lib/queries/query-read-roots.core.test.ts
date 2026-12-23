@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { selectQueryRootsDerivedFrom, selectStaleQueryRoots } from './query-read-roots.core';
+import {
+  selectQueryRootsDerivedFrom,
+  selectStaleQueryRoots,
+  selectWrittenRootsBehind,
+} from './query-read-roots.core';
 
 const TABLE = {
   studies: ['studies', 'mastery'],
@@ -64,5 +68,24 @@ describe('selectQueryRootsDerivedFrom', () => {
 
   it('makes the songs list stale after a fan wish, since a wish can add an idea song', () => {
     expect(selectStaleQueryRoots(['concert-registrations'])).toContain('songs');
+  });
+});
+
+describe('selectWrittenRootsBehind', () => {
+  it('names every API root a query reads', () => {
+    expect(selectWrittenRootsBehind('studies', TABLE)).toEqual(
+      expect.arrayContaining(['studies', 'mastery']),
+    );
+    expect(selectWrittenRootsBehind('voting', TABLE)).toContain('setlists');
+    expect(selectWrittenRootsBehind('uploads', TABLE)).toStrictEqual([]);
+  });
+
+  it('names none for a query it does not know', () => {
+    expect(selectWrittenRootsBehind('unknown', TABLE)).toStrictEqual([]);
+    expect(selectWrittenRootsBehind(1, TABLE)).toStrictEqual([]);
+  });
+
+  it('reads the table of the application by default', () => {
+    expect(selectWrittenRootsBehind('voting')).toContain('setlists');
   });
 });

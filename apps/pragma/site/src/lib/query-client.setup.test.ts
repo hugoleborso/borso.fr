@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { MutationState } from '@tanstack/react-query';
 import {
   persistQueryClientRestore,

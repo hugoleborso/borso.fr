@@ -256,11 +256,14 @@
     "edit": "Edit",
     "loadFailed": "This page could not be loaded. Check the connection, then try again.",
     "loading": "Loading…",
-    "offline": "Offline — read only",
-    "offlineHint": "catalog, charts and the next-concert setlist remain available. All edits are disabled.",
-    "offlineTitle": "Offline mode",
+    "changeRefused": "The server refused a change.",
+    "offlineHint": "Your changes are kept and sent when the network returns.",
+    "offlineTitle": "Offline",
     "save": "Save",
-    "search": "Search"
+    "search": "Search",
+    "sendAgain": "Send again",
+    "waitingChanges_one": "{{count}} change waiting to be sent",
+    "waitingChanges_other": "{{count}} changes waiting to be sent"
   },
   "compos": {
     "addToCatalogue": "Add to catalogue",

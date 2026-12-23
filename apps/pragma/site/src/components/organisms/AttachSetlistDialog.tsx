@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import {
   type SetlistSummary,
   useLinkSetlistToSession,
@@ -43,10 +44,10 @@ export function AttachSetlistDialog({
 
   const attach = (setlist: SetlistSummary): void => {
     setHasFailed(false);
-    linkSetlist.mutate(
-      { setlist, sessionId },
-      { onSuccess: () => onClose(), onError: () => setHasFailed(true) },
-    );
+    followSaving(linkSetlist.mutateAsync({ setlist, sessionId }), {
+      onSaved: onClose,
+      onError: () => setHasFailed(true),
+    });
   };
 
   const titleKey = onCreateNew === null ? 'setlist.attach.title' : 'setlist.attach.chooseTitle';

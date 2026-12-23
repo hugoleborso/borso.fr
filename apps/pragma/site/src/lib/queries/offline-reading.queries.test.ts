@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetSessionMarker, rememberSessionMarker } from '../session-marker.adapter';
 import { authKeys } from './auth.queries';

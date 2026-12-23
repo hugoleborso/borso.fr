@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
@@ -39,7 +40,11 @@ export function CompositionsPage(): JSX.Element {
   const createComposition = (title: string): void => {
     const id = crypto.randomUUID();
     setIsCreating(false);
-    create.mutate({ id, title }, { onSuccess: () => void navigate(`/compos/${id}/sketch`) });
+    followSaving(create.mutateAsync({ id, title }), {
+      onSaved: () => void navigate(`/compos/${id}/sketch`),
+      onError: () => undefined,
+      asker: 'page',
+    });
   };
 
   return (

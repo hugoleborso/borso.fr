@@ -18,6 +18,7 @@ import {
 } from './song-write-failure.core';
 import { type LastSongWriteFailure, selectLastSongWriteFailure } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 
 const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 
@@ -120,7 +121,7 @@ export function useCreateSong() {
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
     mutationFn: async (variables: SongCreateVariables) => {
-      const response = await api.api.songs.$post({ json: variables });
+      const response = await api.api.songs.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
           response.status,
@@ -134,16 +135,13 @@ export function useCreateSong() {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = readChosenId(variables);
+      const song = buildOptimisticSong(temporaryId, new Date().toISOString(), variables);
       writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
-        return {
-          songs: [
-            buildOptimisticSong(temporaryId, new Date().toISOString(), variables),
-            ...old.songs,
-          ],
-        };
+        return { songs: [song, ...old.songs] };
       });
+      writeKeepingStaleness<SongByIdResponse>(queryClient, songKeys.byId(temporaryId), { song });
       return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
@@ -154,7 +152,8 @@ export function useCreateSong() {
       // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the detail of the song this request just created, whose id no stale message can have named yet
       queryClient.setQueryData<SongByIdResponse>(songKeys.byId(data.song.id), data);
     },
-    onError: (_err, _vars, context) => {
+    onError: (_err, variables, context) => {
+      queryClient.removeQueries({ queryKey: songKeys.byId(readChosenId(variables)) });
       if (context?.previousList !== undefined) {
         writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
       }

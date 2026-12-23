@@ -8,6 +8,7 @@ describe('the request headers the site sends beyond the CORS-safelisted ones', (
   it('names every custom header the site sends, in the lower case the preflight compares', () => {
     expect(PRAGMA_REQUEST_HEADER_NAMES).toStrictEqual([
       BALLOT_TOKEN_HEADER,
+      'idempotency-key',
       REALTIME_CLIENT_HEADER,
       'x-registration-token',
     ]);

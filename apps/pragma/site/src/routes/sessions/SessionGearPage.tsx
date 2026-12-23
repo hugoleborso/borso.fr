@@ -3,6 +3,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -91,17 +92,19 @@ export function SessionGearPage(): JSX.Element {
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
     setIsWriteFailed(false);
     const written = { sessionId, label: draft.label, ...draft.holding };
-    await (editedItem === null
-      ? createItem.mutateAsync({
-          ...written,
-          stageObject: draft.stageObject,
-          id: crypto.randomUUID(),
-        })
-      : updateItem.mutateAsync({
-          ...written,
-          ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
-          id: editedItem.id,
-        }));
+    await whenSaved(
+      editedItem === null
+        ? createItem.mutateAsync({
+            ...written,
+            stageObject: draft.stageObject,
+            id: crypto.randomUUID(),
+          })
+        : updateItem.mutateAsync({
+            ...written,
+            ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
+            id: editedItem.id,
+          }),
+    );
     setIsSheetOpen(false);
   };
 
@@ -110,7 +113,7 @@ export function SessionGearPage(): JSX.Element {
       ? null
       : async (): Promise<void> => {
           setIsWriteFailed(false);
-          await deleteItem.mutateAsync({ sessionId, id: editedItem.id });
+          await whenSaved(deleteItem.mutateAsync({ sessionId, id: editedItem.id }));
           setIsSheetOpen(false);
         };
 

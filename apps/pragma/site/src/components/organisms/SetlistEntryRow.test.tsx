@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

@@ -5,6 +5,7 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 
 const BARS_WRITE_SCOPE = { id: 'bars-writes' } as const;
 
@@ -80,7 +81,7 @@ export function useCreateBar() {
     scope: BARS_WRITE_SCOPE,
     mutationKey: barKeys.all,
     mutationFn: async (variables: BarCreateVariables) => {
-      const response = await api.api.bars.$post({ json: variables });
+      const response = await api.api.bars.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -89,7 +90,7 @@ export function useCreateBar() {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = readChosenId(variables);
       writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         const inserted = buildOptimisticBar(temporaryId, variables);

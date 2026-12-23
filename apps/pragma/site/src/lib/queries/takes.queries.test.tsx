@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { QueuedTake } from '../take-queue.core';
 import {
@@ -149,7 +150,11 @@ describe('useCreateTakeComment', () => {
     expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({
       takes: [{ ...NEWER, commentCount: 3 }],
     });
-    expect(await stub.calls[0]?.json()).toEqual({ body: comment.body, atSeconds: 102 });
+    expect(await stub.calls[0]?.json()).toEqual({
+      id: expect.any(String),
+      body: comment.body,
+      atSeconds: 102,
+    });
     tree.unmount();
   });
 });

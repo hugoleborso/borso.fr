@@ -4,6 +4,8 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { whenSaved } from '../../lib/outbox-saving.setup';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -99,8 +101,8 @@ export function SongEditPage(): JSX.Element {
     if (body === null) return;
     try {
       if (isNew) {
-        const created = await createSong.mutateAsync(body);
-        navigateTo(`/catalog/${created.song.id}`, { replace: true });
+        await whenSaved(createSong.mutateAsync(body));
+        navigateTo(`/catalog/${readChosenId(body)}`, { replace: true });
       } else {
         updateSong.mutate({ id: songId, ...body });
         returnTo(`/catalog/${songId}`);

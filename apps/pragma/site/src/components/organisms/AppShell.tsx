@@ -7,14 +7,13 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Overline } from '../atoms/Overline';
 import { MEMBER_LOADING_COLOR, memberInitial } from '../atoms/member-palette.utils';
-import { OfflineBanner } from '../molecules/OfflineBanner';
 import {
   BREAKPOINT_BELOW_LG,
   useIsMediaQueryMatching,
 } from '../molecules/media-query-matching.hook';
-import { useIsOnline } from '../molecules/online-status.hook';
 import { BottomTabBar } from './BottomTabBar';
 import { InstallOffer } from './InstallOffer';
+import { OutboxNotices } from './OutboxNotices';
 import {
   RETURN_PATH_PARAM,
   selectActiveTab,
@@ -33,7 +32,6 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 export function AppShell(): JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
-  const isOnline = useIsOnline();
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const signedInMember = useSignedInMember();
   const signedInName = signedInMember.data?.firstName ?? '';
@@ -81,7 +79,7 @@ export function AppShell(): JSX.Element {
       </div>
 
       <main className="flex-1 min-w-0 relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <OfflineBanner isVisible={!isOnline} />
+        <OutboxNotices />
         <InstallOffer />
         <Outlet />
       </main>

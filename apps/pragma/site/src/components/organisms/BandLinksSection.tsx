@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
@@ -32,7 +33,7 @@ export function BandLinksSection(): JSX.Element {
   const hasFailed = list.isError || remove.isError;
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
-    await add.mutateAsync({ id: crypto.randomUUID(), ...values });
+    await whenSaved(add.mutateAsync({ id: crypto.randomUUID(), ...values }));
     setIsAdding(false);
   };
 

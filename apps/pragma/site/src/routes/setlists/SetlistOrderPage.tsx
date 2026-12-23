@@ -23,11 +23,13 @@ import {
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { useIsOnline } from '../../components/molecules/online-status.hook';
+import { useOutbox } from '../../components/molecules/outbox.hook';
 import { useStepBackTo } from '../../components/molecules/step-back.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
 import { selectMissingSetlistMessageKey } from './missing-setlist.core';
-import { ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
+import { isOrderReadyToEdit, ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -48,6 +50,8 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const stepBackToExit = useStepBackTo(exitPath);
   const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntriesToReorder(setlistId);
+  const isOnline = useIsOnline();
+  const { waitingRoots } = useOutbox();
   const breaksQuery = useSetlistBreaks(setlistId);
   const breaksFollowing = useBreaksFollowingEntries();
   const songsQuery = useSongsList();
@@ -74,8 +78,13 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
       </p>
     );
   }
-  const isOrderFromTheServer = entriesQuery.isFetchedAfterMount;
-  if (setlistQuery.isLoading || !isOrderFromTheServer) {
+  const canReorder = isOrderReadyToEdit({
+    isFetchedAfterMount: entriesQuery.isFetchedAfterMount,
+    hasKnownOrder: entriesQuery.data !== undefined,
+    isOnline,
+    waitingRoots,
+  });
+  if (setlistQuery.isLoading || !canReorder) {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}

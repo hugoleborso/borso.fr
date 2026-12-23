@@ -153,3 +153,15 @@ export function listItemIds(entryIds: readonly string[], breaks: readonly Placed
     line.kind === 'song' ? line.entry : line.setlistBreak.id,
   );
 }
+
+export function selectInsertedBreakPosition(
+  breaks: readonly PlacedBreak[],
+  songsBefore: number,
+): number {
+  const neighbours = breaks.filter((setlistBreak) => setlistBreak.songsBefore === songsBefore);
+  const firstPosition = Math.min(
+    songsBefore + 1,
+    ...neighbours.map((setlistBreak) => setlistBreak.position),
+  );
+  return firstPosition - 1;
+}

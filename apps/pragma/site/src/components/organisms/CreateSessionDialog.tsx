@@ -5,6 +5,8 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { whenSaved } from '../../lib/outbox-saving.setup';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { ApiError } from '../../lib/api.client';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
@@ -72,15 +74,16 @@ export function CreateSessionDialog({
     onSubmit: async ({ value }) => {
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
-      const created = await createSession.mutateAsync({
-        kind: 'concert',
+      const session = {
+        kind: 'concert' as const,
         date: iso,
         venue: value.venue.trim(),
         capacity:
           value.capacity === '' ? 0 : Math.min(CONCERT_CAPACITY_MAX, Number(value.capacity)),
         friendsCountPerMember: {},
-      });
-      onCreated(created.session.id);
+      };
+      await whenSaved(createSession.mutateAsync(session));
+      onCreated(readChosenId(session));
       onClose();
     },
   });
@@ -95,13 +98,14 @@ export function CreateSessionDialog({
     onSubmit: async ({ value }) => {
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
-      const created = await createSession.mutateAsync({
-        kind: 'practice',
+      const session = {
+        kind: 'practice' as const,
         date: iso,
         preparedConcertId: value.preparedConcertId,
         origin,
-      });
-      onCreated(created.session.id);
+      };
+      await whenSaved(createSession.mutateAsync(session));
+      onCreated(readChosenId(session));
       onClose();
     },
   });
@@ -179,11 +183,9 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting || createSession.isPending}
+                disabled={!canSubmit || isSubmitting}
               >
-                {createSession.isPending || isSubmitting
-                  ? t('common.loading')
-                  : t('sessions.create.submit')}
+                {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}
           </concertForm.Subscribe>
@@ -251,11 +253,9 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting || createSession.isPending}
+                disabled={!canSubmit || isSubmitting}
               >
-                {createSession.isPending || isSubmitting
-                  ? t('common.loading')
-                  : t('sessions.create.submit')}
+                {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}
           </practiceForm.Subscribe>

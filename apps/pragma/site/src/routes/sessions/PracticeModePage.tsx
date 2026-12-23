@@ -3,6 +3,7 @@
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { BottomActions } from '../../components/atoms/BottomActions';
@@ -270,11 +271,13 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           entry={current.entry}
           songTitle={current.title}
           onSaveNote={(text) =>
-            updateEntry.mutateAsync({
-              setlistId: current.setlistId,
-              entryId: current.entry.id,
-              notes: text,
-            })
+            whenSaved(
+              updateEntry.mutateAsync({
+                setlistId: current.setlistId,
+                entryId: current.entry.id,
+                notes: text,
+              }),
+            )
           }
           onClose={() => setIsNoteOpen(false)}
         />

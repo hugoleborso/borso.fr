@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
@@ -111,8 +112,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   );
 
   const save = (): void => {
-    saveSongs.mutate(
-      {
+    followSaving(
+      saveSongs.mutateAsync({
         practiceId: props.practice.id,
         setlistName: props.setlistName,
         plan: planPracticeSongsSave({
@@ -121,8 +122,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           entriesBySetlistId,
           tickedSongIds,
         }),
-      },
-      { onSuccess: props.onClose },
+      }),
+      { onSaved: props.onClose, onError: () => undefined },
     );
   };
 

@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
   type ListedTake,
   useCreateTakeComment,
@@ -87,12 +88,14 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
     defaultValues: EMPTY_COMMENT,
     validators: { onChange: commentFormSchema, onSubmit: commentFormSchema },
     onSubmit: async ({ value, formApi }) => {
-      await createComment.mutateAsync({
-        takeId: take.id,
-        songId: take.songId,
-        body: value.body.trim(),
-        atSeconds: moment,
-      });
+      await whenSaved(
+        createComment.mutateAsync({
+          takeId: take.id,
+          songId: take.songId,
+          body: value.body.trim(),
+          atSeconds: moment,
+        }),
+      );
       formApi.reset();
       setMomentChoice(null);
     },

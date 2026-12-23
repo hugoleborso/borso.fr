@@ -2,8 +2,9 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
-import { useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
+import { selectOwnSetlistId, useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
 import { useEntriesOfSetlists } from '../../lib/queries/setlist-entries.queries';
 import { type LabelledSession, useSessionLabel } from '../../lib/session-label.hook';
 import {
@@ -63,25 +64,25 @@ export function useOrderPracticeSongs(
   const labelOf = useSessionLabel();
   const saveSongs = useSavePracticeSongs();
   const order = (): void => {
-    saveSongs.mutate(
-      {
+    const variables = {
+      practiceId: practice.id,
+      setlistName: labelOf(practice),
+      plan: planPracticeSongsSave({
         practiceId: practice.id,
-        setlistName: labelOf(practice),
-        plan: planPracticeSongsSave({
-          practiceId: practice.id,
-          practiceSetlists,
-          entriesBySetlistId: practiceSongs.entriesBySetlistId,
-          tickedSongIds: practiceSongs.songIds,
-        }),
+        practiceSetlists,
+        entriesBySetlistId: practiceSongs.entriesBySetlistId,
+        tickedSongIds: practiceSongs.songIds,
+      }),
+    };
+    followSaving(saveSongs.mutateAsync(variables), {
+      onSaved: () => {
+        const ownSetlistId = selectOwnSetlistId(variables);
+        if (ownSetlistId !== null) {
+          navigateTo(buildOrderAddressFromSession(ownSetlistId, practice.id));
+        }
       },
-      {
-        onSuccess: (ownSetlistId) => {
-          if (ownSetlistId !== null) {
-            navigateTo(buildOrderAddressFromSession(ownSetlistId, practice.id));
-          }
-        },
-      },
-    );
+      onError: () => undefined,
+    });
   };
   return {
     order,

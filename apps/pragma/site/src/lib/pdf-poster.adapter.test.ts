@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POSTER_PIXEL_BUDGET } from '../routes/concerts/poster-pdf.core';
 import { renderPdfPosterAsPng } from './pdf-poster.adapter';

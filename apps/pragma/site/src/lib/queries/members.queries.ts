@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 import { instrumentKeys } from './instruments.queries';
 import { predictMemberRoster } from './member-roster.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
@@ -71,7 +72,7 @@ export function useCreateMember() {
     scope: MEMBERS_WRITE_SCOPE,
     mutationKey: memberKeys.all,
     mutationFn: async (variables: MemberCreateVariables) => {
-      const response = await api.api.members.$post({ json: variables });
+      const response = await api.api.members.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -80,7 +81,7 @@ export function useCreateMember() {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = readChosenId(variables);
       const inserted: MemberRow = {
         id: temporaryId,
         firstName: variables.firstName,

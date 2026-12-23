@@ -5,6 +5,8 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { whenSaved } from '../../lib/outbox-saving.setup';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { ApiError } from '../../lib/api.client';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
@@ -36,8 +38,9 @@ export function CreateSetlistDialog({
     defaultValues: { name: suggestedName },
     validators: { onChange: createSetlistFormSchema },
     onSubmit: async ({ value }) => {
-      const created = await createSetlist.mutateAsync({ name: value.name.trim(), sessionId });
-      onCreated(created.setlist.id);
+      const setlist = { name: value.name.trim(), sessionId };
+      await whenSaved(createSetlist.mutateAsync(setlist));
+      onCreated(readChosenId(setlist));
       onClose();
     },
   });
@@ -62,11 +65,9 @@ export function CreateSetlistDialog({
               type="submit"
               variant="primary"
               icon="plus"
-              disabled={!canSubmit || isSubmitting || createSetlist.isPending}
+              disabled={!canSubmit || isSubmitting}
             >
-              {createSetlist.isPending || isSubmitting
-                ? t('common.loading')
-                : t('setlist.create.submit')}
+              {isSubmitting ? t('common.loading') : t('setlist.create.submit')}
             </Button>
           )}
         </form.Subscribe>

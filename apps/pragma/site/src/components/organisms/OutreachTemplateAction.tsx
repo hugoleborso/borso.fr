@@ -2,13 +2,14 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
 import { OutreachTemplateSheet } from './OutreachTemplateSheet';
 
 export interface OutreachTemplateActionProps {
   readonly template: string;
-  readonly onError: (error: Error) => void;
+  readonly onError: (error: unknown) => void;
 }
 
 // @FollowsBlueprint organism-query-owning
@@ -32,10 +33,10 @@ export function OutreachTemplateAction({
           message={message}
           onClose={() => setIsOpen(false)}
           onSave={(body) =>
-            saveOutreachTemplate.mutate(
-              { body },
-              { onSuccess: () => setMessage(t('bars.outreachTemplateSaved')), onError },
-            )
+            followSaving(saveOutreachTemplate.mutateAsync({ body }), {
+              onSaved: () => setMessage(t('bars.outreachTemplateSaved')),
+              onError,
+            })
           }
         />
       ) : null}

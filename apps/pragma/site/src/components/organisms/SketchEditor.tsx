@@ -4,6 +4,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
   type ClipPosition,
   findLaneName,
@@ -134,10 +135,12 @@ export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.E
     const target = newInspirationTarget;
     if (target === null) return;
     const inspirationId = crypto.randomUUID();
-    await createInspiration.mutateAsync({
-      inspiration: { id: inspirationId, ...fields },
-      author: signedInMember.data ?? null,
-    });
+    await whenSaved(
+      createInspiration.mutateAsync({
+        inspiration: { id: inspirationId, ...fields },
+        author: signedInMember.data ?? null,
+      }),
+    );
     setNewInspirationTarget(null);
     placeOnTarget(target, inspirationId);
   };

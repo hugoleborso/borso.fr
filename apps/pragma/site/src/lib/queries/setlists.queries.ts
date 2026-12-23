@@ -11,6 +11,7 @@ import {
   type SetlistsCache,
 } from './setlists.utils';
 import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 
 const SETLISTS_WRITE_SCOPE = { id: 'setlists-writes' } as const;
 
@@ -98,7 +99,7 @@ function updateEverySessionCache(queryClient: QueryClient, transform: SummaryTra
   );
 }
 
-function updateSessionCache(
+export function updateSessionCache(
   queryClient: QueryClient,
   sessionId: string,
   transform: SummaryTransform,
@@ -127,39 +128,65 @@ function restoreSummaryCaches(queryClient: QueryClient, snapshot: SummaryCaches)
   for (const [key, cache] of snapshot.bySession) writeKeepingStaleness(queryClient, key, cache);
 }
 
-/**
- * @Blueprint query-pessimistic-mutation
- * @BlueprintName Pessimistic Mutation
- * @BlueprintUsage Use for a write whose result the client cannot predict, such as an insert the caller reads an identifier back from.
- * @BlueprintDescription Holds no `onMutate` and no rollback, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of a snapshot otherwise looks like an omission rather than a decision.
- */
+interface NewSetlist {
+  readonly name: string;
+  readonly sessionId: string | null;
+}
+
+export function showNewSetlist(
+  queryClient: QueryClient,
+  setlistId: string,
+  { name, sessionId }: NewSetlist,
+): void {
+  const created: SetlistSummary = {
+    id: setlistId,
+    name,
+    status: 'locked',
+    songCount: 0,
+    songIds: [],
+    sessionIds: sessionId === null ? [] : [sessionId],
+  };
+  writeKeepingStaleness(queryClient, setlistKeys.detail(setlistId), {
+    setlist: { id: setlistId, name, kind: null, status: null, targetSongCount: null },
+  });
+  writeKeepingStaleness(queryClient, setlistKeys.entriesOf(setlistId), { entries: [] });
+  writeKeepingStaleness(queryClient, setlistKeys.breaksOf(setlistId), { breaks: [] });
+  updateListCache(queryClient, (cache) => appendSetlistToCache(cache, created));
+  if (sessionId !== null) {
+    updateSessionCache(queryClient, sessionId, (cache) => appendSetlistToCache(cache, created));
+  }
+}
+
+// @FollowsBlueprint query-optimistic-insert
 export function useCreateSetlist() {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: SETLISTS_WRITE_SCOPE,
     mutationKey: setlistKeys.creation(),
-    mutationFn: async (variables: { name: string; sessionId: string | null }) => {
-      const response = await api.api.setlists.$post({ json: variables });
+    mutationFn: async (variables: NewSetlist) => {
+      const response = await api.api.setlists.$post({ json: withChosenId(variables) });
       if (response.status === MISSING_STATUS || !isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return await response.json();
     },
-    onSuccess: (data, variables) => {
-      // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the detail of the setlist this request just created, whose id no stale message can have named yet
-      queryClient.setQueryData(setlistKeys.detail(data.setlist.id), data);
-      const created: SetlistSummary = {
-        id: data.setlist.id,
-        name: data.setlist.name,
-        status: 'locked',
-        songCount: 0,
-        songIds: [],
-        sessionIds: variables.sessionId === null ? [] : [variables.sessionId],
-      };
-      updateListCache(queryClient, (cache) => appendSetlistToCache(cache, created));
-      if (variables.sessionId !== null) {
-        updateSessionCache(queryClient, variables.sessionId, (cache) =>
-          appendSetlistToCache(cache, created),
-        );
+    onMutate: async (variables) => {
+      const previous = await snapshotSummaryCaches(queryClient);
+      showNewSetlist(queryClient, readChosenId(variables), variables);
+      return { previous };
+    },
+    onSuccess: (data) => {
+      writeKeepingStaleness(queryClient, setlistKeys.detail(data.setlist.id), data);
+    },
+    onError: (_error, variables, context) => {
+      const setlistId = readChosenId(variables);
+      for (const queryKey of [
+        setlistKeys.detail(setlistId),
+        setlistKeys.entriesOf(setlistId),
+        setlistKeys.breaksOf(setlistId),
+      ]) {
+        queryClient.removeQueries({ queryKey });
       }
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }

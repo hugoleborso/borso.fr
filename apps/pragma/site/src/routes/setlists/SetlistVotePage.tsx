@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -104,10 +105,10 @@ export function SetlistVotePage(): JSX.Element {
   const closeOrReview = {
     'review-proposal': () => setIsClosingOpen(true),
     'lock-unchanged': () =>
-      setVoteStatus.mutate(
-        { status: 'locked', targetSongCount },
-        { onSuccess: () => returnTo(`/setlists/${setlistId}`) },
-      ),
+      followSaving(setVoteStatus.mutateAsync({ status: 'locked', targetSongCount }), {
+        onSaved: () => returnTo(`/setlists/${setlistId}`),
+        onError: () => undefined,
+      }),
   } as const;
 
   const closeVoteButton = (
@@ -115,7 +116,6 @@ export function SetlistVotePage(): JSX.Element {
       icon="check"
       type="button"
       variant="primary"
-      disabled={setVoteStatus.isPending}
       onClick={() => closeOrReview[selectCloseIntent(board.data?.tallies.length ?? 0)]()}
     >
       {t('voting.openClosing')}
@@ -126,7 +126,6 @@ export function SetlistVotePage(): JSX.Element {
       icon="vote"
       type="button"
       variant="primary"
-      disabled={setVoteStatus.isPending}
       onClick={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
     >
       {t('voting.openVote')}
@@ -170,7 +169,6 @@ export function SetlistVotePage(): JSX.Element {
 
       <TargetSongCountField
         value={targetSongCount}
-        isPending={setVoteStatus.isPending}
         onChange={setTypedTarget}
         onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
         isVoting={isVoting}
@@ -186,14 +184,10 @@ export function SetlistVotePage(): JSX.Element {
           isClosing={closeVote.isPending}
           onCancel={() => setIsClosingOpen(false)}
           onClose={(songIds) => {
-            closeVote.mutate(
-              { songIds },
-              {
-                onSuccess: () => {
-                  returnTo(`/setlists/${setlistId}`);
-                },
-              },
-            );
+            followSaving(closeVote.mutateAsync({ songIds }), {
+              onSaved: () => returnTo(`/setlists/${setlistId}`),
+              onError: () => undefined,
+            });
           }}
         />
       ) : null}

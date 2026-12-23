@@ -4,6 +4,7 @@ import { FALLBACK_INSTRUMENT_ICON, type InstrumentFamily } from '@domain/instrum
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
@@ -51,11 +52,11 @@ export function InstrumentsPage(): JSX.Element {
 
   const saveInstrument = async (values: InstrumentFormValues): Promise<void> => {
     const instrumentId = edited?.instrumentId ?? null;
-    if (instrumentId === null) {
-      await create.mutateAsync(values);
-    } else {
-      await update.mutateAsync({ id: instrumentId, ...values });
-    }
+    await whenSaved(
+      instrumentId === null
+        ? create.mutateAsync(values)
+        : update.mutateAsync({ id: instrumentId, ...values }),
+    );
     setEdited(null);
   };
 

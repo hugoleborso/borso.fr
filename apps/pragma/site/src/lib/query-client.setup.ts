@@ -4,13 +4,24 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
-import { onSessionEnded } from './api.client';
+import { onSessionEnded, outbox } from './api.client';
+import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
+import { limitRollback } from './rollback-limits.setup';
+import { MutationCacheInFiringOrder } from './mutation-order.setup';
+import { waitForKeptChanges } from './outbox-reads.setup';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
+import { meKeys } from './queries/me.queries';
 import { loadOfflineReadingWhenSignedIn } from './queries/offline-reading.queries';
-import { isSignInUpdate } from './queries/offline-reading.utils';
-import { forgetSessionMarker } from './session-marker.adapter';
+import { isSignInUpdate, selectProfileMemberId } from './queries/offline-reading.utils';
+import {
+  forgetSessionMarker,
+  hasSessionMarker,
+  readSessionMember,
+  rememberSessionMember,
+} from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
+import { selectNetworkRetryDelay } from './queries/network-retry.core';
 import { isQueryPersisted } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
@@ -29,9 +40,19 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => query.meta?.reportFailure?.(error),
   }),
+  mutationCache: new MutationCacheInFiringOrder({
+    onError: (_error, _variables, _context, mutation, { client }) =>
+      limitRollback(mutation, client),
+  }),
   defaultOptions: {
-    queries: { staleTime: DEFAULT_STALE_TIME_MS, gcTime: PERSISTED_CACHE_MAX_AGE_MS, retry: 0 },
-    mutations: { retry: 0 },
+    queries: {
+      staleTime: DEFAULT_STALE_TIME_MS,
+      gcTime: PERSISTED_CACHE_MAX_AGE_MS,
+      retry: 0,
+      persister: waitForKeptChanges,
+      refetchInterval: selectNetworkRetryDelay,
+    },
+    mutations: { retry: 0, networkMode: 'always' },
   },
 });
 
@@ -71,6 +92,24 @@ queryClient.getQueryCache().subscribe((event) => {
     SESSION_QUERY_HASH,
   );
   if (isSignIn) startOfflineReading();
+});
+
+const PROFILE_QUERY_HASH = hashKey(meKeys.profile());
+
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type !== 'added' && event.type !== 'updated') return;
+  if (event.query.queryHash !== PROFILE_QUERY_HASH) return;
+  const memberId = selectProfileMemberId(event.query.state.data);
+  const isNews = memberId !== null && hasSessionMarker() && readSessionMember() !== memberId;
+  if (!isNews) return;
+  rememberSessionMember(memberId);
+  outbox.resume();
+});
+
+outbox.onRootOutdated((root) => {
+  for (const filter of selectInvalidationFilters([readWrittenRoot(root)])) {
+    void queryClient.invalidateQueries(filter);
+  }
 });
 
 function isBandDataInCache(query: Query): boolean {

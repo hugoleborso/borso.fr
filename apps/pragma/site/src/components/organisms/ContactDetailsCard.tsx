@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
 import { Card } from '../atoms/Card';
 import { ContactDetailsForm } from './ContactDetailsForm';
@@ -21,10 +22,12 @@ export function ContactDetailsCard(): JSX.Element {
         message={contactMessage}
         onSubmit={async (values) => {
           setContactMessage(null);
-          await saveContactDetails.mutateAsync({
-            phone: values.phone.length === 0 ? null : values.phone,
-            email: values.email.length === 0 ? null : values.email,
-          });
+          await whenSaved(
+            saveContactDetails.mutateAsync({
+              phone: values.phone.length === 0 ? null : values.phone,
+              email: values.email.length === 0 ? null : values.email,
+            }),
+          );
           setContactMessage(t('account.contactDetailsSaved'));
         }}
       />

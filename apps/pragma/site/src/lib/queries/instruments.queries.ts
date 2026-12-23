@@ -6,6 +6,7 @@ import { DEFAULT_INSTRUMENT_POSITION, FALLBACK_INSTRUMENT_ICON } from '@domain/i
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { reorderById, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readChosenId, withChosenId } from './chosen-identifier.store';
 
 const INSTRUMENTS_WRITE_SCOPE = { id: 'instruments-writes' } as const;
 
@@ -41,7 +42,7 @@ export function useCreateInstrument() {
     scope: INSTRUMENTS_WRITE_SCOPE,
     mutationKey: instrumentKeys.all,
     mutationFn: async (variables: InstrumentCreateVariables) => {
-      const response = await api.api.instruments.$post({ json: variables });
+      const response = await api.api.instruments.$post({ json: withChosenId(variables) });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -50,7 +51,7 @@ export function useCreateInstrument() {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = readChosenId(variables);
       const inserted: InstrumentRow = {
         ...variables,
         id: temporaryId,

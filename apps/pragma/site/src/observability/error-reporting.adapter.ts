@@ -11,6 +11,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { ApiError } from '../lib/api.client';
+import { describeAlert, type OutboxAlert } from '../lib/outbox.core';
 import type { ReadBatchFailure } from '../lib/read-batch.adapter';
 import { NetworkDropError } from '../lib/read-batch.core';
 import type {
@@ -126,6 +127,25 @@ export function reportReadBatchFailed(failure: ReadBatchFailure): void {
     tags: {
       'read_batch.status': String(failure.status ?? NO_STATUS),
       'read_batch.size': String(failure.size),
+    },
+  });
+}
+
+const KEPT_CHANGE_AT_RISK = {
+  'not-kept': 'KeptChangeNotWritten',
+  refused: 'KeptChangeRefusedAfterRestart',
+  overdue: 'KeptChangeStillWaiting',
+} as const satisfies Record<OutboxAlert['kind'], string>;
+
+export function reportKeptChangeAtRisk(alert: OutboxAlert): void {
+  const { status, errorName } = describeAlert(alert);
+  Sentry.captureMessage(KEPT_CHANGE_AT_RISK[alert.kind], {
+    level: 'error',
+    tags: {
+      'outbox.root': alert.change.root,
+      'outbox.method': alert.change.method,
+      'outbox.status': String(status ?? NO_STATUS),
+      'outbox.error': errorName ?? NO_STATUS,
     },
   });
 }

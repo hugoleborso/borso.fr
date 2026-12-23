@@ -9,7 +9,6 @@ import { readTargetSongCount } from '../../routes/setlists/vote-proposal.core';
 
 export interface TargetSongCountFieldProps {
   readonly value: number;
-  readonly isPending: boolean;
   readonly isVoting: boolean;
   readonly onChange: (value: number) => void;
   readonly onCommit: () => void;
@@ -35,12 +34,7 @@ export function TargetSongCountField(props: TargetSongCountFieldProps): JSX.Elem
         />
       </div>
       {props.isVoting ? (
-        <Button
-          variant="secondary"
-          icon="check"
-          disabled={props.isPending}
-          onClick={props.onCommit}
-        >
+        <Button variant="secondary" icon="check" onClick={props.onCommit}>
           {t('voting.applyTarget')}
         </Button>
       ) : null}

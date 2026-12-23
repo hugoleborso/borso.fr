@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -5,17 +6,12 @@ import { reportSetlistBatchAddFailed } from '../../observability/error-reporting
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
-interface MutateOptions {
-  readonly onSuccess?: () => void;
-  readonly onError?: () => void;
-}
-
 const batch = vi.hoisted(() => ({
-  mutate: vi.fn<(variables: unknown, options: MutateOptions) => void>(),
+  mutateAsync: vi.fn<(variables: unknown) => Promise<unknown>>(() => Promise.resolve()),
 }));
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useAddSetlistEntries: () => ({ mutate: batch.mutate, isPending: false }),
+  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPending: false }),
 }));
 
 const songSearch = vi.hoisted(() => ({
@@ -135,15 +131,12 @@ describe('the Add songs sheet', () => {
     expect(checkbox('Dreams').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(checkbox('Jolene'));
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('false');
-    expect(batch.mutate).not.toHaveBeenCalled();
+    expect(batch.mutateAsync).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    expect(batch.mutate).toHaveBeenCalledWith(
-      {
-        setlistId: expect.stringMatching(/^setlist-/),
-        appends: [{ songId: 'dreams', temporaryId: expect.any(String) }],
-      },
-      expect.anything(),
-    );
+    expect(batch.mutateAsync).toHaveBeenCalledWith({
+      setlistId: expect.stringMatching(/^setlist-/),
+      appends: [{ songId: 'dreams', temporaryId: expect.any(String) }],
+    });
   });
 
   it('empties the search after a pick, so the next title is typed straight away', () => {
@@ -163,28 +156,27 @@ describe('the Add songs sheet', () => {
     expect(alreadyIn.hasAttribute('disabled')).toBe(true);
   });
 
-  it('keeps the sheet open with the picks and an error line when the add fails', () => {
+  it('keeps the sheet open with the picks and an error line when the add fails', async () => {
+    batch.mutateAsync.mockRejectedValueOnce(new Error('add 404'));
     const onClose = vi.fn();
     const props = buildProps({ onClose });
     render(<SetlistSongPicker {...props} />);
     fireEvent.click(checkbox('Jolene'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    const [, options] = batch.mutate.mock.calls[0] ?? [];
-    act(() => options?.onError?.());
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).not.toHaveBeenCalled();
     expect(reportSetlistBatchAddFailed).toHaveBeenCalledWith(props.setlistId);
     expect(screen.getByRole('alert').textContent).toContain('The songs were not added');
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 
-  it('closes once the songs are added and counts how many one tap added', () => {
+  it('closes once the songs are added and counts how many one tap added', async () => {
     const onClose = vi.fn();
     render(<SetlistSongPicker {...buildProps({ onClose })} />);
     fireEvent.click(checkbox('Jolene'));
     fireEvent.click(checkbox('Dreams'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 songs' }));
-    const [, options] = batch.mutate.mock.calls[0] ?? [];
-    act(() => options?.onSuccess?.());
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).toHaveBeenCalledOnce();
     expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith('setlist_songs_added', { count: 2 });
   });
@@ -203,13 +195,10 @@ describe('the Add songs sheet', () => {
     expect(screen.queryByRole('checkbox', { name: /^Hey Ya!/ })).toBeNull();
     fireEvent.click(checkbox('Dreams'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    expect(batch.mutate).toHaveBeenCalledWith(
-      {
-        setlistId: expect.stringMatching(/^setlist-/),
-        appends: [{ songId: 'jolene', temporaryId: expect.any(String) }],
-      },
-      expect.anything(),
-    );
+    expect(batch.mutateAsync).toHaveBeenCalledWith({
+      setlistId: expect.stringMatching(/^setlist-/),
+      appends: [{ songId: 'jolene', temporaryId: expect.any(String) }],
+    });
   });
 
   it('unpicks the songs of a setlist once it is unticked', () => {

@@ -4,6 +4,7 @@ import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Sheet } from '../molecules/Sheet';
@@ -42,18 +43,15 @@ export function TransitionCommentModal({
   const draft = kept.text ?? existing.data?.comment.comment ?? '';
 
   const saveComment = (): void => {
-    save.mutate(
-      { a: songAId, b: songBId, comment: draft },
-      {
-        onSuccess: () => {
-          recordProductEvent('transition_comment_saved');
-          kept.discard();
-          onClose();
-        },
-        onError: (error) =>
-          setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
+    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
+      onSavedAnywhere: () => {
+        recordProductEvent('transition_comment_saved');
+        kept.discard();
       },
-    );
+      onSaved: onClose,
+      onError: (error) =>
+        setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
+    });
   };
 
   const queryError = existing.error instanceof ApiError ? existing.error.message : null;

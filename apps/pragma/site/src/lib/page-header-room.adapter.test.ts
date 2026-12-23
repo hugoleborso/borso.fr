@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HEADER_HEIGHT_PROPERTY, reserveRoomForPageHeader } from './page-header-room.adapter';
 

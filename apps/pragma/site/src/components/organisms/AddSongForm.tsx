@@ -3,6 +3,8 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { whenSaved } from '../../lib/outbox-saving.setup';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { debounce } from '../../lib/debounce.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -61,8 +63,9 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const addSong = async (): Promise<void> => {
     setRefusal(NO_SAVE_REFUSAL);
     try {
-      const created = await createSong.mutateAsync(buildNewSongPayload(draft));
-      navigateTo(`/catalog/${created.song.id}`, { replace: true });
+      const song = buildNewSongPayload(draft);
+      await whenSaved(createSong.mutateAsync(song));
+      navigateTo(`/catalog/${readChosenId(song)}`, { replace: true });
     } catch (error) {
       setRefusal(selectSongSaveRefusal(error));
     }

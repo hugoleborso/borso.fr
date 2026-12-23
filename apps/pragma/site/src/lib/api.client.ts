@@ -2,8 +2,17 @@ import type { AppRouter } from '@api/app';
 import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { hc } from 'hono/client';
 import { isWriteMethod } from './live-invalidation.core';
+import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
+import { isWriteInProgress, type KeptChange, toChangeRequest, toRequestInit } from './outbox.core';
+import { createOutbox, type OutboxAttempt } from './outbox.store';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
-import { isEndedSessionBody, canAnswerEndedSession } from './session-end.core';
+import {
+  buildEndedSessionBody,
+  canAnswerEndedSession,
+  isEndedSessionBody,
+  UNAUTHORISED_STATUS,
+} from './session-end.core';
+import { readSessionMember } from './session-marker.adapter';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
 export const API_BASE: string =
@@ -65,14 +74,65 @@ function signWrite(init: RequestInit | undefined): RequestInit | undefined {
   return { ...init, headers };
 }
 
+async function isSessionEndedBy(response: Response): Promise<boolean> {
+  if (!canAnswerEndedSession(response.status)) return false;
+  return isEndedSessionBody(await readJsonOrNull(response.clone()));
+}
+
+function endSession(): void {
+  sessionEndListeners.forEach((listener) => listener());
+  outbox.releaseCallers();
+}
+
+async function sendKeptChange(change: KeptChange): Promise<OutboxAttempt> {
+  try {
+    const response = await readTransport.send(`${API_BASE}${change.path}`, toRequestInit(change));
+    const isSessionEnded = await isSessionEndedBy(response);
+    if (isSessionEnded) {
+      endSession();
+      return { kind: 'session-ended' };
+    }
+    const isStillProcessed = isWriteInProgress(
+      response.status,
+      await readJsonOrNull(response.clone()),
+    );
+    if (isStillProcessed) return { kind: 'dropped', error: new Error('write-in-progress') };
+    return { kind: 'answered', response };
+  } catch (error) {
+    return { kind: 'dropped', error };
+  }
+}
+
+function waitInBrowser(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+export const outbox = createOutbox({
+  storage: readBrowserOutboxStorage(),
+  send: sendKeptChange,
+  runExclusively: runInOneTab,
+  readMemberId: readSessionMember,
+  isOnline: () => navigator.onLine,
+  now: () => Date.now(),
+  wait: waitInBrowser,
+  createKey: () => crypto.randomUUID(),
+  buildSessionEndedResponse: () =>
+    Response.json(buildEndedSessionBody(), { status: UNAUTHORISED_STATUS }),
+});
+
 export async function fetchWatchingSessionEnd(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const response = await readTransport.send(input, signWrite(init));
-  if (!canAnswerEndedSession(response.status)) return response;
-  if (!isEndedSessionBody(await readJsonOrNull(response.clone()))) return response;
-  sessionEndListeners.forEach((listener) => listener());
+  const signedInit = signWrite(init);
+  const request = toChangeRequest(input, signedInit, API_BASE);
+  const kept = request === null ? null : outbox.leave(request);
+  if (kept !== null) return await kept;
+  const response = await readTransport.send(input, signedInit);
+  const isSessionEnded = await isSessionEndedBy(response);
+  if (isSessionEnded) endSession();
   return response;
 }
 

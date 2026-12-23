@@ -21,3 +21,8 @@ export function isSignInUpdate(update: QueryCacheUpdate, sessionQueryHash: strin
   if (update.queryHash !== sessionQueryHash) return false;
   return isAuthenticatedProbe(update.data);
 }
+
+export function selectProfileMemberId(profile: unknown): string | null {
+  if (typeof profile !== 'object' || profile === null || !('memberId' in profile)) return null;
+  return typeof profile.memberId === 'string' ? profile.memberId : null;
+}

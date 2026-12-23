@@ -1,6 +1,12 @@
 /** @Feature takes */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import type { QueuedTake, SignedTakeUpload, TakeCreateBody } from '../take-queue.core';
@@ -12,6 +18,9 @@ import {
   removeTakeById,
   shiftCommentCount,
 } from './takes.utils';
+import { pickChosenId, readChosenId } from './chosen-identifier.store';
+import { settleTemporaryEntity } from './optimistic.utils';
+import { meKeys, type SignedInMember } from './me.queries';
 import { useSignedChartUrl } from './uploads.queries';
 import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
 
@@ -191,28 +200,74 @@ interface TakeCommentTarget {
   readonly songId: string;
 }
 
-// @FollowsBlueprint query-pessimistic-mutation
+function showComment(
+  queryClient: QueryClient,
+  commentsKey: QueryKey,
+  comment: TakeCommentsResponse['comments'][number],
+): void {
+  writeKeepingStaleness<TakeCommentsResponse>(queryClient, commentsKey, (cache) =>
+    cache === undefined ? cache : { comments: appendCommentOnce(cache.comments, comment) },
+  );
+}
+
+// @FollowsBlueprint query-optimistic-insert
 export function useCreateTakeComment() {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: TAKES_WRITE_SCOPE,
     mutationKey: takeKeys.all,
     mutationFn: async (variables: TakeCommentTarget & TakeCommentCreateBody) => {
       const { takeId, songId: _songId, ...json } = variables;
-      const response = await api.api.takes[':id'].comments.$post({ param: { id: takeId }, json });
+      const response = await api.api.takes[':id'].comments.$post({
+        param: { id: takeId },
+        json: { ...json, ...pickChosenId(variables) },
+      });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `comment ${response.status}`, null);
       return response.json();
+    },
+    onMutate: async (variables) => {
+      const commentsKey = takeKeys.commentsOf(variables.takeId);
+      await queryClient.cancelQueries({ queryKey: commentsKey });
+      const author = queryClient.getQueryData<SignedInMember | null>(meKeys.profile());
+      const comment: TakeCommentsResponse['comments'][number] = {
+        id: readChosenId(variables),
+        takeId: variables.takeId,
+        memberId: author?.memberId ?? '',
+        authorName: author?.firstName ?? null,
+        body: variables.body,
+        atSeconds: variables.atSeconds ?? null,
+        createdAt: new Date().toISOString(),
+      };
+      showComment(queryClient, commentsKey, comment);
+      shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, 1);
     },
     onSuccess: (data, variables) => {
       writeKeepingStaleness<TakeCommentsResponse>(
         queryClient,
         takeKeys.commentsOf(variables.takeId),
-        (cache) => {
-          if (cache === undefined) return cache;
-          return { comments: appendCommentOnce(cache.comments, data.comment) };
-        },
+        (cache) =>
+          cache === undefined
+            ? cache
+            : {
+                comments: settleTemporaryEntity(
+                  cache.comments,
+                  readChosenId(variables),
+                  data.comment,
+                ),
+              },
       );
-      shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, 1);
+    },
+    onError: (_error, variables) => {
+      writeKeepingStaleness<TakeCommentsResponse>(
+        queryClient,
+        takeKeys.commentsOf(variables.takeId),
+        (cache) =>
+          cache === undefined
+            ? cache
+            : { comments: removeCommentById(cache.comments, readChosenId(variables)) },
+      );
+      shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, -1);
     },
   });
 }
