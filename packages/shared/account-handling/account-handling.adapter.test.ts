@@ -4,7 +4,7 @@
 
 import type { BetterAuthPlugin } from 'better-auth';
 import { pgTable, text } from 'drizzle-orm/pg-core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type AccountHandlingOptions,
   buildAnonymousPlugin,
@@ -43,6 +43,7 @@ function buildPragmaShapedOptions(
     database,
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
     emailField: 'login',
+    recordFailure: vi.fn(),
     session: {
       cookieName: 'pragma_session',
       lifetimeSeconds: THIRTY_DAYS_SECONDS,
@@ -105,6 +106,42 @@ describe('createAccountHandling', () => {
     const getAccountHandling = createAccountHandling(buildPragmaShapedOptions(recording.database));
     expect((await getAccountHandling()).options.secret).toBe('stored-secret');
     expect(recording.statements[0]?.query).toContain('insert into "auth_signing_secret"');
+  });
+});
+
+describe('what Better Auth logs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('records a failure and prints nothing of it', async () => {
+    const printError = vi.spyOn(console, 'error');
+    const recordFailure = vi.fn();
+    const getAccountHandling = createAccountHandling(
+      { ...buildPragmaShapedOptions(), recordFailure },
+      async () => await Promise.resolve('claimed-secret'),
+    );
+    const { logger } = await (await getAccountHandling()).$context;
+
+    logger.error('Failed to create user', new Error('refused "ada@example.test"'));
+
+    expect(printError).not.toHaveBeenCalled();
+    expect(recordFailure).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ 'account_handling.failure_types': ['Error'] }),
+    );
+  });
+
+  it('prints the words of a warning and none of its details', async () => {
+    const printWarning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const getAccountHandling = createAccountHandling(
+      buildPragmaShapedOptions(),
+      async () => await Promise.resolve('claimed-secret'),
+    );
+    const { logger } = await (await getAccountHandling()).$context;
+
+    logger.warn('Invalid password', { email: 'ada@example.test' });
+
+    expect(printWarning.mock.calls).toStrictEqual([['Invalid password']]);
   });
 });
 

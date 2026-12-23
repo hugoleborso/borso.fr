@@ -181,8 +181,12 @@ async function seedBand(now: Date) {
     },
     actor,
   );
+  if (practice.kind !== 'ok') throw new Error('the seeded practice was refused');
   const songs = await getSongs();
-  const practiceSetlist = await createSetlist({ name: 'Répète', sessionId: practice.id }, actor);
+  const practiceSetlist = await createSetlist(
+    { name: 'Répète', sessionId: practice.session.id },
+    actor,
+  );
   if (practiceSetlist.kind !== 'ok') throw new Error('the seeded practice vanished');
   for (const song of songs.slice(0, PRACTICE_SONG_COUNT)) {
     await appendEntry(

@@ -45,16 +45,15 @@ export const SESSION_TOOLS = [
     run: async ({ session, ...fields }, actor) => {
       if (session === undefined) {
         const created = await createSession(parseToolFields(sessionCreateSchema, fields), actor);
-        return {
-          kind: 'answered',
-          body: { id: created.id, kind: created.kind, date: created.date.toISOString() },
-        };
+        if (created.kind !== 'ok') return { kind: 'refused', body: { error: created.kind } };
+        const { id, kind, date } = created.session;
+        return { kind: 'answered', body: { id, kind, date: date.toISOString() } };
       }
       const id = await resolveSessionId(session, actor.now);
       const changes = parseToolFields(sessionUpdateSchema, fields);
       const outcome = await patchSession(id, changes, actor);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
-      if (outcome.kind === 'not-found') return { kind: 'refused', body: { error: 'not-found' } };
+      if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
       return { kind: 'answered', body: confirmUpdate(id, changes) };
     },
   }),

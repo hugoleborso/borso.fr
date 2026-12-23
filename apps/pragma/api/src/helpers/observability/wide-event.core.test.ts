@@ -287,6 +287,10 @@ describe('selectRefusalReason', () => {
     expect(selectRefusalReason({ code: error }, { error, reason: error })).toBeUndefined();
     expect(selectRefusalReason(undefined, error)).toBeUndefined();
   });
+
+  it('answers nothing for a code that is no text', () => {
+    expect(selectRefusalReason({ code: true }, undefined)).toBeUndefined();
+  });
 });
 
 describe('buildHttpEndingFields, for a refusal', () => {

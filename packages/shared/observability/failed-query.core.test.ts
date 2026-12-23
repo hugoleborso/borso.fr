@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { describeFailedQuery, redactFailedQuery, type SentError } from './failed-query.core';
+import { describeFailedQuery, redactErrorEvent, type SentError } from './failed-query.core';
 
 const SECRET = 'reset-password:the-token';
 const STATEMENT = 'insert into "rows" ("email") values ($1)';
@@ -73,7 +73,7 @@ describe('describeFailedQuery', () => {
   });
 });
 
-describe('redactFailedQuery', () => {
+describe('redactErrorEvent', () => {
   const failedQuery = buildFailedQuery(buildDriverError());
 
   it('reports one exception with the frames of the failed query, and drops its cause', () => {
@@ -84,7 +84,7 @@ describe('redactFailedQuery', () => {
       { type: 'Error', value: failedQuery.message, stacktrace },
     ]);
 
-    expect(redactFailedQuery(event, { originalException: failedQuery })).toStrictEqual({
+    expect(redactErrorEvent(event, { originalException: failedQuery })).toStrictEqual({
       type: undefined,
       event_id: 'event-1',
       exception: {
@@ -100,15 +100,37 @@ describe('redactFailedQuery', () => {
     'names the failure on an event holding %s',
     (_case, event) => {
       expect(
-        redactFailedQuery(event, { originalException: failedQuery }).exception?.values,
+        redactErrorEvent(event, { originalException: failedQuery }).exception?.values,
       ).toStrictEqual([{ type: 'FailedQuery', value: `${DRIVER_FACTS}, in: ${STATEMENT}` }]);
+    },
+  );
+
+  it.each([
+    ['a failed query', failedQuery],
+    ['any other failure', new Error('boom')],
+  ])(
+    'drops what the console printed before %s, and keeps the other breadcrumbs',
+    (_case, thrown) => {
+      const navigation = { category: 'http', message: 'GET' };
+      const event: SentError = {
+        type: undefined,
+        breadcrumbs: [
+          { category: 'console', data: { arguments: [SECRET] } },
+          navigation,
+          { category: 'console', message: SECRET },
+        ],
+      };
+
+      expect(redactErrorEvent(event, { originalException: thrown }).breadcrumbs).toStrictEqual([
+        navigation,
+      ]);
     },
   );
 
   it('sends every other event as it is', () => {
     const event = sentError([{ type: 'Error', value: 'boom' }]);
 
-    expect(redactFailedQuery(event, { originalException: new Error('boom') })).toBe(event);
-    expect(redactFailedQuery(event, {})).toBe(event);
+    expect(redactErrorEvent(event, { originalException: new Error('boom') })).toBe(event);
+    expect(redactErrorEvent(event, {})).toBe(event);
   });
 });

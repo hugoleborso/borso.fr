@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
 import {
   BAR_STATUSES,
@@ -95,6 +95,13 @@ export interface BarPersistedShape {
   availableSupport?: readonly AvailableSupport[];
 }
 
+// @FollowsBlueprint repository-owned-transaction
+export async function runInOneBarTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
 export async function listBars(): Promise<BarRow[]> {
   const database = getDatabase();
   const rows = await database.select(PROJECTION).from(barTable);
@@ -107,9 +114,11 @@ export async function findBarById(id: string): Promise<BarRow | null> {
   return rows[0] === undefined ? null : toBarRow(rows[0]);
 }
 
-export async function insertBar(values: BarPersistedShape): Promise<BarRow> {
-  const database = getDatabase();
-  const [row] = await database
+export async function insertBarWithin(
+  executor: DatabaseExecutor,
+  values: BarPersistedShape,
+): Promise<BarRow> {
+  const [row] = await executor
     .insert(barTable)
     .values({
       name: values.name ?? '',
@@ -129,10 +138,13 @@ export async function insertBar(values: BarPersistedShape): Promise<BarRow> {
   return toBarRow(row);
 }
 
-export async function updateBar(id: string, updates: BarPersistedShape): Promise<BarRow | null> {
-  const database = getDatabase();
+export async function updateBarWithin(
+  executor: DatabaseExecutor,
+  id: string,
+  updates: BarPersistedShape,
+): Promise<BarRow | null> {
   const { availableSupport, ...plainUpdates } = updates;
-  const [row] = await database
+  const [row] = await executor
     .update(barTable)
     .set({
       ...plainUpdates,

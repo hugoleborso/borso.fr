@@ -1,5 +1,6 @@
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { authUserTable } from './auth.schema';
 
 const SITE_ORIGIN = 'https://talos.borso.fr';
@@ -55,6 +56,7 @@ describe('account-handling.adapter', () => {
       database: DATABASE,
       tables: { user: authUserTable, ...sharedAccountHandlingTables },
       emailField: 'login',
+      recordFailure: addWideEventFields,
       session: {
         cookieName: 'talos_session',
         lifetimeSeconds: 2_592_000,

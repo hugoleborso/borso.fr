@@ -16,6 +16,10 @@ import {
 } from './uploads.adapter';
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
+vi.mock('../helpers/observability/error-reporting.adapter', () => ({
+  recordAttributesOnActiveSpan: vi.fn(),
+}));
+
 const PRESERVED_ENV = {
   UPLOADS_BUCKET: process.env.UPLOADS_BUCKET,
   PRODUCTION_UPLOADS_BUCKET: process.env.PRODUCTION_UPLOADS_BUCKET,

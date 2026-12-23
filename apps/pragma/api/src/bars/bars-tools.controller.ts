@@ -63,12 +63,13 @@ export const BAR_TOOLS = [
     run: async ({ bar, ...fields }) => {
       if (bar === undefined) {
         const created = await createBar(parseToolFields(barCreateSchema, fields));
-        return { kind: 'answered', body: { id: created.id, name: created.name } };
+        if (created.kind !== 'ok') return { kind: 'refused', body: { error: created.kind } };
+        return { kind: 'answered', body: { id: created.bar.id, name: created.bar.name } };
       }
       const id = await resolveBarId(bar);
       const outcome = await patchBar(id, fields);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
-      if (outcome.kind === 'not-found') return { kind: 'refused', body: { error: outcome.kind } };
+      if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
       return { kind: 'answered', body: confirmUpdate(id, fields) };
     },
   }),

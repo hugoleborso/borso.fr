@@ -2,7 +2,8 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it } from 'vitest';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type AccountEmail,
   type AccountHandlingSettings,
@@ -41,6 +42,7 @@ const pragmaSettings: AccountHandlingSettings<[], { mustChoosePassword: { type: 
     secure: true,
   },
   passwordHashing,
+  recordFailure: () => undefined,
   socialProviders: { google: { clientId: 'google-client' } },
   userAdditionalFields: { mustChoosePassword: { type: 'boolean' } },
   plugins: [],
@@ -53,7 +55,12 @@ function isValidUsername(username: string): boolean {
   return username.includes('-');
 }
 
-const assembly = { secret: 'claimed-secret', database: undefined, generateId: () => 'fixed-id' };
+const assembly = {
+  secret: 'claimed-secret',
+  database: undefined,
+  generateId: () => 'fixed-id',
+  printWarning: () => undefined,
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('buildBetterAuthOptions', () => {
@@ -253,5 +260,83 @@ describe('buildUsernameOptions', () => {
       maxUsernameLength: USERNAME_MAX_LENGTH,
       usernameValidator: isValidUsername,
     });
+  });
+});
+
+function buildReporting() {
+  const recordFailure = vi.fn();
+  const printWarning = vi.fn();
+  const options = buildBetterAuthOptions(
+    { ...pragmaSettings, recordFailure },
+    { ...assembly, printWarning },
+  );
+  return { recordFailure, printWarning, options };
+}
+
+describe('what Better Auth logs and throws', () => {
+  const REFUSED_INSERT = new DrizzleQueryError(
+    'insert into "auth_user" ("email") values ($1)',
+    ['ada@example.test'],
+    Object.assign(new Error('refused ada@example.test'), { code: '23514' }),
+  );
+  const RECORDED_INSERT = {
+    'account_handling.failure_types': ['Error'],
+    'account_handling.failure_codes': ['23514'],
+    'account_handling.failed_queries': [
+      'Error code=23514, in: insert into "auth_user" ("email") values ($1)',
+    ],
+    'account_handling.failure_stacks': [expect.stringContaining('account-handling.core.test.ts')],
+  };
+
+  it.each([
+    ['beside the message', ['Failed to create user', REFUSED_INSERT]],
+    ['as the message', [REFUSED_INSERT]],
+    ['inside the details', ['Failed to clean up', { anonymousUserId: 'a', error: REFUSED_INSERT }]],
+  ])(
+    'records a failure logged %s by its statement, code and frames, with no value',
+    (_case, logged) => {
+      const { recordFailure, printWarning, options } = buildReporting();
+
+      Reflect.apply(Object(options.logger?.log), undefined, ['error', ...logged]);
+
+      expect(recordFailure).toHaveBeenCalledExactlyOnceWith(RECORDED_INSERT);
+      expect(JSON.stringify(recordFailure.mock.calls)).not.toContain('ada@example.test');
+      expect(printWarning).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([[null], [undefined], ['a word'], [{ provider: 'google' }], [{ error: 'a word' }]])(
+    'records nothing for the detail %j, which is no failure',
+    (detail) => {
+      const { recordFailure, printWarning, options } = buildReporting();
+
+      options.logger?.log?.('error', 'Provider not found', detail);
+
+      expect(recordFailure).not.toHaveBeenCalled();
+      expect(printWarning).not.toHaveBeenCalled();
+    },
+  );
+
+  it('records the failure of a warning and prints its words alone', () => {
+    const { recordFailure, printWarning, options } = buildReporting();
+
+    options.logger?.log?.('warn', 'Could not update user info', REFUSED_INSERT);
+
+    expect(recordFailure).toHaveBeenCalledExactlyOnceWith(RECORDED_INSERT);
+    expect(printWarning).toHaveBeenCalledExactlyOnceWith('Could not update user info');
+  });
+
+  it.each([
+    ['an error that names no status', REFUSED_INSERT, 1],
+    ['an answer of 500', Object.assign(new Error('broken'), { statusCode: 500 }), 1],
+    ['a status that is no number', Object.assign(new Error('odd'), { statusCode: '400' }), 1],
+    ['a refusal', Object.assign(new Error('refused'), { statusCode: 499 }), 0],
+    ['a value that is no error', 'boom', 0],
+  ])('records what its router threw, for %s', async (_case, thrown, recorded) => {
+    const { recordFailure, options } = buildReporting();
+
+    await Reflect.apply(Object(options.onAPIError?.onError), undefined, [thrown]);
+
+    expect(recordFailure).toHaveBeenCalledTimes(recorded);
   });
 });

@@ -6,6 +6,7 @@ import {
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '../oauth/oauth-request.adapter';
 import { ensureOAuthResource } from './oauth-resource.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { getDatabase } from '../database/client';
 import {
   buildAccountHandlingSettings,
@@ -30,6 +31,7 @@ const slots: InstanceSlots = { accountHandling: null, ensuredResource: null };
 async function getAccountHandling(): Promise<PragmaAccountHandling> {
   slots.accountHandling ??= createAccountHandling({
     ...buildAccountHandlingSettings(readAccountHandlingEnvironment()),
+    recordFailure: addWideEventFields,
     database: getDatabase(),
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
   });

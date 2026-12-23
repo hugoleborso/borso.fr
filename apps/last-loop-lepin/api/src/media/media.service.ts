@@ -16,9 +16,6 @@ export async function presignRunnerPhotoUpload(
   input: PresignAdminInput,
   now: Date,
 ): Promise<PresignedUpload> {
-  addWideEventFields({
-    'edition.slug': input.editionSlug,
-    'media.content_type': input.contentType,
-  });
+  addWideEventFields({ 'media.content_type': input.contentType });
   return createPresignedUpload(input, now);
 }

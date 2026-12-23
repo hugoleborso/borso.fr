@@ -56,7 +56,8 @@ function encodeUpdate(updates: SessionPersistedUpdate): SessionUpdateEncoded {
   return { ...columns, friendsCountPerMember: JSON.stringify(friendsCountPerMember) };
 }
 
-async function runInOneSessionTransaction<Result>(
+// @FollowsBlueprint repository-owned-transaction
+export async function runInOneSessionTransaction<Result>(
   work: (executor: DatabaseExecutor) => Promise<Result>,
 ): Promise<Result> {
   return await getDatabase().transaction(work);
@@ -82,9 +83,11 @@ export async function findSessionById(id: string): Promise<SessionRow | null> {
   return row === undefined ? null : rowToSession(row);
 }
 
-export async function insertSession(values: SessionInsertShape): Promise<SessionRow> {
-  const database = getDatabase();
-  const [row] = await database
+export async function insertSessionWithin(
+  executor: DatabaseExecutor,
+  values: SessionInsertShape,
+): Promise<SessionRow> {
+  const [row] = await executor
     .insert(sessionTable)
     .values(encodeSessionInsert(values))
     .returning(PROJECTION);
@@ -92,12 +95,12 @@ export async function insertSession(values: SessionInsertShape): Promise<Session
   return rowToSession(row);
 }
 
-export async function updateSession(
+export async function updateSessionWithin(
+  executor: DatabaseExecutor,
   id: string,
   updates: SessionPersistedUpdate,
 ): Promise<SessionRow | null> {
-  const database = getDatabase();
-  const [row] = await database
+  const [row] = await executor
     .update(sessionTable)
     .set(encodeUpdate(updates))
     .where(eq(sessionTable.id, id))
@@ -135,6 +138,10 @@ export async function deleteSessionWithCascade(id: string): Promise<DeletionOutc
       .delete(sessionTable)
       .where(eq(sessionTable.id, id))
       .returning({ id: sessionTable.id });
+    await transaction
+      .update(sessionTable)
+      .set({ preparedConcertId: null })
+      .where(eq(sessionTable.preparedConcertId, id));
     await transaction.delete(sessionSetlistTable).where(eq(sessionSetlistTable.sessionId, id));
     await detachTakesOfDeletedSession(transaction, id);
     await detachTasksOfSessionBeingDeleted(transaction, id);

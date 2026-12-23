@@ -160,6 +160,7 @@ describe('createApp — business context of the wide event', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it.each([
@@ -191,7 +192,29 @@ describe('createApp — business context of the wide event', () => {
     ]);
   });
 
-  it('tells the edition and the bib decision of a new runner, and never the runner', async () => {
+  it.each([
+    ['/api/admin/runners', { slug: 'carla-martin', displayName: 'Carla Martin', bib: 3 }],
+    ['/api/admin/media/presign', { runnerSlug: 'carla-martin', contentType: 'image/jpeg' }],
+  ])('keeps an edition slug that matched no edition out of the event of %s', async (path, body) => {
+    vi.stubEnv('PHOTOS_BUCKET', 'lastloop-test-bucket');
+    vi.stubEnv('AWS_ACCESS_KEY_ID', 'AKIA-TEST');
+    vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'TEST-SECRET-KEY-LONG-ENOUGH-FOR-SIGV4');
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ editionSlug: 'ada-lovelace', ...body }),
+    });
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ 'http.route': path, outcome: 'success' }),
+    ]);
+    expect(JSON.stringify(readEvents(write))).not.toContain('ada-lovelace');
+  });
+
+  it('tells the bib decision of a new runner, and never the runner', async () => {
     await didInsertEdition(makeEdition({ status: 'setup' }));
     const cookie = await organiserSessionCookie();
     const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
@@ -210,7 +233,6 @@ describe('createApp — business context of the wide event', () => {
     expect(readEvents(write)).toContainEqual(
       expect.objectContaining({
         'http.route': '/api/admin/runners',
-        'edition.slug': 'lepin-2026',
         'runner.has_bib': true,
         'auth.is_organiser': true,
         outcome: 'success',

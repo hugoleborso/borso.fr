@@ -189,7 +189,7 @@ function selectSeedActor(memberIdByName: ReadonlyMap<string, string>, now: Date)
 async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor): Promise<string> {
   const now = actor.now;
   const concertDate = new Date(now.getTime() + CONCERT_DAYS_FROM_NOW * MILLISECONDS_PER_DAY);
-  const concert = await createSession(
+  const written = await createSession(
     {
       kind: 'concert',
       date: concertDate.toISOString(),
@@ -199,6 +199,8 @@ async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor)
     },
     actor,
   );
+  if (written.kind !== 'ok') throw new Error('the seeded concert was refused');
+  const concert = written.session;
   const created = await createSetlist({ name: SEED_SETLIST_NAME, sessionId: concert.id }, actor);
   if (created.kind === 'session-not-found')
     throw new Error('seeded concert vanished before its setlist was written');

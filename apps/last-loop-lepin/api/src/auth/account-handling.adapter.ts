@@ -18,6 +18,7 @@ import {
   SESSION_TTL_SECONDS,
 } from './auth.core';
 import { isCookieSecure, readAllowedOrigin, readGoogleClientId } from './auth.environment';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { authUserTable } from './auth.schema';
 import { hashWithFreshSalt, isPasswordMatchingHash } from './password-hash.utils';
 
@@ -68,6 +69,7 @@ function buildAccountHandling(database: Database, settings: AccountHandlingSetti
       maxLength: MAXIMUM_PASSWORD_LENGTH,
     },
     sendAccountEmail: sendingAccountEmailFrom(siteOrigin),
+    recordFailure: addWideEventFields,
     ...(settings.googleClientId === undefined
       ? {}
       : { socialProviders: { google: { clientId: settings.googleClientId } } }),

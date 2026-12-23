@@ -11,6 +11,7 @@ export type SentErrorHint = Parameters<BeforeSend>[1];
 const FAILED_QUERY_TYPE = 'FailedQuery';
 const DRIVER_ERROR_NAME = 'PostgresError';
 const MAXIMUM_CAUSES_READ = 5;
+const CONSOLE_CATEGORY = 'console';
 
 const driverErrorSchema = z.object({
   name: z.string(),
@@ -47,13 +48,22 @@ export function describeFailedQuery(
   return describeOwnFailure(thrown) ?? describeFailedQuery(thrown.cause, causesLeft - 1);
 }
 
-// @FollowsBlueprint core-decision
-export function redactFailedQuery(event: SentError, hint: SentErrorHint): SentError {
-  const description = describeFailedQuery(hint.originalException);
-  if (description === null) return event;
-  const reported = event.exception?.values?.at(-1);
+function dropConsoleBreadcrumbs(event: SentError): SentError {
+  if (event.breadcrumbs === undefined) return event;
   return {
     ...event,
+    breadcrumbs: event.breadcrumbs.filter(({ category }) => category !== CONSOLE_CATEGORY),
+  };
+}
+
+// @FollowsBlueprint core-decision
+export function redactErrorEvent(event: SentError, hint: SentErrorHint): SentError {
+  const sent = dropConsoleBreadcrumbs(event);
+  const description = describeFailedQuery(hint.originalException);
+  if (description === null) return sent;
+  const reported = sent.exception?.values?.at(-1);
+  return {
+    ...sent,
     exception: { values: [{ ...reported, type: FAILED_QUERY_TYPE, value: description }] },
   };
 }

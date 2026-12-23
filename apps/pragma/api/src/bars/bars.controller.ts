@@ -38,8 +38,10 @@ export function buildBarsRouter() {
     })
     .post('/', zValidator('json', barCreateSchema), async (context) => {
       const input = context.req.valid('json');
-      const bar = await createBar(input);
-      return context.json({ bar }, 201);
+      const outcome = await createBar(input);
+      if (outcome.kind === 'assignee-not-found')
+        return context.json({ error: 'assignee-not-found' }, 400);
+      return context.json({ bar: outcome.bar }, 201);
     })
     .put(
       '/:id',
@@ -50,6 +52,8 @@ export function buildBarsRouter() {
         const input = context.req.valid('json');
         const updatedBar = await patchBar(id, input);
         if (updatedBar.kind === 'empty') return context.json({ error: 'empty-update' }, 400);
+        if (updatedBar.kind === 'assignee-not-found')
+          return context.json({ error: 'assignee-not-found' }, 400);
         if (updatedBar.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ bar: updatedBar.bar });
       },

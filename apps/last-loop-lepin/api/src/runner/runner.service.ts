@@ -76,7 +76,6 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     }
     await claimBibUnlessTaken(executor, runner);
   });
-  addWideEventFields({ 'edition.slug': runner.editionSlug });
   return runner;
 }
 

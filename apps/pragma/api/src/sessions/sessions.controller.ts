@@ -26,11 +26,13 @@ export function buildSessionsRouter() {
     })
     .post('/', zValidator('json', sessionCreateSchema), async (context) => {
       const input = context.req.valid('json');
-      const session = await createSession(input, {
+      const created = await createSession(input, {
         memberId: readMemberId(context),
         now: new Date(),
       });
-      return context.json({ session }, 201);
+      if (created.kind === 'session-not-found')
+        return context.json({ error: 'session-not-found' }, 400);
+      return context.json({ session: created.session }, 201);
     })
     .put(
       '/:id',
@@ -44,6 +46,8 @@ export function buildSessionsRouter() {
           now: new Date(),
         });
         if (updatedSession.kind === 'empty') return context.json({ error: 'empty-update' }, 400);
+        if (updatedSession.kind === 'session-not-found')
+          return context.json({ error: 'session-not-found' }, 400);
         if (updatedSession.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ session: updatedSession.session });
       },

@@ -31,6 +31,7 @@ export type {
   PasskeyRegistration,
   PasskeySettings,
   PasswordHashing,
+  RecordAccountHandlingFailure,
   ResolvePasskeyUser,
   SendAccountEmail,
   UserAdditionalFields,
@@ -49,6 +50,10 @@ export type AccountHandling<
   Plugins extends BetterAuthPlugin[],
   Fields extends UserAdditionalFields = Record<string, never>,
 > = Auth<AssembledBetterAuthOptions<Plugins, Fields>>;
+
+function printWarning(message: string): void {
+  console.warn(message);
+}
 
 export type ReadSigningSecret = (
   database: PostgresJsDatabase<Record<string, unknown>>,
@@ -70,7 +75,7 @@ export function createAccountHandling<
       schema: { ...options.tables },
     });
     return betterAuth<AssembledBetterAuthOptions<Plugins, Fields>>(
-      buildBetterAuthOptions(options, { secret, database, generateId: randomUUID }),
+      buildBetterAuthOptions(options, { secret, database, generateId: randomUUID, printWarning }),
     );
   };
   return async () => {

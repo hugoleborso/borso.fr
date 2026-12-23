@@ -32,10 +32,12 @@ export async function seedTodayPractice(now: Date): Promise<void> {
   if (member === undefined) throw new Error('the seeded practice has no member to act as');
   const actor = { memberId: member.id, now };
   const songIdByTitle = new Map((await getSongs()).map((song) => [song.title, song.id]));
-  const practice = await createSession(
+  const written = await createSession(
     { kind: 'practice', date: now.toISOString(), preparedConcertId: null, origin: null },
     actor,
   );
+  if (written.kind !== 'ok') throw new Error('the seeded practice was refused');
+  const practice = written.session;
   const created = await createSetlist(
     { name: SEED_TODAY_PRACTICE.setlistName, sessionId: practice.id },
     actor,
