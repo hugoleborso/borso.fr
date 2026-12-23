@@ -1,31 +1,4 @@
-export const COMPETITION_REFUSAL_CODES = [
-  'value-out-of-range',
-  'session-required',
-  'sign-in-refused',
-  'too-many-attempts',
-  'pseudo-taken',
-  'admin-required',
-  'competition-not-started',
-  'competition-over',
-  'goal-locked',
-  'task-not-found',
-  'task-title-ambiguous',
-  'task-not-adopted',
-  'vote-closed',
-  'limit-reached',
-  'success-not-found',
-  'success-already-refused',
-  'photo-not-found',
-  'photo-not-owned',
-  'proof-private',
-  'member-not-found',
-  'own-admin-rights',
-  'first-admin-protected',
-  'authorization-request-invalid',
-  'assistant-grant-not-found',
-] as const;
-
-export type CompetitionRefusalCode = (typeof COMPETITION_REFUSAL_CODES)[number];
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 
 export type CompetitionRefusalStatus = 400 | 401 | 403 | 404 | 409 | 429;
 

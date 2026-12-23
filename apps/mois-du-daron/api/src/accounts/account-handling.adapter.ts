@@ -14,7 +14,7 @@ import { buildOAuthServerPlugin, type OAuthServerPlugin } from '../oauth/oauth-s
 import { isCookieSecure, readAccountOrigins } from './accounts.environment';
 import { lendAccountHandlingDatabase } from './accounts.repository';
 import { authUserTable, type SignInInput, type SignUpInput } from './accounts.schema';
-import { isPseudoAllowed } from './pseudo.core';
+import { isPseudoAllowed } from '@domain/pseudo.core';
 
 export const SESSION_COOKIE_NAME = 'mois_du_daron_session';
 const APPLICATION_NAME = 'Mois du daron';

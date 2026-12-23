@@ -1,7 +1,7 @@
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { HTTPException } from 'hono/http-exception';
 import {
   CompetitionRefusalError,
-  type CompetitionRefusalCode,
   type CompetitionRefusalStatus,
   isCompetitionRefusal,
 } from './competition-refusal.types';

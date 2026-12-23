@@ -1,4 +1,4 @@
-import { INPUT_BOUNDS } from '@domain/input-bounds.core';
+import { INPUT_BOUNDS } from './input-bounds.core';
 
 export function normalizePseudo(typedPseudo: string): string {
   return typedPseudo.normalize('NFKC').replace(/\s+/gu, ' ').trim();

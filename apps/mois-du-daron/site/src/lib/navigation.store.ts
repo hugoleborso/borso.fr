@@ -1,0 +1,46 @@
+/** @DependsOnExternal browser-history */
+
+import { useSyncExternalStore } from 'react';
+import { composePlaceAddress, parsePlace, type Place } from './navigation.core';
+
+const POP_STATE_EVENT = 'popstate';
+const listeners = new Set<() => void>();
+
+let currentPlace = parsePlace(window.location.search);
+
+function refreshPlace(): void {
+  currentPlace = parsePlace(window.location.search);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribeToPlace(onStoreChange: () => void): () => void {
+  const isFirstListener = listeners.size === 0;
+  listeners.add(onStoreChange);
+  if (isFirstListener) window.addEventListener(POP_STATE_EVENT, refreshPlace);
+  return () => {
+    listeners.delete(onStoreChange);
+    if (listeners.size === 0) window.removeEventListener(POP_STATE_EVENT, refreshPlace);
+  };
+}
+
+function readPlace(): Place {
+  return currentPlace;
+}
+
+export function navigateTo(place: Place): void {
+  const address = composePlaceAddress(place);
+  const isAlreadyThere = address === `/${window.location.search}`;
+  if (!isAlreadyThere) window.history.pushState(null, '', address);
+  window.scrollTo(0, 0);
+  refreshPlace();
+}
+
+export function replaceWith(place: Place): void {
+  window.history.replaceState(null, '', composePlaceAddress(place));
+  refreshPlace();
+}
+
+// @FollowsBlueprint hook-external-store
+export function usePlace(): Place {
+  return useSyncExternalStore(subscribeToPlace, readPlace, readPlace);
+}

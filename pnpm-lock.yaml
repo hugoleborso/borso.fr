@@ -1031,12 +1031,24 @@ importers:
       '@sentry/aws-serverless':
         specifier: 'catalog:'
         version: 11.26.0(rollup@4.60.2)
+      '@sentry/react':
+        specifier: 'catalog:'
+        version: 11.26.0(react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@6.4.6(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      '@tanstack/react-form':
+        specifier: 'catalog:'
+        version: 1.33.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.31(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12)
+      clsx:
+        specifier: 'catalog:'
+        version: 2.1.1
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.9.1)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.9)
@@ -1046,6 +1058,9 @@ importers:
       i18next:
         specifier: 'catalog:'
         version: 26.7.2(typescript@7.0.2)
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
@@ -1058,6 +1073,9 @@ importers:
       react-i18next:
         specifier: 'catalog:'
         version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.0
       zod:
         specifier: catalog:zod4
         version: 4.6.7
@@ -1071,6 +1089,12 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
         version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@testing-library/user-event':
+        specifier: 'catalog:'
+        version: 14.6.14(@testing-library/dom@10.4.1)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2

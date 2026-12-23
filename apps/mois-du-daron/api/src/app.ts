@@ -61,6 +61,8 @@ function buildAppRouter(readAssistantNow: () => Date) {
     .route('/.well-known', oauthRouters.discoveryRouter);
 }
 
+export type AppRouter = ReturnType<typeof buildAppRouter>;
+
 export function createApp(readAssistantNow: () => Date = () => new Date()): Hono {
   const app = buildAppRouter(readAssistantNow);
   const isTestClockMounted = isTestClockAllowed();

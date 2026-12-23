@@ -1,4 +1,4 @@
-import { buildPseudoKey } from '../accounts/pseudo.core';
+import { buildPseudoKey } from '@domain/pseudo.core';
 import { findParameter } from '../helpers/secrets/parameter-store.adapter';
 import { readFirstAdminSetting } from './first-admin.environment';
 

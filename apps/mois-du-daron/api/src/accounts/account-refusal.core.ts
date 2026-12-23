@@ -1,4 +1,4 @@
-import type { CompetitionRefusalCode } from '../helpers/errors/competition-refusal.types';
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 
 const REFUSAL_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string, CompetitionRefusalCode> = new Map<
   string,

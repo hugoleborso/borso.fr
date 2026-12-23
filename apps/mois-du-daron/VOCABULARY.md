@@ -44,7 +44,7 @@ Often confused with **admin**, a member who may also vote and refuse.
 The name a member picks at sign-up and signs in with. The screen shows it as it
 was typed. Its key, in lower case, is what must be unique.
 
-Lives in: `api/src/accounts/`
+Lives in: `domain/`
 
 Invariants: `api/src/accounts/INVARIANTS.md`
 
@@ -229,7 +229,7 @@ declaration after the end. One closed list of codes, each with its status.
 
 Lives in: `api/src/helpers/errors/`
 
-- Code: `CompetitionRefusalError`, `COMPETITION_REFUSAL_CODES`
+- Code: `CompetitionRefusalError`, `CompetitionRefusalCode`
 
 ## Admin alert
 
@@ -318,3 +318,23 @@ Invariants: `api/src/helpers/clock/INVARIANTS.md`
 - **challenge**. Say competition for the month and task for one thing to do.
 - **score** for a task. Say points.
 - **validation**. A success counts at once, and an admin only refuses.
+
+## Place
+
+What the address of the page names: a screen, and what is open in it. A link to
+a place opens it, and the back button returns to the one before.
+
+Lives in: `site/src/lib/`
+
+Invariants: `site/src/lib/INVARIANTS.md`
+
+- Code: `Place`, `parsePlace`, `usePlace`
+
+## Label tape
+
+The strip printed by a label maker that carries a title, a rank or a number of
+points.
+
+Lives in: `site/src/components/atoms/`
+
+- Code: `LabelTape`

@@ -2,7 +2,7 @@ import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { z } from 'zod';
 import { authUserBaseColumns } from '@borso/shared/account-handling/account-handling-schema';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { isPseudoAllowed, normalizePseudo } from './pseudo.core';
+import { isPseudoAllowed, normalizePseudo } from '@domain/pseudo.core';
 
 // @FollowsBlueprint schema-dsql-constraints
 export const authUserTable = pgTable('auth_user', {
