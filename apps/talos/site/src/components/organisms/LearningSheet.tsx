@@ -1,3 +1,4 @@
+import type { NamedPages } from '@domain/markdown-page.core';
 import { isDecisionRevocable, type Proposal } from '@domain/proposal.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +19,7 @@ import {
 import { ProposalDecisionForm } from './ProposalDecisionForm';
 
 export interface LearningSheetProps {
-  readonly learning: Proposal;
+  readonly learning: Proposal & NamedPages;
   readonly isUndecided: boolean;
   readonly isWriting: boolean;
   readonly onDecide: (payload: DecisionPayload) => void;
@@ -50,7 +51,9 @@ export function LearningSheet({
         <>
           <h3 className="m-0 -mb-2 text-label text-ink-muted">{t('learnings.what-happened')}</h3>
           <LongText title={t('learnings.what-happened')}>
-            <p className="m-0 text-body-sm text-ink">{selectReasonText(learning.why)}</p>
+            <p className="m-0 text-body-sm text-ink">
+              {selectReasonText(learning.why, learning.pageTitles)}
+            </p>
           </LongText>
           {isUndecided ? (
             <div className="flex flex-col gap-1.5 shrink-0 p-3 rounded-md border border-line text-body-sm">

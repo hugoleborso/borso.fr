@@ -12,7 +12,8 @@ import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useOpenCommitments } from '../../lib/queries/commitments.queries';
 import type { ListedTopic } from '../../lib/queries/topics.queries';
-import { buildCommitmentHref, selectPageName } from '../../lib/wikilinks.core';
+import { buildPageNamer } from '../../lib/plain-text.core';
+import { buildCommitmentHref } from '../../lib/wikilinks.core';
 import { selectCommitmentHeadline } from './commitment-board.core';
 import { ListedTodoRow } from './ListedTodoRow';
 import { selectMeanderLane, selectMeanderStretch, selectMomentTone } from './today-agenda.core';
@@ -76,7 +77,10 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
               />
             ))}
             {group.awaited.map((commitment, index) => {
-              const headline = selectCommitmentHeadline(commitment, selectPageName);
+              const headline = selectCommitmentHeadline(
+                commitment,
+                buildPageNamer(commitment.pageTitles),
+              );
               const href = buildCommitmentHref(commitment.path);
               const position = group.todos.length + index;
               return (

@@ -11,6 +11,7 @@ const SOURCE: StoredGraphSource = {
     {
       slug: 'second-brain/hugo',
       title: 'Hugo',
+      body: '',
       kind: 'moi',
       closeness: 5,
       archived: false,
@@ -18,7 +19,8 @@ const SOURCE: StoredGraphSource = {
     },
     {
       slug: 'second-brain/personnes/alice-martin',
-      title: 'Alice Martin',
+      title: 'Alice',
+      body: '# Alice Martin\n',
       kind: 'personne',
       closeness: 7,
       archived: false,
@@ -27,6 +29,7 @@ const SOURCE: StoredGraphSource = {
     {
       slug: 'second-brain/organisations/acme',
       title: 'Acme',
+      body: '',
       kind: 'organisation',
       closeness: null,
       archived: false,
@@ -35,6 +38,7 @@ const SOURCE: StoredGraphSource = {
     {
       slug: 'second-brain/personnes/ancien-contact',
       title: 'Ancien contact',
+      body: '',
       kind: 'personne',
       closeness: 2,
       archived: true,
@@ -93,7 +97,15 @@ const SOURCE: StoredGraphSource = {
 };
 
 function buildPerson(slug: string, closeness: number | null) {
-  return { slug, title: slug, kind: 'personne', closeness, archived: false, createdAt: CREATED_AT };
+  return {
+    slug,
+    title: slug,
+    body: '',
+    kind: 'personne',
+    closeness,
+    archived: false,
+    createdAt: CREATED_AT,
+  };
 }
 
 describe('projectStoredGraph', () => {

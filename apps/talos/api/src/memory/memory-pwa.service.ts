@@ -5,6 +5,9 @@ import type { ChangeOperation } from './memory-changes.schema';
 import { applyChanges } from './memory-changes.service';
 import { decodeAttributes, decodeJsonText } from './memory-changes.core';
 import { listTodosOf } from './memory-files.repository';
+import { searchMemory } from './memory-read.service';
+import type { SearchHit } from './memory-search.core';
+import { buildReadableExcerpt } from './memory-text.core';
 import { readExecutor, findStateByKey } from './memory-search.repository';
 import {
   findCommitment,
@@ -21,7 +24,7 @@ import { renderProposalPage, renderRecordPage } from './page-rendering.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { readSummarizedMemoryPage } from './memory-page.service';
-export { searchMemory } from './memory-read.service';
+export { attachPageTitles, attachPageTitlesToOne } from './page-titles.service';
 
 const PWA_ACTOR = 'pwa';
 const FOCUS_UPDATED_ON_KEY = 'focus.updated_on';
@@ -43,6 +46,7 @@ export interface MemoryGraphSource {
   readonly entities: readonly {
     readonly slug: string;
     readonly title: string;
+    readonly body: string;
     readonly kind: string;
     readonly closeness: number | null;
     readonly archived: boolean;
@@ -82,6 +86,10 @@ export async function recordPwaChanges(
     },
     { tokenName: null, now },
   );
+}
+
+export async function searchMemoryForReading(query: string, limit: number): Promise<SearchHit[]> {
+  return await searchMemory(query, limit, buildReadableExcerpt);
 }
 
 export async function listMemoryTodos(list: MemoryTodoListName): Promise<MemoryTodoRow[]> {

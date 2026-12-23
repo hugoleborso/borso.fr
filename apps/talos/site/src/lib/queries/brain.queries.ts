@@ -11,13 +11,14 @@ export const brainKeys = {
   graph: (date: string) => [...brainKeys.all, 'graph', date] as const,
 };
 
-function nameNodesInPlainText<Node extends { readonly title: string }, Edge>(graph: {
-  readonly nodes: readonly Node[];
-  readonly edges: readonly Edge[];
-}) {
+function nameNodesInPlainText<
+  Node extends { readonly id: string; readonly title: string },
+  Edge,
+>(graph: { readonly nodes: readonly Node[]; readonly edges: readonly Edge[] }) {
+  const pageTitles = Object.fromEntries(graph.nodes.map((node) => [node.id, node.title]));
   return {
     ...graph,
-    nodes: graph.nodes.map((node) => ({ ...node, title: readTitleText(node.title) })),
+    nodes: graph.nodes.map((node) => ({ ...node, title: readTitleText(node.title, pageTitles) })),
   };
 }
 

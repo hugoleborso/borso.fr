@@ -7,13 +7,19 @@ import {
 } from '../content/content.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { recordPwaChanges, renderMemoryDraft } from '../memory/memory-pwa.service';
+import {
+  attachPageTitles,
+  recordPwaChanges,
+  renderMemoryDraft,
+} from '../memory/memory-pwa.service';
 import {
   buildDraftPath,
   changeDraftStatusFile,
   type Draft,
   type DraftStatusOutcome,
   isDraftFile,
+  listRecipientPages,
+  nameRecipients,
   planStoredDraftStatus,
   selectDrafts,
 } from './drafts.core';
@@ -35,6 +41,15 @@ export async function listDrafts(): Promise<Draft[]> {
   const drafts = selectDrafts(await readContentFiles(files));
   addWideEventFields({ 'draft.stored': files.length, 'draft.listed': drafts.length });
   return drafts;
+}
+
+async function nameDrafts(drafts: readonly Draft[]): Promise<Draft[]> {
+  const named = await attachPageTitles(drafts, listRecipientPages);
+  return named.map(({ pageTitles = {}, ...draft }) => nameRecipients(draft, pageTitles));
+}
+
+export async function listNamedDrafts(): Promise<Draft[]> {
+  return await nameDrafts(await listDrafts());
 }
 
 interface DraftChange {
@@ -81,5 +96,7 @@ export async function changeDraftStatus(change: DraftChange): Promise<Draft> {
   const today = formatParisDate(change.now);
   const editor: FileEditor<DraftStatusOutcome> = (current) =>
     changeDraftStatusFile(change.slug, current, { target: change.target, today });
-  return readChangedDraft(await editStoredDraft(change, editor));
+  const draft = readChangedDraft(await editStoredDraft(change, editor));
+  const [named = draft] = await nameDrafts([draft]);
+  return named;
 }

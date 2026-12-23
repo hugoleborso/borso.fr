@@ -61,7 +61,7 @@ export function PendingProposalList(): JSX.Element {
                       : category
                   }
                   title={proposal.title}
-                  reason={selectReasonText(proposal.why)}
+                  reason={selectReasonText(proposal.why, proposal.pageTitles)}
                   hasChoices={hasChoices}
                   accessibleName={t(nameKey, { title: proposal.title })}
                   refuseLabel={t('proposals.refuse')}

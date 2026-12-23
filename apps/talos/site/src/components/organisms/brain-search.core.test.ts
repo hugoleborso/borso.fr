@@ -12,6 +12,8 @@ describe('the search query', () => {
   });
 });
 
+const PERSON = 'Bérénice Castelnau';
+
 describe('selectExcerptText', () => {
   it('says nothing when the excerpt repeats its title, whatever its case, accents or marks', () => {
     expect(selectExcerptText('# Revue Atlas', 'Revue Atlas')).toBeNull();
@@ -19,40 +21,56 @@ describe('selectExcerptText', () => {
     expect(
       selectExcerptText('# Point avec [[a/alice-martin]]', 'Point avec [[a/alice-martin]]'),
     ).toBeNull();
+    expect(selectExcerptText('', PERSON)).toBeNull();
+    expect(selectExcerptText('…', PERSON)).toBeNull();
   });
 
-  it('keeps an excerpt that says more than its title', () => {
+  it('leaves the title out of the start, whole or cut, before a heading or a sentence', () => {
+    expect(
+      selectExcerptText('# Bérénice Castelnau\n## En bref\nResponsable des achats…', PERSON),
+    ).toBe('En bref · Responsable des achats…');
+    expect(selectExcerptText('…nice Castelnau\nResponsable des achats', PERSON)).toBe(
+      'Responsable des achats',
+    );
+    expect(selectExcerptText('# Bérénice Cast…', PERSON)).toBeNull();
+    expect(selectExcerptText('…Castelnau …', PERSON)).toBeNull();
+  });
+
+  it('keeps a line that says more than the title, and the title further down', () => {
     expect(selectExcerptText('# Envoyer le devis à Acme', 'Envoyer le devis')).toBe(
       'Envoyer le devis à Acme',
     );
+    expect(selectExcerptText('Voir\nRevue Atlas', 'Revue Atlas')).toBe('Voir Revue Atlas');
   });
 
-  it('reads without a Markdown mark, a link by the name of its page', () => {
+  it('separates a heading from the text around it, as it separates list items', () => {
     expect(
-      selectExcerptText(
-        '## Relations - travaille_chez → [[second-brain/organisations/acme]] - **chef** `ici`',
-        'Alice',
-      ),
-    ).toBe('Relations · travaille_chez → Acme · chef ici');
-    expect(selectExcerptText('- un point ### Suite', 'Alice')).toBe('un point Suite');
+      selectExcerptText('- résumé réécrit.\n## Faits\n### Relations\nUn mot\nde plus', 'Alice'),
+    ).toBe('résumé réécrit. · Faits · Relations · Un mot de plus');
+    expect(selectExcerptText('Deux points\n- un\n+ deux\n* trois\nsuite', 'Alice')).toBe(
+      'Deux points · un · deux · trois suite',
+    );
+    expect(selectExcerptText('Il dit\n> cité', 'Alice')).toBe('Il dit cité');
     expect(selectExcerptText('…## Suivi du devis', 'Alice')).toBe('…Suivi du devis');
-    expect(selectExcerptText('> cité', 'Alice')).toBe('cité');
-    expect(selectExcerptText('…- un point ', 'Alice')).toBe('…un point');
+    expect(selectExcerptText('…  - un point ', 'Alice')).toBe('…un point');
   });
 
-  it('keeps a number sign and a dash inside a word', () => {
-    expect(selectExcerptText('Le lot n#3 de mi-mars', 'Alice')).toBe('Le lot n#3 de mi-mars');
+  it('names a linked page by its title, or by its path when it does not exist', () => {
+    expect(
+      selectExcerptText('- travaille_chez → [[o/acme]] avec [[p/berenice]] **ici**', 'Alice', {
+        'o/acme': 'ACME & Cie',
+      }),
+    ).toBe('travaille_chez → ACME & Cie avec Berenice ici');
+    expect(
+      selectExcerptText('# Avec [[p/berenice]]\nsuite', 'Avec [[p/berenice]]', {
+        'p/berenice': PERSON,
+      }),
+    ).toBe('suite');
   });
 
-  it('mends a link the search cut at the start, and drops one it cut at the end', () => {
-    expect(selectExcerptText('…personnes/alice-martin]] confirme la date', 'Acme')).toBe(
-      '…Alice Martin confirme la date',
-    );
-    expect(selectExcerptText('Voir avec [[second-brain/personnes/ali…', 'Acme')).toBe(
-      'Voir avec …',
-    );
-    expect(selectExcerptText('Voir avec [[second-brain/personnes/alice]…', 'Acme')).toBe(
-      'Voir avec …',
+  it('keeps a number sign and a dash inside a line', () => {
+    expect(selectExcerptText('Le lot n#3 de mi-mars - Acme', 'Alice')).toBe(
+      'Le lot n#3 de mi-mars - Acme',
     );
   });
 

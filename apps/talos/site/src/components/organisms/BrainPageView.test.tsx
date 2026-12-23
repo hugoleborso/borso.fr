@@ -43,6 +43,9 @@ const KITCHEN = 'second-brain/domaines/cuisine';
 const PROJECT = 'second-brain/projets/serre';
 const MEETING = 'second-brain/reunions/point-agathe';
 
+const REVIEW = 'second-brain/projets/revue';
+const NAMED = 'second-brain/personnes/berenice-de-castelnau';
+
 const ANSWERS: Record<string, unknown> = {
   '/api/messages/claude-code': {
     repository: 'proprietaire/notes',
@@ -62,6 +65,13 @@ const ANSWERS: Record<string, unknown> = {
     ...buildPage('Serre', { type: 'projet' }),
     markdown: '# Serre\n\nVitres à poser.\n',
     outgoingLinks: [DOMAIN, PERSON],
+  },
+  [`/api/pages/${REVIEW}`]: {
+    ...buildPage('Revue', { type: 'projet', qui: `[[${NAMED}]]` }),
+    markdown: `# Revue\n\nAvec [[${NAMED}]], [[${NAMED}|elle]] et [[a/page-absente]].\n`,
+    incomingLinks: [NAMED],
+    outgoingLinks: [NAMED, 'a/page-absente'],
+    pageTitles: { [NAMED]: 'Bérénice de Castelnau' },
   },
   [`/api/pages/${MEETING}`]: {
     ...buildPage(`Point avec [[${PERSON}|Agathe]]`, { type: 'reunion' }),
@@ -95,7 +105,7 @@ describe('a page of the second brain', () => {
       </QueryClientProvider>,
     );
     await screen.findByRole('heading', { name: title });
-    const [chipList] = screen.getAllByRole('list');
+    const [chipList] = await screen.findAllByRole('list');
     return Array.from(chipList?.querySelectorAll('li') ?? [], (chip) => chip.textContent);
   }
 
@@ -171,6 +181,16 @@ describe('a page of the second brain', () => {
     await readChips(PROJECT, 'Serre');
     fireEvent.click(screen.getByText('Vitres à poser.'));
     expect(screen.getByRole('dialog', { name: 'Serre' }).textContent).toContain('Vitres à poser.');
+  });
+
+  it('names a linked page by its title in the chips, the text and both link lists', async () => {
+    expect(await readChips(REVIEW, 'Revue')).toContain('quiBérénice de Castelnau');
+    const readLinks = () => screen.getAllByRole('link').map((link) => link.textContent);
+    expect(readLinks()).toStrictEqual(['Bérénice de Castelnau', 'elle', 'Page Absente']);
+    fireEvent.click(screen.getByRole('button', { name: /Liens entrants/ }));
+    expect(readLinks()).toStrictEqual(['Bérénice de Castelnau']);
+    fireEvent.click(screen.getByRole('button', { name: /Liens sortants/ }));
+    expect(readLinks()).toStrictEqual(['Bérénice de Castelnau', 'Page Absente']);
   });
 
   it('draws no tab on a page without any link', async () => {

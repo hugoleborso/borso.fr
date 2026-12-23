@@ -22,7 +22,7 @@ export function SourceRow({ icon, children, href, page }: SourceRowProps): JSX.E
       <Link
         to={page}
         className={composeClassName(
-          composeClassName(ROW_CLASS_NAME, PLAIN_TEXT_CLASS_NAME),
+          composeClassName(ROW_CLASS_NAME, 'text-ink-soft'),
           PRESSED_CLASS_NAME,
         )}
       >

@@ -16,6 +16,7 @@ export function WeeklyReviewView({ week }: WeeklyReviewViewProps): JSX.Element {
       entry={{
         heading: review.data?.title ?? week,
         markdown: markdown === undefined ? undefined : removeTitleLine(markdown),
+        pageTitles: review.data?.pageTitles,
         isPending: review.isPending,
         error: review.error,
         refetch: () => void review.refetch(),

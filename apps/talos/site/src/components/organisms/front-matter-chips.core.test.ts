@@ -14,7 +14,17 @@ describe('formatFrontMatterValue', () => {
   it('turns a list of wikilinks into page names', () => {
     expect(
       formatFrontMatterValue('["[[second-brain/domaines/carriere]]", "[[second-brain/moi]]"]'),
-    ).toBe('carriere, moi');
+    ).toBe('Carriere, Moi');
+  });
+
+  it('names a linked page by its title, or with the label its writer gave', () => {
+    const pageTitles = { 'a/berenice': 'Bérénice Castelnau', 'a/appel': 'Appel Acme' };
+    expect(formatFrontMatterValue('"[[a/berenice]]", [[a/berenice| elle ]]', pageTitles)).toBe(
+      'Bérénice Castelnau, elle',
+    );
+    expect(formatFrontMatterValue("['a/appel.md', 'a/autre-appel.md']", pageTitles)).toBe(
+      'Appel Acme, autre-appel',
+    );
   });
 
   it('turns quoted paths into their file names', () => {
@@ -39,8 +49,11 @@ describe('selectFrontMatterEntries', () => {
       ),
     ).toEqual([
       ['type', 'organisation'],
-      ['projets', 'b'],
+      ['projets', 'B'],
     ]);
+    expect(selectFrontMatterEntries({ projets: '[[a/b]]' }, translate, { 'a/b': 'Serre' })).toEqual(
+      [['projets', 'Serre']],
+    );
   });
 
   it.each(['0', '1', '2', '3', '4', '5'])(

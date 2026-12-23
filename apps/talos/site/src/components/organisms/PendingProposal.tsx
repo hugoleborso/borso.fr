@@ -1,3 +1,4 @@
+import type { NamedPages } from '@domain/markdown-page.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MarkdownContent } from '../atoms/MarkdownContent';
@@ -17,7 +18,7 @@ import {
   selectSheetDecisions,
 } from './proposal-board.core';
 
-export interface PendingProposalShape {
+export interface PendingProposalShape extends NamedPages {
   readonly slug: string;
   readonly title: string;
   readonly category: string;
@@ -50,7 +51,7 @@ export function PendingProposal({
     content: (
       <LongText title={t('proposals.why')}>
         <div className="text-body-sm [&_p]:my-0 [&_p+p]:mt-2">
-          <MarkdownContent html={renderMarkdownToSafeHtml(proposal.why)} />
+          <MarkdownContent html={renderMarkdownToSafeHtml(proposal.why, proposal.pageTitles)} />
         </div>
       </LongText>
     ),

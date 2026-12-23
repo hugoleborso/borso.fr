@@ -1,8 +1,11 @@
+import { listNamedPaths, type NamedPages } from '@domain/markdown-page.core';
 import type { TodoList } from '@domain/todo-list.core';
 import { type NewTodo, parseTodos, type Todo, type TodoChanges } from '@domain/todo.core';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import {
+  attachPageTitles,
+  attachPageTitlesToOne,
   findMemoryTodo,
   listMemoryTodos,
   readCreatedId,
@@ -32,11 +35,17 @@ async function listVisibleTodos(list: TodoList): Promise<StoredTodo[]> {
   return visible;
 }
 
-async function readSavedTodo(id: string): Promise<Todo> {
+type NamedTodo = Todo & NamedPages;
+
+function listPathsInSource(todo: Todo): string[] {
+  return listNamedPaths(todo.source ?? '');
+}
+
+async function readSavedTodo(id: string): Promise<NamedTodo> {
   const stored = await findMemoryTodo(id);
   if (stored === null) throw new TalosError('todo-not-found');
   addWideEventFields({ 'todo.id': stored.id, 'todo.is_done': stored.done });
-  return projectStoredTodo(stored);
+  return await attachPageTitlesToOne(projectStoredTodo(stored), listPathsInSource);
 }
 
 function getVisibleTodo(visible: readonly StoredTodo[], id: string): StoredTodo {
@@ -46,11 +55,14 @@ function getVisibleTodo(visible: readonly StoredTodo[], id: string): StoredTodo 
 }
 
 // @FollowsBlueprint service-orchestration
-export async function listTodos(list: TodoList): Promise<Todo[]> {
-  return (await listVisibleTodos(list)).map(projectStoredTodo);
+export async function listTodos(list: TodoList): Promise<NamedTodo[]> {
+  return await attachPageTitles(
+    (await listVisibleTodos(list)).map(projectStoredTodo),
+    listPathsInSource,
+  );
 }
 
-export async function addTodo(list: TodoList, newTodo: NewTodo, now: Date): Promise<Todo> {
+export async function addTodo(list: TodoList, newTodo: NewTodo, now: Date): Promise<NamedTodo> {
   const today = formatParisDate(now);
   if (isTaskTaken(await listVisibleTodos(list), newTodo.text, today)) {
     throw new TalosError('todo-duplicate');
@@ -76,7 +88,7 @@ export async function changeTodo(
   id: string,
   changes: TodoChanges,
   now: Date,
-): Promise<Todo> {
+): Promise<NamedTodo> {
   addWideEventFields({ 'todo.id': id, 'todo.changed': Object.keys(changes) });
   const visible = await listVisibleTodos(list);
   const stored = getVisibleTodo(visible, id);
@@ -152,7 +164,7 @@ export async function reinstateTodo(
   list: TodoList,
   restoration: TodoRestoration,
   now: Date,
-): Promise<Todo> {
+): Promise<NamedTodo> {
   const [restored] = parseTodos(restoration.line);
   if (restored === undefined) throw new TalosError('invalid-input');
   const match = matchRestoredTodo(await listMemoryTodos(list.memoryList), restored);

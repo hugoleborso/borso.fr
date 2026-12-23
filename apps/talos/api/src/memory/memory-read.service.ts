@@ -14,7 +14,7 @@ import {
   selectReturnedRows,
 } from './memory-guards.core';
 import { listMemoryIssues, type MemoryIssue } from './memory-lint.core';
-import { rankSearchHits, type SearchHit } from './memory-search.core';
+import { type ExcerptCutter, rankSearchHits, type SearchHit } from './memory-search.core';
 import { buildContainsPattern } from './memory-text.core';
 import {
   countTableRows,
@@ -124,7 +124,11 @@ export async function composeMemoryContext(budgetBytes: number, now: Date): Prom
   );
 }
 
-export async function searchMemory(query: string, limit: number): Promise<SearchHit[]> {
+export async function searchMemory(
+  query: string,
+  limit: number,
+  cutExcerpt?: ExcerptCutter,
+): Promise<SearchHit[]> {
   const pattern = buildContainsPattern(query);
   const [entities, aliases, facts, commitments, sources, journalEntries, documents, titles] =
     await Promise.all([
@@ -142,6 +146,7 @@ export async function searchMemory(query: string, limit: number): Promise<Search
     { entities, aliases, facts, entityTitles, commitments, sources, journalEntries, documents },
     query,
     limit,
+    cutExcerpt,
   );
   addWideEventFields({ 'memory.search_hits': hits.length, 'memory.search_limit': limit });
   return hits;

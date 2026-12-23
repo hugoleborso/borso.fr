@@ -8,7 +8,14 @@ const SECTION_PREFIX = '## ';
 const MARKDOWN_EXTENSION = '.md';
 const DEFAULT_PAGE_TYPE = 'page';
 const PATH_SEPARATOR = '/';
+const REPOSITORY_PATH_PATTERN = /[\w.-]+(?:\/[\w.-]+)+/g;
 const WIKILINK_PATTERN = /\[\[(?<target>[^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
+
+export type PageTitles = Readonly<Record<string, string>>;
+
+export interface NamedPages {
+  readonly pageTitles?: PageTitles;
+}
 
 export interface PageSummary {
   readonly path: string;
@@ -48,6 +55,13 @@ export function listWikilinkTargets(markdown: string): string[] {
     stripMarkdownExtension(readCapture(match, 'target').trim()),
   );
   return [...new Set(targets)];
+}
+
+export function listNamedPaths(text: string): string[] {
+  const barePaths = [...text.matchAll(REPOSITORY_PATH_PATTERN)].map(([path]) =>
+    stripMarkdownExtension(path),
+  );
+  return [...new Set([...listWikilinkTargets(text), ...barePaths])];
 }
 
 function isHeadingAtOrAbove(line: string): boolean {

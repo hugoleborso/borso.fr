@@ -1,3 +1,4 @@
+import type { NamedPages } from '@domain/markdown-page.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -5,11 +6,12 @@ import { CommitmentRow } from '../molecules/CommitmentRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
 import { addDaysToIsoDay, DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
-import { buildCommitmentHref, selectPageName } from '../../lib/wikilinks.core';
+import { buildPageNamer } from '../../lib/plain-text.core';
+import { buildCommitmentHref } from '../../lib/wikilinks.core';
 import { type DescribableCommitment, selectCommitmentHeadline } from './commitment-board.core';
 import { describeDue, selectDueStatus, selectDueTone } from './todo-list.core';
 
-export interface OpenCommitment extends DescribableCommitment {
+export interface OpenCommitment extends DescribableCommitment, NamedPages {
   readonly path: string;
   readonly dueDate?: string;
 }
@@ -29,7 +31,7 @@ export function OpenCommitmentRow({ commitment, today }: OpenCommitmentRowProps)
   const navigate = useNavigate();
   const selectSheetActions = useCommitmentSheetActions();
   const href = buildCommitmentHref(commitment.path);
-  const headline = selectCommitmentHeadline(commitment, selectPageName);
+  const headline = selectCommitmentHeadline(commitment, buildPageNamer(commitment.pageTitles));
   const status = selectDueStatus(
     { done: false, dueDate: commitment.dueDate },
     today,

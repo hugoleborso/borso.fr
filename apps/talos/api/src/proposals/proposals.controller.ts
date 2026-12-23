@@ -5,14 +5,14 @@ import {
   proposalSlugValidator,
   proposalStatusQueryValidator,
 } from './proposals.schema';
-import { cancelProposalDecision, decideProposal, listProposals } from './proposals.service';
+import { cancelProposalDecision, decideProposal, listNamedProposals } from './proposals.service';
 
 // @FollowsBlueprint controller-guarded-router
 export function buildProposalsRouter() {
   return new Hono()
     .use('*', requireSession)
     .get('/', proposalStatusQueryValidator, async (context) =>
-      context.json(await listProposals(context.req.valid('query').status)),
+      context.json(await listNamedProposals(context.req.valid('query').status)),
     )
     .post('/:slug/decision', proposalSlugValidator, proposalDecisionValidator, async (context) => {
       const { decision, option, comment } = context.req.valid('json');

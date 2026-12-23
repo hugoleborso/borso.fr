@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -16,6 +17,7 @@ import { selectHistoryEntryDisplay } from './history-board.core';
 export interface HistoryEntryState {
   readonly heading: string;
   readonly markdown: string | undefined;
+  readonly pageTitles: PageTitles | undefined;
   readonly isPending: boolean;
   readonly error: Error | null;
   readonly refetch: () => void;
@@ -53,7 +55,7 @@ export function HistoryEntry({ entry }: HistoryEntryProps): JSX.Element {
         {entry.markdown === undefined ? null : (
           <div className="pb-4">
             <MarkdownContent
-              html={renderMarkdownToSafeHtml(entry.markdown)}
+              html={renderMarkdownToSafeHtml(entry.markdown, entry.pageTitles)}
               onClick={onLinkClick}
             />
           </div>

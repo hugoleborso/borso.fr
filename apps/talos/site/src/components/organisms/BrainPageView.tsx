@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -18,23 +19,19 @@ import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 import { renderMarkdownToSafeHtml, renderTitleToSafeHtml } from '../../lib/markdown.utils';
-import { readTitleText } from '../../lib/plain-text.core';
+import { buildPageNamer, readTitleText } from '../../lib/plain-text.core';
 import { usePage } from '../../lib/queries/brain.queries';
 import { useFreshness } from '../../lib/queries/freshness.queries';
-import {
-  BRAIN_ROUTE,
-  buildPageHref,
-  selectPageLabel,
-  selectPageName,
-} from '../../lib/wikilinks.core';
+import { BRAIN_ROUTE, buildPageHref, selectPageName } from '../../lib/wikilinks.core';
 import { selectFrontMatterEntries } from './front-matter-chips.core';
 import { blankTitleLine } from './brain-page-title.core';
 import { isPageLate, selectSummaryLineKey } from './late-pages.core';
 
 const NOT_FOUND_STATUS = 404;
 
-function toPageLinks(paths: readonly string[]): PageLink[] {
-  return paths.map((path) => ({ href: buildPageHref(path), path, label: selectPageName(path) }));
+function toPageLinks(paths: readonly string[], pageTitles: PageTitles | undefined): PageLink[] {
+  const namePage = buildPageNamer(pageTitles);
+  return paths.map((path) => ({ href: buildPageHref(path), path, label: namePage(path) }));
 }
 
 interface SummaryLineProps {
@@ -63,13 +60,20 @@ function discussLinkedPage(link: PageLink): void {
   openActionSheet({ title: link.label, subject: { kind: 'page', path: link.path } });
 }
 
-function buildLinkTab(value: string, name: string, paths: readonly string[]): ContentTab[] {
+function buildLinkTab(
+  value: string,
+  name: string,
+  paths: readonly string[],
+  pageTitles: PageTitles | undefined,
+): ContentTab[] {
   if (paths.length === 0) return [];
   return [
     {
       value,
       label: `${name}\n${String(paths.length)}`,
-      content: <PageLinkList links={toPageLinks(paths)} onLongPress={discussLinkedPage} />,
+      content: (
+        <PageLinkList links={toPageLinks(paths, pageTitles)} onLongPress={discussLinkedPage} />
+      ),
     },
   ];
 }
@@ -85,8 +89,9 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
   const page = usePage(path);
   const freshness = useFreshness();
   const onLinkClick = useInAppLinkClick();
-  const title = page.data?.title ?? selectPageLabel(path);
-  const titleText = readTitleText(title);
+  const pageTitles = page.data?.pageTitles;
+  const title = page.data?.title ?? selectPageName(path);
+  const titleText = readTitleText(title, pageTitles);
   const press = usePressGesture({
     onLongPress: () => {
       openActionSheet({ title: titleText, subject: { kind: 'page', path } });
@@ -95,7 +100,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
   const isNotFound =
     page.error !== null && 'status' in page.error && page.error.status === NOT_FOUND_STATUS;
   const text = blankTitleLine(page.data?.markdown ?? '');
-  const chips = selectFrontMatterEntries(page.data?.frontMatter ?? {}, (key) => t(key));
+  const chips = selectFrontMatterEntries(page.data?.frontMatter ?? {}, (key) => t(key), pageTitles);
   const hasText = text.trim() !== '';
 
   return (
@@ -110,7 +115,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
-        <MarkdownHeading html={renderTitleToSafeHtml(title)} onClick={onLinkClick} />
+        <MarkdownHeading html={renderTitleToSafeHtml(title, pageTitles)} onClick={onLinkClick} />
       </div>
       {isNotFound ? <EmptyState icon="search" label={t('brain.page.not-found')} /> : null}
       {page.data === undefined && !isNotFound ? (
@@ -136,7 +141,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
                   {hasText ? (
                     <LongText title={titleText} frame="card">
                       <MarkdownContent
-                        html={renderMarkdownToSafeHtml(text)}
+                        html={renderMarkdownToSafeHtml(text, pageTitles)}
                         onClick={onLinkClick}
                       />
                     </LongText>
@@ -144,8 +149,18 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
                 </>
               ),
             },
-            ...buildLinkTab('incoming', t('brain.page.incoming'), page.data.incomingLinks),
-            ...buildLinkTab('outgoing', t('brain.page.outgoing'), page.data.outgoingLinks),
+            ...buildLinkTab(
+              'incoming',
+              t('brain.page.incoming'),
+              page.data.incomingLinks,
+              pageTitles,
+            ),
+            ...buildLinkTab(
+              'outgoing',
+              t('brain.page.outgoing'),
+              page.data.outgoingLinks,
+              pageTitles,
+            ),
           ]}
         />
       )}

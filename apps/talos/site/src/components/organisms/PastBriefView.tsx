@@ -18,6 +18,7 @@ export function PastBriefView({ date }: PastBriefViewProps): JSX.Element {
       entry={{
         heading,
         markdown: brief.data?.markdown,
+        pageTitles: brief.data?.pageTitles,
         isPending: brief.isPending,
         error: brief.error,
         refetch: () => void brief.refetch(),

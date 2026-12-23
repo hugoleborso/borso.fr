@@ -15,6 +15,7 @@ describe('a past brief or review', () => {
           entry={{
             heading: 'Semaine 51',
             markdown: 'Une bonne semaine.',
+            pageTitles: undefined,
             isPending: false,
             error: null,
             refetch: () => undefined,

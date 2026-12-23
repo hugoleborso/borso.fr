@@ -1,4 +1,5 @@
-import { convertWikilinksToMarkdown, selectPageName } from './wikilinks.core';
+import type { PageTitles } from '@domain/markdown-page.core';
+import { normalisePagePath, replaceWikilinks, selectPageName } from './wikilinks.core';
 
 const MARKDOWN_LINK_PATTERN = /\[([^\]]*)\]\([^)]*\)/g;
 const INLINE_MARK_PATTERN = /[*`]+/g;
@@ -8,6 +9,25 @@ export function dropLinksAndMarks(markdown: string): string {
   return markdown.replaceAll(MARKDOWN_LINK_PATTERN, '$1').replaceAll(INLINE_MARK_PATTERN, '');
 }
 
-export function readTitleText(title: string): string {
-  return dropLinksAndMarks(convertWikilinksToMarkdown(title, selectPageName));
+type PageNamer = (path: string) => string;
+
+function readTextNaming(text: string, nameTarget: PageNamer): string {
+  return dropLinksAndMarks(replaceWikilinks(text, (target, label) => label ?? nameTarget(target)));
+}
+
+export function buildPageNamer(
+  pageTitles: PageTitles = {},
+  rebuildName: PageNamer = selectPageName,
+): PageNamer {
+  const nameWith =
+    (nameTarget: PageNamer): PageNamer =>
+    (path) => {
+      const title = pageTitles[normalisePagePath(path)];
+      return title === undefined ? rebuildName(path) : readTextNaming(title, nameTarget);
+    };
+  return nameWith(nameWith(selectPageName));
+}
+
+export function readTitleText(title: string, pageTitles?: PageTitles): string {
+  return readTextNaming(title, buildPageNamer(pageTitles));
 }

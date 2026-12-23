@@ -153,11 +153,15 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
           {todo.commitment === undefined ? (
             todo.source === undefined ? null : (
               <section aria-label={t('detail.sources')} className="flex flex-col min-h-0">
-                <SourceList sources={[todo.source]} />
+                <SourceList sources={[todo.source]} pageTitles={todo.pageTitles} />
               </section>
             )
           ) : (
-            <CommitmentWithSources path={todo.commitment} ownSource={todo.source} />
+            <CommitmentWithSources
+              path={todo.commitment}
+              ownSource={todo.source}
+              ownTitles={todo.pageTitles}
+            />
           )}
         </>
       )}

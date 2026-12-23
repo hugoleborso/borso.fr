@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MarkdownContent } from '../atoms/MarkdownContent';
@@ -8,7 +9,9 @@ import { QueryState } from '../molecules/QueryState';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { renderMarkdownToSafeHtml } from '../../lib/markdown.utils';
 import { usePage } from '../../lib/queries/brain.queries';
+import { readTitleText } from '../../lib/plain-text.core';
 import { normalisePagePath } from '../../lib/wikilinks.core';
+import { blankTitleLine } from './brain-page-title.core';
 import { mergeSources, readSourceList } from './source-reference.core';
 import { SourceList } from './SourceList';
 
@@ -17,9 +20,16 @@ const NOT_FOUND_STATUS = 404;
 export interface CommitmentWithSourcesProps {
   readonly path: string;
   readonly ownSource?: string;
+  readonly ownTitles?: PageTitles;
+  readonly isTitleAbove?: boolean;
 }
 
-function CommitmentText({ path }: { readonly path: string }): JSX.Element {
+interface CommitmentTextProps {
+  readonly path: string;
+  readonly isTitleAbove: boolean;
+}
+
+function CommitmentText({ path, isTitleAbove }: CommitmentTextProps): JSX.Element {
   const { t } = useTranslation();
   const page = usePage(normalisePagePath(path));
   const onLinkClick = useInAppLinkClick();
@@ -29,9 +39,11 @@ function CommitmentText({ path }: { readonly path: string }): JSX.Element {
   if (page.data === undefined) {
     return <QueryState isPending={page.isPending} onRetry={() => void page.refetch()} />;
   }
+  const { title, markdown, pageTitles } = page.data;
+  const text = isTitleAbove ? blankTitleLine(markdown) : markdown;
   return (
-    <LongText title={page.data.title} frame="card">
-      <MarkdownContent html={renderMarkdownToSafeHtml(page.data.markdown)} onClick={onLinkClick} />
+    <LongText title={readTitleText(title, pageTitles)} frame="card">
+      <MarkdownContent html={renderMarkdownToSafeHtml(text, pageTitles)} onClick={onLinkClick} />
     </LongText>
   );
 }
@@ -40,25 +52,38 @@ function CommitmentText({ path }: { readonly path: string }): JSX.Element {
 export function CommitmentWithSources({
   path,
   ownSource,
+  ownTitles,
+  isTitleAbove = false,
 }: CommitmentWithSourcesProps): JSX.Element {
   const { t } = useTranslation();
   const page = usePage(normalisePagePath(path));
   const sources = mergeSources(ownSource, readSourceList(page.data?.frontMatter.sources));
+  const isTitleAlone =
+    isTitleAbove && page.data !== undefined && blankTitleLine(page.data.markdown).trim() === '';
   return (
     <ContentTabs
       tabs={[
-        {
-          value: 'commitment',
-          label: t('detail.commitment'),
-          content: <CommitmentText path={path} />,
-        },
+        ...(isTitleAlone
+          ? []
+          : [
+              {
+                value: 'commitment',
+                label: t('detail.commitment'),
+                content: <CommitmentText path={path} isTitleAbove={isTitleAbove} />,
+              },
+            ]),
         ...(sources.length === 0
           ? []
           : [
               {
                 value: 'sources',
                 label: t('detail.sources'),
-                content: <SourceList sources={sources} />,
+                content: (
+                  <SourceList
+                    sources={sources}
+                    pageTitles={{ ...ownTitles, ...page.data?.pageTitles }}
+                  />
+                ),
               },
             ]),
       ]}

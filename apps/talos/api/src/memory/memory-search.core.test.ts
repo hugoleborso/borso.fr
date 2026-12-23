@@ -60,5 +60,18 @@ describe('rankSearchHits', () => {
     expect(hits.find((hit) => hit.slug === 'sources/2026/10/04/appel')?.title).toBe('Appel Acme');
     expect(hits.find((hit) => hit.slug === 'engagements/devis')?.title).toBe('Devis Acme');
     expect(rankSearchHits(corpus, 'acme', 2)).toHaveLength(2);
+    const cut = rankSearchHits(corpus, 'acme', 50, (text, query) => `${query} dans ${text}`);
+    expect(cut.map((hit) => hit.excerpt)).toEqual([
+      'acme dans Acme',
+      'ACME SA',
+      'acme dans Chez Acme',
+      'acme dans Acme',
+      'acme dans parle de Acme',
+      'acme dans Envoyer à Acme',
+      'acme dans # Appel Acme\nnotes',
+      'acme dans Acme a répondu',
+      'acme dans # Questions\nAcme ?',
+    ]);
+    expect(hits.find((hit) => hit.type === 'source')?.excerpt).toBe('# Appel Acme notes');
   });
 });

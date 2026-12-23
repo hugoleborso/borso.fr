@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import { requireSession } from '../auth/session.middleware';
 import { draftSlugValidator, draftStatusChangeValidator } from './drafts.schema';
-import { changeDraftStatus, deleteDraft, listDrafts } from './drafts.service';
+import { changeDraftStatus, deleteDraft, listNamedDrafts } from './drafts.service';
 
 // @FollowsBlueprint controller-guarded-router
 export function buildDraftsRouter() {
   return new Hono()
     .use('*', requireSession)
-    .get('/', async (context) => context.json({ items: await listDrafts() }))
+    .get('/', async (context) => context.json({ items: await listNamedDrafts() }))
     .patch('/:slug', draftSlugValidator, draftStatusChangeValidator, async (context) => {
       const draft = await changeDraftStatus({
         slug: context.req.valid('param').slug,

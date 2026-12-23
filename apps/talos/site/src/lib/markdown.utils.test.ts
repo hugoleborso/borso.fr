@@ -14,6 +14,16 @@ describe('renderMarkdownToSafeHtml', () => {
     );
   });
 
+  it('shows the title of a linked page, its marks read as text', () => {
+    expect(
+      renderMarkdownToSafeHtml('Avec [[a/revue-atlas]] et [[a/acme]]', {
+        'a/revue-atlas': 'Revue [Atlas] n_1_',
+      }),
+    ).toBe(
+      '<p>Avec <a href="/brain/page/a/revue-atlas">Revue [Atlas] n_1_</a> et <a href="/brain/page/a/acme">Acme</a></p>\n',
+    );
+  });
+
   it('removes scripts and inline handlers', () => {
     const html = renderMarkdownToSafeHtml(
       '<img src="x" onerror="alert(1)"><script>alert(2)</script>',
@@ -46,6 +56,12 @@ describe('a page title', () => {
     expect(renderTitleToSafeHtml(TITLE)).toBe(
       'Point <strong>R&amp;D</strong> avec <a href="/brain/page/second-brain/personnes/alice">Alice</a>',
     );
+  });
+
+  it('names a linked page by its title', () => {
+    expect(
+      renderTitleToSafeHtml('Avec [[a/berenice]]', { 'a/berenice': 'Bérénice Castelnau' }),
+    ).toBe('Avec <a href="/brain/page/a/berenice">Bérénice Castelnau</a>');
   });
 
   it('removes an inline handler', () => {

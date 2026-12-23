@@ -1,7 +1,12 @@
 import { listContentDirectory, readContentFiles } from '../content/content.service';
+import type { NamedPages } from '@domain/markdown-page.core';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { hasMemoryCommitment, recordPwaChanges } from '../memory/memory-pwa.service';
+import {
+  attachPageTitles,
+  hasMemoryCommitment,
+  recordPwaChanges,
+} from '../memory/memory-pwa.service';
 import { type Commitment, isCommitmentFile, selectOpenCommitments } from './commitments.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
@@ -14,6 +19,12 @@ export async function listOpenCommitments(now: Date): Promise<Commitment[]> {
   const commitments = selectOpenCommitments(await readContentFiles(files), formatParisDate(now));
   addWideEventFields({ 'commitment.stored': files.length, 'commitment.open': commitments.length });
   return commitments;
+}
+
+export async function listNamedCommitments(now: Date): Promise<(Commitment & NamedPages)[]> {
+  return await attachPageTitles(await listOpenCommitments(now), ({ counterpart }) =>
+    counterpart === undefined ? [] : [counterpart],
+  );
 }
 
 export async function deleteCommitment(path: string, now: Date): Promise<void> {

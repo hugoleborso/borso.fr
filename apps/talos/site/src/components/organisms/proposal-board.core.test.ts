@@ -47,8 +47,11 @@ describe('the swipe card of a pending proposal', () => {
       selectReasonText(
         '## Contexte\n\n**Alice Martin** relance [[second-brain/projets/atlas|Atlas]] et [[second-brain/acme]].\n- voir [le fil](https://example.com) `vite`\n> cité',
       ),
-    ).toBe('Contexte Alice Martin relance Atlas et acme. voir le fil vite cité');
+    ).toBe('Contexte Alice Martin relance Atlas et Acme. voir le fil vite cité');
     expect(selectReasonText('  Une raison.\n')).toBe('Une raison.');
+    expect(selectReasonText('Avec [[a/berenice]].', { 'a/berenice': 'Bérénice' })).toBe(
+      'Avec Bérénice.',
+    );
   });
 
   it('offers « Ouvrir » in the long-press sheet', () => {

@@ -1,4 +1,8 @@
-import { stripMarkdownExtension } from '@domain/markdown-page.core';
+import {
+  listWikilinkTargets,
+  type NamedPages,
+  stripMarkdownExtension,
+} from '@domain/markdown-page.core';
 import {
   formatCancellationLine,
   formatDecisionLine,
@@ -14,7 +18,12 @@ import {
 } from '../content/content.service';
 import { formatParisMinute } from '../helpers/calendar/paris-clock.utils';
 import { isTalosError, TalosError } from '../helpers/errors/talos-error.types';
-import { readMemoryProposal, recordPwaChanges } from '../memory/memory-pwa.service';
+import {
+  attachPageTitles,
+  attachPageTitlesToOne,
+  readMemoryProposal,
+  recordPwaChanges,
+} from '../memory/memory-pwa.service';
 import { launchProposalRun } from '../routine/routine.service';
 import {
   buildProposalPath,
@@ -28,6 +37,12 @@ import {
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const PROPOSALS_DIRECTORY = 'etat/propositions';
+
+type NamedProposal = Proposal & NamedPages;
+
+function listPathsInReason(proposal: Proposal): string[] {
+  return listWikilinkTargets(proposal.why);
+}
 
 function readDecidedProposal(outcome: DecisionOutcome): Proposal {
   if (outcome.kind === 'not-found') throw new TalosError('proposal-not-found');
@@ -85,13 +100,17 @@ export async function listProposals(status: string | undefined): Promise<Proposa
   return proposals;
 }
 
+export async function listNamedProposals(status: string | undefined): Promise<NamedProposal[]> {
+  return await attachPageTitles(await listProposals(status), listPathsInReason);
+}
+
 export async function decideProposal(params: {
   readonly slug: string;
   readonly decision: ProposalDecision;
   readonly option?: string | undefined;
   readonly comment?: string | undefined;
   readonly now: Date;
-}): Promise<Proposal> {
+}): Promise<NamedProposal> {
   addWideEventFields({ 'proposal.decision': params.decision });
   const record = {
     decision: params.decision,
@@ -108,7 +127,7 @@ export async function decideProposal(params: {
     now: params.now,
   });
   addWideEventFields({ 'proposal.outcome': outcome.kind });
-  const proposal = readDecidedProposal(outcome);
+  const proposal = await attachPageTitlesToOne(readDecidedProposal(outcome), listPathsInReason);
   if (!isDecisionActionable(params.decision)) return proposal;
   await launchProposalRun(
     stripMarkdownExtension(buildProposalPath(params.slug)),
@@ -121,7 +140,7 @@ export async function decideProposal(params: {
 export async function cancelProposalDecision(params: {
   readonly slug: string;
   readonly now: Date;
-}): Promise<Proposal> {
+}): Promise<NamedProposal> {
   addWideEventFields({ 'proposal.decision': 'cancel' });
   const cancelledAt = formatParisMinute(params.now);
   const outcome = await editProposal({
@@ -133,5 +152,5 @@ export async function cancelProposalDecision(params: {
     now: params.now,
   });
   addWideEventFields({ 'proposal.outcome': outcome.kind });
-  return readReopenedProposal(outcome);
+  return await attachPageTitlesToOne(readReopenedProposal(outcome), listPathsInReason);
 }

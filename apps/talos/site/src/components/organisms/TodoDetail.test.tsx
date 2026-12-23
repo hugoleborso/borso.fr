@@ -135,7 +135,8 @@ describe('the detail of a todo', () => {
   });
 
   it('draws no tab when the todo has a source and no commitment', async () => {
-    const { commitment: _commitment, ...todo } = TODO;
+    const { commitment: _commitment, ...unnamed } = TODO;
+    const todo = { ...unnamed, pageTitles: { 'sources/2026/10/02/appel-acme': 'Appel avec Acme' } };
     stub = stubFetch(async () => await Promise.resolve(jsonResponse({ items: [todo] })));
     tree = mountDetail();
     const mounted = tree;
@@ -143,6 +144,7 @@ describe('the detail of a todo', () => {
       () => mounted.container.querySelector('section[aria-label="Sources"] li') !== null,
     );
     expect(mounted.container.querySelector('[role="group"]')).toBeNull();
+    expect(mounted.container.querySelector('li')?.textContent).toBe('Appel avec Acme');
   });
 
   it('puts the date of the edit form on its own line, above the two buttons', async () => {

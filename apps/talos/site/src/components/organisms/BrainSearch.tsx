@@ -85,12 +85,12 @@ export function BrainSearch(): JSX.Element {
                 <SearchResultRow
                   key={result.path}
                   href={buildPageHref(result.path)}
-                  title={readTitleText(result.title)}
+                  title={readTitleText(result.title, result.pageTitles)}
                   path={result.path}
-                  excerpt={selectExcerptText(result.excerpt, result.title)}
+                  excerpt={selectExcerptText(result.excerpt, result.title, result.pageTitles)}
                   onLongPress={() => {
                     openActionSheet({
-                      title: readTitleText(result.title),
+                      title: readTitleText(result.title, result.pageTitles),
                       subject: { kind: 'page', path: result.path },
                     });
                   }}

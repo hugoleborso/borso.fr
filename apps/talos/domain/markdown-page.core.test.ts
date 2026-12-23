@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listNamedPaths,
   listWikilinkTargets,
   readPageTitle,
   readSection,
@@ -106,5 +107,14 @@ describe('summarizePage', () => {
       title: 'nina',
       type: 'page',
     });
+  });
+});
+
+describe('listNamedPaths', () => {
+  it('lists the linked pages and the bare paths, each once and without its extension', () => {
+    expect(listNamedPaths('["[[a/b]]", "[[index]]", "sources/2026/appel.md", "a/b", mot]')).toEqual(
+      ['a/b', 'index', 'sources/2026/appel'],
+    );
+    expect(listNamedPaths('')).toEqual([]);
   });
 });

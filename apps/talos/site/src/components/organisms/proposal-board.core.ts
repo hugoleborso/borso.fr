@@ -5,11 +5,11 @@ import {
   PROPOSAL_DECISIONS,
   type ProposalDecision,
 } from '@domain/proposal.core';
+import type { PageTitles } from '@domain/markdown-page.core';
 import type { ParseKeys } from 'i18next';
 import type { ChipTone } from '../atoms/chip.variants';
 import type { IconName } from '../atoms/Icon';
-import { dropLinksAndMarks } from '../../lib/plain-text.core';
-import { convertWikilinksToMarkdown } from '../../lib/wikilinks.core';
+import { readTitleText } from '../../lib/plain-text.core';
 
 export interface ProposalShape {
   readonly slug: string;
@@ -172,8 +172,8 @@ const LEARNING_SLUG_PATTERN = /^\d{4}-\d{2}-\d{2}-appris-/;
 const LINE_MARK_PATTERN = /^\s*(?:#+|>|[-+])\s+/gm;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
 
-export function selectReasonText(why: string): string {
-  return dropLinksAndMarks(convertWikilinksToMarkdown(why))
+export function selectReasonText(why: string, pageTitles?: PageTitles): string {
+  return readTitleText(why, pageTitles)
     .replaceAll(LINE_MARK_PATTERN, '')
     .replaceAll(WHITESPACE_RUN_PATTERN, ' ')
     .trim();

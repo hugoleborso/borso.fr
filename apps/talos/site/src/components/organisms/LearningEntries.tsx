@@ -1,3 +1,4 @@
+import type { NamedPages } from '@domain/markdown-page.core';
 import { isProposalPending, type Proposal, type ProposalDecision } from '@domain/proposal.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,7 @@ import {
 } from './proposal-board.core';
 
 export interface LearningEntriesProps {
-  readonly learnings: readonly Proposal[];
+  readonly learnings: readonly (Proposal & NamedPages)[];
   readonly today: string;
   readonly onRevoked?: () => void;
 }
@@ -53,7 +54,7 @@ export function LearningEntries({
               dateLabel={formatShortDay(learning.createdOn, DISPLAY_LOCALE)}
               destinationLabel={t(selectDestinationLook(details.destination).labelKey)}
               fix={learning.title}
-              whatHappened={selectReasonText(learning.why)}
+              whatHappened={selectReasonText(learning.why, learning.pageTitles)}
               accessibleName={t('learnings.open', { title: learning.title })}
               {...(isDecided ? { trailing: t(selectStatusLabelKey(learning.status)) } : {})}
               {...(effect === null ? {} : { effect: t(effect.key, { target: effect.target }) })}
