@@ -17,7 +17,7 @@ export interface StageSelection {
   readonly forget: () => void;
 }
 
-// @FollowsBlueprint hook-stateless-callback
+// @FollowsBlueprint hook-stateful-helper
 export function useStageSelection(fullScreen: StageFullScreen): StageSelection {
   const { isPickVisit, isFullScreen } = fullScreen;
   const isCardOnlyFullScreen = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);

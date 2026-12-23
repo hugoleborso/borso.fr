@@ -20,7 +20,7 @@ The smallest change that meets it: the draw is saved on the sign-ups, and the ta
 4. **The blue line of winners leaves.** The tag and the filter say the same thing, with the emails.
 5. **A second draw asks first.** When the concert has winners, the button asks for a confirmation that says the current winners lose their place. Confirmed, the three new ones replace them in one write.
 6. **Two members who draw at once keep one draw.** A draw sent without `replacesWinners` on a concert that already has winners changes nothing and answers 409. The page then shows the winners already drawn, and says that the draw was already made.
-7. **Removing a sign-up removes its win.** The other winners stay, and nobody is drawn in its place.
+7. **Removing a sign-up removes its win.** The other winners stay, and nobody is drawn in its place. A removal without an answer says, beside the search, that it is not confirmed, and the page reads the list again. A sign-up already gone counts as removed.
 8. **A draw without an answer says it is not confirmed**, near the button. The page then reads the winners again, because the server may have saved the draw before the connection dropped. A draw the server refused changes nothing.
 9. **It fits.** The tab keeps one scroll, the list of sign-ups, at 375 x 667 and at 1280 x 720.
 

@@ -226,7 +226,8 @@ export function useRemoveConcertRegistration() {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations[
         ':registrationId'
       ].$delete({ param: variables });
-      if (!response.ok) throw new ApiError(response.status, `remove ${response.status}`, null);
+      const isRemoved = response.ok || isRegistrationGone(response.status);
+      if (!isRemoved) throw new ApiError(response.status, `remove ${response.status}`, null);
     },
     onMutate: async (variables): Promise<RegistrationsSnapshot> => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
@@ -235,16 +236,16 @@ export function useRemoveConcertRegistration() {
       dropRegistrationFromList(queryClient, variables);
       return { previousRegistrations };
     },
-    onSuccess: (_removed, variables) => {
+    onSuccess: async (_removed, variables) => {
+      const key = concertRegistrationKeys.registrations(variables.sessionId);
+      await queryClient.cancelQueries({ queryKey: key });
       dropRegistrationFromList(queryClient, variables);
     },
     onError: (_error, variables, context) => {
       if (context?.previousRegistrations === undefined) return;
-      writeKeepingStaleness(
-        queryClient,
-        concertRegistrationKeys.registrations(variables.sessionId),
-        context.previousRegistrations,
-      );
+      const key = concertRegistrationKeys.registrations(variables.sessionId);
+      writeKeepingStaleness(queryClient, key, context.previousRegistrations);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

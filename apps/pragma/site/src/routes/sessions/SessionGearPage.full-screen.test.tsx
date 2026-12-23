@@ -333,8 +333,12 @@ describe('the stage of the gear page in full screen', () => {
         selected: 'lead-voice-mic',
         isBriefVisit: true,
       });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Names' }));
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
       await expectThePageAgain();
+      expect(screen.getByRole('button', { name: 'Names' }).getAttribute('aria-pressed')).toBe(
+        'false',
+      );
       fireEvent.click(screen.getByRole('tab', { name: 'Channels' }));
       fireEvent.click(screen.getByRole('button', { name: /Micro voix/ }));
       fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));

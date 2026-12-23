@@ -122,6 +122,7 @@ export function ConcertRegistrationsCard({
   const drawErrorKey = selectDrawErrorKey(draw.error);
 
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
+    draw.reset();
     remove.mutate({ sessionId, registrationId: registration.id });
     setRegistrationToRemove(null);
   };
@@ -138,6 +139,7 @@ export function ConcertRegistrationsCard({
 
   const drawWinners = (isRedraw: boolean): void => {
     setIsRedrawAsked(false);
+    remove.reset();
     draw.mutate(
       { sessionId, replacesWinners: isRedraw },
       { onSuccess: showWinnersAlone, onError: showWinnersAlreadyDrawn },
@@ -197,12 +199,12 @@ export function ConcertRegistrationsCard({
             {t(drawErrorKey)}
           </p>
         )}
+        {remove.isError ? (
+          <p className="m-0 text-meta text-danger" role="alert">
+            {t('sessions.registrationRemoveFailed')}
+          </p>
+        ) : null}
       </PinnedControls>
-      {remove.isError ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('sessions.registrationRemoveFailed')}
-        </p>
-      ) : null}
       {registeredPeople.length === 0 ? (
         <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
       ) : null}

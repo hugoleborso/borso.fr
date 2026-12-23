@@ -39,6 +39,8 @@ const ZOE = {
 };
 const DRAWN_AT = '2026-12-17T21:00:00.000Z';
 
+const REMOVAL_NOT_CONFIRMED = 'Removal not confirmed. Look at the list before trying again.';
+
 function winning<Registration extends object>(registration: Registration) {
   return { ...registration, drawnAt: DRAWN_AT };
 }
@@ -313,11 +315,7 @@ describe('the sign-ups tab of a concert', () => {
   it('removes a registration once confirmed, so it leaves the list', async () => {
     const fetchStub = renderPanel([LEA, MAX]);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
-    expect(
-      screen.getByText(
-        /^Remove Léa \(lea\u200B@example\.\u200Bcom\) from the concert and the draw\?$/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/^Remove Léa \(lea\u200B@example\.\u200Bcom\)\?$/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(fetchStub.calls.some((call) => call.method === 'DELETE')).toBe(false);
 
@@ -338,9 +336,7 @@ describe('the sign-ups tab of a concert', () => {
     renderPanel([{ ...LEA, wishedSong: { title: 'Helpless', artist: 'Neil Young' } }]);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
     expect(
-      within(screen.getByRole('alertdialog')).getByText(
-        /from the concert and the draw\? Their song stays\.$/,
-      ),
+      within(screen.getByRole('alertdialog')).getByText(/\)\? Their song stays\.$/),
     ).toBeTruthy();
   });
 
@@ -350,8 +346,39 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
     );
-    expect(await screen.findByText(/The registration was not removed/)).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
     expect(screen.getByText('lea@example.com')).toBeTruthy();
+    await clickDraw();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('takes a sign-up off the list when it was removed and only the answer was lost', async () => {
+    let stored = [LEA, MAX];
+    activeStubs.push(
+      stubFetch((request) => {
+        if (request.method === 'GET')
+          return Promise.resolve(jsonResponse({ registrations: stored }));
+        stored = [MAX];
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }),
+    );
+    const pinnedArea = document.body.appendChild(document.createElement('div'));
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={pinnedArea} />
+      </QueryClientProvider>,
+    );
+    await confirmRemovalOf('Léa');
+    expect((await within(pinnedArea).findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
+    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
+    pinnedArea.remove();
+  });
+
+  it('counts a sign-up already gone from the server as removed', async () => {
+    renderPanel([LEA, MAX], answerRemovalWith(404));
+    await confirmRemovalOf('Léa');
+    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps a registration out of the list when its removal succeeds after an earlier one failed', async () => {
