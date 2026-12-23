@@ -74,6 +74,21 @@ describe('the texts a screen draws', () => {
     });
   });
 
+  it('rebuild the name of a recipient that came as the end of its path, and keep a written one', () => {
+    const page = 'second-brain/personnes/berenice-castelnau';
+    const recipients = [
+      { name: 'berenice-castelnau', page },
+      { name: 'Bérénice', page },
+      { name: 'alice' },
+    ];
+    const named = nameDrafts({ items: [{ recipients, body: '' }] });
+    expect(named.items[0]?.recipients.map(({ name }) => name)).toStrictEqual([
+      'Berenice Castelnau',
+      'Bérénice',
+      'alice',
+    ]);
+  });
+
   it('name the pages of a proposal, and leave its reason and its options as stored', () => {
     const stored = { why: STORED, options: [STORED], pageTitles };
     expect(

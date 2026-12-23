@@ -8,12 +8,18 @@ import {
 } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { writeMemory } from '../../../test/memory-fixture';
+import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
 import { listPageHeads } from './page-titles.repository';
 
 vi.mock('./page-titles.repository', async (importOriginal) => {
   const original = await importOriginal<typeof import('./page-titles.repository')>();
   return { listPageHeads: vi.fn(original.listPageHeads) };
 });
+
+vi.mock('../helpers/observability/error-reporting.adapter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../helpers/observability/error-reporting.adapter')>()),
+  reportUnhandledError: vi.fn(() => Promise.resolve()),
+}));
 
 const PERSON = 'second-brain/personnes/berenice-castelnau';
 const MEETING = 'second-brain/reunions/point';
@@ -345,6 +351,7 @@ describe('the titles sent beside the paths', () => {
 
 describe('a title read that fails', () => {
   beforeEach(() => {
+    vi.mocked(reportUnhandledError).mockClear();
     vi.mocked(listPageHeads).mockRejectedValue(new Error('connection lost'));
   });
 
@@ -375,6 +382,7 @@ describe('a title read that fails', () => {
       'memory.is_titles_read_failed': true,
     });
     expect(event).not.toHaveProperty(['memory.titles_found']);
+    expect(reportUnhandledError).toHaveBeenCalledWith(new Error('connection lost'));
   });
 
   it('names a recipient by the end of its path and a page by its own title', async () => {

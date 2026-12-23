@@ -19,6 +19,7 @@ import { dismissToast } from './lib/toast.hook';
 
 const PERSON = 'second-brain/personnes/berenice';
 const NAME = 'Bérénice de Castelnau';
+const NAME_REBUILT_FROM_PATH = 'Berenice';
 const pageTitles = { [PERSON]: NAME };
 const TODAY = toIsoDay(new Date());
 const LONG_PRESS_MS = 450;
@@ -348,6 +349,7 @@ describe('a text that links a page, on every screen that draws it', () => {
     const drawn = readDrawnTexts(shown);
     expect(words.filter((written) => !drawn.includes(named(written)))).toStrictEqual([]);
     expect(drawn).not.toContain('[[');
+    expect(drawn).not.toContain(NAME_REBUILT_FROM_PATH);
   });
 
   it('names the page by its title in the results of a search', async () => {

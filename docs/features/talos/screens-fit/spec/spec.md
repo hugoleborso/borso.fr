@@ -4,7 +4,7 @@
 
 The owner opens any screen of Talos and sees it whole, on his phone and on a desktop. Only one list of the same elements may scroll, and no sentence explains the interface. The rules are the *Product invariants* of `docs/standards/05-frontend-architecture.md`.
 
-This spec is the smallest change that makes each existing screen conform. It changes no stored data and no action. The API changes in one way: beside each text it sends, it sends the title of every page the text names (behaviour 20).
+This spec is the smallest change that makes each existing screen conform. It changes no action and no stored data, apart from one claim row per todo list, which makes two same todos sent at once store one. The API changes in one way: beside each text it sends, it sends the title of every page the text names (behaviour 20).
 
 ## Measured today
 
@@ -145,7 +145,7 @@ On 2026-12-23: a long text may scroll when he opens it on purpose, in a viewer d
     *Video path*: `/brain/page/second-brain/projets/revue-atlas`, tap the text, scroll it, close. Then `/drafts/<day>-audit-0`, tap the message.
 
 20. **A page is named by its title.** Every text of the memory that links a page shows the title of that page in place of its path, on every screen: titles, subjects, reasons, todos, drafts, meetings, focus, topics and reviews. All of them pass through the same function.
-    - The API sends the titles as `pageTitles`, read in one query per answer. A title is decoration: when that read fails, the answer still comes, the names are rebuilt from the paths, and the wide event carries `memory.is_titles_read_failed`.
+    - The API sends the titles as `pageTitles`, read in one query per answer, and in a second one when a title itself names a page. A title is decoration: when that read fails, the answer still comes, the names are rebuilt from the paths, and the wide event carries `memory.is_titles_read_failed`.
     - The message of a draft and the « Brouillon » tab of a proposal show the names too, and « Copier » copies what is shown.
     - A field the owner edits keeps the stored text, so saving never rewrites a link. A choice of a proposal and a focus are also sent back as stored.
     *Video path*: `/commitments`, `/proposals`, `/drafts` and `/todos` with a commitment, a proposal, a draft and a todo that link a page.

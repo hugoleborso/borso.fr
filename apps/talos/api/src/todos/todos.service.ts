@@ -95,8 +95,7 @@ export async function changeTodo(
       {
         op: 'todo.update',
         id,
-        isUniqueInList: true,
-        ...(changes.text === undefined ? {} : { text: changes.text }),
+        ...(changes.text === undefined ? {} : { text: changes.text, isUniqueInList: true }),
         ...(changes.done === undefined ? {} : { done: changes.done }),
         ...(changes.dueDate === undefined ? {} : { dueDate: changes.dueDate }),
       },

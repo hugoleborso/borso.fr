@@ -57,10 +57,14 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
             ) : (
               <ListDivider>
                 <WeatherDot fillClassName={selectWeatherFillClass(group.topic.weather)} />
-                <span className="shrink-0">{group.topic.title}</span>
-                {group.topic.reason === null ? null : (
-                  <span className="min-w-0 font-normal truncate">{group.topic.reason}</span>
-                )}
+                <span className="flex flex-1 flex-wrap gap-x-2 min-w-0">
+                  <span className="max-w-full break-words">{group.topic.title}</span>
+                  {group.topic.reason === null ? null : (
+                    <span className="flex-1 basis-32 min-w-0 font-normal truncate">
+                      {group.topic.reason}
+                    </span>
+                  )}
+                </span>
               </ListDivider>
             )}
             {group.todos.map((todo, index) => (

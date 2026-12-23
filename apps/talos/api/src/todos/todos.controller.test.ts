@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTestContext, requestJson, signIn } from '../../../test/app-utils';
 import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
-import { readMemoryEvents, seedMemoryInDatabase } from '../../../test/memory-fixture';
+import {
+  readMemoryEvents,
+  readStateKeys,
+  seedMemoryInDatabase,
+  writeMemory,
+} from '../../../test/memory-fixture';
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -184,6 +189,26 @@ describe('the todo routes', () => {
       answers.map((answer) => answer.status).toSorted((left, right) => left - right),
     ).toStrictEqual([200, 409]);
     expect(await countTodosNamed('Trois')).toBe(1);
+  });
+
+  it('ticks one of two same todos, and takes no claim on the list for it', async () => {
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const twin = { op: 'todo.add', list: 'personal', text: 'Appeler', addedOn: '2026-10-05' };
+    await writeMemory(
+      [
+        { ...twin, id: 'aaaaaaaaaa' },
+        { ...twin, id: 'bbbbbbbbbb' },
+      ],
+      'twins',
+    );
+    const ticked = await requestJson(app, '/api/todos/aaaaaaaaaa', {
+      method: 'PATCH',
+      body: { done: true },
+      cookie,
+    });
+    expect(ticked.status).toBe(200);
+    expect(await readStateKeys()).not.toContain('todos.claimed_at.personal');
   });
 
   it('keeps one todo when it is added while the same line is restored', async () => {

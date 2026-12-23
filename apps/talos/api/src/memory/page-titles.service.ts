@@ -1,4 +1,5 @@
 import type { NamedPages } from '@domain/markdown-page.core';
+import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   listPathsInTexts,
@@ -24,8 +25,9 @@ async function readStoredTitles(paths: readonly string[]): Promise<StoredTitles>
 async function readTitlesUnlessTheReadFails(paths: readonly string[]): Promise<StoredTitles> {
   try {
     return await readStoredTitles(paths);
-  } catch {
+  } catch (error) {
     addWideEventFields({ 'memory.is_titles_read_failed': true });
+    await reportUnhandledError(error);
     return new Map();
   }
 }

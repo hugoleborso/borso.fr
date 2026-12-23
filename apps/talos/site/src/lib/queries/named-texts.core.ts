@@ -1,6 +1,7 @@
 import type { NamedPages, PageTitles } from '@domain/markdown-page.core';
 import type { ReadyStep } from '@domain/todo.core';
 import { nameLinkedPages, readTitleText } from '../plain-text.core';
+import { selectPageLabel, selectPageName } from '../wikilinks.core';
 
 function nameTitles<Key extends string, Item extends Readonly<Partial<Record<Key, string | null>>>>(
   item: Item,
@@ -62,8 +63,21 @@ export function nameTodos<Todo extends TodoTexts>(answer: { readonly items: read
   };
 }
 
+interface Recipient {
+  readonly name: string;
+  readonly page?: string;
+}
+
+function nameRecipient(recipient: Recipient, pageTitles: PageTitles | undefined): Recipient {
+  const { name, page } = recipient;
+  if (page !== undefined && name === selectPageLabel(page)) {
+    return { page, name: selectPageName(page) };
+  }
+  return nameTitles(recipient, ['name'], pageTitles);
+}
+
 interface DraftTexts extends NamedPages {
-  readonly recipients: readonly { readonly name: string; readonly page?: string }[];
+  readonly recipients: readonly Recipient[];
   readonly subject?: string;
   readonly body: string;
 }
@@ -75,9 +89,7 @@ export function nameDrafts<Draft extends DraftTexts>(answer: { readonly items: r
       ...(draft.subject === undefined
         ? {}
         : { subject: nameLinkedPages(draft.subject, draft.pageTitles) }),
-      recipients: draft.recipients.map((recipient) =>
-        nameTitles(recipient, ['name'], draft.pageTitles),
-      ),
+      recipients: draft.recipients.map((recipient) => nameRecipient(recipient, draft.pageTitles)),
       body: nameLinkedPages(draft.body, draft.pageTitles),
     })),
   };
