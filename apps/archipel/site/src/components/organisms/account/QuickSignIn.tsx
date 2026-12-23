@@ -12,17 +12,19 @@ import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
 import { GoogleButton } from './GoogleButton';
 
 interface QuickSignInProps {
+  readonly isLatestTried: boolean;
+  readonly onTry: () => void;
   readonly onSignedIn: () => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
+export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInProps) {
   const { t } = useTranslation('account');
   const config = useAccountConfig();
   const google = useGoogleSignIn();
   const passkey = usePasskeySignIn();
   const googleClientId = config.data?.googleClientId ?? null;
-  const failure = google.error ?? passkey.error;
+  const failure = isLatestTried ? (google.error ?? passkey.error) : null;
   const canUsePasskey = isPasskeySupported();
 
   return (
@@ -30,7 +32,9 @@ export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
+          isNoticeShown={isLatestTried}
           onCredential={(idToken) => {
+            onTry();
             google.mutate(idToken, { onSuccess: onSignedIn });
           }}
         />
@@ -41,6 +45,7 @@ export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
           size="bar"
           isBusy={passkey.isPending}
           onPress={() => {
+            onTry();
             passkey.mutate(undefined, { onSuccess: onSignedIn });
           }}
         >

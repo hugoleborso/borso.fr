@@ -5,13 +5,14 @@ import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 
 interface GoogleButtonProps {
   readonly clientId: string;
+  readonly isNoticeShown: boolean;
   readonly onCredential: (credential: string) => void;
 }
 
 const NARROWEST_BUTTON_PIXELS = 200;
 
 // @FollowsBlueprint organism-imperative-bridge
-export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
+export function GoogleButton({ clientId, isNoticeShown, onCredential }: GoogleButtonProps) {
   const { t, i18n } = useTranslation('account');
   const [hasFailedToLoad, setFailedToLoad] = useState(false);
   const attachButton = useCallback(
@@ -38,6 +39,8 @@ export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
     [clientId, i18n.language, onCredential],
   );
 
+  const isFailureShown = hasFailedToLoad && isNoticeShown;
+
   return (
     <div className="flex flex-col gap-2">
       <div
@@ -46,7 +49,7 @@ export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
         aria-label={t('signIn.google')}
         data-testid="google-sign-in-button"
       />
-      {hasFailedToLoad ? (
+      {isFailureShown ? (
         <AccountNotice tone="refusal">{t('signIn.googleUnavailable')}</AccountNotice>
       ) : null}
     </div>

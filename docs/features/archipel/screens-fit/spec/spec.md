@@ -59,6 +59,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 8. **The profile fits.** The six colours sit on one row of discs of 44 px or more. Their names are no longer drawn and stay for a screen reader, as in the lobby. With tighter gaps the page measures 618 (prototype).
    *Video path*: `/account` signed in, tap a colour, try to scroll.
 
+   The sign-in and the sign-up show one notice at a time too, that of the way tried last.
 9. **The profile shows one notice at a time.** « Profil enregistré », the welcome after sign-up, the added access key and a refusal share one place, and the latest replaces the one before.
    *Video path*: `/account`, tap « Enregistrer », tap « Renvoyer le lien », try to scroll.
 
@@ -108,7 +109,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 
 These screens conform and do not change, apart from the texts of behaviour 13 and the cut names below.
 
-A name too long for its line wraps and is never cut, and the fact beside it (points, « t’invite », what happened) stays whole. This reaches the ranking, the end of a game, the summary, the invitation, the log of the replay, « Journal », « Voler une carte », the lobby, the card of a seat, the members of a group and the account. The strip of opponents, the one-line log under the board, a received offer and the answers to an offer keep ten letters, because the board shows six players at once. Every sheet dims the whole screen, and on a desktop it keeps the width of the page under it. The rules open as a modal dialog, which keeps the keyboard inside and gives the focus back on closing.
+The title of a group beside its button takes up to three lines, smaller past 28 characters. A name too long for its line wraps and is never cut, and the fact beside it (points, « t’invite », what happened) stays whole. This reaches the ranking, the end of a game, the summary, the invitation, the log of the replay, « Journal », « Voler une carte », the lobby, the card of a seat, the members of a group and the account. The strip of opponents, the one-line log under the board, a received offer and the answers to an offer keep ten letters, because the board shows six players at once. Every sheet dims the whole screen, and on a desktop it keeps the width of the page under it. The rules open as a modal dialog, which keeps the keyboard inside and gives the focus back on closing.
 
 - Home, with and without a game to resume, the join sheet, the creation of a game (classic, Rush, seats), and the lobby in every state with its sheets.
 - The board in classic, Cities and Rush, for a player, a waiting player and a spectator. Its sheets reach 472 px of the 567 they may take.

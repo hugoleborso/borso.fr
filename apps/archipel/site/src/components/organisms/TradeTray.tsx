@@ -3,6 +3,7 @@ import type { HandCard, HandCardCounts } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
 import { listTrayCards } from '@site/lib/trade-draft.core';
+import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -32,7 +33,9 @@ export function TradeTray({
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
   const givenCards = listTrayCards(given, false);
-  const receivedCards = listTrayCards(received, onCycleReceived !== undefined, offered);
+  const isEditable = onCycleReceived !== undefined;
+  const rowWrap = isEditable ? '' : 'flex-wrap';
+  const receivedCards = listTrayCards(received, isEditable, offered);
   return (
     <div
       className="bg-parchment-light rounded-panel shadow-panel flex shrink-0 items-center gap-2 border-l-8 p-2"
@@ -40,10 +43,10 @@ export function TradeTray({
       data-testid="trade-tray"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-center gap-1.5" aria-label={t('trade.receive')}>
+        <div className={clsx('flex items-center gap-1.5', rowWrap)} aria-label={t('trade.receive')}>
           <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
           {receivedCards.map(({ card, count, isHeld }) => (
-            <span key={card} className="w-9 min-w-0 shrink">
+            <span key={card} className="flex w-9 min-w-0 shrink">
               <ResourceCard
                 card={card}
                 size="small"
@@ -56,10 +59,13 @@ export function TradeTray({
           ))}
           {party}
         </div>
-        <div className="flex min-h-10 items-center gap-1.5" aria-label={t('trade.give')}>
+        <div
+          className={clsx('flex min-h-10 items-center gap-1.5', rowWrap)}
+          aria-label={t('trade.give')}
+        >
           <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
           {givenCards.map(({ card, count }) => (
-            <span key={card} className="w-9 min-w-0 shrink">
+            <span key={card} className="flex w-9 min-w-0 shrink">
               <ResourceCard
                 card={card}
                 size="small"

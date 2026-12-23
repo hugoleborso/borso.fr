@@ -25,7 +25,7 @@ export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPane
         className="relative flex min-h-0 flex-col gap-1 overflow-y-auto"
       >
         {members.map((member) => (
-          <li key={member.playerId} className="flex min-h-10 items-center gap-2">
+          <li key={member.playerId} className="flex min-h-10 shrink-0 items-center gap-2">
             <SeatDisc nickname={member.nickname} colour={member.colour} size="small" />
             <span className="min-w-0 wrap-anywhere">{member.nickname}</span>
             {member.isYou ? (

@@ -1,5 +1,5 @@
 import type { Action } from '@domain/action.types';
-import { type HandCard, type HandCardCounts, RESOURCES } from '@domain/board/board.types';
+import { type HandCard, type HandCardCounts } from '@domain/board/board.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { OfferId } from '@domain/game-state.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
@@ -103,7 +103,7 @@ export interface TrayCardState {
 export function listTrayCards(
   cards: HandCardCounts,
   isEveryCardShown: boolean,
-  offered: readonly HandCard[] = RESOURCES,
+  offered: readonly HandCard[] = HAND_CARDS,
 ): TrayCardState[] {
   return offered
     .map((card) => {

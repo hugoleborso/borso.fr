@@ -123,6 +123,12 @@ describe('ScreenHeader', () => {
       true,
       'line-clamp-2',
     ],
+    [
+      'takes three small lines beside a button',
+      'Les navigateurs du dimanche soir',
+      true,
+      'line-clamp-3',
+    ],
     ['keeps its full size with the row to itself', 'Mot de passe oublié', false, 'text-title'],
   ] as const)('writes a title that %s', (_case, title, hasAside, className) => {
     const header = mount(

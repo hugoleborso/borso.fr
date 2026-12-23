@@ -8,6 +8,8 @@ export type ReadStatus = 'pending' | 'error' | 'success';
 
 export type AccountArrival = 'signed-in' | 'signed-up';
 
+export type SignInWay = 'quick' | 'form';
+
 export interface AccountViewInput {
   readonly resetToken: string | null;
   readonly readStatus: ReadStatus;

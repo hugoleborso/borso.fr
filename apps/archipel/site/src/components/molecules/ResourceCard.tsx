@@ -16,7 +16,7 @@ interface ResourceCardProps {
 }
 
 const ICON_SIZE = { hand: 28, small: 20 } as const;
-const FACE_SIZE = { hand: 'h-12 w-full', small: 'h-10 w-9' } as const;
+const FACE_SIZE = { hand: 'h-12 w-full', small: 'h-10 w-full' } as const;
 
 // @FollowsBlueprint molecule-presentational
 export function ResourceCard({

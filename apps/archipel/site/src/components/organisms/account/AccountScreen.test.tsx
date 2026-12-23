@@ -377,6 +377,32 @@ describe('AccountScreen', () => {
     });
   });
 
+  it('shows only the latest refusal of the sign-up, whichever way was tried', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve({
+      ...STRANGER,
+      'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
+      'POST /api/accounts/sign-in/passkey/options': { status: 429, body: { error: 'too-many' } },
+      'POST /api/accounts/sign-up': { status: 409, body: { error: 'email-taken' } },
+    });
+    const { user } = showAccount();
+    await user.click(await screen.findByRole('button', { name: translate('signIn.toSignUp') }));
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    const first = (await screen.findByRole('alert')).textContent;
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).not.toBe(first);
+    });
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(first);
+    });
+  });
+
   it('draws the six colours on one row of discs, their names kept for a screen reader', async () => {
     serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } } });
     showAccount();

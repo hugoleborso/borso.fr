@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { IconButton } from './IconButton';
+import { selectTitleClass } from './screen-title.core';
 
 interface ScreenHeaderProps {
   readonly title: string;
@@ -8,8 +9,6 @@ interface ScreenHeaderProps {
   readonly onBack: () => void;
   readonly aside?: ReactNode;
 }
-
-const LONGEST_TITLE_BESIDE_AN_ASIDE = 18;
 
 // @FollowsBlueprint molecule-presentational
 export function ScreenHeader({ title, backLabel, onBack, aside }: ScreenHeaderProps) {
@@ -19,9 +18,7 @@ export function ScreenHeader({ title, backLabel, onBack, aside }: ScreenHeaderPr
       <h1
         className={clsx(
           'font-display min-w-0 flex-1',
-          aside !== undefined && title.length > LONGEST_TITLE_BESIDE_AN_ASIDE
-            ? 'line-clamp-2 text-base leading-6 wrap-anywhere'
-            : 'text-title truncate leading-8',
+          selectTitleClass(title.length, aside !== undefined),
         )}
       >
         {title}

@@ -112,12 +112,17 @@ describe('composeOffer and composeCounter', () => {
 describe('listTrayCards', () => {
   it('lists the held cards, or every card with its count', () => {
     expect(listTrayCards({ ore: 2 }, false)).toEqual([{ card: 'ore', count: 2, isHeld: true }]);
-    expect(listTrayCards({ ore: 2 }, true).map((tray) => tray.isHeld)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
+    expect(
+      listTrayCards({ ore: 2 }, true)
+        .filter((tray) => !tray.isHeld)
+        .map((tray) => tray.card),
+    ).toEqual(['wood', 'brick', 'wheat', 'wool', 'paper', 'cloth', 'coin']);
+  });
+
+  it('lists the commodities held, which an offer of Cities can hold', () => {
+    expect(listTrayCards({ paper: 2, coin: 1 }, false).map((tray) => tray.card)).toEqual([
+      'paper',
+      'coin',
     ]);
   });
 
