@@ -43,6 +43,8 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - **`Idempotency-Key` header.** The `key` above, sent with each attempt.
 - **Set-aside fields of a waiting change.** `serverErrors` holds the number of 500 answers and the time of the first, and `canSendAgain` says the member may send it again.
 - **Note of what left.** `localStorage` keeps, for each API root, the path, the member and the identifiers of the last change that left for each row, never the typed words, for 14 days. It is how an older change of the row is recognised, in another tab too.
+- **Note of what is gone.** `localStorage` keeps the path, the member, the identifiers and the key of a change that was answered or dropped, for 14 days, so it does not come back when the disk refused to delete it.
+- **`isOverdueReported`** on a waiting change says Sentry already heard of it.
 - **Alerts not delivered.** `localStorage` keeps the alerts Sentry has not received, without the typed words, until the server answers a request.
 - **`idempotent_write` table.** `key` (primary key), `member_id`, `visitor_fingerprint`, `request_fingerprint` (method, path and body), `status`, `content_type`, `body`, `created_at`, `answered_at`. Rows older than 30 days go with the existing daily job. A change that waited more than 14 days is shown as refused and is not sent, in a tab left open too.
 - **Creates.** A create accepts the `id` the phone chose. A second create of the same `id` answers with the row that exists. A setlist entry also accepts the `index` it goes to.
@@ -59,6 +61,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - Safari erases the storage of a site after 7 days of Safari use without a gesture on it. An application installed on the home screen is exempt ([WebKit](https://webkit.org/tracking-prevention/), read on 2026-12-23).
 - A change made by an assistant through MCP does not go through the phone, so it is out of scope.
 - Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.
+- When the browser refuses `localStorage` as well as the disk, these notes last only as long as the tab. An older value can then still win between two tabs, and an alert is lost if the app closes.
 - While a later change waits behind one set aside, the screens reading the same data keep the copy they hold, so what the member typed stays visible. What others change there shows once the member sends or drops the change set aside.
 - A visitor with no account, who votes or changes a registration, needs the network. Nothing of theirs is kept, because their token must not reach the disk.
 

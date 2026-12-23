@@ -11,10 +11,11 @@ import {
   isOverdue,
   judgeAttempt,
   judgeServerError,
-  mergeChanges,
   readFinalAnswer,
   readApiRoot,
+  readStoredAlerts,
   readStoredChanges,
+  selectNewlyOverdue,
   selectSettlement,
   selectWaitingChanges,
   summariseOutbox,
@@ -145,12 +146,6 @@ describe('the order of the changes', () => {
     const second = buildKeptChange({ key: 'a', sequence: 2 });
     const twin = buildKeptChange({ key: 'b', sequence: 2 });
     expect([twin, second, first].toSorted(compareChanges)).toEqual([first, second, twin]);
-  });
-
-  it('prefers what this tab knows over the disk, and keeps the order', () => {
-    const stored = [buildKeptChange({ key: 'b', sequence: 2 }), buildKeptChange({ key: 'a' })];
-    const refused = buildKeptChange({ key: 'a', state: 'refused' });
-    expect(mergeChanges(stored, [refused])).toEqual([refused, stored[0]]);
   });
 });
 
@@ -304,23 +299,42 @@ describe('summariseOutbox', () => {
   );
 });
 
+describe('selectNewlyOverdue', () => {
+  it('names what waits for more than a day and was not reported yet', () => {
+    const old = buildKeptChange({ key: 'old' });
+    const reported = buildKeptChange({ key: 'reported', isOverdueReported: true });
+    const young = buildKeptChange({ key: 'young', madeAt: 1 });
+    expect(selectNewlyOverdue([old, reported, young], DAY + 1)).toEqual([old]);
+  });
+});
+
+describe('readStoredAlerts', () => {
+  it('reads back the alerts it understands and drops the rest', () => {
+    const alert = describeAlert({ kind: 'overdue', change: buildKeptChange() });
+    expect(readStoredAlerts([{ kind: 'overdue' }, alert, 'text'])).toEqual([alert]);
+  });
+});
+
 describe('describeAlert', () => {
   const change = buildKeptChange();
-  const written = { root: 'tasks', method: 'PUT' };
+  const written = { key: 'key-1', root: 'tasks', method: 'PUT' };
 
   it('tells where the change goes, the status of a refusal and the name of a storage error', () => {
     expect(describeAlert({ kind: 'refused', change, status: 409 })).toEqual({
+      kind: 'refused',
       ...written,
       status: 409,
       errorName: null,
     });
     expect(describeAlert({ kind: 'overdue', change })).toEqual({
+      kind: 'overdue',
       ...written,
       status: null,
       errorName: null,
     });
     const error = new DOMException('full', 'QuotaExceededError');
     expect(describeAlert({ kind: 'not-kept', change, error })).toEqual({
+      kind: 'not-kept',
       ...written,
       status: null,
       errorName: 'QuotaExceededError',
@@ -333,6 +347,8 @@ describe('describeAlert', () => {
 
   it('names no change when the disk could not be read', () => {
     expect(describeAlert({ kind: 'not-read', error: new TypeError('x') })).toEqual({
+      kind: 'not-read',
+      key: null,
       root: null,
       method: null,
       status: null,

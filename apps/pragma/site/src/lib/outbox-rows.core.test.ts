@@ -5,6 +5,7 @@ import {
   selectNextChange,
   selectWithdrawals,
   toDeparture,
+  withDeparture,
 } from './outbox-rows.core';
 import { buildKeptChange } from './outbox.test-utils';
 
@@ -236,7 +237,6 @@ describe('selectWithdrawals', () => {
 
   it.each<[string, Partial<KeptChange>]>([
     ['another row', { path: `/api/tasks/${TWO}` }],
-    ['another root', { root: 'songs' }],
     ['another member', { memberId: 'member-2' }],
     ['an older change', { sequence: 0 }],
   ])('keeps a change after the departure of %s', (_case, departure) => {
@@ -274,5 +274,39 @@ describe('toDeparture', () => {
       headers: {},
       body: JSON.stringify({ id: ONE, named: [ONE, TWO] }),
     });
+  });
+});
+
+describe('withDeparture', () => {
+  const PATH = `/api/tasks/${ONE}`;
+  const first = buildKeptChange({ key: 'first', path: PATH, sequence: 1 });
+  const second = buildKeptChange({ key: 'second', path: PATH, sequence: 2 });
+  const listKeys = (changes: readonly KeptChange[]) =>
+    changes
+      .reduce<readonly KeptChange[]>((departures, change) => withDeparture(departures, change), [])
+      .map(({ key }) => key);
+
+  it('keeps the newest change of a row, in whatever order they left', () => {
+    expect(listKeys([first, second])).toEqual(['second']);
+    expect(listKeys([second, first])).toEqual(['second']);
+  });
+
+  it('keeps one note for an order that names the same rows in another order', () => {
+    const order = { path: '/api/tasks/order', body: JSON.stringify([ONE, TWO]) };
+    const reversed = { ...order, body: JSON.stringify([TWO, ONE]) };
+    expect(
+      listKeys([
+        { ...first, ...order },
+        { ...second, ...reversed },
+      ]),
+    ).toEqual(['second']);
+  });
+
+  it.each<[string, Partial<KeptChange>]>([
+    ['another member', { memberId: 'member-2' }],
+    ['another row', { path: `/api/tasks/${TWO}` }],
+    ['a body that names other rows', { body: `{"songId":"${TWO}"}` }],
+  ])('keeps the note of %s too', (_case, other) => {
+    expect(listKeys([first, { ...second, ...other }])).toEqual(['first', 'second']);
   });
 });

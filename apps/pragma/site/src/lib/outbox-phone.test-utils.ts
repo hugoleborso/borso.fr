@@ -1,12 +1,13 @@
 import { vi } from 'vitest';
 import { z } from 'zod';
+import { createDeviceNotes } from './device-notes.utils';
 import {
   createFakeRecordDatabase,
   type FakeRecordDatabase,
 } from './fake-record-database.test-utils';
 import { openOutboxStorage, type RunExclusively } from './outbox.adapter';
 import type { ChangeRequest, KeptChange, OutboxAlert } from './outbox.core';
-import { openDepartureLog } from './outbox-departures.adapter';
+import { createFakeNoteStorage, type FakeNoteStorage } from './outbox.test-utils';
 import { createOutbox, type Outbox, type OutboxAttempt } from './outbox.store';
 
 export const ROW = '/api/tasks/11111111-0000-4000-8000-000000000000';
@@ -31,6 +32,7 @@ export const CUT: OutboxAttempt = { kind: 'dropped', error: new TypeError('Faile
 
 export interface Phone {
   readonly database: FakeRecordDatabase;
+  readonly notes: FakeNoteStorage;
   isOnline: boolean;
   memberId: string | null;
   readonly sent: KeptChange[];
@@ -47,7 +49,6 @@ export interface Phone {
 const titleSchema = z.object({ title: z.string() });
 
 export function createPhone(): Phone {
-  const departures = openDepartureLog();
   const locks = new Map<string, Promise<unknown>>();
   let opening = 0;
   const never = <Result>(): Promise<Result> => new Promise(() => undefined);
@@ -61,6 +62,7 @@ export function createPhone(): Phone {
   };
   const phone: Phone = {
     database: createFakeRecordDatabase('key'),
+    notes: createFakeNoteStorage(),
     isOnline: true,
     memberId: 'member-1',
     sent: [],
@@ -72,7 +74,7 @@ export function createPhone(): Phone {
       const isClosed = (): boolean => ownOpening !== opening;
       const outbox = createOutbox({
         storage: openOutboxStorage(phone.database),
-        departures,
+        notes: createDeviceNotes(phone.notes),
         send: async (change) => {
           phone.sent.push(change);
           phone.rowsAtSend.push([...phone.database.rows.keys()]);

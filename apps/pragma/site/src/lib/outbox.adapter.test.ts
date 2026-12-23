@@ -16,6 +16,7 @@ const CHANGE: KeptChange = {
   state: 'waiting',
   canSendAgain: false,
   serverErrors: null,
+  isOverdueReported: false,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -29,7 +30,7 @@ describe('openOutboxStorage', () => {
     expect(database.createdStores).toEqual(['changes:key']);
     expect(await openOutboxStorage(database).list()).toEqual({ kind: 'read', changes: [CHANGE] });
 
-    await storage.remove(CHANGE.key);
+    expect(await storage.remove(CHANGE.key)).toBe(true);
     expect(await storage.list()).toEqual({ kind: 'read', changes: [] });
   });
 
@@ -40,7 +41,8 @@ describe('openOutboxStorage', () => {
     const storage = openOutboxStorage(database);
 
     expect(await storage.save(CHANGE)).toEqual({ kind: 'not-kept', error: full });
-    await expect(storage.remove(CHANGE.key)).resolves.toBeUndefined();
+    expect(database.rows.size).toBe(0);
+    expect(await storage.remove(CHANGE.key)).toBe(false);
   });
 
   it('says that the database could not be read, instead of answering an empty queue', async () => {
@@ -113,7 +115,7 @@ describe('readBrowserOutboxStorage', () => {
       error: new Error('indexeddb-absent'),
     });
     expect(await storage.list()).toEqual({ kind: 'read', changes: [] });
-    await expect(storage.remove('key-1')).resolves.toBeUndefined();
+    expect(await storage.remove('key-1')).toBe(true);
   });
 });
 

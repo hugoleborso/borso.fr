@@ -1,35 +1,31 @@
+import type { DeviceNotes } from './device-notes.utils';
 import { createListeners } from './listeners.utils';
-import { isOverdue, type KeptChange, type OutboxAlert } from './outbox.core';
+import { type AlertCause, describeAlert, type OutboxAlert, readStoredAlerts } from './outbox.core';
 
 export interface OutboxAlerts {
-  readonly raise: (alert: OutboxAlert) => void;
-  readonly raiseOverdue: (waiting: readonly KeptChange[], now: number) => void;
+  readonly raise: (cause: AlertCause) => void;
   readonly deliver: () => void;
   readonly onAlert: (listener: (alert: OutboxAlert) => void) => () => void;
 }
 
-// @FollowsBlueprint external-store-module
-export function createOutboxAlerts(): OutboxAlerts {
-  const listeners = createListeners<OutboxAlert>();
-  const undelivered: OutboxAlert[] = [];
-  const overdueKeys = new Set<string>();
+const UNDELIVERED = 'pragma.outbox-alerts';
 
-  const raise = (alert: OutboxAlert): void => {
-    undelivered.push(alert);
-  };
+// @FollowsBlueprint utils-pure-module
+export function createOutboxAlerts(notes: DeviceNotes): OutboxAlerts {
+  const listeners = createListeners<OutboxAlert>();
+  const list = (): OutboxAlert[] => readStoredAlerts(notes.read(UNDELIVERED));
 
   return {
-    raise,
-    raiseOverdue: (waiting, now) => {
-      for (const change of waiting) {
-        const isNews = isOverdue(change, now) && !overdueKeys.has(change.key);
-        if (!isNews) continue;
-        overdueKeys.add(change.key);
-        raise({ kind: 'overdue', change });
-      }
+    raise: (cause) => {
+      const alert = describeAlert(cause);
+      const others = list().filter(({ kind, key }) => kind !== alert.kind || key !== alert.key);
+      notes.write(UNDELIVERED, [...others, alert]);
     },
     deliver: () => {
-      for (const alert of undelivered.splice(0)) listeners.emit(alert);
+      const undelivered = list();
+      if (undelivered.length === 0) return;
+      notes.write(UNDELIVERED, []);
+      for (const alert of undelivered) listeners.emit(alert);
     },
     onAlert: listeners.add,
   };

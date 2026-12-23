@@ -16,6 +16,7 @@ const TROUBLE_LONG_ENOUGH_TO_LEAVE_WITHOUT_THE_DISK = MINUTE;
 
 const UNREADABLE = (phone: Phone): void =>
   phone.database.fail({ read: new DOMException('broken', 'UnknownError') });
+const FULL = { write: new DOMException('full', 'QuotaExceededError') };
 const SILENT = (phone: Phone): void => phone.database.goSilent();
 
 function repairDisk(phone: Phone): void {
@@ -63,6 +64,18 @@ async function setAsideInFirstTab() {
   await settleNow(11 * MINUTE);
   const sentBefore = phone.sent.length;
   return { phone, first, sentSince: () => phone.titles().slice(sentBefore) };
+}
+
+function createFullPhone(): Phone {
+  const phone = createPhone();
+  phone.database.fail(FULL);
+  return phone;
+}
+
+async function closeThenFillTheDisk(): Promise<Phone> {
+  const phone = await closeWithAWaiting();
+  phone.database.fail(FULL);
+  return phone;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -183,6 +196,187 @@ describe('two troubles at once', () => {
       expect(phone.sent.map((change) => change.memberId)).toEqual(['member-2', 'member-1']);
     });
   });
+
+  describe('a disk that refuses writes', () => {
+    it('and cannot be read either: the older change of a second tab is set aside', async () => {
+      const phone = createPhone();
+      phone.database.fail({ ...FULL, read: new DOMException('broken', 'UnknownError') });
+      phone.reply = () => CUT;
+      const [first, second] = [phone.openApp(), phone.openApp()];
+      void first.leave(request('A', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      phone.reply = () => answer();
+      const sentBefore = phone.sent.length;
+      void second.leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['B']);
+      expect(first.read()).toMatchObject(A_SET_ASIDE);
+    });
+
+    it('then does not answer: each change is still sent once, in order', async () => {
+      const phone = createFullPhone();
+      const outbox = phone.openApp();
+      void outbox.leave(request('A', { path: ROW }));
+      SILENT(phone);
+      void outbox.leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(phone.titles()).toEqual(['A', 'B']);
+      expect(outbox.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and a cut network: the changes of the tab leave in order once it returns', async () => {
+      const phone = createFullPhone();
+      phone.reply = () => CUT;
+      const outbox = phone.openApp();
+      void outbox.leave(request('A', { path: ROW }));
+      void outbox.leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(outbox.read()).toMatchObject({ waitingCount: 2, refused: [] });
+
+      const sentBefore = phone.sent.length;
+      phone.reply = () => answer();
+      await settleNow(5 * MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['A', 'B']);
+      expect(phone.database.rows.size).toBe(0);
+    });
+
+    it('and a server that keeps answering 500: the change is set aside, then sent again', async () => {
+      const phone = createFullPhone();
+      phone.reply = () => answer(500);
+      const outbox = phone.openApp();
+      void outbox.leave(request('A', { path: ROW }));
+      await settleNow(11 * MINUTE);
+      expect(outbox.read()).toMatchObject({ waitingCount: 0, ...A_SET_ASIDE });
+
+      phone.reply = () => answer();
+      await outbox.sendAgain(outbox.read().refused[0]?.key ?? '');
+      await settleNow(MINUTE);
+      expect(outbox.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and a reopened application: what was answered or dropped does not come back', async () => {
+      const phone = await closeThenFillTheDisk();
+      await openAndSettle(phone);
+      expect(phone.titles()).toEqual(['A']);
+      expect(phone.database.rows.size).toBe(1);
+
+      phone.closeEveryApp();
+      const reopened = await openAndSettle(phone);
+      expect(phone.titles()).toEqual(['A']);
+      expect(reopened.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and a reopened application: a notice the member closed stays closed', async () => {
+      const phone = await closeThenFillTheDisk();
+      phone.reply = () => answer(409);
+      const outbox = await openAndSettle(phone);
+      await outbox.dismissRefusal(outbox.read().refused[0]?.key ?? '');
+      phone.closeEveryApp();
+      const reopened = await openAndSettle(phone);
+      expect(phone.titles()).toEqual(['A']);
+      expect(reopened.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and two tabs: what one tab dropped is neither shown nor sent again by the other', async () => {
+      const phone = await closeThenFillTheDisk();
+      phone.reply = () => answer(500);
+      const first = await openAndSettle(phone);
+      await settleNow(11 * MINUTE);
+      expect(first.read()).toMatchObject(A_SET_ASIDE);
+      phone.database.fail({});
+      const key = first.read().refused[0]?.key ?? '';
+      const second = await openAndSettle(phone);
+      await settleNow(11 * MINUTE);
+      await second.dismissRefusal(key);
+      expect(phone.database.rows.size).toBe(0);
+
+      const sentBefore = phone.sent.length;
+      await first.sendAgain(key);
+      await settleNow(MINUTE);
+      expect(phone.sent).toHaveLength(sentBefore);
+      expect(first.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and two tabs: the older change is set aside when the newer one left first', async () => {
+      const phone = createFullPhone();
+      const [first, second] = [phone.openApp(), phone.openApp()];
+      phone.reply = () => CUT;
+      const saving = first.leave(request('A', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      phone.reply = () => answer();
+      const sentBefore = phone.sent.length;
+      void second.leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['B']);
+      expect(first.read()).toMatchObject({ waitingCount: 0, ...A_SET_ASIDE });
+      expect((await saving)?.ok).toBe(false);
+
+      await first.sendAgain(first.read().refused[0]?.key ?? '');
+      await settleNow(MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['B', 'A']);
+      expect(first.read()).toMatchObject(NOTHING_LEFT);
+    });
+
+    it('and another member: only the member who made a change sends it', async () => {
+      const phone = createFullPhone();
+      phone.reply = () => CUT;
+      const outbox = phone.openApp();
+      void outbox.leave(request('A', { path: ROW }));
+      await settleNow(MINUTE);
+      const sentBefore = phone.sent.length;
+      phone.memberId = 'member-2';
+      phone.reply = () => answer();
+      void outbox.leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['B']);
+      expect(outbox.read()).toMatchObject(NOTHING_LEFT);
+
+      phone.signIn(outbox, 'member-1');
+      await settleNow(MINUTE);
+      expect(phone.titles().slice(sentBefore)).toEqual(['B', 'A']);
+    });
+  });
+
+  it('two tabs with a working disk: what one tab saw answered is not set aside by the other', async () => {
+    const phone = createPhone();
+    const [first, second] = [phone.openApp(), phone.openApp()];
+    phone.reply = () => CUT;
+    const saving = first.leave(request('A', { path: ROW }));
+    await settleNow(5 * MINUTE);
+    phone.reply = () => answer();
+    void second.leave(request('B', { path: ROW }));
+    await settleNow(5 * MINUTE);
+    expect((await saving)?.status).toBe(200);
+    expect(first.read()).toMatchObject(NOTHING_LEFT);
+    expect(second.read()).toMatchObject(NOTHING_LEFT);
+  });
+
+  it.each([
+    ['refused', async () => undefined],
+    [
+      'refused, then dropped,',
+      async (outbox: Outbox) => await outbox.dismissRefusal(outbox.read().refused[0]?.key ?? ''),
+    ],
+  ] as const)(
+    'two tabs with a working disk: what one tab saw %s frees the screen that waits in the other',
+    async (_case, finish) => {
+      const phone = createPhone();
+      phone.reply = () => CUT;
+      const saving = phone.openApp().leave(request('A', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      phone.reply = () => answer(409);
+      const second = phone.openApp();
+      void second.load();
+      await settleNow(1);
+      expect(second.read().refused).toMatchObject([{ title: 'A' }]);
+      await finish(second);
+
+      const sentBefore = phone.sent.length;
+      await settleNow(5 * MINUTE);
+      expect((await saving)?.status).toBe(408);
+      expect(phone.sent).toHaveLength(sentBefore);
+    },
+  );
 
   it('a disk slow then unreadable: the failures add up, and it is read once it works', async () => {
     const phone = await closeWithAWaiting();

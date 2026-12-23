@@ -59,37 +59,50 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
   const openings: string[] = [];
   let failures: FakeFailures = {};
   let isSilent = false;
+  let unanswered: (() => void)[] = [];
 
   const settle = (
     target: FailingTarget,
     success: string,
     failure: DOMException | 'unnamed' | undefined,
     failureEvent = 'error',
+    commit: () => void = () => undefined,
   ): void => {
-    if (isSilent) return;
-    queueMicrotask(() => {
+    const answer = (): void => {
       if (failure !== undefined && failure !== 'unnamed') target.failWith(failure);
+      if (failure === undefined) commit();
       target.dispatchEvent(new Event(failure === undefined ? success : failureEvent));
-    });
+    };
+    if (isSilent) unanswered.push(answer);
+    else queueMicrotask(answer);
   };
 
-  const store: FakeStore = {
-    put: (record) => rows.set(readKey(record, keyPath), structuredClone(record)),
-    delete: (key) => rows.delete(key),
+  const createStore = (operations: (() => void)[]): FakeStore => ({
+    put: (record) => {
+      const copy: unknown = structuredClone(record);
+      operations.push(() => rows.set(readKey(copy, keyPath), copy));
+    },
+    delete: (key) => {
+      operations.push(() => rows.delete(key));
+    },
     getAll: () => {
       const request = new FakeRequest([...rows.values()]);
       settle(request, 'success', failures.read);
       return request;
     },
-  };
+  });
   const connection: FakeConnection = {
     createObjectStore: (name, options) => {
       createdStores.push(`${name}:${options.keyPath}`);
     },
     transaction: (_name, mode) => {
-      const transaction = new FakeTransaction(store);
+      const operations: (() => void)[] = [];
+      const transaction = new FakeTransaction(createStore(operations));
+      const commit = (): void => {
+        for (const operate of operations) operate();
+      };
       if (mode === 'readwrite')
-        settle(transaction, 'complete', failures.write, failures.writeEnds ?? 'error');
+        settle(transaction, 'complete', failures.write, failures.writeEnds ?? 'error', commit);
       return transaction;
     },
   };
@@ -106,6 +119,8 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
     },
     answerAgain: () => {
       isSilent = false;
+      for (const answer of unanswered) queueMicrotask(answer);
+      unanswered = [];
     },
     open: (name, version) => {
       openings.push(`${name}@${version}`);

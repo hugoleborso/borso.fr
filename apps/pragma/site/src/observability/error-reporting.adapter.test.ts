@@ -14,6 +14,7 @@ import {
   startErrorReporting,
 } from './error-reporting.adapter';
 import { ApiError } from '../lib/api.client';
+import { describeAlert } from '../lib/outbox.core';
 import { NetworkDropError } from '../lib/read-batch.core';
 
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
@@ -271,6 +272,7 @@ describe('reportKeptChangeAtRisk', () => {
     state: 'waiting',
     canSendAgain: false,
     serverErrors: null,
+    isOverdueReported: false,
   } as const;
 
   beforeEach(() => sentry.captureMessage.mockClear());
@@ -286,8 +288,8 @@ describe('reportKeptChangeAtRisk', () => {
     [{ kind: 'overdue', change }, 'KeptChangeStillWaiting', 'none', 'none'],
   ] as const)(
     'reports %o without what was written nor who wrote it',
-    (alert, name, status, error) => {
-      reportKeptChangeAtRisk(alert);
+    (cause, name, status, error) => {
+      reportKeptChangeAtRisk(describeAlert(cause));
 
       expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
         level: 'error',
@@ -303,7 +305,8 @@ describe('reportKeptChangeAtRisk', () => {
   );
 
   it('reports that the kept changes could not be read', () => {
-    reportKeptChangeAtRisk({ kind: 'not-read', error: new DOMException('secret', 'UnknownError') });
+    const error = new DOMException('secret', 'UnknownError');
+    reportKeptChangeAtRisk(describeAlert({ kind: 'not-read', error }));
 
     expect(sentry.captureMessage).toHaveBeenCalledWith('KeptChangesNotRead', {
       level: 'error',

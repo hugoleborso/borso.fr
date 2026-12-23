@@ -1,9 +1,10 @@
 import type { AppRouter } from '@api/app';
 import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { hc } from 'hono/client';
+import { createDeviceNotes } from './device-notes.utils';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
-import { openDepartureLog } from './outbox-departures.adapter';
 import { isWriteInProgress, type KeptChange, toChangeRequest, toRequestInit } from './outbox.core';
 import { createOutbox, type OutboxAttempt } from './outbox.store';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
@@ -118,7 +119,7 @@ function waitInBrowser(milliseconds: number): Promise<void> {
 
 export const outbox = createOutbox({
   storage: readBrowserOutboxStorage(),
-  departures: openDepartureLog(),
+  notes: createDeviceNotes(deviceStorage),
   send: sendKeptChange,
   runExclusively: runInOneTab,
   readMemberId: readSessionMember,

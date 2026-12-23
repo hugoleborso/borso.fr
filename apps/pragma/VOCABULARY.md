@@ -522,6 +522,30 @@ Lives in: `domain/kept-write.core.ts`
 
 Invariants: `api/src/idempotent-writes/INVARIANTS.md`
 
+## Departure
+
+The moment a **kept write** leaves the phone for the API, answered or not, and
+the note of it in the browser's storage. The note names the path, the member and
+the identifiers of the write, never the words typed.
+
+Lives in: `site/src/lib/outbox-departures.utils.ts`, `site/src/lib/outbox-rows.core.ts` (`toDeparture`)
+
+Not to be confused with: **gone**, the note that a kept write was answered or
+dropped while the disk refused to delete it, in the same file.
+
+## Set aside
+
+Said of a **kept write** the site stops sending by itself, because the API kept
+failing on it or because a newer write of its row already left. The member sees
+it in the notice, and sends it again or drops it.
+
+- Code: `state: 'refused'` with `canSendAgain: true`
+
+Lives in: `site/src/lib/outbox.core.ts` (`judgeServerError`), `site/src/lib/outbox-rows.core.ts` (`selectWithdrawals`)
+
+Not to be confused with: a refused write, which the API answered with a no, or
+which waited more than fourteen days. The member can only drop it.
+
 ## VAPID key pair
 
 The key pair a stage signs every push with, and whose public half a device

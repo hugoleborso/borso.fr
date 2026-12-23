@@ -11,7 +11,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { ApiError } from '../lib/api.client';
-import { describeAlert, type OutboxAlert } from '../lib/outbox.core';
+import type { OutboxAlert } from '../lib/outbox.core';
 import type { ReadBatchFailure } from '../lib/read-batch.adapter';
 import { NetworkDropError } from '../lib/read-batch.core';
 import type {
@@ -139,7 +139,7 @@ const KEPT_CHANGE_AT_RISK = {
 } as const satisfies Record<OutboxAlert['kind'], string>;
 
 export function reportKeptChangeAtRisk(alert: OutboxAlert): void {
-  const { root, method, status, errorName } = describeAlert(alert);
+  const { root, method, status, errorName } = alert;
   Sentry.captureMessage(KEPT_CHANGE_AT_RISK[alert.kind], {
     level: 'error',
     tags: {

@@ -15,6 +15,7 @@ const storedChangeSchema = z.object({
   state: z.enum(['waiting', 'refused']),
   canSendAgain: z.boolean().default(false),
   serverErrors: z.object({ count: z.number(), since: z.number() }).nullable().default(null),
+  isOverdueReported: z.boolean().default(false),
 });
 
 export type KeptChange = Readonly<z.infer<typeof storedChangeSchema>>;
@@ -107,14 +108,6 @@ export function toRequestInit(change: KeptChange): RequestInit {
 
 export function compareChanges(left: KeptChange, right: KeptChange): number {
   return left.sequence - right.sequence || left.key.localeCompare(right.key);
-}
-
-export function mergeChanges(
-  stored: readonly KeptChange[],
-  own: readonly KeptChange[],
-): KeptChange[] {
-  const ownKeys = new Set(own.map((change) => change.key));
-  return [...stored.filter((change) => !ownKeys.has(change.key)), ...own].toSorted(compareChanges);
 }
 
 export function selectWaitingChanges(
@@ -212,6 +205,10 @@ export function isOverdue(change: KeptChange, now: number): boolean {
   return now - change.madeAt > DAY_IN_MILLISECONDS;
 }
 
+export function selectNewlyOverdue(waiting: readonly KeptChange[], now: number): KeptChange[] {
+  return waiting.filter((change) => !change.isOverdueReported && isOverdue(change, now));
+}
+
 export function isLate(change: KeptChange, now: number): boolean {
   return now - change.madeAt >= LATE_AFTER_MS;
 }
@@ -268,25 +265,39 @@ function selectErrorName(error: unknown): string | null {
   return error instanceof Error || error instanceof DOMException ? error.name : null;
 }
 
-export type OutboxAlert =
+export type AlertCause =
   | { readonly kind: 'not-kept'; readonly change: KeptChange; readonly error: unknown }
   | { readonly kind: 'refused'; readonly change: KeptChange; readonly status: number | null }
   | { readonly kind: 'overdue'; readonly change: KeptChange }
   | { readonly kind: 'not-read'; readonly error: unknown };
 
-export interface AlertDescription {
-  readonly root: string | null;
-  readonly method: string | null;
-  readonly status: number | null;
-  readonly errorName: string | null;
+const outboxAlertSchema = z.object({
+  kind: z.enum(['not-kept', 'refused', 'overdue', 'not-read']),
+  key: z.string().nullable(),
+  root: z.string().nullable(),
+  method: z.string().nullable(),
+  status: z.number().nullable(),
+  errorName: z.string().nullable(),
+});
+
+export type OutboxAlert = Readonly<z.infer<typeof outboxAlertSchema>>;
+
+// @FollowsBlueprint core-parse-untrusted
+export function readStoredAlerts(records: readonly unknown[]): OutboxAlert[] {
+  return records.flatMap((record) => {
+    const alert = outboxAlertSchema.safeParse(record);
+    return alert.success ? [alert.data] : [];
+  });
 }
 
-export function describeAlert(alert: OutboxAlert): AlertDescription {
-  const change = 'change' in alert ? alert.change : { root: null, method: null };
+export function describeAlert(cause: AlertCause): OutboxAlert {
+  const change = 'change' in cause ? cause.change : { key: null, root: null, method: null };
   return {
+    kind: cause.kind,
+    key: change.key,
     root: change.root,
     method: change.method,
-    status: alert.kind === 'refused' ? alert.status : null,
-    errorName: selectErrorName(Reflect.get(alert, 'error')),
+    status: cause.kind === 'refused' ? cause.status : null,
+    errorName: selectErrorName(Reflect.get(cause, 'error')),
   };
 }

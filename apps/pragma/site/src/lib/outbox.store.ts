@@ -1,7 +1,6 @@
-import type { KeepOutcome, OutboxStorage, RunExclusively } from './outbox.adapter';
+import type { OutboxStorage, RunExclusively } from './outbox.adapter';
 import {
   type ChangeRequest,
-  compareChanges,
   EMPTY_OUTBOX,
   isLate,
   judgeAttempt,
@@ -11,6 +10,7 @@ import {
   type OutboxAlert,
   type OutboxSnapshot,
   readFinalAnswer,
+  selectNewlyOverdue,
   selectSettlement,
   selectWaitingChanges,
   type Settlement,
@@ -18,10 +18,11 @@ import {
 import { whenHeard } from './listeners.utils';
 import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
-import type { DepartureLog } from './outbox-departures.adapter';
+import type { DeviceNotes } from './device-notes.utils';
+import { createDepartureLog } from './outbox-departures.utils';
 import { createOutboxLanes, type LanePass, type LaneRun } from './outbox-lanes.store';
 import { createOutboxOpening } from './outbox-opening.store';
-import { createOutboxQueue } from './outbox-queue.store';
+import { createOutboxQueue, type OwnChange } from './outbox-queue.store';
 import {
   hasLaterChange,
   selectNextChange,
@@ -36,7 +37,7 @@ export type OutboxAttempt =
 
 export interface OutboxSettings {
   readonly storage: OutboxStorage;
-  readonly departures: DepartureLog;
+  readonly notes: DeviceNotes;
   readonly send: (change: KeptChange) => Promise<OutboxAttempt>;
   readonly runExclusively: RunExclusively;
   readonly readMemberId: () => string | null;
@@ -72,15 +73,14 @@ interface SettledChange {
 }
 
 const LONGEST_ANSWER_WAIT_MS = 30_000;
-const WITHDRAWN = { error: 'withdrawn-before-sending' } as const;
-const REQUEST_TIMEOUT_STATUS = 408;
 
 // @FollowsBlueprint external-store-module
 export function createOutbox(settings: OutboxSettings): Outbox {
-  const queue = createOutboxQueue(settings);
-  const { ownChanges, publish } = queue;
-  const alerts = createOutboxAlerts();
+  const alerts = createOutboxAlerts(settings.notes);
   const outdatedRoots = createOutdatedRoots();
+  const departures = createDepartureLog(settings.notes, settings.now);
+  const queue = createOutboxQueue({ ...settings, departures, onWithdrawn: outdatedRoots.add });
+  const { ownChanges, publish } = queue;
   const unsavedKeys = new Set<string>();
   let lastSequence = 0;
   let lastSavedSequence = 0;
@@ -99,7 +99,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const settleBy: Record<Settlement, (settled: SettledChange) => Promise<void>> = {
-    forget: async ({ change }) => await queue.forget(change.key),
+    forget: async ({ change }) => await queue.forget(change),
     'keep-refusal': async ({ change, isSetAside }) => {
       const refusal = queue.keepRefused(change, isSetAside);
       outdatedRoots.add(change.root);
@@ -108,7 +108,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     'refuse-restored': async ({ change, response, isSetAside }) =>
       await refuseRestored(change, response.status, isSetAside),
     'forget-restored': async ({ change }) => {
-      const forgotten = queue.forget(change.key);
+      const forgotten = queue.forget(change);
       outdatedRoots.add(change.root);
       await forgotten;
     },
@@ -143,9 +143,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const withdraw = async ({ change, canSendAgain }: Withdrawal): Promise<void> => {
-    const own = ownChanges.get(change.key);
-    ownChanges.delete(change.key);
-    own?.resolve(Response.json(WITHDRAWN, { status: REQUEST_TIMEOUT_STATUS }));
+    queue.withdrawCaller(change);
     await refuseRestored(change, null, canSendAgain);
   };
 
@@ -175,15 +173,20 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   const emptyLane = async (root: string): Promise<LaneRun> => {
     let hasProgressed = false;
     for (;;) {
-      const reading = await queue.read();
+      await queue.read();
       const memberId = settings.readMemberId();
-      const changes = queue.changes();
-      const waiting = selectWaitingChanges(changes, memberId);
-      alerts.raiseOverdue(waiting, settings.now());
+      const selectOpen = (): KeptChange[] =>
+        selectWaitingChanges(queue.changes(), memberId).filter(
+          (change) => change.root === root && !queue.isAnsweredElsewhere(change.key),
+        );
+      for (const change of selectNewlyOverdue(selectOpen(), settings.now())) {
+        alerts.raise({ kind: 'overdue', change });
+        await queue.rewrite({ ...change, isOverdueReported: true });
+      }
       const isOnline = settings.isOnline();
       const withdrawals = selectWithdrawals(
-        waiting.filter((change) => isOnline && change.root === root),
-        settings.departures.list(),
+        isOnline ? selectOpen() : [],
+        departures.listLeft(root),
         settings.now(),
       );
       for (const withdrawal of withdrawals) await withdraw(withdrawal);
@@ -193,8 +196,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       if (!isOnline || next.kind === 'none') return { pass: 'finished', hasProgressed };
       if (next.kind === 'blocked') return { pass: 'blocked', hasProgressed };
       if (unsavedKeys.has(next.change.key)) return { pass: 'finished', hasProgressed };
-      const isLeavingWithoutTheDisk = reading.kind === 'not-read';
-      if (isLeavingWithoutTheDisk) settings.departures.add(next.change);
+      departures.noteLeft(next.change);
       const pass = await sendNext(next.change);
       if (pass !== 'answered') return { pass, hasProgressed };
       hasProgressed = true;
@@ -232,9 +234,10 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   });
   const load = opening.whenDecided;
 
-  const keep = async (change: KeptChange): Promise<void> => {
+  const keep = async (own: OwnChange): Promise<void> => {
+    const { change } = own;
     unsavedKeys.add(change.key);
-    const outcome: KeepOutcome = await settings.storage.save(change);
+    const outcome = await queue.add(own);
     unsavedKeys.delete(change.key);
     lastSavedSequence = Math.max(lastSavedSequence, change.sequence);
     const isAtRisk = outcome.kind === 'not-kept';
@@ -260,7 +263,11 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     leave: (request) => {
       const memberId = settings.readMemberId();
       if (memberId === null) return null;
-      lastSequence = Math.max(lastSequence + 1, settings.now());
+      const known = [...queue.changes(), ...departures.listLeft(request.root)];
+      lastSequence = Math.max(
+        settings.now(),
+        ...[lastSequence, ...known.map(({ sequence }) => sequence)].map((taken) => taken + 1),
+      );
       const change: KeptChange = {
         ...request,
         key: settings.createKey(),
@@ -270,13 +277,11 @@ export function createOutbox(settings: OutboxSettings): Outbox {
         state: 'waiting',
         canSendAgain: false,
         serverErrors: null,
+        isOverdueReported: false,
       };
-      const answer = new Promise<Response>((resolve) => {
-        ownChanges.set(change.key, { change, resolve, wasDelayed: !settings.isOnline() });
+      return new Promise((resolve) => {
+        void keep({ change, resolve, wasDelayed: !settings.isOnline() });
       });
-      publish([...queue.changes(), change].toSorted(compareChanges));
-      void keep(change);
-      return answer;
     },
     resume,
     noteServerAnswer: alerts.deliver,

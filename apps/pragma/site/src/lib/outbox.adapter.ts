@@ -17,7 +17,7 @@ export type StoredChanges =
 export interface OutboxStorage {
   readonly list: () => Promise<StoredChanges>;
   readonly save: (change: KeptChange) => Promise<KeepOutcome>;
-  readonly remove: (key: string) => Promise<void>;
+  readonly remove: (key: string) => Promise<boolean>;
 }
 
 const RECORDS = { databaseName: 'pragma-outbox', storeName: 'changes', keyPath: 'key' } as const;
@@ -56,7 +56,12 @@ export function openOutboxStorage(factory: DatabaseFactoryLike): OutboxStorage {
       }
     },
     remove: async (key) => {
-      await withinDeadline(records.remove(key)).catch(() => undefined);
+      try {
+        await withinDeadline(records.remove(key));
+        return true;
+      } catch {
+        return false;
+      }
     },
   };
 }
@@ -65,7 +70,7 @@ function createAbsentStorage(): OutboxStorage {
   return {
     list: () => Promise.resolve({ kind: 'read', changes: [] }),
     save: () => Promise.resolve({ kind: 'not-kept', error: new Error('indexeddb-absent') }),
-    remove: () => Promise.resolve(),
+    remove: () => Promise.resolve(true),
   };
 }
 

@@ -74,17 +74,31 @@ function selectHeldKeys(
 
 // @FollowsBlueprint core-projection
 export function toDeparture(change: KeptChange): KeptChange {
-  const named = readIdentifiers(String(change.body));
+  const named = readIdentifiers(String(change.body)).toSorted();
   return { ...change, headers: {}, body: JSON.stringify({ id: readCreatedId(change), named }) };
 }
 
 export function isOvertakenBy(change: KeptChange, departure: KeptChange): boolean {
   return (
     departure.memberId === change.memberId &&
-    departure.root === change.root &&
     compareChanges(change, departure) < 0 &&
     isWritingSameRow(change, departure)
   );
+}
+
+function isNoteOfSameRow(left: KeptChange, right: KeptChange): boolean {
+  return left.memberId === right.memberId && left.path === right.path && left.body === right.body;
+}
+
+// @FollowsBlueprint core-projection
+export function withDeparture(
+  departures: readonly KeptChange[],
+  change: KeptChange,
+): readonly KeptChange[] {
+  const note = toDeparture(change);
+  const sameRow = departures.filter((departure) => isNoteOfSameRow(departure, note));
+  const others = departures.filter((departure) => !sameRow.includes(departure));
+  return [...others, ...[...sameRow, note].toSorted(compareChanges).slice(-1)];
 }
 
 export interface Withdrawal {

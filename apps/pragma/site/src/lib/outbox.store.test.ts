@@ -17,6 +17,8 @@ const DAY = 86_400_000;
 const FIRST_RETRY = 1_000;
 const MINUTE = 60_000;
 
+const FULL = new DOMException('full', 'QuotaExceededError');
+
 async function failForTenMinutes() {
   const phone = createPhone();
   phone.reply = (change) => answer((change.body ?? '').includes('A') ? 500 : 200);
@@ -66,6 +68,34 @@ function saveOnce(phone: Phone) {
     await outbox.leave(request('A'));
   };
   return watch(outbox.whenAnsweredOrKept(saving()));
+}
+
+async function reopenWithTheNetwork(closing: Phone): Promise<string[]> {
+  const phone = closing;
+  expect(phone.alerts).toEqual([]);
+  phone.closeEveryApp();
+  phone.reply = () => answer();
+  const [first, second] = [phone.openApp(), phone.openApp()];
+  for (const tab of [first, second]) {
+    void tab.load();
+    tab.noteServerAnswer();
+  }
+  await settleNow(MINUTE);
+  return phone.alerts.map(({ kind, status }) => `${kind} ${status}`);
+}
+
+async function openCutWithAChangeAged(age: number): Promise<Phone> {
+  const phone = createPhone();
+  phone.isOnline = false;
+  void phone.openApp().leave(request('A', { path: ROW }));
+  await settleNow(1);
+  phone.closeEveryApp();
+  await settleNow(age);
+  phone.isOnline = true;
+  phone.reply = () => CUT;
+  void phone.openApp().load();
+  await settleNow(MINUTE);
+  return phone;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -447,7 +477,7 @@ describe('the outbox', () => {
       const { phone, outbox } = await openUnreadable();
       const saving = watch(outbox.leave(request('B', { path: OTHER_ROW })));
       await settleNow(5 * MINUTE);
-      expect(phone.alerts).toMatchObject([{ kind: 'not-read', error: { name: 'UnknownError' } }]);
+      expect(phone.alerts).toMatchObject([{ kind: 'not-read', errorName: 'UnknownError' }]);
       expect(phone.titles()).toEqual(['B']);
       expect(saving.status).toBe('settled');
 
@@ -532,7 +562,7 @@ describe('the outbox', () => {
 
   it('sends a change the disk refused, and tells Sentry it was at risk', async () => {
     const phone = createPhone();
-    phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+    phone.database.fail({ write: FULL });
     const response = await phone.openApp().leave(request('A'));
     expect(response?.status).toBe(200);
     expect(phone.alerts).toMatchObject([{ kind: 'not-kept' }]);
@@ -590,7 +620,7 @@ describe('the outbox', () => {
     it('about a full disk leaves once the server answers', async () => {
       const phone = createPhone();
       phone.reply = () => CUT;
-      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      phone.database.fail({ write: FULL });
       void phone.openApp().leave(request('A'));
       await settleNow(5 * MINUTE);
       expect(phone.alerts).toEqual([]);
@@ -614,7 +644,7 @@ describe('the outbox', () => {
 
     it('leaves at the end of the session, which the server answered too', async () => {
       const phone = createPhone();
-      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      phone.database.fail({ write: FULL });
       phone.reply = () => ({ kind: 'session-ended' });
       void phone.openApp().leave(request('A'));
       await settleNow();
@@ -625,15 +655,15 @@ describe('the outbox', () => {
   describe('a change that waits behind one set aside, in a tab left open', () => {
     it('is reported after a day, though nothing else runs', async () => {
       const { phone, outbox } = await failForTenMinutes();
+      const asideKey = outbox.read().refused[0]?.key;
+      const heldKey = [...phone.database.rows.keys()].find((key) => key !== asideKey);
       await settleNow(DAY - 12 * MINUTE);
       outbox.noteServerAnswer();
       expect(phone.alerts).toEqual([]);
 
       await settleNow(2 * MINUTE);
       outbox.noteServerAnswer();
-      expect(phone.alerts).toMatchObject([
-        { kind: 'overdue', change: { body: request('B').body } },
-      ]);
+      expect(phone.alerts).toMatchObject([{ kind: 'overdue', key: heldKey }]);
     });
 
     it('keeps the screens on the copy they hold until the member drops the first', async () => {
@@ -659,7 +689,7 @@ describe('the outbox', () => {
     it('is delivered when the network returns in the same opening', async () => {
       const phone = createPhone();
       phone.isOnline = false;
-      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      phone.database.fail({ write: FULL });
       const outbox = phone.openApp();
       void outbox.leave(request('A'));
       await settleNow(DAY + 1);
@@ -687,6 +717,86 @@ describe('the outbox', () => {
       await settleNow();
       expect(phone.alerts.map((alert) => alert.kind)).toEqual(['overdue']);
     });
+  });
+
+  describe('an alert raised while every request is cut, in an application closed before the network returns', () => {
+    it('about a change overdue is delivered once by the two tabs opened next', async () => {
+      const phone = await openCutWithAChangeAged(DAY + 1);
+      expect(await reopenWithTheNetwork(phone)).toEqual(['overdue null']);
+    });
+
+    it('about a change older than fourteen days is delivered', async () => {
+      const phone = await openCutWithAChangeAged(14 * DAY + 1);
+      expect(await reopenWithTheNetwork(phone)).toEqual(['overdue null', 'refused null']);
+    });
+
+    it('about a change set aside because a newer one left is delivered', async () => {
+      const phone = createPhone();
+      phone.reply = () => CUT;
+      phone.database.fail({ write: FULL });
+      const first = phone.openApp();
+      void first.leave(request('A', { path: ROW }));
+      await settleNow(1);
+      void phone.openApp().leave(request('B', { path: ROW }));
+      await settleNow(5 * MINUTE);
+      expect(first.read().refused).toMatchObject([{ title: 'A' }]);
+      expect(await reopenWithTheNetwork(phone)).toEqual([
+        'not-kept null',
+        'not-kept null',
+        'refused null',
+      ]);
+    });
+
+    it('about a full disk is delivered', async () => {
+      const phone = createPhone();
+      phone.reply = () => CUT;
+      phone.database.fail({ write: FULL });
+      void phone.openApp().leave(request('A'));
+      await settleNow(MINUTE);
+      phone.database.fail({});
+      expect(await reopenWithTheNetwork(phone)).toEqual(['not-kept null']);
+    });
+
+    it('about an unreadable disk is delivered', async () => {
+      const { phone } = await openUnreadable();
+      phone.reply = () => CUT;
+      await settleNow(MINUTE);
+      phone.database.fail({});
+      expect(await reopenWithTheNetwork(phone)).toEqual(['not-read null']);
+    });
+  });
+
+  it('says at once that the server refused a change after a restart, and not again later', async () => {
+    const phone = createPhone();
+    phone.isOnline = false;
+    void phone.openApp().leave(request('A'));
+    await settleNow(1);
+    phone.closeEveryApp();
+    phone.isOnline = true;
+    phone.reply = () => answer(409);
+    void phone.openApp().load();
+    await settleNow(MINUTE);
+    expect(phone.alerts).toMatchObject([{ kind: 'refused', status: 409 }]);
+
+    phone.closeEveryApp();
+    const reopened = phone.openApp();
+    void reopened.load();
+    reopened.noteServerAnswer();
+    await settleNow(MINUTE);
+    expect(phone.alerts).toHaveLength(1);
+  });
+
+  it('puts a new change after what already left, though the clock of the phone went back', async () => {
+    const phone = createPhone();
+    void phone.openApp().leave(request('A', { path: ROW }));
+    await settleNow(MINUTE);
+    phone.closeEveryApp();
+    vi.setSystemTime(Date.now() - DAY);
+    const reopened = phone.openApp();
+    void reopened.leave(request('B', { path: ROW }));
+    await settleNow(MINUTE);
+    expect(phone.titles()).toEqual(['A', 'B']);
+    expect(reopened.read().refused).toEqual([]);
   });
 
   it('holds a read until no change waits under the roots it reads', async () => {
