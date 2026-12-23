@@ -21,3 +21,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:07] `impl-games` record stop answered 'Recording encoder fell more than 500 ms behind capture' and left a 0-byte file, at 30 fps with several agents running. --fps 6 to 12 and a retry gave a file. (where: agent-browser record start <file>.webm at 1280 x 720)
 - [2026-12-23 01:13] `impl-talos` Several recordings stopped with 'Recording encoder fell behind by more than 16 buffered frames' and left a missing or empty file, the same film passed on a later attempt (where: agent-browser record start --fps 12)
 - [2026-12-23 01:13] `impl-talos` The video path /brain/page/second-brain/projets/revue-atlas has a text of 164 px in the local data, so a tap on it opens no viewer (where: docs/features/talos/screens-fit/spec/spec.md behaviour 19)
+- [2026-12-23 01:19] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash cd /home/user/borso.fr/apps/talos; grep -rn "ResizeObserver" --include=*.ts --include=*.tsx site vit …  --noEmit -p site 2>&1 | tail -5) & (cat package.json | grep -n "mutat"; ls vitest* stryker*) & wait)
+- [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 01:26] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/banana-rush/site/src/components/organisms/FinalScoreboard.tsx)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIPPED_ATTRIBUTE, trackClippedText } from './clipped-text.adapter';
 
 function buildText(heights: { scroll: number; client: number }): HTMLElement {
@@ -9,6 +9,28 @@ function buildText(heights: { scroll: number; client: number }): HTMLElement {
   Object.defineProperty(element, 'clientHeight', { get: () => heights.client });
   return element;
 }
+
+const observed: Element[] = [];
+const callbacks: (() => void)[] = [];
+const disconnect = vi.fn();
+
+beforeEach(() => {
+  observed.length = 0;
+  callbacks.length = 0;
+  disconnect.mockClear();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe(target: Element): void {
+        observed.push(target);
+      }
+      disconnect = disconnect;
+    },
+  );
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,21 +55,6 @@ describe('trackClippedText', () => {
   });
 
   it('measures again when the frame or the text changes size, until it is detached', () => {
-    const observed: Element[] = [];
-    const disconnect = vi.fn();
-    const callbacks: (() => void)[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          callbacks.push(callback);
-        }
-        observe(target: Element): void {
-          observed.push(target);
-        }
-        disconnect = disconnect;
-      },
-    );
     const heights = { scroll: 400, client: 300 };
     const element = buildText(heights);
     const stop = trackClippedText(element);
