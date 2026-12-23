@@ -26,8 +26,7 @@
   "signUp": {
     "passwordHint": "10 caractères au moins.",
     "submit": "Créer le compte",
-    "sent": "Compte créé. Un lien de confirmation part vers ton e-mail.",
-    "notSent": "L’e-mail n’est pas parti. Tu restes invité. Réessaie plus tard."
+    "done": "Compte créé."
   },
   "forgot": {
     "title": "Mot de passe oublié",
@@ -41,12 +40,6 @@
     "done": "Mot de passe changé. Connecte-toi avec le nouveau.",
     "toSignIn": "Se connecter"
   },
-  "confirmEmail": {
-    "title": "Confirmer l’adresse",
-    "submit": "Confirmer mon adresse",
-    "done": "Adresse confirmée.",
-    "toAccount": "Voir le compte"
-  },
   "profile": {
     "nickname": "Pseudo",
     "colour": "Couleur préférée",
@@ -56,11 +49,6 @@
     "noMethod": "Aucune pour l’instant.",
     "addPasskey": "Ajouter une clé d’accès",
     "passkeyAdded": "Clé d’accès ajoutée.",
-    "emailVerified": "Adresse confirmée",
-    "emailUnverified": "Adresse pas encore confirmée",
-    "resend": "Renvoyer le lien",
-    "resent": "Le lien est reparti.",
-    "resendRefused": "L’e-mail n’est pas parti. Réessaie plus tard.",
     "signOut": "Se déconnecter"
   },
   "methods": {

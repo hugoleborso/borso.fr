@@ -1,9 +1,10 @@
 import type { Action } from '@domain/action.types';
 import { type HandCardCounts, RESOURCES, type Resource } from '@domain/board/board.types';
 import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
-import type { TradeAnswer, TradeOffer } from '@domain/game-state.types';
+import type { TradeAnswer, TradeAnswerEntry, TradeOffer } from '@domain/game-state.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
 import { countCards, readCount } from '@domain/rules/hand.core';
+import type { TradeTerms } from '@domain/rules/trade.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
@@ -13,16 +14,16 @@ import {
   listOwnOffers,
   readOwnHand,
   readOwnSeat,
+  readPublicState,
 } from './bot-view.core';
 import { scoreGreedyValue } from './greedy-value.core';
+import { canWinInATurn } from './turn-gain.core';
 
 export const TRADE_MARGINS: Readonly<Record<BotStyle, number>> = {
   merchant: 0.25,
   builder: 0.5,
   cautious: 1.0,
 };
-
-export const POINTS_FROM_TARGET_NEVER_HELPED = 2;
 
 const PROPOSAL_TARGETS: readonly Purchase[] = ['city', 'settlement', 'development-card'];
 
@@ -43,15 +44,18 @@ export function answerByCount(offer: TradeOffer): TradeAnswer['kind'] {
   return countCards(offer.give) >= countCards(offer.receive) ? 'accept' : 'refuse';
 }
 
-export function isNearTarget(view: SeatView, offer: TradeOffer): boolean {
-  const proposer = view.seats.find((current) => current.seat === offer.from);
-  const points = proposer?.publicVictoryPoints ?? 0;
-  return points + POINTS_FROM_TARGET_NEVER_HELPED >= view.settings.pointTarget;
+export function canPartnerWinAfter(view: SeatView, partner: SeatIndex, terms: TradeTerms): boolean {
+  const { handCount } = readPublicState(view, partner);
+  return canWinInATurn(
+    view,
+    partner,
+    handCount - countCards(terms.give) + countCards(terms.receive),
+  );
 }
 
 export function answerByValue(
   view: SeatView,
-  offer: TradeOffer,
+  offer: TradeTerms,
   style: BotStyle,
 ): TradeAnswer['kind'] {
   const weights = STYLE_WEIGHTS[style];
@@ -67,9 +71,29 @@ export function answerByValue(
   return gainedValue > TRADE_MARGINS[style] ? 'accept' : 'refuse';
 }
 
-export function settleOwnOffers(view: SeatView): Action | null {
+function isWorthConfirming(
+  view: SeatView,
+  offer: TradeOffer,
+  { seat: partner, answer }: TradeAnswerEntry,
+  style: BotStyle,
+): boolean {
+  const counter = answer.kind === 'counter' ? answer : null;
+  const terms = counter ?? { give: offer.receive, receive: offer.give };
+  if (canPartnerWinAfter(view, partner, terms)) return false;
+  return counter === null || answerByValue(view, counter, style) === 'accept';
+}
+
+export function settleOwnOffers(view: SeatView, style: BotStyle): Action | null {
   const offers = listOwnOffers(view);
-  const confirmed = listLegalOfType(view, 'confirm-trade')[0];
+  const confirmed = listLegalOfType(view, 'confirm-trade').find((action) =>
+    offers.some(
+      (offer) =>
+        offer.id === action.offer &&
+        offer.answers.some(
+          (entry) => entry.seat === action.partner && isWorthConfirming(view, offer, entry, style),
+        ),
+    ),
+  );
   if (confirmed !== undefined) return confirmed;
   const closed = offers.find((offer) => offer.answers.length === offer.recipients.length);
   return (
@@ -113,17 +137,25 @@ function findSurplusCard(hand: HandCardCounts, cost: HandCardCounts): Resource |
   )[0];
 }
 
-export function proposeOneOffer(view: SeatView): Action | null {
-  if (!canOffer(view) || !hasRolledJustNow(view)) return null;
-  const seat = readOwnSeat(view);
-  const hand = readOwnHand(view).hand;
-  const recipients = view.seats.map((current) => current.seat).filter((other) => other !== seat);
-  return PROPOSAL_TARGETS.reduce<Action | null>((proposal, target) => {
-    if (proposal !== null) return proposal;
+function findNeededTrade(hand: HandCardCounts): TradeTerms | null {
+  return PROPOSAL_TARGETS.reduce<TradeTerms | null>((terms, target) => {
+    if (terms !== null) return terms;
     const cost = BUILD_COSTS[target];
     const missing = findMissingCard(hand, cost);
     const surplus = findSurplusCard(hand, cost);
     if (missing === undefined || surplus === undefined) return null;
-    return { type: 'offer-trade', give: { [surplus]: 1 }, receive: { [missing]: 1 }, recipients };
+    return { give: { [surplus]: 1 }, receive: { [missing]: 1 } };
   }, null);
+}
+
+export function proposeOneOffer(view: SeatView): Action | null {
+  if (!canOffer(view) || !hasRolledJustNow(view)) return null;
+  const terms = findNeededTrade(readOwnHand(view).hand);
+  if (terms === null) return null;
+  const { give, receive } = terms;
+  const recipients = view.seats
+    .map((current) => current.seat)
+    .filter((other) => other !== readOwnSeat(view))
+    .filter((other) => !canPartnerWinAfter(view, other, { give: receive, receive: give }));
+  return recipients.length === 0 ? null : { type: 'offer-trade', give, receive, recipients };
 }

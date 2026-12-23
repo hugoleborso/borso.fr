@@ -69,11 +69,9 @@ export function useSignUp() {
     mutationFn: async (input: SignUpInput) => {
       const response = await signUpRoute({ json: input });
       await refuseUnlessAccepted(response);
-      return await response.json();
+      return (await response.json()).player;
     },
-    onSuccess: (answer) => {
-      writePlayer(answer.player);
-    },
+    onSuccess: writePlayer,
   });
 }
 
@@ -142,7 +140,6 @@ export function usePasswordResetRequest() {
         json: { email },
       });
       await refuseUnlessAccepted(response);
-      return (await response.json()).emailDelivery;
     },
   });
 }
@@ -153,30 +150,6 @@ export function usePasswordReset() {
       const response = await passwordResetRoute({ json: input });
       await refuseUnlessAccepted(response);
       return (await response.json()).isReset;
-    },
-  });
-}
-
-export function useEmailConfirmation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (token: string) => {
-      const response = await api.api.accounts['email-verification'].$post({ json: { token } });
-      await refuseUnlessAccepted(response);
-      return (await response.json()).isVerified;
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: accountKeys.me() });
-    },
-  });
-}
-
-export function useVerificationResend() {
-  return useMutation({
-    mutationFn: async () => {
-      const response = await api.api.accounts['email-verification'].resend.$post();
-      await refuseUnlessAccepted(response);
-      return (await response.json()).emailDelivery;
     },
   });
 }

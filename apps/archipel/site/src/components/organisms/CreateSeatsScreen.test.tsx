@@ -150,7 +150,6 @@ describe('CreateSeatsScreen', () => {
           colour: 'blue',
           isGuest: false,
           email: 'ada@example.org',
-          isEmailVerified: true,
           signInMethods: ['password'],
         },
       }),

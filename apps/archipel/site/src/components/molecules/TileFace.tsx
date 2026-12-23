@@ -1,5 +1,4 @@
 import { NumberTokenMark } from '@site/components/atoms/NumberTokenMark';
-import { SeaTile } from '@site/components/atoms/SeaTile';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
 import { readGlyphConcept } from '@site/lib/board/board-drawing.utils';
@@ -14,8 +13,7 @@ interface TileFaceProps {
 export function TileFace({ tile, smallestFont }: TileFaceProps) {
   const { centre, look, numberToken } = tile;
   const glyph = readGlyphConcept(look);
-  if (look === 'sea') return <SeaTile centre={centre} />;
-  if (look === 'hidden' || glyph === null) return <HiddenTile centre={centre} />;
+  if (glyph === null) return <HiddenTile centre={centre} />;
   return (
     <>
       <PaintedTile centre={centre} look={look} glyph={glyph} />

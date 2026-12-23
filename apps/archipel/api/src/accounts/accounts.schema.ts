@@ -49,8 +49,6 @@ export const passwordResetSchema = z
   .object({ token: tokenSchema, password: passwordSchema })
   .strict();
 
-export const emailVerificationSchema = z.object({ token: tokenSchema }).strict();
-
 export const profileChangeSchema = z
   .object({ nickname: nicknameSchema.optional(), colour: z.enum(PLAYER_COLOURS).optional() })
   .strict();

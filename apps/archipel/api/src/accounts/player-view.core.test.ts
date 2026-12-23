@@ -7,7 +7,6 @@ const GUEST: StoredPlayer = {
   id: 'p1',
   name: 'Théo',
   email: 'temp-abc@guest.archipel.invalid',
-  emailVerified: false,
   isAnonymous: true,
   colour: null,
 };
@@ -21,21 +20,19 @@ describe('describePlayer', () => {
       colour: null,
       isGuest: true,
       email: null,
-      isEmailVerified: false,
       signInMethods: [],
     });
   });
 
   it('hides the placeholder address of a player kept with a passkey alone', () => {
     const view = describePlayer(
-      { ...GUEST, isAnonymous: false, emailVerified: true, colour: 'blue' },
+      { ...GUEST, isAnonymous: false, colour: 'blue' },
       { providers: [], passkeyCount: 2 },
       DOMAIN,
     );
     expect(view).toMatchObject({
       isGuest: false,
       email: null,
-      isEmailVerified: false,
       colour: 'blue',
       signInMethods: ['passkey'],
     });
@@ -43,13 +40,12 @@ describe('describePlayer', () => {
 
   it('lists every way a player signs in, in a fixed order, once each', () => {
     const view = describePlayer(
-      { ...GUEST, email: 'ada@example.org', emailVerified: true, isAnonymous: false },
+      { ...GUEST, email: 'ada@example.org', isAnonymous: false },
       { providers: ['credential', 'google', 'google', 'github'], passkeyCount: 1 },
       DOMAIN,
     );
     expect(view.signInMethods).toEqual(['google', 'passkey', 'password']);
     expect(view.email).toBe('ada@example.org');
-    expect(view.isEmailVerified).toBe(true);
   });
 
   it('reads an address that only ends like the guest domain as a real one', () => {

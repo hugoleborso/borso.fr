@@ -115,7 +115,7 @@ describe('SheetPanel', () => {
       </SheetPanel>,
     );
     expect(screen.getByRole('dialog', { name: 'Rejoindre' }).className.split(' ')).toEqual(
-      expect.arrayContaining(['sm:mx-auto', 'sm:max-w-(--sheet-width,var(--container-md))']),
+      expect.arrayContaining(['sm:mx-auto', 'sm:max-w-(--sheet-width,28rem)']),
     );
   });
 
