@@ -83,10 +83,10 @@ One row each:
 
 ### C. Tests pass
 
-Run only what the branch affects, never `test:core`, `test:full-suite`, `test:mutation` or a whole suite. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
+Run only what the branch affects, never `test:full-suite`, `test:mutation` or a whole suite. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
 
-- A full-stack app (its `package.json` has `test:core`): `pnpm --filter <pkg> exec vitest run --project core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
-- A front-end-only app, `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
+- An app: `pnpm --filter <pkg> run test:core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
+- `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
 - Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
@@ -121,7 +121,7 @@ Quote the code for each row. An existing write path the diff only touches still 
 
 ## Procedure
 
-1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Restore it with `git checkout HEAD -- <path>` before the next probe, and delete any probe file before you report.
+1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Copy it to your scratchpad first and copy it back before the next probe, and delete any probe file before you report.
 2. **Resolve the diff** for the round, then walk categories A to E.
 3. **Check every FAIL row for its failing case and its type.** Move a row with no failing case to Notes.
 4. **Write the report** to `report_path` once, complete, as your last step. The main session copies it out of your worktree and commits it.

@@ -15,9 +15,8 @@
 #      threshold — the per-PR state check is the safety.
 #   2. Look up PR <n> via gh; only destroy if state is CLOSED or
 #      MERGED. OPEN/DRAFT/UNKNOWN → leave alone.
-#   3. Skip stacks whose `<app>` isn't a known workspace slug
-#      (defensive — shouldn't happen if naming.ts is the only source
-#      of stack names).
+#   3. Fail on a closed PR's stack whose `<app>` isn't a workspace slug.
+#      An open PR may add an app this checkout does not hold yet.
 
 name: cleanup-orphans
 
@@ -82,20 +81,15 @@ jobs:
             app="${BASH_REMATCH[1]}"
             pr="${BASH_REMATCH[2]}"
 
-            # An <app>-pr-<n> stack whose app slug isn't in the workspace
-            # can never be destroyed by this sweeper — fail loud so the
-            # operator either renames the slug back into apps/ or deletes
-            # the stack manually. Silently skipping let borsouvertures-pr-*
-            # accrete cost while its source PR was still in flight.
-            if ! grep -qx "$app" <<<"$all_apps"; then
-              echo "::warning::stack $stack: app '$app' not in workspace; sweeper cannot destroy it"
-              unknown_app_stacks+=("$stack")
-              continue
-            fi
-
             state=$(gh pr view "$pr" --repo "$GH_REPO" --json state -q .state 2>/dev/null || echo UNKNOWN)
             case "$state" in
               CLOSED|MERGED)
+                # Only a checkout holding the app can destroy its stack, so a
+                # closed PR's unknown slug fails loud for the operator.
+                if ! grep -qx "$app" <<<"$all_apps"; then
+                  unknown_app_stacks+=("$stack")
+                  continue
+                fi
                 echo "[orphan] destroying $stack (PR #$pr is $state)"
                 if STAGE=preview PR_NUMBER="$pr" \
                     pnpm --filter "@borso-app/$app" run destroy; then

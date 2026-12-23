@@ -569,3 +569,11 @@ Take the URL from `agent-browser get cdp-url`, start the script with
 `navigator.clipboard.writeText` with `eval` still works when only the argument
 matters, but it never proves the browser accepted the write.
 
+## Traps seen on PR #557 (2026-12-22)
+
+Each was seen by its validators, on 0.45.0.
+
+- `network route 'https://lichess.org/api/games/**' --allow-origin '*'` left the page's fetch failing. The same body on `'**/api/games/user/**' --allow-origin 'http://localhost:5173'` answered 200.
+- One `eval` that walked 86 pages ended with `CDP command timed out: Runtime.evaluate`. Store the result on `window` and poll it.
+- A page script that imports `/src/….ts` from a Vite server can start a second copy of the module, because the app loaded it with a `?t=` suffix after a hot reload. Import the URL listed in `performance.getEntriesByType('resource')`, and read it before Playwright's `clock.install`, after which that list was empty.
+- `checkVisibility()` answered true for an SVG circle inside a `<g>` that computes to `display: none`, and a vertical SVG line has a box of zero width. Compare pixels when a drawing's edge matters.
