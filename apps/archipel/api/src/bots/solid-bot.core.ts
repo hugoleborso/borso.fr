@@ -6,8 +6,10 @@ import { readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { planBuild } from './build-plan.core';
 import { chooseCasualMove, listEndingMoves, selectBestMove } from './casual-bot.core';
+import type { Projector } from './bot-decision.core';
 import { projectSolidAction } from './expansion-value.core';
 import { scoreGreedyValue } from './greedy-value.core';
+import { chooseHarvestOpening } from './opening.core';
 import { chooseTimedCard } from './solid-timing.core';
 
 const BUILDING_PHASES: ReadonlySet<SeatView['phase']> = new Set<SeatView['phase']>([
@@ -16,11 +18,16 @@ const BUILDING_PHASES: ReadonlySet<SeatView['phase']> = new Set<SeatView['phase'
   'rush-live',
 ]);
 
-function chooseValuedMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
+function chooseValuedMove(
+  view: SeatView,
+  style: BotStyle,
+  draw: RandomDraw,
+  projector: Projector,
+): Action | null {
   const weights = STYLE_WEIGHTS[style];
   const position = readPosition(view);
   const project = (current: typeof position, action: Action): typeof position =>
-    projectSolidAction(view, current, action, weights);
+    projector(view, current, action, weights);
   const baseline = scoreGreedyValue(position, weights);
   const single = selectBestMove(
     view.legalActions,
@@ -38,8 +45,21 @@ function chooseValuedMove(view: SeatView, style: BotStyle, draw: RandomDraw): Ac
   return listEndingMoves(view)[0] ?? null;
 }
 
+export function isBuildingPhase(view: SeatView): boolean {
+  return BUILDING_PHASES.has(view.phase);
+}
+
+export function playBuildingPhase(
+  view: SeatView,
+  style: BotStyle,
+  draw: RandomDraw,
+  projector: Projector,
+): Action | null {
+  return chooseTimedCard(view) ?? chooseValuedMove(view, style, draw, projector);
+}
+
 // @FollowsBlueprint core-decision
 export function chooseSolidMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
-  if (!BUILDING_PHASES.has(view.phase)) return chooseCasualMove(view, style, draw);
-  return chooseTimedCard(view) ?? chooseValuedMove(view, style, draw);
+  if (isBuildingPhase(view)) return playBuildingPhase(view, style, draw, projectSolidAction);
+  return chooseHarvestOpening(view, draw) ?? chooseCasualMove(view, style, draw);
 }

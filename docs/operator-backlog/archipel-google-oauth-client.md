@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: 'branch claude/festive-knuth-c5cowa, pull request not open yet'
+found-in: '#556'
 right: 'The Google Cloud console of the account that will own the Archipel OAuth client'
 ---
 

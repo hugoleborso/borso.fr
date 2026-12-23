@@ -1,4 +1,4 @@
-const FINGERPRINTED_ASSET_PREFIXES = ['/assets/', '/icons/', '/fonts/'] as const;
+const FINGERPRINTED_ASSET_PREFIX = '/assets/';
 
 export const SHELL_PATHS = ['/', '/index.html', '/manifest.webmanifest'] as const;
 
@@ -12,7 +12,7 @@ export function isShellPath(pathname: string): boolean {
 }
 
 export function isFingerprintedAssetPath(pathname: string): boolean {
-  return FINGERPRINTED_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  return pathname.startsWith(FINGERPRINTED_ASSET_PREFIX);
 }
 
 export function isLiveGamePath(pathname: string): boolean {

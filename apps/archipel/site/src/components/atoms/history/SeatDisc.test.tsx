@@ -13,7 +13,7 @@ describe('SeatDisc', () => {
     const { container } = render(<SeatDisc nickname="théo" colour={null} />);
     const disc = container.querySelector('span');
     expect(disc?.textContent).toBe('T');
-    expect(disc?.className).toContain('bg-sea');
+    expect(disc?.className).toContain('bg-shoal');
     expect(disc?.className).toContain('text-ink');
     expect(disc?.className).not.toContain('text-on-dark');
   });
@@ -21,7 +21,7 @@ describe('SeatDisc', () => {
   it('paints a coloured seat with its own colours', () => {
     const { container } = render(<SeatDisc nickname="Léa" colour="blue" />);
     const disc = container.querySelector('span');
-    expect(disc?.className).not.toContain('bg-sea');
+    expect(disc?.className).not.toContain('bg-shoal');
     expect(disc?.getAttribute('style')).toContain('background-color');
   });
 });

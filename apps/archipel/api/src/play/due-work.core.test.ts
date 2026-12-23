@@ -5,6 +5,7 @@ import {
   makeLobby,
   makeMainPhase,
   MOMENT,
+  withHand,
 } from '@domain/rules/game-fixture.test-utils';
 import { makeRushGame, rollAt, secondsLater } from '@domain/rush/rush-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
@@ -59,6 +60,10 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
     expiresAt: null,
     ...change,
   };
+}
+
+function refusedBy(seat: SeatIndex): TradeOffer['answers'][number] {
+  return { seat, answer: { kind: 'refuse' } };
 }
 
 function inSetup(seat: SeatIndex): GameState {
@@ -305,6 +310,87 @@ describe('selectDueWork', () => {
     ).toStrictEqual([{ kind: 'bot', seat: 1 }]);
     const waitingWindow = withDeadlines([{ kind: 'build-window', seat: 2, at: LATER }]);
     expect(selectDueWork(waitingWindow, context({ isChainingBots: true }))).toStrictEqual([]);
+  });
+
+  it('holds a bot whose offer a player has not answered, until the offer expires', () => {
+    const botTurn = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const withBotOffer = (change: Partial<TradeOffer> = {}): GameState => ({
+      ...botTurn,
+      trades: [makeOffer({ from: 1, recipients: [2, 3], expiresAt: LATER, ...change })],
+    });
+    const chaining = context({ lastRecordAt: EARLIER, isChainingBots: true });
+    const botPlays = [{ kind: 'bot', seat: 1 }];
+
+    expect(selectDueWork(withBotOffer(), chaining)).toStrictEqual([{ kind: 'bot', seat: 3 }]);
+    const waiting = withBotOffer({ answers: [refusedBy(3)] });
+    expect(selectDueWork(waiting, chaining)).toStrictEqual([]);
+    expect(listScheduledDeadlines(waiting, [], EARLIER)).toStrictEqual([
+      { kind: 'bot-due', seat: 1, at: LATER },
+      { kind: 'trade-expiry', offer: 4, at: LATER },
+    ]);
+    expect(selectDueWork(waiting, { ...chaining, now: new Date(LATER) })).toStrictEqual([
+      { kind: 'bot', seat: 1 },
+      { kind: 'event', event: { type: 'offer-expired', offer: 4 } },
+    ]);
+    const answered = withBotOffer({ answers: [refusedBy(3), refusedBy(2)] });
+    expect(selectDueWork(answered, chaining)).toStrictEqual(botPlays);
+    const justLeft: Presence = { ...CONNECTED, absences: [{ seat: 2, since: MOMENT }] };
+    expect(selectDueWork(waiting, { ...chaining, presence: justLeft })).toStrictEqual([]);
+    const takenOver = controlledBy(waiting, 2, ABSENT);
+    expect(selectDueWork(takenOver, chaining)).toStrictEqual([
+      { kind: 'bot', seat: 2 },
+      ...botPlays,
+    ]);
+    const untimed = withBotOffer({ answers: [refusedBy(3)], expiresAt: null });
+    expect(selectDueWork(untimed, chaining)).toStrictEqual(botPlays);
+  });
+
+  it('leaves a bot free once its offer is answered, whatever another seat or an untimed offer waits for', () => {
+    const table = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const chaining = context({ lastRecordAt: MOMENT, isChainingBots: true });
+    const thoughtAt = shift(MOMENT, BOT_THINK_MILLISECONDS);
+    const waitingElsewhere = makeOffer({ id: 5, from: 3, recipients: [2], expiresAt: LATER });
+    const answered = makeOffer({
+      from: 1,
+      recipients: [2],
+      answers: [refusedBy(2)],
+      expiresAt: shift(thoughtAt, 1),
+    });
+    const untimed = makeOffer({ from: 1, recipients: [2] });
+    for (const trades of [
+      [waitingElsewhere],
+      [waitingElsewhere, answered],
+      [waitingElsewhere, untimed],
+    ]) {
+      const state = { ...table, trades };
+      expect(selectDueWork(state, chaining)).toStrictEqual([{ kind: 'bot', seat: 1 }]);
+      expect(listScheduledDeadlines(state, [], MOMENT)).toContainEqual({
+        kind: 'bot-due',
+        seat: 1,
+        at: thoughtAt,
+      });
+    }
+  });
+
+  it('lets a bot trade with the seat that accepted, before its offer expires on a silent player', () => {
+    const table = withHand(withHand(makeMainPhase(1), 1, { wood: 1 }), 2, { ore: 1 });
+    const accepted = { seat: 2, answer: { kind: 'accept' } } as const;
+    const offer = makeOffer({ from: 1, recipients: [0, 2], answers: [accepted], expiresAt: LATER });
+    const state = { ...controlledBy(table, 1, BOT), trades: [offer] };
+    const expired = context({ lastRecordAt: EARLIER, now: new Date(LATER) });
+
+    expect(selectDueWork(state, context({ lastRecordAt: EARLIER }))).toStrictEqual([]);
+    const [first] = selectDueWork(state, expired);
+    if (first === undefined) throw new RangeError('nothing is due once the offer expired');
+    expect(resolveDueEntry(state, first, [0, 2], () => 0)).toMatchObject({
+      entry: { type: 'confirm-trade', partner: 2 },
+    });
+    const late = { ...expired, lastRecordAt: MOMENT };
+    const bothAnswered = {
+      ...state,
+      trades: [{ ...offer, answers: [accepted, refusedBy(0)] }],
+    };
+    expect(selectDueWork(bothAnswered, late)[0]).toStrictEqual({ kind: 'bot', seat: 1 });
   });
 
   it('does nothing when no human is connected and nobody seated asks', () => {

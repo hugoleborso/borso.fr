@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Board } from '@domain/board/board.types';
 import type { Building, Road } from '@domain/game-state.types';
 import { makeDefender } from '@domain/cities/cities-fixture.test-utils';
@@ -115,6 +115,24 @@ describe('measureRoadLength', () => {
   it('takes the longer branch of a fork', () => {
     const fork = [road(37), road(49), road(36), road(41)];
     expect(measureRoadLength(makePosition({ roads: fork }))).toBe(3);
+  });
+
+  it('follows one network once, however many moves leave it as it is', () => {
+    const roads = [road(37), road(49), road(50)];
+    const readRoads = vi.spyOn(roads, 'filter');
+    const position = makePosition({ roads });
+    expect(measureRoadLength(position)).toBe(3);
+    expect(measureRoadLength({ ...position, hand: { wood: 1 }, bonus: 2 })).toBe(3);
+    expect(readRoads).toHaveBeenCalledTimes(1);
+    expect(measureRoadLength({ ...position, seat: 1 })).toBe(0);
+  });
+
+  it('follows it again when a rival building or a rival defender cuts it', () => {
+    const position = makePosition({ roads: [road(37), road(49), road(50)] });
+    expect(measureRoadLength(position)).toBe(3);
+    expect(measureRoadLength({ ...position, buildings: [settle(30, 1)] })).toBe(2);
+    expect(measureRoadLength(position)).toBe(3);
+    expect(measureRoadLength({ ...position, defended: [makeDefender(1, 30)] })).toBe(2);
   });
 });
 

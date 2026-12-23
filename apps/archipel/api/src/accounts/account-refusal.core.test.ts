@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectAccountRefusal } from './account-refusal.core';
+import { isAccountNotWritten, selectAccountRefusal } from './account-refusal.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectAccountRefusal', () => {
@@ -21,4 +21,17 @@ describe('selectAccountRefusal', () => {
   it('answers nothing when the failure carries no code', () => {
     expect(selectAccountRefusal(null)).toBeNull();
   });
+});
+
+describe('isAccountNotWritten', () => {
+  it('reads the code Better Auth answers when the database refuses the new account', () => {
+    expect(isAccountNotWritten('FAILED_TO_CREATE_USER')).toBe(true);
+  });
+
+  it.each(['USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', null])(
+    'reads %s as another failure, which a second sign-up would only repeat',
+    (code) => {
+      expect(isAccountNotWritten(code)).toBe(false);
+    },
+  );
 });

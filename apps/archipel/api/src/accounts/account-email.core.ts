@@ -7,7 +7,6 @@ import type {
 export const ACCOUNT_PAGE_PATH = '/account';
 
 const LINK_PARAMETER_BY_KIND: Readonly<Record<AccountEmailKind, string>> = {
-  verification: 'verify',
   'password-reset': 'reset',
 };
 
@@ -22,20 +21,6 @@ type Locale = 'fr' | 'en';
 
 const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, Readonly<Record<Locale, LocalisedWords>>>> =
   {
-    verification: {
-      fr: {
-        subject: 'Confirme ton adresse',
-        greeting: (name) => `Bonjour ${name},`,
-        body: 'Ouvre ce lien pour confirmer l’adresse de ton compte Archipel :',
-        ignore: 'Si tu n’as pas créé de compte, ignore ce message.',
-      },
-      en: {
-        subject: 'Confirm your address',
-        greeting: (name) => `Hello ${name},`,
-        body: 'Open this link to confirm the address of your Archipel account:',
-        ignore: 'If you did not create an account, ignore this message.',
-      },
-    },
     'password-reset': {
       fr: {
         subject: 'Choisis un nouveau mot de passe',
@@ -102,8 +87,4 @@ export function describeAccountEmailOutcome(
   return outcome.outcome === 'sent'
     ? { 'account.email_kind': kind, 'account.email_message_id': outcome.messageId }
     : { 'account.email_kind': kind, 'account.email_refused': outcome.reason };
-}
-
-export function isSignUpUndone(emailDelivery: string): boolean {
-  return emailDelivery === 'refused';
 }

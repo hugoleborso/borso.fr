@@ -12,7 +12,6 @@ export interface StoredPlayer {
   readonly id: string;
   readonly name: string;
   readonly email: string;
-  readonly emailVerified: boolean;
   readonly isAnonymous: boolean;
   readonly colour: PlayerColour | null;
 }
@@ -23,7 +22,6 @@ export interface PlayerView {
   readonly colour: PlayerColour | null;
   readonly isGuest: boolean;
   readonly email: string | null;
-  readonly isEmailVerified: boolean;
   readonly signInMethods: readonly SignInMethod[];
 }
 
@@ -53,7 +51,6 @@ export function describePlayer(
     colour: player.colour,
     isGuest: player.isAnonymous,
     email: isPlaceholderEmail ? null : player.email,
-    isEmailVerified: !isPlaceholderEmail && player.emailVerified,
     signInMethods: listSignInMethods(credentials),
   };
 }

@@ -1,20 +1,19 @@
 ---
 status: open
-found-in: 'branch claude/festive-knuth-c5cowa, pull request not open yet'
+found-in: '#556'
 right: 'a shared-deploy dispatch, then AWS write as Borso-Admin (SES account settings)'
 ---
 
 # Take Amazon SES out of its sandbox for Archipel's account e-mails
 
-Archipel offers an e-mail and password account. Its "forgot password" and
-"verify e-mail" messages need a sender. The operator chose Amazon SES on
-2026-12-19.
+Archipel offers an e-mail and password account. Its "forgot password"
+message needs a sender. The operator chose Amazon SES on 2026-12-19.
 
 SES in `eu-west-3` is in the sandbox today: `aws sesv2 get-account --region eu-west-3`
 returned `ProductionAccessEnabled: false` with a quota of 200 messages a day,
 and `aws sesv2 list-email-identities` returned no identity (measured 2026-12-19).
 In the sandbox, SES delivers only to addresses verified one by one, so a friend
-who signs up would receive nothing.
+who forgets a password would receive nothing.
 
 What the code already does:
 
@@ -26,9 +25,8 @@ What the code already does:
 - The Archipel API sends from `Archipel <compte@archipel.borso.fr>` and its
   role may call `ses:SendEmail` on that identity only
   (`apps/archipel/cdk/lib/stack.ts`).
-- A refused send never blocks a sign-up or a reset request. The API records
-  the refusal in its wide event as `account.email_refused`, and the profile
-  offers to send the link again.
+- Signing up sends no e-mail. A refused send never fails a reset request. The
+  API records the refusal in its wide event as `account.email_refused`.
 
 Steps, in order:
 
@@ -60,3 +58,13 @@ SES by hand (`aws sesv2 create-email-identity --email-identity <address>`).
 - `aws sesv2 get-account --region eu-west-3` shows `ProductionAccessEnabled: true`.
 - A password reset asked on the production Archipel site reaches an address
   that was never verified in SES.
+
+## Evidence
+
+Measured on 2026-12-23, as `Borso-Admin`, after `shared-deploy` ran on the merge of #556.
+
+- `aws sesv2 get-email-identity --email-identity archipel.borso.fr --region eu-west-3` answered `VerifiedForSendingStatus: true` and DKIM `SUCCESS`.
+- `put-account-details` was sent at 00:02:53 UTC, and `aws sesv2 get-account` then answered `ProductionAccessEnabled: true` with the review `GRANTED`.
+- No e-mail to a real mailbox has been observed yet.
+
+What is left: a password reset asked on production, seen arriving in a mailbox SES never verified.

@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { GameSettings, BotProfile } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
+import { makeCitiesMain, withPath } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
 import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
 import { countCards } from '@domain/rules/hand.core';
 import {
+  act,
+  listPathEdges,
   makeMainPhase,
   refusalOf,
   withBuilding,
   withDevelopmentCards,
   withHand,
+  withRoads,
 } from '@domain/rules/game-fixture.test-utils';
 import { type BotGame, makeBotSettings, playBotGame, viewOf } from './bot-game.test-utils';
 import { decideBotAction } from './bot-policy.core';
@@ -55,6 +59,25 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
     expiresAt: null,
     ...change,
   };
+}
+
+const PARTNER_PATH: readonly number[] = [30, 29, 19, 18, 8, 7];
+
+function makeThreePointsAway(): {
+  readonly state: GameState;
+  readonly road: number;
+} {
+  const main = makeMainPhase(1, { pointTarget: 5 });
+  const edges = listPathEdges(main, PARTNER_PATH);
+  const near = withRoads(main, 0, listPathEdges(main, [24, 20, 21]));
+  const settled = withBuilding(withBuilding(withBuilding(near, 1, 30), 1, 19), 0, 24);
+  const held = withHand(
+    withHand(withRoads(settled, 1, edges.slice(0, -1)), 1, { wood: 2, brick: 1, wheat: 2, ore: 2 }),
+    0,
+    { ore: 2, brick: 1, wheat: 1, wool: 1 },
+  );
+  const offer = makeOffer({ give: { wood: 1 }, receive: { ore: 1 } });
+  return { state: { ...held, trades: [offer] }, road: edges.at(-1) ?? 0 };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -126,21 +149,56 @@ describe('decideBotAction', () => {
     });
   });
 
-  it('refuses at every level an offer from a seat two points from the target, so no trade lets the partner win', () => {
-    const generous = makeOffer({ give: { wood: 2, brick: 1 }, receive: { wheat: 1 } });
-    const ready = withBuilding(withHand(makeMainPhase(1), 0, { wheat: 2, ore: 2 }), 0, 30);
-    const offered = { ...ready, trades: [generous] };
-    const close = { ...offered, settings: { ...offered.settings, pointTarget: 3 } };
-    const nearWinner = withBuilding(close, 1, 12, 'city');
-    const refuse = { type: 'answer-trade', offer: 3, answer: { kind: 'refuse' } };
-    for (const profile of EVERY_LEVEL) {
-      expect(decideBotAction(viewOf(nearWinner, 0), profile, SAME_DRAW)).toEqual(refuse);
-    }
-    expect(decideBotAction(viewOf(close, 0), BEGINNER, SAME_DRAW)).toEqual({
-      ...refuse,
-      answer: { kind: 'accept' },
-    });
-  });
+  it.each(EVERY_LEVEL)(
+    'refuses at $level an offer that would let a partner three points from the target win the turn',
+    (profile) => {
+      const { state, road } = makeThreePointsAway();
+      const answer = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } } as const;
+      expect(decideBotAction(viewOf(state, 0), profile, SAME_DRAW)).toEqual({
+        ...answer,
+        answer: { kind: 'refuse' },
+      });
+      const traded = act(act(state, 0, answer), 1, { type: 'confirm-trade', offer: 3, partner: 0 });
+      const upgraded = act(traded, 1, { type: 'place-city', vertex: 30 });
+      expect(act(upgraded, 1, { type: 'place-road', edge: road }).winner).toBe(1);
+    },
+  );
+
+  it.each(EVERY_LEVEL)(
+    'refuses at $level the last card of a defender that would cut the longest road and win',
+    (profile) => {
+      const partner = withBuilding(makeCitiesMain(1), 1, 15);
+      const roads = withPath(partner, 1, [14, 15, 16, 17, 3, 4]);
+      const rival = withPath(withBuilding(roads, 2, 1), 2, [0, 1, 2, 14, 19, 29, 30]);
+      const paid = withHand(rival, 1, { wool: 1, wood: 1 });
+      const state: GameState = {
+        ...withHand(paid, 0, { ore: 2, brick: 1, wheat: 1, wool: 1 }),
+        settings: { ...rival.settings, pointTarget: 3 },
+        awards: { ...rival.awards, longestRoad: 2 },
+        trades: [makeOffer({ from: 1, recipients: [0], give: { wood: 1 }, receive: { ore: 1 } })],
+      };
+      const answer = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } } as const;
+      expect(decideBotAction(viewOf(state, 0), profile, SAME_DRAW)).toEqual({
+        ...answer,
+        answer: { kind: 'refuse' },
+      });
+      const traded = act(act(state, 0, answer), 1, { type: 'confirm-trade', offer: 3, partner: 0 });
+      expect(act(traded, 1, { type: 'build-defender', vertex: 14 }).winner).toBe(1);
+    },
+  );
+
+  it.each(EVERY_LEVEL)(
+    'accepts at $level the same offer from the same partner while the target is out of its reach',
+    (profile) => {
+      const { state } = makeThreePointsAway();
+      const far = { ...state, settings: { ...state.settings, pointTarget: 10 } };
+      expect(decideBotAction(viewOf(far, 0), profile, SAME_DRAW)).toEqual({
+        type: 'answer-trade',
+        offer: 3,
+        answer: { kind: 'accept' },
+      });
+    },
+  );
 
   it('confirms its own accepted offer before playing on', () => {
     const offer = makeOffer({
@@ -172,21 +230,17 @@ describe('decideBotAction', () => {
     expect(decideBotAction(viewOf(rolled, 0), BEGINNER, () => 0)?.type).not.toBe('offer-trade');
   });
 
-  it('lets Confirmé and Expert refuse an offer that helps the leader, where an Amateur accepts', () => {
-    const offered = {
-      ...withBuilding(withHand(makeMainPhase(1), 0, { wheat: 2, ore: 2, wood: 1 }), 0, 30),
-      trades: [makeOffer()],
-    };
-    const leading = { ...offered, awards: { ...offered.awards, largestArmy: 1 } };
-    const accept = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } };
-    expect(decideBotAction(viewOf(leading, 0), CASUAL, SAME_DRAW)).toEqual(accept);
-    for (const profile of [SOLID, EXPERT]) {
-      expect(decideBotAction(viewOf(offered, 0), profile, SAME_DRAW)).toEqual(accept);
-      expect(decideBotAction(viewOf(leading, 0), profile, SAME_DRAW)).toEqual({
-        ...accept,
-        answer: { kind: 'refuse' },
-      });
-    }
+  it('saves its commodities at an Expert when it must discard, where a Confirmé throws them first', () => {
+    const state = awaiting(withHand(makeCitiesMain(1), 0, { wood: 5, wool: 1, paper: 2 }), {
+      kind: 'discard',
+      seat: 0,
+      count: 4,
+      cause: 'seven',
+    });
+    const discardAt = (profile: BotProfile) =>
+      decideBotAction(viewOf(state, 0), profile, SAME_DRAW);
+    expect(discardAt(EXPERT)).toEqual({ type: 'discard', cards: { wood: 4 } });
+    expect(discardAt(SOLID)).toMatchObject({ type: 'discard', cards: { paper: 2 } });
   });
 
   it('builds with a Confirmé and an Expert when it can, like an Amateur', () => {
