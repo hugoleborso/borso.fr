@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { MarkdownContent } from '../atoms/MarkdownContent';
+import { MarkdownHeading } from '../atoms/MarkdownHeading';
 import { ScreenFrame } from '../atoms/ScreenFrame';
 import { composeClassName } from '../atoms/class-name.utils';
 import { type ContentTab, ContentTabs } from '../molecules/ContentTabs';
@@ -16,7 +17,11 @@ import { useBackNavigation } from '../../lib/back-navigation.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
-import { renderMarkdownToSafeHtml } from '../../lib/markdown.utils';
+import {
+  readTitleText,
+  renderMarkdownToSafeHtml,
+  renderTitleToSafeHtml,
+} from '../../lib/markdown.utils';
 import { usePage } from '../../lib/queries/brain.queries';
 import { useFreshness } from '../../lib/queries/freshness.queries';
 import {
@@ -26,7 +31,7 @@ import {
   selectPageName,
 } from '../../lib/wikilinks.core';
 import { selectFrontMatterEntries } from './front-matter-chips.core';
-import { splitTitleLine } from './brain-page-title.core';
+import { blankTitleLine } from './brain-page-title.core';
 import { isPageLate } from './late-pages.core';
 
 const NOT_FOUND_STATUS = 404;
@@ -81,19 +86,17 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
   const page = usePage(path);
   const freshness = useFreshness();
   const onLinkClick = useInAppLinkClick();
+  const title = page.data?.title ?? selectPageLabel(path);
+  const titleText = readTitleText(title);
   const press = usePressGesture({
     onLongPress: () => {
-      openActionSheet({
-        title: page.data?.title ?? selectPageLabel(path),
-        subject: { kind: 'page', path },
-      });
+      openActionSheet({ title: titleText, subject: { kind: 'page', path } });
     },
   });
   const isNotFound =
     page.error !== null && 'status' in page.error && page.error.status === NOT_FOUND_STATUS;
-  const text = splitTitleLine(page.data?.markdown ?? '').rest;
+  const text = blankTitleLine(page.data?.markdown ?? '');
   const hasText = text.trim() !== '';
-  const title = page.data?.title ?? selectPageLabel(path);
 
   return (
     <ScreenFrame className="pt-2 pb-3">
@@ -107,7 +110,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
-        <h1 className="m-0 min-w-0 flex-1 text-heading text-ink line-clamp-2">{title}</h1>
+        <MarkdownHeading html={renderTitleToSafeHtml(title)} onClick={onLinkClick} />
       </div>
       {isNotFound ? <EmptyState icon="search" label={t('brain.page.not-found')} /> : null}
       {page.data === undefined && !isNotFound ? (
@@ -132,7 +135,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
                     />
                   )}
                   {hasText ? (
-                    <LongText title={title} isCard>
+                    <LongText title={titleText} isCard>
                       <MarkdownContent
                         html={renderMarkdownToSafeHtml(text)}
                         onClick={onLinkClick}

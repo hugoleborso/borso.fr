@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -9,7 +9,19 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { closeActionSheet } from '../../lib/action-sheet.hook';
+import { ActionSheet } from './ActionSheet';
 import { BrainPageView } from './BrainPageView';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 const PERSON = 'second-brain/personnes/agathe-roussel';
 const DOMAIN = 'second-brain/domaines/jardin';
@@ -28,8 +40,13 @@ function buildPage(title: string, frontMatter: Record<string, string>) {
 }
 
 const PROJECT = 'second-brain/projets/serre';
+const MEETING = 'second-brain/reunions/point-agathe';
 
-const PAGES: Record<string, unknown> = {
+const ANSWERS: Record<string, unknown> = {
+  '/api/messages/claude-code': {
+    repository: 'proprietaire/notes',
+    environments: { talos: 'env_lecture', build: null },
+  },
   [`/api/pages/${PERSON}`]: buildPage('Agathe Roussel', { type: 'personne', proximite: '4' }),
   [`/api/pages/${DOMAIN}`]: buildPage('Jardin', { type: 'domaine', proximite: '4' }),
   [`/api/pages/${ORGANISATION}`]: buildPage('Atelier des Saules', {
@@ -41,6 +58,10 @@ const PAGES: Record<string, unknown> = {
     markdown: '# Serre\n\nVitres à poser.\n',
     outgoingLinks: [DOMAIN, PERSON],
   },
+  [`/api/pages/${MEETING}`]: {
+    ...buildPage(`Point avec [[${PERSON}|Agathe]]`, { type: 'reunion' }),
+    markdown: `Une note.\n\n# Point avec [[${PERSON}|Agathe]]\n\nVitres à poser.\n`,
+  },
 };
 
 // @FollowsBlueprint test-component-render
@@ -48,19 +69,23 @@ describe('a page of the second brain', () => {
   let fetchStub: FetchStub | null = null;
 
   afterEach(() => {
+    act(closeActionSheet);
     cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     fetchStub?.restore();
   });
 
   async function readChips(path: string, title: string): Promise<(string | null)[]> {
     fetchStub = stubFetch(
       async (request) =>
-        await Promise.resolve(jsonResponse(PAGES[new URL(request.url).pathname] ?? FRESHNESS)),
+        await Promise.resolve(jsonResponse(ANSWERS[new URL(request.url).pathname] ?? FRESHNESS)),
     );
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
         <MemoryRouter>
           <BrainPageView path={path} />
+          <ActionSheet />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -106,6 +131,36 @@ describe('a page of the second brain', () => {
       'Jardin',
       'Agathe Roussel',
     ]);
+  });
+
+  it('says a title written below other text once, with its link in place of the brackets', async () => {
+    await readChips(MEETING, 'Point avec Agathe');
+    expect(screen.getAllByText(/Point avec/)).toHaveLength(1);
+    expect(screen.getByText('Une note.')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Agathe' }).getAttribute('href')).toBe(
+      `/brain/page/${PERSON}`,
+    );
+  });
+
+  it('shows the path of the page on a long press of its title', async () => {
+    await readChips(MEETING, 'Point avec Agathe');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.pointerDown(screen.getByRole('heading'), { button: 0, clientX: 5, clientY: 5 });
+    act(() => {
+      vi.advanceTimersByTime(450);
+    });
+    const sheet = screen.getByRole('dialog', { name: 'Point avec Agathe' });
+    expect(sheet.textContent).toContain(MEETING);
+    fireEvent.pointerUp(screen.getByRole('heading'));
+    fireEvent.click(screen.getByRole('heading'));
+  });
+
+  it('opens a text longer than the screen in the viewer on a tap', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    await readChips(PROJECT, 'Serre');
+    fireEvent.click(screen.getByText('Vitres à poser.'));
+    expect(screen.getByRole('dialog', { name: 'Serre' }).textContent).toContain('Vitres à poser.');
   });
 
   it('draws no tab on a page without any link', async () => {

@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { splitTitleLine } from './brain-page-title.core';
+import { blankTitleLine } from './brain-page-title.core';
 
-describe('splitTitleLine', () => {
-  it('separates the first-level heading that opens a page from the rest', () => {
-    expect(splitTitleLine('# Jardin\n\n## En bref\n')).toStrictEqual({
-      title: '# Jardin',
-      rest: '\n## En bref\n',
-    });
-    expect(splitTitleLine('# Jardin')).toStrictEqual({ title: '# Jardin', rest: '' });
+describe('blankTitleLine', () => {
+  it('blanks the first-level heading that opens a page', () => {
+    expect(blankTitleLine('# Jardin\n\n## En bref\n')).toBe('\n\n## En bref\n');
+    expect(blankTitleLine('# Jardin')).toBe('');
   });
 
-  it('finds the title below blank lines, and leaves them out of the rest', () => {
-    expect(splitTitleLine('\n# Jardin\n\ntexte')).toStrictEqual({
-      title: '# Jardin',
-      rest: '\ntexte',
-    });
-    expect(splitTitleLine('\n  \n\n# Jardin')).toStrictEqual({ title: '# Jardin', rest: '' });
+  it('blanks a title below other text, and keeps the paragraphs around it apart', () => {
+    expect(blankTitleLine('Une note.\n# Serre\nVitres.')).toBe('Une note.\n\nVitres.');
   });
 
-  it('finds no title when the page opens on anything else, and keeps the page as written', () => {
-    expect(splitTitleLine('Texte\n# Jardin')).toStrictEqual({ title: '', rest: 'Texte\n# Jardin' });
-    expect(splitTitleLine('\n## En bref\n')).toStrictEqual({ title: '', rest: '\n## En bref\n' });
-    expect(splitTitleLine('')).toStrictEqual({ title: '', rest: '' });
+  it('blanks the first of two titles, the one the header shows', () => {
+    expect(blankTitleLine('# Serre\n# Vitres')).toBe('\n# Vitres');
+  });
+
+  it('keeps a page without a first-level heading as written', () => {
+    expect(blankTitleLine('Un # dièse\n## En bref\n')).toBe('Un # dièse\n## En bref\n');
+    expect(blankTitleLine('```\nnpm test')).toBe('```\nnpm test');
+  });
+
+  it('keeps a comment inside a code block, and blanks a title below a closed one', () => {
+    expect(blankTitleLine('```sh\n# installer\n```')).toBe('```sh\n# installer\n```');
+    expect(blankTitleLine('```sh\nls\n```\n# Serre')).toBe('```sh\nls\n```\n');
   });
 });

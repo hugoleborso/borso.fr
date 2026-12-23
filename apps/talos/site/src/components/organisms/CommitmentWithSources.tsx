@@ -40,7 +40,7 @@ function CommitmentText({ path }: { readonly path: string }): JSX.Element {
 export function CommitmentWithSources({
   path,
   ownSource,
-}: CommitmentWithSourcesProps): JSX.Element | null {
+}: CommitmentWithSourcesProps): JSX.Element {
   const { t } = useTranslation();
   const page = usePage(normalisePagePath(path));
   const sources = mergeSources(ownSource, readSourceList(page.data?.frontMatter.sources));

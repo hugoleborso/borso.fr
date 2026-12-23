@@ -221,7 +221,9 @@ describe('« Talos propose », the proposals', () => {
     expect(sentDecisions).toEqual([{ decision: 'acceptee' }]);
     expect(findButton(tree, 'Accepter : Envoyer le CV')).toBeUndefined();
     expect(tree.container.textContent).toContain('Propositions\n0');
-    expect(tree.container.textContent).toContain('Rien à décider');
+    expect(tree.container.querySelector('[data-proposal-list] p')?.textContent).toBe(
+      'Rien à décider',
+    );
     act(() => {
       findButton(tree, 'Annuler')?.click();
     });
@@ -408,6 +410,23 @@ describe('« Talos propose », the ready drafts', () => {
     const deletions = fetchStub?.calls.filter((request) => request.method === 'DELETE') ?? [];
     expect(deletions.map((request) => new URL(request.url).pathname)).toEqual(['/api/drafts/neuf']);
     expect(findButton(tree, 'Annuler')).toBeUndefined();
+    tree.unmount();
+  });
+
+  it('offers no history over the drafts, even with a decided proposal', async () => {
+    const tree = await openDrafts({
+      proposals: [buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle')],
+      drafts: [
+        buildDraft('ancien', 'pret', '2026-10-01'),
+        buildDraft('neuf', 'pret', '2026-10-05'),
+      ],
+    });
+    await flushUntil(() => findButton(tree, 'Propositions\n0') !== undefined);
+    expect(findButton(tree, 'Historique (1)')).toBeUndefined();
+    act(() => {
+      findButton(tree, 'Propositions\n0')?.click();
+    });
+    expect(findButton(tree, 'Historique (1)')).toBeDefined();
     tree.unmount();
   });
 

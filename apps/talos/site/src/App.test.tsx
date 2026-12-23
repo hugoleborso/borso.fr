@@ -108,21 +108,23 @@ const TOPICS = {
   ],
 };
 
+const TODAY_SUMMARY = {
+  commitmentCounts: { owed: 4, awaited: 2 },
+  lastRuns: {
+    scan: { at: '2026-10-08T05:00:00Z', failedSources: ['Strava'] },
+    macCollection: null,
+  },
+  pendingProposalCount: 3,
+  readyDraftCount: 0,
+};
+
 const DAY_ROUTES: Record<string, unknown> = {
   '/api/session': { signedIn: true, registered: true },
   '/api/messages/claude-code': {
     repository: 'proprietaire/notes',
     environments: { talos: 'env_lecture', build: null },
   },
-  '/api/today': {
-    commitmentCounts: { owed: 4, awaited: 2 },
-    lastRuns: {
-      scan: { at: '2026-10-08T05:00:00Z', failedSources: ['Strava'] },
-      macCollection: null,
-    },
-    pendingProposalCount: 3,
-    readyDraftCount: 0,
-  },
+  '/api/today': TODAY_SUMMARY,
   '/api/day-plan': { plan: DAY_PLAN },
   '/api/week-load': { week: WEEK },
   '/api/topics': TOPICS,
@@ -265,6 +267,9 @@ describe('the application shell', () => {
   it('lists the passkeys in the settings and signs out back to the sign-in screen', async () => {
     window.history.replaceState(null, '', '/settings');
     stubDialogs();
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
     const fetchStub = stubFetch((request) => {
       const routes: Record<string, unknown> = {
         '/api/session': { signedIn: true, registered: true },
@@ -289,6 +294,9 @@ describe('the application shell', () => {
     expect(tree.container.querySelector('h1')?.textContent).toBe('Réglages');
     expect(tree.container.textContent).toContain('Ajoutée le 5 octobre 2026');
     expect(tree.container.querySelector('[aria-label^="Retirer la passkey"]')).toBeNull();
+    expect(
+      tree.container.querySelector('dialog')?.contains(getButton(tree.container, 'Ajouter')),
+    ).toBe(true);
     const closeSheet = tree.container.querySelector('dialog button[aria-label="Fermer"]');
     if (closeSheet === null) throw new Error('no close button');
     fireEvent.click(closeSheet);
@@ -350,6 +358,19 @@ describe('the application shell', () => {
     for (const removed of ['Brief', 'Activité', 'En attente', 'Raccourcis', 'Scan il y a']) {
       expect(container.textContent).not.toContain(removed);
     }
+    tree.unmount();
+  });
+
+  it('opens on the first of three tabs, which leads to the learnings that wait', async () => {
+    const tree = await openDay(
+      { ...DAY_ROUTES, '/api/today': { ...TODAY_SUMMARY, pendingLearningCount: 2 } },
+      'Revue trimestrielle Atlas',
+    );
+    const tabs = [...tree.container.querySelectorAll('main [role="group"] button')];
+    expect(tabs.map((tab) => tab.textContent)).toStrictEqual(["Aujourd'hui", 'Semaine', 'Focus']);
+    expect(tree.container.querySelector('main a[href="/learnings"]')?.textContent).toBe(
+      '2 apprentissages à trancher',
+    );
     tree.unmount();
   });
 
@@ -417,6 +438,7 @@ describe('the application shell', () => {
     await flushUntil(() => container.textContent.includes('Semaine chargée'));
     const week = container.querySelector('section[aria-label="Semaine"]');
     expect(week?.textContent).toContain('4/5');
+    expect(container.textContent).not.toContain('Revue trimestrielle Atlas');
     expect(week?.textContent).toContain('Garde tes soirées. · 3 échéances');
     const rows = [...(week?.querySelectorAll<HTMLButtonElement>('li > button') ?? [])];
     expect(rows).toHaveLength(7);

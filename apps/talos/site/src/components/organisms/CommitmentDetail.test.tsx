@@ -1,7 +1,7 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -14,6 +14,16 @@ import { openTabAt } from '../../lib/router-history.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
 import { CommitmentDetail } from './CommitmentDetail';
 import { ToastViewport } from './ToastViewport';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 const COMMITMENT_PATH = 'engagements/devis-acme';
 const PAGE = {
@@ -70,6 +80,7 @@ describe('the page of a commitment', () => {
       dismissToast();
     });
     cleanup();
+    vi.restoreAllMocks();
     fetchStub?.restore();
   });
 
@@ -95,6 +106,15 @@ describe('the page of a commitment', () => {
       'gmail 1a',
       'sources/appel',
     ]);
+  });
+
+  it('opens a text longer than the screen in the viewer on a tap', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    fetchStub = serveCommitment();
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    fireEvent.click(await screen.findByText('Le devis Acme'));
+    expect(screen.getByRole('dialog').textContent).toContain('Le devis Acme');
   });
 
   it('deletes the commitment once confirmed, goes back and says so', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdownToSafeHtml } from './markdown.utils';
+import { readTitleText, renderMarkdownToSafeHtml, renderTitleToSafeHtml } from './markdown.utils';
 
 describe('renderMarkdownToSafeHtml', () => {
   it('renders headings and lists', () => {
@@ -36,5 +36,23 @@ describe('renderMarkdownToSafeHtml', () => {
 
   it('does not render the front matter as text', () => {
     expect(renderMarkdownToSafeHtml('---\ntype: x\n---\nCorps')).toBe('<p>Corps</p>\n');
+  });
+});
+
+describe('a page title', () => {
+  const TITLE = 'Point **R&D** avec [[second-brain/personnes/alice]]';
+
+  it('renders its links and marks without a paragraph around them', () => {
+    expect(renderTitleToSafeHtml(TITLE)).toBe(
+      'Point <strong>R&amp;D</strong> avec <a href="/brain/page/second-brain/personnes/alice">alice</a>',
+    );
+  });
+
+  it('removes an inline handler', () => {
+    expect(renderTitleToSafeHtml('<img src="x" onerror="alert(1)">')).toBe('<img src="x">');
+  });
+
+  it('reads as plain words where no link can be drawn', () => {
+    expect(readTitleText(TITLE)).toBe('Point R&D avec alice');
   });
 });

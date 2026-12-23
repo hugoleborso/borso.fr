@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import { App } from '../../App';
@@ -13,6 +13,16 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 const DONE_SLUG = '2026-11-11-faits';
 const LEARNED_SLUG = '2026-11-11-appris-relances-le-lundi';
@@ -90,6 +100,7 @@ describe('the direct link to a proposal card', () => {
       dismissToast();
     });
     fetchStub?.restore();
+    vi.restoreAllMocks();
     window.history.replaceState(null, '', '/');
   });
 
@@ -141,6 +152,31 @@ describe('the direct link to a proposal card', () => {
       findButton(tree, 'Brouillon')?.click();
     });
     expect(tree.container.querySelector('pre')?.textContent).toBe(DONE_DRAFT);
+    tree.unmount();
+  });
+
+  it('opens a reason and a draft longer than the screen in the viewer on a tap', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    fetchStub = serveApp();
+    const tree = openLink(`/proposals/${DONE_SLUG}`);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
+    const readViewer = (): string | undefined =>
+      tree.container.querySelector('dialog[open]')?.textContent;
+    act(() => {
+      tree.container.querySelector('li')?.click();
+    });
+    expect(readViewer()).toContain('le plombier a rappelé');
+    act(() => {
+      tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
+    });
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
+    act(() => {
+      tree.container.querySelector('pre')?.click();
+    });
+    expect(readViewer()).toContain(DONE_DRAFT);
     tree.unmount();
   });
 
