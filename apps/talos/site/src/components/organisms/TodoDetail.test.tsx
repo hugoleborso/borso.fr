@@ -34,7 +34,7 @@ const restorationSchema = z.object({ line: z.string(), position: z.number() });
 function page(path: string, markdown: string, frontMatter: Record<string, string> = {}) {
   return {
     path,
-    title: path,
+    title: 'Le devis Acme',
     type: 'page',
     frontMatter,
     markdown,
@@ -107,6 +107,7 @@ describe('the detail of a todo', () => {
     tree = mountDetail();
     const mounted = tree;
     await flushUntil(() => mounted.container.textContent.includes('Le devis Acme'));
+    expect(mounted.container.textContent.split('Le devis Acme')).toHaveLength(2);
     expect(mounted.container.querySelector('h1')?.textContent).toBe('Envoyer le devis');
     expect(mounted.container.textContent).not.toContain('gmail 1a0f81ddd8619d54');
     act(() => {

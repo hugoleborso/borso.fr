@@ -51,7 +51,7 @@ export function LearningSheet({
         <>
           <h3 className="m-0 -mb-2 text-label text-ink-muted">{t('learnings.what-happened')}</h3>
           <LongText title={t('learnings.what-happened')}>
-            <p className="m-0 text-body-sm text-ink">
+            <p className="m-0 text-body-sm in-data-text-viewer:text-reading text-ink">
               {selectReasonText(learning.why, learning.pageTitles)}
             </p>
           </LongText>

@@ -119,15 +119,15 @@ describe('the graph in three views', () => {
     const chip = mounted.container.querySelector(`a[href="/brain/page/${OWNER}"]`);
     expect(chip?.textContent).toBe('MoiMoi · au centre');
     fireEvent.click(getButton(mounted, 'Liste'));
-    const headings = [...mounted.container.querySelectorAll('main li[data-divider] h2')].map(
+    const headings = [...mounted.container.querySelectorAll('main [data-list-group] h2')].map(
       (heading) => heading.textContent,
     );
     expect(headings).toEqual(['ami·e2', 'employeur1']);
     const lists = new Set(
-      [...mounted.container.querySelectorAll('li[data-divider]')].map((row) => row.parentElement),
+      [...mounted.container.querySelectorAll('[data-list-group]')].map((row) => row.parentElement),
     );
     expect(lists.size).toBe(1);
-    expect([...lists][0]?.children).toHaveLength(5);
+    expect(mounted.container.querySelectorAll('[data-list-group] li')).toHaveLength(3);
     expect(mounted.container.textContent).toContain('Personne · 2010 → 2015');
     fireEvent.click(getButton(mounted, 'AcmeOrganisation · depuis 2019'));
     await flushUntil(() => readFocus() === ACME);

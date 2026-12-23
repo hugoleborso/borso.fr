@@ -1,7 +1,9 @@
 import type { NamedPages } from '@domain/markdown-page.core';
+import { isLearning } from '@domain/proposal.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MarkdownContent } from '../atoms/MarkdownContent';
+import { MessageText } from '../atoms/MessageText';
 import type { ContentTab } from '../molecules/ContentTabs';
 import { LongText } from '../molecules/LongText';
 import { ProposalCard } from '../molecules/ProposalCard';
@@ -50,9 +52,7 @@ export function PendingProposal({
     label: t('proposals.why'),
     content: (
       <LongText title={t('proposals.why')}>
-        <div className="text-body-sm [&_p]:my-0 [&_p+p]:mt-2">
-          <MarkdownContent html={renderMarkdownToSafeHtml(proposal.why, proposal.pageTitles)} />
-        </div>
+        <MarkdownContent html={renderMarkdownToSafeHtml(proposal.why, proposal.pageTitles)} />
       </LongText>
     ),
   };
@@ -61,9 +61,7 @@ export function PendingProposal({
     label: t('proposals.draft'),
     content: (
       <LongText title={t('proposals.draft')} frame="sunk">
-        <pre className="m-0 font-mono text-mono text-ink whitespace-pre-wrap wrap-anywhere">
-          {proposal.draft}
-        </pre>
+        <MessageText look={isLearning(proposal) ? 'code' : 'prose'}>{proposal.draft}</MessageText>
       </LongText>
     ),
   };

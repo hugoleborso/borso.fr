@@ -11,6 +11,10 @@ if (typeof globalThis.AnimationEvent === 'undefined') {
   globalThis.AnimationEvent = JsdomAnimationEvent;
 }
 
+if (globalThis.Range !== undefined && globalThis.Range.prototype.getClientRects === undefined) {
+  globalThis.Range.prototype.getClientRects = () => [];
+}
+
 class StillResizeObserver {
   observe() {}
   unobserve() {}

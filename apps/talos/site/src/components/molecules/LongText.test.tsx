@@ -13,9 +13,13 @@ beforeAll(() => {
   };
 });
 
-function renderText(contentHeight: number): HTMLElement {
+function mockHeights(contentHeight: number): void {
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(contentHeight);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+}
+
+function renderText(contentHeight: number): HTMLElement {
+  mockHeights(contentHeight);
   render(
     <LongText title="Le contexte">
       <p>Un texte</p>
@@ -35,19 +39,38 @@ describe('LongText', () => {
   it('opens a text longer than its frame in the viewer on a tap, and closes it', () => {
     fireEvent.click(renderText(500));
     const viewer = screen.getByRole('dialog', { name: 'Le contexte' });
+    expect(viewer.querySelector('header')?.textContent).toBe('Le contexte');
     expect(viewer.querySelector('[data-text-viewer]')?.textContent).toBe('Un texteun lien');
     expect(viewer.querySelectorAll('button')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('fades the text itself, so that no band of another colour lies on its frame', () => {
-    const text = renderText(500).closest('[data-clipped]');
-    expect(text?.className).toContain('data-clipped:mask-b-from-');
-    expect(screen.getByRole('button', { name: 'Lire tout le texte' }).className).toContain(
-      'bg-transparent',
+  it('gives the first focus to the text, so the close button opens without a ring', () => {
+    fireEvent.click(renderText(500));
+    const focused = document.querySelector('dialog [autofocus]');
+    expect(focused?.parentElement?.hasAttribute('data-text-viewer')).toBe(true);
+  });
+
+  it('draws the title line above the text, and only in the header of the viewer', () => {
+    mockHeights(500);
+    render(
+      <LongText title="Le devis" titleLine={<h2>Le devis</h2>}>
+        <p>Un texte</p>
+      </LongText>,
     );
-    expect(document.querySelector('[class*="bg-linear"], [class*="from-surface"]')).toBeNull();
+    expect(document.querySelector('[data-clipped]')?.textContent).toBe('Le devisUn texte');
+    fireEvent.click(screen.getByText('Un texte'));
+    expect(document.querySelector('dialog header')?.textContent).toBe('Le devis');
+    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe('Un texte');
+  });
+
+  it('reads a title without a text whole in the viewer, and not a second time in its header', () => {
+    mockHeights(500);
+    render(<LongText title="Un long titre" titleLine={<h2>Un long titre</h2>} />);
+    fireEvent.click(screen.getByText('Un long titre'));
+    expect(document.querySelector('dialog header')?.textContent).toBe('');
+    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe('Un long titre');
   });
 
   it('opens the viewer from its button, for a keyboard', () => {

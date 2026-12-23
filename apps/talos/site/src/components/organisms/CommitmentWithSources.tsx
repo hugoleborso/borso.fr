@@ -40,10 +40,21 @@ function CommitmentText({ path, isTitleAbove }: CommitmentTextProps): JSX.Elemen
     return <QueryState isPending={page.isPending} onRetry={() => void page.refetch()} />;
   }
   const { title, markdown, pageTitles } = page.data;
-  const text = isTitleAbove ? blankTitleLine(markdown) : markdown;
+  const titleText = readTitleText(title, pageTitles);
+  const text = blankTitleLine(markdown);
   return (
-    <LongText title={readTitleText(title, pageTitles)} frame="card">
-      <MarkdownContent html={renderMarkdownToSafeHtml(text, pageTitles)} onClick={onLinkClick} />
+    <LongText
+      title={titleText}
+      titleLine={
+        isTitleAbove ? null : (
+          <h2 className="m-0 mb-2 last:mb-0 text-heading text-ink text-balance">{titleText}</h2>
+        )
+      }
+      frame="card"
+    >
+      {text.trim() === '' ? undefined : (
+        <MarkdownContent html={renderMarkdownToSafeHtml(text, pageTitles)} onClick={onLinkClick} />
+      )}
     </LongText>
   );
 }

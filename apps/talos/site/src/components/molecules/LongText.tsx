@@ -8,14 +8,27 @@ import { CLIPPED_ATTRIBUTE, trackClippedText } from '../../lib/clipped-text.adap
 
 export interface LongTextProps {
   readonly title: string;
+  readonly titleLine?: ReactNode;
   readonly frame?: 'none' | 'card' | 'sunk';
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }
 
 const FRAME_CLASS_NAME = {
   none: undefined,
-  card: cardVariants({ padding: 'lg' }),
-  sunk: 'p-3 rounded-sm bg-sunk',
+  card: cardVariants({ padding: 'none' }),
+  sunk: 'rounded-md bg-sunk',
+} as const;
+
+const TEXT_BOX_CLASS_NAME = {
+  none: undefined,
+  card: 'px-5 pt-5 pb-4',
+  sunk: 'px-4 py-3',
+} as const;
+
+const READ_ALL_CLASS_NAME = {
+  none: 'h-6',
+  card: 'h-10 border-t border-line',
+  sunk: 'h-10 border-t border-line',
 } as const;
 
 function isOnLink(target: EventTarget): boolean {
@@ -23,7 +36,12 @@ function isOnLink(target: EventTarget): boolean {
 }
 
 // @FollowsBlueprint molecule-local-state
-export function LongText({ title, frame = 'none', children }: LongTextProps): JSX.Element {
+export function LongText({
+  title,
+  titleLine,
+  frame = 'none',
+  children,
+}: LongTextProps): JSX.Element {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -32,7 +50,7 @@ export function LongText({ title, frame = 'none', children }: LongTextProps): JS
       <div
         data-long-text=""
         className={composeClassName(
-          'group relative flex flex-col min-h-0 has-data-clipped:cursor-pointer',
+          'group flex flex-col min-h-0 overflow-hidden has-data-clipped:cursor-pointer',
           FRAME_CLASS_NAME[frame],
         )}
         onClick={(event) => {
@@ -41,23 +59,34 @@ export function LongText({ title, frame = 'none', children }: LongTextProps): JS
           setIsOpen(true);
         }}
       >
-        <div
-          ref={trackClippedText}
-          className="min-h-0 overflow-hidden data-clipped:mask-b-from-[calc(100%-3rem)] data-clipped:mask-b-to-[calc(100%-1rem)]"
-        >
-          <div>{children}</div>
+        <div className={composeClassName('flex flex-col min-h-0', TEXT_BOX_CLASS_NAME[frame])}>
+          <div ref={trackClippedText} className="min-h-0 overflow-hidden">
+            <div>
+              {titleLine}
+              {children}
+            </div>
+          </div>
         </div>
         <button
           type="button"
+          data-read-all=""
           aria-label={t('common.read-all')}
-          className="absolute inset-x-0 bottom-0 hidden group-has-data-clipped:flex items-end justify-center h-14 pb-1 border-0 bg-transparent text-ink-muted cursor-pointer"
+          className={composeClassName(
+            'hidden group-has-data-clipped:flex items-center justify-center shrink-0 w-full bg-transparent text-ink-soft -outline-offset-2 cursor-pointer',
+            READ_ALL_CLASS_NAME[frame],
+          )}
         >
           <Icon name="chevron" size={20} className="rotate-90" />
         </button>
       </div>
       {isOpen ? (
-        <TextViewer title={title} closeLabel={t('common.close')} onClose={() => setIsOpen(false)}>
-          {children}
+        <TextViewer
+          title={title}
+          isTitleShown={children !== undefined}
+          closeLabel={t('common.close')}
+          onClose={() => setIsOpen(false)}
+        >
+          {children ?? titleLine}
         </TextViewer>
       ) : null}
     </>

@@ -6,6 +6,7 @@ import { Button } from '../atoms/Button';
 import { buttonVariants } from '../atoms/button.variants';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
+import { MessageText } from '../atoms/MessageText';
 import { ScreenFrame } from '../atoms/ScreenFrame';
 import { BackLink } from '../molecules/BackLink';
 import { EmptyState } from '../molecules/EmptyState';
@@ -70,15 +71,14 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
       </div>
       {draft.subject === undefined ? null : (
         <div className="flex flex-col shrink-0 max-h-18">
-          <LongText title={draft.subject}>
-            <h1 className="m-0 text-heading text-ink wrap-anywhere">{draft.subject}</h1>
-          </LongText>
+          <LongText
+            title={draft.subject}
+            titleLine={<h1 className="m-0 text-heading text-ink wrap-anywhere">{draft.subject}</h1>}
+          />
         </div>
       )}
       <LongText title={draft.subject ?? describeRecipients(draft.recipients)} frame="card">
-        <p className="m-0 whitespace-pre-wrap wrap-anywhere text-body leading-[26px] text-ink">
-          {draft.body}
-        </p>
+        <MessageText>{draft.body}</MessageText>
       </LongText>
       <div className="grid grid-cols-2 gap-2 shrink-0">
         <Button variant="primary" onClick={() => actions.copy(draft.body)}>

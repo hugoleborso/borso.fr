@@ -10,7 +10,9 @@ export interface ListCardProps {
 export function ListCard({ children }: ListCardProps): JSX.Element {
   return (
     <Card padding="none" className="flex flex-col min-h-0 overflow-hidden">
-      <ScrollingList className="[&>li:not([data-divider])]:px-1">{children}</ScrollingList>
+      <ScrollingList className="scroll-pt-9 [&_li:not([data-list-group])]:px-1">
+        {children}
+      </ScrollingList>
     </Card>
   );
 }

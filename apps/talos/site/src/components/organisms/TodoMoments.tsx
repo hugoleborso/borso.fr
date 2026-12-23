@@ -1,8 +1,8 @@
 import type { ParseKeys } from 'i18next';
-import { Fragment, type JSX } from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListCard } from '../molecules/ListCard';
-import { ListDivider } from '../atoms/ListDivider';
+import { ListGroup } from '../atoms/ListGroup';
 import type { TodoViewProps } from './TodoTopics';
 import { ListedTodoRow } from './ListedTodoRow';
 import {
@@ -31,11 +31,15 @@ export function TodoMoments({ todos, topics, today }: TodoViewProps): JSX.Elemen
   return (
     <ListCard>
       {groups.map((group) => (
-        <Fragment key={group.moment}>
-          <ListDivider>
-            {t(MOMENT_LABEL_KEY[group.moment])}
-            <span className="font-normal tabular-nums">{group.openCount}</span>
-          </ListDivider>
+        <ListGroup
+          key={group.moment}
+          title={
+            <>
+              {t(MOMENT_LABEL_KEY[group.moment])}
+              <span className="font-normal tabular-nums">{group.openCount}</span>
+            </>
+          }
+        >
           {group.todos.map((todo, index) => (
             <ListedTodoRow
               key={`${todo.list}:${todo.id}`}
@@ -50,7 +54,7 @@ export function TodoMoments({ todos, topics, today }: TodoViewProps): JSX.Elemen
               }}
             />
           ))}
-        </Fragment>
+        </ListGroup>
       ))}
     </ListCard>
   );

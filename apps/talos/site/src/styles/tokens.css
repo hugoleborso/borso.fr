@@ -77,6 +77,12 @@
   --text-heading: 17px;
   --text-heading--line-height: 24px;
   --text-heading--font-weight: 700;
+  --text-reading: 17px;
+  --text-reading--line-height: 28px;
+  --text-reading--font-weight: 400;
+  --text-prose: 16px;
+  --text-prose--line-height: 26px;
+  --text-prose--font-weight: 400;
   --text-body: 16px;
   --text-body--line-height: 24px;
   --text-body--font-weight: 400;

@@ -1,10 +1,10 @@
-import { Fragment, type JSX } from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { WeatherDot } from '../atoms/WeatherDot';
 import { AwaitedStationRow } from '../molecules/AwaitedStationRow';
 import { ListCard } from '../molecules/ListCard';
-import { ListDivider } from '../atoms/ListDivider';
+import { ListGroup } from '../atoms/ListGroup';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
@@ -51,22 +51,26 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
       )}
       <ListCard>
         {groups.map((group) => (
-          <Fragment key={group.topic?.page ?? 'loose'}>
-            {group.topic === null ? (
-              <ListDivider>{t('todo.topic.none')}</ListDivider>
-            ) : (
-              <ListDivider>
-                <WeatherDot fillClassName={selectWeatherFillClass(group.topic.weather)} />
-                <span className="flex flex-1 flex-wrap gap-x-2 min-w-0">
-                  <span className="max-w-full wrap-anywhere">{group.topic.title}</span>
-                  {group.topic.reason === null ? null : (
-                    <span className="flex-1 basis-32 min-w-0 font-normal truncate">
-                      {group.topic.reason}
-                    </span>
-                  )}
-                </span>
-              </ListDivider>
-            )}
+          <ListGroup
+            key={group.topic?.page ?? 'loose'}
+            title={
+              group.topic === null ? (
+                t('todo.topic.none')
+              ) : (
+                <>
+                  <WeatherDot fillClassName={selectWeatherFillClass(group.topic.weather)} />
+                  <span className="flex flex-1 flex-wrap gap-x-2 min-w-0">
+                    <span className="max-w-full wrap-anywhere">{group.topic.title}</span>
+                    {group.topic.reason === null ? null : (
+                      <span className="flex-1 basis-32 min-w-0 font-normal truncate">
+                        {group.topic.reason}
+                      </span>
+                    )}
+                  </span>
+                </>
+              )
+            }
+          >
             {group.todos.map((todo, index) => (
               <ListedTodoRow
                 key={`${todo.list}:${todo.id}`}
@@ -128,7 +132,7 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
                 </p>
               </li>
             ) : null}
-          </Fragment>
+          </ListGroup>
         ))}
       </ListCard>
     </div>
