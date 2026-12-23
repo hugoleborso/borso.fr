@@ -7,6 +7,8 @@ artifacts:
   - apps/mois-du-daron/domain/paris-calendar.core.ts
   - apps/mois-du-daron/test/competition-utils.ts
   - apps/mois-du-daron/test/standings-utils.ts
+  - apps/mois-du-daron/api/src/tasks/tasks.schema.test.ts
+  - apps/mois-du-daron/api/src/successes/successes.schema.test.ts
   - apps/mois-du-daron/VOCABULARY.md
 ---
 
@@ -29,4 +31,4 @@ artifacts:
 
 ## Checks
 
-The core tests and the 86 back-end tests the change touches pass on Postgres. No mutant survives in the pure files changed. Lint, format and types pass. DSQL was not called.
+The core tests and the 86 back-end tests the change touches pass on Postgres. No mutant survives in the pure files changed. Lint, format and types pass. `test:core --coverage`, which CI runs, failed on the composite keys of `task_vote` and `member_task` from slices 5 and 6. Two schema tests now cover them. A later slice that adds a composite key needs the same test, so run `pnpm --filter @borso-app/mois-du-daron run test:core --coverage` before the commit. DSQL was not called.
