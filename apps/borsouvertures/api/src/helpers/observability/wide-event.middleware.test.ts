@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { validator } from 'hono/validator';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addWideEventFields } from './wide-event.adapter';
 import type { MiddlewareHandler } from 'hono';
@@ -81,18 +82,46 @@ describe('recordWideEvents', () => {
     expect(event).not.toHaveProperty('error.type');
   });
 
-  it('records a refusal whose answer is plain text without a reason', async () => {
+  it('calls a refusal whose answer gives no reason unexplained, a malformed body included', async () => {
     const write = captureWrittenLines();
     const app = new Hono()
       .use('*', recordWideEvents)
-      .get('/api/closed', (context) => context.text('Forbidden', 403));
+      .get('/api/closed', (context) => context.text('Forbidden', 403))
+      .post(
+        '/api/parsed',
+        validator('json', () => ({})),
+        (context) => context.text('ok'),
+      );
 
     const response = await app.request('/api/closed');
+    await app.request('/api/parsed', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"email": ada@example.test',
+    });
 
     expect(await response.text()).toBe('Forbidden');
-    const [event] = readWrittenEvents(write);
-    expect(event).toMatchObject({ 'http.route': '/api/closed', outcome: 'refused' });
-    expect(event).not.toHaveProperty(['refusal.reason']);
+    expect(readWrittenEvents(write)).toMatchObject([
+      { 'http.route': '/api/closed', outcome: 'refused', 'refusal.reason': 'unexplained' },
+      {
+        'http.route': '/api/parsed',
+        'http.response.status_code': 400,
+        outcome: 'refused',
+        'refusal.reason': 'unexplained',
+      },
+    ]);
+  });
+
+  it('keeps the reason a handler added when its answer gives none', async () => {
+    const write = captureWrittenLines();
+    const app = new Hono().use('*', recordWideEvents).get('/api/full', (context) => {
+      addWideEventFields({ 'refusal.reason': 'no-seat-left' });
+      return context.text('Full', 409);
+    });
+
+    await app.request('/api/full');
+
+    expect(readWrittenEvents(write)).toMatchObject([{ 'refusal.reason': 'no-seat-left' }]);
   });
 
   it('records the error behind a 500 as error fields', async () => {
@@ -107,10 +136,10 @@ describe('recordWideEvents', () => {
         'http.response.status_code': INTERNAL_SERVER_ERROR_STATUS,
         outcome: 'failed',
         'error.type': 'TypeError',
-        'error.message': 'cannot read the row',
-        'error.stack': expect.stringContaining('TypeError: cannot read the row'),
+        'error.stack': expect.stringContaining('wide-event.middleware.test.ts'),
       },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('cannot read the row');
   });
 
   it('carries the id of the trace the request span belongs to, and leaves it out when none is active', async () => {

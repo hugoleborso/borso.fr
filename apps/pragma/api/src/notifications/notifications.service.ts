@@ -6,7 +6,7 @@ import {
   addWideEventFields,
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -247,7 +247,8 @@ export async function notifyBand(event: NotificationEvent): Promise<NotifyOutcom
     addWideEventFields({
       'push.notify_failed_kinds': [event.kind],
       'push.notify_failure_types': [failure.type],
-      'push.notify_failure_messages': [failure.message],
+      'push.notify_failure_codes': listKnownTexts(failure.code),
+      'push.notify_failure_stacks': listKnownTexts(failure.stack),
     });
     reportTaggedFailure({ name: NOTIFY_BAND_FAILED, tags: { 'push.kind': event.kind } });
     return 'failed';

@@ -83,6 +83,8 @@ runs out and the missing bids are entered at one banana.
 
 Lives in: `api/src/games/`
 
+Invariants: `api/src/games/INVARIANTS.md`
+
 ## Join code
 
 The four letters a player types to reach a game. It is how a game is

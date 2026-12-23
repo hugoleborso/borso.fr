@@ -208,14 +208,15 @@ export async function settleRequestInOneTransaction(
   settle: SettleRequest,
 ): Promise<SettledRequest> {
   addWideEventFields({ 'registration.request_id': requestId });
-  return runInOneTransaction(async (executor) => {
+  const { changedFields, ...settled } = await runInOneTransaction(async (executor) => {
     const before = await findShotgunRequestForUpdate(executor, requestId);
     if (before === null) throw refuseRegistration('request-not-found');
     const change = await settle(executor, before);
-    addWideEventFields({ 'registration.changed': Object.keys(change) });
     if (Object.keys(change).length > 0) await updateShotgunRequest(executor, before.id, change);
-    return { before, after: { ...before, ...change } };
+    return { before, after: { ...before, ...change }, changedFields: Object.keys(change) };
   });
+  addWideEventFields({ 'registration.changed': changedFields });
+  return settled;
 }
 
 async function hasRunnerRaced(

@@ -3,23 +3,75 @@ import { buildFailureFields, serializeInvocation } from './wide-event.utils.js';
 
 // @FollowsBlueprint test-pure-unit
 describe('buildFailureFields', () => {
-  it('carries the type, the message and the stack of an error', () => {
-    const failure = new TypeError('no cluster');
-    failure.stack = 'TypeError: no cluster\n    at index.ts:1';
+  const frames = [
+    '    at applyMigrations (/var/task/index.js:12:31)',
+    '    at async file:///var/task/index.js:7:1',
+    '    at node:internal/main:5:2',
+  ].join('\n');
 
-    expect(buildFailureFields(failure)).toStrictEqual({
+  function buildFailure(message: string, properties: object = {}): Error {
+    const failure = Object.assign(new Error(message), properties);
+    failure.stack = `Error: ${message}\n${frames}`;
+    return failure;
+  }
+
+  it('carries the type, the code and the frames of an error, never its message', () => {
+    expect(buildFailureFields(buildFailure('no cluster', { code: '40001' }))).toStrictEqual({
       outcome: 'failed',
-      'error.type': 'TypeError',
-      'error.message': 'no cluster',
-      'error.stack': 'TypeError: no cluster\n    at index.ts:1',
+      'error.type': 'Error',
+      'error.code': '40001',
+      'error.stack': frames,
     });
   });
 
-  it('describes a thrown value that is no error by its text', () => {
-    expect(buildFailureFields('gone')).toStrictEqual({
+  it('reads the code of the cause when the error carries none', () => {
+    const cause = { code: '22P02' };
+
+    expect(buildFailureFields(buildFailure('no cluster', { cause }))).toMatchObject({
+      'error.code': '22P02',
+    });
+    expect(buildFailureFields(buildFailure('no cluster', { code: 7, cause }))).toMatchObject({
+      'error.code': '22P02',
+    });
+    expect(buildFailureFields(buildFailure('no cluster', { cause: null }))).toMatchObject({
+      'error.code': undefined,
+    });
+  });
+
+  it.each([
+    'invalid input syntax for type integer: "ada@example.test"',
+    'params: hi\n    at 12 rue des Lilas, ada@example.test',
+    'params: hi\n    at ada (/home/ada:1:1)',
+  ])('keeps nothing of a message that quotes a value: %s', (message) => {
+    expect(buildFailureFields(buildFailure(message))).toMatchObject({ 'error.stack': frames });
+  });
+
+  it('keeps only whole frames of a stack that no longer holds the message', () => {
+    const failure = buildFailure('first\n    at 12 rue des Lilas, ada@example.test');
+    failure.message = 'renamed';
+    failure.stack = `${failure.stack ?? ''}\n    at Ada (/home/ada:1:1) lives here\nhi    at /a:1:1`;
+
+    expect(buildFailureFields(failure)).toMatchObject({ 'error.stack': frames });
+  });
+
+  it('leaves the stack out when it holds no frame', () => {
+    const failure = new Error('gone');
+    failure.stack = 'Error: gone';
+
+    expect(buildFailureFields(failure)).toMatchObject({ 'error.stack': undefined });
+  });
+
+  it('keeps an error with no stack without one', () => {
+    const failure = new Error('gone');
+    delete failure.stack;
+
+    expect(buildFailureFields(failure)).toMatchObject({ 'error.stack': undefined });
+  });
+
+  it('describes a thrown value that is no error by that fact alone, never its text', () => {
+    expect(buildFailureFields('ada@example.test')).toStrictEqual({
       outcome: 'failed',
       'error.type': 'NonErrorThrown',
-      'error.message': 'gone',
     });
   });
 });

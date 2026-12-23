@@ -9,6 +9,7 @@ import {
   buildServiceFields,
   describeThrownValue,
   dropAbsentValues,
+  listKnownTexts,
   mergeWideEventFields,
   selectLambdaRequestId,
   selectRefusalReason,
@@ -17,10 +18,11 @@ import {
 } from './wide-event.core';
 
 const REQUEST_ID = '6f1c5b9e-0000-4000-8000-000000000001';
+const FRAME = '    at readRow (/var/task/index.mjs:12:3)';
 
 function buildNamedFailure(): Error {
   const failure = new TypeError('cannot read the row');
-  failure.stack = 'TypeError: cannot read the row\n    at rows.service.ts:12';
+  failure.stack = `TypeError: cannot read the row\n${FRAME}`;
   return failure;
 }
 
@@ -39,32 +41,29 @@ describe('selectRequestOutcome', () => {
 });
 
 describe('describeThrownValue', () => {
-  it('names an error after its class and keeps its message and stack', () => {
+  it('names an error after its class and keeps its stack frames, never its message', () => {
     expect(describeThrownValue(buildNamedFailure())).toEqual({
       type: 'TypeError',
-      message: 'cannot read the row',
       code: undefined,
-      stack: 'TypeError: cannot read the row\n    at rows.service.ts:12',
+      stack: FRAME,
     });
   });
 
-  it('describes a thrown value that is not an error by its text, with no stack', () => {
-    expect(describeThrownValue('plain refusal')).toEqual({
+  it('describes a thrown value that is not an error by that fact alone, never its text', () => {
+    expect(describeThrownValue('ada@example.test')).toEqual({
       type: 'NonErrorThrown',
-      message: 'plain refusal',
-      stack: undefined,
       code: undefined,
+      stack: undefined,
     });
   });
 });
 
 describe('buildFailureFields', () => {
-  it('marks the event failed and carries the error type, message and stack', () => {
+  it('marks the event failed and carries the error type and stack', () => {
     expect(buildFailureFields(buildNamedFailure())).toEqual({
       outcome: 'failed',
       'error.type': 'TypeError',
-      'error.message': 'cannot read the row',
-      'error.stack': 'TypeError: cannot read the row\n    at rows.service.ts:12',
+      'error.stack': FRAME,
     });
   });
 
@@ -72,7 +71,6 @@ describe('buildFailureFields', () => {
     expect(buildFailureFields(42)).toStrictEqual({
       outcome: 'failed',
       'error.type': 'NonErrorThrown',
-      'error.message': '42',
     });
   });
 });
@@ -172,8 +170,7 @@ describe('buildHttpEndingFields', () => {
       duration_ms: 7,
       outcome: 'failed',
       'error.type': 'TypeError',
-      'error.message': 'cannot read the row',
-      'error.stack': 'TypeError: cannot read the row\n    at rows.service.ts:12',
+      'error.stack': FRAME,
     });
   });
 
@@ -196,8 +193,17 @@ describe('buildHttpEndingFields', () => {
 });
 
 describe('buildReturnedFields', () => {
-  it('keeps an outcome the work already set', () => {
-    expect(buildReturnedFields({ outcome: 'refused' })).toStrictEqual({});
+  it('keeps an outcome and a reason the work already set', () => {
+    expect(buildReturnedFields({ outcome: 'failed' })).toStrictEqual({});
+    expect(buildReturnedFields({ outcome: 'refused', 'refusal.reason': 'not-host' })).toStrictEqual(
+      {},
+    );
+  });
+
+  it('marks a refusal the work gave no reason for as unexplained', () => {
+    expect(buildReturnedFields({ outcome: 'refused' })).toStrictEqual({
+      'refusal.reason': 'unexplained',
+    });
   });
 
   it('marks work that returned with no outcome as a success', () => {
@@ -270,20 +276,45 @@ describe('dropAbsentValues', () => {
   });
 });
 
-function buildStatementFailure(parameters: string): Error {
-  const failure = new Error(`Failed query: select 1\nparams: ${parameters}`);
-  failure.stack = `Error: ${failure.message}\n    at rows.repository.ts:4\n    at rows.service.ts:9`;
+const REPOSITORY_FRAMES = [
+  '    at PreparedQuery.execute (file:///var/task/node_modules/.pnpm/orm@1.0.0/session.js:41:15)',
+  '    at async Object.<anonymous> (/var/task/index.mjs:9:21)',
+  '    at async /var/task/index.mjs:7:1',
+  '    at node:internal/main:5:2',
+].join('\n');
+
+function buildQuotingFailure(message: string): Error {
+  const failure = new Error(message);
+  failure.stack = `Error: ${message}\n${REPOSITORY_FRAMES}`;
   return failure;
 }
 
-describe('describeThrownValue, for a failed statement', () => {
-  it('leaves the statement parameters out of the message and the stack, line breaks included', () => {
-    expect(describeThrownValue(buildStatementFailure('ada@example.test,first\nsecond'))).toEqual({
+describe('describeThrownValue, for a message that quotes a value', () => {
+  it.each([
+    ['a statement parameter', 'Failed query: select 1\nparams: ada@example.test,first\nsecond'],
+    ['a value of the database', 'invalid input syntax for type integer: "ada@example.test"'],
+    ['a line shaped like a frame', 'params: hi\n    at 12 rue des Lilas, ada@example.test'],
+    ['a whole frame', 'params: hi\n    at ada (/home/ada:1:1)\n    at /home/ada:1:1'],
+  ])('keeps the frames of the code and nothing of %s', (_label, message) => {
+    expect(describeThrownValue(buildQuotingFailure(message))).toEqual({
       type: 'Error',
-      message: 'Failed query: select 1',
-      stack: 'Error: Failed query: select 1\n    at rows.repository.ts:4\n    at rows.service.ts:9',
       code: undefined,
+      stack: REPOSITORY_FRAMES,
     });
+  });
+
+  it('keeps only whole frames of a stack that no longer holds the message', () => {
+    const failure = buildQuotingFailure('first\n    at 12 rue des Lilas, ada@example.test');
+    failure.message = 'renamed';
+    failure.stack = `${failure.stack ?? ''}\n    at Ada (/home/ada:1:1) lives here\nhi    at /a:1:1`;
+
+    expect(describeThrownValue(failure).stack).toBe(REPOSITORY_FRAMES);
+  });
+
+  it('leaves the stack out when it holds no frame', () => {
+    const failure = new Error('cannot read');
+    failure.stack = 'Error: cannot read';
+    expect(describeThrownValue(failure).stack).toBeUndefined();
   });
 
   it('keeps an error with no stack without one', () => {
@@ -303,25 +334,43 @@ describe('describeThrownValue, for a failed statement', () => {
   });
 });
 
+describe('listKnownTexts', () => {
+  it('lists a text that is known, and nothing for one that is not', () => {
+    expect(listKnownTexts('23505')).toStrictEqual(['23505']);
+    expect(listKnownTexts(undefined)).toStrictEqual([]);
+  });
+});
+
 describe('selectRefusalReason', () => {
   it('reads the code of the refusal, then the reason and the error the answer gives', () => {
-    const body = { error: 'not found', reason: 'slug-taken' };
+    const body = { error: 'not-found', reason: 'slug-taken' };
     expect(selectRefusalReason({ code: 'not-host' }, body)).toBe('not-host');
     expect(selectRefusalReason(undefined, body)).toBe('slug-taken');
-    expect(selectRefusalReason(null, { error: 'not found' })).toBe('not found');
+    expect(selectRefusalReason(null, { error: 'invalid_grant' })).toBe('invalid_grant');
   });
 
   it('names a body the input schema refused', () => {
     expect(selectRefusalReason(undefined, { error: { name: 'ZodError', message: '[]' } })).toBe(
       'invalid-input',
     );
+    expect(selectRefusalReason(undefined, { error: { issues: [] } })).toBe('invalid-input');
     expect(selectRefusalReason(undefined, { error: { name: 'Other' } })).toBeUndefined();
+    expect(selectRefusalReason(undefined, { error: { issues: 'none' } })).toBeUndefined();
   });
 
-  it('answers nothing for a text that may quote what the person typed', () => {
-    expect(selectRefusalReason(undefined, { error: 'row "ada" not found' })).toBeUndefined();
-    expect(selectRefusalReason(undefined, { error: '"ada" not found' })).toBeUndefined();
-    expect(selectRefusalReason(undefined, 'Unauthorized')).toBeUndefined();
+  it.each([
+    'c0ffee00-1111-4222-8333-444455556666',
+    'edition has already started; setup is locked',
+    'not found',
+    'row "ada" not found',
+    'ada@example.test',
+    'Unauthorized',
+    'not-Found',
+    '-not-found',
+    'not--found',
+  ])('answers nothing for %s, an id or a sentence rather than an enumerated word', (error) => {
+    expect(selectRefusalReason({ code: error }, { error, reason: error })).toBeUndefined();
+    expect(selectRefusalReason(undefined, error)).toBeUndefined();
   });
 });
 

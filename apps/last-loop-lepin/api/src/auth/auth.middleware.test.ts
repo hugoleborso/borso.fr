@@ -99,7 +99,7 @@ describe('auth.middleware', () => {
       headers: { cookie: await runnerSessionCookie() },
     });
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: 'organiser required' });
+    expect(await response.json()).toEqual({ error: 'organiser-required' });
   });
 
   it('lets an organiser GET through', async () => {

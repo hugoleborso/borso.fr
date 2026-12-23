@@ -28,7 +28,8 @@ const runnerRouter = new Hono()
       );
       return context.json({ runner });
     } catch (error) {
-      if (error instanceof RunnerNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof RunnerNotFoundError)
+        return context.json({ error: 'runner-not-found' }, 404);
       throw error;
     }
   })

@@ -51,10 +51,3 @@ export function buildClassStringVisitors(context, onString) {
     },
   };
 }
-
-export function splitClassTokens(value) {
-  return value
-    .split(/\s+/u)
-    .filter(Boolean)
-    .map((token) => token.slice(token.lastIndexOf(':') + 1));
-}

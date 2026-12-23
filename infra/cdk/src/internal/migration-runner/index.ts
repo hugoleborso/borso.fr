@@ -16,6 +16,7 @@ import {
   selectMappedArns,
   type TableAccess,
 } from './database-role.utils.js';
+import { readFailedMigration } from './failed-statement.utils.js';
 import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds } from './index-build-wait.js';
 import { shouldDropLeftoverBeforeCreate } from './leftover-schema.utils.js';
@@ -106,17 +107,18 @@ async function migrateFromSource(
   props: ResourceProps,
   config: CloneFromSchemaProps,
   indexBuildDeadline: number,
-): Promise<void> {
-  if (config.sourceSchemaName === props.schemaName) return;
-  if (!(await hasSchema(sql, config.sourceSchemaName))) return;
+): Promise<readonly string[]> {
+  if (config.sourceSchemaName === props.schemaName) return NO_MIGRATION;
+  if (!(await hasSchema(sql, config.sourceSchemaName))) return NO_MIGRATION;
   const sourceAppliedNames = await readAppliedMigrationNames(sql, config.sourceSchemaName);
-  await applyMigrations(
+  const appliedNames = await applyMigrations(
     sql,
     props.schemaName,
     selectAppliedMigrations(props.migrations, sourceAppliedNames),
     indexBuildDeadline,
   );
   await copySourceRows(sql, props.schemaName, config);
+  return appliedNames;
 }
 
 async function dropSchema(sql: SchemaConnection, schemaName: string): Promise<void> {
@@ -202,10 +204,11 @@ async function provisionSchema(
   indexBuildDeadline: number,
 ): Promise<readonly string[]> {
   await ensureSchema(sql, props.schemaName);
-  if (props.cloneFromSchema !== undefined) {
-    await migrateFromSource(sql, props, props.cloneFromSchema, indexBuildDeadline);
-  }
-  const appliedNames = await applyMigrations(
+  const namesAppliedBeforeCopy =
+    props.cloneFromSchema === undefined
+      ? NO_MIGRATION
+      : await migrateFromSource(sql, props, props.cloneFromSchema, indexBuildDeadline);
+  const namesAppliedAfterCopy = await applyMigrations(
     sql,
     props.schemaName,
     props.migrations,
@@ -225,7 +228,7 @@ async function provisionSchema(
       : { tableBlocklist: props.readerTableBlocklist }),
   });
   await retireDroppedReader(sql, props, oldProps);
-  return appliedNames;
+  return [...namesAppliedBeforeCopy, ...namesAppliedAfterCopy];
 }
 
 async function dropLeftoverOfFailedCreate(
@@ -291,7 +294,12 @@ export async function handler(event: CfnEvent): Promise<CfnResponse> {
       'migration.cloned_from': cloneFromSchema?.sourceSchemaName,
       'migration.declared': migrations.length,
     });
-    addWideEventFields({ 'migration.applied': await applyResourceChange(event) });
+    try {
+      addWideEventFields({ 'migration.applied': await applyResourceChange(event) });
+    } catch (error) {
+      addWideEventFields({ 'migration.failed': readFailedMigration(error) });
+      throw error;
+    }
     return {
       PhysicalResourceId: event.PhysicalResourceId ?? `dsql-schema:${schemaName}`,
       Data: { SchemaName: schemaName },

@@ -18,6 +18,7 @@ import {
   describeAuthorizationServer,
   describeProtectedResource,
   judgeClientRegistration,
+  nameGrantType,
   readErrorPageRefusal,
   readOAuthErrorCode,
   selectSweepFloor,
@@ -152,7 +153,10 @@ export async function exchangeToken(params: ExchangeTokenParams): Promise<Respon
     buildForwardedRequest(params.request, FORM_CONTENT_TYPE, toFormBody(params.form)),
   );
   const refusal = response.ok ? null : await readRefusalOf(response);
-  addWideEventFields({ 'oauth.grant_type': params.form.grant_type, 'oauth.refusal': refusal });
+  addWideEventFields({
+    'oauth.grant_type': nameGrantType(params.form.grant_type),
+    'oauth.refusal': refusal,
+  });
   const answer = classifyTokenAnswer(response.ok, params.form.grant_type, refusal);
   const isGrantCreated = answer === 'grant-created';
   const isGrantRefused = answer === 'grant-refused';

@@ -4,7 +4,8 @@
 
 import {
   BackupClient,
-  paginateListRecoveryPointsByBackupVault,
+  ListRecoveryPointsByBackupVaultCommand,
+  type ListRecoveryPointsByBackupVaultCommandOutput,
   StartBackupJobCommand,
   StartRestoreJobCommand,
 } from '@aws-sdk/client-backup';
@@ -38,16 +39,33 @@ function getClient(): BackupClient {
   return cachedClient;
 }
 
+async function readRecoveryPointsPage(
+  vaultName: string,
+  resourceArn: string,
+  nextToken: string | undefined,
+): Promise<ListRecoveryPointsByBackupVaultCommandOutput> {
+  return await measureOutboundCall(
+    'backup_vault',
+    async () =>
+      await getClient().send(
+        new ListRecoveryPointsByBackupVaultCommand({
+          BackupVaultName: vaultName,
+          ByResourceArn: resourceArn,
+          NextToken: nextToken,
+        }),
+      ),
+  );
+}
+
 export async function listRecoveryPoints(
   vaultName: string,
   resourceArn: string,
 ): Promise<RecoveryPoint[]> {
   const recoveryPoints: RecoveryPoint[] = [];
-  const pages = paginateListRecoveryPointsByBackupVault(
-    { client: getClient() },
-    { BackupVaultName: vaultName, ByResourceArn: resourceArn },
-  );
-  for await (const page of pages) {
+  let nextToken: string | undefined;
+  do {
+    const page = await readRecoveryPointsPage(vaultName, resourceArn, nextToken);
+    nextToken = page.NextToken;
     for (const point of page.RecoveryPoints ?? []) {
       if (point.RecoveryPointArn === undefined || point.CreationDate === undefined) continue;
       recoveryPoints.push({
@@ -56,7 +74,7 @@ export async function listRecoveryPoints(
         createdAt: point.CreationDate,
       });
     }
-  }
+  } while (nextToken !== undefined && nextToken !== '');
   addWideEventFields({ 'backup_vault.recovery_points': recoveryPoints.length });
   return recoveryPoints;
 }

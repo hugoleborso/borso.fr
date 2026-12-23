@@ -1,6 +1,7 @@
 import type { WrittenRoot } from '@domain/stale-scope.core';
 import {
   describeThrownValue,
+  listKnownTexts,
   type WideEventFields,
 } from '../helpers/observability/wide-event.core';
 import { selectFailureCode } from '../mcp/tool-result.core';
@@ -51,6 +52,7 @@ export function buildBroadcastOutcomeFields(outcome: BroadcastOutcome): WideEven
   return {
     [OUTCOME_FIELD]: outcome.kind,
     'realtime.broadcast_failure': [failure.type],
-    'realtime.broadcast_failure_message': [failure.message],
+    'realtime.broadcast_failure_code': listKnownTexts(failure.code),
+    'realtime.broadcast_failure_stack': listKnownTexts(failure.stack),
   };
 }

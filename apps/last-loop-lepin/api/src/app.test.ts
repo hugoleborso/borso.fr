@@ -162,6 +162,35 @@ describe('createApp — business context of the wide event', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ['DELETE', '/api/admin/punches/c0ffee00-1111-4222-8333-444455556666', 'punch-not-found'],
+    ['DELETE', '/api/admin/editions/hugo', 'edition-not-found'],
+    ['DELETE', '/api/admin/editions/lepin-2026', 'edition-already-started'],
+    ['GET', '/api/standings/hugo', 'edition-not-found'],
+    ['GET', '/api/editions/hugo/state', 'edition-not-found'],
+    ['GET', '/api/editions/lepin-2026/runners/hugo', 'runner-not-found'],
+  ])('says why %s %s is refused, in one enumerated word', async (method, path, reason) => {
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request(path, { method, headers: { cookie } });
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ outcome: 'refused', 'refusal.reason': reason }),
+    ]);
+  });
+
+  it('says a signed-out runner is refused for want of a session', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request('/api/me/profile');
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ outcome: 'refused', 'refusal.reason': 'sign-in-required' }),
+    ]);
+  });
+
   it('tells the edition and the bib decision of a new runner, and never the runner', async () => {
     await didInsertEdition(makeEdition({ status: 'setup' }));
     const cookie = await organiserSessionCookie();

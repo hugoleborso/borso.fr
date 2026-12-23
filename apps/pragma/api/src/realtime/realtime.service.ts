@@ -105,6 +105,7 @@ export async function announceWrittenRoots(
 
 const ACCEPTED = 200;
 const REFUSED_TICKET = 401;
+const NOT_BOOTSTRAPPED = 'not-bootstrapped';
 
 export interface SocketEvent {
   readonly requestContext: { readonly connectionId?: string; readonly routeKey?: string };
@@ -115,11 +116,16 @@ export interface SocketReply {
   readonly statusCode: number;
 }
 
+function refuseTicket(reason: string): SocketReply {
+  addWideEventFields({ 'refusal.reason': reason });
+  return { statusCode: REFUSED_TICKET };
+}
+
 async function openConnection(route: OpeningRoute, nowMillis: number): Promise<SocketReply> {
   const config = await getAppConfig();
-  if (config === null) return { statusCode: REFUSED_TICKET };
+  if (config === null) return refuseTicket(NOT_BOOTSTRAPPED);
   const verdict = verifyRealtimeTicket(route.ticket, config.hmacKey, nowMillis);
-  if (!verdict.ok) return { statusCode: REFUSED_TICKET };
+  if (!verdict.ok) return refuseTicket(verdict.reason);
   await rememberConnection({
     connectionId: route.connectionId,
     memberId: verdict.memberId,

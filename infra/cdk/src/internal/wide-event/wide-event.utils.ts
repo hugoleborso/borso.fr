@@ -10,17 +10,36 @@ export interface FinishedInvocation {
   readonly fields: WideEventFields;
 }
 
+function selectCode(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const code: unknown = Reflect.get(value, 'code');
+  return typeof code === 'string' ? code : undefined;
+}
+
+function selectStackFrames(failure: Error): string | undefined {
+  const { message, stack } = failure;
+  if (stack === undefined) return undefined;
+  const framePattern =
+    /^ {4}at (?:[\w$.<>[\] #]+ \()?(?:async )?(?:file:\/\/|node:|\/)\S+:\d+:\d+\)?$/u;
+  const headerEnd = stack.includes(message) ? stack.indexOf(message) + message.length : 0;
+  const frames = stack
+    .slice(headerEnd)
+    .split('\n')
+    .filter((line) => framePattern.test(line));
+  return frames.length === 0 ? undefined : frames.join('\n');
+}
+
 // @FollowsBlueprint utils-pure-module
 export function buildFailureFields(thrown: unknown): WideEventFields {
   if (thrown instanceof Error) {
     return {
       outcome: 'failed',
       'error.type': thrown.name,
-      'error.message': thrown.message,
-      'error.stack': thrown.stack,
+      'error.code': selectCode(thrown) ?? selectCode(thrown.cause),
+      'error.stack': selectStackFrames(thrown),
     };
   }
-  return { outcome: 'failed', 'error.type': NON_ERROR_TYPE, 'error.message': String(thrown) };
+  return { outcome: 'failed', 'error.type': NON_ERROR_TYPE };
 }
 
 export function serializeInvocation(invocation: FinishedInvocation): string {

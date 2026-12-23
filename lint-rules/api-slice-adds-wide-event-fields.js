@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import {
-  findExportedFunction,
+  findExportedWork,
   isAccountableForFields,
   isFieldWrite,
   isServiceFile,
@@ -35,9 +35,9 @@ export default {
         hasFieldWrite ||= isFieldWrite(node);
       },
       'Program:exit'(program) {
-        const exportedFunction = findExportedFunction(program);
-        if (hasFieldWrite || exportedFunction === undefined) return;
-        context.report({ node: exportedFunction, messageId: 'sliceAddsNoField' });
+        const exportedWork = findExportedWork(program);
+        if (hasFieldWrite || exportedWork === undefined) return;
+        context.report({ node: exportedWork, messageId: 'sliceAddsNoField' });
       },
     };
   },

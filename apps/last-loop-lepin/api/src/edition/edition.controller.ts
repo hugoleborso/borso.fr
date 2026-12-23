@@ -40,13 +40,14 @@ const editionRouter = new Hono()
       const edition = await getEdition(context.req.param('slug'));
       return context.json({ edition });
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
   .get('/:slug/state', async (context) => {
     const edition = await getEditionOrNull(context.req.param('slug'));
-    if (edition === null) return context.json({ error: 'edition not found' }, 404);
+    if (edition === null) return context.json({ error: 'edition-not-found' }, 404);
     return context.json({ edition });
   });
 
@@ -59,16 +60,16 @@ const adminEditionRouter = new Hono()
       return context.json({ edition }, 201);
     } catch (error) {
       if (error instanceof EditionAlreadyExistsError)
-        return context.json({ error: error.message }, 409);
+        return context.json({ error: 'edition-already-exists' }, 409);
       if (error instanceof EditionScheduleInvertedError)
         return context.json(
           { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
           400,
         );
       if (error instanceof GpxParseError)
-        return context.json({ error: 'gpx parse error', detail: error.message }, 400);
+        return context.json({ error: 'gpx-unreadable', detail: error.message }, 400);
       if (error instanceof SunCalculationError)
-        return context.json({ error: 'sun calculation failed', detail: error.message }, 400);
+        return context.json({ error: 'sun-calculation-failed', detail: error.message }, 400);
       throw error;
     }
   })
@@ -84,18 +85,18 @@ const adminEditionRouter = new Hono()
         return context.json({ edition });
       } catch (error) {
         if (error instanceof EditionNotFoundError)
-          return context.json({ error: error.message }, 404);
+          return context.json({ error: 'edition-not-found' }, 404);
         if (error instanceof EditionNotInSetupError)
-          return context.json({ error: 'edition has already started; setup is locked' }, 409);
+          return context.json({ error: 'edition-already-started' }, 409);
         if (error instanceof EditionScheduleInvertedError)
           return context.json(
             { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
             400,
           );
         if (error instanceof GpxParseError)
-          return context.json({ error: 'gpx parse error', detail: error.message }, 400);
+          return context.json({ error: 'gpx-unreadable', detail: error.message }, 400);
         if (error instanceof SunCalculationError)
-          return context.json({ error: 'sun calculation failed', detail: error.message }, 400);
+          return context.json({ error: 'sun-calculation-failed', detail: error.message }, 400);
         throw error;
       }
     },
@@ -106,9 +107,10 @@ const adminEditionRouter = new Hono()
       await removeSetupEdition(slug);
       return context.json({ slug, deleted: true });
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       if (error instanceof EditionNotInSetupError)
-        return context.json({ error: 'edition has already started; delete is locked' }, 409);
+        return context.json({ error: 'edition-already-started' }, 409);
       throw error;
     }
   })
@@ -123,7 +125,7 @@ const adminEditionRouter = new Hono()
         return context.json({ slug, status });
       } catch (error) {
         if (error instanceof EditionNotFoundError)
-          return context.json({ error: error.message }, 404);
+          return context.json({ error: 'edition-not-found' }, 404);
         throw error;
       }
     },

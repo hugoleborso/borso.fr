@@ -15,7 +15,7 @@ import {
   countInWideEvent,
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import {
   buildDeliveryKey,
   buildNotificationPayload,
@@ -254,7 +254,8 @@ async function sendOnce(
     addWideEventFields({
       'push.notify_failed_kinds': [message.kind],
       'push.notify_failure_types': [failure.type],
-      'push.notify_failure_messages': [failure.message],
+      'push.notify_failure_codes': listKnownTexts(failure.code),
+      'push.notify_failure_stacks': listKnownTexts(failure.stack),
     });
     reportTaggedFailure({ name: PUSH_NOTIFY_FAILED, tags: { [PUSH_TAG]: message.kind } });
     return 'failed';

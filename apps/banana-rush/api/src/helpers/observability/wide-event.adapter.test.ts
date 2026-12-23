@@ -102,11 +102,16 @@ describe('runInWideEvent', () => {
     ).rejects.toBe(failure);
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { outcome: 'failed', 'error.type': 'RangeError', 'error.message': 'no row' },
+      {
+        outcome: 'failed',
+        'error.type': 'RangeError',
+        'error.stack': expect.stringContaining('wide-event.adapter.test.ts'),
+      },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('no row');
   });
 
-  it('records a thrown value that is not an error by its text', async () => {
+  it('records a thrown value that is not an error, never its text', async () => {
     const write = captureWrittenLines();
     const { runInWideEvent } = await importFreshAdapter();
 
@@ -114,8 +119,9 @@ describe('runInWideEvent', () => {
     await expect(runInWideEvent({}, () => Promise.reject('no row'))).rejects.toBe('no row');
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { outcome: 'failed', 'error.type': 'NonErrorThrown', 'error.message': 'no row' },
+      { outcome: 'failed', 'error.type': 'NonErrorThrown' },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('no row');
   });
 
   it('keeps the outcome the work set rather than calling it a success', async () => {
@@ -127,7 +133,9 @@ describe('runInWideEvent', () => {
       return Promise.resolve();
     });
 
-    expect(readWrittenEvents(write)).toMatchObject([{ outcome: 'refused' }]);
+    expect(readWrittenEvents(write)).toMatchObject([
+      { outcome: 'refused', 'refusal.reason': 'unexplained' },
+    ]);
   });
 });
 

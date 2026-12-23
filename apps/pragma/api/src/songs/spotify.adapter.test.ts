@@ -236,8 +236,10 @@ describe('resolveSpotifyTrackId', () => {
     expect(found).toBeNull();
     expect(writtenEvent).toMatchObject({
       'spotify.failure': ['Error'],
-      'spotify.failure_message': ['ParameterNotFound'],
+      'spotify.failure_code': [],
+      'spotify.failure_stack': [expect.stringContaining('spotify.adapter.test.ts')],
     });
+    expect(JSON.stringify(writtenEvent)).not.toContain('ParameterNotFound');
   });
 
   it('answers nothing when the network itself fails', async () => {

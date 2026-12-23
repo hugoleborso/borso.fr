@@ -47,6 +47,7 @@ describe('answerSocketEvent', () => {
       'event.kind': 'socket',
       'socket.status_code': 400,
       outcome: 'refused',
+      'refusal.reason': 'unexplained',
     });
     expect(event).not.toHaveProperty('socket.route_key');
   });

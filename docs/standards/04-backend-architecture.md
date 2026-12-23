@@ -230,7 +230,10 @@ explain one failure.
 The envelope is written for you. `recordWideEvents`, mounted on `*` in
 `app.ts`, and `runInWideEvent`, around every other handler, add the route, the
 status, the duration, the release, `outcome`, `refusal.reason` on a 4xx and the
-error on a 5xx. Three functions of
+error on a 5xx. The reason is the `reason` or `error` of the answer when that is
+an enumerated word such as `song-not-found`. A refusal that gives none reads
+`unexplained`. The error keeps its class, its code and its stack frames, never
+its message. Three functions of
 `helpers/observability/wide-event.adapter.ts` add the business context:
 
 - `addWideEventFields` merges facts, and appends when both values are lists.
@@ -256,8 +259,9 @@ in the service:
 Send ids, figures and enumerated words only. A name, an email, a phone number,
 an address, free text, a password, a token, a session id, a code that grants
 access and a URL with its query string stay out, and so does a slug built from
-a name. An error message is a field too, so it quotes none of them. The apps
-that carry no identity are listed in
+a name. A text the client typed stays out until it matched a known value. An
+error message can quote any of them, so log the class and the code instead. The
+apps that carry no identity are listed in
 [ADR-2026-11-11T1318](../adr/2026-11-11T1318-pragma-api-emits-one-wide-event-per-request.md).
 
 A function that only runs inside another slice's event is an exception, and it
@@ -266,11 +270,12 @@ says on its line which file adds the field.
 ## Enforced by
 
 - `oxlint:borso/api-slice-adds-wide-event-fields` rejects a `*.service.ts`, or a
-  controller whose slice has no service, that never calls `addWideEventFields`
-  or `countInWideEvent`.
+  controller whose slice has no service, that exports a function or a router and
+  never calls `addWideEventFields` or `countInWideEvent`. It judges the file, not
+  each function.
 - `oxlint:borso/entrypoint-runs-in-wide-event` rejects an `app.ts` that does not
-  mount `recordWideEvents` on `*`, and a Lambda `handler` that neither calls
-  `runInWideEvent` nor is `handle(app)` alone.
+  mount `recordWideEvents` on `*` before its first route, and a Lambda `handler`
+  with a branch that goes through neither `runInWideEvent` nor `handle(app)`.
 - `reviewer` checks that no wide-event field can identify a person or open a
   door.
 

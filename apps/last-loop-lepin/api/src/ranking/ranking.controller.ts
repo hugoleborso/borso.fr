@@ -24,7 +24,8 @@ const rankingRouter = new Hono()
       context.header('Cache-Control', LIVE_CACHE_CONTROL);
       return context.json(response);
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
@@ -34,7 +35,8 @@ const rankingRouter = new Hono()
       context.header('Cache-Control', 'max-age=60, stale-while-revalidate=600');
       return context.json(podium);
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
@@ -44,7 +46,8 @@ const rankingRouter = new Hono()
       context.header('Cache-Control', LIVE_CACHE_CONTROL);
       return context.json(events);
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
@@ -62,7 +65,8 @@ const rankingRouter = new Hono()
       context.header('content-disposition', `attachment; filename="standings-${editionSlug}.csv"`);
       return context.body(csv);
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
@@ -75,7 +79,8 @@ const rankingRouter = new Hono()
       context.header('content-disposition', `attachment; filename="laps-${editionSlug}.csv"`);
       return context.body(csv);
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   });

@@ -152,6 +152,11 @@ export function classifyTokenAnswer(
   return refusal === INVALID_GRANT ? 'grant-refused' : 'other';
 }
 
+export function nameGrantType(grantType: string): string {
+  const knownGrants = [AUTHORIZATION_CODE_GRANT, REFRESH_TOKEN_GRANT];
+  return knownGrants.find((known) => known === grantType) ?? 'unsupported';
+}
+
 export function selectSweepFloor(now: Date): Date {
   return new Date(now.getTime() - UNUSED_CLIENT_LIFETIME_MS);
 }

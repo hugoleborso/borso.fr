@@ -47,7 +47,7 @@ describe('the export job handler', () => {
     await expect(handler()).rejects.toBe(failure);
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { 'scheduled.job': 'export', outcome: 'failed', 'error.message': 'the export answered 503' },
+      { 'scheduled.job': 'export', outcome: 'failed', 'error.type': 'Error' },
     ]);
   });
 });

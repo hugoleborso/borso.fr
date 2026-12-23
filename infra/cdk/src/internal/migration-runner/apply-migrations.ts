@@ -1,4 +1,4 @@
-import { nameFailedStatement } from './failed-statement.utils.js';
+import { attachMigration, nameFailedStatement } from './failed-statement.utils.js';
 import { isDropOfPendingBuild } from './index-build-barrier.utils.js';
 import type { StatementRow } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds, settleIndexBuild } from './index-build-wait.js';
@@ -46,11 +46,15 @@ async function runStatement(
 async function settleStatements(
   sql: SchemaConnection,
   schemaName: string,
-  statements: readonly SubmittedStatement[],
+  { name, statements }: SubmittedMigration,
   indexBuildDeadline: number,
 ): Promise<void> {
   for (const { statement, rows } of statements) {
-    await settleIndexBuild(sql, schemaName, statement, rows, indexBuildDeadline);
+    try {
+      await settleIndexBuild(sql, schemaName, statement, rows, indexBuildDeadline);
+    } catch (error) {
+      throw attachMigration(error, name);
+    }
   }
 }
 
@@ -60,11 +64,11 @@ async function settleAndRecord(
   migrations: readonly SubmittedMigration[],
   indexBuildDeadline: number,
 ): Promise<void> {
-  for (const { name, statements } of migrations) {
-    await settleStatements(sql, schemaName, statements, indexBuildDeadline);
+  for (const migration of migrations) {
+    await settleStatements(sql, schemaName, migration, indexBuildDeadline);
     await sql.unsafe(
       `INSERT INTO "${schemaName}"._migrations(name) VALUES ($1) ON CONFLICT (name) DO NOTHING`,
-      [name],
+      [migration.name],
     );
   }
 }
@@ -90,7 +94,12 @@ export async function applyMigrations(
       );
       if (isBuildBarrier) {
         await settleAndRecord(sql, schemaName, unrecorded, indexBuildDeadline);
-        await settleStatements(sql, schemaName, unsettled, indexBuildDeadline);
+        await settleStatements(
+          sql,
+          schemaName,
+          { name: migration.name, statements: unsettled },
+          indexBuildDeadline,
+        );
         unrecorded = [];
         unsettled = [];
       }

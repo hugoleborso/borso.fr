@@ -50,7 +50,7 @@ describe('the restore drill handler', () => {
       {
         'scheduled.job': 'restore-drill',
         outcome: 'failed',
-        'error.message': 'missing CLUSTER_ARN',
+        'error.type': 'Error',
       },
     ]);
   });

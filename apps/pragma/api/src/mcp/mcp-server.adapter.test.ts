@@ -194,9 +194,11 @@ describe('answerMcpRequest', () => {
         'mcp.tools': ['explode'],
         'mcp.tool_outcomes': ['failed'],
         'mcp.failure_types': ['RangeError'],
-        'mcp.failure_messages': ['database went away'],
+        'mcp.failure_codes': [],
+        'mcp.failure_stacks': [expect.stringContaining('mcp-server.adapter.test.ts')],
       }),
     );
+    expect(JSON.stringify(readWrittenEvents(write))).not.toContain('database went away');
   });
 
   it('tells the caller which tool ran, whether it answered, refused or threw', async () => {

@@ -23,7 +23,7 @@ const mediaRouter = new Hono()
     } catch (error) {
       if (error instanceof MediaConfigError) return context.json({ error: error.message }, 500);
       if (error instanceof MediaContentTypeError)
-        return context.json({ error: error.message }, 400);
+        return context.json({ error: 'content-type-unsupported' }, 400);
       throw error;
     }
   });

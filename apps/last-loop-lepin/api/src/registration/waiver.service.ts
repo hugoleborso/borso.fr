@@ -26,12 +26,13 @@ export async function acceptWaiver(
   textVersion: string,
   now: Date,
 ): Promise<WaiverStatus> {
-  addWideEventFields({ 'edition.slug': editionSlug, 'waiver.version': textVersion });
+  addWideEventFields({ 'edition.slug': editionSlug });
   if ((await findParticipantClaim(editionSlug, accountId)) === null) {
     throw refuseRegistration('not-registered');
   }
   const waiver = findWaiverText(textVersion);
   if (waiver === null) throw refuseRegistration('waiver-version-unknown');
+  addWideEventFields({ 'waiver.version': waiver.version });
   await upsertWaiverAcceptance({
     editionSlug,
     accountId,

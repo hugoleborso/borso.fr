@@ -156,10 +156,16 @@ describe('agent-reader wide event', () => {
     const readEvents = captureWideEvents();
 
     await handler({ query: 'SELECT 1 FROM member_credential' });
+    await handler({ query: 'lovelace SELECT 1' });
+    await handler({});
 
-    expect(readEvents()).toMatchObject([
-      { outcome: 'refused', 'refusal.reason': expect.stringContaining('member_credential') },
+    const events = readEvents();
+    expect(events).toMatchObject([
+      { outcome: 'refused', 'refusal.reason': 'query-names-a-blocklisted-table' },
+      { outcome: 'refused', 'refusal.reason': 'query-starts-with-another-keyword' },
+      { outcome: 'refused', 'refusal.reason': 'query-missing' },
     ]);
+    expect(JSON.stringify(events)).not.toContain('lovelace');
   });
 
   it('writes the error of a read that failed', async () => {
@@ -168,8 +174,10 @@ describe('agent-reader wide event', () => {
 
     await expect(handler({ query: 'SELECT oops FROM member' })).rejects.toThrow('boom');
 
-    expect(readEvents()).toMatchObject([
-      { outcome: 'failed', 'error.message': 'boom: capped_result' },
+    const events = readEvents();
+    expect(events).toMatchObject([
+      { outcome: 'failed', 'error.type': 'Error', 'reader.schema': 'prod' },
     ]);
+    expect(JSON.stringify(events)).not.toContain('boom');
   });
 });

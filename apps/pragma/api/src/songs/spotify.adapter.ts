@@ -7,7 +7,7 @@ import {
   addWideEventFields,
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import {
   basicAuthorization,
@@ -99,7 +99,8 @@ export async function resolveSpotifyTrackId(
     const failure = describeThrownValue(error);
     addWideEventFields({
       'spotify.failure': [failure.type],
-      'spotify.failure_message': [failure.message],
+      'spotify.failure_code': listKnownTexts(failure.code),
+      'spotify.failure_stack': listKnownTexts(failure.stack),
     });
     return null;
   }

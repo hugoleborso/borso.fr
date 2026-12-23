@@ -191,6 +191,7 @@ describe('the socket routes (back-e2e)', () => {
         'socket.route_key': '$connect',
         'socket.status_code': 401,
         outcome: 'refused',
+        'refusal.reason': 'bad-signature',
       }),
     ]);
   });
@@ -345,7 +346,8 @@ describe('telling the other tabs a write made their data stale (back-e2e)', () =
       expect.objectContaining({
         'realtime.broadcast_outcome': 'failed',
         'realtime.broadcast_failure': ['AggregateError'],
-        'realtime.broadcast_failure_message': ['RealtimeBroadcastFailed'],
+        'realtime.broadcast_failure_code': [],
+        'realtime.broadcast_failure_stack': [expect.stringContaining('realtime.service.ts')],
       }),
     ]);
     expect(await listConnectionIds()).toStrictEqual(['reader']);

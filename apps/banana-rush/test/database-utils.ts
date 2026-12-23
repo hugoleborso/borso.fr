@@ -1,7 +1,11 @@
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { getDatabase } from '@api/database/client';
-import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
+import {
+  createLockHelpers,
+  holdWritesToTable,
+  waitForLockWaiters,
+} from '@borso/shared/persistence/database/lock-waiters';
 
 const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
@@ -63,4 +67,35 @@ export async function listConnectionIds(): Promise<readonly string[]> {
   return rows.map((row) => row.connection_id);
 }
 
+export async function listRoundOpenings(
+  joinCode: string,
+): Promise<readonly { readonly resolvedAt: Date; readonly nextRoundOpenedAt: Date }[]> {
+  return await testSql()<{ resolvedAt: Date; nextRoundOpenedAt: Date }[]>`
+    SELECT round_result.resolved_at AS "resolvedAt", game.round_opened_at AS "nextRoundOpenedAt"
+    FROM round_result
+    JOIN game ON game.id = round_result.game_id
+    WHERE game.join_code = ${joinCode}`;
+}
+
 export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+
+export async function runLastBidsReadingEachOther<Result>(
+  sendFirst: () => Promise<Result>,
+  sendSecond: () => Promise<Result>,
+): Promise<readonly [Result, Result]> {
+  const database = getDatabase();
+  const sent = await database.transaction(async (readsOfPlayers) => {
+    const written = await database.transaction(async (writesOfBids) => {
+      await holdWritesToTable('bid')(writesOfBids);
+      const first = sendFirst();
+      await waitForLockWaiters(database, 1);
+      const second = sendSecond();
+      await waitForLockWaiters(database, 2);
+      await readsOfPlayers.execute('LOCK TABLE player IN ACCESS EXCLUSIVE MODE');
+      return { first, second };
+    });
+    await waitForLockWaiters(database, 2);
+    return written;
+  });
+  return [await sent.first, await sent.second];
+}

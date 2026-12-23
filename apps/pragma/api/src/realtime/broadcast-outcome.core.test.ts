@@ -55,13 +55,15 @@ describe('buildBroadcastOutcomeFields', () => {
     },
   );
 
-  it('records a broadcast that failed within its budget with the type and text of the error', () => {
-    expect(
-      buildBroadcastOutcomeFields({ kind: 'failed', error: new RangeError('gateway down') }),
-    ).toStrictEqual({
+  it('records a broadcast that failed within its budget with the type, code and frames of the error, never its text', () => {
+    const error = Object.assign(new RangeError('gateway down'), { code: 'ECONNRESET' });
+    error.stack = 'RangeError: gateway down\n    at post (/var/task/index.mjs:1:2)';
+
+    expect(buildBroadcastOutcomeFields({ kind: 'failed', error })).toStrictEqual({
       'realtime.broadcast_outcome': 'failed',
       'realtime.broadcast_failure': ['RangeError'],
-      'realtime.broadcast_failure_message': ['gateway down'],
+      'realtime.broadcast_failure_code': ['ECONNRESET'],
+      'realtime.broadcast_failure_stack': ['    at post (/var/task/index.mjs:1:2)'],
     });
   });
 });

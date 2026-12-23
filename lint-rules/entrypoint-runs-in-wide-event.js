@@ -1,21 +1,21 @@
 import {
-  findHandlerDeclaration,
+  createMountOrder,
+  findExportedHandler,
   isCompositionRoot,
   isLambdaEntrypoint,
-  isMiddlewareMount,
-  isOnlyTheHonoAdapter,
-  isWideEventRun,
+  isRecordedOnEveryPath,
 } from './wide-event-coverage.js';
 
 const WIDE_EVENT_MIDDLEWARE = 'recordWideEvents';
 
 const HANDLER_MESSAGE =
-  'This Lambda answers outside a wide event, so a failed run leaves no line that tells what it ' +
-  'was doing. Run the work in `runInWideEvent`, or export only `handle(app)`, whose app mounts ' +
-  '`recordWideEvents`. See docs/standards/04-backend-architecture.md.';
+  'This Lambda can answer outside a wide event, so a failed run leaves no line that tells what ' +
+  'it was doing. Send every branch through `runInWideEvent`, or through `handle(app)`, whose app ' +
+  'mounts `recordWideEvents`. See docs/standards/04-backend-architecture.md.';
 
 const APP_MESSAGE =
-  "This app does not mount the wide event on every route. Add `.use('*', recordWideEvents)`. " +
+  "This app has a route outside the wide event. Add `.use('*', recordWideEvents)` before the " +
+  'first route. ' +
   'See docs/standards/04-backend-architecture.md.';
 
 // @FollowsBlueprint lint-rule
@@ -28,23 +28,22 @@ export default {
     messages: { handlerOutsideWideEvent: HANDLER_MESSAGE, middlewareNotMounted: APP_MESSAGE },
   },
   create(context) {
-    const isRoot = isCompositionRoot(context.filename);
-    if (!isRoot && !isLambdaEntrypoint(context.filename)) return {};
-    let isRecorded = false;
+    if (isCompositionRoot(context.filename)) {
+      const order = createMountOrder(WIDE_EVENT_MIDDLEWARE);
+      return {
+        CallExpression: order.observe,
+        'Program:exit'(node) {
+          if (!order.isMountedBeforeRoutes()) {
+            context.report({ node, messageId: 'middlewareNotMounted' });
+          }
+        },
+      };
+    }
+    if (!isLambdaEntrypoint(context.filename)) return {};
     return {
-      CallExpression(node) {
-        isRecorded ||= isRoot
-          ? isMiddlewareMount(node, WIDE_EVENT_MIDDLEWARE)
-          : isWideEventRun(node);
-      },
-      'Program:exit'(program) {
-        if (isRecorded) return;
-        if (isRoot) {
-          context.report({ node: program, messageId: 'middlewareNotMounted' });
-          return;
-        }
-        const handler = findHandlerDeclaration(program);
-        if (handler === null || isOnlyTheHonoAdapter(handler.initializer)) return;
+      Program(program) {
+        const handler = findExportedHandler(program);
+        if (handler === null || isRecordedOnEveryPath(program, handler.value)) return;
         context.report({ node: handler.statement, messageId: 'handlerOutsideWideEvent' });
       },
     };

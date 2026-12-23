@@ -32,9 +32,8 @@ export interface OutboundCall {
 
 export interface ThrownValueDescription {
   readonly type: string;
-  readonly message: string;
-  readonly stack: string | undefined;
   readonly code: string | undefined;
+  readonly stack: string | undefined;
 }
 
 const SERVICE_NAME = 'pragma-api';
@@ -43,6 +42,8 @@ const FIRST_FAILED_STATUS = 500;
 const NON_ERROR_TYPE = 'NonErrorThrown';
 const REQUEST_ID_FIELD = 'request.id';
 const OUTCOME_FIELD = 'outcome';
+const REFUSAL_REASON_FIELD = 'refusal.reason';
+const UNEXPLAINED_REFUSAL = 'unexplained';
 
 function isPresent(
   entry: readonly [string, OptionalWideEventValue],
@@ -71,9 +72,17 @@ function selectText(value: unknown, key: string): string | undefined {
   return typeof text === 'string' ? text : undefined;
 }
 
-function dropStatementParameters(text: string): string {
-  const statementParameters = /\nparams: [\s\S]*?(?=\n {4}at |$)/u;
-  return text.replace(statementParameters, '');
+function selectStackFrames(failure: Error): string | undefined {
+  const { message, stack } = failure;
+  if (stack === undefined) return undefined;
+  const framePattern =
+    /^ {4}at (?:[\w$.<>[\] #]+ \()?(?:async )?(?:file:\/\/|node:|\/)\S+:\d+:\d+\)?$/u;
+  const headerEnd = stack.includes(message) ? stack.indexOf(message) + message.length : 0;
+  const frames = stack
+    .slice(headerEnd)
+    .split('\n')
+    .filter((line) => framePattern.test(line));
+  return frames.length === 0 ? undefined : frames.join('\n');
 }
 
 // @FollowsBlueprint core-decision
@@ -87,12 +96,15 @@ export function describeThrownValue(thrown: unknown): ThrownValueDescription {
   if (thrown instanceof Error) {
     return {
       type: thrown.name,
-      message: dropStatementParameters(thrown.message),
-      stack: thrown.stack === undefined ? undefined : dropStatementParameters(thrown.stack),
       code: selectText(thrown, 'code') ?? selectText(thrown.cause, 'code'),
+      stack: selectStackFrames(thrown),
     };
   }
-  return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined, code: undefined };
+  return { type: NON_ERROR_TYPE, code: undefined, stack: undefined };
+}
+
+export function listKnownTexts(text: string | undefined): readonly string[] {
+  return text === undefined ? [] : [text];
 }
 
 export function buildFailureFields(thrown: unknown): WideEventFields {
@@ -100,9 +112,8 @@ export function buildFailureFields(thrown: unknown): WideEventFields {
   return dropAbsentValues({
     [OUTCOME_FIELD]: 'failed',
     'error.type': description.type,
-    'error.message': description.message,
-    'error.stack': description.stack,
     'error.code': description.code,
+    'error.stack': description.stack,
   });
 }
 
@@ -126,20 +137,25 @@ export function buildOpeningFields(
   });
 }
 
+function isInputRefusal(refusal: unknown): boolean {
+  if (selectText(refusal, 'name') === 'ZodError') return true;
+  return hasProperty(refusal, 'issues') && Array.isArray(refusal.issues);
+}
+
 export function selectRefusalReason(failure: unknown, refusalBody: unknown): string | undefined {
   const refusal = hasProperty(refusalBody, 'error') ? refusalBody.error : undefined;
-  if (selectText(refusal, 'name') === 'ZodError') return 'invalid-input';
-  const withoutQuotedValue = /^[a-z][\w -]*$/iu;
+  if (isInputRefusal(refusal)) return 'invalid-input';
+  const enumeratedWord = /^[a-z]+(?:[-_][a-z]+)*$/u;
   return [
     selectText(failure, 'code'),
     selectText(refusalBody, 'reason'),
     selectText(refusalBody, 'error'),
-  ].find((reason) => reason !== undefined && withoutQuotedValue.test(reason));
+  ].find((reason) => reason !== undefined && enumeratedWord.test(reason));
 }
 
 function buildRefusalFields(ending: HttpRequestEnding): WideEventFields {
   return dropAbsentValues({
-    'refusal.reason': selectRefusalReason(ending.failure, ending.refusalBody),
+    [REFUSAL_REASON_FIELD]: selectRefusalReason(ending.failure, ending.refusalBody),
   });
 }
 
@@ -158,8 +174,10 @@ export function buildHttpEndingFields(ending: HttpRequestEnding): WideEventField
 }
 
 export function buildReturnedFields(fields: WideEventFields): WideEventFields {
-  if (fields[OUTCOME_FIELD] !== undefined) return {};
-  return { [OUTCOME_FIELD]: 'success' };
+  const outcome = fields[OUTCOME_FIELD];
+  if (outcome === undefined) return { [OUTCOME_FIELD]: 'success' };
+  const isUnexplained = outcome === 'refused' && fields[REFUSAL_REASON_FIELD] === undefined;
+  return isUnexplained ? { [REFUSAL_REASON_FIELD]: UNEXPLAINED_REFUSAL } : {};
 }
 
 export function mergeWideEventFields(

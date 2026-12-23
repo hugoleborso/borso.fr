@@ -8,7 +8,7 @@ import {
   selectLongCopy,
 } from './copy-length.core.ts';
 
-const CATALOGUES = ':(glob)apps/*/site/src/i18n/*.json';
+const CATALOGUES = ':(glob)apps/*/site/src/i18n/**/*.json';
 const LARGEST_FILE_BYTES = 67_108_864;
 
 function runGit(...args: string[]): string {

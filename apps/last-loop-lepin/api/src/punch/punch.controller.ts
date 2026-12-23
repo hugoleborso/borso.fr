@@ -40,7 +40,7 @@ const adminPunchRouter = new Hono()
         return context.json({ punch }, 201);
       } catch (error) {
         if (error instanceof PunchConflictError) {
-          return context.json({ error: 'already punched', punch: error.existing }, 409);
+          return context.json({ error: 'already-punched-this-loop', punch: error.existing }, 409);
         }
         if (error instanceof PunchRejectedError) {
           return context.json({ error: error.reason }, 400);
@@ -59,7 +59,8 @@ const adminPunchRouter = new Hono()
         const punch = await correctPunch(id, finishedAt, new Date(), context.get('accountId'));
         return context.json({ punch });
       } catch (error) {
-        if (error instanceof PunchNotFoundError) return context.json({ error: error.message }, 404);
+        if (error instanceof PunchNotFoundError)
+          return context.json({ error: 'punch-not-found' }, 404);
         throw error;
       }
     },
@@ -69,7 +70,8 @@ const adminPunchRouter = new Hono()
       const punch = await voidPunch(context.req.param('id'), new Date(), context.get('accountId'));
       return context.json({ punch });
     } catch (error) {
-      if (error instanceof PunchNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof PunchNotFoundError)
+        return context.json({ error: 'punch-not-found' }, 404);
       throw error;
     }
   })
@@ -99,7 +101,7 @@ const adminPunchRouter = new Hono()
         return context.json({ punch }, 201);
       } catch (error) {
         if (error instanceof PunchConflictError) {
-          return context.json({ error: 'already punched', punch: error.existing }, 409);
+          return context.json({ error: 'already-punched-this-loop', punch: error.existing }, 409);
         }
         if (error instanceof PunchRejectedError) {
           return context.json({ error: error.reason }, 400);

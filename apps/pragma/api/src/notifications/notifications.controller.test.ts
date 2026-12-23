@@ -427,6 +427,7 @@ describe('notifications controller (back-e2e)', () => {
         expect.objectContaining({
           'push.notify_failed_kinds': ['take-created'],
           'push.notify_failure_types': [expect.any(String)],
+          'push.notify_failure_stacks': [expect.stringContaining('    at ')],
         }),
       );
     });

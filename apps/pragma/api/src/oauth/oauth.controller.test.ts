@@ -655,6 +655,18 @@ describe('oauth controller (back-e2e)', () => {
     expect(await countGrants()).toBe(0);
   });
 
+  it('never writes the grant type a client typed on the wide event', async () => {
+    const { app } = buildHarness();
+    const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await postForm(app, '/oauth/token', { grant_type: 'ada@example.test' });
+
+    const written = stdoutWrite.mock.calls.map(([line]) => String(line)).join('');
+    stdoutWrite.mockRestore();
+    expect(written).toContain('"oauth.grant_type":"unsupported"');
+    expect(written).not.toContain('ada@example.test');
+  });
+
   it('refuses a code presented by another client or for another redirect address', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');

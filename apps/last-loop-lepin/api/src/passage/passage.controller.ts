@@ -26,7 +26,8 @@ const passageRouter = new Hono().get(
       const passages = await listEditionPassages(context.req.valid('param').editionSlug);
       return context.json({ passages });
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   },
@@ -53,7 +54,7 @@ const adminPassageRouter = new Hono()
           return context.json({ error: 'already-passed' }, 409);
         }
         if (error instanceof EditionNotFoundError) {
-          return context.json({ error: error.message }, 404);
+          return context.json({ error: 'edition-not-found' }, 404);
         }
         throw error;
       }
@@ -68,7 +69,7 @@ const adminPassageRouter = new Hono()
         return context.json({ passage: null });
       } catch (error) {
         if (error instanceof PassageNotFoundError) {
-          return context.json({ error: error.message }, 404);
+          return context.json({ error: 'passage-not-found' }, 404);
         }
         throw error;
       }
