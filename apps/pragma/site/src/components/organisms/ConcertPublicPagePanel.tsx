@@ -29,7 +29,10 @@ import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { PreviewImage } from '../atoms/PreviewImage';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
+import { SegmentedChoice } from '../molecules/SegmentedChoice';
 import { VisitorQrCodeAction } from './VisitorQrCodeAction';
+
+type PublicPagePart = 'poster' | 'announcement';
 
 const MESSAGE_ROWS = 3;
 const POSTER_TRIGGER_CLASS =
@@ -69,7 +72,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
   });
   return (
     <form
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -95,10 +98,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
       <form.Field name="prizeIcon">
         {(field) => <PrizeIconChoice value={field.state.value} onChange={field.handleChange} />}
       </form.Field>
-      <label
-        className={composeClassName(FIELD_LABEL_CLASS, 'mt-1.5')}
-        htmlFor="concert-public-message"
-      >
+      <label className={FIELD_LABEL_CLASS} htmlFor="concert-public-message">
         {t('sessions.publicMessage')}
       </label>
       <form.Field name="message">
@@ -135,6 +135,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   const { t } = useTranslation();
   const announcement = useConcertAnnouncement(sessionId);
   const save = useSaveConcertAnnouncement();
+  const [part, setPart] = useState<PublicPagePart>('poster');
   const [posterRefusal, setPosterRefusal] = useState<PosterRefusalKey | null>(null);
   const posterUrl = announcement.data?.posterUrl ?? null;
   const saveErrorKey = selectPublicPageSaveErrorKey(save.error);
@@ -166,64 +167,91 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <VisitorQrCodeAction className="self-start" />
-      <Card className={PANEL_CARD_CLASS}>
-        <span className={FIELD_LABEL_CLASS}>{t('sessions.poster')}</span>
-        <div className="flex items-start gap-3.5">
-          {posterUrl === null ? null : (
-            <PreviewImage
-              source={posterUrl}
-              alternativeText={t('sessions.posterCurrent')}
-              className="block h-auto w-30 shrink-0 rounded-md"
+    <div className="flex flex-col gap-2.5">
+      <SegmentedChoice
+        legend={t('sessions.view.public')}
+        options={[
+          { value: 'poster', label: t('sessions.poster') },
+          { value: 'announcement', label: t('sessions.prizeAndMessage') },
+        ]}
+        value={part}
+        onChange={setPart}
+      />
+      <div hidden={part !== 'poster'}>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <VisitorQrCodeAction />
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center text-meta text-accent-strong underline-offset-4 hover:underline"
+            >
+              {t('sessions.publicPageOpen')}
+            </a>
+          </div>
+          <Card className={PANEL_CARD_CLASS}>
+            <div className="flex items-start gap-3.5">
+              {posterUrl === null ? null : (
+                <PreviewImage
+                  source={posterUrl}
+                  alternativeText={t('sessions.posterCurrent')}
+                  className="block h-auto w-30 shrink-0 rounded-md"
+                />
+              )}
+              <div className="flex flex-auto flex-col gap-2.5">
+                <FileTrigger acceptedFileTypes={[...POSTER_FILE_TYPES]} onSelect={choosePoster}>
+                  <PressableButton isDisabled={save.isPending} className={POSTER_TRIGGER_CLASS}>
+                    <Icon name="upload" size="md" />
+                    {t(posterUrl === null ? 'sessions.posterAdd' : 'sessions.posterReplace')}
+                  </PressableButton>
+                </FileTrigger>
+                {posterUrl === null ? null : (
+                  <Button
+                    icon="trash"
+                    variant="quiet"
+                    className="w-full border border-rule text-danger"
+                    disabled={save.isPending}
+                    onClick={() => setIsConfirmingPosterRemoval(true)}
+                  >
+                    {t('sessions.posterRemove')}
+                  </Button>
+                )}
+                <p className="m-0 text-label font-normal text-ink-faint">
+                  {t('sessions.posterTypes')}
+                </p>
+              </div>
+            </div>
+            {posterRefusal === null ? null : (
+              <p className="m-0 text-meta text-danger" role="alert">
+                {t(posterRefusal)}
+              </p>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      <div hidden={part !== 'announcement'}>
+        <Card className={composeClassName(PANEL_CARD_CLASS, 'py-3')}>
+          {announcement.data === undefined ? null : (
+            <AnnouncementForm
+              initialValues={{
+                prizeLabel: announcement.data.prizeLabel ?? '',
+                prizeIcon: announcement.data.prizeIcon,
+                message: announcement.data.message ?? '',
+              }}
+              isSaving={save.isPending}
+              onSave={saveAnnouncement}
             />
           )}
-          <div className="flex flex-auto flex-col gap-2.5">
-            <FileTrigger acceptedFileTypes={[...POSTER_FILE_TYPES]} onSelect={choosePoster}>
-              <PressableButton isDisabled={save.isPending} className={POSTER_TRIGGER_CLASS}>
-                <Icon name="upload" size="md" />
-                {t(posterUrl === null ? 'sessions.posterAdd' : 'sessions.posterReplace')}
-              </PressableButton>
-            </FileTrigger>
-            {posterUrl === null ? null : (
-              <Button
-                icon="trash"
-                variant="quiet"
-                className="w-full border border-rule text-danger"
-                disabled={save.isPending}
-                onClick={() => setIsConfirmingPosterRemoval(true)}
-              >
-                {t('sessions.posterRemove')}
-              </Button>
-            )}
-            <p className="m-0 text-label font-normal text-ink-faint">{t('sessions.posterTypes')}</p>
-          </div>
-        </div>
-        {posterRefusal === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(posterRefusal)}
-          </p>
-        )}
-      </Card>
+        </Card>
+      </div>
 
-      <Card className={PANEL_CARD_CLASS}>
-        {announcement.data === undefined ? null : (
-          <AnnouncementForm
-            initialValues={{
-              prizeLabel: announcement.data.prizeLabel ?? '',
-              prizeIcon: announcement.data.prizeIcon,
-              message: announcement.data.message ?? '',
-            }}
-            isSaving={save.isPending}
-            onSave={saveAnnouncement}
-          />
-        )}
-        {saveErrorKey === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(saveErrorKey)}
-          </p>
-        )}
-      </Card>
+      {saveErrorKey === null ? null : (
+        <p className="m-0 text-meta text-danger" role="alert">
+          {t(saveErrorKey)}
+        </p>
+      )}
 
       {isConfirmingPosterRemoval ? (
         <ConfirmDialog

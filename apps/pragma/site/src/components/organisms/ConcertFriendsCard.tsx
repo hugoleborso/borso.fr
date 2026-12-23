@@ -31,12 +31,12 @@ export interface ConcertFriendsCardProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const ROW_CLASS = 'flex h-7 items-center gap-2.5';
-const NAME_CLASS = 'flex w-24 min-w-0 shrink-0 items-center gap-1.5 text-meta text-ink';
-const TRACK_CLASS = 'relative h-2.5 flex-1';
+const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1';
+const NAME_CLASS = 'flex min-w-0 flex-1 items-center gap-1.5 text-meta text-ink';
+const TRACK_CLASS = 'relative order-last h-2.5 basis-full';
 const BAR_CLASS = 'absolute inset-y-0 left-0 h-full min-h-0 min-w-0 rounded-sm px-0';
 const EXPECTED_BAR_CLASS = 'size-auto border-[1.5px] border-dashed';
-const COUNT_CLASS = 'min-w-11 text-right font-mono text-meta';
+const COUNT_CLASS = 'text-right font-mono text-meta';
 const LEGEND_SWATCH_CLASS = 'h-2 w-4.5 rounded-cover';
 const NO_REGISTRATIONS: readonly never[] = [];
 
@@ -65,7 +65,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
         </span>
       </div>
-      <div className="flex flex-col">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         {tally.rows.map(({ member, ...row }) => (
           <div key={member.id} className={ROW_CLASS}>
             <span className={NAME_CLASS}>
@@ -97,7 +97,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
         <div
           className={composeClassName(
             ROW_CLASS,
-            'mt-1 box-content border-t border-dashed border-rule pt-1.5',
+            'col-span-2 border-t border-dashed border-rule pt-1.5',
           )}
         >
           <span className={NAME_CLASS}>
@@ -115,7 +115,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           </span>
         </div>
       </div>
-      <div className="mt-2.5 flex gap-4 text-label text-ink-soft" aria-hidden="true">
+      <div className="mt-1.5 flex gap-4 text-label text-ink-soft" aria-hidden="true">
         <span className="flex items-center gap-1.5">
           <span className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')} />
           {t('sessions.friendsLegendRegistered')}

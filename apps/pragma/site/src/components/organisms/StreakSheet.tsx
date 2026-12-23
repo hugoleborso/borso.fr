@@ -26,7 +26,7 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
   const jokersLeft = view.mine.jokersLeftThisWeek;
   return (
     <Sheet title={title} label={title} onClose={onClose}>
-      <div className="flex flex-col gap-4 pb-2">
+      <div className="flex flex-col gap-2">
         <FlameHero scope="personal" tone={selectFlameTone(view.mine)} days={view.mine.days} />
         <FlameWeek cells={buildWeekCells(view.mine.week, view.today, i18n.language)} />
         <JokersCard

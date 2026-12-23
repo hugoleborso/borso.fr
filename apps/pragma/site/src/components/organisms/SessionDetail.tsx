@@ -28,8 +28,7 @@ import {
   type SessionView,
   selectSessionPills,
 } from '../../routes/sessions/session-page.core';
-import { Button } from '../atoms/Button';
-import { ButtonLink } from '../atoms/ButtonLink';
+import { ConcertHeaderActions } from '../molecules/ConcertHeaderActions';
 import { PageHeader } from '../molecules/PageHeader';
 import { PracticeReadView } from '../molecules/PracticeReadView';
 import { SessionPrimaryActions } from '../molecules/SessionPrimaryActions';
@@ -42,7 +41,6 @@ import { ConcertEditForm, type ConcertEditFormPayload } from './ConcertEditForm'
 import { ConcertFriendsCard } from './ConcertFriendsCard';
 import { ConcertGearCard } from './ConcertGearCard';
 import { ConcertPublicPagePanel } from './ConcertPublicPagePanel';
-import { ConcertReadView } from './ConcertReadView';
 import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
 import { SessionSetlistPreviews } from './SessionSetlistPreviews';
 import { SessionTakes } from './SessionTakes';
@@ -88,7 +86,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const createSetlist = useCreateSetlist();
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const [editingConcert, setEditingConcert] = useState(false);
+  const [isEditRequested, setIsEditRequested] = useState(false);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [setlistChooser, setSetlistChooser] = useState<SetlistChooser>('closed');
   const [pickingInto, setPickingInto] = useState<CreatedSetlist | null>(null);
@@ -126,6 +125,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const showView = (nextView: SessionView): void => {
     setSearchParams({ [SESSION_VIEW_PARAM]: nextView }, { replace: true });
   };
+  const isEditingConcert = isConcert && view === 'details' && isEditRequested;
   const pills = selectSessionPills({
     isLoading: props.isSetlistsLoading || practiceSongs.isLoading,
     isPractice,
@@ -142,7 +142,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   });
 
   const editConcert = (): void => {
-    setEditingConcert(true);
+    setIsEditRequested(true);
     showView('details');
   };
 
@@ -158,7 +158,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         friendsCountPerMember: payload.friends,
       },
       {
-        onSuccess: () => setEditingConcert(false),
+        onSuccess: () => setIsEditRequested(false),
         onError: (error) =>
           setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
       },
@@ -199,20 +199,19 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const titleText = isConcert ? (session.venue ?? formattedDate) : t('sessions.kindPractice');
 
   const detailsPanel = isConcert ? (
-    editingConcert ? (
+    isEditingConcert ? (
       <ConcertEditForm
         key={session.id}
         members={members}
         initial={concertFormInitial}
         onSubmit={saveConcertDetails}
-        onCancel={() => setEditingConcert(false)}
+        onCancel={() => setIsEditRequested(false)}
       />
     ) : (
-      <ConcertReadView
-        session={session}
-        friendsCard={<ConcertFriendsCard session={session} members={members} />}
-        gearCard={<ConcertGearCard sessionId={session.id} />}
-      />
+      <div className="flex flex-col gap-3">
+        <ConcertFriendsCard session={session} members={members} />
+        <ConcertGearCard sessionId={session.id} />
+      </div>
     )
   ) : isPickerShown ? (
     <PracticeReadView
@@ -229,7 +228,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         setlists={setlists}
         isLoading={props.isSetlistsLoading}
         isEmpty={pills.isAddSetlistShown}
-        onAddSetlist={() => setSetlistChooser('add')}
         onAttachSetlist={() => setSetlistChooser('attach')}
       />
     ),
@@ -239,11 +237,13 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         isLoading={props.isSetlistsLoading || practiceSongs.isLoading}
       />
     ),
-    tasks: <SessionTasks sessionId={session.id} />,
+    tasks: <SessionTasks sessionId={session.id} pinnedArea={pinnedArea} />,
     takes: <SessionTakes sessionId={session.id} />,
     details: detailsPanel,
     public: isConcert ? <ConcertPublicPagePanel sessionId={session.id} /> : null,
-    registrations: isConcert ? <ConcertRegistrationsCard sessionId={session.id} /> : null,
+    registrations: isConcert ? (
+      <ConcertRegistrationsCard sessionId={session.id} pinnedArea={pinnedArea} />
+    ) : null,
   };
 
   return (
@@ -255,23 +255,17 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         subtitle={[formattedDate, ...sessionFacts].join(' · ')}
         className="mb-0 sm:mb-0 lg:mb-0"
         actions={
-          isConcert && !editingConcert ? (
-            <>
-              <ButtonLink
-                variant="secondary"
-                icon="audience"
-                to={`/sessions/${session.id}/audience`}
-              >
-                {t('audience.panelTitle')}
-              </ButtonLink>
-              <Button variant="secondary" onClick={editConcert} icon="edit">
-                {t('common.edit')}
-              </Button>
-            </>
+          isConcert && !isEditingConcert ? (
+            <ConcertHeaderActions sessionId={session.id} onEdit={editConcert} />
           ) : null
         }
       >
-        <SessionViewTabs views={views} value={view} onChange={showView} />
+        {isEditingConcert ? undefined : (
+          <>
+            <SessionViewTabs views={views} value={view} onChange={showView} />
+            <div ref={setPinnedArea} />
+          </>
+        )}
       </PageHeader>
 
       {shownError === null ? null : (
@@ -312,6 +306,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         pills={pills}
         isAddingSetlist={createSetlist.isPending}
         onAddSetlist={addSongsToNewSetlist}
+        onAddAnotherSetlist={() => setSetlistChooser('add')}
         onChooseSongs={() => setIsChoosingSongs(true)}
         orderSongs={orderSongs}
       />

@@ -43,6 +43,7 @@ export interface TaskFormProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
 const SELECT_CLASS = inputVariants({ size: 'md' });
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
@@ -50,7 +51,7 @@ const TASK_STATUS_ICON = {
   doing: 'play',
   done: 'check',
 } as const satisfies Readonly<Record<TaskStatus, IconName>>;
-const NOTES_ROWS = 3;
+const NOTES_ROWS = 2;
 
 const useTaskDraft = createSheetDraftStore<TaskFormValues>();
 
@@ -102,140 +103,152 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-2.5">
-        <label className={LABEL_CLASS} htmlFor="task-title">
-          {t('tasks.titleField')}
-        </label>
-        <form.Field name="title">
-          {(field) => (
-            <Input
-              id="task-title"
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              required
-              maxLength={TASK_TITLE_MAX_LENGTH}
-            />
-          )}
-        </form.Field>
-
-        <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
-        <form.Field name="assigneeId">
-          {(field) => (
-            <div className="flex flex-wrap gap-1.5" role="group">
-              <Chip pressed={field.state.value === null} onPress={() => field.handleChange(null)}>
-                <Icon name="members" />
-                {t('tasks.unassigned')}
-              </Chip>
-              {props.members.map((member) => (
-                <Chip
-                  key={member.id}
-                  pressed={field.state.value === member.id}
-                  onPress={() => field.handleChange(member.id)}
-                >
-                  <Avatar
-                    size="xs"
-                    aria-hidden="true"
-                    initials={memberInitial(member.firstName)}
-                    color={member.color}
-                  />
-                  {member.firstName}
+      <div className="flex flex-col gap-2">
+        <div className={FIELD_CLASS}>
+          <label className={LABEL_CLASS} htmlFor="task-title">
+            {t('tasks.titleField')}
+          </label>
+          <form.Field name="title">
+            {(field) => (
+              <Input
+                id="task-title"
+                type="text"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                required
+                maxLength={TASK_TITLE_MAX_LENGTH}
+              />
+            )}
+          </form.Field>
+        </div>
+        <div className={FIELD_CLASS}>
+          <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
+          <form.Field name="assigneeId">
+            {(field) => (
+              <div className="flex flex-wrap gap-1" role="group">
+                <Chip pressed={field.state.value === null} onPress={() => field.handleChange(null)}>
+                  <Icon name="members" />
+                  {t('tasks.unassigned')}
                 </Chip>
-              ))}
-            </div>
-          )}
-        </form.Field>
-
-        <span className={LABEL_CLASS}>{t('tasks.status')}</span>
-        <form.Field name="status">
-          {(field) => (
-            <div className="flex flex-wrap gap-1.5" role="group">
-              {TASK_STATUSES.map((status) => (
-                <Chip
-                  key={status}
-                  pressed={field.state.value === status}
-                  onPress={() => field.handleChange(status)}
+                {props.members.map((member) => (
+                  <Chip
+                    key={member.id}
+                    pressed={field.state.value === member.id}
+                    onPress={() => field.handleChange(member.id)}
+                  >
+                    <Avatar
+                      size="xs"
+                      aria-hidden="true"
+                      initials={memberInitial(member.firstName)}
+                      color={member.color}
+                    />
+                    {member.firstName}
+                  </Chip>
+                ))}
+              </div>
+            )}
+          </form.Field>
+        </div>
+        <div className={FIELD_CLASS}>
+          <span className={LABEL_CLASS}>{t('tasks.status')}</span>
+          <form.Field name="status">
+            {(field) => (
+              <div className="flex flex-wrap gap-1" role="group">
+                {TASK_STATUSES.map((status) => (
+                  <Chip
+                    key={status}
+                    pressed={field.state.value === status}
+                    onPress={() => field.handleChange(status)}
+                  >
+                    <Icon name={TASK_STATUS_ICON[status]} />
+                    {t(TASK_STATUS_LABEL_KEY[status])}
+                  </Chip>
+                ))}
+              </div>
+            )}
+          </form.Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-song">
+              {t('tasks.linkedSong')}
+            </label>
+            <form.Field name="songId">
+              {(field) => (
+                <select
+                  id="task-song"
+                  value={field.state.value ?? NO_LINK_VALUE}
+                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
+                  className={SELECT_CLASS}
                 >
-                  <Icon name={TASK_STATUS_ICON[status]} />
-                  {t(TASK_STATUS_LABEL_KEY[status])}
-                </Chip>
-              ))}
-            </div>
-          )}
-        </form.Field>
-
-        <label className={LABEL_CLASS} htmlFor="task-song">
-          {t('tasks.linkedSong')}
-        </label>
-        <form.Field name="songId">
-          {(field) => (
-            <select
-              id="task-song"
-              value={field.state.value ?? NO_LINK_VALUE}
-              onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-              className={SELECT_CLASS}
-            >
-              <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
-              {props.songs.map((song) => (
-                <option key={song.id} value={song.id}>
-                  {song.title}
-                </option>
-              ))}
-            </select>
-          )}
-        </form.Field>
-
-        <label className={LABEL_CLASS} htmlFor="task-session">
-          {t('tasks.linkedSession')}
-        </label>
-        <form.Field name="sessionId">
-          {(field) => (
-            <select
-              id="task-session"
-              value={field.state.value ?? NO_LINK_VALUE}
-              onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-              className={SELECT_CLASS}
-            >
-              <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
-              {props.sessions.map((session) => (
-                <option key={session.id} value={session.id}>
-                  {session.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </form.Field>
-
-        <label className={LABEL_CLASS} htmlFor="task-due">
-          {t('tasks.dueDate')}
-        </label>
-        <form.Field name="dueDate">
-          {(field) => (
-            <Input
-              id="task-due"
-              type="date"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-          )}
-        </form.Field>
-
-        <label className={LABEL_CLASS} htmlFor="task-notes">
-          {t('tasks.notes')}
-        </label>
-        <form.Field name="notes">
-          {(field) => (
-            <AutoGrowTextarea
-              id="task-notes"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              maxLength={TASK_NOTES_MAX_LENGTH}
-              rows={NOTES_ROWS}
-              className="font-display italic"
-            />
-          )}
-        </form.Field>
+                  <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
+                  {props.songs.map((song) => (
+                    <option key={song.id} value={song.id}>
+                      {song.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </form.Field>
+          </div>
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-session">
+              {t('tasks.linkedSession')}
+            </label>
+            <form.Field name="sessionId">
+              {(field) => (
+                <select
+                  id="task-session"
+                  value={field.state.value ?? NO_LINK_VALUE}
+                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
+                  className={SELECT_CLASS}
+                >
+                  <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
+                  {props.sessions.map((session) => (
+                    <option key={session.id} value={session.id}>
+                      {session.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </form.Field>
+          </div>
+        </div>
+        <div className="grid grid-cols-[auto_1fr] gap-3">
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-due">
+              {t('tasks.dueDate')}
+            </label>
+            <form.Field name="dueDate">
+              {(field) => (
+                <Input
+                  id="task-due"
+                  type="date"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+              )}
+            </form.Field>
+          </div>
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-notes">
+              {t('tasks.notes')}
+            </label>
+            <form.Field name="notes">
+              {(field) => (
+                <AutoGrowTextarea
+                  id="task-notes"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  maxLength={TASK_NOTES_MAX_LENGTH}
+                  rows={NOTES_ROWS}
+                  className="font-display italic"
+                />
+              )}
+            </form.Field>
+          </div>
+        </div>
       </div>
     </Sheet>
   );

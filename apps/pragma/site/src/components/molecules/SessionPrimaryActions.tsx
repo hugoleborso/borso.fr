@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
   isSessionPillRowCrowded,
+  isSessionPillRowEmpty,
   type SessionPills,
 } from '../../routes/sessions/session-page.core';
 import { BottomActions } from '../atoms/BottomActions';
@@ -17,6 +18,7 @@ export interface SessionPrimaryActionsProps {
   readonly pills: SessionPills;
   readonly isAddingSetlist: boolean;
   readonly onAddSetlist: () => void;
+  readonly onAddAnotherSetlist: () => void;
   readonly onChooseSongs: () => void;
   readonly orderSongs: { readonly order: () => void; readonly isPending: boolean };
 }
@@ -67,13 +69,25 @@ export function SessionPrimaryActions({
   pills,
   isAddingSetlist,
   onAddSetlist,
+  onAddAnotherSetlist,
   onChooseSongs,
   orderSongs,
-}: SessionPrimaryActionsProps): JSX.Element {
+}: SessionPrimaryActionsProps): JSX.Element | null {
   const { t } = useTranslation();
+  if (isSessionPillRowEmpty(pills)) return null;
   const isCrowded = isSessionPillRowCrowded(pills);
   return (
     <BottomActions>
+      {pills.isAddAnotherSetlistShown ? (
+        <PillAction
+          icon="plus"
+          variant="secondary"
+          label={t('sessions.addSetlist')}
+          isRowCrowded={isCrowded}
+          disabled={isAddingSetlist}
+          onClick={onAddAnotherSetlist}
+        />
+      ) : null}
       {pills.setlistPath === null ? null : (
         <ButtonLink icon="arrowR" variant={pills.setlistVariant} to={pills.setlistPath}>
           {t(pills.setlistLabelKey)}

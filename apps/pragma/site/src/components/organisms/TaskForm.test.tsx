@@ -73,6 +73,13 @@ describe('the task sheet links', () => {
     expect(options).toEqual(['No song', 'Psycho Killer', 'Runaway Sun']);
   });
 
+  it('puts the linked song and the linked session on one row', () => {
+    renderTaskForm('task-row');
+    const row = screen.getByLabelText('Song').closest('.grid-cols-2');
+    expect(row).not.toBeNull();
+    expect(row?.contains(screen.getByLabelText('Session'))).toBe(true);
+  });
+
   it('opens already linked to the session it was opened from', () => {
     renderTaskForm('new:session-1', { ...BLANK, sessionId: 'session-1' });
     const field = screen.getByLabelText('Session');

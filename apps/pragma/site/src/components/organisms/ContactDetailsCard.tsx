@@ -14,7 +14,7 @@ export function ContactDetailsCard(): JSX.Element {
   const [contactMessage, setContactMessage] = useState<string | null>(null);
   return (
     <Card className="p-4 sm:p-6">
-      <h3 className="text-body text-ink m-0 mb-3">{t('account.contactDetails')}</h3>
+      <h3 className="sr-only">{t('account.contactDetails')}</h3>
       <ContactDetailsForm
         key={`${member.data?.phone ?? ''}-${member.data?.email ?? ''}`}
         initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}

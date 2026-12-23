@@ -4,7 +4,7 @@
 
 A runner, a spectator or an organiser opens any screen and sees it whole, with no text they could do without. Two rules apply. No text is unnecessary or long. Nothing scrolls except one list of the same elements, or a long text opened on purpose in its own viewer.
 
-The change is the smallest one that makes each screen fit. No data and no action disappears, except the one named under *Questions*. No tap target goes under 44 px. No overflow is hidden.
+The change is the smallest one that makes each screen fit. No data and no action disappears. No tap target goes under 44 px. No overflow is hidden.
 
 ## Measured today
 
@@ -112,19 +112,19 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 9. **Sign-in panel.** Its two titles go and its gaps tighten. Sign in, create an account and the new password each fit. It serves `/compte`, `/paiement`, `/shotgun` and `/e/<code>`. The test ids `google-sign-in-button` and `password-sign-in-submit` stay.
    *Video path.* `/compte`, signed out. Open, tap "Créer un compte", try to scroll.
 
-10. **Shotgun, signed in.** Two tabs, "Dossard" and "Mes infos". "Dossard" holds the card, the solo or relay choice with its price, and one button. "Mes infos" holds the fields two per row, the team name for a relay, and the waiver on one row. The screen opens on "Mes infos" while something is missing, and on "Dossard" once complete, so the click at the opening stays one tap. In "Dossard", the button reads "Compléter mes infos · 3" while three things are missing, and opens "Mes infos". Typed values survive a change of tab. The calendar opens whole inside the screen. The test ids `runner-profile-form`, `form-gaps` and `shotgun-full` stay.
+10. **Shotgun, signed in.** Two tabs, "Dossard" and "Mes infos". "Dossard" holds the card, the solo or relay choice with its price, and the waiver on one row right above one button. "Mes infos" holds the fields two per row and the team name for a relay. The waiver is ticked at each registration, so it never counts as a gap of "Mes infos" and never chooses the opening tab. While it is unticked, the button says so. The screen opens on "Mes infos" while something is missing, and on "Dossard" once complete, so a runner whose profile is saved ticks and taps, as before. In "Dossard", the button reads "Compléter mes infos · 3" while three things are missing, and opens "Mes infos". Typed values survive a change of tab. The calendar opens whole inside the screen. The test ids `runner-profile-form`, `form-gaps` and `shotgun-full` stay.
     *Video path.* `/shotgun`, registration data, signed in without a registration. Open, try to scroll, tap "Relais", tap "Dossard".
 
-11. **Shotgun, signed out.** The screen shows the card, the choice, the button and one "Se connecter" button. That button replaces the card with the sign-in panel, which has a back button.
+11. **Shotgun, signed out.** The screen shows the card, the choice, the button and one "Se connecter" button. That button replaces the card with the sign-in panel, which has a back button that returns to the choice and the team name already typed.
     *Video path.* `/shotgun`, signed out. Open, try to scroll, tap "Se connecter".
 
-12. **Shotgun after a click.** The shotgun card leaves the screen. Signed out, the screen shows the reference, the rank, the time left and "Se connecter". Signed in, it shows the same receipt and the button that claims it. Several clicks form one list, the only thing that scrolls. The test id `unclaimed-request` stays.
+12. **Shotgun after a click.** The shotgun card leaves the screen. Signed out, the screen shows the rank, the time left and "Se connecter". Signed in, it shows the same receipt and the button that claims it. Several clicks form one list, the only thing that scrolls. The test id `unclaimed-request` stays.
     *Video path.* `/shotgun`, signed out, registration data. Tap "Mon dossard", try to scroll, tap "Se connecter".
 
 13. **Shotgun, already registered.** The shotgun card leaves the screen. The status and its button stay.
     *Video path.* `/shotgun`, signed in as a confirmed runner. Open, try to scroll.
 
-14. **Joining a team.** Two tabs, "Équipe" and "Mes infos", work as in behaviour 10. "Équipe" holds the roster and the button. Signed out, "Se connecter" replaces the panel, as in behaviour 11. A full team shows the roster and its message. The roster is the only thing that scrolls. The test id `team-full` stays.
+14. **Joining a team.** Two tabs, "Équipe" and "Mes infos", work as in behaviour 10. "Équipe" holds the roster, the waiver and the button. Signed out, "Se connecter" replaces the panel, as in behaviour 11. A full team shows the roster and its message. The roster is the only thing that scrolls. The test id `team-full` stays.
     *Video path.* `/e/<code>` of a team with free seats, signed in without a registration. Open, tap "Mes infos", try to scroll.
 
 ### After the registration

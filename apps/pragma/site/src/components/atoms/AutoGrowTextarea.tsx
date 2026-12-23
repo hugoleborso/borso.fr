@@ -11,9 +11,20 @@ function fitToContent(element: HTMLTextAreaElement): void {
   element.style.setProperty('height', `${String(element.scrollHeight + borderHeight)}px`);
 }
 
+function refitOnceShown(element: HTMLTextAreaElement): void {
+  if (element.clientWidth > 0 || !('ResizeObserver' in globalThis)) return;
+  const observer = new ResizeObserver(() => {
+    if (element.clientWidth === 0) return;
+    observer.disconnect();
+    fitToContent(element);
+  });
+  observer.observe(element);
+}
+
 function fitNowAndOnceFontsLoad(element: HTMLTextAreaElement | null): void {
   if (element === null) return;
   fitToContent(element);
+  refitOnceShown(element);
   if (!('fonts' in element.ownerDocument)) return;
   void element.ownerDocument.fonts.ready.then(() => {
     fitToContent(element);

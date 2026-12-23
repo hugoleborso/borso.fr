@@ -8,23 +8,23 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { AssistantConnections } from './AssistantConnections';
+import { AssistantInstallList } from './AssistantInstallList';
 
 const clipboard = vi.hoisted(() => ({
   didCopyTextToClipboard: vi.fn(() => Promise.resolve(true)),
 }));
 vi.mock('../../lib/clipboard.adapter', () => clipboard);
 
-function renderConnections(): void {
+function renderInstallList(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <AssistantConnections />
+      <AssistantInstallList />
     </QueryClientProvider>,
   );
 }
 
 // @FollowsBlueprint test-component-render
-describe('AssistantConnections', () => {
+describe('AssistantInstallList', () => {
   let stub: FetchStub | null = null;
 
   beforeEach(() => {
@@ -38,7 +38,7 @@ describe('AssistantConnections', () => {
   });
 
   it('shows every assistant with its mark and no command to read', () => {
-    renderConnections();
+    renderInstallList();
     expect(screen.getByText('Claude Code')).toBeTruthy();
     expect(screen.getByText('Mistral Vibe')).toBeTruthy();
     expect(screen.getByText('GitHub Copilot')).toBeTruthy();
@@ -48,7 +48,7 @@ describe('AssistantConnections', () => {
   });
 
   it('copies the Claude Code command from its own button', async () => {
-    renderConnections();
+    renderInstallList();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the command: Claude Code' }));
     expect(await screen.findByText('Copied.')).toBeTruthy();
     expect(clipboard.didCopyTextToClipboard).toHaveBeenCalledWith(
@@ -57,7 +57,7 @@ describe('AssistantConnections', () => {
   });
 
   it('copies the Vibe configuration from its own button', async () => {
-    renderConnections();
+    renderInstallList();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the command: Mistral Vibe' }));
     expect(await screen.findByText('Copied.')).toBeTruthy();
     expect(clipboard.didCopyTextToClipboard).toHaveBeenCalledWith(
@@ -66,7 +66,7 @@ describe('AssistantConnections', () => {
   });
 
   it('copies the GitHub Copilot command from its own button', async () => {
-    renderConnections();
+    renderInstallList();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the command: GitHub Copilot' }));
     expect(await screen.findByText('Copied.')).toBeTruthy();
     expect(clipboard.didCopyTextToClipboard).toHaveBeenCalledWith(
@@ -75,7 +75,7 @@ describe('AssistantConnections', () => {
   });
 
   it('copies the Gemini CLI command from its own button', async () => {
-    renderConnections();
+    renderInstallList();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the command: Gemini CLI' }));
     expect(await screen.findByText('Copied.')).toBeTruthy();
     expect(clipboard.didCopyTextToClipboard).toHaveBeenCalledWith(

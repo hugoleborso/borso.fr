@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -9,6 +9,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { BLANK_BAR_FORM } from './bar-form.core';
 import { BarsPage } from './BarsPage';
 
 const MEMBER = { id: 'member-1', firstName: 'Ada', color: '#c0392b' };
@@ -33,7 +34,10 @@ function renderBarsPage(): void {
   );
 }
 
+const CREATED_BAR = { ...BLANK_BAR_FORM, id: 'bar-1', name: 'Le Klub', capacity: null };
+
 function answerBarsApi(request: Request): Response {
+  if (request.method === 'POST') return jsonResponse({ bar: CREATED_BAR }, 201);
   if (request.url.includes('/api/bars')) return jsonResponse({ bars: [] });
   if (request.url.includes('/api/members')) return jsonResponse({ members: [MEMBER] });
   if (request.url.includes('/api/outreach')) return jsonResponse({ body: null });
@@ -71,12 +75,42 @@ describe('the bars page', () => {
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
-  it('opens the bar form in a sheet from New bar, with the place search at its top', async () => {
+  it('opens the bar form in a sheet from New bar, on the place search, then on the name once skipped', async () => {
     renderBarsPage();
     fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
     const sheet = screen.getByRole('dialog', { name: 'New bar' });
     expect(within(sheet).getByRole('searchbox')).toBeTruthy();
-    expect(within(sheet).getByRole('button', { name: 'Save' }).dataset.variant).toBe('primary');
+    expect(within(sheet).getByRole('link', { name: /OpenStreetMap/ })).toBeTruthy();
+    expect(within(sheet).queryByLabelText('Name')).toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Type the name' }));
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByLabelText('Name')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' }).dataset.variant).toBe('primary');
+  });
+
+  it('spreads the bar over three tabs that one save covers', async () => {
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Type the name' }));
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Bar',
+      'Contact',
+      'Notes',
+    ]);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Le Klub' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Contact' }));
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Phone' }), { target: { value: '0102' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Loud' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(stub?.calls.some((call) => call.method === 'POST')).toBe(true));
+    const posted = stub?.calls.find((call) => call.method === 'POST');
+    expect(await posted?.clone().json()).toMatchObject({
+      name: 'Le Klub',
+      contactPhone: '0102',
+      notes: 'Loud',
+    });
   });
 
   it('opens the outreach message from the header, in a sheet', async () => {

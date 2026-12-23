@@ -1,6 +1,6 @@
 /** @Feature auth */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -14,13 +14,12 @@ import type { IconName } from '../atoms/Icon';
 import { LanguageSwitcher } from '../molecules/LanguageSwitcher';
 import { PageHeader } from '../molecules/PageHeader';
 import { SectionTabs } from '../molecules/SectionTabs';
-import { AssistantConnections } from './AssistantConnections';
 import { CalendarFeedCard } from './CalendarFeedCard';
 import { ContactDetailsCard } from './ContactDetailsCard';
 import { NotificationSettings } from './NotificationSettings';
-import { PasskeysCard } from './PasskeysCard';
-import { PasswordChangeCard } from './PasswordChangeCard';
+import { PasswordChangeAction } from './PasswordChangeAction';
 import { SignedInMemberCard } from './SignedInMemberCard';
+import { SignInSettings } from './SignInSettings';
 
 const SECTION_LABEL_KEY = {
   profile: 'account.sections.profile',
@@ -50,23 +49,20 @@ function ProfileSection(): JSX.Element {
     <>
       <SignedInMemberCard />
       <ContactDetailsCard />
-      <PasswordChangeCard />
+      <PasswordChangeAction />
     </>
   );
 }
 
-function SignInSection(): JSX.Element {
-  return (
-    <>
-      <PasskeysCard />
-      <AssistantConnections />
-    </>
-  );
+interface SectionContentProps {
+  readonly pinnedArea: HTMLElement | null;
 }
 
-const SECTION_CONTENT: Readonly<Record<AccountSection, () => JSX.Element>> = {
+const SECTION_CONTENT: Readonly<
+  Record<AccountSection, (props: SectionContentProps) => JSX.Element>
+> = {
   profile: ProfileSection,
-  'sign-in': SignInSection,
+  'sign-in': SignInSettings,
   calendar: CalendarFeedCard,
   notifications: NotificationSettings,
   language: LanguageSection,
@@ -77,9 +73,10 @@ export function AccountSettings(): JSX.Element {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const section = readAccountSection(searchParams.get(ACCOUNT_SECTION_PARAM));
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const Content = SECTION_CONTENT[section];
   return (
-    <section className="flex max-w-[640px] flex-col gap-4 px-4 py-4 sm:px-9 sm:py-7">
+    <section className="flex max-w-[640px] flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7">
       <PageHeader
         back={{ to: '/band', label: t('band.title') }}
         title={t('account.title')}
@@ -96,9 +93,9 @@ export function AccountSettings(): JSX.Element {
           layout="stacked"
           onChange={(next) => setSearchParams({ [ACCOUNT_SECTION_PARAM]: next }, { replace: true })}
         />
+        <div ref={setPinnedArea} />
       </PageHeader>
-      <h2 className="m-0 font-display text-heading text-ink">{t(SECTION_LABEL_KEY[section])}</h2>
-      <Content />
+      <Content pinnedArea={pinnedArea} />
     </section>
   );
 }

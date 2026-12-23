@@ -114,7 +114,7 @@ export function ConcertStage({
       <div
         role="group"
         aria-label={t('gear.stage.viewsLabel')}
-        className="absolute inset-x-0 bottom-0 z-30 flex gap-1.5 overflow-x-auto overflow-y-hidden p-2 [scrollbar-width:none] stage-landscape:pl-[calc(0.5rem+env(safe-area-inset-left))]"
+        className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap gap-1.5 p-2 stage-landscape:pl-[calc(0.5rem+env(safe-area-inset-left))]"
       >
         {STAGE_VIEW_KEYS.map((view) => (
           <Chip key={view} onPress={() => bridge.fly(view)} className="shrink-0 bg-stage-scrim">

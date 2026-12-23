@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
@@ -37,6 +37,10 @@ function stateWith(pool: readonly Record<string, unknown>[], round: object | nul
   };
 }
 
+async function openStandings(): Promise<void> {
+  fireEvent.click(await screen.findByRole('tab', { name: 'Standings' }));
+}
+
 // @FollowsBlueprint test-component-render
 describe('the panel the band watches from the stage', () => {
   let fetchStub: ReturnType<typeof stubFetch> | null = null;
@@ -51,7 +55,11 @@ describe('the panel the band watches from the stage', () => {
     });
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
-        <VotingRoundPanel sessionId={A_CONCERT} openRoundVariant={openRoundVariant} />
+        <VotingRoundPanel
+          sessionId={A_CONCERT}
+          openRoundVariant={openRoundVariant}
+          pinnedArea={null}
+        />
       </QueryClientProvider>,
     );
   }
@@ -63,7 +71,7 @@ describe('the panel the band watches from the stage', () => {
     });
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
-        <VotingRoundPanel sessionId={A_CONCERT} />
+        <VotingRoundPanel sessionId={A_CONCERT} pinnedArea={null} />
       </QueryClientProvider>,
     );
   }
@@ -93,6 +101,7 @@ describe('the panel the band watches from the stage', () => {
         isSuggestion: false,
       },
     ]);
+    await openStandings();
     await waitFor(() => {
       expect(screen.getByText('Slow Burn')).toBeTruthy();
     });
@@ -111,14 +120,29 @@ describe('the panel the band watches from the stage', () => {
         isSuggestion: true,
       },
     ]);
+    await openStandings();
     await waitFor(() => {
       expect(screen.getByText('Get Lucky')).toBeTruthy();
     });
     expect(screen.getByText('asked for by the room')).toBeTruthy();
   });
 
+  it('shows the vote, the standings or the rounds one at a time, from three tabs', async () => {
+    renderPanel([]);
+    expect(await screen.findByRole('button', { name: /thirty-second round/ })).toBeTruthy();
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Vote', 'Standings', 'Rounds']);
+    expect(screen.queryByText(/Nothing to vote for yet/)).toBeNull();
+    await openStandings();
+    expect(screen.queryByRole('button', { name: /thirty-second round/ })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Rounds' }));
+    expect(screen.queryByText(/Nothing to vote for yet/)).toBeNull();
+    expect(screen.getByRole('list', { name: 'Rounds' })).toBeTruthy();
+  });
+
   it('says the pool is empty rather than showing nothing at all', async () => {
     renderPanel([]);
+    await openStandings();
     await waitFor(() => {
       expect(screen.getByText(/Nothing to vote for yet/)).toBeTruthy();
     });

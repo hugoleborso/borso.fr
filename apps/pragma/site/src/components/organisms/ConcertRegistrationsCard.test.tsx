@@ -37,6 +37,7 @@ function answerRemovalWith(status: number): (request: Request) => Promise<Respon
 function renderPanel(
   registrations: readonly unknown[] = [],
   answerRemoval = answerRemovalWith(204),
+  pinnedArea: HTMLElement | null = null,
 ): FetchStub {
   const fetchStub = stubFetch(async (request) => {
     if (request.method === 'DELETE') return await answerRemoval(request);
@@ -45,7 +46,7 @@ function renderPanel(
   activeStubs.push(fetchStub);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <ConcertRegistrationsCard sessionId={A_CONCERT} />
+      <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={pinnedArea} />
     </QueryClientProvider>,
   );
   return fetchStub;
@@ -79,11 +80,22 @@ describe('the sign-ups tab of a concert', () => {
     const list = screen.getByRole('list', { name: 'Signed-up people' });
     expect(within(list).getByText('lea@example.com')).toBeTruthy();
     expect(within(list).queryByText('max@example.com')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Signed up (2)' })).toBeTruthy();
 
     fireEvent.change(search, { target: { value: ' zoe ' } });
     expect(screen.getByText('Nobody matches “zoe”.')).toBeTruthy();
     expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('pins the search, the draw button and the winner in the area it is given, the list apart', async () => {
+    const area = document.createElement('div');
+    document.body.append(area);
+    renderPanel([LEA, MAX], undefined, area);
+    await within(area).findByRole('searchbox');
+    fireEvent.click(within(area).getByRole('button', { name: 'Draw 3 winners' }));
+    expect(within(area).getByRole('status').textContent).toContain('Léa');
+    expect(within(area).queryByRole('list', { name: 'Signed-up people' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Signed-up people' })).toBeTruthy();
+    area.remove();
   });
 
   it('draws among every sign-up, whatever the search shows', async () => {

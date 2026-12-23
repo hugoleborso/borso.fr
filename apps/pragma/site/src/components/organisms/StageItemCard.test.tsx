@@ -24,6 +24,7 @@ function renderCard(item: StageCardItem): void {
       members={[]}
       venueName="Le Garage"
       onSelect={() => undefined}
+      onShowWholeList={() => undefined}
       onHoldingChange={() => undefined}
       onInstalledChange={() => undefined}
       onEdit={() => undefined}

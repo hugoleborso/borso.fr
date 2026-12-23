@@ -204,7 +204,45 @@ export function HomePage(): JSX.Element {
             <VisitorQrCodeAction />
           </>
         }
-      />
+      >
+        {nextSession === null ? undefined : (
+          <div className="flex flex-col gap-2">
+            <NextSessionCard
+              isConcert={nextSession.kind === 'concert'}
+              dateLabel={formatSessionDateTime(nextSession.date, i18n.language)}
+              sessionPath={`/sessions/${nextSession.id}`}
+              venue={nextSession.venue}
+              setlistName={setlist?.name ?? null}
+              songCount={setlist?.songCount ?? null}
+              totalLabel={
+                view.totalSeconds === null
+                  ? null
+                  : totalLabel(describeTotalDuration(view.totalSeconds))
+              }
+              nextConcert={
+                nextConcert === null
+                  ? null
+                  : {
+                      dateLabel: formatSessionDate(nextConcert.date, i18n.language),
+                      venue: nextConcert.venue,
+                      path: `/sessions/${nextConcert.id}`,
+                    }
+              }
+            />
+            {isHeldInstrumentListShown && memberId !== null ? (
+              <SectionTabs
+                label={t('home.sectionsLabel')}
+                tabs={[
+                  { value: 'part', label: t('home.yourPart'), icon: 'song' },
+                  { value: 'tasks', label: t('home.yourTasks'), icon: 'tasks' },
+                ]}
+                value={section}
+                onChange={showSection}
+              />
+            ) : null}
+          </div>
+        )}
+      </PageHeader>
       {sessionsQuery.isLoading ? (
         <p className="m-0 text-meta italic text-ink-soft">{t('common.loading')}</p>
       ) : null}
@@ -212,41 +250,6 @@ export function HomePage(): JSX.Element {
       {primaryAction.isNewSessionOffered ? (
         <EmptyState icon="sessions">{t('home.noSessionAhead')}</EmptyState>
       ) : null}
-      {nextSession === null ? null : (
-        <NextSessionCard
-          isConcert={nextSession.kind === 'concert'}
-          dateLabel={formatSessionDateTime(nextSession.date, i18n.language)}
-          sessionPath={`/sessions/${nextSession.id}`}
-          venue={nextSession.venue}
-          setlistName={setlist?.name ?? null}
-          songCount={setlist?.songCount ?? null}
-          totalLabel={
-            view.totalSeconds === null ? null : totalLabel(describeTotalDuration(view.totalSeconds))
-          }
-          nextConcert={
-            nextConcert === null
-              ? null
-              : {
-                  dateLabel: formatSessionDate(nextConcert.date, i18n.language),
-                  venue: nextConcert.venue,
-                  path: `/sessions/${nextConcert.id}`,
-                }
-          }
-        />
-      )}
-
-      {isHeldInstrumentListShown && memberId !== null ? (
-        <SectionTabs
-          label={t('home.sectionsLabel')}
-          tabs={[
-            { value: 'part', label: t('home.yourPart'), icon: 'song' },
-            { value: 'tasks', label: t('home.yourTasks'), icon: 'tasks' },
-          ]}
-          value={section}
-          onChange={showSection}
-        />
-      ) : null}
-
       {panelBySection[section]}
 
       <TaskSheetHost

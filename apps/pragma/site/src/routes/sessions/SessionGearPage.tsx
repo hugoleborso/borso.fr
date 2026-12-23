@@ -54,6 +54,7 @@ export function SessionGearPage(): JSX.Element {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editedItem, setEditedItem] = useState<GearItemRecord | null>(null);
   const [isWriteFailed, setIsWriteFailed] = useState(false);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
 
   const session = sessionQuery.data?.session ?? null;
   const checklist = checklistQuery.data ?? null;
@@ -120,7 +121,9 @@ export function SessionGearPage(): JSX.Element {
         back={back}
         title={t('gear.title')}
         className={isStaged ? 'stage-landscape:hidden' : undefined}
-      />
+      >
+        {isStaged ? <div ref={setPinnedArea} /> : undefined}
+      </PageHeader>
       {isWriteFailed ? (
         <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
           {t('gear.writeFailed')}
@@ -132,6 +135,7 @@ export function SessionGearPage(): JSX.Element {
           members={members}
           venueName={session.venue}
           back={back}
+          pinnedArea={pinnedArea}
           onChange={changeItem}
           onOpenSheet={openSheet}
         />

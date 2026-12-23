@@ -247,6 +247,7 @@ describe('selectSessionPills', () => {
       setlistVariant: 'primary',
       setlistLabelKey: 'home.openSetlist',
       isAddSetlistShown: false,
+      isAddAnotherSetlistShown: false,
       chooseSongsVariant: null,
       isOrderSongsShown: false,
     });
@@ -269,6 +270,7 @@ describe('selectSessionPills', () => {
       setlistVariant: 'primary',
       setlistLabelKey: 'home.openSetlist',
       isAddSetlistShown: true,
+      isAddAnotherSetlistShown: false,
       chooseSongsVariant: null,
       isOrderSongsShown: false,
     });
@@ -291,6 +293,7 @@ describe('selectSessionPills', () => {
       setlistVariant: 'primary',
       setlistLabelKey: 'home.openSetlist',
       isAddSetlistShown: false,
+      isAddAnotherSetlistShown: true,
       chooseSongsVariant: null,
       isOrderSongsShown: false,
     });
@@ -313,9 +316,32 @@ describe('selectSessionPills', () => {
       setlistVariant: 'secondary',
       setlistLabelKey: 'sessions.setlist',
       isAddSetlistShown: false,
+      isAddAnotherSetlistShown: true,
       chooseSongsVariant: null,
       isOrderSongsShown: false,
     });
+  });
+});
+
+describe('selectSessionPills on another tab of a concert', () => {
+  it('offers no setlist action away from the Setlist tab', () => {
+    for (const firstSetlistId of [null, 'set-1']) {
+      expect(
+        selectSessionPills({
+          view: 'takes',
+          isLoading: false,
+          isPractice: false,
+          sessionId: 's',
+          firstSetlistId,
+          isPracticeModeOffered: false,
+          practiceSongCount: 0,
+        }),
+      ).toMatchObject({
+        setlistPath: null,
+        isAddSetlistShown: false,
+        isAddAnotherSetlistShown: false,
+      });
+    }
   });
 });
 
@@ -336,6 +362,7 @@ describe('selectSessionPills on a practice', () => {
       setlistVariant: 'primary',
       setlistLabelKey: 'home.openSetlist',
       isAddSetlistShown: false,
+      isAddAnotherSetlistShown: false,
       chooseSongsVariant: 'primary',
       isOrderSongsShown: true,
     });
@@ -348,6 +375,7 @@ describe('selectSessionPills on a practice', () => {
       setlistVariant: 'primary',
       setlistLabelKey: 'home.openSetlist',
       isAddSetlistShown: false,
+      isAddAnotherSetlistShown: false,
       chooseSongsVariant: 'secondary',
       isOrderSongsShown: true,
     });
@@ -410,11 +438,11 @@ describe('isSessionPillRowCrowded', () => {
     expect(
       isSessionPillRowCrowded(selectSessionPills({ ...practice, isPracticeModeOffered: false })),
     ).toBe(false);
-    expect(
-      isSessionPillRowCrowded(
-        selectSessionPills({ ...practice, isPractice: false, view: 'setlist' }),
-      ),
-    ).toBe(false);
+  });
+
+  it('crowds a day-of row that also offers another setlist', () => {
+    const onSetlist = { ...practice, isPractice: false, view: 'setlist' } as const;
+    expect(isSessionPillRowCrowded(selectSessionPills(onSetlist))).toBe(true);
   });
 
   it('counts every action the row can show', () => {
@@ -425,6 +453,7 @@ describe('isSessionPillRowCrowded', () => {
         setlistVariant: 'secondary',
         setlistLabelKey: 'sessions.setlist',
         isAddSetlistShown: true,
+        isAddAnotherSetlistShown: false,
         chooseSongsVariant: null,
         isOrderSongsShown: false,
       }),
@@ -436,6 +465,7 @@ describe('isSessionPillRowCrowded', () => {
         setlistVariant: 'secondary',
         setlistLabelKey: 'sessions.setlist',
         isAddSetlistShown: true,
+        isAddAnotherSetlistShown: false,
         chooseSongsVariant: 'secondary',
         isOrderSongsShown: false,
       }),

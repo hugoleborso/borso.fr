@@ -57,9 +57,9 @@ interface MatrixRow {
 }
 
 const INSTRUMENT_COLUMN_CLASS = 'w-20 sm:w-44';
-const HEADER_CELL_CLASS = 'px-0.5 pt-1 pb-2 align-bottom border-b border-rule font-normal';
-const SCORE_CELL_CLASS = 'px-0.5 py-1 border-b border-rule text-center align-middle';
-const AVERAGE_CELL_CLASS = 'px-0.5 py-2 text-center font-mono text-meta text-ink-soft';
+const HEADER_CELL_CLASS = 'px-0.5 pt-1 pb-1 align-bottom border-b border-rule font-normal';
+const SCORE_CELL_CLASS = 'px-0.5 border-b border-rule text-center align-middle';
+const AVERAGE_CELL_CLASS = 'px-0.5 py-1 text-center font-mono text-meta text-ink-soft';
 
 const DECIMALS = 1;
 const RIGHT_MOUSE_BUTTON = 2;
@@ -197,12 +197,9 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
 
   return (
     <section
-      className="rounded-lg border border-rule bg-leaf p-3 sm:p-4"
+      className="rounded-lg border border-rule bg-leaf p-2 sm:p-4"
       data-testid="mastery-matrix"
     >
-      <h3 className="font-display text-title text-ink m-0 mb-4">
-        {t('members.masteryMatrixTitle')}
-      </h3>
       {members.length === 0 || instruments.length === 0 ? (
         <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
       ) : (
@@ -237,7 +234,7 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
                         <th
                           key={cell.id}
                           scope="row"
-                          className="border-b border-rule py-1 pr-2 text-left font-normal"
+                          className="border-b border-rule pr-2 text-left font-normal"
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </th>
@@ -265,7 +262,7 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
               <tr className="bg-sunk">
                 <th
                   scope="row"
-                  className="py-2 pr-2 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
+                  className="py-1 pr-2 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
                 >
                   {t('members.rowAverage')}
                 </th>

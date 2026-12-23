@@ -2,9 +2,11 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { PinnedControls } from '../atoms/PinnedControls';
 import {
   type BandLinkRecord,
   useAddBandLink,
@@ -20,8 +22,12 @@ const ROW_LINK_CLASS =
   'hover:bg-hover focus-visible:outline-3 focus-visible:outline-focus';
 const NO_LINKS: readonly BandLinkRecord[] = [];
 
+export interface BandLinksSectionProps {
+  readonly pinnedArea: HTMLElement | null;
+}
+
 // @FollowsBlueprint organism-query-owning
-export function BandLinksSection(): JSX.Element {
+export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Element {
   const { t } = useTranslation();
   const list = useBandLinks();
   const add = useAddBandLink();
@@ -37,18 +43,17 @@ export function BandLinksSection(): JSX.Element {
   };
 
   return (
-    <section className="mt-6 sm:mt-8" aria-labelledby="band-links-title">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="band-links-title" className="m-0 font-sans text-heading text-ink">
-          {t('bandLinks.title')}
-        </h2>
-        <IconButton
+    <section>
+      <PinnedControls area={pinnedArea}>
+        <Button
           icon="plus"
           variant="secondary"
-          label={t('bandLinks.add')}
+          className="self-start"
           onClick={() => setIsAdding(true)}
-        />
-      </div>
+        >
+          {t('bandLinks.add')}
+        </Button>
+      </PinnedControls>
       {hasFailed ? (
         <p className="m-0 text-meta text-danger" role="alert">
           {t('bandLinks.failed')}

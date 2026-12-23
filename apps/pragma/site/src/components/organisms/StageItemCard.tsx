@@ -29,7 +29,8 @@ export interface StageItemCardProps {
   readonly connectedItems: readonly StageGearItem[];
   readonly members: readonly StageMember[];
   readonly venueName: string;
-  readonly onSelect: (itemId: string | null) => void;
+  readonly onSelect: (itemId: string) => void;
+  readonly onShowWholeList: () => void;
   readonly onHoldingChange: (holding: GearHolding) => void;
   readonly onInstalledChange: (isInstalled: boolean) => void;
   readonly onEdit: () => void;
@@ -61,15 +62,17 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
   const lengthText =
     props.cableMetres === null ? null : t('gear.stage.metres', { count: props.cableMetres });
   return (
-    <article aria-label={item.label} className="flex flex-col gap-3">
-      <Button
-        icon="chevL"
-        variant="quiet"
-        className="self-start"
-        onClick={() => props.onSelect(null)}
-      >
-        {t('gear.stage.backToList')}
-      </Button>
+    <article aria-label={item.label} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <Button icon="chevL" variant="quiet" className="-ml-3" onClick={props.onShowWholeList}>
+          {t('gear.stage.backToList')}
+        </Button>
+        {isFixed ? null : (
+          <Button icon="edit" onClick={props.onEdit}>
+            {t('common.edit')}
+          </Button>
+        )}
+      </div>
       <div>
         <h2 className="m-0 font-display text-title text-ink">{item.label}</h2>
         {item.model === null ? null : <p className="m-0 text-meta text-ink-soft">{item.model}</p>}
@@ -132,11 +135,6 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
             ))}
           </ul>
         </section>
-      )}
-      {isFixed ? null : (
-        <Button icon="edit" className="self-start" onClick={props.onEdit}>
-          {t('common.edit')}
-        </Button>
       )}
     </article>
   );

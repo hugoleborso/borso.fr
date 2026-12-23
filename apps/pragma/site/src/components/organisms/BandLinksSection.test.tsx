@@ -49,7 +49,7 @@ function stubBandLinksApi(): FetchStub {
 function renderSection(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <BandLinksSection />
+      <BandLinksSection pinnedArea={null} />
     </QueryClientProvider>,
   );
 }

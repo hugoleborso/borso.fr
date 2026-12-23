@@ -61,6 +61,10 @@ async function sentPatches(fetchStub: FetchStub): Promise<unknown[]> {
   return await Promise.all(patches.map(readBody));
 }
 
+function openPrizeAndMessage(): void {
+  fireEvent.click(screen.getByRole('radio', { name: 'Prize and message' }));
+}
+
 // @FollowsBlueprint test-component-render
 describe('the public page tab of a concert', () => {
   afterEach(() => {
@@ -75,10 +79,21 @@ describe('the public page tab of a concert', () => {
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
+  it('shows the poster or the prize and message, never both, and keeps what was typed', async () => {
+    renderPanel();
+    const remove = await screen.findByRole('button', { name: 'Remove' });
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    openPrizeAndMessage();
+    expect(remove.closest('[hidden]')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Prize to win'), { target: { value: 'A beer' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Poster' }));
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    openPrizeAndMessage();
+    expect(screen.getByLabelText('Prize to win')).toHaveProperty('value', 'A beer');
+  });
+
   it('opens the visitor QR code from the top of the tab', () => {
     renderPanel();
-    const [firstButton] = screen.getAllByRole('button');
-    expect(firstButton?.textContent).toBe('Visitor QR code');
     fireEvent.click(screen.getByRole('button', { name: 'Visitor QR code' }));
     expect(screen.getByRole('dialog', { name: 'Visitor QR code' })).toBeTruthy();
   });
@@ -86,6 +101,7 @@ describe('the public page tab of a concert', () => {
   it('saves the prize with the icon picked, and clears a blank message', async () => {
     const fetchStub = renderPanel();
     const label = await screen.findByLabelText('Prize to win');
+    openPrizeAndMessage();
     fireEvent.change(label, { target: { value: ' 2 tickets ' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Ticket' }));
     fireEvent.change(screen.getByLabelText('Public message'), { target: { value: '  ' } });
@@ -100,6 +116,7 @@ describe('the public page tab of a concert', () => {
   it('clears a blank prize label', async () => {
     const fetchStub = renderPanel();
     fireEvent.change(await screen.findByLabelText('Prize to win'), { target: { value: '   ' } });
+    openPrizeAndMessage();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => {
       expect(await sentPatches(fetchStub)).toEqual([expect.objectContaining({ prizeLabel: null })]);

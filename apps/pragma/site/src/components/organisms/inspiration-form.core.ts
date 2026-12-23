@@ -44,6 +44,20 @@ export const INSPIRATION_SAVE_FAILURE_KEY = {
   unknown: 'inspirations.refusal.unknown',
 } as const satisfies Readonly<Record<InspirationRefusal['kind'], ParseKeys>>;
 
+export const INSPIRATION_FORM_STEPS = [
+  { value: 'song', labelKey: 'inspirations.steps.song', icon: 'song' },
+  { value: 'passage', labelKey: 'inspirations.steps.passage', icon: 'play' },
+] as const;
+
+export type InspirationFormStep = (typeof INSPIRATION_FORM_STEPS)[number]['value'];
+
+export const STEP_BY_REFUSAL = {
+  'title-missing': 'song',
+  'not-a-youtube-link': 'song',
+  'end-not-after-start': 'passage',
+  'passage-too-long': 'passage',
+} as const satisfies Readonly<Record<InspirationFormRefusal, InspirationFormStep>>;
+
 const DEFAULT_PASSAGE_SECONDS = 10;
 
 export const EMPTY_INSPIRATION_FORM: InspirationFormValues = {

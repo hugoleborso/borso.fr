@@ -106,7 +106,6 @@ describe('the concert page', () => {
     renderSessionPage();
     const audienceLink = await screen.findByRole('link', { name: 'Audience vote' });
     expect(audienceLink.getAttribute('href')).toBe(`/sessions/${CONCERT.id}/audience`);
-    expect(audienceLink.dataset.variant).toBe('secondary');
     expect(screen.queryByRole('button', { name: /thirty-second round/ })).toBeNull();
     expect(screen.queryByText(/vote\//)).toBeNull();
   });
@@ -149,24 +148,38 @@ describe('the concert page', () => {
       'Tasks',
       'Takes',
       'Details',
-      'Public page',
+      'Public',
       'Signed up',
     ]);
-    expect(screen.queryByRole('heading', { name: 'Who does what' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a task' })).toBeNull();
 
     fireEvent.click(within(header).getByRole('tab', { name: 'Tasks' }));
-    expect(await screen.findByRole('heading', { name: 'Who does what' })).toBeTruthy();
+    expect(await within(header).findByRole('button', { name: 'Add a task' })).toBeTruthy();
     expect(screen.queryByText(/No setlist on this session yet/)).toBeNull();
   });
 
   it('opens the sign-ups of a concert in their own tab, from a link to it, apart from the public page', async () => {
     renderSessionPage('?view=registrations');
     expect(await screen.findByRole('button', { name: 'Draw 3 winners' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Public page' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Public' }));
     expect(await screen.findByRole('button', { name: 'Visitor QR code' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Draw 3 winners' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(await screen.findByRole('link', { name: /^Gear/ })).toBeTruthy();
+  });
+
+  it('draws its setlists as the rows of one list', async () => {
+    sessionSetlists.current = [SESSION_SETLIST, { ...OTHER_SETLIST, sessionIds: [CONCERT.id] }];
+    renderSessionPage();
+    const list = await screen.findByRole('list', { name: 'Setlist' });
+    expect(await within(list).findByText('Main set')).toBeTruthy();
+    expect(within(list).getByText('Encores')).toBeTruthy();
+  });
+
+  it('names the venue in its title only, not again on the details', async () => {
+    renderSessionPage('?view=details');
+    expect(await screen.findByRole('link', { name: /^Gear/ })).toBeTruthy();
+    expect(screen.getAllByText('Le Petit Bain')).toHaveLength(1);
   });
 
   it('gives the session its start time on the band clock in Paris, under its title', async () => {
@@ -188,6 +201,9 @@ describe('the concert page', () => {
   it('opens the details when Edit is tapped', async () => {
     renderSessionPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByLabelText('Venue')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
   });
 });

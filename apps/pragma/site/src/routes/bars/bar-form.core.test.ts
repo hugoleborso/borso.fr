@@ -8,6 +8,7 @@ import {
   buildBarFormFromPlace,
   buildBarFormInitial,
   buildBarPayloadFromFormValues,
+  isPlaceSearchOffered,
   parseBarStatus,
   parseConcertMood,
   toggleSupport,
@@ -233,5 +234,13 @@ describe('parseBarStatus', () => {
 describe('BAR_STATUS_KEY', () => {
   it('carries a translation key for every status', () => {
     expect(Object.keys(BAR_STATUS_KEY)).toEqual([...BAR_STATUSES]);
+  });
+});
+
+describe('isPlaceSearchOffered', () => {
+  it('starts a bar without a name by its place, and no other', () => {
+    expect(isPlaceSearchOffered(BLANK_BAR_FORM)).toBe(true);
+    expect(isPlaceSearchOffered({ ...BLANK_BAR_FORM, name: 'Le Zinc' })).toBe(false);
+    expect(isPlaceSearchOffered({ ...BLANK_BAR_FORM, id: 'bar-1' })).toBe(false);
   });
 });

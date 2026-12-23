@@ -68,11 +68,29 @@ describe('the account page', () => {
     );
   });
 
-  it('heads each section with the words of its tab', () => {
+  it('opens the password form in a sheet, off the profile until asked', () => {
+    renderAccountPage();
+    expect(document.querySelector('input[type=password]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change the password' }));
+    const sheet = screen.getByRole('dialog', { name: 'Change the password' });
+    expect(sheet.querySelectorAll('input[type=password]').length).toBeGreaterThan(0);
+  });
+
+  it('shows the assistants to connect or the connected ones, one list at a time', () => {
+    renderAccountPage('/account?view=sign-in');
+    fireEvent.click(screen.getByRole('radio', { name: 'Connect' }));
+    expect(screen.getAllByRole('list').map((list) => list.getAttribute('aria-label'))).toEqual([
+      'Connect an assistant',
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: 'Connected' }));
+    expect(screen.queryByRole('list', { name: 'Connect an assistant' })).toBeNull();
+  });
+
+  it('repeats no tab as a heading of its section', () => {
     renderAccountPage();
     for (const label of ['Profile', 'Sign-in', 'Calendar', 'Alerts', 'Language']) {
       fireEvent.click(screen.getByRole('tab', { name: label }));
-      expect(screen.getByRole('heading', { level: 2, name: label })).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: label })).toBeNull();
     }
   });
 });

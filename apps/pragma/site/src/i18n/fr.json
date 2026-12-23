@@ -30,7 +30,7 @@
     "calendarFeedSaved": "Enregistré.",
     "calendarFeedUnnamed": "Agenda {{position}}",
     "calendarFeedsFull": "{{count}} agendas, c'est le maximum. Retires-en un pour en ajouter.",
-    "changePassword": "Changer de mot de passe",
+    "changePassword": "Changer le mot de passe",
     "contactDetails": "Coordonnées",
     "contactDetailsSaved": "Coordonnées enregistrées.",
     "currentPassword": "Mot de passe actuel",
@@ -43,6 +43,11 @@
     "passkeyRenameFailed": "Le nom n’a pas pu être enregistré. Réessaie.",
     "removePasskey": "Retirer",
     "signedInAs": "Connecté en tant que",
+    "signInParts": {
+      "quick": "Connexion rapide",
+      "connect": "Connecter",
+      "connected": "Connectés"
+    },
     "title": "Compte",
     "calendarGuide": {
       "openSettings": "Ouvrir les paramètres Google Agenda",
@@ -90,6 +95,7 @@
     "contactName": "Contact",
     "contactPhone": "Téléphone",
     "deleteConfirm": "Supprimer ce bar ? Ses contacts et son historique partent avec.",
+    "formPartBar": "Bar",
     "mood": "Ambiance concert",
     "moodChill": "Petit, chill",
     "moodGig": "Moyen, vrai concert",
@@ -123,6 +129,7 @@
     "supportPaSystem": "Sono",
     "supportSoundEngineer": "Ingénieur du son",
     "title": "Bars",
+    "typeName": "Saisir le nom",
     "viewKanban": "Kanban",
     "viewList": "Liste",
     "outreachTemplateSave": "Enregistrer le message"
@@ -342,6 +349,10 @@
       "end": "Fin (secondes)",
       "note": "Note"
     },
+    "steps": {
+      "song": "Morceau",
+      "passage": "Passage"
+    },
     "form": {
       "titleMissing": "Donne un titre au morceau.",
       "notAYoutubeLink": "Colle le lien d’une vidéo YouTube.",
@@ -419,14 +430,13 @@
     "title": "Matrice de maîtrise"
   },
   "members": {
-    "color": "Couleur (hex)",
+    "color": "Couleur",
     "columnAverage": "Moy.",
     "deleteConfirm": "Supprimer ce membre ? Ses niveaux de maîtrise partent avec lui.",
     "deleteMember": "Supprimer {{name}}",
     "editTitle": "Modifier le membre",
     "firstName": "Prénom",
     "instrumentsAssigned": "Instruments joués",
-    "masteryMatrixTitle": "Matrice de maîtrise",
     "newTitle": "Nouveau membre",
     "noInstrumentsYet": "Aucun instrument assigné",
     "rowAverage": "Moy.",
@@ -565,6 +575,7 @@
       "loading": "La scène arrive…",
       "unavailable": "La 3D ne s’affiche pas sur cet appareil. La liste marche.",
       "tabsLabel": "Matériel et pistes",
+      "stageTab": "Scène",
       "gearTab": "Matériel",
       "channelsTab": "Pistes",
       "copyChannels": "Copier les pistes",
@@ -693,7 +704,7 @@
       "tasks": "Tâches",
       "takes": "Prises",
       "details": "Détails",
-      "public": "Page publique",
+      "public": "Public",
       "registrations": "Inscrits"
     },
     "when": {
@@ -710,7 +721,6 @@
     "posterTooLarge": "L'affiche dépasse 10 Mo.",
     "publicMessage": "Message public",
     "publicPageSaveFailed": "La page publique n'a pas pu être enregistrée.",
-    "registrationsTitle": "Inscrits ({{count}})",
     "registrationsEmpty": "Personne n'est encore inscrit.",
     "registrationsSearch": "Rechercher un prénom ou un email",
     "registrationsNoMatch": "Personne ne correspond à « {{query}} ».",
@@ -730,6 +740,7 @@
     "posterTypes": "PDF, JPEG, PNG ou WebP",
     "posterCurrent": "Affiche actuelle",
     "prizeLabel": "Lot à gagner",
+    "prizeAndMessage": "Lot et message",
     "prizeLabelPlaceholder": "3 bières",
     "prizeIcon": "Icône du lot",
     "prizeIconBeer": "Bière",
@@ -982,7 +993,6 @@
     "noConcertLive": "Aucun vote en cours. Demandez au groupe, puis actualisez.",
     "noRoundOpen": "Aucun vote ouvert pour le moment. Le groupe en ouvre un depuis la scène.",
     "refresh": "Actualiser",
-    "tapToVote": "Touchez un morceau pour voter. Touchez-le à nouveau pour retirer votre voix.",
     "timeLeft": "Temps restant",
     "secondsLeft": "{{count}} s",
     "notConcertReadyIdea": "demandé par la salle",
@@ -991,12 +1001,16 @@
     "notConcertReadyRehearsed": "répété, jamais joué sur scène",
     "suggestTitle": "Demander autre chose",
     "suggestPlaceholder": "Cherchez un morceau par titre ou par artiste",
-    "suggestHint": "Choisissez un résultat et il rejoint le vote.",
     "suggestFailed": "Ce morceau n'a pas pu rejoindre le vote.",
     "searchNoResults": "Rien trouvé sous ce nom.",
     "searchUnavailable": "La recherche de morceaux est indisponible. Réessayez dans un instant.",
     "panelTitle": "Vote du public",
-    "panelIdle": "Aucun tour en cours. En ouvrir un donne trente secondes à la salle.",
+    "parts": {
+      "vote": "Vote",
+      "standing": "Classement",
+      "rounds": "Tours"
+    },
+    "panelIdle": "Aucun tour en cours.",
     "standingTitle": "Ce que la salle choisit",
     "standingEmpty": "Rien à voter pour l'instant.",
     "openRound": "Ouvrir un tour de trente secondes",
@@ -1157,6 +1171,7 @@
   },
   "band": {
     "title": "Groupe",
+    "partsLabel": "Menu du groupe ou liens",
     "viewsLabel": "Tâches de qui",
     "myTasks": "Mes tâches",
     "everyone": "Tout le monde",

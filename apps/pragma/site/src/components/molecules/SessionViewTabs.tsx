@@ -37,6 +37,7 @@ export function SessionViewTabs({ views, value, onChange }: SessionViewTabsProps
   return (
     <SectionTabs
       label={t('sessions.view.label')}
+      layout="stacked"
       tabs={views.map((view) => ({
         value: view,
         label: t(SESSION_VIEW_LABEL_KEY[view]),

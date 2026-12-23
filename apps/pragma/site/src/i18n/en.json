@@ -30,7 +30,7 @@
     "calendarFeedSaved": "Saved.",
     "calendarFeedUnnamed": "Calendar {{position}}",
     "calendarFeedsFull": "{{count}} calendars is the maximum. Remove one to add another.",
-    "changePassword": "Change password",
+    "changePassword": "Change the password",
     "contactDetails": "Contact details",
     "contactDetailsSaved": "Contact details saved.",
     "currentPassword": "Current password",
@@ -43,6 +43,11 @@
     "passkeyRenameFailed": "The name could not be saved. Try again.",
     "removePasskey": "Remove",
     "signedInAs": "Signed in as",
+    "signInParts": {
+      "quick": "Quick sign-in",
+      "connect": "Connect",
+      "connected": "Connected"
+    },
     "title": "Account",
     "calendarGuide": {
       "openSettings": "Open Google Calendar settings",
@@ -90,6 +95,7 @@
     "contactName": "Contact",
     "contactPhone": "Phone",
     "deleteConfirm": "Delete this bar? Its contact details and history go with it.",
+    "formPartBar": "Bar",
     "mood": "Concert mood",
     "moodChill": "Small, chill",
     "moodGig": "Mid-size, proper gig",
@@ -123,6 +129,7 @@
     "supportPaSystem": "PA system",
     "supportSoundEngineer": "Sound engineer",
     "title": "Bars",
+    "typeName": "Type the name",
     "viewKanban": "Kanban",
     "viewList": "List",
     "outreachTemplateSave": "Save the message"
@@ -342,6 +349,10 @@
       "end": "End (seconds)",
       "note": "Note"
     },
+    "steps": {
+      "song": "Song",
+      "passage": "Passage"
+    },
     "form": {
       "titleMissing": "Give the song a title.",
       "notAYoutubeLink": "Paste the link of one YouTube video.",
@@ -419,14 +430,13 @@
     "title": "Mastery matrix"
   },
   "members": {
-    "color": "Color (hex)",
+    "color": "Color",
     "columnAverage": "Avg",
     "deleteConfirm": "Delete this member? Their mastery scores go with them.",
     "deleteMember": "Delete {{name}}",
     "editTitle": "Edit member",
     "firstName": "First name",
     "instrumentsAssigned": "Instruments played",
-    "masteryMatrixTitle": "Mastery matrix",
     "newTitle": "New member",
     "noInstrumentsYet": "No instruments assigned",
     "rowAverage": "Avg",
@@ -565,6 +575,7 @@
       "loading": "The stage is loading…",
       "unavailable": "This device cannot draw the stage in 3D. The list works.",
       "tabsLabel": "Gear and channels",
+      "stageTab": "Stage",
       "gearTab": "Gear",
       "channelsTab": "Channels",
       "copyChannels": "Copy the channels",
@@ -693,7 +704,7 @@
       "tasks": "Tasks",
       "takes": "Takes",
       "details": "Details",
-      "public": "Public page",
+      "public": "Public",
       "registrations": "Signed up"
     },
     "when": {
@@ -710,7 +721,6 @@
     "posterTooLarge": "The poster is larger than 10 MB.",
     "publicMessage": "Public message",
     "publicPageSaveFailed": "The public page could not be saved.",
-    "registrationsTitle": "Signed up ({{count}})",
     "registrationsEmpty": "Nobody has signed up yet.",
     "registrationsSearch": "Search a first name or an email",
     "registrationsNoMatch": "Nobody matches “{{query}}”.",
@@ -730,6 +740,7 @@
     "posterTypes": "PDF, JPEG, PNG or WebP",
     "posterCurrent": "Current poster",
     "prizeLabel": "Prize to win",
+    "prizeAndMessage": "Prize and message",
     "prizeLabelPlaceholder": "3 beers",
     "prizeIcon": "Prize icon",
     "prizeIconBeer": "Beer",
@@ -982,7 +993,6 @@
     "noConcertLive": "No vote is running right now. Ask the band, then refresh.",
     "noRoundOpen": "No vote is open at the moment. The band opens one from the stage.",
     "refresh": "Refresh",
-    "tapToVote": "Tap a song to vote for it. Tap it again to take your vote back.",
     "timeLeft": "Time left",
     "secondsLeft": "{{count}}s",
     "notConcertReadyIdea": "asked for by the room",
@@ -991,12 +1001,16 @@
     "notConcertReadyRehearsed": "rehearsed, not stage tested",
     "suggestTitle": "Ask for something else",
     "suggestPlaceholder": "Search a song by title or artist",
-    "suggestHint": "Pick a result and it joins the vote.",
     "suggestFailed": "That song could not be added to the vote.",
     "searchNoResults": "Nothing found under that name.",
     "searchUnavailable": "The song search is unavailable right now. Try again in a moment.",
     "panelTitle": "Audience vote",
-    "panelIdle": "No round is running. Opening one gives the room thirty seconds.",
+    "parts": {
+      "vote": "Vote",
+      "standing": "Standings",
+      "rounds": "Rounds"
+    },
+    "panelIdle": "No round is running.",
     "standingTitle": "What the room is choosing",
     "standingEmpty": "Nothing to vote for yet.",
     "openRound": "Open a thirty-second round",
@@ -1157,6 +1171,7 @@
   },
   "band": {
     "title": "Band",
+    "partsLabel": "Band menu or links",
     "viewsLabel": "Whose tasks",
     "myTasks": "My tasks",
     "everyone": "Everyone",

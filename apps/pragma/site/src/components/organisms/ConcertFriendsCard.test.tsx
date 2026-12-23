@@ -78,6 +78,19 @@ describe('ConcertFriendsCard', () => {
     expect(screen.getByText('Venue fill')).toBeTruthy();
   });
 
+  it('lays the members out on two columns, so the card and the gear fit one screen', async () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertFriendsCard
+          session={{ id: SESSION_ID, capacity: null, friendsCountPerMember: {} }}
+          members={[ARN, GUI]}
+        />
+      </QueryClientProvider>,
+    );
+    const grid = (await screen.findByText('Gui')).closest('.grid-cols-2');
+    expect(grid?.contains(screen.getByText('Arn'))).toBe(true);
+  });
+
   it('draws no expected outline for a member the band expects nobody for', async () => {
     const { container } = render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
@@ -88,7 +101,7 @@ describe('ConcertFriendsCard', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText('Gui')).toBeTruthy();
-    const tracks = container.querySelectorAll('.flex-1[aria-hidden="true"]');
+    const tracks = container.querySelectorAll('.basis-full[aria-hidden="true"]');
     expect(tracks[0]?.querySelectorAll('.border-dashed')).toHaveLength(1);
     expect(tracks[1]?.querySelectorAll('.border-dashed')).toHaveLength(0);
   });

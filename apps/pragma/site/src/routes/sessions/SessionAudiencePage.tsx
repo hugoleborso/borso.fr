@@ -1,6 +1,6 @@
 /** @Feature audience-voting */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -17,6 +17,7 @@ export function SessionAudiencePage(): JSX.Element {
   const { sessionId } = useParams<{ sessionId: string }>();
   const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
   const session = sessionQuery.data?.session ?? null;
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
 
   if (sessionQuery.isLoading) {
     return (
@@ -41,8 +42,10 @@ export function SessionAudiencePage(): JSX.Element {
         back={{ to: `/sessions/${session.id}`, label: labelOf(session) }}
         title={t('audience.panelTitle')}
         className="mb-0 sm:mb-0"
-      />
-      <VotingRoundPanel sessionId={session.id} />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
+      <VotingRoundPanel sessionId={session.id} pinnedArea={pinnedArea} />
     </section>
   );
 }

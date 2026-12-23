@@ -21,9 +21,10 @@ import {
 import { inputVariants } from '../atoms/input.variants';
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
 const SELECT_CLASS = inputVariants({ size: 'md' });
 const CHECKBOX_LABEL_CLASS =
-  'inline-flex items-center gap-2 min-h-11 text-meta text-ink cursor-pointer';
+  'inline-flex items-center gap-1.5 min-h-11 text-meta text-ink cursor-pointer';
 
 export interface BarOwnerOption {
   readonly id: string;
@@ -40,7 +41,7 @@ export interface BarStatusFieldProps {
 export function BarStatusField({ value, onChange, onBlur }: BarStatusFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
+    <div className={FIELD_CLASS}>
       <label className={FIELD_LABEL_CLASS} htmlFor="bar-status">
         {t('bars.status')}
       </label>
@@ -61,7 +62,7 @@ export function BarStatusField({ value, onChange, onBlur }: BarStatusFieldProps)
           </option>
         ))}
       </select>
-    </>
+    </div>
   );
 }
 
@@ -81,7 +82,7 @@ export function BarOwnerField({
 }: BarOwnerFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
+    <div className={FIELD_CLASS}>
       <label className={FIELD_LABEL_CLASS} htmlFor="bar-owner">
         {t('bars.owner')}
       </label>
@@ -99,7 +100,7 @@ export function BarOwnerField({
           </option>
         ))}
       </select>
-    </>
+    </div>
   );
 }
 
@@ -113,7 +114,7 @@ export interface ConcertMoodFieldProps {
 export function ConcertMoodField({ value, onChange, onBlur }: ConcertMoodFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
+    <div className={FIELD_CLASS}>
       <label className={FIELD_LABEL_CLASS} htmlFor="bar-mood">
         {t('bars.mood')}
       </label>
@@ -135,7 +136,7 @@ export function ConcertMoodField({ value, onChange, onBlur }: ConcertMoodFieldPr
           </option>
         ))}
       </select>
-    </>
+    </div>
   );
 }
 
@@ -153,9 +154,9 @@ export function AvailableSupportField({
 }: AvailableSupportFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
+    <div className={FIELD_CLASS}>
       <span className={FIELD_LABEL_CLASS}>{t('bars.support')}</span>
-      <div className="flex flex-wrap gap-x-4" role="group" aria-label={t('bars.support')}>
+      <div className="flex flex-wrap gap-x-3" role="group" aria-label={t('bars.support')}>
         {AVAILABLE_SUPPORTS.map((support) => (
           <label key={support} className={CHECKBOX_LABEL_CLASS}>
             <input
@@ -169,6 +170,6 @@ export function AvailableSupportField({
           </label>
         ))}
       </div>
-    </>
+    </div>
   );
 }

@@ -37,6 +37,7 @@ import {
   type BarFormSubmitPayload,
   BLANK_BAR_FORM,
   buildBarFormFromPlace,
+  isPlaceSearchOffered,
 } from './bar-form.core';
 import {
   applyBarWriteIntent,
@@ -121,6 +122,7 @@ export function BarsPage(): JSX.Element {
     [sortedBars, ownerNameOf, moodLabelOf, formInitial],
   );
 
+  const isPlaceSearchShown = formInitial !== null && isPlaceSearchOffered(formInitial);
   const template = selectOutreachTemplate(
     outreachTemplateQuery.data?.body ?? null,
     t('bars.outreachDefaultTemplate'),
@@ -242,8 +244,8 @@ export function BarsPage(): JSX.Element {
           onCopyMessage={(barName) => void copyMessageForBar(barName)}
           onSubmit={saveBar}
           onCancel={() => setFormInitial(null)}
-          leading={
-            formInitial.id === null ? (
+          placeSearch={
+            isPlaceSearchShown ? (
               <BarPlaceSearch
                 onPick={(hit) => {
                   setFormInitial(buildBarFormFromPlace(hit, BLANK_BAR_FORM));

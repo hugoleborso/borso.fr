@@ -29,7 +29,12 @@ import { Chip } from '../atoms/Chip';
 import { IconButton } from '../atoms/IconButton';
 import { EmptyState } from '../molecules/EmptyState';
 import { HolderTileGroup } from '../molecules/HolderTileGroup';
+import {
+  BREAKPOINT_STAGE_ALONE,
+  useIsMediaQueryMatching,
+} from '../molecules/media-query-matching.hook';
 import type { PageHeaderBack } from '../molecules/PageHeader';
+import { PinnedControls } from '../atoms/PinnedControls';
 import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StageChannelList } from '../molecules/StageChannelList';
 import { StageGearRow } from '../molecules/StageGearRow';
@@ -41,12 +46,30 @@ export interface GearStageBoardProps {
   readonly members: readonly StageMember[];
   readonly venueName: string | null;
   readonly back: PageHeaderBack;
+  readonly pinnedArea: HTMLElement | null;
   readonly onChange: (change: Omit<GearItemChange, 'sessionId'>) => void;
   readonly onOpenSheet: (item: GearItemRecord | null) => void;
 }
 
-type StageTab = 'gear' | 'channels';
+type StageTab = 'stage' | 'gear' | 'channels';
 
+type StageLayout = 'alone' | 'beside';
+
+const BOARD_CLASS_BY_LAYOUT = {
+  alone:
+    'flex h-[calc(100svh-var(--page-header-height,0px)-4rem-env(safe-area-inset-bottom))] flex-col',
+  beside:
+    'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]',
+} as const satisfies Readonly<Record<StageLayout, string>>;
+const STAGE_CLASS_BY_LAYOUT = {
+  alone: 'min-h-0 flex-1',
+  beside:
+    'sticky z-10 self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] stage-landscape:top-0 stage-landscape:h-svh',
+} as const satisfies Readonly<Record<StageLayout, string>>;
+const COLUMN_CLASS =
+  'flex min-w-0 flex-col gap-3 px-4 py-3 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
+const PINNED_COLUMN_TOP_CLASS =
+  'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--page-header-height,0px) stage-landscape:top-0';
 const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
 
 // @FollowsBlueprint organism-presentational
@@ -56,7 +79,9 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [holderKey, setHolderKey] = useState<string | null>(null);
   const [isInstalledHidden, setIsInstalledHidden] = useState(false);
-  const [tab, setTab] = useState<StageTab>('gear');
+  const isStageAlone = useIsMediaQueryMatching(BREAKPOINT_STAGE_ALONE);
+  const [pickedTab, setTab] = useState<StageTab>('stage');
+  const tab = pickedTab === 'stage' && !isStageAlone ? 'gear' : pickedTab;
   const [layers, setLayers] = useState<StageLayers>(EVERY_LAYER);
   const [load, setLoad] = useState<StageLoad>('loading');
   const copyText = useCopyText();
@@ -67,6 +92,10 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const showOnStage = (key: string): void => {
     setTab('gear');
     select(key);
+  };
+  const showWholeList = (): void => {
+    setTab('gear');
+    select(null);
   };
   const [bridge] = useState(() =>
     createStageBridge({
@@ -80,7 +109,13 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const selectedCable = findStageCable(selectedItem?.stageObject ?? null);
   const focus = selectStageFocus(items, selectedItem, holderKey);
   const rows = listStageRows(items, { holderKey, isInstalledHidden });
+  const stageTab: SectionTab<StageTab> = {
+    value: 'stage',
+    label: t('gear.stage.stageTab'),
+    icon: 'eye',
+  };
   const tabs: readonly SectionTab<StageTab>[] = [
+    ...(isStageAlone ? [stageTab] : []),
     { value: 'gear', label: t('gear.stage.gearTab'), icon: 'clipboard' },
     { value: 'channels', label: t('gear.stage.channelsTab'), icon: 'mic' },
   ];
@@ -91,7 +126,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const toggleLayer = (layer: StageLayer): void =>
     setLayers({ ...layers, [layer]: !layers[layer] });
 
-  const gearList = (
+  const listControls = (
     <>
       <HolderTileGroup
         tiles={listHolderTiles(items, members)}
@@ -110,6 +145,10 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
           onClick={() => onOpenSheet(null)}
         />
       </div>
+    </>
+  );
+  const gearList = (
+    <>
       {rows.length === 0 ? (
         <EmptyState icon="clipboard">{t('gear.stage.nothing')}</EmptyState>
       ) : (
@@ -162,21 +201,22 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
       </>
     );
-  const isStageShown = tab === 'gear';
+  const isStageShown = selectedItem !== null || tab === (isStageAlone ? 'stage' : 'gear');
+  const isColumnShown = tab !== 'stage';
+  const layout = isStageAlone ? 'alone' : 'beside';
+  const controls = (
+    <>
+      <SectionTabs label={t('gear.stage.tabsLabel')} tabs={tabs} value={tab} onChange={setTab} />
+      {tab === 'gear' ? listControls : null}
+    </>
+  );
 
   return (
     <div
       data-gear-stage={isStageShown ? '' : undefined}
-      className={
-        isStageShown
-          ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]'
-          : 'max-w-[960px]'
-      }
+      className={isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'max-w-[960px]'}
     >
-      <div
-        hidden={!isStageShown}
-        className="sticky top-(--page-header-height,0px) z-10 h-[42svh] self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-2.5rem)] stage-landscape:top-0 stage-landscape:h-svh"
-      >
+      <div hidden={!isStageShown} className={STAGE_CLASS_BY_LAYOUT[layout]}>
         <ConcertStage
           bridge={bridge}
           load={load}
@@ -187,18 +227,20 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
           onLayerToggle={toggleLayer}
         />
       </div>
-      <div className="flex min-w-0 flex-col gap-3 px-4 py-3 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]">
-        {selectedItem === null ? (
-          <>
-            <SectionTabs
-              label={t('gear.stage.tabsLabel')}
-              tabs={tabs}
-              value={tab}
-              onChange={setTab}
-            />
-            {isStageShown ? gearList : channelList}
-          </>
-        ) : (
+      {selectedItem === null ? (
+        <>
+          {isStageAlone ? (
+            <PinnedControls area={props.pinnedArea}>{controls}</PinnedControls>
+          ) : null}
+          {isColumnShown ? (
+            <div className={COLUMN_CLASS}>
+              {isStageAlone ? null : <div className={PINNED_COLUMN_TOP_CLASS}>{controls}</div>}
+              {tab === 'gear' ? gearList : channelList}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className={COLUMN_CLASS}>
           <StageItemCard
             item={selectedItem}
             cableMetres={
@@ -208,12 +250,13 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
             members={members}
             venueName={venueName}
             onSelect={select}
+            onShowWholeList={showWholeList}
             onHoldingChange={(holding) => onChange({ id: selectedItem.id, ...holding })}
             onInstalledChange={(isInstalled) => onChange({ id: selectedItem.id, isInstalled })}
             onEdit={() => onOpenSheet(selectedItem)}
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

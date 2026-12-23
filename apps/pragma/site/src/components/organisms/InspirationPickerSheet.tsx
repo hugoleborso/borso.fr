@@ -25,10 +25,16 @@ export function InspirationPickerSheet({
 }: InspirationPickerSheetProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Sheet title={t('sketch.addClipTitle')} label={t('sketch.addClipTitle')} onClose={onClose}>
-      <Button icon="plus" variant="secondary" size="md" className="self-start" onClick={onCreate}>
-        {t('inspirations.new')}
-      </Button>
+    <Sheet
+      title={t('sketch.addClipTitle')}
+      label={t('sketch.addClipTitle')}
+      onClose={onClose}
+      subheader={
+        <Button icon="plus" variant="secondary" size="md" className="self-start" onClick={onCreate}>
+          {t('inspirations.new')}
+        </Button>
+      }
+    >
       {inspirations.length > 0 ? null : (
         <HintText tone="muted">{t('sketch.emptyLibrary')}</HintText>
       )}

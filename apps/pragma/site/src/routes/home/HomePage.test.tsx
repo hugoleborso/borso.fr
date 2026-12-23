@@ -195,6 +195,17 @@ describe('the home page', () => {
     expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
   });
 
+  it('keeps the next session and the tabs in the header, so the list alone scrolls', async () => {
+    const answer = answerHomeApi([NEXT_PRACTICE]);
+    stub = stubFetch((request) => Promise.resolve(answer(request)));
+    renderHomePage();
+    const list = await screen.findByRole('list', { name: 'My part' });
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('region', { name: 'Next session' })).toBeTruthy();
+    expect(within(header).getByRole('tab', { name: 'My tasks' })).toBeTruthy();
+    expect(header.contains(list)).toBe(false);
+  });
+
   it('lists the songs the member plays and their open tasks', async () => {
     const answer = answerHomeApi([NEXT_PRACTICE]);
     stub = stubFetch((request) => Promise.resolve(answer(request)));

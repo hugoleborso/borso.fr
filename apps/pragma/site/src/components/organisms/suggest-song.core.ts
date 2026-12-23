@@ -3,7 +3,6 @@
 export type SuggestionMessageKey =
   | 'audience.searchUnavailable'
   | 'audience.suggestFailed'
-  | 'audience.suggestHint'
   | 'audience.searchNoResults'
   | 'common.loading';
 
@@ -30,8 +29,7 @@ const NOTHING_FOUND: SuggestionOutcome = {
   messageKey: 'audience.searchNoResults',
   isFailure: false,
 };
-const HINT: SuggestionOutcome = { messageKey: 'audience.suggestHint', isFailure: false };
-const RESULTS_SPEAK_FOR_THEMSELVES: SuggestionOutcome = { messageKey: null, isFailure: false };
+const NOTHING_TO_SAY: SuggestionOutcome = { messageKey: null, isFailure: false };
 
 /**
  * @Blueprint core-message-selection
@@ -43,7 +41,7 @@ export function selectSuggestionOutcome(params: SelectSuggestionOutcomeParams): 
   if (params.writeError !== null && params.writeError !== undefined) return WRITE_FAILED;
   if (params.searchError !== null && params.searchError !== undefined) return SEARCH_UNAVAILABLE;
   if (params.isSearching) return SEARCHING;
-  if (params.query.length === 0) return HINT;
+  if (params.query.length === 0) return NOTHING_TO_SAY;
   if (params.hitCount === 0) return NOTHING_FOUND;
-  return RESULTS_SPEAK_FOR_THEMSELVES;
+  return NOTHING_TO_SAY;
 }
