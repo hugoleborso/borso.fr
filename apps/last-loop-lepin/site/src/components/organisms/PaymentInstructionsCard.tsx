@@ -6,8 +6,9 @@ import { listPresent } from '../../lib/optional.utils';
 import type { PaymentInstructionsDto, RegistrationKindDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
 import { CopyRow } from '../molecules/CopyRow';
-import type { PaymentPanelPlace } from './PaymentWaiverPanel';
 import { formatEuros } from './registration-status.core';
+
+export type PaymentPanelPlace = 'page' | 'tab';
 
 const KIND_TITLE_KEY_BY_KIND = {
   solo: 'payment.kind-title.solo',

@@ -90,7 +90,8 @@
       "out": "{{name}} out à la fin de la boucle {{loop}}",
       "did-not-start": "{{name}} n'a pas pris le départ",
       "finish_one": "{{names}}, seul debout après {{loop}} boucles",
-      "finish_other": "{{names}}, debout après {{loop}} boucles"
+      "finish_other": "{{names}}, debout après {{loop}} boucles",
+      "finish-many": "{{count}} coureurs debout après {{loop}} boucles"
     }
   },
   "runner-profile": {
@@ -226,7 +227,6 @@
       "mode-grid": "Grille",
       "mode-keypad": "Clavier",
       "tile-label": "Pointer {{runner}}",
-      "last-mark": "{{runner}} · B{{loop}}",
       "undo-action": "Annuler",
       "keypad": {
         "already-punched": "DÉJÀ POINTÉ",
@@ -287,14 +287,18 @@
       "confirm-finished": "Terminer la course ? Plus aucun pointage ne sera accepté.",
       "confirm-setup": "Réouvrir l'édition ? Le GPX et les horaires redeviennent modifiables.",
       "current-edition-title": "Édition en cours",
-      "previous-edition-title": "Édition précédente",
       "edition-summary": "{{name}} · {{status}}",
       "distance-line": "Distance : {{distance}} · {{elevation}}",
       "sun-line": "Lever : {{sunrise}} · Coucher : {{sunset}}",
       "finish-race": "Terminer la course",
       "reopen": "Réouvrir cette édition",
       "new-edition-title": "Nouvelle édition",
-      "start-action": "Démarrer"
+      "start-action": "Démarrer",
+      "status": {
+        "setup": "en préparation",
+        "live": "en course",
+        "finished": "terminée"
+      }
     },
     "did-not-finish": {
       "pending-empty": "Aucun DNF en attente",
@@ -570,10 +574,9 @@
     "declaring": "Envoi…",
     "runner-details": "Mes infos coureur",
     "details-pending": "Coordonnées à venir",
-    "waitlist-rank": "Rang sur liste d'attente",
+    "waitlist-rank": "Rang",
     "see-confirmation": "Voir ma confirmation",
     "closed": "Cette inscription est close.",
-    "waiver-title": "Signer le règlement",
     "sign": "Signer",
     "signing": "Signature…",
     "waiver-signed": "Règlement signé",

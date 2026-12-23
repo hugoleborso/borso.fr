@@ -17,10 +17,10 @@ import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import { type EditionStatusTransition, selectNextTransition } from './edition-form.core';
 
-const TITLE_KEY_BY_STATUS = {
-  setup: 'admin.setup.current-edition-title',
-  live: 'admin.setup.current-edition-title',
-  finished: 'admin.setup.previous-edition-title',
+const STATUS_KEY_BY_STATUS = {
+  setup: 'admin.setup.status.setup',
+  live: 'admin.setup.status.live',
+  finished: 'admin.setup.status.finished',
 } as const;
 
 const CONFIRM_KEY_BY_TRANSITION = {
@@ -47,8 +47,6 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
   const transition = useTransitionEditionStatus();
   const nextStatus: EditionStatusTransition = selectNextTransition(edition);
 
-  const title = t(TITLE_KEY_BY_STATUS[edition.status]);
-
   function applyTransition(): void {
     const isConfirmed = globalThis.confirm(t(CONFIRM_KEY_BY_TRANSITION[nextStatus]));
     setFailure(null);
@@ -65,14 +63,13 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
   }
 
   return (
-    <Card label={title}>
+    <Card label={t('admin.setup.current-edition-title')}>
       <CardHeader
-        title={edition.status === 'finished' ? title : undefined}
         hint={
           <span className="font-mono tabular-nums text-ink-3">
             {t('admin.setup.edition-summary', {
               name: edition.displayName,
-              status: edition.status,
+              status: t(STATUS_KEY_BY_STATUS[edition.status]),
             })}
           </span>
         }

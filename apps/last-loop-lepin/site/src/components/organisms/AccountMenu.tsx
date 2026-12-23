@@ -37,8 +37,10 @@ export function AccountMenu({ account }: AccountMenuProps) {
           className={ACCOUNT_AVATAR_CLASS}
         />
         <div className="min-w-0">
-          <div className="truncate text-[20px] font-bold">{account.displayName}</div>
-          <div className="truncate font-mono text-[12px] text-ink-3">{account.email}</div>
+          <div className="break-words text-[20px] leading-tight font-bold">
+            {account.displayName}
+          </div>
+          <div className="break-words font-mono text-[12px] text-ink-3">{account.email}</div>
         </div>
       </div>
       <Show when={account.isOrganiser}>

@@ -97,3 +97,56 @@ export function nameTimelineNode(
   if (node.kind === 'station') return node.name;
   return translate(EDGE_NAME_KEY_BY_KIND[node.kind]);
 }
+
+export type TimelineNameReach = 'every-screen' | 'wide-screens' | 'screen-readers';
+
+export interface NamedTimelineNode {
+  readonly node: TimelineNode;
+  readonly name: string;
+  readonly reach: TimelineNameReach;
+}
+
+const PHONE_LINE_CHARACTERS = 44;
+const WIDE_LINE_CHARACTERS = 74;
+const MAXIMUM_NAME_LINES = 4;
+const UNBREAKABLE_PART = /[^\s-]*[\s-]?/gu;
+
+function countWrappedLines(name: string, lineCharacters: number): number {
+  let lines = 1;
+  let used = 0;
+  for (const [part] of name.matchAll(UNBREAKABLE_PART)) {
+    const drawn = part.trimEnd().length;
+    if (drawn > lineCharacters) return Number.POSITIVE_INFINITY;
+    if (used + drawn > lineCharacters) {
+      lines += 1;
+      used = 0;
+    }
+    used += part.length;
+  }
+  return lines;
+}
+
+function hasRoomForNames(names: readonly string[], lineCharacters: number): boolean {
+  const columnCharacters = lineCharacters / names.length;
+  return names.every((name) => countWrappedLines(name, columnCharacters) <= MAXIMUM_NAME_LINES);
+}
+
+function selectCommonReach(names: readonly string[]): TimelineNameReach {
+  if (hasRoomForNames(names, PHONE_LINE_CHARACTERS)) return 'every-screen';
+  if (hasRoomForNames(names, WIDE_LINE_CHARACTERS)) return 'wide-screens';
+  return 'screen-readers';
+}
+
+// @FollowsBlueprint core-view-projection
+export function listNamedTimelineNodes(
+  nodes: readonly TimelineNode[],
+  translate: (key: TimelineEdgeNameKey) => string,
+): readonly NamedTimelineNode[] {
+  const named = nodes.map((node) => ({ node, name: nameTimelineNode(node, translate) }));
+  const commonReach = selectCommonReach(named.map(({ name }) => name));
+  const lastPassedIndex = nodes.findLastIndex((node) => node.passedAt !== null);
+  return named.map(({ node, name }, index) => {
+    const isAroundRunner = index === lastPassedIndex || index === lastPassedIndex + 1;
+    return { node, name, reach: isAroundRunner ? 'every-screen' : commonReach };
+  });
+}

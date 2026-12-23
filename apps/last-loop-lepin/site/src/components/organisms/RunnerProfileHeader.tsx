@@ -1,9 +1,16 @@
 import { buildRunnerBibLabel } from '@domain/bib-label.core';
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[22px]',
+  long: 'text-[15px] sm:text-[22px]',
+};
 
 interface RunnerProfileHeaderProps {
   readonly displayName: string;
@@ -43,7 +50,12 @@ export function RunnerProfileHeader({
         </span>
       ))}
       <div className="flex items-center gap-2">
-        <h1 className="m-0 min-w-0 flex-1 break-words font-display text-[22px] font-black uppercase leading-none">
+        <h1
+          className={clsx(
+            'm-0 min-w-0 flex-1 break-words font-display font-black uppercase leading-none',
+            NAME_CLASS_BY_SIZE[selectNameSize(displayName)],
+          )}
+        >
           {displayName}
         </h1>
         {badge}

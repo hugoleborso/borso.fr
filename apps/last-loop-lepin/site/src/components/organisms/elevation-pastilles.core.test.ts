@@ -163,6 +163,18 @@ describe('listElevationPastilles', () => {
     expect(pastilles[0]?.photoUrl).toBeNull();
   });
 
+  it('keeps a runner past the expected end of the loop on the end of the profile', () => {
+    const edition = buildEdition();
+    const pastilles = listElevationPastilles(
+      edition,
+      [buildRunner({ lastLoopDurationMs: HOUR_MS / 2 })],
+      RACE_START_MS + HOUR_MS * 0.75,
+      buildGeometry(edition),
+      VIEWBOX_WIDTH,
+    );
+    expect(pastilles[0]?.centerX).toBe(VIEWBOX_WIDTH);
+  });
+
   it('carries the photo URL when the runner has one', () => {
     const edition = buildEdition();
     const withPhoto = buildRunner({

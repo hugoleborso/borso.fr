@@ -11,6 +11,7 @@ import { Icon } from '../atoms/Icon';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
 import { listFollowedRunners } from './runner-focus.core';
@@ -23,13 +24,6 @@ const DIALOG_CLASS =
 
 const ROW_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
-
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'live.where.in-race',
-  finisher: 'live.where.finisher',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
 
 interface FollowSheetProps {
   readonly entries: readonly RankedRunnerDto[];
@@ -148,7 +142,7 @@ export function FollowSheet({
                     {initialsAvatar(entry.runner.displayName).initials}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="line-clamp-2 break-words text-[15px] font-bold leading-tight">
+                    <span className="break-words text-[15px] font-bold leading-tight">
                       {entry.runner.displayName}
                     </span>
                     {listPresent(progress).map((fraction) => (
@@ -168,7 +162,7 @@ export function FollowSheet({
                   ))}
                   <Show when={progress === undefined}>
                     <span className="shrink-0 font-mono text-[12px] uppercase">
-                      {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                      <StandingMark standing={standing} />
                     </span>
                   </Show>
                 </button>

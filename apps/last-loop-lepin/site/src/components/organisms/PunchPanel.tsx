@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatLoopIndex } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
+import { selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../../lib/queries/edition-settings.queries';
 import {
@@ -54,7 +55,7 @@ const EMPTY_PASSAGES: readonly {
 }[] = [];
 
 const TILE_CLASS =
-  'flex h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-0.5 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
+  'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
 const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   pending: 'bg-bg-elev text-ink',
@@ -212,10 +213,9 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
     <UndoBar
       key="last-mark"
       shape={selectLabel(mode === 'grid', 'row', 'cell')}
-      label={t('admin.punch.last-mark', {
-        runner: mark.label,
-        loop: formatLoopIndex(mark.loopIndex),
-      })}
+      name={mark.label}
+      nameSize={selectNameSize(mark.label)}
+      loop={t('common.loop-short', { loop: formatLoopIndex(mark.loopIndex) })}
       actionLabel={t('admin.punch.undo-action')}
       onUndo={() => {
         undoLastMark(mark);
@@ -278,7 +278,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
-          className="m-0 grid min-h-0 list-none grid-cols-5 content-start gap-1.5 overflow-y-auto p-0 sm:grid-cols-8 lg:grid-cols-10"
+          className="m-0 grid min-h-0 list-none grid-cols-5 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
         >
           {filterPunchTiles(tiles, tileFilter).map((tile) => {
             const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
@@ -300,7 +300,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
                   <span className="font-display text-[24px] leading-none tabular-nums">
                     {selectRunnerBibText(runner.bib)}
                   </span>
-                  <span className="line-clamp-2 max-w-full break-words font-mono text-[9px] leading-[1.1] tracking-[-0.06em] font-semibold">
+                  <span className="max-w-full break-words font-display text-[11px] font-bold leading-[1.1] tracking-[-0.02em] lg:text-[13px] lg:tracking-normal">
                     {runner.displayName}
                   </span>
                 </button>

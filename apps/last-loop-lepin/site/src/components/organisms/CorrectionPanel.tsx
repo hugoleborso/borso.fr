@@ -128,8 +128,8 @@ function RunnerPunches({
   return (
     <li className="flex flex-col gap-2">
       <Button onClick={onToggle} justify="between">
-        <span>{runner.displayName}</span>
-        <span className="font-mono tabular-nums text-ink-3">
+        <span className="min-w-0 break-words text-left">{runner.displayName}</span>
+        <span className="shrink-0 font-mono tabular-nums text-ink-3">
           {t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
       </Button>

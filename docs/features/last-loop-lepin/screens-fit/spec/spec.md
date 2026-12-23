@@ -90,15 +90,17 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 3. **Unknown address.** The picture and gaps shrink so that the title, the message and the button fit.
    *Video path.* `/xyz`. Open, try to scroll.
 
+**Names.** The name of a runner, a team or a station, a caption and a note are never cut. They wrap at a space or a hyphen, on as many lines as they need, and what stands beside them gives way. Rows of one list may have different heights. A name of more than 40 characters is written smaller where the screen has no list to scroll. On the position line, when the names have no room side by side, only the stations around the runner show their name. The others keep their mark, and their name for screen readers.
+
 ### Home and race
 
 4. **Home before the race.** On a phone, the title and the date ticket stay on top. Two tabs follow, "Shotgun" and "Tracé". "Shotgun" holds the seats, prices on one line, the opening time or countdown, and the button. "Tracé" holds the course card and its figures, and the map takes the height left. On desktop both sit side by side. The title goes on one line, without the second copy of the logo already in the header.
    *Video path.* `/`, registration data. Open, try to scroll, tap "Tracé".
 
-5. **Live race and race over.** On a phone, "Carte", "Coureurs" and "Fil" stay. In "Carte", the course card gets a third tab, "Coureur", beside "Carte" and "Dénivelé". It holds the card of the runner in focus. Tapping a marker opens it. "Pointer ma boucle" stays visible under the card in all three. The map takes the height left, about 227 px. In "Coureurs" and "Fil", only the list scrolls. On desktop the three columns are as high as the screen, and the runner list and the feed each scroll inside their own column. The ids `live-tab-*` stay.
+5. **Live race and race over.** On a phone, "Carte", "Coureurs" and "Fil" stay. In "Carte", the course card gets a third tab, "Coureur", beside "Carte" and "Dénivelé". It holds the card of the runner in focus. Tapping a marker opens it. "Pointer ma boucle" stays visible under the card in all three. The map takes the height left, about 227 px. The credit of the map is folded behind its button. On the profile, a runner past the expected end of the loop stays on its end. In the lists, a finisher shows a mark and the loop, "B5", and a screen reader hears "Finisher · B5". In "Coureurs" and "Fil", only the list scrolls. On desktop the three columns are as high as the screen, and the runner list and the feed each scroll inside their own column. The ids `live-tab-*` stay.
    *Video path.* `/`, live data, signed in as a runner. Open, try to scroll, tap a marker, tap "Coureurs", scroll the list.
 
-6. **Archived race.** It follows the live race. The banner stays on top and the replay bar at the bottom. On a phone, the bottom navigation is hidden on this screen, through the existing `data-hides-bottom-navigation`. The map is about 176 px high.
+6. **Archived race.** It follows the live race. The banner stays on top and the replay bar at the bottom. On a phone, the bottom navigation is hidden on this screen, through the existing `data-hides-bottom-navigation`. The map is about 148 px high on a phone (measured), because the caption of the replay has its own row there. Past two finishers, the last caption gives their count, and "Coureurs" gives their names.
    *Video path.* `/archives/lepin-2026`. Open, try to scroll, press play, tap "Fil", scroll the list.
 
 7. **Archives.** The title and the count stay in place. The edition cards are one list, the only thing that scrolls.
@@ -132,7 +134,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 15. **Account.** With a registration, two tabs, "Inscription" and "Compte". "Compte" holds the identity, the organiser space and the sign-out. The secondary links of "Inscription" sit side by side. The test id `paid-ticket` stays.
     *Video path.* `/compte`, signed in as a confirmed captain. Open, try to scroll, tap "Compte".
 
-16. **Payment.** The heading takes one line. The transfer and its deadline share one line. The team link and "Retirer mon inscription" sit side by side. While the waiver is unsigned, two tabs, "Virement" and "Règlement", split the screen, and "Règlement" carries a mark until it is signed.
+16. **Payment.** The heading takes one line. The transfer and its deadline share one line. The team link and "Retirer mon inscription" sit side by side. While the waiver is unsigned, two tabs, "Virement" and "Règlement", split the screen, and "Règlement" carries a mark until it is signed. On the waiting list, the ticket says only the rank.
     *Video path.* `/paiement`, signed in with an unsigned waiver. Open, try to scroll, tap "Règlement".
 
 17. **Receipt.** The title takes one line and the rows tighten. The note that names the issuer stays.
@@ -146,7 +148,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 19. **Admin frame.** The "Espace orga" bar goes. On a phone, the seven tabs and "Verrouiller" form a grid of four columns and two rows, all visible, each at least 44 px high. On desktop they form one row. Tab names stay. Today's rule for the first tab stays.
     *Video path.* `/admin`, live data, signed in as organiser. Open, see every tab, tap "Inscrits".
 
-20. **Pointage.** The place and "Grille / Clavier" share one row. In the grid, the tiles are one list, the only thing that scrolls. In the keypad, the keys take the height left and never go under 44 px. "Pointer" and "Annuler" stay visible. The prompt that ends the race fits above the tiles. The labels `PunchPanel.test.tsx` reads stay, and so does the place `combobox`.
+20. **Pointage.** The place and "Grille / Clavier" share one row. In the grid, the tiles are one list, the only thing that scrolls. In the keypad, the keys take the height left and never go under 44 px. "Pointer" and "Annuler" stay visible. The prompt that ends the race fits above the tiles, and waits until no relay team runs any more. The loop just punched stays whole beside the name. The labels `PunchPanel.test.tsx` reads stay, and so does the place `combobox`.
     *Video path.* `/admin`, Pointage, live data. Open, scroll the tiles, tap "Clavier", type a bib.
 
 21. **Coureurs.** A switch, "Coureurs · 26" and "Ajouter", separates the list from the form. Only the list scrolls.
@@ -164,7 +166,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 25. **Inscriptions.** Four tabs, "Shotgun", "Paiement", "Postes" and "Orgas". The first holds the opening, the seats, the team size and the licence switch. The second holds the prices, the IBAN, Wero and the WhatsApp link. "Enregistrer" stays visible in all four and saves all four. A tab with an invalid field carries a mark. The station list and the organiser list each scroll alone. Nothing passes the right edge at 375 px. That is a defect today, in `StationListEditor.tsx` and `OrganiserListEditor.tsx`.
     *Video path.* `/admin`, Inscriptions, registration data. Open, tap "Postes", tap "Orgas", try to scroll sideways.
 
-26. **Configuration.** A switch, "Édition en cours" and "Nouvelle édition", separates the two cards. The loop length and the GPX share a row, and the current track shows in the GPX label. The save, start and delete buttons share a row. Their confirmations stay.
+26. **Configuration.** A switch, "Édition en cours" and "Nouvelle édition", separates the two cards. The loop length and the GPX share a row, and the current track shows in the GPX label. The save, start and delete buttons share a row. Their confirmations stay. A started edition says its state in the language of the reader, "en préparation", "en course" or "terminée".
     *Video path.* `/admin`, Configuration, registration data. Open, try to scroll, tap "Nouvelle édition".
 
 ### Texts

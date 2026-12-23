@@ -19,6 +19,7 @@ import { isAtReplayEnd, type ReplayBounds, replayFractionAt } from './replay-pla
 
 const MINUTES_TO_MS = 60_000;
 const FIRST_LOOP_INDEX = 1;
+const MOST_NAMED_FINISHERS = 2;
 const ARCHIVE_PATH_PREFIX = '/archives/';
 
 export interface ReplayStandings {
@@ -59,6 +60,11 @@ export type ReplayCaption =
   | {
       readonly key: 'archived-race.caption.finish';
       readonly names: string;
+      readonly count: number;
+      readonly loop: number;
+    }
+  | {
+      readonly key: 'archived-race.caption.finish-many';
       readonly count: number;
       readonly loop: number;
     };
@@ -277,6 +283,13 @@ function describeFinish(standings: ReplayStandings): ReplayCaption | null {
   );
   const [first] = finishers;
   if (first === undefined) return null;
+  if (finishers.length > MOST_NAMED_FINISHERS) {
+    return {
+      key: 'archived-race.caption.finish-many',
+      count: finishers.length,
+      loop: first.lastLoop,
+    };
+  }
   return {
     key: 'archived-race.caption.finish',
     names: finishers.map((finisher) => finisher.name).join(', '),

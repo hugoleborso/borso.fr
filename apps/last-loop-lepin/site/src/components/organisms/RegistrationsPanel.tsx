@@ -113,7 +113,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                   <span className="font-mono text-[13px] font-semibold tabular-nums">
                     {formatRankLabel(row.rank)}
                   </span>
-                  <strong className="line-clamp-2 min-w-0 flex-1 break-words">
+                  <strong className="min-w-0 flex-[1_1_136px] break-words">
                     {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
                   </strong>
                   <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
@@ -125,7 +125,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-2">
                   <span>{row.paymentReference}</span>
-                  <span className="truncate">{row.email}</span>
+                  <span className="min-w-0 break-words">{row.email}</span>
                   {listPresent(row.teamName).map((teamName) => (
                     <span key="team">{teamName}</span>
                   ))}

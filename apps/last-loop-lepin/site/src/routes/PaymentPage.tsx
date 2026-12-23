@@ -119,7 +119,6 @@ export function PaymentPage() {
     );
     const waiver = (
       <PaymentWaiverPanel
-        place={place}
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
         isSigning={acceptWaiver.isPending}

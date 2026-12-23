@@ -51,7 +51,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
             <span className="w-8 font-mono text-[12px] font-semibold">
               {buildStationCode(index)}
             </span>
-            <span className="min-w-0 flex-1 truncate">{station.name}</span>
+            <span className="min-w-0 flex-1 break-words leading-tight">{station.name}</span>
             <span className="font-mono text-[12px] tabular-nums">
               {t('admin.config.station-km', {
                 kilometres: formatStationKilometres(station.distanceMeters, locale),

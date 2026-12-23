@@ -74,7 +74,9 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
         <span className="font-display text-[56px] font-black uppercase leading-[0.92]">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
-        <span className="truncate font-serif text-[20px] italic">{runner.runner.displayName}</span>
+        <span className="break-words font-serif text-[20px] leading-tight italic">
+          {runner.runner.displayName}
+        </span>
       </div>
       <div className="flex w-20 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-forest text-paper">
         <span className="font-display text-[30px] font-black uppercase leading-[0.92]">

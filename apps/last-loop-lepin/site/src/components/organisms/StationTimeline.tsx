@@ -1,9 +1,11 @@
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import {
-  nameTimelineNode,
+  listNamedTimelineNodes,
+  type TimelineNameReach,
   type TimelineNodeState,
   type TimelineNode,
 } from './station-timeline.core';
@@ -20,6 +22,23 @@ const TEXT_CLASS_BY_STATE: Readonly<Record<TimelineNodeState, string>> = {
   ahead: 'text-ink-3',
 };
 
+const NODE_CLASS_BY_REACH: Readonly<Record<TimelineNameReach, string>> = {
+  'every-screen': 'flex-1',
+  'wide-screens': 'flex-initial xl:flex-1',
+  'screen-readers': 'flex-initial',
+};
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'font-mono text-[11px] leading-tight',
+  long: 'font-display text-[11px] leading-[1.1]',
+};
+
+const NAME_CLASS_BY_REACH: Readonly<Record<TimelineNameReach, string>> = {
+  'every-screen': '',
+  'wide-screens': 'max-xl:sr-only',
+  'screen-readers': 'sr-only',
+};
+
 interface StationTimelineProps {
   readonly nodes: readonly TimelineNode[];
   readonly loopIndex: number;
@@ -31,20 +50,28 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
   return (
     <ol
       aria-label={t('timeline.label', { loop: loopIndex })}
-      className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0"
+      className="m-0 flex list-none gap-1 p-0"
     >
-      {nodes.map((node) => (
-        <li key={node.key} className="flex min-w-0 flex-col items-center gap-1 text-center">
+      {listNamedTimelineNodes(nodes, t).map(({ node, name, reach }) => (
+        <li
+          key={node.key}
+          className={clsx(
+            'relative flex min-w-0 flex-col items-center gap-1 text-center',
+            NODE_CLASS_BY_REACH[reach],
+          )}
+        >
           <span
             className={clsx('block h-3.5 w-3.5 rounded-full', DOT_CLASS_BY_STATE[node.state])}
           />
           <span
             className={clsx(
-              'line-clamp-2 w-full break-words font-mono text-[11px] font-semibold uppercase leading-tight',
+              'w-full break-words font-semibold uppercase',
+              NAME_CLASS_BY_SIZE[selectNameSize(name)],
               TEXT_CLASS_BY_STATE[node.state],
+              NAME_CLASS_BY_REACH[reach],
             )}
           >
-            {nameTimelineNode(node, t)}
+            {name}
           </span>
           <span className="font-mono text-[11px] tabular-nums text-ink-3">
             {listPresent(node.passedAt).map((passedAt) => formatHourMinute(new Date(passedAt)))}

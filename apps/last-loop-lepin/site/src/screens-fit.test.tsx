@@ -144,6 +144,24 @@ function buildRanked(slug: string, bib: number): RankedRunnerDto {
   };
 }
 const RANKED = [buildRanked('alice', 1), buildRanked('bruno', 2)];
+const LONG_NAME = 'Maximilienne de Montgolfier-Rochechouart';
+const LONG_STATION = 'Chapelle Saint-Alban de Montbel au-dessus du lac, table des ravitaillements';
+const LONG_NAMED = RANKED.map((entry) =>
+  entry.runner.slug === 'bruno'
+    ? { ...entry, runner: { ...entry.runner, displayName: LONG_NAME } }
+    : entry,
+);
+const FINISHER: RankedRunnerDto = {
+  ...buildRanked('alice', 1),
+  status: { kind: 'finisher', lastLoop: 5 },
+};
+const WAITLISTED: RegistrationDto = {
+  ...HOLDING_UNSIGNED,
+  status: 'waitlisted',
+  waitlistPosition: 1,
+  deadline: null,
+  paymentInstructions: null,
+};
 const LATE_RUNNER: RankedRunnerDto = {
   ...buildRanked('chloe', 3),
   status: { kind: 'dnf', outAtLoop: 1, reason: 'late' },
@@ -324,6 +342,12 @@ function listScrollers(): readonly string[] {
     .map((element) => element.tagName.toLowerCase());
 }
 
+function listCutTexts(): readonly (string | null)[] {
+  return [...document.querySelectorAll('.truncate,.text-ellipsis,[class*="line-clamp"]')].map(
+    (element) => element.textContent,
+  );
+}
+
 const tap = async (role: string, name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }));
 
@@ -445,19 +469,72 @@ describe('screens-fit', () => {
     expect(listScrollers()).toEqual(['ol']);
   });
 
-  it('5. wraps a name or a caption on two lines and keeps the fact beside it whole', async () => {
-    open('/', { edition: LIVE_EDITION, account: 'runner', registration: CONFIRMED });
+  it('5. writes a name whole and keeps the fact beside it whole', async () => {
+    open('/', {
+      edition: LIVE_EDITION,
+      account: 'runner',
+      registration: CONFIRMED,
+      ranked: LONG_NAMED,
+    });
     await tap('tab', 'Coureurs');
-    const names = await screen.findAllByText('alice');
-    expect(names.length).toBeGreaterThan(0);
-    for (const name of names) expect(name.className).toContain('line-clamp-2');
-    const main = screen.getByRole('main');
-    const cut = [...main.querySelectorAll('.truncate')].map((element) => element.textContent);
-    expect(cut).toEqual([]);
+    const names = await screen.findAllByText(LONG_NAME);
+    for (const name of names) expect(name.className).toContain('break-words');
+    expect(listCutTexts()).toEqual([]);
     await tap('button', french.follow.sheet.open);
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText('bruno').className).toContain('line-clamp-2');
+    expect(within(sheet).getByText(LONG_NAME).className).toContain('break-words');
     expect(within(sheet).getByText('2').className).toContain('w-8');
+    expect(listCutTexts()).toEqual([]);
+  });
+
+  it('5. cuts no name in any component', () => {
+    const sources = import.meta.glob<string>('./**/*.tsx', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    const cutting = Object.entries(sources)
+      .filter(([file]) => !file.endsWith('.test.tsx'))
+      .filter(([, source]) => /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(source))
+      .map(([file]) => file);
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    expect(cutting).toEqual([]);
+  });
+
+  it('5. marks a finisher with the loop, and says the word to a screen reader', async () => {
+    open('/', { edition: { ...LIVE_EDITION, status: 'finished' }, ranked: [FINISHER] });
+    await tap('tab', 'Coureurs');
+    const [spoken] = await screen.findAllByText('Finisher · B5');
+    expect(spoken?.className).toContain('sr-only');
+    expect(spoken?.parentElement?.querySelector('[aria-hidden] , svg')).not.toBeNull();
+    expect(screen.getAllByText('B5')[0]?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('5. writes whole that the relay runner is still to come', async () => {
+    const team = { ...buildRanked('boucle-bang', 1), currentRunnerName: null };
+    open('/', { edition: LIVE_EDITION, relayRanked: [team] });
+    await tap('tab', 'Coureurs');
+    await tap('button', 'Relais');
+    const [pending] = await screen.findAllByText('Relayeur à venir');
+    expect(pending).toBeDefined();
+    expect(listCutTexts()).toEqual([]);
+  });
+
+  it('5. names the stations around the runner on the position line', async () => {
+    const settings = {
+      ...SETTINGS,
+      stations: ['Col du Banchet', 'Bord du lac', LONG_STATION, 'Pont de la Leysse'].map(
+        (name, index) => ({ id: `s${index}`, name, distanceMeters: (index + 1) * 1_000 }),
+      ),
+    };
+    const edition = { ...LIVE_EDITION, startsAt: fromNow(-3.5) };
+    const ranked = [
+      { ...buildRanked('alice', 1), status: { kind: 'in-race', lastLoop: 3 } as const },
+    ];
+    open('/r/alice', { edition, settings, ranked });
+    const next = await screen.findByText('Col du Banchet');
+    expect(next.className).not.toContain('sr-only');
+    expect(screen.getByText(LONG_STATION).className).toContain('sr-only');
   });
 
   it('5. says that no runner is there while nobody is ranked', async () => {
@@ -483,8 +560,8 @@ describe('screens-fit', () => {
     const replayBar = await screen.findByRole('region', {
       name: french['archived-race']['replay-label'],
     });
-    const [caption] = replayBar.querySelectorAll('strong + span');
-    expect(caption?.className).toContain('line-clamp-2');
+    const caption = within(replayBar).getByText(french['archived-race'].caption.start);
+    expect(caption.className).toContain('min-h-[30px]');
     expect(screen.queryByRole('group', { name: french.live.feed.filter })).toBeNull();
     const [name] = await screen.findAllByText('alice');
     expect(name?.closest('li')?.className).toContain('pr-3');
@@ -735,6 +812,14 @@ describe('screens-fit', () => {
     expect(screen.queryByRole('tab')).toBeNull();
   });
 
+  it('16. says only the rank on the waiting list, above the waiver to sign', async () => {
+    open('/paiement', { account: 'runner', registration: WAITLISTED, profile: FILLED_PROFILE });
+    const rank = await screen.findByText('Rang');
+    expect(rank.parentElement?.textContent).toBe('Rang1');
+    expect(screen.getByText('Je signe la décharge')).toBeDefined();
+    expect(screen.queryByText('Signer le règlement')).toBeNull();
+  });
+
   it('17. keeps the note that names the issuer on a receipt without its edition row', async () => {
     open('/recu', { account: 'runner', registration: CONFIRMED, profile: FILLED_PROFILE });
     expect(await screen.findByText(/émis par les organisateurs/)).toBeDefined();
@@ -818,6 +903,29 @@ describe('screens-fit', () => {
     const undo = await screen.findByRole('button', { name: 'Annuler' });
     const punch = screen.getByRole('button', { name: 'Pointer' });
     expect(undo.parentElement?.parentElement).toBe(punch.parentElement);
+  });
+
+  it('20. keeps the loop whole beside the name of the last punch', async () => {
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser', ranked: LONG_NAMED });
+    await userEvent.click(await screen.findByRole('button', { name: 'Clavier' }));
+    await tap('button', 'Chiffre 2');
+    expect(screen.getByText(LONG_NAME).className).toContain('break-words');
+    await tap('button', 'Pointer');
+    const bar = (await screen.findByRole('button', { name: 'Annuler' })).parentElement;
+    const loop = within(bar ?? document.body).getByText(/^B\d+$/);
+    expect(loop.parentElement?.className).toContain('inline-block');
+    expect(bar?.textContent).toContain(LONG_NAME);
+    expect(listCutTexts()).toEqual([]);
+  });
+
+  it('20. shows the chosen place whole', async () => {
+    const [station] = SETTINGS.stations;
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    const place = await screen.findByRole('combobox');
+    await screen.findByRole('option', { name: 'Col du Banchet' });
+    await userEvent.selectOptions(place, station?.id ?? '');
+    expect(place.parentElement?.firstElementChild?.textContent).toBe('Col du Banchet');
+    expect(place.parentElement?.firstElementChild?.className).toContain('break-words');
   });
 
   it('21. separates the runners from the form that adds one', async () => {
@@ -988,8 +1096,21 @@ describe('screens-fit', () => {
     open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
     await screen.findByRole('button', { name: 'Verrouiller' });
     await openAdminTab('Configuration');
-    expect(screen.getByText(/^Last Loop Lépin 2027 · /)).toBeDefined();
+    expect(screen.getByText('Last Loop Lépin 2027 · en course')).toBeDefined();
     expect(titles()).toEqual([]);
+  });
+
+  it('26. writes the state of the edition in the language of the reader', async () => {
+    open('/admin', { edition: { ...LIVE_EDITION, status: 'finished' }, account: 'organiser' });
+    await screen.findByRole('button', { name: 'Verrouiller' });
+    await openAdminTab('Configuration');
+    expect(screen.getByText('Last Loop Lépin 2027 · terminée')).toBeDefined();
+    expect(screen.queryByText(/précédente/i)).toBeNull();
+    expect(Object.values(english.admin.setup.status)).toEqual([
+      'in preparation',
+      'running',
+      'finished',
+    ]);
   });
 
   it('27. says every long message in 80 characters, in both languages', () => {

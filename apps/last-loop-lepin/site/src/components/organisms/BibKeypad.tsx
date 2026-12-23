@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import type { RunnerDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
 import {
@@ -20,6 +21,11 @@ const KEY_CLASS =
   'min-h-11 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
 
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'leading-tight',
+  long: 'text-[10px] leading-[1.1]',
+};
 
 interface KeypadKeyView {
   readonly label: string;
@@ -55,6 +61,7 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
     selectTypedBib(keypad),
   );
   const typed = formatTypedBib(keypad);
+  const shownName = match?.tile.entry.runner.displayName ?? t('common.empty-value');
   const canPunch = match !== null && !match.tile.isPunched && !isPending;
 
   function press(key: BibKeypadKey): void {
@@ -70,18 +77,23 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5">
       <div className="flex shrink-0 items-stretch border-2 border-ink">
-        <div className="flex flex-1 items-center gap-3 px-4 py-1">
+        <div className="flex flex-none items-center gap-3 px-4 py-1 sm:flex-1">
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
           <span className="min-w-20 font-display text-[40px] leading-none tabular-nums text-ink">
             {typed === '' ? t('common.empty-value') : typed}
           </span>
         </div>
         <div
-          className="flex w-36 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
           aria-live="polite"
         >
-          <span className="max-w-full truncate font-semibold text-ink">
-            {match?.tile.entry.runner.displayName ?? t('common.empty-value')}
+          <span
+            className={clsx(
+              'max-w-full break-words font-semibold text-ink',
+              NAME_CLASS_BY_SIZE[selectNameSize(shownName)],
+            )}
+          >
+            {shownName}
           </span>
           <Show when={match !== null}>
             <span

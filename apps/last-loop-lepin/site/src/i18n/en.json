@@ -90,7 +90,8 @@
       "out": "{{name}} out after loop {{loop}}",
       "did-not-start": "{{name}} did not start",
       "finish_one": "{{names}}, last one standing after {{loop}} loops",
-      "finish_other": "{{names}}, standing after {{loop}} loops"
+      "finish_other": "{{names}}, standing after {{loop}} loops",
+      "finish-many": "{{count}} runners standing after {{loop}} loops"
     }
   },
   "runner-profile": {
@@ -226,7 +227,6 @@
       "mode-grid": "Grid",
       "mode-keypad": "Keypad",
       "tile-label": "Punch {{runner}}",
-      "last-mark": "{{runner}} · L{{loop}}",
       "undo-action": "Undo",
       "keypad": {
         "already-punched": "ALREADY PUNCHED",
@@ -287,14 +287,18 @@
       "confirm-finished": "End the race? No further punch will be accepted.",
       "confirm-setup": "Reopen the edition? The GPX and the schedule can be changed again.",
       "current-edition-title": "Current edition",
-      "previous-edition-title": "Previous edition",
       "edition-summary": "{{name}} · {{status}}",
       "distance-line": "Distance: {{distance}} · {{elevation}}",
       "sun-line": "Sunrise: {{sunrise}} · Sunset: {{sunset}}",
       "finish-race": "End the race",
       "reopen": "Reopen this edition",
       "new-edition-title": "New edition",
-      "start-action": "Start"
+      "start-action": "Start",
+      "status": {
+        "setup": "in preparation",
+        "live": "running",
+        "finished": "finished"
+      }
     },
     "did-not-finish": {
       "pending-empty": "No DNF pending",
@@ -570,10 +574,9 @@
     "declaring": "Sending…",
     "runner-details": "My runner details",
     "details-pending": "Payment details to come",
-    "waitlist-rank": "Waiting list rank",
+    "waitlist-rank": "Rank",
     "see-confirmation": "See my confirmation",
     "closed": "This registration is closed.",
-    "waiver-title": "Sign the rules",
     "sign": "Sign",
     "signing": "Signing…",
     "waiver-signed": "Rules signed",

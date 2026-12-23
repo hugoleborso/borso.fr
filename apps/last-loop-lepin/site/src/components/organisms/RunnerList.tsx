@@ -11,6 +11,7 @@ import { Icon } from '../atoms/Icon';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { StandingMark } from '../molecules/StandingMark';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import type { FollowControls } from './follow-controls.types';
 import { FollowStar } from './FollowStar';
@@ -26,13 +27,6 @@ import {
 
 const NOBODY: ReadonlySet<string> = new Set();
 const RACE_KINDS: readonly RaceKind[] = ['solo', 'relay'];
-
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'live.where.in-race',
-  finisher: 'live.where.finisher',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
 
 const FILTER_LABEL_KEY = {
   all: 'live.filter.all',
@@ -167,7 +161,7 @@ export function RunnerList({
                     {initialsAvatar(entry.runner.displayName).initials}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="line-clamp-2 break-words font-semibold leading-tight">
+                    <span className="break-words font-semibold leading-tight">
                       {entry.runner.displayName}
                     </span>
                     {listPresent(progress).map((fraction) => (
@@ -187,7 +181,7 @@ export function RunnerList({
                   ))}
                   <Show when={progress === undefined}>
                     <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
-                      {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                      <StandingMark standing={standing} />
                     </span>
                   </Show>
                 </a>

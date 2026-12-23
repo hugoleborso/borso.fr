@@ -42,7 +42,7 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
                 {initialsAvatar(member.displayName).initials}
               </span>
-              <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-tight">
+              <span className="min-w-0 flex-1 break-words font-semibold leading-tight">
                 {member.displayName}
               </span>
               <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">

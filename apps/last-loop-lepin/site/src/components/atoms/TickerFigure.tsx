@@ -6,7 +6,7 @@ const CELL_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {
   paper: 'min-w-0 flex-1 flex-col px-3.5 py-1.5',
   sky: 'w-28 shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-ink bg-sky',
   forest:
-    'w-[86px] shrink-0 flex-col-reverse items-center justify-center border-l-2 border-dashed border-ink bg-forest text-paper',
+    'w-[86px] shrink-0 flex-col-reverse items-center justify-center border-l-2 border-dashed border-ink bg-forest text-center text-paper',
 };
 
 const VALUE_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {

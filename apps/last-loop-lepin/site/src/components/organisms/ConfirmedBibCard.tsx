@@ -50,7 +50,7 @@ export function ConfirmedBibCard({
             <span className="font-mono text-[11px] uppercase text-ink-3">
               {t('confirmation.runner')}
             </span>
-            <span className="truncate text-[20px] font-bold">{runnerName}</span>
+            <span className="break-words text-[20px] leading-tight font-bold">{runnerName}</span>
           </div>
           {listPresent(registration.bibLabel).map((bibLabel) => (
             <span

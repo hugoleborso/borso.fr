@@ -336,6 +336,26 @@ describe('describeReplayInstant', () => {
     });
   });
 
+  it('counts the finishers past two', () => {
+    const threeFinishers: ReplayInput = {
+      ...INPUT,
+      finalStandings: {
+        ...INPUT.finalStandings,
+        ranked: INPUT.finalStandings.ranked.slice(0, 3).map((entry) => ({
+          ...entry,
+          status: { kind: 'finisher', lastLoop: 5 },
+        })),
+      },
+    };
+    const caption = describeReplayInstant(
+      threeFinishers,
+      BOUNDS,
+      projectReplayMarks(threeFinishers, BOUNDS),
+      BOUNDS.endMs,
+    ).caption;
+    expect(caption).toEqual({ key: 'archived-race.caption.finish-many', count: 3, loop: 5 });
+  });
+
   it('falls back to the latest elimination at the end when nobody finished', () => {
     const noFinisher: ReplayInput = {
       ...INPUT,

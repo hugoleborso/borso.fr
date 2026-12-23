@@ -44,27 +44,22 @@ export function ReplayBar({
       aria-label={t('archived-race.replay-label')}
       className="flex shrink-0 flex-col gap-1 border-t-2 border-ink bg-card px-3.5 pb-1 pt-2 print:hidden"
     >
-      <div className="mx-auto flex w-full max-w-2xl items-center gap-2.5">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-[44px_minmax(0,1fr)_136px] items-center gap-x-2.5 gap-y-1 sm:grid-cols-[44px_minmax(0,1fr)_168px] sm:gap-y-0">
         <button
           type="button"
           aria-label={t(isRunning ? 'archived-race.pause' : 'archived-race.play')}
           onClick={onToggle}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-rust font-mono text-[16px] font-bold text-on-rust"
+          className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-rust font-mono text-[16px] font-bold text-on-rust sm:row-span-2"
         >
           {isRunning ? '❚❚' : '▶'}
         </button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <strong className="font-display text-[22px] font-black leading-none" aria-live="off">
-            {t(label.key, {
-              loop: label.loop,
-              clock: formatHourMinute(new Date(label.clockMs)),
-            })}
-          </strong>
-          <span className="line-clamp-2 min-h-[30px] break-words font-mono text-[12px] leading-[15px] sm:min-h-0">
-            {t(label.caption.key, label.caption)}
-          </span>
-        </div>
-        <div className="w-[136px] shrink-0 sm:w-[168px]">
+        <strong className="font-display text-[22px] font-black leading-none" aria-live="off">
+          {t(label.key, {
+            loop: label.loop,
+            clock: formatHourMinute(new Date(label.clockMs)),
+          })}
+        </strong>
+        <div className="sm:row-span-2">
           <SegmentedChoice
             label={t('archived-race.speed')}
             options={REPLAY_SPEEDS.map((option) => ({
@@ -77,6 +72,9 @@ export function ReplayBar({
             }}
           />
         </div>
+        <p className="col-span-3 m-0 min-h-[30px] break-words font-mono text-[12px] leading-[15px] sm:col-span-1 sm:col-start-2 sm:min-h-0">
+          {t(label.caption.key, label.caption)}
+        </p>
       </div>
       <div className="relative mx-auto h-9 w-full max-w-2xl">
         <div className="absolute inset-x-0 top-[13px] h-1 bg-line" />

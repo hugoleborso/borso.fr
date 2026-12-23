@@ -9,6 +9,7 @@ import { selectStanding } from '../../routes/runner-profile.core';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { StandingMark } from '../molecules/StandingMark';
 import type { FollowControls } from './follow-controls.types';
 import { FollowStar } from './FollowStar';
 import { filterRunnerList } from './runner-list.core';
@@ -17,13 +18,6 @@ const NOBODY: ReadonlySet<string> = new Set();
 
 const ROW_CLASS_BY_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_CLASS_BY_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
-
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'live.where.in-race',
-  finisher: 'live.where.finisher',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
 
 interface RelayRankingProps {
   readonly editionSlug: string;
@@ -90,7 +84,7 @@ export function RelayRanking({
                   {initialsAvatar(team.runner.displayName).initials}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="line-clamp-2 break-words font-semibold leading-tight">
+                  <span className="break-words font-semibold leading-tight">
                     {team.runner.displayName}
                     {listPresent(team.currentRunnerName).map((name) => (
                       <span key="current">{t('live.relay.current-runner', { name })}</span>
@@ -100,7 +94,7 @@ export function RelayRanking({
                     <ProgressBar key="progress" fraction={fraction} tone={tone} />
                   ))}
                   <Show when={team.currentRunnerName === null}>
-                    <span className="truncate font-mono text-[11px] uppercase text-ink-3">
+                    <span className="font-mono text-[11px] uppercase text-ink-3">
                       {t('live.relay.no-current')}
                     </span>
                   </Show>
@@ -118,7 +112,7 @@ export function RelayRanking({
                 ))}
                 <Show when={progress === undefined}>
                   <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
-                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                    <StandingMark standing={standing} />
                   </span>
                 </Show>
               </a>

@@ -5,6 +5,7 @@ import {
   selectNextNode,
   selectTimelineLoop,
   nameTimelineNode,
+  listNamedTimelineNodes,
   type StationTimelineInputs,
 } from './station-timeline.core';
 
@@ -112,5 +113,66 @@ describe('nameTimelineNode', () => {
     expect(nameTimelineNode({ kind: 'station', name: 'Le Pont' }, translate)).toBe('Le Pont');
     expect(nameTimelineNode({ kind: 'start', name: '' }, translate)).toBe('t:timeline.start');
     expect(nameTimelineNode({ kind: 'finish', name: '' }, translate)).toBe('t:timeline.finish');
+  });
+});
+
+function reachOfThirdOfFour(name: string): string | undefined {
+  const nodes = buildStationTimeline(
+    inputs({
+      stations: [
+        { id: 's1', name: 'Pont', distanceMeters: 900 },
+        { id: 's2', name, distanceMeters: 1_900 },
+      ],
+    }),
+  );
+  return listNamedTimelineNodes(nodes, () => 'Bord').find((named) => named.name === name)?.reach;
+}
+
+describe('listNamedTimelineNodes', () => {
+  it('names every point on every screen while the names have room', () => {
+    const named = listNamedTimelineNodes(buildStationTimeline(inputs()), () => 'Bord');
+    expect(named.map(({ name, reach }) => [name, reach])).toEqual([
+      ['Bord', 'every-screen'],
+      ['Les Granges', 'every-screen'],
+      ['Le Pont', 'every-screen'],
+      ['Bord', 'every-screen'],
+    ]);
+    expect(named.map(({ node }) => node.key)).toEqual(['start', 's1', 's2', 'finish']);
+  });
+
+  it('keeps whole the point just passed and the next one when the others have no room', () => {
+    const longName = 'x'.repeat(80);
+    const stations = ['s1', 's2', 's3', 's4'].map((id, index) => ({
+      id,
+      name: longName,
+      distanceMeters: (index + 1) * 1_000,
+    }));
+    const nodes = buildStationTimeline(
+      inputs({ stations, passages: [passage('s1'), passage('s2')] }),
+    );
+    const named = listNamedTimelineNodes(nodes, () => 'Bord');
+    expect(named.map(({ reach }) => reach)).toEqual([
+      'screen-readers',
+      'screen-readers',
+      'every-screen',
+      'every-screen',
+      'screen-readers',
+      'screen-readers',
+    ]);
+    expect(named[4]?.name).toBe(longName);
+  });
+
+  it.each([
+    ['a word as wide as its column', 'a'.repeat(11), 'every-screen'],
+    ['a word wider than its column on a phone', 'a'.repeat(12), 'wide-screens'],
+    ['a word as wide as its column on a desktop', 'a'.repeat(18), 'wide-screens'],
+    ['a word wider than its column on a desktop', 'a'.repeat(19), 'screen-readers'],
+    ['two words that fill one line', Array(4).fill('aaaaa bbbbb').join(' '), 'every-screen'],
+    ['four full lines', Array(4).fill('a'.repeat(11)).join(' '), 'every-screen'],
+    ['five full lines', Array(5).fill('a'.repeat(18)).join(' '), 'screen-readers'],
+    ['short words after a full line', `${'a'.repeat(11)} b c d e f`, 'every-screen'],
+    ['a name that wraps after its hyphens', 'aaaaaaaaaa-bbbbbbbbbb-cc', 'every-screen'],
+  ])('measures %s', (_case, name, reach) => {
+    expect(reachOfThirdOfFour(name)).toBe(reach);
   });
 });

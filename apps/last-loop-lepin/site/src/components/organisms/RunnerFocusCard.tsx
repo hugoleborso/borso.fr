@@ -1,7 +1,9 @@
 import { buildRunnerBibLabel } from '@domain/bib-label.core';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { Show } from '../atoms/Show';
@@ -14,8 +16,15 @@ const MS_PER_MINUTE = 60_000;
 
 const FIGURE_CLASS = 'flex min-w-0 flex-col gap-0.5 border-l-2 border-ink px-3 first:border-l-0';
 const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-ink-3';
-const FIGURE_VALUE_CLASS =
-  'm-0 line-clamp-2 break-words font-display text-[18px] leading-tight font-black tabular-nums';
+const FIGURE_VALUE_CLASS = 'm-0 break-words font-display leading-tight font-black tabular-nums';
+const FIGURE_SIZE_CLASS: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[18px]',
+  long: 'text-[12px] lg:text-[18px]',
+};
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[18px]',
+  long: 'text-[13px] lg:text-[18px]',
+};
 
 interface FocusFollowControls {
   readonly isFollowing: boolean;
@@ -52,8 +61,11 @@ export function RunnerFocusCard({
     loopFraction,
     language: i18n.language,
   });
+  const nextName = listPresent(focus.nextNode)
+    .map((node) => nameTimelineNode(node, t))
+    .join('');
   return (
-    <section className="flex flex-col gap-2 p-3">
+    <section className="flex flex-col gap-2 px-3 py-2">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-forest font-display text-[16px] font-black uppercase text-paper">
           {initialsAvatar(runner.displayName).initials}
@@ -63,10 +75,15 @@ export function RunnerFocusCard({
           aria-label={t('live.focus.sheet', { name: runner.displayName })}
           className="flex min-h-11 min-w-0 flex-1 flex-col text-ink"
         >
-          <strong className="line-clamp-2 break-words font-display text-[18px] font-black uppercase leading-tight">
+          <strong
+            className={clsx(
+              'break-words font-display font-black uppercase leading-tight',
+              NAME_CLASS_BY_SIZE[selectNameSize(runner.displayName)],
+            )}
+          >
             {runner.displayName}
           </strong>
-          <span className="truncate font-mono text-[12px] text-ink-3">
+          <span className="font-mono text-[12px] text-ink-3">
             {listPresent(runner.bib).map(
               (bib) => `${t('live.focus.bib', { bib: buildRunnerBibLabel(bib) })} · `,
             )}
@@ -86,17 +103,17 @@ export function RunnerFocusCard({
         ))}
       </div>
       <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
-      <dl className="m-0 grid grid-cols-3 border-t-2 border-ink pt-2">
+      <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto_auto] border-t-2 border-ink pt-2">
         <div className={FIGURE_CLASS}>
           <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.next')}</dt>
-          <dd className={FIGURE_VALUE_CLASS}>
-            {listPresent(focus.nextNode).map((node) => nameTimelineNode(node, t))}
+          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS[selectNameSize(nextName)])}>
+            {nextName}
             <Show when={focus.nextNode === null}>{emptyValue}</Show>
           </dd>
         </div>
         <div className={FIGURE_CLASS}>
           <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.arrival')}</dt>
-          <dd className={FIGURE_VALUE_CLASS}>
+          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS.regular)}>
             {listPresent(focus.arrival).map((arrival) =>
               formatHourMinute(new Date(arrival.arrivalMs)),
             )}
@@ -105,7 +122,7 @@ export function RunnerFocusCard({
         </div>
         <div className={FIGURE_CLASS}>
           <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.margin')}</dt>
-          <dd className={FIGURE_VALUE_CLASS}>
+          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS.regular)}>
             {listPresent(focus.arrival).map((arrival) =>
               t('live.focus.margin-value', {
                 minutes: Math.round(arrival.marginMs / MS_PER_MINUTE),
