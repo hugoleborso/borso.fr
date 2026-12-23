@@ -1,0 +1,60 @@
+import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { TableCard } from '@site/components/atoms/TableCard';
+import { type GroupMember, useLeaveGroup } from '@site/lib/groups/groups.queries';
+import { LogOut } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+interface GroupMembersPanelProps {
+  readonly groupId: string;
+  readonly members: readonly GroupMember[];
+  readonly onLeft: () => void;
+}
+
+// @FollowsBlueprint organism-mutation-panel
+export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPanelProps) {
+  const { t } = useTranslation('groups');
+  const leave = useLeaveGroup(groupId);
+  const [isConfirming, setIsConfirming] = useState(false);
+  return (
+    <TableCard label={t('members.title')}>
+      <h2 className="font-display text-row">{t('members.title')}</h2>
+      <ul className="flex flex-col gap-1">
+        {members.map((member) => (
+          <li key={member.playerId} className="flex min-h-10 items-center gap-2">
+            <SeatDisc nickname={member.nickname} colour={member.colour} size="small" />
+            <span className="truncate">{member.nickname}</span>
+            {member.isYou ? <span className="text-ink-soft text-sm">{t('you')}</span> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="text-ink-soft text-sm">{t('members.howToJoin')}</p>
+      {leave.isError ? (
+        <p role="alert" className="text-sm">
+          {t('members.leaveFailed')}
+        </p>
+      ) : null}
+      {isConfirming ? (
+        <div className="flex gap-2">
+          <TableButton tone="paper" size="bar" onPress={() => setIsConfirming(false)}>
+            {t('members.stay')}
+          </TableButton>
+          <TableButton
+            tone="danger"
+            size="bar"
+            isBusy={leave.isPending}
+            onPress={() => leave.mutate(undefined, { onSuccess: onLeft })}
+          >
+            {t('members.confirmLeave')}
+          </TableButton>
+        </div>
+      ) : (
+        <TableButton tone="link" size="line" onPress={() => setIsConfirming(true)}>
+          <LogOut aria-hidden="true" className="size-4" />
+          {t('members.leave')}
+        </TableButton>
+      )}
+    </TableCard>
+  );
+}

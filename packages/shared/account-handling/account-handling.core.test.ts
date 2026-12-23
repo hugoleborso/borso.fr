@@ -4,8 +4,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  type AccountEmail,
   type AccountHandlingSettings,
   type AfterPasskeyVerification,
+  buildAnonymousOptions,
+  linkAnonymousUser,
   buildBetterAuthOptions,
   buildPasskeyOptions,
   buildUsernameOptions,
@@ -100,6 +103,69 @@ describe('buildBetterAuthOptions', () => {
     });
   });
 
+  it('sends no account e-mail and asks for no verification unless the app gives a sender', () => {
+    const options = buildBetterAuthOptions(pragmaSettings, assembly);
+    expect(options.emailVerification).toBeUndefined();
+    expect(options.emailAndPassword?.sendResetPassword).toBeUndefined();
+  });
+
+  it('opens password sign-up only for an app that allows it', () => {
+    const open = buildBetterAuthOptions(
+      { ...pragmaSettings, allowsPasswordSignUp: true },
+      assembly,
+    );
+    expect(open.emailAndPassword?.disableSignUp).toBe(false);
+    const closed = buildBetterAuthOptions(
+      { ...pragmaSettings, allowsPasswordSignUp: false },
+      assembly,
+    );
+    expect(closed.emailAndPassword?.disableSignUp).toBe(true);
+  });
+
+  it('hands the verification and the reset e-mails to the sender the app gives', async () => {
+    const sent: AccountEmail[] = [];
+    const options = buildBetterAuthOptions(
+      {
+        ...pragmaSettings,
+        sendAccountEmail: async (email) => {
+          sent.push(email);
+          await Promise.resolve();
+        },
+      },
+      assembly,
+    );
+    const user = { email: 'ada@example.org', name: 'Ada' };
+    await options.emailAndPassword?.sendResetPassword?.({
+      user: {
+        ...user,
+        id: 'u',
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      url: 'u',
+      token: 'reset-token',
+    });
+    await options.emailVerification?.sendVerificationEmail?.({
+      user: {
+        ...user,
+        id: 'u',
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      url: 'u',
+      token: 'verify-token',
+    });
+    expect(sent).toEqual([
+      { kind: 'password-reset', to: 'ada@example.org', name: 'Ada', token: 'reset-token' },
+      { kind: 'verification', to: 'ada@example.org', name: 'Ada', token: 'verify-token' },
+    ]);
+    expect(options.emailAndPassword?.revokeSessionsOnPasswordReset).toBe(true);
+    expect(options.emailVerification?.sendOnSignUp).toBe(true);
+    expect(options.emailVerification?.autoSignInAfterVerification).toBe(false);
+  });
+
   it('turns password sign-in off for an app with no password', () => {
     const { passwordHashing: _omitted, ...passkeyOnly } = pragmaSettings;
     expect(buildBetterAuthOptions(passkeyOnly, assembly).emailAndPassword).toEqual({
@@ -158,6 +224,33 @@ describe('buildPasskeyOptions', () => {
       authenticatorSelection: { userVerification: 'required' },
       registration: { requireSession: false, resolveUser, afterVerification },
     });
+  });
+});
+
+describe('buildAnonymousOptions', () => {
+  it('gives anonymous users a placeholder e-mail on the domain the app names', () => {
+    const options = buildAnonymousOptions({
+      placeholderEmailDomain: 'guest.archipel.invalid',
+      onLink: async () => await Promise.resolve(),
+    });
+    expect(options.emailDomainName).toBe('guest.archipel.invalid');
+  });
+
+  it('tells the app which anonymous user became which user when an account is linked', async () => {
+    const links: unknown[] = [];
+    const settings = {
+      placeholderEmailDomain: 'guest.archipel.invalid',
+      onLink: async (link: unknown) => {
+        links.push(link);
+        await Promise.resolve();
+      },
+    };
+    expect(buildAnonymousOptions(settings).onLinkAccount).toBeTypeOf('function');
+    await linkAnonymousUser(settings)({
+      anonymousUser: { user: { id: 'anonymous-id' } },
+      newUser: { user: { id: 'account-id' } },
+    });
+    expect(links).toEqual([{ anonymousUserId: 'anonymous-id', newUserId: 'account-id' }]);
   });
 });
 

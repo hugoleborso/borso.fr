@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@borso/infra": "workspace:*",
+    "@borso/shared": "workspace:*",
     "@fontsource/cormorant-garamond": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/playfair-display": "^5.3.1",

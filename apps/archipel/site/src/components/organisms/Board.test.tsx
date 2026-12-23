@@ -1,0 +1,396 @@
+import type { Action } from '@domain/action.types';
+import type { SeatView } from '@domain/views/seat-view.types';
+import '@site/i18n/i18n.setup';
+import type { Point } from '@site/lib/board/board-geometry.core';
+import i18next from 'i18next';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Board } from './Board';
+import { buildFixtureView } from './board-fixtures.core';
+import { openBoard } from './board-opening.core';
+import { composeBoardScene } from './board-scene.core';
+import { computeFit } from './board-viewport.core';
+
+const VIEWPORT = { left: 0, top: 0, width: 375, height: 400 };
+
+function measureLaidOutBoard(): DOMRect {
+  return DOMRect.fromRect({ x: VIEWPORT.left, y: VIEWPORT.top, ...VIEWPORT });
+}
+
+function ignorePointerCapture(): undefined {
+  return undefined;
+}
+
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = measureLaidOutBoard;
+  Element.prototype.setPointerCapture = ignorePointerCapture;
+});
+
+function toClient(view: SeatView, position: Point): Point {
+  const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const { opened } = openBoard(scene, VIEWPORT);
+  const fit = computeFit(opened, VIEWPORT);
+  return {
+    x: fit.offsetX + (position.x - opened.left) * fit.pixelsPerUnit,
+    y: fit.offsetY + (position.y - opened.top) * fit.pixelsPerUnit,
+  };
+}
+
+function dispatchPointer(type: string, client: Point, pointerId = 1): void {
+  const event = new MouseEvent(type, { bubbles: true, clientX: client.x, clientY: client.y });
+  Object.defineProperty(event, 'pointerId', { value: pointerId });
+  act(() => {
+    document.querySelector('svg[role=group]')?.dispatchEvent(event);
+  });
+}
+
+function tap(client: Point): void {
+  dispatchPointer('pointerdown', client);
+  dispatchPointer('pointerup', client);
+}
+
+function readViewBox(): string | null | undefined {
+  return document.querySelector('svg[role=group]')?.getAttribute('viewBox');
+}
+
+function readButtonLabels(): (string | null)[] {
+  return [...document.querySelectorAll('svg g[role=button]')].map((button) =>
+    button.getAttribute('aria-label'),
+  );
+}
+
+function countChoices(): number {
+  return document.querySelectorAll('[data-testid=board-choice] button').length;
+}
+
+function press(label: string): void {
+  const button = [...document.querySelectorAll('[data-testid=board-choice] button')].find(
+    (candidate) => candidate.getAttribute('aria-label') === label,
+  );
+  act(() => {
+    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+}
+
+function promote(...defenders: number[]): Action {
+  return { type: 'play-progress-card', card: { kind: 'free-promotions', defenders } };
+}
+
+// @FollowsBlueprint test-component-render
+describe('Board', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  function render(view: SeatView, onAction = vi.fn()) {
+    act(() => root.render(<Board view={view} onAction={onAction} />));
+    return { onAction };
+  }
+
+  it.each(['base', 'base-sea', 'large-sea', 'cities'] as const)(
+    'draws the wakes of every port of the %s map over the sea tiles and under the land',
+    (name) => {
+      const view = buildFixtureView(name, 'midgame');
+      render(view);
+      const drawn = [...document.querySelectorAll('[data-tile], [data-testid=port-wakes]')];
+      const ranks = drawn.map((part) => part.getAttribute('data-tile') ?? 'wakes');
+      expect(ranks.filter((rank) => rank === 'wakes')).toHaveLength(view.board.ports.length);
+      expect(ranks.lastIndexOf('sea')).toBeLessThan(ranks.indexOf('wakes'));
+      const firstLand = ranks.findIndex((rank) => rank !== 'sea' && rank !== 'wakes');
+      expect(ranks.lastIndexOf('wakes')).toBeLessThan(firstLand);
+    },
+  );
+
+  it('names each port by its resource and its rate, whether or not its icon fits', () => {
+    const view = buildFixtureView('base', 'midgame');
+    render(view);
+    const spoken = [...document.querySelectorAll('[data-port]')].map((port) =>
+      port.getAttribute('aria-label'),
+    );
+    expect(spoken).toContain('Port, 3 for 1');
+    expect(spoken).toContain('Port for wood, 2 for 1');
+  });
+
+  it('draws every land tile, its number token, the ports and the robber, with no text but numbers', () => {
+    const view = buildFixtureView('base', 'midgame');
+    render(view);
+    expect(document.querySelector('svg[role=group]')?.getAttribute('aria-label')).toBe(
+      'Game board',
+    );
+    expect(document.querySelectorAll('[data-tile]')).toHaveLength(19);
+    expect(document.querySelectorAll('[data-token]')).toHaveLength(18);
+    expect(document.querySelectorAll('[data-port]')).toHaveLength(view.board.ports.length);
+    expect(document.querySelectorAll('[data-figure=blocker]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-figure=settlement], [data-figure=city]')).toHaveLength(
+      view.buildings.length,
+    );
+    expect(document.querySelectorAll('[data-figure^=road]')).toHaveLength(view.roads.length);
+    const words = [...document.querySelectorAll('text')].map((text) => text.textContent);
+    expect(words.every((word) => /^[\d:]+$/.test(word))).toBe(true);
+  });
+
+  it('offers every settlement corner alike, with no score, and plays the one a tap lands near', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    expect(document.querySelectorAll('[data-corner-mark=open]')).toHaveLength(
+      view.legalActions.length,
+    );
+    expect(document.querySelectorAll('[data-corner-mark] text')).toHaveLength(0);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = scene.marks.rounds[0];
+    const client = toClient(view, spot?.at ?? { x: 0, y: 0 });
+    tap({ x: client.x + 3, y: client.y - 2 });
+    expect(onAction).toHaveBeenCalledWith(spot?.target?.actions[0]);
+  });
+
+  it('dims the board around the tiles the robber may go to, and lifts the one it is sent to', () => {
+    const robber: Action = { type: 'move-blocker', blocker: 'blocker', tile: 3 };
+    const legalActions: Action[] = [robber, { ...robber, tile: 4 }];
+    const view = { ...buildFixtureView('base', 'midgame'), legalActions };
+    render(view);
+    expect(document.querySelectorAll('[data-veil]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(2);
+    act(() => root.render(<Board view={view} onAction={vi.fn()} awaited={robber} />));
+    expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-tile-mark=chosen] [data-tile]')).toHaveLength(1);
+  });
+
+  it('keeps the road that waits for its confirmation lit, with nothing left to press', () => {
+    const view = { ...buildFixtureView('base', 'midgame'), legalActions: [] };
+    act(() =>
+      root.render(
+        <Board view={view} onAction={vi.fn()} awaited={{ type: 'place-road', edge: 4 }} />,
+      ),
+    );
+    expect(document.querySelectorAll('[data-edge-mark=chosen]')).toHaveLength(1);
+    expect(readButtonLabels()).toEqual([]);
+  });
+
+  it('draws every road before any standing figure, so none paints over a building', () => {
+    render(buildFixtureView('large-sea', 'midgame'));
+    const drawn = [...document.querySelectorAll('[data-figure]')].map((figure) =>
+      figure.getAttribute('data-figure')?.startsWith('road'),
+    );
+    expect(drawn.lastIndexOf(true)).toBeLessThan(drawn.indexOf(false));
+  });
+
+  it('names each target for a screen reader and plays it from the keyboard', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    const [button] = document.querySelectorAll('[role=button]');
+    expect(button?.getAttribute('aria-label')).toMatch(/^Build a settlement here$/);
+    act(() => {
+      button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(onAction).not.toHaveBeenCalled();
+    act(() => {
+      button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a figure in two taps, and drops the move when the source is tapped again', () => {
+    const base = buildFixtureView('base', 'setup');
+    const moves: Action[] = [
+      { type: 'move-defender', from: 1, to: 2 },
+      { type: 'move-defender', from: 1, to: 8 },
+    ];
+    const view = { ...base, legalActions: moves };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const source = scene.layout.vertices.get(1) ?? { x: 0, y: 0 };
+    const destination = scene.layout.vertices.get(2) ?? { x: 0, y: 0 };
+    const [sourceLabel] = readButtonLabels();
+    tap(toClient(view, source));
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here', 'Move here']);
+    tap(toClient(view, source));
+    expect(readButtonLabels()).toEqual([sourceLabel]);
+    expect(onAction).not.toHaveBeenCalled();
+    tap(toClient(view, source));
+    tap(toClient(view, destination));
+    expect(onAction).toHaveBeenCalledWith(moves[0]);
+  });
+
+  it('keeps a move under way while other seats play, and drops it for good once it is no longer legal', () => {
+    const base = { ...buildFixtureView('base', 'setup'), turn: null };
+    const legalActions: Action[] = [{ type: 'move-defender', from: 1, to: 2 }];
+    const view: SeatView = { ...base, legalActions };
+    render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const idle = readButtonLabels();
+    tap(toClient(view, scene.layout.vertices.get(1) ?? { x: 0, y: 0 }));
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here']);
+    render({ ...view, revision: view.revision + 1 });
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here']);
+    render({ ...view, revision: view.revision + 2, legalActions: [] });
+    render({ ...view, revision: view.revision + 3 });
+    expect(readButtonLabels()).toEqual(idle);
+  });
+
+  it('keeps an open choice while other seats play, with the actions still legal, and closes it for good without any', () => {
+    const base = { ...buildFixtureView('base', 'setup'), turn: null };
+    const wall: Action = { type: 'build-city-wall', vertex: 5 };
+    const view: SeatView = { ...base, legalActions: [{ type: 'place-city', vertex: 5 }, wall] };
+    render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
+    const open = countChoices();
+    expect(open).toBeGreaterThan(0);
+    render({ ...view, revision: view.revision + 1 });
+    expect(countChoices()).toBe(open);
+    render({ ...view, revision: view.revision + 2, legalActions: [wall] });
+    expect(countChoices()).toBe(open - 1);
+    render({ ...view, revision: view.revision + 3, legalActions: [] });
+    render({ ...view, revision: view.revision + 4 });
+    expect(countChoices()).toBe(0);
+  });
+
+  it('offers a choice when one spot carries several actions, and plays the one picked', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'place-city', vertex: 5 },
+      { type: 'build-city-wall', vertex: 5 },
+    ];
+    const view = { ...base, legalActions: actions };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
+    expect(onAction).not.toHaveBeenCalled();
+    press('Build a city wall here');
+    expect(onAction).toHaveBeenCalledWith(actions[1]);
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+  });
+
+  it('closes the choice by Escape and by a press on the board, as every sheet closes', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'place-city', vertex: 5 },
+      { type: 'build-city-wall', vertex: 5 },
+    ];
+    const view = { ...base, legalActions: actions };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
+    tap(spot);
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    tap(spot);
+    const layer = [...document.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === 'Close the sheet',
+    );
+    expect(layer?.className).toContain('bg-transparent');
+    act(() => {
+      layer?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('starts a move from a spot that also moves, and closes the choice on cancel', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'promote-defender', vertex: 5 },
+      { type: 'move-defender', from: 5, to: 6 },
+    ];
+    const view = { ...base, legalActions: actions };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
+    tap(spot);
+    press('Cancel');
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    tap(spot);
+    press('Move from here');
+    tap(toClient(view, scene.layout.vertices.get(6) ?? { x: 0, y: 0 }));
+    expect(onAction).toHaveBeenCalledWith(actions[1]);
+  });
+
+  it('offers one more defender for the promotions of a card, then names the second as a promotion', () => {
+    const view = {
+      ...buildFixtureView('base', 'setup'),
+      legalActions: [promote(1), promote(2), promote(1, 2), promote(2, 1)],
+    };
+    const { onAction } = render(view);
+    const activate = (label: string) => {
+      const target = [...document.querySelectorAll('svg [role=button]')].find(
+        (candidate) => candidate.getAttribute('aria-label') === label,
+      );
+      act(() => {
+        target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+    };
+    activate('Play the card here');
+    const more = document.querySelector('button[aria-label="Promote one more knight"]');
+    expect(more?.querySelector('[data-icon="ui.increase"]')).not.toBeNull();
+    press('Promote one more knight');
+    activate('Promote this knight too');
+    expect(onAction).toHaveBeenCalledWith(promote(1, 2));
+  });
+
+  it('zooms with the wheel, pans with a drag that plays nothing, and forgets a cancelled touch', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    const whole = readViewBox();
+    act(() => {
+      document
+        .querySelector('svg[role=group]')
+        ?.dispatchEvent(
+          new WheelEvent('wheel', { bubbles: true, deltaY: -400, clientX: 187, clientY: 200 }),
+        );
+    });
+    const zoomed = readViewBox();
+    expect(zoomed).not.toBe(whole);
+    dispatchPointer('pointerdown', { x: 100, y: 200 });
+    dispatchPointer('pointermove', { x: 160, y: 200 });
+    dispatchPointer('pointerup', { x: 160, y: 200 });
+    expect(readViewBox()).not.toBe(zoomed);
+    dispatchPointer('pointerdown', { x: 100, y: 200 }, 2);
+    dispatchPointer('pointercancel', { x: 100, y: 200 }, 2);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('draws the sea, hidden tiles, ships and the pirate on a sea board, and defenders on a cities board', () => {
+    const seaView = buildFixtureView('large-sea', 'midgame');
+    render(seaView);
+    expect(document.querySelectorAll('[data-tile=sea]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-tile=hidden]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-figure=ship]')).toHaveLength(
+      seaView.sea?.ships.length ?? 0,
+    );
+    expect(document.querySelectorAll('[data-figure=pirate]')).toHaveLength(
+      seaView.sea?.pirate === null ? 0 : 1,
+    );
+    const citiesView = buildFixtureView('cities', 'midgame');
+    const [city] = citiesView.buildings;
+    render({
+      ...citiesView,
+      cities:
+        citiesView.cities === null
+          ? null
+          : {
+              ...citiesView.cities,
+              cityWalls: [city?.vertex ?? 0],
+              merchant: { tile: 6, seat: 1 },
+            },
+    });
+    expect(document.querySelectorAll('[data-merchant] [data-icon="marker.merchant"]')).toHaveLength(
+      1,
+    );
+    expect(document.querySelectorAll('[data-figure$=defender]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-figure=walled-city]')).toHaveLength(1);
+  });
+});

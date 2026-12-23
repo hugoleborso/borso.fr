@@ -1,0 +1,79 @@
+{
+  "back": "Back",
+  "retry": "Try again",
+  "you": "(you)",
+  "list": {
+    "title": "My groups",
+    "empty": "No groups yet. Make one, or make it from the table of a finished game.",
+    "emptyWithoutSession": "No groups yet. Play a game, then tap “Keep this group” on the end screen.",
+    "failed": "Your groups could not be loaded.",
+    "open": "Open the group {{name}}",
+    "games_one": "{{count}} game",
+    "games_other": "{{count}} games",
+    "gamesAndMoment_one": "{{count}} game · {{moment}}",
+    "gamesAndMoment_other": "{{count}} games · {{moment}}"
+  },
+  "create": {
+    "open": "Make a group",
+    "close": "Close",
+    "label": "Name of the new group",
+    "fromTable": "Group name for this table",
+    "placeholder": "The Builders",
+    "submit": "Make the group",
+    "failed": "The group could not be made."
+  },
+  "group": {
+    "title": "Group",
+    "failed": "This group could not be loaded.",
+    "tabs": "What to show",
+    "leaderboard": "Leaderboard",
+    "games": "Games"
+  },
+  "live": {
+    "lobby": "A game is waiting for players",
+    "live": "A group game is in progress",
+    "join": "Join"
+  },
+  "board": {
+    "empty": "No finished games yet.",
+    "detail_one": "{{count}} game · {{rate}} won · {{average}} pts on average",
+    "detail_other": "{{count}} games · {{rate}} won · {{average}} pts on average",
+    "wins_one": "{{count}} win",
+    "wins_other": "{{count}} wins",
+    "points_one": "{{count}} point in total",
+    "points_other": "{{count}} points in total"
+  },
+  "games": {
+    "recent": "Latest games",
+    "all": "All games",
+    "empty": "No finished games yet.",
+    "winner": "Winner: {{name}}",
+    "replayToday": "Replay today’s game, {{hours}}:{{minutes}}",
+    "replayYesterday": "Replay yesterday’s game, {{hours}}:{{minutes}}",
+    "replayEarlier": "Replay the game of {{date}}"
+  },
+  "start": {
+    "again": "Play again with this group",
+    "failed": "The game could not be started."
+  },
+  "members": {
+    "title": "Members",
+    "howToJoin": "Anyone who sits at a group game joins the group.",
+    "leave": "Leave the group",
+    "confirmLeave": "Yes, leave",
+    "stay": "Stay",
+    "leaveFailed": "Could not leave the group."
+  },
+  "invite": {
+    "open": "Invite",
+    "share": "Share the link to the group's game",
+    "start": "Open a group game to invite people"
+  },
+  "refused": {
+    "notMember": "You are not a member of this group.",
+    "withoutSession": "You are not a member of this group on this phone.",
+    "notFound": "This group does not exist.",
+    "howToJoin": "You join a group by taking a seat at one of its games. Ask a member for its link.",
+    "home": "Back home"
+  }
+}

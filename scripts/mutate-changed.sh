@@ -48,7 +48,7 @@ set -euo pipefail
 # and four workers graded about 130 a minute (measured 2026-12-22), so 30 kB is
 # inferred to take under five minutes of a runner, installation apart.
 SHARD_BYTES=30000
-MOST_SHARDS=16
+MOST_SHARDS=48
 
 printing_shards=false
 if [ "${1:-}" = --shards ]; then
@@ -79,6 +79,9 @@ if [ "$#" -gt 0 ]; then
 fi
 failed=()
 runs=0
+# Every changed gated file, whichever shard mutates it, as a path from the root,
+# so the setup runs below never mutate one a second time.
+mutated_by_shards=""
 toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js)
 
 # Prints the flags for the incremental file of one run. Arguments: the directory
@@ -146,6 +149,7 @@ mutate_changed_in() {
     gated_bytes=$((gated_bytes + $(echo "$files" | sed "s|^|$directory/|" | xargs cat | wc -c)))
     return
   fi
+  mutated_by_shards=$(printf '%s\n%s\n' "$mutated_by_shards" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")")
   files=$(files_of_this_shard "$directory" "$files")
   [ -z "$files" ] && return
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
@@ -206,13 +210,27 @@ newly_mutated() {
   ' "$1" "$base_config"
   rm -f "$base_config"
 }
+# A new app adds every file it has, so the whole of Archipel ran a second time
+# on its first branch, with no incremental file to resume from.
+not_mutated_by_shards() {
+  local prefix="$1/"
+  [ "$1" = . ] && prefix=""
+  tr ',' '\n' |
+    while read -r file; do
+      if [ -n "$file" ] && ! echo "$mutated_by_shards" | grep -qxF "$prefix$file"; then echo "$file"; fi
+    done |
+    paste -sd, -
+}
 # The first shard carries these runs, since they split no further.
 if [ "${shard%/*}" != 1 ]; then setup_workspaces=""; fi
 for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
   added=$(newly_mutated "$workspace")
-  if [ -n "$added" ]; then
+  remaining=$(echo "$added" | not_mutated_by_shards "$workspace")
+  if [ -n "$remaining" ]; then
     run_mutation "$workspace: the files its changed mutate glob adds" \
-      pnpm --dir "$workspace" exec stryker run --mutate "$added"
+      pnpm --dir "$workspace" exec stryker run --mutate "$remaining"
+  elif [ -n "$added" ]; then
+    echo "[mutate-changed] $workspace: the shards mutate every file its changed mutate glob adds"
   else
     run_mutation "$workspace: dry run, its mutation setup changed" \
       pnpm --dir "$workspace" exec stryker run --dryRunOnly

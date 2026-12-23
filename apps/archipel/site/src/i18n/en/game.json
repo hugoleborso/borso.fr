@@ -1,0 +1,243 @@
+{
+  "board": {
+    "label": "Game board",
+    "portRate": "{{rate}}:1",
+    "port": "Port, {{rate}} for 1",
+    "resourcePort": "Port for {{resource}}, {{rate}} for 1",
+    "moveTo": "Move here",
+    "target": {
+      "place-settlement": "Build a settlement here",
+      "place-city": "Turn this settlement into a city",
+      "build-city-wall": "Build a city wall here",
+      "build-defender": "Raise a knight here",
+      "activate-defender": "Arm this knight",
+      "promote-defender": "Promote this knight",
+      "choose-pillaged-city": "Let the barbarians pillage this city",
+      "remove-defender": "Remove this knight",
+      "place-deserted-defender": "Place the deserter here",
+      "chase-blocker": "Chase the robber with this knight",
+      "relocate-defender": "Move the displaced knight here",
+      "place-road": "Build a road here",
+      "place-ship": "Build a ship here",
+      "move-blocker": "Move the robber here",
+      "move-ship": "Move this ship",
+      "move-defender": "Move this knight",
+      "displace-defender": "Displace a knight with this one",
+      "play-progress-card": "Play the card here",
+      "move-pirate": "Move the pirate here"
+    },
+    "startMove": "Move from here",
+    "skip": "Skip",
+    "oneMore": "Promote one more knight",
+    "second": {
+      "swap-number-tokens": "Swap with this number",
+      "free-promotions": "Promote this knight too"
+    }
+  },
+  "bot": {
+    "level": {
+      "beginner": "Beginner",
+      "casual": "Amateur",
+      "solid": "Seasoned",
+      "expert": "Expert"
+    },
+    "name": "{{level}} bot"
+  },
+  "resource": {
+    "wood": "wood",
+    "brick": "brick",
+    "wheat": "wheat",
+    "wool": "wool",
+    "ore": "ore"
+  },
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "build": {
+    "road": "Road",
+    "settlement": "Settlement",
+    "city": "City",
+    "development-card": "Development card",
+    "ship": "Ship",
+    "city-wall": "City wall",
+    "defender": "Knight"
+  },
+  "corner": {
+    "roll": "Roll the dice",
+    "end-turn": "End the turn",
+    "pass-build-window": "Pass",
+    "wait": "Waiting",
+    "place-settlement": "Place your settlement",
+    "place-road": "Place your road",
+    "vote-done": "Done for this roll",
+    "voted": "Waiting for the others",
+    "paused": "Paused"
+  },
+  "dice": {
+    "last": "Last roll, {{total}}",
+    "event": {
+      "barbarians": "Event die, barbarians advance",
+      "science": "Event die, science",
+      "trade": "Event die, trade",
+      "politics": "Event die, politics"
+    }
+  },
+  "hand": {
+    "card": "{{card}}, {{count}}"
+  },
+  "logStrip": "Game log",
+  "spectating": "You are watching",
+  "menu": {
+    "open": "Menu",
+    "title": "Menu",
+    "home": "Back home"
+  },
+  "panel": {
+    "label": "{{name}}, {{points}}, {{cards}}",
+    "own": "Me, {{points}}, {{cards}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} card",
+    "cards_other": "{{count}} cards",
+    "ownTitle": "My seat"
+  },
+  "reaction": {
+    "cheer": "Cheers",
+    "laugh": "Laugh",
+    "wow": "Wow",
+    "thanks": "Thanks",
+    "sorry": "Sorry",
+    "grumble": "Grr",
+    "thinking": "Thinking",
+    "well-played": "Well played",
+    "open": "React",
+    "close": "Close"
+  },
+  "resume": {
+    "title": "A bot played for you",
+    "button": "Take back control"
+  },
+  "setup": {
+    "label": "Starting placement"
+  },
+  "trade": {
+    "accept": "Accept the trade",
+    "refuse": "Refuse the trade",
+    "bank": "Trade with the bank",
+    "bankAtRate": "Trade at {{rate}} for 1",
+    "send": "Offer to the players",
+    "withdraw": "Withdraw the offer",
+    "counter": "Send the counter-offer",
+    "confirmWith": "Trade with {{name}}",
+    "receive": "I receive",
+    "give": "I give",
+    "receiveCard": "Ask for {{card}}",
+    "giveCard": "Take back {{card}}",
+    "confirmCounterWith": "Trade with {{name}}. You give {{given}}. You receive {{received}}.",
+    "counterReceived": "{{name}} makes a counter-offer. You give {{given}}. You receive {{received}}.",
+    "counterSent": "Counter-offer sent to {{name}}. You give {{given}}. You receive {{received}}.",
+    "cards_one": "{{count}} {{card}} card",
+    "cards_other": "{{count}} {{card}} cards"
+  },
+  "development": {
+    "title": "Development cards",
+    "play": "Play the card",
+    "knight": "Knight",
+    "road-building": "Road building",
+    "year-of-plenty": "Abundance",
+    "monopoly": "Monopoly",
+    "victory-point": "Victory point",
+    "help": {
+      "knight": "Moves the Robber, steals a card from a player beside it and counts toward the largest army.",
+      "road-building": "Gives you up to 2 free roads to build this turn.",
+      "year-of-plenty": "Takes 2 resources of your choice from the bank, even two of the same.",
+      "monopoly": "Takes every card of one resource of your choice from all the other players.",
+      "victory-point": "Is worth 1 point in your hand and is never played."
+    }
+  },
+  "discard": {
+    "title": "Discard",
+    "takeBack": "Take back {{card}}",
+    "autoPick": "Pick for me",
+    "reset": "Start over",
+    "submit": "Discard"
+  },
+  "steal": {
+    "title": "Steal a card",
+    "from": "Steal from {{name}}, {{cards}}"
+  },
+  "victory": {
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "wins": "{{name}} wins",
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "home": "Back home",
+    "rematch": "Rematch",
+    "joinRematch": "Join the rematch",
+    "statistics": "Statistics",
+    "keepGroup": "Keep this group",
+    "rematchFailed": "Could not start the rematch.",
+    "rolls_one": "{{count}} roll",
+    "rolls_other": "{{count}} rolls",
+    "openGroup": "See the group"
+  },
+  "spectators_one": "{{count}} spectator",
+  "spectators_other": "{{count}} spectators",
+  "commodity": {
+    "paper": "paper",
+    "cloth": "cloth",
+    "coin": "coin"
+  },
+  "pause": "Paused, a seven was rolled",
+  "plan": {
+    "tile": "{{build}}, to plan"
+  },
+  "progress": {
+    "title": "Progress cards"
+  },
+  "sheet": {
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} card in hand",
+    "cards_other": "{{count}} cards in hand",
+    "developmentCards_one": "{{count}} development card",
+    "developmentCards_other": "{{count}} development cards",
+    "roadLength_one": "Longest road, {{count}} segment",
+    "roadLength_other": "Longest road, {{count}} segments",
+    "knights_one": "{{count}} knight played",
+    "knights_other": "{{count}} knights played",
+    "settlements_one": "{{count}} settlement left",
+    "settlements_other": "{{count}} settlements left",
+    "cities_one": "{{count}} city left",
+    "cities_other": "{{count}} cities left",
+    "roads_one": "{{count}} road left",
+    "roads_other": "{{count}} roads left",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "merchant_one": "Merchant, {{count}} point",
+    "merchant_other": "Merchant, {{count}} points",
+    "longestRoad_one": "Holds the longest road, {{count}} point",
+    "longestRoad_other": "Holds the longest road, {{count}} points",
+    "largestArmy_one": "Holds the largest army, {{count}} point",
+    "largestArmy_other": "Holds the largest army, {{count}} points"
+  },
+  "cardRefusal": {
+    "none-held": "You have none.",
+    "wrong-phase": "Not the right moment.",
+    "not-your-turn": "Not your turn.",
+    "before-roll-only": "Played before you roll the dice.",
+    "after-roll-only": "Played after you roll the dice.",
+    "bought-this-turn": "You just bought it, it can be played later.",
+    "already-played": "You already played a card this turn.",
+    "bank-short": "The bank is short of cards.",
+    "dice-chosen": "The dice of the next roll are already chosen.",
+    "cards-short": "You do not have enough cards to pay.",
+    "city-required": "You need a city first.",
+    "changes-nothing": "It would change nothing right now."
+  },
+  "award": {
+    "longest-road": "longest road",
+    "largest-army": "largest army",
+    "merchant": "merchant"
+  }
+}

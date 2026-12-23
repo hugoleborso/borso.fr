@@ -1,0 +1,93 @@
+{
+  "title": "Account",
+  "back": "Back",
+  "loading": "Reading your account…",
+  "unreachable": "The account does not answer. Check your connection.",
+  "retry": "Try again",
+  "guest": {
+    "label": "Guest on this phone",
+    "explanation": "Your games stay on this phone. Sign in to keep them."
+  },
+  "signIn": {
+    "google": "Continue with Google",
+    "googleUnavailable": "Google does not answer. Try another method.",
+    "passkey": "Passkey",
+    "or": "or",
+    "email": "E-mail",
+    "password": "Password",
+    "nickname": "Nickname",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgot": "Forgot your password?",
+    "submit": "Sign in",
+    "toSignUp": "No account? Create one",
+    "toSignIn": "Already have an account? Sign in",
+    "done": "Signed in. Your games follow you."
+  },
+  "signUp": {
+    "title": "Create an account",
+    "passwordHint": "At least 10 characters.",
+    "submit": "Create the account",
+    "sent": "Account created. A confirmation link is on its way to your e-mail.",
+    "notSent": "The confirmation e-mail could not leave, so the account was not created. You keep playing as a guest. Try again later."
+  },
+  "forgot": {
+    "title": "Forgot your password",
+    "submit": "Send the link",
+    "sent": "If an account exists, the link is on its way.",
+    "backToSignIn": "Back to sign in"
+  },
+  "newPassword": {
+    "title": "New password",
+    "submit": "Choose this password",
+    "done": "Password changed. Sign in with the new one.",
+    "toSignIn": "Sign in"
+  },
+  "confirmEmail": {
+    "title": "Confirm your address",
+    "submit": "Confirm my address",
+    "done": "Address confirmed.",
+    "toAccount": "See the account"
+  },
+  "profile": {
+    "nickname": "Nickname",
+    "colour": "Favourite colour",
+    "save": "Save",
+    "saved": "Profile saved.",
+    "methods": "Sign-in methods",
+    "noMethod": "None yet.",
+    "addPasskey": "Add a passkey",
+    "passkeyAdded": "Passkey added.",
+    "emailVerified": "Address confirmed",
+    "emailUnverified": "Address not confirmed yet",
+    "resend": "Send the link again",
+    "resent": "The link is on its way again.",
+    "resendRefused": "The e-mail did not leave. Try again later.",
+    "signOut": "Sign out"
+  },
+  "methods": {
+    "google": "Google",
+    "passkey": "Passkey",
+    "password": "E-mail and password"
+  },
+  "colours": {
+    "red": "Red",
+    "blue": "Blue",
+    "orange": "Orange",
+    "white": "White",
+    "green": "Pink",
+    "purple": "Black"
+  },
+  "refusal": {
+    "sign-in-refused": "Wrong e-mail or password.",
+    "email-taken": "An account already uses this e-mail. Sign in instead.",
+    "link-expired": "This link has expired. Ask for a new one.",
+    "passkey-refused": "This passkey is not recognised.",
+    "passkey-cancelled": "The passkey was cancelled.",
+    "google-unavailable": "Google sign-in is not open yet.",
+    "session-required": "Sign in first.",
+    "too-many-attempts": "Too many tries. Try again in a few minutes.",
+    "invalid-input": "Check the fields.",
+    "unexpected": "Something went wrong. Try again."
+  }
+}

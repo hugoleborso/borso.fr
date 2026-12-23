@@ -1,0 +1,79 @@
+{
+  "back": "Retour",
+  "retry": "Réessayer",
+  "you": "(toi)",
+  "list": {
+    "title": "Mes groupes",
+    "empty": "Aucun groupe. Crée-en un, ou crée-le depuis la table d’une partie finie.",
+    "emptyWithoutSession": "Aucun groupe pour l’instant. Joue une partie, puis touche « Garder ce groupe » sur l’écran de fin.",
+    "failed": "Impossible de charger tes groupes.",
+    "open": "Ouvrir le groupe {{name}}",
+    "games_one": "{{count}} partie",
+    "games_other": "{{count}} parties",
+    "gamesAndMoment_one": "{{count}} partie · {{moment}}",
+    "gamesAndMoment_other": "{{count}} parties · {{moment}}"
+  },
+  "create": {
+    "open": "Créer un groupe",
+    "close": "Fermer",
+    "label": "Nom du nouveau groupe",
+    "fromTable": "Nom du groupe pour cette table",
+    "placeholder": "Les Bâtisseurs",
+    "submit": "Créer le groupe",
+    "failed": "Le groupe n’a pas pu être créé."
+  },
+  "group": {
+    "title": "Groupe",
+    "failed": "Impossible de charger ce groupe.",
+    "tabs": "Que montrer",
+    "leaderboard": "Classement",
+    "games": "Parties"
+  },
+  "live": {
+    "lobby": "Une partie attend des joueurs",
+    "live": "Une partie est en cours",
+    "join": "Rejoindre"
+  },
+  "board": {
+    "empty": "Aucune partie finie pour l’instant.",
+    "detail_one": "{{count}} partie · {{rate}} de victoires · {{average}} pts en moyenne",
+    "detail_other": "{{count}} parties · {{rate}} de victoires · {{average}} pts en moyenne",
+    "wins_one": "{{count}} victoire",
+    "wins_other": "{{count}} victoires",
+    "points_one": "{{count}} point au total",
+    "points_other": "{{count}} points au total"
+  },
+  "games": {
+    "recent": "Dernières parties",
+    "all": "Toutes les parties",
+    "empty": "Aucune partie finie pour l’instant.",
+    "winner": "Gagnant : {{name}}",
+    "replayToday": "Revoir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
+    "replayYesterday": "Revoir la partie d’hier, {{hours}} h {{minutes}}",
+    "replayEarlier": "Revoir la partie du {{date}}"
+  },
+  "start": {
+    "again": "Rejouer avec ce groupe",
+    "failed": "La partie n’a pas pu être lancée."
+  },
+  "members": {
+    "title": "Membres",
+    "howToJoin": "Toute personne qui s’assoit à une partie du groupe le rejoint.",
+    "leave": "Quitter le groupe",
+    "confirmLeave": "Oui, quitter",
+    "stay": "Rester",
+    "leaveFailed": "Impossible de quitter le groupe."
+  },
+  "invite": {
+    "open": "Inviter",
+    "share": "Partager le lien de la partie",
+    "start": "Ouvrir une partie pour inviter"
+  },
+  "refused": {
+    "notMember": "Tu ne fais pas partie de ce groupe.",
+    "withoutSession": "Tu ne fais pas partie de ce groupe sur ce téléphone.",
+    "notFound": "Ce groupe n’existe pas.",
+    "howToJoin": "On rejoint un groupe en s’asseyant à l’une de ses parties. Demande son lien à un membre.",
+    "home": "Retour à l’accueil"
+  }
+}

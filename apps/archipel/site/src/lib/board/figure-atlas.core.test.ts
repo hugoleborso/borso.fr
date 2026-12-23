@@ -1,0 +1,206 @@
+import { PAINT_NAMES } from '@site/styles/player-colours.utils';
+import { describe, expect, it } from 'vitest';
+import { HEX_RADIUS } from './board-geometry.core';
+import { MARK } from './board-proportions.utils';
+import { traceShape } from './board-shape.utils';
+import {
+  boxChosenDisc,
+  boxClearOf,
+  type AtlasCut,
+  BODY_SHEET,
+  cutFigureBody,
+  cutFigureShadow,
+  type FigureSprite,
+  measureDisc,
+  measureFigureReach,
+  outlineFigure,
+  readRoadSprite,
+  SHADOW_SHEET,
+  type SheetSize,
+} from './figure-atlas.core';
+
+const SPRITES: readonly FigureSprite[] = [
+  'road-upright',
+  'road-falling',
+  'road-rising',
+  'settlement',
+  'city',
+  'walled-city',
+  'active-defender',
+  'idle-defender',
+  'ship',
+];
+const BLOCKERS = ['blocker', 'pirate'] as const;
+const ORIGIN = { x: 0, y: 0 };
+const PIXEL_DIGITS = 3;
+
+function readCell(cut: AtlasCut): readonly [number, number, number, number] {
+  const [left = 0, top = 0, width = 0, height = 0] = cut.viewBox.split(' ').map(Number);
+  return [left, top, width, height];
+}
+
+function areTiled(
+  cells: readonly (readonly [number, number, number, number])[],
+  sheet: SheetSize,
+): boolean {
+  return cells.every(([left, top, width, height], index) => {
+    const isInside = left + width <= sheet.width && top + height <= sheet.height;
+    const areApart = cells
+      .slice(index + 1)
+      .every(
+        ([otherLeft, otherTop, otherWidth, otherHeight]) =>
+          left + width <= otherLeft ||
+          otherLeft + otherWidth <= left ||
+          top + height <= otherTop ||
+          otherTop + otherHeight <= top,
+      );
+    return isInside && areApart;
+  });
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('the figure atlas', () => {
+  it('gives each figure in each colour a cell of its own inside the sheet', () => {
+    const cells = SPRITES.flatMap((sprite) =>
+      PAINT_NAMES.map((colour) => readCell(cutFigureBody(sprite, colour, ORIGIN))),
+    );
+    expect(cells).toHaveLength(54);
+    const blockers = BLOCKERS.map((sprite) => readCell(cutFigureBody(sprite, null, ORIGIN)));
+    expect(areTiled([...cells, ...blockers], BODY_SHEET)).toBe(true);
+  });
+
+  it('gives each figure one shadow cell inside the sheet, whatever the colour', () => {
+    const cells = [...SPRITES, ...BLOCKERS].map((sprite) =>
+      readCell(cutFigureShadow(sprite, ORIGIN)),
+    );
+    expect(areTiled(cells, SHADOW_SHEET)).toBe(true);
+  });
+
+  it('reads the colours in the order the sheet packs them', () => {
+    const lefts = (['red', 'blue', 'orange', 'white', 'pink', 'black'] as const).map(
+      (colour) => readCell(cutFigureBody('ship', colour, ORIGIN))[0],
+    );
+    expect(lefts).toEqual([0, 212, 424, 636, 848, 1060]);
+  });
+
+  it('sets the body and the shadow around the foot of the figure, at the scale of each sheet', () => {
+    const body = cutFigureBody('settlement', 'blue', { x: 2, y: 3 });
+    expect(body.viewBox).toBe('228 659 228 241');
+    expect(body.x).toBeCloseTo(2 - 114 / 480, PIXEL_DIGITS);
+    expect(body.y).toBeCloseTo(3 + 0.075 - 167 / 480, PIXEL_DIGITS);
+    expect(body.width).toBeCloseTo(228 / 480, PIXEL_DIGITS);
+    expect(body.height).toBeCloseTo(241 / 480, PIXEL_DIGITS);
+    const shadow = cutFigureShadow('settlement', { x: 2, y: 3 });
+    expect(shadow.viewBox).toBe('285 0 144 124');
+    expect(shadow.x).toBeCloseTo(2 - 55 / 160, PIXEL_DIGITS);
+    expect(shadow.y).toBeCloseTo(3 + 0.075 - 65 / 160, PIXEL_DIGITS);
+    expect(shadow.width).toBeCloseTo(144 / 160, PIXEL_DIGITS);
+    expect(shadow.height).toBeCloseTo(124 / 160, PIXEL_DIGITS);
+  });
+
+  it('keeps every body around its foot, so no figure floats beside its spot', () => {
+    for (const sprite of [...SPRITES, ...BLOCKERS]) {
+      const cut = cutFigureBody(sprite, null, ORIGIN);
+      expect(cut.x).toBeLessThan(0);
+      expect(cut.x + cut.width).toBeGreaterThan(0);
+      expect(cut.y).toBeLessThan(0);
+      expect(cut.y + cut.height).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('outlineFigure', () => {
+  it('cuts the empty corners of the picture off the box of a figure', () => {
+    const { points } = outlineFigure('city', { x: 2, y: 3 });
+    const cut = cutFigureBody('city', null, { x: 2, y: 3 });
+    const right = cut.x + cut.width;
+    const bottom = cut.y + cut.height;
+    const expected = [
+      [cut.x + 190 / 480, cut.y],
+      [right - 88 / 480, cut.y],
+      [right, cut.y + 88 / 480],
+      [right, bottom - 125 / 480],
+      [right - 125 / 480, bottom],
+      [cut.x + 66 / 480, bottom],
+      [cut.x, bottom - 66 / 480],
+      [cut.x, cut.y + 190 / 480],
+    ];
+    expect(points).toHaveLength(expected.length);
+    for (const [index, [x = 0, y = 0]] of expected.entries()) {
+      expect(points[index]?.x).toBeCloseTo(x, PIXEL_DIGITS);
+      expect(points[index]?.y).toBeCloseTo(y, PIXEL_DIGITS);
+    }
+  });
+});
+
+describe('boxChosenDisc', () => {
+  it('boxes the disc under a chosen piece with its rim on top and its edge below', () => {
+    const { drop, rim, thickness } = MARK.disc;
+    const { across, down } = measureDisc('city', true);
+    const line = (HEX_RADIUS * rim) / 2;
+    const box = traceShape(boxChosenDisc('city'));
+    expect(box.right).toBeCloseTo(across + line, PIXEL_DIGITS);
+    expect(box.left).toBeCloseTo(-across - line, PIXEL_DIGITS);
+    expect(box.top).toBeCloseTo(HEX_RADIUS * drop - down - line, PIXEL_DIGITS);
+    expect(box.bottom).toBeCloseTo(HEX_RADIUS * (drop + thickness) + down, PIXEL_DIGITS);
+  });
+});
+
+describe('boxClearOf', () => {
+  it('keeps the frame the same distance from every side of a piece', () => {
+    const outline = outlineFigure('city', ORIGIN);
+    const box = traceShape(boxClearOf('city'));
+    const gaps = [
+      outline.left - box.left,
+      outline.top - box.top,
+      box.right - outline.right,
+      box.bottom - outline.bottom,
+    ];
+    for (const gap of gaps) expect(gap).toBeCloseTo(0.04, PIXEL_DIGITS);
+  });
+});
+
+describe('measureFigureReach', () => {
+  it('reaches as far around a corner as the largest piece that stands on one', () => {
+    const reach = measureFigureReach();
+    for (const sprite of SPRITES.slice(3, 8)) {
+      const outline = outlineFigure(sprite, ORIGIN);
+      expect(outline.left).toBeGreaterThanOrEqual(reach.left);
+      expect(outline.right).toBeLessThanOrEqual(reach.right);
+      expect(outline.top).toBeGreaterThanOrEqual(reach.top);
+      expect(outline.bottom).toBeLessThanOrEqual(reach.bottom);
+    }
+    expect(reach.top).toBeCloseTo(outlineFigure('city', ORIGIN).top - 0.04, PIXEL_DIGITS);
+  });
+
+  it('reaches around the widest brass disc of a chosen piece, its rim and its edge included', () => {
+    const reach = measureFigureReach();
+    const { drop, rim, thickness, radius } = MARK.disc;
+    const { across, down } = measureDisc('walled-city', true);
+    expect(across).toBeGreaterThan(HEX_RADIUS * radius['walled-city']);
+    expect(measureDisc('walled-city', false).across).toBe(HEX_RADIUS * radius['walled-city']);
+    expect(reach.right).toBeCloseTo(across + (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
+    expect(reach.left).toBeCloseTo(-across - (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
+    expect(reach.bottom).toBeGreaterThanOrEqual(HEX_RADIUS * (drop + thickness) + down);
+    expect(reach.bottom).toBeCloseTo(
+      outlineFigure('walled-city', ORIGIN).bottom + 0.04,
+      PIXEL_DIGITS,
+    );
+  });
+});
+
+describe('readRoadSprite', () => {
+  it('picks the road that lies along its edge, whichever end the edge starts from', () => {
+    expect([90, -90].map(readRoadSprite)).toEqual(['road-upright', 'road-upright']);
+    expect([30, -150, 29.999999].map(readRoadSprite)).toEqual([
+      'road-falling',
+      'road-falling',
+      'road-falling',
+    ]);
+    expect([150, -30, 150.000001].map(readRoadSprite)).toEqual([
+      'road-rising',
+      'road-rising',
+      'road-rising',
+    ]);
+  });
+});

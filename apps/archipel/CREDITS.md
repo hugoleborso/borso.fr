@@ -1,0 +1,60 @@
+# Credits
+
+Third-party work that Archipel ships, with its author and its licence.
+
+## Art and fonts
+
+- Game icons from [game-icons.net](https://game-icons.net/), under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shipped through
+  `@iconify-json/game-icons`. The registry in
+  `site/src/components/atoms/game-icon-paths.core.ts` bundles these, by author:
+
+  - Delapouite: `aqueduct`, `brick-wall`, `cactus`, `card-exchange`, `castle-ruins`, `chest`, `coins-pile`, `cornucopia`, `dice-six-faces-five`, `drakkar`, `fog`, `gold-nuggets`, `house`, `island`, `laurels-trophy`, `military-fort`, `money-stack`, `next-button`, `pay-money`, `podium-winner`, `ram-profile`, `road`, `rolled-cloth`, `spy`, `stone-wall`, `sword-brandish`, `trophy-cup`, `two-coins`, `upgrade`, `vertical-banner`, `village`, `wheelbarrow`.
+  - Lorc: `anchor`, `broken-shield`, `castle`, `checked-shield`, `cloak-dagger`, `cowled`, `crossed-swords`, `crown-coin`, `crystal-ball`, `galleon`, `gift-of-knowledge`, `hood`, `hourglass`, `laurel-crown`, `medal`, `open-book`, `pine-tree`, `poker-hand`, `rally-the-troops`, `rock`, `sands-of-time`, `scroll-unfurled`, `swap-bag`, `trade`, `vintage-robot`, `visored-helm`, `wheat`, `wooden-sign`.
+  - Faithtoken: `card-random`, `minerals`, `ore`.
+  - Quoting: `card-play`.
+  - Skoll: `mounted-knight`.
+
+- Display font [Modern Antiqua](https://fonts.google.com/specimen/Modern+Antiqua) by
+  wmk69, under the [SIL Open Font License 1.1](https://openfontlicense.org/),
+  shipped through `@fontsource/modern-antiqua`.
+
+- Interface icons from [Lucide](https://lucide.dev/), under the ISC licence,
+  shipped through `lucide-react`.
+
+## Code
+
+### Scripted bot heuristics of jvstokes/catan
+
+The Amateur bot's position value, spot value, style weights and move choice
+are a TypeScript port of the scripted bots in `engine/catan.cpp` of
+[jvstokes/catan](https://github.com/jvstokes/catan), read on 2026-12-20. The
+ported files carry `SPDX-License-Identifier: MIT` and `SPDX-FileCopyrightText`
+lines: `api/src/bots/greedy-value.core.ts`, `api/src/bots/bot-styles.core.ts`
+and `api/src/bots/casual-bot.core.ts`. The source plays two seats. The
+generalization to six seats, the trades with players and the expansions are
+Archipel's own.
+
+```text
+MIT License
+
+Copyright (c) 2026 Jackson Stokes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
