@@ -1624,7 +1624,7 @@ importers:
     devDependencies:
       '@sentry/aws-serverless':
         specifier: 'catalog:'
-        version: 11.26.0(rollup@4.60.2)
+        version: 11.29.0(rollup@4.60.2)
       '@stryker-mutator/core':
         specifier: 'catalog:'
         version: 9.6.1(@types/node@24.19.2)
