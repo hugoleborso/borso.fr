@@ -530,8 +530,9 @@ the identifiers of the write, never the words typed.
 
 Lives in: `site/src/lib/outbox-departures.utils.ts`, `site/src/lib/outbox-rows.core.ts` (`toDeparture`)
 
-Not to be confused with: **gone**, the note that a kept write was answered or
-dropped while the disk refused to delete it, in the same file.
+Not to be confused with: **gone**, the note that the member dropped a kept
+write, or that the server answered it while the disk refused to delete it, in the
+same file.
 
 ## Set aside
 

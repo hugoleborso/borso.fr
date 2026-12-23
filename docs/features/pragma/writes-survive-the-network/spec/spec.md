@@ -61,7 +61,8 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - Safari erases the storage of a site after 7 days of Safari use without a gesture on it. An application installed on the home screen is exempt ([WebKit](https://webkit.org/tracking-prevention/), read on 2026-12-23).
 - A change made by an assistant through MCP does not go through the phone, so it is out of scope.
 - Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.
-- When the browser refuses `localStorage` as well as the disk, these notes last only as long as the tab. An older value can then still win between two tabs, and an alert is lost if the app closes.
+- When the browser refuses `localStorage` alone, an alert not yet delivered is lost if the app closes.
+- When it refuses the disk too, these notes last only as long as the tab. An older value can then still win between two tabs, and an alert is lost if the app closes.
 - While a later change waits behind one set aside, the screens reading the same data keep the copy they hold, so what the member typed stays visible. What others change there shows once the member sends or drops the change set aside.
 - A visitor with no account, who votes or changes a registration, needs the network. Nothing of theirs is kept, because their token must not reach the disk.
 
