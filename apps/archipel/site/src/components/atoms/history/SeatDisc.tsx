@@ -33,7 +33,7 @@ export function SeatDisc({ nickname, colour, isBot = false, size = 'medium' }: S
     <span
       className={disc({
         size,
-        className: paint === null ? 'bg-shoal border-oak-deep text-ink' : '',
+        className: paint === null ? 'bg-shoal-near border-oak-deep text-ink' : '',
       })}
       style={style}
       aria-hidden="true"

@@ -58,7 +58,7 @@ export function HomeScreen() {
           type="button"
           aria-label={t('account')}
           onClick={() => navigateTo({ name: 'account', search: '' })}
-          className="pressable focus-ring flex size-12 shrink-0 items-center justify-center"
+          className="brass-button face-paper flex size-12 shrink-0 items-center justify-center rounded-full"
         >
           <ColourSwatch colour={signedInPlayer.data?.colour ?? 'none'} size="profile">
             <GameIcon concept="ui.account" size={28} />

@@ -55,6 +55,11 @@ describe('GroupRow', () => {
       expect.arrayContaining(['min-w-12', 'flex-1']),
     );
     const chips = [...stack.children].filter((part) => part.textContent.startsWith('+'));
+    for (const chip of chips) {
+      expect(chip.className.split(' ')).toEqual(
+        expect.arrayContaining(['size-7', 'text-xs', 'tracking-tight']),
+      );
+    }
     expect(chips.map((chip) => chip.textContent)).toStrictEqual([
       '+12',
       '+11',

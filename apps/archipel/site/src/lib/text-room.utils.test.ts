@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { countWrappedLines, estimateLongestPartEms, estimateTextEms } from './text-room.utils';
+
+const LETTERS = Array.from({ length: 95 }, (_, index) => String.fromCodePoint(32 + index));
+
+// @FollowsBlueprint test-pure-unit
+describe('estimateTextEms', () => {
+  it.each([
+    ['fraunces', 0.35, " !',.:;[ijl|"],
+    ['fraunces', 0.45, '"()-I]ft{}'],
+    ['fraunces', 0.5, '/1\\^_rsz'],
+    ['fraunces', 0.55, '7<>?Jce'],
+    ['fraunces', 0.6, '+35=agovxy'],
+    ['fraunces', 0.65, '$*24689FLSZbdhknpqu~'],
+    ['fraunces', 0.7, '#0EPTY'],
+    ['fraunces', 0.75, 'ABCVX'],
+    ['fraunces', 0.8, '%&DGKNOQRU'],
+    ['fraunces', 0.9, 'Hw'],
+    ['fraunces', 1, '@Mm'],
+    ['fraunces', 1.15, 'W`'],
+    ['figtree', 0.25, " ',.`il"],
+    ['figtree', 0.35, '!":;I[]jr|'],
+    ['figtree', 0.45, '()-/1\\_ft{}'],
+    ['figtree', 0.5, '*ksxz'],
+    ['figtree', 0.55, '37?FJLacevy'],
+    ['figtree', 0.6, '$2569EPT^bdghnopqu~'],
+    ['figtree', 0.65, '#&+048<=>BKRSXYZ'],
+    ['figtree', 0.7, 'ADV'],
+    ['figtree', 0.75, 'CU'],
+    ['figtree', 0.8, '%GHNOQw'],
+    ['figtree', 0.9, 'Mm'],
+    ['figtree', 1.15, '@W'],
+  ] as const)('counts, in %s, %s em for each of %s', (face, ems, letters) => {
+    expect(LETTERS.filter((letter) => estimateTextEms(letter, face) === ems).join('')).toBe(
+      letters,
+    );
+  });
+
+  it('adds the letters, counts an accented one as its bare letter and an unknown one as the widest', () => {
+    expect(estimateTextEms('Été', 'fraunces')).toBeCloseTo(0.7 + 0.45 + 0.55);
+    expect(estimateTextEms('漢字', 'figtree')).toBeCloseTo(2.3);
+    expect(estimateTextEms('’', 'fraunces')).toBe(0.35);
+  });
+});
+
+describe('estimateLongestPartEms', () => {
+  it('measures the longest part a line break cannot cut, a hyphen ending one', () => {
+    expect(estimateLongestPartEms('a mm-m a', 'figtree')).toBeCloseTo(0.9 * 2 + 0.45);
+    expect(estimateLongestPartEms('mmm  a', 'figtree')).toBeCloseTo(2.7);
+    expect(estimateLongestPartEms('', 'figtree')).toBe(0);
+  });
+});
+
+describe('countWrappedLines', () => {
+  it.each([
+    ['fills a line to its end', 'MM', 2, 1],
+    ['counts the space between two words', 'M M', 2.34, 2],
+    ['keeps two words that fit on one line to its end', 'M M', 2.35, 1],
+    ['moves a word that does not fit to the next line', 'M MM M', 3.4, 2],
+    ['cuts a word wider than a line, from a line of its own', 'M MMMMM', 2, 4],
+    ['goes on after the end of a cut word', 'MMM M', 2.4, 2],
+  ])('%s', (_rule, text, roomEms, lines) => {
+    expect(countWrappedLines(text, 'fraunces', roomEms)).toBe(lines);
+  });
+});

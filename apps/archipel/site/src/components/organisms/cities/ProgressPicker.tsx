@@ -105,12 +105,12 @@ export function ProgressPicker({ plays, picked, seatOf, onPick }: ProgressPicker
               aria-pressed={option.isPicked}
               onClick={() => onPick(option.play)}
               className={clsx(
-                'brass-button flex min-h-12 max-w-44 min-w-0 items-center gap-2 rounded-full py-1 pr-3.5 pl-1.5',
+                'brass-button flex min-h-12 max-w-[min(11rem,calc(50%-0.25rem))] min-w-0 items-center gap-2 rounded-full py-1 pr-3.5 pl-1.5',
                 option.isPicked ? 'face-brass' : 'face-paper',
               )}
             >
               <ColourDisc fill={option.paint.body} ink={option.paint.ink} size={28} />
-              <span className="text-left text-sm wrap-anywhere">{option.shown.name}</span>
+              <span className="text-left text-sm leading-4 wrap-anywhere">{option.shown.name}</span>
             </button>
           ))}
         </div>

@@ -63,6 +63,29 @@ describe('every button is a brass-rimmed round or pill, and every text is readab
     expect(TOKENS).toMatch(/@utility field-well \{[^}]*border-radius: var\(--radius-field\);/);
   });
 
+  it('gives the brass rim to every round button that draws an ivory face', () => {
+    const rimless = components.flatMap(({ file, source }) =>
+      listTags(source, 'button')
+        .filter((tag) => /rounded-(?:full|3xl)/.test(tag) && /\bbg-parchment/.test(tag))
+        .filter((tag) => !/brass-button|border-gold/.test(tag))
+        .map((tag) => `${file}: ${tag.trim()}`),
+    );
+    expect(rimless).toStrictEqual([]);
+    for (const owner of [
+      'organisms/GameDock.tsx',
+      'organisms/HomeScreen.tsx',
+      'organisms/cities/ImprovementRow.tsx',
+    ]) {
+      const source = components.find(({ file }) => file === owner)?.source ?? '';
+      expect(listTags(source, 'button').join('\n')).toMatch(/brass-button face-paper/);
+    }
+  });
+
+  it('draws the rim of a chosen card in the brass of the other chosen options', () => {
+    const card = components.find(({ file }) => file === 'atoms/CardFace.tsx');
+    expect(card?.source).toMatch(/outline-brass-rim': isRaised/);
+  });
+
   it('cancels the outline of no element that draws its focus with one', () => {
     const cancelled = sources.flatMap(({ file, source }) =>
       [...listTags(source, '[A-Za-z]+'), ...(source.match(/'[^'\n]*'|`[^`]*`/g) ?? [])]

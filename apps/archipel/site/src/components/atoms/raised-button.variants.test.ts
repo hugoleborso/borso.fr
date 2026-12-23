@@ -116,6 +116,12 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     },
   );
 
+  it('writes an initial at 4.5 to 1 or more on the disc of a player with no colour', () => {
+    expect(measureContrast(readToken('ink'), readToken('shoal-near'))).toBeGreaterThanOrEqual(
+      AA_TEXT_CONTRAST,
+    );
+  });
+
   it('writes the options left unchosen at 4.5 to 1 or more on their track', () => {
     expect(measureContrast(readToken('ink-chip'), readToken('track'))).toBeGreaterThanOrEqual(
       AA_TEXT_CONTRAST,

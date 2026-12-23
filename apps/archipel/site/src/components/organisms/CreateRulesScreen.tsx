@@ -136,6 +136,7 @@ export function CreateRulesScreen() {
                     ? t('rules.noTimer')
                     : t('seconds', { count: settings.turnTimerSeconds })
                 }
+                isWord={settings.turnTimerSeconds === null}
                 decreaseLabel={t('rules.shorter')}
                 increaseLabel={t('rules.longer')}
                 onDecrease={() => change((current) => stepTurnTimer(current, -1))}

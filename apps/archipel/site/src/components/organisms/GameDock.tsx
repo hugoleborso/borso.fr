@@ -174,7 +174,7 @@ export function GameDock(props: GameDockProps) {
         onClick={props.onOpenLog}
         aria-label={t('logStrip')}
         className={clsx(
-          'pressable focus-ring bg-parchment-light rounded-3xl shadow-tile flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3.5',
+          'brass-button face-paper rounded-3xl flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3.5',
           { 'animate-shake': isRefusal },
         )}
         key={props.shakeKey}

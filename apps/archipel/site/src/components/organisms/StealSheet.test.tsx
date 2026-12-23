@@ -59,6 +59,16 @@ function nameOf(seat: number): string {
 
 // @FollowsBlueprint test-component-render
 describe('StealSheet', () => {
+  it('writes a long word smaller on a phone rather than break it, and the other names as usual', () => {
+    const names = ['', 'Bartholomé Grandchampagn', 'Hugo', 'o'.repeat(12)];
+    const victims = PANELS.filter((panel) => panel.seat !== 0);
+    mount(<StealSheet victims={victims} nameOf={(seat) => names[seat] ?? ''} onSteal={vi.fn()} />);
+    const sizes = [...document.querySelectorAll('section button span.wrap-anywhere')].map((name) =>
+      name.className.replace('max-w-full wrap-anywhere ', ''),
+    );
+    expect(sizes).toStrictEqual(['text-xs sm:text-sm', 'text-sm', 'text-label sm:text-sm']);
+  });
+
   it('offers one button per victim and steals from the tapped one', () => {
     const onSteal = vi.fn();
     const victims = PANELS.filter((panel) => panel.seat === 1 || panel.seat === 3);

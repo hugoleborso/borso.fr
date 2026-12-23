@@ -5,7 +5,9 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import type { PanelState } from '@site/lib/game-screen.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { deriveStealNameRoom, selectStealNameSize, type StealNameSize } from './steal-name.core';
 
 interface StealSheetProps {
   readonly victims: readonly PanelState[];
@@ -17,9 +19,17 @@ const SHOWN_CARD_BACKS = 3;
 
 const MOST_VICTIMS_PER_ROW = 3;
 
+const NAME_CLASS_BY_SIZE: Readonly<Record<StealNameSize, string>> = {
+  usual: 'text-sm',
+  small: 'text-label sm:text-sm',
+  smallest: 'text-xs sm:text-sm',
+};
+
 // @FollowsBlueprint organism-presentational
 export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
   const { t } = useTranslation('game');
+  const cardsPerRow = Math.min(victims.length, MOST_VICTIMS_PER_ROW);
+  const nameRoom = deriveStealNameRoom(cardsPerRow);
   return (
     <SheetPanel dim="medium" label={t('steal.title')}>
       <div className="flex items-center justify-center gap-2" aria-hidden="true">
@@ -31,7 +41,7 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
       <div
         className="grid gap-2"
         style={{
-          gridTemplateColumns: `repeat(${Math.min(victims.length, MOST_VICTIMS_PER_ROW)}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${cardsPerRow}, minmax(0, 1fr))`,
         }}
       >
         {victims.map((victim) => {
@@ -49,7 +59,14 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
               style={{ borderTopColor: paint.body }}
             >
               <ColourDisc fill={paint.body} ink={paint.ink} size={52} />
-              <span className="max-w-full text-sm wrap-anywhere">{nameOf(victim.seat)}</span>
+              <span
+                className={clsx(
+                  'max-w-full wrap-anywhere',
+                  NAME_CLASS_BY_SIZE[selectStealNameSize(nameOf(victim.seat), nameRoom)],
+                )}
+              >
+                {nameOf(victim.seat)}
+              </span>
               <span className="flex items-center gap-1">
                 {Array.from(
                   { length: Math.min(victim.handCount, SHOWN_CARD_BACKS) },

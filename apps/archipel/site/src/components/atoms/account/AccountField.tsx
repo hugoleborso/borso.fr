@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
@@ -34,7 +35,12 @@ export function AccountField({
       <label htmlFor={inputId} className="text-ink-soft text-label">
         {label}
       </label>
-      <span className="field-well focus-within:outline-sea flex h-[50px] items-center gap-2 pr-0.5 pl-4 focus-within:outline-2">
+      <span
+        className={clsx(
+          'field-well focus-within:outline-sea flex h-[50px] items-center gap-2 pl-4 focus-within:outline-2',
+          trailing === undefined ? 'pr-4' : 'pr-0.5',
+        )}
+      >
         <Icon aria-hidden="true" className="text-ink size-5 shrink-0" />
         <input
           id={inputId}
