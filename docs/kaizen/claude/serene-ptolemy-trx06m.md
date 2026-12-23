@@ -104,3 +104,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 06:56] `visual-validator` The variable was empty in the script, and 55 iPhone states ran in the desktop session with no error. (where: a script that reads its session name from an environment variable named PS2)
 - [2026-12-23 06:56] `visual-validator` No visible element matches, while the button's accessible name starts with that text and goes on with the name of the text it opens. (where: scripts/browser/touch-tap.ts --selector 'text=Lire en entier')
 - [2026-12-23 06:58] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
+- [2026-12-23 07:00] `visual-validator` an eval that awaits about 30 s answers CDP command timed out, one of 12 s answers (where: agent-browser eval --stdin on /history/HHA2C/replay)
+- [2026-12-23 07:00] `visual-validator` a node script past the timeout kept running in the background and drove the same agent-browser session as the next script (where: Bash, 600 s foreground timeout)

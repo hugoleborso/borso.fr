@@ -4,9 +4,9 @@ import {
   formatClockTime,
   formatDueDate,
   formatTimeAgo,
-  formatSeasonDate,
   formatSessionDate,
   formatSessionDateTime,
+  formatUpcomingDate,
   isDueDatePast,
 } from './formatters.utils';
 
@@ -29,22 +29,20 @@ describe('formatters.utils', () => {
     });
   });
 
-  describe('formatSeasonDate', () => {
-    const IN_DECEMBER = new Date('2026-12-23T12:00:00Z').getTime();
+  describe('formatUpcomingDate', () => {
+    const NOW = new Date('2026-12-23T12:00:00Z').getTime();
 
-    it('leaves the year out for a date of the season under way, from September to August', () => {
-      expect(formatSeasonDate('2026-12-30T12:00:00Z', IN_DECEMBER, 'fr')).toBe('mer. 30 déc.');
-      expect(formatSeasonDate('2027-08-30T12:00:00Z', IN_DECEMBER, 'fr')).toBe('lun. 30 août');
-      expect(formatSeasonDate('2026-09-02T12:00:00Z', IN_DECEMBER, 'fr')).toBe('mer. 2 sept.');
+    it('leaves the year out for a date less than a year ahead', () => {
+      expect(formatUpcomingDate('2026-12-30T12:00:00Z', NOW, 'fr')).toBe('mer. 30 déc.');
+      expect(formatUpcomingDate('2027-12-22T12:00:00Z', NOW, 'fr')).toBe('mer. 22 déc.');
     });
 
-    it('keeps the year for a date of another season', () => {
-      expect(formatSeasonDate('2027-09-02T12:00:00Z', IN_DECEMBER, 'fr')).toContain('2027');
-      expect(formatSeasonDate('2026-08-30T12:00:00Z', IN_DECEMBER, 'fr')).toContain('2026');
+    it('keeps the year for a date a year ahead or more', () => {
+      expect(formatUpcomingDate('2027-12-23T12:00:00Z', NOW, 'fr')).toBe('jeu. 23 déc. 2027');
     });
 
     it('returns the input untouched when the ISO string is malformed', () => {
-      expect(formatSeasonDate('not-a-date', IN_DECEMBER, 'fr')).toBe('not-a-date');
+      expect(formatUpcomingDate('not-a-date', NOW, 'fr')).toBe('not-a-date');
     });
   });
 

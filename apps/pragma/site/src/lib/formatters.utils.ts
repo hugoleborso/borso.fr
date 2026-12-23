@@ -15,16 +15,12 @@ export function formatSessionDate(iso: string, locale: string): string {
   return formatter.format(date);
 }
 
-const SEASON_FIRST_MONTH_INDEX = 8;
+const MS_PER_YEAR = 365 * 24 * 60 * 60 * 1000;
 
-function seasonOf(date: Date): number {
-  const hasStarted = date.getMonth() >= SEASON_FIRST_MONTH_INDEX;
-  return hasStarted ? date.getFullYear() : date.getFullYear() - 1;
-}
-
-export function formatSeasonDate(iso: string, nowEpochMs: number, locale: string): string {
+export function formatUpcomingDate(iso: string, nowEpochMs: number, locale: string): string {
   const date = new Date(iso);
-  if (seasonOf(date) !== seasonOf(new Date(nowEpochMs))) return formatSessionDate(iso, locale);
+  const isWithinAYear = date.getTime() - nowEpochMs < MS_PER_YEAR;
+  if (!isWithinAYear) return formatSessionDate(iso, locale);
   return new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',

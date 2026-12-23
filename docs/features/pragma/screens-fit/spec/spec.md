@@ -96,7 +96,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Songs
 
-3. **Song page.** Five stacked tabs replace four: Info, Notes, Accords, Prises, Liens. Info holds energy, lineup and setlists, and the lineup scrolls alone when it does not fit. Past three listen buttons, the phone shows their logos on one row. Notes shows the lines that fit and opens the viewer. Liens shows one embedded player at a time, chosen by a `SegmentedChoice` named after the provider, or by a select when the names do not fit on one line, and the player takes the room left. Title, listen buttons and tabs are pinned. `?tab=info|chords|takes` keep working. The i18n parity test names `catalog.viewTabInfo`, so that key stays.
+3. **Song page.** Five stacked tabs replace four: Info, Notes, Accords, Prises, Liens. Info holds energy, lineup and setlists, and the lineup scrolls alone when it does not fit. Past three listen buttons, the phone shows their logos alone, up to six per row. Notes shows the lines that fit and opens the viewer. Liens shows one embedded player at a time, chosen by a `SegmentedChoice` named after the provider, or by a select when the names do not fit on one line, and the player takes the room left. Title, listen buttons and tabs are pinned. `?tab=info|chords|takes` keep working. The i18n parity test names `catalog.viewTabInfo`, so that key stays.
    *Video path:* `/catalog/SONG`. Scroll, then tap Notes, Liens and the second provider.
 
 4. **Song, Accords.** The tab shows the chart switcher, a select when its pills do not fit on one line, the transposition and the first lines of the chart, in the room left. A tap opens the whole chart in the viewer, at the chosen transposition. A tablature wider than the phone scrolls sideways only inside the viewer.
@@ -156,7 +156,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Home, band, account
 
-21. **Home.** The next-session card and the tabs are pinned, and the list scrolls. The card keeps its content and tightens its spacing on the phone. The next concert reads whole, its date without the year when it falls in the season under way, from September to August.
+21. **Home.** The next-session card and the tabs are pinned, and the list scrolls. The card keeps its content and tightens its spacing on the phone. The next concert reads whole, its date without the year when it is less than a year ahead.
     *Video path:* `/app`. Scroll, tap Tâches, scroll.
 
 22. **Band.** Two pinned tabs, Groupe (the menu) and Liens (the band links with their add button).
@@ -202,7 +202,6 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 | `account.calendarFeedRemoveQuestion` | Retirer {{name}} ? Il faudra son adresse secrète pour le reconnecter. |
 | `account.calendarFeedsFull` | {{count}} agendas, c'est le maximum. Retires-en un pour en ajouter. |
 | `catalog.lastSaveFailed` | Enregistrement échoué. Le morceau est affiché tel qu'il était avant. |
-| `common.offlineHint` | Lecture seule : catalogue, accords et prochaine setlist. |
 | `compos.deleteConfirm` | Supprimer la compo et ses pistes ? Morceau et inspirations restent. |
 | `crash.body` | Recharge la page. Si l'erreur revient, vide la copie stockée. |
 | `freeSlots.bandCalendar.steps.addAccount` | Dans Réglages, Calendrier, Comptes, ajoute le compte Google du groupe. |

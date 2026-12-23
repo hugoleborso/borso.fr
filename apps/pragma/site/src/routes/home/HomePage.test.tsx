@@ -168,6 +168,7 @@ describe('the home page', () => {
     expect(concertLink.getAttribute('href')).toBe(`/sessions/${LATER_CONCERT.id}`);
     const facts = within(concertLink).getByText(new RegExp(LATER_CONCERT.venue));
     expect(facts.classList.contains('truncate')).toBe(false);
+    expect(facts.textContent).not.toMatch(/20\d\d/);
   });
 
   it('does not repeat the concert when the next session is that concert', async () => {
