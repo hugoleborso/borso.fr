@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
@@ -61,17 +62,15 @@ export function InspirationsPage(): JSX.Element {
 
   const saveInspiration = async (fields: InspirationFieldsShape): Promise<void> => {
     const inspirationId = edited?.inspirationId ?? null;
-    if (inspirationId === null) {
-      await whenSaved(
-        create.mutateAsync({
-          inspiration: { id: crypto.randomUUID(), ...fields },
-          author: signedInMember.data ?? null,
-        }),
-      );
-    } else {
-      await whenSaved(update.mutateAsync({ id: inspirationId, changes: fields }));
-    }
-    setEdited(null);
+    await whenSaved(
+      inspirationId === null
+        ? create.mutateAsync({
+            inspiration: { id: crypto.randomUUID(), ...fields },
+            author: signedInMember.data ?? null,
+          })
+        : update.mutateAsync({ id: inspirationId, changes: fields }),
+      () => setEdited(null),
+    );
   };
 
   const editInspiration = (inspiration: InspirationRecord): void => {
@@ -82,7 +81,7 @@ export function InspirationsPage(): JSX.Element {
     setDeletionRefusal(null);
     remove.mutate(
       { id: inspirationId },
-      { onError: (error) => setDeletionRefusal(readInspirationRefusal(error)) },
+      { onError: unlessSetAside((error) => setDeletionRefusal(readInspirationRefusal(error))) },
     );
   };
 

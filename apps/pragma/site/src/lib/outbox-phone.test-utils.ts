@@ -9,7 +9,8 @@ import { openOutboxStorage, type RunExclusively } from './outbox.adapter';
 import { announceEachWrite } from './outbox-tabs.adapter';
 import type { ChangeRequest, KeptChange, OutboxAlert } from './outbox.core';
 import { createFakeNoteStorage, type FakeNoteStorage } from './outbox.test-utils';
-import { createOutbox, type Outbox, type OutboxAttempt } from './outbox.store';
+import { createOutbox, type Outbox } from './outbox.store';
+import type { OutboxAttempt } from './outbox-attempt.utils';
 
 export const ROW = '/api/tasks/11111111-0000-4000-8000-000000000000';
 export const OTHER_ROW = '/api/tasks/22222222-0000-4000-8000-000000000000';

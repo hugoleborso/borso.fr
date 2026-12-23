@@ -17,8 +17,7 @@ import {
 } from '../../components/molecules/media-query-matching.hook';
 import { BarsKanban } from '../../components/organisms/BarsKanban';
 import { BarsList, type BarsListRow } from '../../components/organisms/BarsList';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { didCopyTextToClipboard } from '../../lib/clipboard.adapter';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';

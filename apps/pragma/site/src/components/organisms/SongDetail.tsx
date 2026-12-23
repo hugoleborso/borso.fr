@@ -48,6 +48,7 @@ export interface SongDetailProps {
   readonly instruments: readonly LineupInstrument[];
   readonly lineupRows: readonly SongLineupRow[];
   readonly hasSideLoadFailed: boolean;
+  readonly isLineupRead: boolean;
   readonly selectedTakeId: string | null;
   readonly onSelectTake: (takeId: string | null) => void;
   readonly tab: SongPageTab;
@@ -142,11 +143,18 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                     onChange={(level) => updateSong.mutate({ id: song.id, baseEnergy: level })}
                   />
                 </Card>
-                <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
-                <p className="m-0 flex items-center gap-2 text-meta text-ink-soft">
-                  <Icon name="setlist" size="sm" />
-                  {t(setlistsLine.messageKey, { names: setlistsLine.names })}
-                </p>
+                {props.isLineupRead ? (
+                  <SongLineupChips
+                    rows={props.lineupRows}
+                    onEdit={() => setLineupEditorOpen(true)}
+                  />
+                ) : null}
+                {setlistsQuery.data === undefined ? null : (
+                  <p className="m-0 flex items-center gap-2 text-meta text-ink-soft">
+                    <Icon name="setlist" size="sm" />
+                    {t(setlistsLine.messageKey, { names: setlistsLine.names })}
+                  </p>
+                )}
                 <SongLinksCard links={song.links} />
                 {props.compositionId === null ? null : (
                   <Link

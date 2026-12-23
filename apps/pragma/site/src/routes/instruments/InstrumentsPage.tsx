@@ -15,8 +15,7 @@ import {
   type InstrumentFormValues,
 } from '../../components/organisms/InstrumentFormSheet';
 import { InstrumentsList } from '../../components/organisms/InstrumentsList';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import {
   useCreateInstrument,
   useDeleteInstrument,
@@ -66,8 +65,8 @@ export function InstrumentsPage(): JSX.Element {
       instrumentId === null
         ? create.mutateAsync(values)
         : update.mutateAsync({ id: instrumentId, ...values }),
+      () => setEdited(null),
     );
-    setEdited(null);
   };
 
   const instruments = useMemo(() => list.data?.instruments ?? NO_ROWS, [list.data]);

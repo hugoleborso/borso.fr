@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { ApiError } from '../api.client';
+import { ChangeSetAsideError } from '../change-set-aside.utils';
 
 export interface TakenDeezerTrack {
   readonly songId: string;
@@ -25,6 +26,7 @@ const deezerTrackTakenBodySchema = z.object({
 
 // @FollowsBlueprint core-message-selection
 export function selectSongSaveRefusal(error: unknown): SongSaveRefusal {
+  if (error instanceof ChangeSetAsideError) return NO_SAVE_REFUSAL;
   if (!(error instanceof ApiError)) return GENERIC_REFUSAL;
   const taken = deezerTrackTakenBodySchema.safeParse(error.body);
   if (!taken.success) return GENERIC_REFUSAL;

@@ -7,7 +7,6 @@ import { isBandDataQuery } from '../components/organisms/session-gate.core';
 import { onSessionEnded, outbox } from './api.client';
 import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
 import { readMemberPresence } from './member-presence.setup';
-import { noticedFailures } from './change-failure.setup';
 import { limitRollback } from './rollback-limits.setup';
 import { MutationCacheInFiringOrder } from './mutation-order.setup';
 import { waitForKeptChanges } from './outbox-reads.setup';
@@ -43,11 +42,7 @@ export const queryClient = new QueryClient({
     onError: (error, query) => query.meta?.reportFailure?.(error),
   }),
   mutationCache: new MutationCacheInFiringOrder({
-    onMutate: (_variables, mutation) => {
-      noticedFailures.noteStart(mutation);
-    },
-    onError: (error, _variables, _context, mutation, { client }) => {
-      noticedFailures.noteFailure(mutation, error);
+    onError: (_error, _variables, _context, mutation, { client }) => {
       limitRollback(mutation, client);
     },
   }),

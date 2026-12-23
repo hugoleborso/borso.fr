@@ -14,6 +14,8 @@ import {
 } from '../../lib/queries/setlist-breaks.queries';
 import { listItemIds, type PlacedBreak, restoreBreakPlacement } from './setlist-breaks.core';
 
+type FailureHandler = (error: unknown) => void;
+
 const NO_BREAK: readonly PlacedBreak[] = [];
 
 export interface SetlistBreakListProps {
@@ -25,13 +27,13 @@ export interface SetlistBreakListProps {
 
 export interface SetlistBreakActions {
   readonly listProps: SetlistBreakListProps;
-  readonly withdrawSong: (songIndex: number, onFailure: () => void) => () => void;
+  readonly withdrawSong: (songIndex: number, onFailure: FailureHandler) => FailureHandler;
   readonly rememberPlacement: (songIndex: number) => () => void;
 }
 
 export function useSetlistBreakActions(
   setlistId: string,
-  onFailure: () => void,
+  onFailure: FailureHandler,
 ): SetlistBreakActions {
   const breaksQuery = useSetlistBreaks(setlistId);
   const insertBreak = useInsertSetlistBreak();

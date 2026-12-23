@@ -9,11 +9,13 @@ interface SavingFollowUp {
   readonly asker?: Asker;
 }
 
-export async function whenSaved(saving: Promise<unknown>): Promise<void> {
+export const whenAnsweredOrKept = outbox.whenAnsweredOrKept;
+
+export async function whenSaved(saving: Promise<unknown>, moveOn: () => void): Promise<void> {
   const screen = readShownScreen('sheet');
   await outbox.whenAnsweredOrKept(saving);
-  const hasMemberLeft = !isStillShown(screen);
-  if (hasMemberLeft) await new Promise<never>(() => undefined);
+  const canMoveOn = isStillShown(screen);
+  if (canMoveOn) moveOn();
 }
 
 // @FollowsBlueprint machine-singleton

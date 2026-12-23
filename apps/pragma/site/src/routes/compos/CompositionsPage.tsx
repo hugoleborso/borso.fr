@@ -4,6 +4,7 @@ import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { useNavigate } from 'react-router-dom';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
@@ -31,6 +32,7 @@ export function CompositionsPage(): JSX.Element {
   const create = useCreateComposition();
   const [isCreating, setIsCreating] = useState(false);
 
+  const hasCreationFailed = hasChangeFailed([create]);
   const compositions = list.data?.compositions ?? NO_COMPOSITIONS;
   const nextTitle = t('compos.defaultTitle', {
     number: selectNextCompositionNumber(
@@ -52,7 +54,7 @@ export function CompositionsPage(): JSX.Element {
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('compos.title')} />
-      {create.isError ? (
+      {hasCreationFailed ? (
         <HintText tone="danger" role="alert">
           {t('compos.createFailed')}
         </HintText>

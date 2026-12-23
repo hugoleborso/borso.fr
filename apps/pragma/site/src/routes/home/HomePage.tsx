@@ -168,7 +168,7 @@ export function HomePage(): JSX.Element {
         <div className="flex flex-col gap-2">
           {isHeldInstrumentListShown ? null : <Overline>{t('home.yourTasks')}</Overline>}
           {view.memberTasks.length === 0 ? (
-            <ReadStatus outcome={selectReadOutcome([tasksQuery])}>
+            <ReadStatus outcome={selectReadOutcome([tasksQuery, signedInMember])}>
               <p className="m-0 text-meta text-ink-soft">{t('home.noOpenTask')}</p>
             </ReadStatus>
           ) : (

@@ -200,7 +200,3 @@ export function selectTasksOfMember(
   if (memberId === null) return [];
   return tasksOf(tasks, memberId);
 }
-
-export function isTaskListEmpty(taskCount: number, isLoading: boolean): boolean {
-  return taskCount === 0 && !isLoading;
-}

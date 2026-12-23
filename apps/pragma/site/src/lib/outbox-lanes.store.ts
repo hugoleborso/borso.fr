@@ -11,9 +11,10 @@ export interface LaneRun {
 
 export interface LaneSettings {
   readonly whenReady: () => Promise<void>;
-  readonly empty: (root: string) => Promise<LaneRun>;
+  readonly empty: (root: string, waitingSince: number) => Promise<LaneRun>;
   readonly runExclusively: RunExclusively;
   readonly wait: (milliseconds: number) => Promise<void>;
+  readonly now: () => number;
 }
 
 export interface OutboxLanes {
@@ -33,27 +34,32 @@ export function createOutboxLanes(settings: LaneSettings): OutboxLanes {
     pass: LanePass,
     failedAttempts: number,
     progressElsewhere: Promise<void>,
-  ): Promise<void> => {
-    const wakeUps = [settings.wait(selectRetryDelay(failedAttempts)), whenHeard(woken)];
+  ): Promise<number> => {
+    const pausedAt = settings.now();
+    const wakeUps = [whenHeard(woken)];
     const isBlocked = pass === 'blocked';
     if (isBlocked) wakeUps.push(progressElsewhere);
-    await Promise.race(wakeUps);
+    return await Promise.race([
+      settings.wait(selectRetryDelay(failedAttempts)).then(() => pausedAt),
+      ...wakeUps.map((wakeUp) => wakeUp.then(settings.now)),
+    ]);
   };
 
   const runLane = async (root: string): Promise<void> => {
     let failedAttempts = 0;
+    let waitingSince = settings.now();
     for (;;) {
       await settings.whenReady();
       asked.delete(root);
       const progressElsewhere = whenHeard(progressed);
       const { pass, hasProgressed } = await settings.runExclusively(root, () =>
-        settings.empty(root),
+        settings.empty(root, waitingSince),
       );
       const isFinished = pass === 'finished';
       if (isFinished && !asked.has(root)) return;
       if (hasProgressed) failedAttempts = 0;
       if (!isFinished) {
-        await pauseLane(pass, failedAttempts, progressElsewhere);
+        waitingSince = await pauseLane(pass, failedAttempts, progressElsewhere);
         failedAttempts += 1;
       }
     }

@@ -64,8 +64,9 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
     setRefusal(NO_SAVE_REFUSAL);
     try {
       const song = buildNewSongPayload(draft);
-      await whenSaved(createSong.mutateAsync(song));
-      navigateTo(`/catalog/${readChosenId(song)}`, { replace: true });
+      await whenSaved(createSong.mutateAsync(song), () =>
+        navigateTo(`/catalog/${readChosenId(song)}`, { replace: true }),
+      );
     } catch (error) {
       setRefusal(selectSongSaveRefusal(error));
     }
@@ -133,7 +134,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       </div>
       {refusal.isGenericFailureShown ? (
         <p className="m-0 text-meta text-danger" role="alert">
-          {t('gear.writeFailed')}
+          {t('common.writeFailed')}
         </p>
       ) : null}
       {refusal.takenTrack === null ? null : (

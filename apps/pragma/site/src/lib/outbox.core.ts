@@ -159,6 +159,17 @@ export function readFinalAnswer(
   return isAlreadyDeleted ? Response.json({}) : response;
 }
 
+const SET_ASIDE_STATUS = TRANSIENT_STATUS.requestTimeout;
+
+export function buildSetAsideAnswer(): Response {
+  return Response.json({ error: 'set-aside' }, { status: SET_ASIDE_STATUS });
+}
+
+// @FollowsBlueprint core-decision
+export function isSetAsideAnswer({ status }: Pick<Response, 'status'>): boolean {
+  return status === SET_ASIDE_STATUS;
+}
+
 export type AttemptVerdict = 'retry' | 'accepted' | 'refused';
 
 // @FollowsBlueprint core-decision

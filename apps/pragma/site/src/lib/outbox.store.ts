@@ -1,5 +1,6 @@
 import type { OutboxStorage, RunExclusively } from './outbox.adapter';
 import {
+  buildSetAsideAnswer,
   type ChangeRequest,
   EMPTY_OUTBOX,
   isLate,
@@ -19,7 +20,9 @@ import { whenHeard } from './listeners.utils';
 import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
 import type { DeviceNotes } from './device-notes.utils';
+import { type AttemptSettings, sendWithinDeadline } from './outbox-attempt.utils';
 import { createDepartureLog } from './outbox-departures.utils';
+import { createStallLog } from './outbox-stalls.utils';
 import { createOutboxLanes, type LanePass, type LaneRun } from './outbox-lanes.store';
 import { createOutboxOpening } from './outbox-opening.store';
 import { createOutboxQueue, type OwnChange } from './outbox-queue.store';
@@ -30,20 +33,13 @@ import {
   type Withdrawal,
 } from './outbox-rows.core';
 
-export type OutboxAttempt =
-  | { readonly kind: 'answered'; readonly response: Response }
-  | { readonly kind: 'dropped'; readonly error: unknown }
-  | { readonly kind: 'session-ended' };
-
-export interface OutboxSettings {
+export interface OutboxSettings extends AttemptSettings {
   readonly storage: OutboxStorage;
   readonly notes: DeviceNotes;
-  readonly send: (change: KeptChange) => Promise<OutboxAttempt>;
   readonly runExclusively: RunExclusively;
   readonly readMemberId: () => string | null;
   readonly isOnline: () => boolean;
   readonly now: () => number;
-  readonly wait: (milliseconds: number) => Promise<void>;
   readonly createKey: () => string;
   readonly buildSessionEndedResponse: () => Response;
 }
@@ -73,13 +69,12 @@ interface SettledChange {
   readonly isSetAside: boolean;
 }
 
-const LONGEST_ANSWER_WAIT_MS = 30_000;
-
 // @FollowsBlueprint external-store-module
 export function createOutbox(settings: OutboxSettings): Outbox {
   const alerts = createOutboxAlerts(settings.notes);
   const outdatedRoots = createOutdatedRoots();
   const departures = createDepartureLog(settings.notes, settings.now);
+  const stalls = createStallLog(settings.notes, settings.createKey());
   const queue = createOutboxQueue({ ...settings, departures, onWithdrawn: outdatedRoots.add });
   const { ownChanges, publish } = queue;
   const unsavedKeys = new Set<string>();
@@ -119,7 +114,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     const { change, response, isSetAside } = settled;
     const own = ownChanges.get(change.key);
     ownChanges.delete(change.key);
-    own?.resolve(response);
+    own?.resolve(isSetAside ? buildSetAsideAnswer() : response);
     const isOutdated = own?.wasDelayed === true || hasLaterChange(queue.changes(), change);
     if (isOutdated) outdatedRoots.add(change.root);
     const settlement = selectSettlement({
@@ -129,14 +124,6 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     });
     await settleBy[settlement](settled);
   };
-
-  const attempt = async (change: KeptChange): Promise<OutboxAttempt> =>
-    await Promise.race([
-      settings.send(change),
-      settings
-        .wait(LONGEST_ANSWER_WAIT_MS)
-        .then((): OutboxAttempt => ({ kind: 'dropped', error: new Error('no-answer') })),
-    ]);
 
   const markDelayed = (key: string): void => {
     const own = ownChanges.get(key);
@@ -149,9 +136,9 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const sendNext = async (next: KeptChange): Promise<LanePass | 'answered'> => {
-    const outcome = await attempt(next);
-    const isCut = outcome.kind === 'dropped';
-    if (!isCut) alerts.deliver();
+    const outcome = await sendWithinDeadline(settings, next);
+    const isReached = outcome.kind !== 'dropped';
+    if (isReached) alerts.deliver();
     if (outcome.kind === 'session-ended') return 'finished';
     const isAnswered = outcome.kind === 'answered';
     if (isAnswered) {
@@ -167,11 +154,12 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       if (isCounted) await queue.rewrite(change);
     }
     markDelayed(next.key);
+    stalls.noteStalled(next.root, settings.now());
     publish();
     return 'stalled';
   };
 
-  const emptyLane = async (root: string): Promise<LaneRun> => {
+  const emptyLane = async (root: string, waitingSince: number): Promise<LaneRun> => {
     let hasProgressed = false;
     for (;;) {
       await queue.read();
@@ -197,9 +185,12 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       if (!isOnline || next.kind === 'none') return { pass: 'finished', hasProgressed };
       if (next.kind === 'blocked') return { pass: 'blocked', hasProgressed };
       if (unsavedKeys.has(next.change.key)) return { pass: 'finished', hasProgressed };
+      const isTriedElsewhere = stalls.hasStalledElsewhere(root, waitingSince);
+      if (isTriedElsewhere) return { pass: 'stalled', hasProgressed };
       departures.noteLeft(next.change);
       const pass = await sendNext(next.change);
       if (pass !== 'answered') return { pass, hasProgressed };
+      stalls.forget(root);
       hasProgressed = true;
       lanes.noteProgress();
     }
@@ -210,10 +201,16 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     empty: emptyLane,
     runExclusively: settings.runExclusively,
     wait: settings.wait,
+    now: settings.now,
   });
 
   const startLanes = (): void => {
     for (const root of queue.snapshot().waitingRoots) lanes.start(root);
+  };
+
+  const lookAgainOnceLate = async (): Promise<void> => {
+    await settings.wait(LATE_CHECK_AFTER_MS);
+    publish();
   };
 
   const release = (): void => {
@@ -230,7 +227,10 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   const opening = createOutboxOpening({
     read: queue.read,
     wait: settings.wait,
-    onRead: resume,
+    onRead: () => {
+      resume();
+      void lookAgainOnceLate();
+    },
     onUnreadable: (error) => alerts.raise({ kind: 'not-read', error }),
   });
   const load = opening.whenDecided;
@@ -245,8 +245,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     if (isAtRisk) alerts.raise({ kind: 'not-kept', change, error: outcome.error });
     lanes.start(change.root);
     publish();
-    await settings.wait(LATE_CHECK_AFTER_MS);
-    publish();
+    await lookAgainOnceLate();
   };
 
   const whenSavedAfter = async (sequence: number): Promise<void> => {
@@ -292,12 +291,11 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       publish();
       for (const own of released) own.resolve(settings.buildSessionEndedResponse());
     },
-    refresh: () => {
-      publish();
-    },
+    refresh: publish,
     readAgain: async () => {
       await queue.read();
       startLanes();
+      await lookAgainOnceLate();
     },
     dismissRefusal: async (key) => {
       await queue.dismiss(key);

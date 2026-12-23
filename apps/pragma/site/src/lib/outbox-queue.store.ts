@@ -2,6 +2,7 @@ import { createListeners, type Listeners } from './listeners.utils';
 import type { KeepOutcome, OutboxStorage, StoredChanges } from './outbox.adapter';
 import type { DepartureLog } from './outbox-departures.utils';
 import {
+  buildSetAsideAnswer,
   compareChanges,
   EMPTY_OUTBOX,
   type KeptChange,
@@ -40,9 +41,6 @@ export interface OutboxQueue {
   readonly dismiss: (key: string) => Promise<void>;
   readonly keepWaitingAgain: (key: string) => Promise<void>;
 }
-
-const WITHDRAWN = { error: 'withdrawn-before-sending' } as const;
-const REQUEST_TIMEOUT_STATUS = 408;
 
 function indexByKey(changes: Iterable<KeptChange>): [string, KeptChange][] {
   return [...changes].map((change) => [change.key, change]);
@@ -85,7 +83,7 @@ export function createOutboxQueue(settings: QueueSettings): OutboxQueue {
     if (own === undefined) return;
     ownChanges.delete(change.key);
     settings.onWithdrawn(change.root);
-    own.resolve(Response.json(WITHDRAWN, { status: REQUEST_TIMEOUT_STATUS }));
+    own.resolve(buildSetAsideAnswer());
   };
 
   const read = async (): Promise<StoredChanges> => {

@@ -156,7 +156,7 @@ export function useDeleteSetlistBreak() {
   });
 }
 
-type FailureHandler = () => void;
+type FailureHandler = (error: unknown) => void;
 
 export interface BreaksFollowingEntries {
   readonly followReorder: (
@@ -182,9 +182,9 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     const previous = queryClient.getQueryData<BreaksCache>(key);
     if (previous === undefined) return onFailure;
     writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });
-    return () => {
+    return (error) => {
       writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
-      onFailure();
+      onFailure(error);
     };
   };
   return {

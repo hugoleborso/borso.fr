@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -52,8 +53,12 @@ const ENTRIES = [entry(0, TAKE_FIVE_ID, null), entry(1, SO_WHAT_ID, 'Dm')];
 
 const activeStubs: FetchStub[] = [];
 
-function stubSetlistApi(): void {
+function stubSetlistApi(
+  answerWrite: (write: Request) => Promise<Response> = () =>
+    Promise.resolve(jsonResponse({ error: 'not-stubbed' }, 404)),
+): void {
   const stub = stubFetch(async (request) => {
+    if (request.method !== 'GET') return await answerWrite(request);
     const path = new URL(request.url).pathname;
     if (path === `/api/setlists/${SETLIST_ID}`) return jsonResponse({ setlist: SETLIST });
     if (path === `/api/setlists/${SETLIST_ID}/entries`) return jsonResponse({ entries: ENTRIES });
@@ -130,6 +135,35 @@ describe('the setlist editor page', () => {
       screen.getAllByText('The change was not saved. Check the connection and try again.'),
     ).toHaveLength(1);
   });
+
+  it.each([
+    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro' }],
+    ['Key', 'D', 'Dm', { keyOverride: 'Dm' }],
+    ['Capo', '1', '2', { capo: 2 }],
+  ])(
+    'sends what was typed in %s during a save once the sheet is closed',
+    async (label, firstText, lastText, sentPatch) => {
+      const writes: Request[] = [];
+      const firstAnswer = deferred<Response>();
+      stubSetlistApi(async (request) => {
+        writes.push(request.clone());
+        const isFirstSave = writes.length === 1;
+        return isFirstSave ? await firstAnswer.promise : jsonResponse({ entry: ENTRIES[0] });
+      });
+      renderEditorPage();
+      fireEvent.click(await screen.findByText('Take Five'));
+      const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+      const field = within(sheet).getByLabelText(label);
+      fireEvent.change(field, { target: { value: firstText } });
+      await waitFor(() => expect(writes).toHaveLength(1), { timeout: 3_000 });
+      fireEvent.change(field, { target: { value: lastText } });
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog', { name: 'Take Five' })).toBeNull();
+      firstAnswer.resolve(jsonResponse({ entry: ENTRIES[0] }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(await writes[1]?.json()).toStrictEqual(sentPatch);
+    },
+  );
 
   it('says a refused energy inside the open song sheet, not on the page behind it', async () => {
     stubSetlistApi();

@@ -5,8 +5,7 @@ import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../../lib/queries/tasks.queries';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -63,8 +62,8 @@ export function useTaskSheet(): TaskSheetController {
       editedTaskId === null
         ? createTask.mutateAsync(taskWrite)
         : updateTask.mutateAsync({ id: editedTaskId, ...taskWrite }),
+      close,
     );
-    close();
   };
 
   const applyDeletionEffect = {

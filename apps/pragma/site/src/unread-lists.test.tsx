@@ -10,12 +10,24 @@ import { meKeys } from './lib/queries/me.queries';
 import {
   createIsolatedQueryClient,
   type FetchStub,
+  jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
 import { sessionKeys } from './lib/queries/sessions.queries';
+import { votingKeys } from './lib/queries/voting.queries';
 import { setlistKeys } from './lib/queries/setlists.queries';
 import { songKeys } from './lib/queries/songs.queries';
 import { CompositionsPage } from './routes/compos/CompositionsPage';
+import { TasksPage } from './routes/band/TasksPage';
+import { CatalogPage } from './routes/catalog/CatalogPage';
+import { SongDetailPage } from './routes/catalog/SongDetailPage';
+import { SetlistAudiencePage } from './routes/setlists/SetlistAudiencePage';
+import { SetlistVotePage } from './routes/setlists/SetlistVotePage';
+import { VotePage } from './routes/vote/VotePage';
+import { taskKeys } from './lib/queries/tasks.queries';
+import { ConcertGearCard } from './components/organisms/ConcertGearCard';
+import { MemberEditForm } from './components/organisms/MemberEditForm';
+import { SetlistSongPicker } from './components/organisms/SetlistSongPicker';
 import { HomePage } from './routes/home/HomePage';
 import { ImprovementsPage } from './routes/improvements/ImprovementsPage';
 import { InspirationsPage } from './routes/inspirations/InspirationsPage';
@@ -78,6 +90,57 @@ function keepSetlist(queryClient: QueryClient): void {
   queryClient.setQueryData(setlistKeys.detail(ROW_ID), { setlist });
 }
 
+const SETLIST = {
+  id: ROW_ID,
+  name: 'Le Petit Bain',
+  kind: null,
+  status: 'locked',
+  sessionIds: [ROW_ID],
+  songIds: [],
+  songCount: 0,
+} as const;
+const FRIENDS_CARD = <ConcertFriendsCard session={{ ...PRACTICE, capacity: 100 }} members={[]} />;
+
+function keepSetlistEntries(queryClient: QueryClient): void {
+  keepSetlist(queryClient);
+  const entry = {
+    id: ROW_ID,
+    setlistId: ROW_ID,
+    songId: ROW_ID,
+    position: 0,
+    notes: '',
+    lineupOverride: null,
+  };
+  queryClient.setQueryData(setlistKeys.entriesOf(ROW_ID), { entries: [entry] });
+}
+
+function keepVoteBoard(queryClient: QueryClient): void {
+  keepSetlist(queryClient);
+  queryClient.setQueryData(votingKeys.board(ROW_ID), {
+    status: 'voting',
+    targetSongCount: 12,
+    budget: { total: 10, spent: 0, remaining: 10 },
+    tallies: [],
+    lastScoredAt: null,
+  });
+}
+
+function keepSong(queryClient: QueryClient): void {
+  const song = {
+    id: ROW_ID,
+    title: 'Naima',
+    artist: 'John Coltrane',
+    status: 'ready',
+    notes: '',
+    structureNotes: '',
+    gimmickNotes: '',
+    defaultLineup: {},
+    charts: [],
+    links: [],
+  };
+  queryClient.setQueryData(songKeys.byId(ROW_ID), { song });
+}
+
 function renderOffline(
   screenElement: JSX.Element,
   keep: (queryClient: QueryClient) => void = ignore,
@@ -88,18 +151,23 @@ function renderOffline(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[`/${ROW_ID}?view=songs`]}>
         <Routes>
-          <Route
-            path={isSetlistScreen(screenElement) ? '/:setlistId' : '/:sessionId'}
-            element={screenElement}
-          />
+          <Route path={selectScreenPath(screenElement)} element={screenElement} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
-function isSetlistScreen({ type }: JSX.Element): boolean {
-  return type === SetlistEditorPage || type === SetlistScenePage;
+const SETLIST_SCREENS: ReadonlySet<unknown> = new Set([
+  SetlistEditorPage,
+  SetlistScenePage,
+  SetlistVotePage,
+  SetlistAudiencePage,
+]);
+
+function selectScreenPath({ type }: JSX.Element): string {
+  if (type === SongDetailPage) return '/:songId';
+  return SETLIST_SCREENS.has(type) ? '/:setlistId' : '/:sessionId';
 }
 
 const PRACTICE_SONGS_SHEET = (
@@ -126,6 +194,7 @@ describe('a list that was never read, with no network', () => {
   beforeEach(() => {
     onlineManager.setOnline(false);
     HTMLDialogElement.prototype.showModal = ignore;
+    Element.prototype.scrollIntoView = ignore;
     stub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
   });
 
@@ -233,6 +302,106 @@ describe('a list that was never read, with no network', () => {
     expect(document.body.textContent).not.toContain(emptySentence);
   });
 
+  it.each([
+    ['catalogue', <CatalogPage />, ignore, 'No songs yet.'],
+    ['own tasks', <TasksPage />, ignore, 'Nothing on my list.'],
+    [
+      'own tasks when only the profile is unread',
+      <TasksPage />,
+      (queryClient: QueryClient) => queryClient.setQueryData(taskKeys.list(), { tasks: [] }),
+      'Nothing on my list.',
+    ],
+    ['gear of a concert', <ConcertGearCard sessionId={ROW_ID} />, ignore, 'Nothing listed yet.'],
+    ['sign-ups counted per member', FRIENDS_CARD, ignore, '0 registered'],
+    [
+      'sessions of a setlist on its audience page',
+      <SetlistAudiencePage />,
+      keepSetlist,
+      'Attached to no session',
+    ],
+    [
+      'sessions in the list of setlists',
+      <SetlistsPage />,
+      (queryClient: QueryClient) =>
+        queryClient.setQueryData(setlistKeys.list(), { setlists: [SETLIST] }),
+      'Attached to no session',
+    ],
+    ['votes of a setlist', <SetlistVotePage />, keepSetlist, 'Nobody has scored a song yet.'],
+    [
+      'songs to score',
+      <SetlistVotePage />,
+      keepVoteBoard,
+      'You have been through the whole catalogue.',
+    ],
+    ['round of a concert', <VotePage />, ignore, 'No vote is open'],
+    ['setlists of a song', <SongDetailPage />, keepSong, 'In no setlist'],
+    ['lineup of a song', <SongDetailPage />, keepSong, 'No lineup'],
+    ['charts of a setlist on stage', <SetlistScenePage />, keepSetlistEntries, 'No ChordPro chart'],
+    [
+      'songs of a held setlist',
+      <SetlistEditorPage />,
+      keepSetlistEntries,
+      'No song in this set yet.',
+    ],
+    [
+      'songs to add to a setlist',
+      <SetlistSongPicker
+        open
+        setlistId={ROW_ID}
+        setlistName="Le Petit Bain"
+        songs={[]}
+        areSongsRead={false}
+        setlistSongIds={[]}
+        onClose={ignore}
+      />,
+      ignore,
+      'Every song is already in this setlist.',
+    ],
+    [
+      'own tasks on the home page while the profile is unread',
+      <HomePage />,
+      (queryClient: QueryClient) => {
+        queryClient.setQueryData(sessionKeys.list(), { sessions: [] });
+        queryClient.setQueryData(taskKeys.list(), { tasks: [] });
+      },
+      'No open task',
+    ],
+    [
+      'instruments of a member',
+      <MemberEditForm
+        mode="edit"
+        initialValues={{ firstName: 'Ada', color: '#112233' }}
+        instruments={[]}
+        assignedInstrumentIds={[]}
+        areInstrumentsRead={false}
+        saveError={null}
+        onSave={ignore}
+        onCancel={ignore}
+        onInstrumentsChanged={ignore}
+      />,
+      ignore,
+      'No instruments assigned',
+    ],
+  ])('never says there is nothing for the %s', (_case, element, keep, emptySentence) => {
+    renderOffline(element, keep);
+    expect(document.body.textContent).not.toContain(emptySentence);
+  });
+
+  it('never says there is nothing for the lineup of a setlist whose members are unread', () => {
+    renderOffline(<SetlistEditorPage />, (queryClient) => {
+      keepSetlistEntries(queryClient);
+      queryClient.setQueryData(songKeys.list(), { songs: [] });
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(document.body.textContent).not.toContain('Nobody plays in this setlist');
+  });
+
+  it('never says there is nothing for the tasks of everyone', () => {
+    renderOffline(<TasksPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Everyone' }));
+    expect(document.body.textContent).not.toContain('Nothing on this list.');
+  });
+
   it('says so for the mastery of the members on their page', () => {
     renderOffline(<MembersPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Mastery' }));
@@ -245,5 +414,31 @@ describe('a list that was never read, with no network', () => {
     expect(screen.getByText(READ_FAILED)).toBeTruthy();
     expect(document.body.textContent).not.toContain('No song in the picked concerts and setlists.');
     expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+  });
+});
+
+// @FollowsBlueprint test-component-render
+describe('a list the server refuses to read', () => {
+  let stub: FetchStub | null = null;
+
+  beforeEach(() => {
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+  });
+
+  afterEach(() => {
+    cleanup();
+    stub?.restore();
+  });
+
+  it('never says that no vote is running', async () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <MemoryRouter>
+          <VotePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('button', { name: 'Refresh' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('No vote is running');
   });
 });

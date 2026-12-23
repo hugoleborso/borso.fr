@@ -101,8 +101,9 @@ export function SongEditPage(): JSX.Element {
     if (body === null) return;
     try {
       if (isNew) {
-        await whenSaved(createSong.mutateAsync(body));
-        navigateTo(`/catalog/${readChosenId(body)}`, { replace: true });
+        await whenSaved(createSong.mutateAsync(body), () =>
+          navigateTo(`/catalog/${readChosenId(body)}`, { replace: true }),
+        );
       } else {
         updateSong.mutate({ id: songId, ...body });
         returnTo(`/catalog/${songId}`);

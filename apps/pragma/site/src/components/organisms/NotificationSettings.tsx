@@ -3,6 +3,7 @@
 import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { readInstallContext } from '../../lib/display-mode.adapter';
 import {
@@ -88,6 +89,7 @@ function CategoryToggles(): JSX.Element {
   const { t } = useTranslation();
   const preferences = useNotificationPreferences();
   const updatePreference = useUpdateNotificationPreference();
+  const hasUpdateFailed = hasChangeFailed([updatePreference]);
   return (
     <fieldset className="m-0 mt-4 p-0 border-0 flex flex-col gap-1">
       <legend className="text-label tracking-wider uppercase text-ink-soft mb-2">
@@ -109,7 +111,7 @@ function CategoryToggles(): JSX.Element {
           />
         </label>
       ))}
-      {updatePreference.isError ? (
+      {hasUpdateFailed ? (
         <HintText tone="danger" role="alert">
           {t('notifications.saveFailed')}
         </HintText>

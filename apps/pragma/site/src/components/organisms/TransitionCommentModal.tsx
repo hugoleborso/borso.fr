@@ -8,7 +8,7 @@ import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { useTransitionDraft } from '../../lib/transition-draft.store';
 import {

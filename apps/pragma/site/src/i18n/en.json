@@ -109,7 +109,6 @@
     "owner": "Owner",
     "ownerNone": "Unassigned",
     "searchAttribution": "Search data © OpenStreetMap contributors",
-    "searchFailed": "The search could not be reached. Try again in a moment.",
     "searchNoResult": "No place matched that search.",
     "searchPlaceholder": "Bar name, then the city",
     "searchTitle": "Find a bar on OpenStreetMap",
@@ -265,9 +264,11 @@
     "readFailed": "The latest data could not be loaded. Check the connection.",
     "save": "Save",
     "search": "Search",
+    "searchFailed": "The search could not be reached. Try again in a moment.",
     "sendAgain": "Send again",
     "waitingChanges_one": "{{count}} change waiting to be sent",
-    "waitingChanges_other": "{{count}} changes waiting to be sent"
+    "waitingChanges_other": "{{count}} changes waiting to be sent",
+    "writeFailed": "The change could not be saved. Try again."
   },
   "compos": {
     "addToCatalogue": "Add to catalogue",
@@ -611,7 +612,6 @@
       }
     },
     "saveFailed": "The item could not be saved. Try again.",
-    "writeFailed": "The change could not be saved. Try again.",
     "summary": {
       "open": "Open",
       "empty": "Nothing listed yet.",

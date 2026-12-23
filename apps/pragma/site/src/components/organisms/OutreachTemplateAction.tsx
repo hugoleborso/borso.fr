@@ -2,8 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import type { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
@@ -16,7 +15,7 @@ export interface OutreachTemplateActionProps {
   readonly saving: ReturnType<typeof useSaveOutreachTemplate>;
 }
 
-// @FollowsBlueprint organism-query-owning
+// @FollowsBlueprint organism-presentational
 export function OutreachTemplateAction({
   template,
   isOpen,

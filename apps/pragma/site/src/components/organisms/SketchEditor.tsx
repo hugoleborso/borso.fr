@@ -4,6 +4,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
@@ -92,12 +93,7 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const playedPassage = selectPlayedPassage(sketch, inspirations, playingClipId);
   const sheetLaneName = findLaneName(sketch, laneSheet?.laneId ?? null);
   const refusal = readSketchRefusal(
-    placeClip.error ??
-      moveClip.error ??
-      removeClip.error ??
-      renameLane.error ??
-      deleteLane.error ??
-      addLane.error,
+    selectChangeFailure([placeClip, moveClip, removeClip, renameLane, deleteLane, addLane]),
   );
 
   const clipLabelOf = (clip: TimelineClip): string =>
@@ -150,8 +146,8 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
         inspiration: { id: inspirationId, ...fields },
         author: signedInMember.data ?? null,
       }),
+      () => setNewInspirationTarget(null),
     );
-    setNewInspirationTarget(null);
     placeOnTarget(target, inspirationId);
   };
 

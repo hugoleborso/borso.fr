@@ -83,6 +83,7 @@ export function SongDetailPage(): JSX.Element {
       instruments={instruments}
       lineupRows={lineupRows}
       hasSideLoadFailed={hasSideLoadFailed}
+      isLineupRead={membersQuery.data !== undefined && instrumentsQuery.data !== undefined}
       selectedTakeId={selectedTakeId}
       onSelectTake={selectTake}
       tab={tab}

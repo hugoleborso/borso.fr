@@ -68,7 +68,7 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
       />
       {props.refusal.isGenericFailureShown ? (
         <p className="m-0 mt-2 text-meta text-danger" role="alert">
-          {t('gear.writeFailed')}
+          {t('common.writeFailed')}
         </p>
       ) : null}
       {props.refusal.takenTrack === null ? null : (

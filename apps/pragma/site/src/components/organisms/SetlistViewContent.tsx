@@ -20,6 +20,7 @@ export interface SetlistViewContentProps {
   readonly memberEntryIds: readonly string[];
   readonly shownMember: SetlistViewMember | undefined;
   readonly lineupGrid: LineupGrid;
+  readonly areMembersRead: boolean;
   readonly onOpenLineupCell: (entryId: string) => void;
   readonly onOpenMember: (memberId: string) => void;
 }
@@ -31,7 +32,7 @@ export function SetlistViewContent(props: SetlistViewContentProps): JSX.Element 
     songs: props.entriesList,
     lineup:
       props.lineupGrid.columns.length === 0 ? (
-        <EmptyState icon="members">{t('setlist.lineupEmpty')}</EmptyState>
+        props.areMembersRead && <EmptyState icon="members">{t('setlist.lineupEmpty')}</EmptyState>
       ) : (
         <SetlistLineupGrid
           grid={props.lineupGrid}

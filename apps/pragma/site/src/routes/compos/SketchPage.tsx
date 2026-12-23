@@ -4,6 +4,7 @@ import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { useParams } from 'react-router-dom';
 import { selectMissingSketchMessageKey } from './missing-sketch.core';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
@@ -56,6 +57,7 @@ export function SketchPage(): JSX.Element {
 
   const { composition } = sketch;
 
+  const hasCatalogueFailed = hasChangeFailed([catalogue]);
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[1280px]">
       <PageHeader
@@ -71,7 +73,7 @@ export function SketchPage(): JSX.Element {
           <SketchHeaderActions
             songId={composition.songId}
             isCataloguing={catalogue.isPending}
-            isCatalogueFailed={catalogue.isError}
+            isCatalogueFailed={hasCatalogueFailed}
             onRename={() => setIsRenaming(true)}
             onCatalogue={() => catalogue.mutate({ id: composition.id })}
           />

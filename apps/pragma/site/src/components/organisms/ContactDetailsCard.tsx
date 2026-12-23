@@ -27,8 +27,8 @@ export function ContactDetailsCard(): JSX.Element {
               phone: values.phone.length === 0 ? null : values.phone,
               email: values.email.length === 0 ? null : values.email,
             }),
+            () => setContactMessage(t('account.contactDetailsSaved')),
           );
-          setContactMessage(t('account.contactDetailsSaved'));
         }}
       />
     </Card>

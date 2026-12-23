@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { MutationObserver, type MutationState, QueryObserver } from '@tanstack/react-query';
+import { type MutationState, QueryObserver } from '@tanstack/react-query';
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, outbox } from './api.client';
-import { selectChangeFailure } from './change-failure.setup';
+import { api } from './api.client';
 import { ABSENCE_DELAY_MS } from './member-presence.adapter';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
@@ -321,41 +320,6 @@ describe('a read that went stale while nobody was there', () => {
   it('is left to the live connection of a signed-in member, so no read leaves twice', async () => {
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
     expect(await countReadsOnReturn(300_000)).toBe(0);
-  });
-});
-
-async function failChange(whileSending: () => void): Promise<unknown> {
-  const change = new MutationObserver(queryClient, {
-    mutationFn: async () => {
-      await Promise.resolve();
-      whileSending();
-      throw new Error('update 500');
-    },
-  });
-  await change.mutate().catch(() => undefined);
-  return selectChangeFailure([change.getCurrentResult()]);
-}
-
-describe('a change that fails', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    queryClient.clear();
-  });
-
-  it('is told by its screen', async () => {
-    expect(await failChange(() => undefined)).toMatchObject({ message: 'update 500' });
-  });
-
-  it('is not told a second time once the outbox set it aside with a notice', async () => {
-    const setAside = { key: 'kept-1', root: 'tasks', title: null, canSendAgain: true };
-    const failure = await failChange(() => {
-      vi.spyOn(outbox, 'read').mockReturnValue({
-        waitingCount: 0,
-        waitingRoots: [],
-        refused: [setAside],
-      });
-    });
-    expect(failure).toBeNull();
   });
 });
 

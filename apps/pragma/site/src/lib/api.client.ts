@@ -6,8 +6,16 @@ import { createDeviceNotes } from './device-notes.utils';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
 import { announceEachWrite, createOutboxTabs } from './outbox-tabs.adapter';
-import { isWriteInProgress, type KeptChange, toChangeRequest, toRequestInit } from './outbox.core';
-import { createOutbox, type OutboxAttempt } from './outbox.store';
+import {
+  isSetAsideAnswer,
+  isWriteInProgress,
+  type KeptChange,
+  toChangeRequest,
+  toRequestInit,
+} from './outbox.core';
+import { createOutbox } from './outbox.store';
+import type { OutboxAttempt } from './outbox-attempt.utils';
+import { ChangeSetAsideError } from './change-set-aside.utils';
 import { NetworkDropError } from './read-batch.core';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
 import {
@@ -151,7 +159,11 @@ export async function fetchWatchingSessionEnd(
   const signedInit = signWrite(init);
   const request = toChangeRequest(input, signedInit, API_BASE);
   const kept = request === null ? null : outbox.leave(request);
-  if (kept !== null) return await kept;
+  if (kept !== null) {
+    const answer = await kept;
+    if (isSetAsideAnswer(answer)) throw new ChangeSetAsideError();
+    return answer;
+  }
   const response = await sendUnkept(input, signedInit);
   const isSessionEnded = await isSessionEndedBy(response);
   if (isSessionEnded) endSession();

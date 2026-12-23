@@ -2,11 +2,16 @@
 
 import type { MutationStatus } from '@tanstack/react-query';
 import { z } from 'zod';
+import { ChangeSetAsideError } from '../change-set-aside.utils';
 
 interface SongWrite {
   readonly variables: unknown;
   readonly status: MutationStatus;
   readonly error?: unknown;
+}
+
+function hasFailed({ status, error }: SongWrite): boolean {
+  return status === 'error' && !(error instanceof ChangeSetAsideError);
 }
 
 const songWriteVariablesSchema = z.object({ id: z.string() });
@@ -18,12 +23,12 @@ function readSongId(variables: unknown): string | null {
 
 // @FollowsBlueprint core-view-projection
 export function didLastSongWriteFail(songWrites: readonly SongWrite[], songId: string): boolean {
-  let hasFailed = false;
+  let hasLastFailed = false;
   for (const songWrite of songWrites) {
     if (readSongId(songWrite.variables) !== songId) continue;
-    hasFailed = songWrite.status === 'error';
+    hasLastFailed = hasFailed(songWrite);
   }
-  return hasFailed;
+  return hasLastFailed;
 }
 
 // @FollowsBlueprint core-view-projection
@@ -41,15 +46,15 @@ export function selectLastSongWriteError(
 
 // @FollowsBlueprint core-view-projection
 export function selectSongThatLostItsLastWrite(songWrites: readonly SongWrite[]): string | null {
-  const lastStatusBySong = new Map<string, MutationStatus>();
+  const lastFailureBySong = new Map<string, boolean>();
   for (const songWrite of songWrites) {
     const songId = readSongId(songWrite.variables);
     if (songId === null) continue;
-    lastStatusBySong.set(songId, songWrite.status);
+    lastFailureBySong.set(songId, hasFailed(songWrite));
   }
   let songThatFailed: string | null = null;
-  for (const [songId, status] of lastStatusBySong) {
-    if (status === 'error') songThatFailed = songId;
+  for (const [songId, isFailed] of lastFailureBySong) {
+    if (isFailed) songThatFailed = songId;
   }
   return songThatFailed;
 }

@@ -124,7 +124,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const parentLabel = parent === null ? null : parentParts.join(LINE_SEPARATOR);
   const summaryLine = joinSummaryItems([
     ...parentParts,
-    t('setlist.songCount', { count: header.songCount }),
+    entriesQuery.data === undefined ? null : t('setlist.songCount', { count: header.songCount }),
     header.total === null
       ? null
       : t(TOTAL_DURATION_KEY[header.total.kind], {

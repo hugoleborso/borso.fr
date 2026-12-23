@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -67,6 +68,11 @@ export function CatalogPage(): JSX.Element {
   const fanWishesQuery = useFanWishSongIds(isFanWishes);
   const fanWishedSongIds = fanWishesQuery.data?.songIds ?? NO_ROWS;
 
+  const listReads = [
+    songsQuery,
+    ...(isToLearn ? [overviewQuery] : []),
+    ...(isFanWishes ? [fanWishesQuery] : []),
+  ];
   const isLoading = songsQuery.isLoading || instrumentsQuery.isLoading;
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
@@ -105,6 +111,7 @@ export function CatalogPage(): JSX.Element {
   const chooseFilter = (next: CatalogFilter): void => {
     setSearchParams(buildCatalogFilterSearch(next), { replace: true });
   };
+  const isListEmpty = selectReadOutcome(listReads) === 'read' && cards.length === 0;
 
   return (
     <div className="max-w-3xl px-4 py-4 sm:px-9 sm:py-7 lg:max-w-[1280px]">
@@ -147,7 +154,7 @@ export function CatalogPage(): JSX.Element {
         </p>
       )}
       {isLoading && <p className="text-ink-soft text-meta italic">{t('common.loading')}</p>}
-      {!isLoading && cards.length === 0 && (
+      {isListEmpty && !isLoading && (
         <p className="m-0 py-8 text-meta text-ink-soft italic">
           {t(selectCatalogEmptyMessageKey(search, filter))}
         </p>

@@ -57,92 +57,97 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
       }),
     [members, session, registrations],
   );
+  const outcome = selectReadOutcome([registrationsQuery]);
+  const isCounted = outcome === 'read';
   const isVenueFillShown = isCapacityKnown(capacity);
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className={LABEL_CLASS}>{t('sessions.friendsCountPerMember')}</span>
-        <span className="text-meta text-ink-soft">
-          <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
-          {t('sessions.friendsRegistered', { count: tally.registeredTotal })} ·{' '}
-          {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
-        </span>
+        {isCounted ? (
+          <span className="text-meta text-ink-soft">
+            <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
+            {t('sessions.friendsRegistered', { count: tally.registeredTotal })} ·{' '}
+            {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
+          </span>
+        ) : null}
       </div>
-      <ReadStatus outcome={selectReadOutcome([registrationsQuery])} />
-      <div className="flex flex-col">
-        {tally.rows.map(({ member, ...row }) => (
-          <div key={member.id} className={ROW_CLASS}>
-            <span className={NAME_CLASS}>
-              <MemberMark color={member.color} shape="dot" />
-              <span className="truncate">{member.firstName}</span>
-            </span>
-            <div className={TRACK_CLASS} aria-hidden="true">
-              {row.isExpectedShown ? (
+      <ReadStatus outcome={outcome}>
+        <div className="flex flex-col">
+          {tally.rows.map(({ member, ...row }) => (
+            <div key={member.id} className={ROW_CLASS}>
+              <span className={NAME_CLASS}>
+                <MemberMark color={member.color} shape="dot" />
+                <span className="truncate">{member.firstName}</span>
+              </span>
+              <div className={TRACK_CLASS} aria-hidden="true">
+                {row.isExpectedShown ? (
+                  <MemberMark
+                    color={member.color}
+                    shape="ring"
+                    className={composeClassName(BAR_CLASS, EXPECTED_BAR_CLASS)}
+                    style={{ width: `${row.expectedPercent}%` }}
+                  />
+                ) : null}
                 <MemberMark
                   color={member.color}
-                  shape="ring"
-                  className={composeClassName(BAR_CLASS, EXPECTED_BAR_CLASS)}
-                  style={{ width: `${row.expectedPercent}%` }}
+                  shape="cell"
+                  className={BAR_CLASS}
+                  style={{ width: `${row.registeredPercent}%` }}
                 />
-              ) : null}
-              <MemberMark
-                color={member.color}
-                shape="cell"
-                className={BAR_CLASS}
-                style={{ width: `${row.registeredPercent}%` }}
+              </div>
+              <span className={COUNT_CLASS}>
+                <b className="font-semibold text-ink">{row.registered}</b>
+                <span className="text-ink-soft"> / {row.expected}</span>
+              </span>
+            </div>
+          ))}
+          <div
+            className={composeClassName(
+              ROW_CLASS,
+              'mt-1 box-content border-t border-dashed border-rule pt-1.5',
+            )}
+          >
+            <span className={NAME_CLASS}>
+              <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
+              <span className="truncate">{t('sessions.friendsNoPreference')}</span>
+            </span>
+            <div className={TRACK_CLASS} aria-hidden="true">
+              <span
+                className={composeClassName(BAR_CLASS, 'bg-rule-strong')}
+                style={{ width: `${tally.noPreferencePercent}%` }}
               />
             </div>
             <span className={COUNT_CLASS}>
-              <b className="font-semibold text-ink">{row.registered}</b>
-              <span className="text-ink-soft"> / {row.expected}</span>
+              <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
             </span>
           </div>
-        ))}
-        <div
-          className={composeClassName(
-            ROW_CLASS,
-            'mt-1 box-content border-t border-dashed border-rule pt-1.5',
-          )}
-        >
-          <span className={NAME_CLASS}>
-            <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
-            <span className="truncate">{t('sessions.friendsNoPreference')}</span>
+        </div>
+        <div className="mt-2.5 flex gap-4 text-label text-ink-soft" aria-hidden="true">
+          <span className="flex items-center gap-1.5">
+            <span className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')} />
+            {t('sessions.friendsLegendRegistered')}
           </span>
-          <div className={TRACK_CLASS} aria-hidden="true">
+          <span className="flex items-center gap-1.5">
             <span
-              className={composeClassName(BAR_CLASS, 'bg-rule-strong')}
-              style={{ width: `${tally.noPreferencePercent}%` }}
+              className={composeClassName(
+                LEGEND_SWATCH_CLASS,
+                'border-[1.5px] border-dashed border-ink-soft',
+              )}
             />
+            {t('sessions.friendsLegendExpected')}
+          </span>
+        </div>
+        {isVenueFillShown ? (
+          <div className="mt-3.5 flex justify-between border-t border-rule pt-3.5 text-meta">
+            <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>
+            <span className="font-mono">
+              {Math.round(computeSharePercent(tally.registeredTotal, capacity))}% ·{' '}
+              {tally.registeredTotal}/{capacity}
+            </span>
           </div>
-          <span className={COUNT_CLASS}>
-            <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
-          </span>
-        </div>
-      </div>
-      <div className="mt-2.5 flex gap-4 text-label text-ink-soft" aria-hidden="true">
-        <span className="flex items-center gap-1.5">
-          <span className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')} />
-          {t('sessions.friendsLegendRegistered')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span
-            className={composeClassName(
-              LEGEND_SWATCH_CLASS,
-              'border-[1.5px] border-dashed border-ink-soft',
-            )}
-          />
-          {t('sessions.friendsLegendExpected')}
-        </span>
-      </div>
-      {isVenueFillShown ? (
-        <div className="mt-3.5 flex justify-between border-t border-rule pt-3.5 text-meta">
-          <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>
-          <span className="font-mono">
-            {Math.round(computeSharePercent(tally.registeredTotal, capacity))}% ·{' '}
-            {tally.registeredTotal}/{capacity}
-          </span>
-        </div>
-      ) : null}
+        ) : null}
+      </ReadStatus>
     </Card>
   );
 }

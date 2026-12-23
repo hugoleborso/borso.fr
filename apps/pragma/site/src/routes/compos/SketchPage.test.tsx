@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -57,6 +58,12 @@ function renderSketchPage(
     </QueryClientProvider>,
   );
   return queryClient;
+}
+
+class SilentPlayer {
+  destroy(): void {
+    return undefined;
+  }
 }
 
 // @FollowsBlueprint test-component-render
@@ -113,6 +120,44 @@ describe('the sketch page', () => {
 
     expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('places a new inspiration on its lane even when the member leaves before the server answers', async () => {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    vi.stubGlobal('YT', { Player: SilentPlayer });
+    const creation = deferred<Response>();
+    const clipPaths: string[] = [];
+    const lane = { id: 'lane-1', name: 'Voice', position: 0 };
+    stub = stubFetch(async (request) => {
+      const { pathname } = new URL(request.url);
+      if (request.method === 'GET') {
+        return pathname === `/api/sketches/${COMPOSITION_ID}`
+          ? jsonResponse({
+              sketch: { composition: compositionWith(null), lanes: [lane], clips: [] },
+            })
+          : answerApi(null, SERVER_ERROR_STATUS)(request);
+      }
+      if (pathname === '/api/inspirations') return await creation.promise;
+      clipPaths.push(pathname);
+      return jsonResponse({}, 201);
+    });
+    renderSketchPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a clip to Voice' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New inspiration' }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Naima' } });
+    fireEvent.change(screen.getByLabelText('YouTube link'), {
+      target: { value: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+    fireEvent.change(screen.getByLabelText(/^End/), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(stub?.calls.some((request) => request.method === 'POST')).toBe(true),
+    );
+    cleanup();
+    creation.resolve(jsonResponse({ inspiration: { id: 'inspiration-1' } }, 201));
+    await waitFor(() => expect(clipPaths).toHaveLength(1));
+    expect(clipPaths[0]).toContain('/clips');
+    vi.unstubAllGlobals();
   });
 
   describe('with no network', () => {

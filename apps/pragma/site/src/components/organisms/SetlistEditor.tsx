@@ -3,9 +3,10 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving, whenSaved } from '../../lib/outbox-saving.setup';
+import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -22,7 +23,6 @@ import { useTransitionCommentsList } from '../../lib/queries/transitions.queries
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
-import { SectionTabs } from '../molecules/SectionTabs';
 import { useTimedOffer } from '../molecules/timed-offer.hook';
 import { UndoSnackbar } from '../molecules/UndoSnackbar';
 import { indexLineupChangesTonight } from './entry-lineup-change.core';
@@ -32,6 +32,7 @@ import { useRecordingSheet } from './recording-sheet.hook';
 import { SetlistEntriesList } from './SetlistEntriesList';
 import { type EntrySheetFocus, SetlistEntrySheet } from './SetlistEntrySheet';
 import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
+import { SetlistViewTabs } from './SetlistViewTabs';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
 import { indexById, toEntrySheetSong, type SetlistFailureKey } from './setlist-editor.utils';
@@ -153,7 +154,7 @@ export function SetlistEditor({
     setFailureKey(null);
     setOpenEntry(opened);
   };
-  const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
+  const failWith = (key: SetlistFailureKey) => unlessSetAside(() => setFailureKey(key));
   const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
 
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
@@ -186,9 +187,9 @@ export function SetlistEditor({
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>
-    whenSaved(updateEntry.mutateAsync({ setlistId, entryId, ...patch }));
+    whenAnsweredOrKept(updateEntry.mutateAsync({ setlistId, entryId, ...patch }));
 
-  const outcome = selectReadOutcome([entriesQuery]);
+  const outcome = selectReadOutcome([entriesQuery, songsQuery]);
   if (outcome !== 'read') return <ReadStatus outcome={outcome} />;
 
   const displayFailureKey =
@@ -222,16 +223,7 @@ export function SetlistEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <SectionTabs
-        label={t('setlist.viewLabel')}
-        tabs={[
-          { value: 'songs', label: t('setlist.viewSongs'), icon: 'song' },
-          { value: 'lineup', label: t('setlist.viewLineup'), icon: 'members' },
-          { value: 'my-part', label: t('setlist.viewMyPart'), icon: 'user' },
-        ]}
-        value={view}
-        onChange={onSelectView}
-      />
+      <SetlistViewTabs value={view} onChange={onSelectView} />
       {openEntry !== null || displayFailureKey === null ? null : (
         <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
           {t(displayFailureKey)}
@@ -243,6 +235,7 @@ export function SetlistEditor({
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
         shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
         lineupGrid={lineupGrid}
+        areMembersRead={membersQuery.data !== undefined}
         onOpenLineupCell={(entryId) => openEntrySheet({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
@@ -265,6 +258,7 @@ export function SetlistEditor({
         setlistId={setlistId}
         setlistName={setlistName}
         songs={songs}
+        areSongsRead={songsQuery.data !== undefined}
         setlistSongIds={setlistEntries.map((entry) => entry.songId)}
         onClose={() => setPickerOpen(false)}
       />

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -85,9 +86,10 @@ export function useOrderPracticeSongs(
       onError: () => undefined,
     });
   };
+  const hasOrderFailed = hasChangeFailed([saveSongs]);
   return {
     order,
     isPending: saveSongs.isPending,
-    failure: saveSongs.isError ? t('sessions.practiceSongs.failure') : null,
+    failure: hasOrderFailed ? t('sessions.practiceSongs.failure') : null,
   };
 }

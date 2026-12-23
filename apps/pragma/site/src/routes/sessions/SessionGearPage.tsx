@@ -3,6 +3,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -77,7 +78,7 @@ export function SessionGearPage(): JSX.Element {
 
   const isStaged = isStagedGear(checklist.items);
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
-  const reportFailure = (): void => setIsWriteFailed(true);
+  const reportFailure = unlessSetAside(() => setIsWriteFailed(true));
 
   const openSheet = (item: GearItemRecord | null): void => {
     setEditedItem(item);
@@ -88,6 +89,8 @@ export function SessionGearPage(): JSX.Element {
     setIsWriteFailed(false);
     updateItem.mutateAsync({ sessionId, ...change }).catch(reportFailure);
   };
+
+  const closeSheet = (): void => setIsSheetOpen(false);
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
     setIsWriteFailed(false);
@@ -104,8 +107,8 @@ export function SessionGearPage(): JSX.Element {
             ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
             id: editedItem.id,
           }),
+      closeSheet,
     );
-    setIsSheetOpen(false);
   };
 
   const removeEditedItem =
@@ -113,8 +116,7 @@ export function SessionGearPage(): JSX.Element {
       ? null
       : async (): Promise<void> => {
           setIsWriteFailed(false);
-          await whenSaved(deleteItem.mutateAsync({ sessionId, id: editedItem.id }));
-          setIsSheetOpen(false);
+          await whenSaved(deleteItem.mutateAsync({ sessionId, id: editedItem.id }), closeSheet);
         };
 
   return (
@@ -126,7 +128,7 @@ export function SessionGearPage(): JSX.Element {
       />
       {isWriteFailed ? (
         <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
-          {t('gear.writeFailed')}
+          {t('common.writeFailed')}
         </p>
       ) : null}
       {isStaged ? (

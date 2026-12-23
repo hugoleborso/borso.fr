@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -159,6 +160,28 @@ describe('practice mode', () => {
     });
     expect(new URL(write.url).pathname).toBe(`/api/setlists/${SETLIST.id}/entries/entry-b`);
     expect(await write.clone().json()).toStrictEqual({ notes: 'Slower intro' });
+  });
+
+  it('sends what was typed during a save once the note sheet is closed', async () => {
+    const firstAnswer = deferred<Response>();
+    const writes: Request[] = [];
+    stub?.restore();
+    stub = stubFetch(async (request) => {
+      if (request.method === 'GET') return answerPracticeApi(request);
+      writes.push(request.clone());
+      const isFirstSave = writes.length === 1;
+      return isFirstSave ? await firstAnswer.promise : jsonResponse({ entry: ENTRIES[0] });
+    });
+    renderPracticeMode();
+    fireEvent.click(await screen.findByRole('button', { name: 'Note' }));
+    const notes = await screen.findByLabelText('Notes');
+    fireEvent.change(notes, { target: { value: 'Slower' } });
+    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 3_000 });
+    fireEvent.change(notes, { target: { value: 'Slower intro' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    firstAnswer.resolve(jsonResponse({ entry: ENTRIES[0] }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(await writes[1]?.json()).toStrictEqual({ notes: 'Slower intro' });
   });
 
   it('resumes on the song it was on after a reload the same day', async () => {

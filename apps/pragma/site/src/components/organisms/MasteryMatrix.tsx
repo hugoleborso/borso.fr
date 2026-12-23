@@ -1,8 +1,7 @@
-import { MASTERY_SCORE_MAX, MASTERY_SCORE_MIN } from '@domain/input-limits.core';
-import type { ReadOutcome } from '../../lib/read-outcome.utils';
-import { ReadStatus } from '../molecules/ReadStatus';
 /** @Feature mastery */
 
+import { MASTERY_SCORE_MAX, MASTERY_SCORE_MIN } from '@domain/input-limits.core';
+import type { InstrumentIcon } from '@domain/instrument.core';
 import {
   type ColumnDef,
   flexRender,
@@ -13,7 +12,7 @@ import {
 import type { JSX } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import {
   cellKey,
   clampScore,
@@ -26,7 +25,7 @@ import {
   useMasteryDefaults,
   useSaveMasteryDefault,
 } from '../../lib/queries/mastery.queries';
-import type { InstrumentIcon } from '@domain/instrument.core';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { FailureNotice } from '../molecules/FailureNotice';
@@ -36,6 +35,7 @@ import {
   selectInstrumentIdsNamedInWords,
 } from '../molecules/lineup-slots.core';
 import { MemberChip } from '../molecules/MemberChip';
+import { ReadStatus } from '../molecules/ReadStatus';
 
 export interface MasteryMatrixMember {
   readonly id: string;

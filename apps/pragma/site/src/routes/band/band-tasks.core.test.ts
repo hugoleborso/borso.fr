@@ -16,7 +16,6 @@ import {
   type TaskShape,
   UNASSIGNED_COLUMN_COLOR,
   isOwnTasksView,
-  isTaskListEmpty,
   readBandView,
   selectTasksOfMember,
 } from './band-tasks.core';
@@ -199,14 +198,6 @@ describe('selectTasksOfMember', () => {
 
   it('lists nothing for an account with no member row', () => {
     expect(selectTasksOfMember([task({ assigneeId: null })], null)).toEqual([]);
-  });
-});
-
-describe('isTaskListEmpty', () => {
-  it('calls a loaded list with no task empty, and nothing else', () => {
-    expect(isTaskListEmpty(0, false)).toBe(true);
-    expect(isTaskListEmpty(0, true)).toBe(false);
-    expect(isTaskListEmpty(2, false)).toBe(false);
   });
 });
 

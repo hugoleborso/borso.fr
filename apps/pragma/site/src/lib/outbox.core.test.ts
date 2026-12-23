@@ -2,8 +2,10 @@ import { BALLOT_TOKEN_HEADER } from '@domain/ballot-token.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { describe, expect, it } from 'vitest';
 import {
+  buildSetAsideAnswer,
   type ChangeRequest,
   compareChanges,
+  isSetAsideAnswer,
   isWriteInProgress,
   describeAlert,
   isExpired,
@@ -354,5 +356,14 @@ describe('describeAlert', () => {
       status: null,
       errorName: 'TypeError',
     });
+  });
+});
+
+describe('the answer of a change the outbox set aside', () => {
+  it('is told apart from every answer the outbox gives back', async () => {
+    const setAside = buildSetAsideAnswer();
+    expect(isSetAsideAnswer(setAside)).toBe(true);
+    expect(await setAside.json()).toEqual({ error: 'set-aside' });
+    expect([200, 400, 404, 500].some((status) => isSetAsideAnswer({ status }))).toBe(false);
   });
 });

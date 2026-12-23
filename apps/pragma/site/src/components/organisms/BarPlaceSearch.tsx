@@ -61,7 +61,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
         </SearchField>
         {search.error === null ? null : (
           <p className="text-meta text-danger mt-3 mb-0" role="alert">
-            {t('bars.searchFailed')}
+            {t('common.searchFailed')}
           </p>
         )}
         {search.isFetching ? (

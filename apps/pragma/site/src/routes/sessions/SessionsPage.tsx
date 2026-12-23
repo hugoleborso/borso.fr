@@ -19,7 +19,7 @@ import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SegmentedChoice } from '../../components/molecules/SegmentedChoice';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSession, useSessionsList } from '../../lib/queries/sessions.queries';

@@ -9,9 +9,11 @@ import {
   ROW,
   settleNow,
 } from './outbox-phone.test-utils';
+import { isSetAsideAnswer } from './outbox.core';
 import type { Outbox } from './outbox.store';
 
 const MINUTE = 60_000;
+const LONGEST_PAUSE = 30_000;
 const TROUBLE_LONG_ENOUGH_TO_LEAVE_WITHOUT_THE_DISK = MINUTE;
 
 const UNREADABLE = (phone: Phone): void =>
@@ -77,6 +79,17 @@ async function closeThenFillTheDisk(): Promise<Phone> {
   phone.database.fail(FULL);
   return phone;
 }
+
+const countAttempts = async (tabs: number): Promise<number> => {
+  const phone = createPhone();
+  phone.doTabsHearEachOther = true;
+  phone.reply = () => answer(503);
+  const [first] = Array.from({ length: tabs }, () => phone.openApp());
+  void first?.leave(request('A', { path: ROW }));
+  await settleNow(9 * MINUTE);
+  phone.closeEveryApp();
+  return phone.sent.length;
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('two troubles at once', () => {
@@ -541,6 +554,72 @@ describe('two troubles at once', () => {
       expect(sentSince()).toEqual(['B']);
       expect(first.read()).toMatchObject(A_SET_ASIDE);
     });
+  });
+
+  it('a hanging request, two tabs: both count the change once it is late', async () => {
+    const phone = createPhone();
+    phone.doTabsHearEachOther = true;
+    phone.reply = () => new Promise(() => undefined);
+    const [first, second] = [await openAndSettle(phone), await openAndSettle(phone)];
+    void first.leave(request('A', { path: ROW }));
+    await settleNow(1_000);
+    expect([first, second].map((tab) => tab.read().waitingCount)).toEqual([0, 0]);
+    await settleNow(2_000);
+    expect([first, second].map((tab) => tab.read().waitingCount)).toEqual([1, 1]);
+    expect(phone.sent).toHaveLength(1);
+  });
+
+  it('a hanging request and an application opened meanwhile: it counts the change too', async () => {
+    const phone = createPhone();
+    phone.reply = () => new Promise(() => undefined);
+    void phone.openApp().leave(request('A', { path: ROW }));
+    await settleNow(1_000);
+    const second = phone.openApp();
+    void second.load();
+    await settleNow(2_500);
+    expect(second.read().waitingCount).toBe(1);
+  });
+
+  it.each([2, 3, 5])(
+    'a server that answers 503 and %d tabs: no more attempts than with one tab',
+    async (tabCount) => {
+      expect(await countAttempts(tabCount)).toBe(await countAttempts(1));
+    },
+  );
+
+  it('a server that answers 503 and two tabs: a new change of the other tab leaves with the next attempt', async () => {
+    const phone = createPhone();
+    phone.doTabsHearEachOther = true;
+    phone.reply = () => answer(503);
+    const [first, second] = [phone.openApp(), phone.openApp()];
+    void first.leave(request('A', { path: ROW }));
+    await settleNow(3 * MINUTE + 5_000);
+    phone.reply = () => answer(200);
+    phone.sent.length = 0;
+    void second.leave(request('B', { path: OTHER_ROW }));
+    await settleNow(LONGEST_PAUSE);
+    expect([...new Set(phone.titles())]).toEqual(['A', 'B']);
+    expect(new Set(phone.sent.map(({ key }) => key)).size).toBe(2);
+  });
+
+  it('a restored change and a new one refused together: the screen of the new one hears its own refusal', async () => {
+    const phone = await closeWithAWaiting();
+    phone.reply = (change) => answer(isTitled(change, 'A') ? 404 : 400);
+    const outbox = phone.openApp();
+    void outbox.load();
+    const saving = outbox.leave(request('B', { path: OTHER_ROW }));
+    await settleNow(MINUTE);
+    expect(outbox.read().refused).toMatchObject([{ title: 'A' }]);
+    expect((await saving)?.status).toBe(400);
+  });
+
+  it('a change set aside after ten minutes of 500: its screen is told so apart from a refusal', async () => {
+    const phone = createPhone();
+    phone.reply = () => answer(500);
+    const saving = phone.openApp().leave(request('A', { path: ROW }));
+    await settleNow(12 * MINUTE);
+    const settled = await saving;
+    expect(settled !== null && isSetAsideAnswer(settled)).toBe(true);
   });
 
   it('two tabs of a reopened application: what waited is sent once', async () => {

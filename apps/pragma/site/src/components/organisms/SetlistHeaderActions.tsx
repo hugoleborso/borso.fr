@@ -4,6 +4,7 @@ import type { SetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSetlist, useRenameSetlist } from '../../lib/queries/setlists.queries';
@@ -43,6 +44,9 @@ export function SetlistHeaderActions({
   const renameSetlist = useRenameSetlist();
   const deleteSetlist = useDeleteSetlist();
   const setVoteStatus = useSetVoteStatus(setlistId);
+  const hasRenameFailed = hasChangeFailed([renameSetlist]);
+  const hasVoteOpeningFailed = hasChangeFailed([setVoteStatus]);
+  const hasDeletionFailed = hasChangeFailed([deleteSetlist]);
   const goToVote = (): void => navigateTo(`/setlists/${setlistId}/vote`);
   const voteActionByStatus = {
     voting: goToVote,
@@ -134,17 +138,17 @@ export function SetlistHeaderActions({
         </div>
       )}
 
-      {renameSetlist.isError ? (
+      {hasRenameFailed ? (
         <p className="text-danger text-meta" role="alert">
           {t('setlist.failure.rename')}
         </p>
       ) : null}
-      {setVoteStatus.isError ? (
+      {hasVoteOpeningFailed ? (
         <p className="text-danger text-meta" role="alert">
           {t('setlist.failure.openVote')}
         </p>
       ) : null}
-      {deleteSetlist.isError ? (
+      {hasDeletionFailed ? (
         <p className="text-danger text-meta" role="alert">
           {t('setlist.failure.delete')}
         </p>

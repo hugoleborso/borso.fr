@@ -38,7 +38,9 @@ function LiveConcertGate(): JSX.Element {
   return (
     <VoteShell>
       <Card className="flex flex-col gap-3">
-        <p className="text-ink m-0">{t('audience.noConcertLive')}</p>
+        {live.data === undefined ? null : (
+          <p className="text-ink m-0">{t('audience.noConcertLive')}</p>
+        )}
         <Button icon="refresh" variant="secondary" onClick={() => void live.refetch()}>
           {t('audience.refresh')}
         </Button>
@@ -83,7 +85,9 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
           />
         ) : (
           <Card className="flex flex-col gap-3">
-            <p className="text-ink m-0">{t('audience.noRoundOpen')}</p>
+            {voteState.data === undefined ? null : (
+              <p className="text-ink m-0">{t('audience.noRoundOpen')}</p>
+            )}
             <Button icon="refresh" variant="secondary" onClick={() => void voteState.refetch()}>
               {t('audience.refresh')}
             </Button>

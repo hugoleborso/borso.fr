@@ -56,7 +56,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
       {isLoading ? <p className="text-meta text-ink-soft italic">{t('common.loading')}</p> : null}
       {search.error === null ? null : (
         <p className="text-meta text-danger" role="alert">
-          {t('bars.searchFailed')}
+          {t('common.searchFailed')}
         </p>
       )}
       {hits.length > 0 ? (

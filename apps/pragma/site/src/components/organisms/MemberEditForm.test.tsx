@@ -32,6 +32,7 @@ function renderForm(overrides: Partial<Parameters<typeof MemberEditForm>[0]> = {
     initialValues: BLANK_VALUES,
     instruments: INSTRUMENTS,
     assignedInstrumentIds,
+    areInstrumentsRead: true as const,
     saveError: null,
     onSave,
     onCancel: vi.fn(),

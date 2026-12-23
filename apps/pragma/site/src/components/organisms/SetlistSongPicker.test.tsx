@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
+import { readChosenId } from '../../lib/queries/chosen-identifier.store';
+import { deferred } from '../../lib/queries/queries.test-utils';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
 const batch = vi.hoisted(() => ({
@@ -21,8 +23,12 @@ const songSearch = vi.hoisted(() => ({
   })),
 }));
 
+const songCreation = vi.hoisted(() => ({
+  mutateAsync: vi.fn<(input: object) => Promise<unknown>>(() => Promise.resolve()),
+}));
+
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useCreateSong: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPending: false }),
   useSongSearch: songSearch.useSongSearch,
 }));
 
@@ -70,6 +76,7 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
     open: true,
     setlistId: `setlist-${crypto.randomUUID()}`,
     setlistName: 'Set principal',
+    areSongsRead: true,
     songs: [
       {
         id: 'dreams',
@@ -185,6 +192,33 @@ describe('the Add songs sheet', () => {
     render(<SetlistSongPicker {...buildProps()} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
     expect(screen.getByRole('button', { name: /New song as an idea/ })).toBeTruthy();
+  });
+
+  it('ticks the song it created even when the sheet was closed before the answer', async () => {
+    const creation = deferred<undefined>();
+    let createdId = '';
+    songCreation.mutateAsync.mockImplementationOnce((input) => {
+      createdId = readChosenId(input);
+      return creation.promise;
+    });
+    const props = buildProps();
+    render(<SetlistSongPicker {...props} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    fireEvent.click(screen.getByRole('button', { name: /New song as an idea/ }));
+    cleanup();
+    await act(async () => {
+      creation.resolve(undefined);
+      await creation.promise;
+    });
+    const created = {
+      id: createdId,
+      title: 'Psycho Chicken',
+      artist: 'The Fools',
+      status: 'idea',
+      deezerAlbumId: null,
+    } as const;
+    render(<SetlistSongPicker {...props} songs={[...props.songs, created]} />);
+    expect(checkbox('Psycho Chicken').getAttribute('aria-checked')).toBe('true');
   });
 
   it('picks the songs of ticked setlists, and adds only those left ticked', () => {

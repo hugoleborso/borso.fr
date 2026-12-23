@@ -9,6 +9,7 @@ import { freeSlotsKeys } from './free-slots.queries';
 import { writeKeepingStaleness } from './cache-write.queries';
 import { replaceEntityById } from './optimistic.utils';
 
+const UNKNOWN_MEMBER_STATUS = 404;
 const ME_WRITE_SCOPE = { id: 'me-writes' } as const;
 
 export const meKeys = {
@@ -49,7 +50,9 @@ export function useSignedInMember() {
     queryKey: meKeys.profile(),
     queryFn: async (): Promise<SignedInMember | null> => {
       const response = await api.api.me.$get();
-      if (!response.ok) return null;
+      const isUnknownMember = response.status === UNKNOWN_MEMBER_STATUS;
+      if (isUnknownMember) return null;
+      await throwOnFailure(response, 'me');
       const body = await response.json();
       return 'memberId' in body ? body : null;
     },
@@ -61,7 +64,7 @@ export function usePasskeys() {
     queryKey: meKeys.passkeys(),
     queryFn: async (): Promise<PasskeySummary[]> => {
       const response = await api.api.me.passkeys.$get();
-      if (!response.ok) return [];
+      await throwOnFailure(response, 'passkeys');
       const body = await response.json();
       return 'passkeys' in body ? body.passkeys : [];
     },

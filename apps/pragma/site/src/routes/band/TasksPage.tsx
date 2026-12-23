@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -23,7 +24,6 @@ import {
   type BandView,
   groupTasksByMember,
   isOwnTasksView,
-  isTaskListEmpty,
   type MemberShape,
   readBandView,
   selectTasksOfMember,
@@ -63,7 +63,9 @@ export function TasksPage(): JSX.Element {
   );
   const rowLabels = useTaskRowLabels(songs);
   const isOwnTasksShown = isOwnTasksView(view);
-  const isMyListEmpty = isTaskListEmpty(memberTasks.length, tasksQuery.isLoading);
+  const isMyListEmpty = memberTasks.length === 0;
+  const outcome = selectReadOutcome([tasksQuery, isOwnTasksShown ? signedInMember : membersQuery]);
+  const isListRead = outcome === 'read';
 
   const selectView = (nextView: BandView): void => {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
@@ -90,35 +92,37 @@ export function TasksPage(): JSX.Element {
       {tasksQuery.isLoading ? (
         <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
       ) : null}
-      {isOwnTasksShown ? (
-        isMyListEmpty ? (
-          <EmptyState icon="tasks">{t('band.noTaskOfMine')}</EmptyState>
+      {isListRead ? (
+        isOwnTasksShown ? (
+          isMyListEmpty ? (
+            <EmptyState icon="tasks">{t('band.noTaskOfMine')}</EmptyState>
+          ) : (
+            <TaskList
+              label={t('band.myTasks')}
+              tasks={memberTasks}
+              {...rowLabels}
+              onToggleDone={taskSheet.toggleDone}
+              onOpen={taskSheet.openTask}
+              onDelete={taskSheet.requestDeletion}
+            />
+          )
         ) : (
-          <TaskList
-            label={t('band.myTasks')}
-            tasks={memberTasks}
-            {...rowLabels}
-            onToggleDone={taskSheet.toggleDone}
-            onOpen={taskSheet.openTask}
-            onDelete={taskSheet.requestDeletion}
-          />
-        )
-      ) : (
-        <div className="@container min-w-0">
-          <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-3">
-            {groups.map((group) => (
-              <MemberTaskColumn
-                key={group.memberId ?? UNASSIGNED_GROUP_KEY}
-                group={group}
-                {...rowLabels}
-                onToggleDone={taskSheet.toggleDone}
-                onOpen={taskSheet.openTask}
-                onDelete={taskSheet.requestDeletion}
-              />
-            ))}
+          <div className="@container min-w-0">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-3">
+              {groups.map((group) => (
+                <MemberTaskColumn
+                  key={group.memberId ?? UNASSIGNED_GROUP_KEY}
+                  group={group}
+                  {...rowLabels}
+                  onToggleDone={taskSheet.toggleDone}
+                  onOpen={taskSheet.openTask}
+                  onDelete={taskSheet.requestDeletion}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )
+      ) : null}
 
       <TaskSheetHost controller={taskSheet} members={members} songs={songs} />
       <BottomActions>

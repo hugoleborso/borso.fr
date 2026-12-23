@@ -18,7 +18,7 @@ export function FailureNotice({
   if (changeError === null && readError === null) return null;
   return (
     <p className={composeClassName('m-0 text-meta text-danger', className)} role="alert">
-      {t(changeError === null ? 'common.readFailed' : 'gear.writeFailed')}
+      {t(changeError === null ? 'common.readFailed' : 'common.writeFailed')}
     </p>
   );
 }

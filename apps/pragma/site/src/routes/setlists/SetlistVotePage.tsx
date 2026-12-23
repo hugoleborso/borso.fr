@@ -222,7 +222,7 @@ export function SetlistVotePage(): JSX.Element {
             onChange={setVoteMode}
             className="mx-4"
           />
-          {isDeck ? (
+          {songs.data === undefined ? null : isDeck ? (
             <>
               <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
               <div className="px-4">
@@ -268,12 +268,8 @@ export function SetlistVotePage(): JSX.Element {
         </>
       ) : null}
 
-      {isTallyVisible ? (
-        <VoteTally
-          tallies={board.data?.tallies ?? []}
-          songsById={songsById}
-          membersById={membersById}
-        />
+      {isTallyVisible && board.data !== undefined ? (
+        <VoteTally tallies={board.data.tallies} songsById={songsById} membersById={membersById} />
       ) : null}
       {stripAction === null ? null : <BottomActions>{stripAction}</BottomActions>}
     </section>

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -69,6 +69,11 @@ export function CreateSessionDialog({
     [existingConcerts],
   );
 
+  const finishCreating = (session: object): void => {
+    onCreated(readChosenId(session));
+    onClose();
+  };
+
   const concertForm = useForm({
     defaultValues: { dateLocal: initialDateLocal, venue: '', capacity: '0' },
     validators: { onChange: concertFormSchema },
@@ -83,9 +88,7 @@ export function CreateSessionDialog({
           value.capacity === '' ? 0 : Math.min(CONCERT_CAPACITY_MAX, Number(value.capacity)),
         friendsCountPerMember: {},
       };
-      await whenSaved(createSession.mutateAsync(session));
-      onCreated(readChosenId(session));
-      onClose();
+      await whenSaved(createSession.mutateAsync(session), () => finishCreating(session));
     },
   });
 
@@ -105,9 +108,7 @@ export function CreateSessionDialog({
         preparedConcertId: value.preparedConcertId,
         origin,
       };
-      await whenSaved(createSession.mutateAsync(session));
-      onCreated(readChosenId(session));
-      onClose();
+      await whenSaved(createSession.mutateAsync(session), () => finishCreating(session));
     },
   });
 

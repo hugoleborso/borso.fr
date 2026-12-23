@@ -3,6 +3,7 @@
 import type { ParseKeys } from 'i18next';
 import { type JSX, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
@@ -46,6 +47,7 @@ export function AssistantConnections(): JSX.Element {
     apiBase: API_BASE,
     pageOrigin: readPageOrigin(),
   });
+  const hasRevocationFailed = hasChangeFailed([revokeGrant]);
   const connectedGrants = grants.data ?? [];
 
   return (
@@ -90,7 +92,7 @@ export function AssistantConnections(): JSX.Element {
           ))}
         </ul>
       )}
-      {revokeGrant.isError ? (
+      {hasRevocationFailed ? (
         <p role="alert" className="mt-3 text-meta text-danger">
           {t('account.assistants.revokeFailed')}
         </p>

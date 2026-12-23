@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from './queries/queries.test-utils';
-import type { OutboxAttempt } from './outbox.store';
+import type { OutboxAttempt } from './outbox-attempt.utils';
 import {
   answer,
   createPhone,

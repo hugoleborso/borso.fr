@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ChangeSetAsideError } from '../change-set-aside.utils';
 import {
   didLastSongWriteFail,
   selectLastSongWriteError,
@@ -164,5 +165,18 @@ describe('selectSongThatLostItsLastWrite', () => {
     expect(selectSongThatLostItsLastWrite([failedUpdateOfSongOne, failedCreateNamingNoSong])).toBe(
       'song-1',
     );
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('a song write the outbox set aside', () => {
+  it('is said by its notice, never by the song nor the catalogue', () => {
+    const setAside = {
+      variables: { id: 'song-1' },
+      status: 'error',
+      error: new ChangeSetAsideError(),
+    } as const;
+    expect(didLastSongWriteFail([setAside], 'song-1')).toBe(false);
+    expect(selectSongThatLostItsLastWrite([setAside])).toBeNull();
   });
 });

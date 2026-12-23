@@ -8,7 +8,7 @@ import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { selectChangeFailure, unlessSetAside } from '../../lib/change-set-aside.utils';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import type { ListedMember } from '../../lib/queries/members.queries';
@@ -180,7 +180,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     const setlist = { name: sessionLabel, sessionId: session.id };
     followSaving(createSetlist.mutateAsync(setlist), {
       onSaved: () => setPickingInto({ id: readChosenId(setlist), name: setlist.name }),
-      onError: () => setSetlistFailure(t('setlist.failure.create')),
+      onError: unlessSetAside(() => setSetlistFailure(t('setlist.failure.create'))),
       asker: 'page',
     });
   };
@@ -292,6 +292,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         setlistId={pickingInto?.id ?? ''}
         setlistName={pickingInto?.name ?? ''}
         songs={songs}
+        areSongsRead={songsQuery.data !== undefined}
         setlistSongIds={NO_SONG_IDS}
         onClose={() => setPickingInto(null)}
         onAdded={() => navigateTo(`/setlists/${pickingInto?.id ?? ''}`)}

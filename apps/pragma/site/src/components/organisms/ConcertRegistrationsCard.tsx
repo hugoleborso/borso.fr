@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
@@ -140,6 +141,7 @@ export function ConcertRegistrationsCard({
   const listedIds = new Set(registeredPeople.map((registration) => registration.id));
   const listedWinners = winners.filter((winner) => listedIds.has(winner.id));
 
+  const hasRemovalFailed = hasChangeFailed([remove]);
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     remove.mutate({ sessionId, registrationId: registration.id });
     setRegistrationToRemove(null);
@@ -182,7 +184,7 @@ export function ConcertRegistrationsCard({
             </span>
           </div>
         )}
-        {remove.isError ? (
+        {hasRemovalFailed ? (
           <p className="m-0 text-meta text-danger" role="alert">
             {t('sessions.registrationRemoveFailed')}
           </p>

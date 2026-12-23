@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
@@ -30,11 +31,12 @@ export function BandLinksSection(): JSX.Element {
   const [isAdding, setIsAdding] = useState(false);
   const [linkToDelete, setLinkToDelete] = useState<BandLinkRecord | null>(null);
   const bandLinks = list.data?.bandLinks ?? NO_LINKS;
-  const hasFailed = list.isError || remove.isError;
+  const hasFailed = list.isError || hasChangeFailed([remove]);
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
-    await whenSaved(add.mutateAsync({ id: crypto.randomUUID(), ...values }));
-    setIsAdding(false);
+    await whenSaved(add.mutateAsync({ id: crypto.randomUUID(), ...values }), () =>
+      setIsAdding(false),
+    );
   };
 
   return (

@@ -4,6 +4,7 @@ import { TAKE_COMMENT_MAX_LENGTH } from '@domain/take-upload.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { z } from 'zod';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
@@ -78,6 +79,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
   const [momentChoice, setMomentChoice] = useState<boolean | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
+  const hasCommentFailed = hasChangeFailed([createComment]);
   const comments = commentsQuery.data?.comments ?? NO_COMMENTS;
   const marks = useMemo(
     () => placeMomentMarks(comments, take.durationSeconds),
@@ -97,9 +99,11 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
           body: value.body.trim(),
           atSeconds: moment,
         }),
+        () => {
+          formApi.reset();
+          setMomentChoice(null);
+        },
       );
-      formApi.reset();
-      setMomentChoice(null);
     },
   });
 
@@ -274,7 +278,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
             )}
           </form.Subscribe>
         </div>
-        {createComment.isError ? (
+        {hasCommentFailed ? (
           <p className="text-meta text-danger m-0" role="alert">
             {t('takes.player.commentFailed')}
           </p>

@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving } from '../../lib/outbox-saving.setup';
@@ -48,7 +49,7 @@ export function AttachSetlistDialog({
     setHasFailed(false);
     followSaving(linkSetlist.mutateAsync({ setlist, sessionId }), {
       onSaved: onClose,
-      onError: () => setHasFailed(true),
+      onError: unlessSetAside(() => setHasFailed(true)),
     });
   };
 

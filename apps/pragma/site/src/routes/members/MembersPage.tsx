@@ -16,8 +16,7 @@ import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MasteryMatrix } from '../../components/organisms/MasteryMatrix';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import {
@@ -208,6 +207,7 @@ export function MembersPage(): JSX.Element {
           )}
           instruments={sortedInstruments}
           assignedInstrumentIds={assignedInstrumentIds}
+          areInstrumentsRead={selectReadOutcome([instrumentsQuery, selectedInstruments]) === 'read'}
           saveError={changeError}
           onSave={saveMember}
           onCancel={closeForm}

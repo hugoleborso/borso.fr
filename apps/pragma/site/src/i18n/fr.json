@@ -109,7 +109,6 @@
     "owner": "Référent",
     "ownerNone": "Non attribué",
     "searchAttribution": "Données de recherche © les contributeurs OpenStreetMap",
-    "searchFailed": "La recherche n'a pas répondu. Réessaie dans un instant.",
     "searchNoResult": "Aucun lieu ne correspond à cette recherche.",
     "searchPlaceholder": "Nom du bar, puis la ville",
     "searchTitle": "Chercher un bar sur OpenStreetMap",
@@ -265,9 +264,11 @@
     "readFailed": "Les dernières données n’ont pas pu être chargées. Vérifie la connexion.",
     "save": "Enregistrer",
     "search": "Chercher",
+    "searchFailed": "La recherche n'a pas répondu. Réessaie dans un instant.",
     "sendAgain": "Renvoyer",
     "waitingChanges_one": "{{count}} modification en attente d'envoi",
-    "waitingChanges_other": "{{count}} modifications en attente d'envoi"
+    "waitingChanges_other": "{{count}} modifications en attente d'envoi",
+    "writeFailed": "Le changement n’a pas pu être enregistré. Réessaie."
   },
   "compos": {
     "addToCatalogue": "Ajouter au catalogue",
@@ -611,7 +612,6 @@
       }
     },
     "saveFailed": "L’item n’a pas pu être enregistré. Réessaie.",
-    "writeFailed": "Le changement n’a pas pu être enregistré. Réessaie.",
     "summary": {
       "open": "Ouvrir",
       "empty": "Rien de prévu pour l’instant.",

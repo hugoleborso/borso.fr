@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api.client';
+import { ChangeSetAsideError } from '../change-set-aside.utils';
 import {
   NO_SAVE_REFUSAL,
   selectLastSongWriteFailure,
@@ -20,6 +21,10 @@ describe('selectSongSaveRefusal', () => {
       isGenericFailureShown: false,
       takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
     });
+  });
+
+  it('has nothing to say for a change set aside, whose notice already tells it', () => {
+    expect(selectSongSaveRefusal(new ChangeSetAsideError())).toBe(NO_SAVE_REFUSAL);
   });
 
   it('reads any other API answer as a failed save with nothing more to say', () => {

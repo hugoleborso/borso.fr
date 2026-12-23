@@ -3,6 +3,7 @@
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -148,8 +149,10 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
           rows={rows}
           onReorder={(orderedIds) => {
             setHasReorderFailed(false);
-            const failReorder = breaksFollowing.followReorder(setlistId, orderedIds, () =>
-              setHasReorderFailed(true),
+            const failReorder = breaksFollowing.followReorder(
+              setlistId,
+              orderedIds,
+              unlessSetAside(() => setHasReorderFailed(true)),
             );
             reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: failReorder });
           }}
@@ -157,7 +160,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
             setHasEnergyFailed(false);
             updateEntry.mutate(
               { setlistId, entryId, energy: level },
-              { onError: () => setHasEnergyFailed(true) },
+              { onError: unlessSetAside(() => setHasEnergyFailed(true)) },
             );
           }}
         />

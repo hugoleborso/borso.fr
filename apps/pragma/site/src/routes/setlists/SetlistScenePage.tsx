@@ -152,7 +152,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
     if (isAutoScrolling) startSceneAutoScroll(speed);
   };
 
-  if (entriesQuery.isLoading || setlistQuery.isLoading) {
+  if (entriesQuery.isLoading || setlistQuery.isLoading || songsQuery.isLoading) {
     return <p className="px-9 py-7 text-ink-soft italic text-meta">{t('common.loading')}</p>;
   }
 
@@ -256,7 +256,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             {song === undefined ? null : <SongNotes song={song} tone="dark" className="mb-5" />}
             {chordproText === null ? (
               <p className="text-center font-display text-title text-stage-ink-dim py-20">
-                {t('scene.noChordpro')}
+                {songsQuery.data === undefined ? null : t('scene.noChordpro')}
               </p>
             ) : (
               <ChordChartViewer

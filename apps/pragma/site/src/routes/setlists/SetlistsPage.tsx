@@ -53,7 +53,9 @@ export function SetlistsPage(): JSX.Element {
 
       <FailureNotice readError={readError} className="mb-3" />
       {isUnexplained ? <ReadStatus outcome={outcome} /> : null}
-      {isListShown ? <SetlistCatalogList rows={rows} /> : null}
+      {isListShown ? (
+        <SetlistCatalogList rows={rows} areSessionsRead={sessionsQuery.data !== undefined} />
+      ) : null}
 
       {isCreating ? (
         <CreateSetlistDialog

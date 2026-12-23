@@ -21,8 +21,7 @@ import {
   type ImprovementFormValues,
 } from '../../components/organisms/ImprovementFormSheet';
 import { ApiError } from '../../lib/api.client';
-import { selectChangeFailure } from '../../lib/change-failure.setup';
-import { forgetFailures } from '../../lib/change-failure.utils';
+import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import {
   type ImprovementRow,
   useCreateImprovement,
@@ -94,8 +93,8 @@ export function ImprovementsPage(): JSX.Element {
       improvementId === null
         ? create.mutateAsync(values)
         : update.mutateAsync({ id: improvementId, ...values }),
+      () => setEdited(null),
     );
-    setEdited(null);
   };
 
   const editImprovement = (row: ImprovementRow): void => {
