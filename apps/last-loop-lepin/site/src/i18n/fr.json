@@ -471,7 +471,7 @@
     "forgotten-password": {
       "link": "Mot de passe oublié ?",
       "send": "Envoyer le lien",
-      "sent": "Si ce compte existe, le lien est parti pour une heure. Regarde tes indésirables.",
+      "sent": "Si ce compte existe, un lien valable une heure est parti. Vois tes indésirables.",
       "back": "Retour à la connexion",
       "title": "Nouveau mot de passe",
       "save": "Enregistrer",

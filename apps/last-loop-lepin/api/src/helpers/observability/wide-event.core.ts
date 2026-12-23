@@ -98,7 +98,7 @@ export function describeThrownValue(thrown: unknown): ThrownValueDescription {
     return {
       type: thrown.name,
       code: selectText(thrown, 'code') ?? selectText(thrown.cause, 'code'),
-      failedQuery: describeFailedQuery(thrown)?.message,
+      failedQuery: describeFailedQuery(thrown) ?? undefined,
       stack: selectStackFrames(thrown),
     };
   }

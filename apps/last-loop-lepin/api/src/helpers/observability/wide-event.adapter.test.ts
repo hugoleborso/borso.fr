@@ -130,7 +130,12 @@ describe('runInWideEvent', () => {
         'error.code': '23505',
         'error.failed_query': 'PostgresError code=23505 table_name=rows, in: select $1',
       },
-      { outcome: 'failed', 'error.type': 'PostgresError', 'error.code': '23505' },
+      {
+        outcome: 'failed',
+        'error.type': 'PostgresError',
+        'error.code': '23505',
+        'error.failed_query': 'PostgresError code=23505 table_name=rows',
+      },
     ]);
     expect(write.mock.calls.join('')).not.toContain('secret');
   });

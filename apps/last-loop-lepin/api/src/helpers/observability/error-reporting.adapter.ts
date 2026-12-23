@@ -5,7 +5,7 @@
 import * as Sentry from '@sentry/aws-serverless';
 import { redactDatabaseSpan } from './database-span.core';
 import type { ErrorReportingSettings, TaggedFailure } from './error-reporting.core';
-import { redactFailedQuery } from './failed-query.core';
+import { redactFailedQuery } from './failed-query-report.core';
 
 const FLUSH_TIMEOUT_MILLISECONDS = 2_000;
 
