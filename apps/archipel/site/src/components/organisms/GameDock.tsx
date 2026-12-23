@@ -6,6 +6,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import { TermsLine } from '@site/components/molecules/TermsLine';
+import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
@@ -82,7 +83,7 @@ export function GameDock(props: GameDockProps) {
     );
   }
   if (mode === 'own-offer' && offer !== null) {
-    return <TradeTray received={offer.receive} given={offer.give} />;
+    return <OwnOfferTray offer={offer} />;
   }
   if (mode === 'counter') {
     return (

@@ -133,6 +133,7 @@
     "receiveCard": "Ask for {{card}}",
     "giveCard": "Take back {{card}}",
     "confirmCounterWith": "Trade with {{name}}. You give {{given}}. You receive {{received}}.",
+    "ownOffer": "Your offer. You give {{given}}. You receive {{received}}.",
     "counterReceived": "{{name}} makes a counter-offer. You give {{given}}. You receive {{received}}.",
     "counterSent": "Counter-offer sent to {{name}}. You give {{given}}. You receive {{received}}.",
     "cards_one": "{{count}} {{card}} card",

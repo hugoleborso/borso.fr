@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { selectTitleClass } from './screen-title.core';
+import { selectTitleFit } from './screen-title.core';
 
 // @FollowsBlueprint test-pure-unit
-describe('selectTitleClass', () => {
+describe('selectTitleFit', () => {
   it.each([
-    [18, true, 'text-title truncate leading-8'],
-    [19, true, 'line-clamp-2 text-base leading-6 wrap-anywhere'],
-    [28, true, 'line-clamp-2 text-base leading-6 wrap-anywhere'],
-    [29, true, 'line-clamp-3 text-sm leading-4 wrap-anywhere'],
-    [40, false, 'text-title truncate leading-8'],
-  ])('writes a title of %i characters, beside a button: %s', (length, hasAside, className) => {
-    expect(selectTitleClass(length, hasAside)).toBe(className);
+    [13, true, 'one-line'],
+    [14, true, 'two-lines'],
+    [28, true, 'two-lines'],
+    [29, true, 'three-lines'],
+    [40, false, 'one-line'],
+  ])('fits a title of %i characters, beside a button: %s, on %s', (length, hasAside, fit) => {
+    expect(selectTitleFit(length, hasAside)).toBe(fit);
   });
 });

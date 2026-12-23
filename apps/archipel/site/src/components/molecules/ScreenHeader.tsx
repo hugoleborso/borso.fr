@@ -1,7 +1,13 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { IconButton } from './IconButton';
-import { selectTitleClass } from './screen-title.core';
+import { selectTitleFit, type TitleFit } from './screen-title.core';
+
+const CLASS_BY_TITLE_FIT: Readonly<Record<TitleFit, string>> = {
+  'one-line': 'text-title truncate leading-8',
+  'two-lines': 'line-clamp-2 text-base leading-6 wrap-anywhere',
+  'three-lines': 'line-clamp-3 text-sm leading-4 wrap-anywhere',
+};
 
 interface ScreenHeaderProps {
   readonly title: string;
@@ -18,7 +24,7 @@ export function ScreenHeader({ title, backLabel, onBack, aside }: ScreenHeaderPr
       <h1
         className={clsx(
           'font-display min-w-0 flex-1',
-          selectTitleClass(title.length, aside !== undefined),
+          CLASS_BY_TITLE_FIT[selectTitleFit(title.length, aside !== undefined)],
         )}
       >
         {title}

@@ -25,6 +25,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
   const passkey = usePasskeySignIn();
   const googleClientId = config.data?.googleClientId ?? null;
   const failure = isLatestTried ? (google.error ?? passkey.error) : null;
+  const hasTriedNoWay = google.isIdle && passkey.isIdle;
   const canUsePasskey = isPasskeySupported();
 
   return (
@@ -32,9 +33,10 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
-          isNoticeShown={isLatestTried}
+          isNoticeShown={isLatestTried && hasTriedNoWay}
           onCredential={(idToken) => {
             onTry();
+            passkey.reset();
             google.mutate(idToken, { onSuccess: onSignedIn });
           }}
         />
@@ -46,6 +48,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
           isBusy={passkey.isPending}
           onPress={() => {
             onTry();
+            google.reset();
             passkey.mutate(undefined, { onSuccess: onSignedIn });
           }}
         >

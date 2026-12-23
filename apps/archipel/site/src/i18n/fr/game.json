@@ -133,6 +133,7 @@
     "receiveCard": "Demander une carte {{card}}",
     "giveCard": "Reprendre une carte {{card}}",
     "confirmCounterWith": "Conclure avec {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "ownOffer": "Ton offre. Tu donnes {{given}}. Tu reçois {{received}}.",
     "counterReceived": "{{name}} fait une contre-offre. Tu donnes {{given}}. Tu reçois {{received}}.",
     "counterSent": "Contre-offre envoyée à {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
     "cards_one": "{{count}} carte {{card}}",

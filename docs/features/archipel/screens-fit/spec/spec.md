@@ -4,7 +4,7 @@
 
 A player opens any screen of Archipel and sees it whole, on a phone and on a desktop. Only one list of the same elements may scroll, and no sentence explains the interface. The rules are the *Product invariants* of `docs/standards/05-frontend-architecture.md`.
 
-This spec is the smallest change that makes each existing screen conform. It changes no API, no data and no action.
+This spec is the smallest change that makes each existing screen conform. It changes no API, no data and no action. It also repairs one defect found on the way: an offer of a Cities game now shows its commodities.
 
 ## Measured today
 
@@ -59,9 +59,9 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 8. **The profile fits.** The six colours sit on one row of discs of 44 px or more. Their names are no longer drawn and stay for a screen reader, as in the lobby. With tighter gaps the page measures 618 (prototype).
    *Video path*: `/account` signed in, tap a colour, try to scroll.
 
-   The sign-in and the sign-up show one notice at a time too, that of the way tried last.
+   The sign-in and the sign-up show one notice at a time too, that of the way tried last. The notice of a Google button that did not load leaves once another way is tried.
 9. **The profile shows one notice at a time.** « Profil enregistré », the welcome after sign-up, the added access key and a refusal share one place, and the latest replaces the one before.
-   *Video path*: `/account`, tap « Enregistrer », tap « Renvoyer le lien », try to scroll.
+   *Video path*: `/account`, tap « Enregistrer », add an access key, try to scroll.
 
 10. **« Journal » stops at its last line.** The list becomes the positioned parent of its screen reader sentences, so the dialog no longer scrolls into blank. The same holds for the lists behaviours 3, 4 and 6 create.
     *Video path*: `/JE88L`, open the menu, open « Journal », swipe the panel down to its end.
@@ -72,7 +72,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 12. **The scroll areas say which list they hold.** `CreateRulesScreen`, `CreateSeatsScreen` and `JoinScreen` fit at both sizes and lose their own scroll area. `LobbyScreen`, `LogSheet` and `VictoryScreen` each hold one list, and say so on the line that disables `borso/no-vertical-scroll-container`. `ScreenView` and `SheetPanel` keep theirs for phones shorter than 667 px, with that reason on the line. `.oxlintrc.json` then lists none of the eight files.
     *Video path*: `/new`, try to scroll, tap « Sièges », add seats up to six, try to scroll.
 
-13. **No text passes 80 characters outside the viewer.** Fourteen texts are shortened, and two empty states with them.
+13. **No text passes 80 characters outside the viewer.** The texts of the table are shortened, and the two empty states under it.
 
 | Key | French | English |
 |---|---|---|
@@ -92,7 +92,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 | `groups:list.empty` | Aucun groupe. | No groups yet. |
 | `history:empty` | Aucune partie. | No games yet. |
 
-    `AccountScreen.test.tsx` requires « invité » in the first one. `card-help.test.ts`, `DevelopmentCardSheet.test.tsx`, `ProgressCardSheet.test.tsx` and `GroupsScreen.test.tsx` read the others through their keys.
+`card-help.test.ts`, `DevelopmentCardSheet.test.tsx`, `ProgressCardSheet.test.tsx` and `GroupsScreen.test.tsx` read the others through their keys.
     *Video path*: `/groups` as a guest, then `/SSALL`, open « Cartes progrès », read a card.
 
 ## Product choices
@@ -109,7 +109,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 
 These screens conform and do not change, apart from the texts of behaviour 13 and the cut names below.
 
-The title of a group beside its button takes up to three lines, smaller past 28 characters. A name too long for its line wraps and is never cut, and the fact beside it (points, « t’invite », what happened) stays whole. This reaches the ranking, the end of a game, the summary, the invitation, the log of the replay, « Journal », « Voler une carte », the lobby, the card of a seat, the members of a group and the account. The strip of opponents, the one-line log under the board, a received offer and the answers to an offer keep ten letters, because the board shows six players at once. Every sheet dims the whole screen, and on a desktop it keeps the width of the page under it. The rules open as a modal dialog, which keeps the keyboard inside and gives the focus back on closing.
+The title of a group beside its button takes one line up to 13 characters, two smaller lines up to 28 and three small lines past that. Once a counter-offer arrives, one's own offer is written on one line, so the board keeps its room above the counters. A name too long for its line wraps and is never cut, and the fact beside it (points, « t’invite », what happened) stays whole. This reaches the ranking, the end of a game, the summary, the invitation, the log of the replay, « Journal », « Voler une carte », the lobby, the card of a seat, the members of a group and the account. The strip of opponents, the one-line log under the board, a received offer and the answers to an offer keep ten letters, because the board shows six players at once. Every sheet dims the whole screen, and on a desktop it keeps the width of the page under it. The rules open as a modal dialog, which keeps the keyboard inside and gives the focus back on closing.
 
 - Home, with and without a game to resume, the join sheet, the creation of a game (classic, Rush, seats), and the lobby in every state with its sheets.
 - The board in classic, Cities and Rush, for a player, a waiting player and a spectator. Its sheets reach 472 px of the 567 they may take.

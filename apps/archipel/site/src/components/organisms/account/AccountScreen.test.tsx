@@ -405,6 +405,99 @@ describe('AccountScreen', () => {
     });
   });
 
+  it('replaces the notice of a Google button that did not load by the refusal of the passkey', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    const initialize = vi.fn(() => {
+      throw new Error('blocked');
+    });
+    window.google = { accounts: { id: { initialize, renderButton: vi.fn() } } };
+    serve({
+      ...STRANGER,
+      'GET /api/accounts/config': { status: 200, body: { googleClientId: 'archipel-client' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      translate('signIn.googleUnavailable'),
+    );
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.too-many-attempts'),
+      ]);
+    });
+  });
+
+  it('shows the refusal of the passkey after a refusal of Google, and the other way round', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    const initialize = vi.fn();
+    window.google = { accounts: { id: { initialize, renderButton: vi.fn() } } };
+    serve({
+      ...STRANGER,
+      'GET /api/accounts/config': { status: 200, body: { googleClientId: 'refusing-client' } },
+      'POST /api/accounts/sign-in/google': { status: 400, body: { error: 'invalid-input' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    const readRefusals = () => screen.queryAllByRole('alert').map((notice) => notice.textContent);
+    const tryGoogle = () => {
+      act(() => {
+        initialize.mock.calls[0]?.[0].callback({ credential: 'google-id-token' });
+      });
+    };
+    await waitFor(() => {
+      expect(initialize).toHaveBeenCalled();
+    });
+    tryGoogle();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.too-many-attempts')]);
+    });
+    tryGoogle();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+  });
+
+  it('shows only the latest refusal of the sign-in, whichever way was tried', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve({
+      ...STRANGER,
+      'POST /api/accounts/sign-in/password': { status: 400, body: { error: 'invalid-input' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    await user.type(await screen.findByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signIn.submit') }));
+    const first = (await screen.findByRole('alert')).textContent;
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.too-many-attempts'),
+      ]);
+    });
+    expect(first).not.toBe(translate('refusal.too-many-attempts'));
+  });
+
   it('draws the six colours on one row of discs, their names kept for a screen reader', async () => {
     serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } } });
     showAccount();

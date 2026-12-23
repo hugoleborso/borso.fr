@@ -11,6 +11,10 @@ export function readCounterForProposer(offer: TradeOffer, seat: SeatIndex): Trad
   return readAnswer(offer, seat)?.kind === 'counter' ? requireAgreedTerms(offer, seat) : null;
 }
 
+export function hasCounter(offer: TradeOffer): boolean {
+  return offer.answers.some(({ answer }) => answer.kind === 'counter');
+}
+
 export interface SentAnswer {
   readonly counter: TradeTerms | null;
   readonly hasAccepted: boolean;

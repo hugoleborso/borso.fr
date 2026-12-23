@@ -116,7 +116,7 @@ describe('ScreenHeader', () => {
   });
 
   it.each([
-    ['fits one line at full size beside a button', 'Mercredi 30 sept.', true, 'text-title'],
+    ['fits one line at full size beside a button', 'Les cousins', true, 'text-title'],
     [
       'takes two smaller lines beside a button',
       'Les marins du dimanche soir',

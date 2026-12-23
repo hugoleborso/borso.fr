@@ -47,7 +47,7 @@ const FILES_THAT_CUT_A_TEXT = [
   './LogLine.tsx',
   './OfferAnswerButton.tsx',
   './OpponentPanel.tsx',
-  './screen-title.core.ts',
+  './ScreenHeader.tsx',
   './groups/GroupGameItem.tsx',
   './groups/GroupRow.tsx',
   './replay/RecordLogLine.tsx',
