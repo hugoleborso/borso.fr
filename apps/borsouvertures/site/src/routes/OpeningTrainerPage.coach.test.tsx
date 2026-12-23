@@ -189,7 +189,7 @@ describe('the coach, opened over a log and played games', () => {
     const panel = within(screen.getByRole('tabpanel', { name: 'Openings' }));
     const [everyOpening, ...openings] = within(panel.getByRole('list')).getAllByRole('listitem');
     expect(everyOpening?.textContent).toMatch(
-      /^All openings.*Last 20 games.*In games, \+50 means you play 50 points above your own rating\.$/,
+      /^All openings.*Last 20 games.*Points compared with your own rating\.$/,
     );
     expect(openings.length).toBeGreaterThan(0);
     expect(panel.queryByRole('button', { name: 'Add my games' })).toBeNull();

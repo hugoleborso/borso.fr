@@ -20,7 +20,9 @@ const LOOK_BY_PLACE: Record<ActionBarPlace, ActionBarLook> = {
   },
   held: {
     room: ROOM_CLASS,
-    bar: BAR_CLASS + 'roomy:px-[max(1.5rem,calc(50%-30.5rem))]',
+    bar:
+      BAR_CLASS +
+      'roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))] lg:px-[max(1.5rem,calc(50%-30.5rem))]',
   },
 };
 

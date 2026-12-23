@@ -58,6 +58,8 @@ describe('the summary of a training session', () => {
     const barOfTheResult = readActionBarClass();
     expect(barOfTheResult).toMatch(/^fixed /);
     expect(barOfTheResult).not.toContain('roomy:static');
+    expect(barOfTheResult).toContain('roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))]');
+    expect(barOfTheResult).toContain('lg:px-[max(1.5rem,calc(50%-30.5rem))]');
     await userEvent.click(screen.getByRole('tab', { name: 'To see again' }));
     expect(readActionBarClass()).toBe(barOfTheResult);
   });
