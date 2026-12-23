@@ -27,7 +27,7 @@ vi.mock('./components/organisms/CourseMap', () => ({
 }));
 vi.mock('./lib/text-room.adapter', () => ({
   measureTextWidth: () => Infinity,
-  watchTextRoom: () => undefined,
+  watchTextRoom: () => vi.fn(),
 }));
 vi.mock('./observability/sentry', () => ({ recordAnalyticsEvent: () => undefined }));
 

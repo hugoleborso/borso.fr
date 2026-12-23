@@ -125,7 +125,7 @@ export interface TimelineLine {
 }
 
 const MAXIMUM_NAME_LINES = 4;
-const UNBREAKABLE_PART = /[^\s-]*[\s-]?/gu;
+const UNBREAKABLE_PART = /[^ -]*[ -]?/gu;
 
 function listUnbreakableParts(name: string): readonly string[] {
   return [...name.matchAll(UNBREAKABLE_PART)].map(([part]) => part);

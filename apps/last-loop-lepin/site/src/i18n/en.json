@@ -471,7 +471,7 @@
     "forgotten-password": {
       "link": "Forgot your password?",
       "send": "Send the link",
-      "sent": "If this account exists, a link that works for one hour left. Check your spam.",
+      "sent": "If this account exists, we sent a link that works for one hour. Check your spam.",
       "back": "Back to sign-in",
       "title": "New password",
       "save": "Save",

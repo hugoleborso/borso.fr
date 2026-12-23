@@ -163,6 +163,8 @@ describe('AccountPage, a forgotten password', () => {
     server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
     globalThis.history.pushState({}, '', '/compte?reset=the-token');
     renderWithQueries(<AccountPage />);
+    const title = screen.getByRole('heading', { name: 'Nouveau mot de passe' });
+    expect(title.className).toBe('sr-only');
     const field = screen.getByLabelText('Nouveau mot de passe');
     expect(field.getAttribute('minlength')).toBe('8');
     expect(screen.getAllByRole('button')).toHaveLength(1);

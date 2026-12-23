@@ -63,7 +63,7 @@ describe('text-room.adapter', () => {
       measureText: vi.fn((text: string) => ({ width: text.length * 6.6 })),
     };
     stubCanvas(context);
-    expect(measureTextWidth('Pont', writeElement('none'))).toBe(27);
+    expect(measureTextWidth('Pont', writeElement('none'))).toBe(26.40625);
     expect(context.font).toBe('700 11px monospace');
     expect(context.measureText).toHaveBeenLastCalledWith('Pont');
   });

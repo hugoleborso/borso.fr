@@ -147,6 +147,7 @@ describe('hasRoomForEveryName', () => {
     ['two words that share a line exactly', [point('aaaa bbbb cccc dddd eeee')], 90, true],
     ['two words one pixel too wide to share it', [point('aaaa bbbb cccc dddd eeee')], 89, false],
     ['a name that wraps after its hyphens', [point('aaaa-bbbb-cccc-dddd')], 50, true],
+    ['a hard space, which never wraps', [point('Poste\u00A01')], 60, false],
     ['a hyphen that has no room', [point('aaaa-bbbb-cccc-dddd')], 49, false],
     [
       'the room left, shared between the points',

@@ -1,5 +1,6 @@
 import { selectLabel } from './label.utils';
 
+const LAYOUT_UNITS_PER_PIXEL = 64;
 const UPPERCASE = 'uppercase';
 
 // @FollowsBlueprint ref-callback-browser-api
@@ -19,5 +20,6 @@ export function measureTextWidth(text: string, element: Element): number {
   const { fontWeight, fontSize, fontFamily, textTransform } = getComputedStyle(element);
   context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
   const drawn = selectLabel(textTransform === UPPERCASE, text.toUpperCase(), text);
-  return Math.ceil(context.measureText(drawn).width);
+  const { width } = context.measureText(drawn);
+  return Math.ceil(width * LAYOUT_UNITS_PER_PIXEL) / LAYOUT_UNITS_PER_PIXEL;
 }

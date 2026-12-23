@@ -47,8 +47,7 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
     isAroundRunner,
     times: listPresent(node.passedAt).map((passedAt) => formatHourMinute(new Date(passedAt))),
   }));
-  const drawnTexts = points.flatMap(({ name, times }) => [name, ...times]).join('\n');
-  const { areAllShown, attachLine } = useTimelineNames(drawnTexts, POINT_GAP_PX);
+  const { areAllShown, attachLine } = useTimelineNames(POINT_GAP_PX);
   return (
     <ol
       ref={attachLine}
