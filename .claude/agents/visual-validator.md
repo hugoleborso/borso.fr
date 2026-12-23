@@ -39,7 +39,7 @@ agent-browser close                            # End the session; the next call 
 
 `agent-browser --help` is the source of truth for anything else. Its traps are in `docs/knowledge/agent-browser-cli-quirks.md`. The one that produces false FAILs is a session that stops completing fetches after about forty drives, so `close` and reopen before recording a FAIL you cannot explain.
 
-**A behaviour that only shows in motion is recorded, then converted to GIF**, because GitHub plays an animated GIF inline in the PR's *Screenshots* comment and no video from an outside URL. Keep it to the few seconds the assertion needs. `ffmpeg` is in the image, so never install one. Without it, keep the WebM and say why in the report.
+**A behaviour that only shows in motion is recorded, then converted to GIF**, because GitHub plays an animated GIF inline in the PR's *Screenshots* comment and no video from an outside URL. Keep it to the few seconds the assertion needs. `record` needs `ffmpeg`, which the hosted image has and the operator's Mac lacks. Where `command -v ffmpeg` prints nothing, prove the motion with timed screenshots, and never install it.
 
 ```bash
 agent-browser record start <evidence_dir>/04-drag.webm
