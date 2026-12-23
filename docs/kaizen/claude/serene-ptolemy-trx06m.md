@@ -89,3 +89,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 05:09] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 05:16] `fix-events` passes every migration in the repository timed out at 5000 ms while mutation and e2e runs shared the machine; passed alone with a 60 s timeout (where: scripts/check-migration-sql-dsql-compat.test.ts)
 - [2026-12-23 05:16] `fix-events` a first concurrent test through the claim route passed with the old code, because the route's sign-in reads edition_settings before the claim does (where: apps/last-loop-lepin/api/src/registration/shotgun-claim.service.test.ts)
+- [2026-12-23 05:34] `visual-validator` exit 1, 'no touchstart reached the target': the tap went to y=386 while the Leaflet marker sat at y=447 before and after it (where: scripts/phone.sh touch '[title^="Karim Haddad"]' on http://localhost:5173/)
