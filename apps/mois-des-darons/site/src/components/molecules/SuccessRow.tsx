@@ -66,8 +66,8 @@ export function SuccessRow({
               dateTime={declaredAt}
               className="shrink-0 text-[0.8125rem] font-medium text-ink-mute"
             >
-              <span className="hidden lg:inline">{`${formatShortWeekday(day)}, `}</span>
-              {formatHour(declaredAt)}
+              <span className="hidden lg:inline">{formatShortWeekday(day)}</span>
+              <span className="lg:hidden">{formatHour(declaredAt)}</span>
             </time>
           </span>
           <span className="text-[0.9375rem] leading-tight font-medium wrap-break-word lg:line-clamp-2">

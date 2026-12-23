@@ -18,3 +18,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 15:18] `fix-round` failed once in a full e2e run with expires_in 3599 where the helper expects 3600, green on the run before (where: apps/mois-des-darons/api/src/oauth/oauth.controller.test.ts:267)
 - [2026-12-23 15:18] `fix-round` after a portrait change in Moi the feed kept the initial until a reload, no test and no report had seen it (where: apps/mois-des-darons/site/src/lib/queries/account.queries.ts)
 - [2026-12-23 15:18] `fix-round` the alt text named the new app while the image did not show it, and check-app-registration was green (where: docs/assets/readme/hero.jpg)
+- [2026-12-23 15:48] `visual-validator` the page must already be open on the wanted view in the phone session; a missing selector prints a hint about hidden matches (where: scripts/phone.sh touch)

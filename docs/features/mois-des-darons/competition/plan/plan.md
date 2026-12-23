@@ -50,7 +50,7 @@ Governing decisions: [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragm
 | Point | Choice |
 |---|---|
 | Consent address | `https://<site>/`. The provider appends `?<query>` to the address as text, so an address that already has a query would break. Autoriser opens when the query holds `client_id` and `sig` |
-| Pseudo | 2 to 24 characters, letters with accents, digits, space, dot, dash, underscore. Case and Unicode form are ignored for uniqueness, the typed case is shown |
+| Pseudo | 2 to 16 characters, letters with accents, digits, space, dot, dash, underscore. Case and Unicode form are ignored for uniqueness, the typed case is shown |
 | Password | 8 to 128 characters. The one an admin gives has 12, from an alphabet without look-alikes |
 | Sign-up limit | 20 per hour and per address, against 5 in archipel, because seven friends may join on one wifi. Sign-in stays at 10 per 15 minutes |
 | Votes of a former admin | They stay counted. The spec does not say, and removing them would move a revealed value |

@@ -23,7 +23,7 @@ describe('buildPseudoKey', () => {
 });
 
 describe('isPseudoAllowed', () => {
-  it.each(['Jo', 'Grand Daron', 'Élise-Anne', 'papa_poule.42', '1234', 'x'.repeat(24)])(
+  it.each(['Jo', 'Grand Daron', 'Élise-Anne', 'papa_poule.42', '1234', 'x'.repeat(16)])(
     'accepts %s',
     (pseudo) => {
       expect(isPseudoAllowed(pseudo)).toBe(true);
@@ -32,7 +32,7 @@ describe('isPseudoAllowed', () => {
 
   it.each([
     ['one character', 'J'],
-    ['25 characters', 'x'.repeat(25)],
+    ['17 characters', 'x'.repeat(17)],
     ['a character outside the list first', '@papa'],
     ['a character outside the list last', 'papa!'],
     ['a letter of another alphabet that looks the same', 'p\u0430pa'],

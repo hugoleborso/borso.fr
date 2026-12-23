@@ -52,6 +52,14 @@ describe('RaceChart', () => {
     expect(readShownDay()).toBe('Vendredi 1');
   });
 
+  it('follows the mouse again after a press released outside the chart', () => {
+    const plot = openPlot();
+    fireEvent.pointerDown(plot, PRESSED);
+    fireEvent.pointerLeave(plot);
+    fireEvent.pointerMove(plot, { clientX: 100, clientY: 390 });
+    expect(readShownDay()).toBe('Samedi 2');
+  });
+
   it('follows the mouse without a press', () => {
     fireEvent.pointerMove(openPlot(), { clientX: 100, clientY: 210 });
     expect(readShownDay()).toBe('Samedi 2');

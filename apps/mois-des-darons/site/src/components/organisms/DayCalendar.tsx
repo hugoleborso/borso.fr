@@ -105,12 +105,12 @@ export function DayCalendar({ days }: DayCalendarProps) {
           <div className="relative min-w-0 flex-1">
             <ol
               key={shownDay.dayKey}
-              className="scroll-shadows absolute inset-0 flex flex-col gap-1.5 overflow-y-auto"
+              className="scroll-shadows absolute inset-x-0 top-0 flex h-[round(down,100%,1.6rem)] flex-col overflow-y-auto"
             >
               {shownDay.successes.map((success, position) => (
                 <li
                   key={`${success.memberId}-${success.taskTitle}-${position}`}
-                  className="flex shrink-0 items-baseline gap-2 text-[0.9375rem] leading-tight lg:text-base lg:leading-tight"
+                  className="flex h-[1.6rem] shrink-0 items-baseline gap-2 text-[0.9375rem] leading-tight lg:text-base lg:leading-tight"
                 >
                   <span className="min-w-0 truncate font-bold lg:shrink-0">{success.pseudo}</span>
                   <span className="sr-only min-w-0 flex-1 truncate font-medium text-ink-mute lg:not-sr-only lg:truncate">

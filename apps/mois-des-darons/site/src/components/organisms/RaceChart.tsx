@@ -33,6 +33,7 @@ const LOOK_BY_ROLE: Readonly<
   },
 };
 
+const LONGEST_NAME_AT_FULL_SIZE = 12;
 const DRAWING_ORDER: readonly LineRole[] = ['other', 'rival', 'own'];
 
 interface RaceChartProps {
@@ -85,6 +86,7 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
           onPointerDown={press}
           onPointerMove={slide}
           onPointerCancel={release}
+          onPointerLeave={release}
           onPointerUp={follow}
         >
           {listGridValues(scaleTop).map((value) => (
@@ -159,7 +161,16 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
                 )}
                 style={{ top: `${labelTop}%` }}
               >
-                <span className="min-w-0 truncate leading-tight">{pseudo}</span>
+                <span
+                  className={clsx(
+                    'min-w-0 truncate leading-tight',
+                    pseudo.length > LONGEST_NAME_AT_FULL_SIZE
+                      ? 'text-[0.6875rem] lg:text-sm'
+                      : null,
+                  )}
+                >
+                  {pseudo}
+                </span>
                 <span className="ml-auto font-display text-base leading-none font-normal text-ink">
                   {points}
                 </span>

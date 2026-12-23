@@ -20,7 +20,7 @@ type BoundedInput =
 export const INPUT_BOUNDS = {
   votePoints: { minimum: 1, maximum: 100 },
   goalPoints: { minimum: 1, maximum: 9_999 },
-  pseudoLength: { minimum: 2, maximum: 24 },
+  pseudoLength: { minimum: 2, maximum: 16 },
   passwordLength: { minimum: 8, maximum: 128 },
   taskTitleLength: { minimum: 1, maximum: 80 },
   taskDetailLength: { minimum: 0, maximum: 500 },

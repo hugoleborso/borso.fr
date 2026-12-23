@@ -101,7 +101,7 @@ describe('the account handling of Mois des darons', () => {
     });
     expect(builds[0]).toHaveProperty('tables.user');
     expect(builds[0]).toHaveProperty('tables.session');
-    expect(usernameSettings).toEqual([expect.objectContaining({ minLength: 2, maxLength: 24 })]);
+    expect(usernameSettings).toEqual([expect.objectContaining({ minLength: 2, maxLength: 16 })]);
   });
 
   it('never lets a sign-up set the goal, the admin right or the photo', async () => {

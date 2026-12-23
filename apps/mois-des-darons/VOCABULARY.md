@@ -301,8 +301,8 @@ Invariants: `api/src/oauth/INVARIANTS.md`
 
 One member's permission for one assistant to act as them. It ends when
 the member disconnects the assistant, when an admin gives them a new password,
-after 90 days in which the assistant never renewed its access, and at once when
-a refresh token already used comes back.
+after 90 days in which the assistant never renewed its access, and when a
+refresh token comes back more than two seconds after its renewal.
 
 Lives in: `api/src/oauth/`
 

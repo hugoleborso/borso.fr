@@ -14,8 +14,8 @@ describe('INPUT_BOUNDS', () => {
     expect(INPUT_BOUNDS.taskDetailLength.minimum).toBe(0);
   });
 
-  it('holds a pseudo between 2 and 24 characters and a password between 8 and 128', () => {
-    expect(INPUT_BOUNDS.pseudoLength).toEqual({ minimum: 2, maximum: 24 });
+  it('holds a pseudo between 2 and 16 characters and a password between 8 and 128', () => {
+    expect(INPUT_BOUNDS.pseudoLength).toEqual({ minimum: 2, maximum: 16 });
     expect(INPUT_BOUNDS.passwordLength).toEqual({ minimum: 8, maximum: 128 });
   });
 
