@@ -1,13 +1,15 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
-import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
 import { MarkdownContent } from '../atoms/MarkdownContent';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { composeClassName } from '../atoms/class-name.utils';
+import { type ContentTab, ContentTabs } from '../molecules/ContentTabs';
 import { FrontMatterChips } from '../molecules/FrontMatterChips';
 import { type PageLink, PageLinkList } from '../molecules/PageLinkList';
 import { EmptyState } from '../molecules/EmptyState';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useBackNavigation } from '../../lib/back-navigation.hook';
@@ -44,7 +46,7 @@ function SummaryLine({ summarizedOn, isLate }: SummaryLineProps): JSX.Element {
   return (
     <p
       className={composeClassName(
-        'm-0 mb-3 text-caption',
+        'm-0 shrink-0 text-caption',
         isLate ? 'font-semibold text-danger' : 'text-ink-muted',
       )}
     >
@@ -55,6 +57,17 @@ function SummaryLine({ summarizedOn, isLate }: SummaryLineProps): JSX.Element {
 
 function discussLinkedPage(link: PageLink): void {
   openActionSheet({ title: link.label, subject: { kind: 'page', path: link.path } });
+}
+
+function buildLinkTab(value: string, name: string, paths: readonly string[]): ContentTab[] {
+  if (paths.length === 0) return [];
+  return [
+    {
+      value,
+      label: `${name}\n${String(paths.length)}`,
+      content: <PageLinkList links={toPageLinks(paths)} onLongPress={discussLinkedPage} />,
+    },
+  ];
 }
 
 export interface BrainPageViewProps {
@@ -76,54 +89,64 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
       });
     },
   });
-  const { title, rest } = splitTitleLine(page.data?.markdown ?? '');
   const isNotFound =
     page.error !== null && 'status' in page.error && page.error.status === NOT_FOUND_STATUS;
+  const text = splitTitleLine(page.data?.markdown ?? '').rest;
+  const hasText = text.trim() !== '';
+  const title = page.data?.title ?? selectPageLabel(path);
 
   return (
-    <article className="pt-2">
+    <ScreenFrame className="pt-2 pb-3">
       <div
         {...press.handlers}
-        className={composeClassName('flex items-center gap-1 -ml-3 mb-2', PRESSABLE_CLASS_NAME)}
+        className={composeClassName(
+          'flex items-center gap-1 -ml-3 mb-2 shrink-0',
+          PRESSABLE_CLASS_NAME,
+        )}
       >
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
-        <p className="m-0 min-w-0 flex-1 text-xs font-mono text-ink-faint truncate">{path}</p>
+        <h1 className="m-0 min-w-0 flex-1 text-heading text-ink line-clamp-2">{title}</h1>
       </div>
       {isNotFound ? <EmptyState icon="search" label={t('brain.page.not-found')} /> : null}
       {page.data === undefined && !isNotFound ? (
         <QueryState isPending={page.isPending} onRetry={() => void page.refetch()} />
       ) : null}
       {page.data === undefined ? null : (
-        <>
-          <FrontMatterChips
-            entries={selectFrontMatterEntries(page.data.frontMatter, (key) => t(key))}
-          />
-          <Card padding="lg">
-            <MarkdownContent html={renderMarkdownToSafeHtml(title)} onClick={onLinkClick} />
-            {page.data.summarizedOn === null ? null : (
-              <SummaryLine
-                summarizedOn={page.data.summarizedOn}
-                isLate={isPageLate(freshness.data?.pages, path)}
-              />
-            )}
-            <MarkdownContent html={renderMarkdownToSafeHtml(rest)} onClick={onLinkClick} />
-          </Card>
-          <PageLinkList
-            label={t('brain.page.incoming')}
-            icon="incoming"
-            links={toPageLinks(page.data.incomingLinks)}
-            onLongPress={discussLinkedPage}
-          />
-          <PageLinkList
-            label={t('brain.page.outgoing')}
-            icon="outgoing"
-            links={toPageLinks(page.data.outgoingLinks)}
-            onLongPress={discussLinkedPage}
-          />
-        </>
+        <ContentTabs
+          key={path}
+          tabs={[
+            {
+              value: 'text',
+              label: t('brain.page.text'),
+              content: (
+                <>
+                  <FrontMatterChips
+                    entries={selectFrontMatterEntries(page.data.frontMatter, (key) => t(key))}
+                  />
+                  {page.data.summarizedOn === null ? null : (
+                    <SummaryLine
+                      summarizedOn={page.data.summarizedOn}
+                      isLate={isPageLate(freshness.data?.pages, path)}
+                    />
+                  )}
+                  {hasText ? (
+                    <LongText title={title} isCard>
+                      <MarkdownContent
+                        html={renderMarkdownToSafeHtml(text)}
+                        onClick={onLinkClick}
+                      />
+                    </LongText>
+                  ) : null}
+                </>
+              ),
+            },
+            ...buildLinkTab('incoming', t('brain.page.incoming'), page.data.incomingLinks),
+            ...buildLinkTab('outgoing', t('brain.page.outgoing'), page.data.outgoingLinks),
+          ]}
+        />
       )}
-    </article>
+    </ScreenFrame>
   );
 }

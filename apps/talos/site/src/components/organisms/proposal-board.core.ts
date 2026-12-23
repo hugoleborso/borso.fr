@@ -41,16 +41,12 @@ function comparePending(left: ProposalShape, right: ProposalShape): number {
 export function partitionProposals<Proposal extends ProposalShape>(
   proposals: readonly Proposal[],
   today: string,
-): { pending: Proposal[]; expired: Proposal[]; decided: Proposal[] } {
+): { pending: Proposal[]; settled: Proposal[] } {
   const isPending = (proposal: Proposal): boolean => isProposalPending(proposal, today);
-  const isExpired = (proposal: Proposal): boolean => isProposalExpired(proposal, today);
   const shown = proposals.filter((proposal) => !isLearning(proposal));
   return {
     pending: shown.filter(isPending).toSorted(comparePending),
-    expired: shown.filter(isExpired).toSorted(compareNewestFirst),
-    decided: shown
-      .filter((proposal) => !isPending(proposal) && !isExpired(proposal))
-      .toSorted(compareNewestFirst),
+    settled: shown.filter((proposal) => !isPending(proposal)).toSorted(compareNewestFirst),
   };
 }
 

@@ -1,6 +1,7 @@
 import { type JSX, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Spinner } from '../atoms/Spinner';
 import { OfflineBanner } from '../molecules/OfflineBanner';
 import { useIsOnline } from '../molecules/online-status.hook';
@@ -32,7 +33,12 @@ export function AppShell(): JSX.Element {
   const isOnline = useIsOnline();
   const today = useToday();
   return (
-    <div className="min-h-dvh bg-bg text-ink pt-[env(safe-area-inset-top)]">
+    <div
+      className={composeClassName(
+        'min-h-dvh bg-bg text-ink pt-[env(safe-area-inset-top)]',
+        isOnline ? undefined : '[--offline-banner-height:3.25rem]',
+      )}
+    >
       {isOnline ? null : <OfflineBanner />}
       <main className="max-w-[640px] mx-auto px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         <Suspense

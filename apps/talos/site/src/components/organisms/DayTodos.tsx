@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlockLabel } from '../atoms/BlockLabel';
-import { Card } from '../atoms/Card';
+import { ListCard } from '../molecules/ListCard';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useDayPlan } from '../../lib/queries/day-plan.queries';
@@ -32,25 +32,23 @@ export function DayTodos(): JSX.Element {
     return <p className={EMPTY_LINE_CLASS_NAME}>{t('today.todos.none-picked')}</p>;
   }
   return (
-    <section>
+    <section className="flex flex-col min-h-0">
       <BlockLabel>{t('today.todos.label', { count: dayTodos.length })}</BlockLabel>
-      <Card padding="none" className="overflow-hidden">
-        <ul className="m-0 p-0 list-none *:px-1">
-          {dayTodos.map((todo, index) => (
-            <ListedTodoRow
-              key={todo.id}
-              todo={todo}
-              today={today}
-              isDetailed={false}
-              rail={{
-                lane: selectMeanderLane(index),
-                tone: 'now',
-                stretch: selectMeanderStretch(index, dayTodos.length),
-              }}
-            />
-          ))}
-        </ul>
-      </Card>
+      <ListCard>
+        {dayTodos.map((todo, index) => (
+          <ListedTodoRow
+            key={todo.id}
+            todo={todo}
+            today={today}
+            isDetailed={false}
+            rail={{
+              lane: selectMeanderLane(index),
+              tone: 'now',
+              stretch: selectMeanderStretch(index, dayTodos.length),
+            }}
+          />
+        ))}
+      </ListCard>
     </section>
   );
 }

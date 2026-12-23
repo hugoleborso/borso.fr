@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BlockLabel } from '../atoms/BlockLabel';
 import { Icon } from '../atoms/Icon';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { FocusChip } from '../molecules/FocusChip';
 import { QueryState } from '../molecules/QueryState';
 import { useFocus } from '../../lib/queries/focus.queries';
@@ -23,7 +24,7 @@ export function WeekFocus(): JSX.Element {
   const matchedItems = matchFocusTopics(focus.data?.items ?? [], topics.data?.topics ?? []);
   const openItem = openIndex === null ? undefined : matchedItems[openIndex];
   return (
-    <section>
+    <section className="flex flex-col min-h-0">
       <BlockLabel>
         <Link
           to={FOCUS_PATH}
@@ -37,7 +38,7 @@ export function WeekFocus(): JSX.Element {
         matchedItems.length === 0 ? (
           <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-1.5 m-0 p-0 list-none">
+          <ScrollingList className="flex flex-wrap gap-x-1.5 gap-y-3 py-1.5">
             {matchedItems.map(({ item, topic }, index) => {
               const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
               return (
@@ -51,7 +52,7 @@ export function WeekFocus(): JSX.Element {
                 />
               );
             })}
-          </ul>
+          </ScrollingList>
         )
       ) : (
         <QueryState

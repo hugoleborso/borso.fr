@@ -29,7 +29,7 @@ export function BrainSearch(): JSX.Element {
     <>
       <PageTitle hasMark>{t('brain.title')}</PageTitle>
       <div className="flex flex-col gap-4">
-        <LatePages />
+        {isSearchable ? null : <LatePages />}
         <label className="relative block">
           <span className="sr-only">{t('brain.search.label')}</span>
           <Icon
@@ -47,23 +47,27 @@ export function BrainSearch(): JSX.Element {
             autoCorrect="off"
           />
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            to="/brain/graph"
-            className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
-          >
-            <Icon name="brain" size={18} className="text-bronze" />
-            {t('brain.graph-link')}
-          </Link>
-          <Link
-            to={buildPageHref('index')}
-            className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
-          >
-            <Icon name="link" size={18} className="text-bronze" />
-            {t('brain.home-link')}
-          </Link>
-        </div>
-        <MemoryShortcuts />
+        {isSearchable ? null : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                to="/brain/graph"
+                className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
+              >
+                <Icon name="brain" size={18} className="text-bronze" />
+                {t('brain.graph-link')}
+              </Link>
+              <Link
+                to={buildPageHref('index')}
+                className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
+              >
+                <Icon name="link" size={18} className="text-bronze" />
+                {t('brain.home-link')}
+              </Link>
+            </div>
+            <MemoryShortcuts />
+          </>
+        )}
         {isSearchable && searchHits.isError ? (
           <QueryState isPending={false} onRetry={() => void searchHits.refetch()} />
         ) : null}

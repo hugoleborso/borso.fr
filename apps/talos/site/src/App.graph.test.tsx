@@ -221,13 +221,18 @@ describe('the graph in three views', () => {
     tree = await openGraph('/brain/graph?view=week', 'Nouveaux liens · 1');
     const mounted = tree;
     expect(mounted.container.textContent).toContain('Nouvelles pages · 2');
-    expect(mounted.container.textContent).toContain('Alice Martin travaille sur Projet Atlas');
     const rows = [...mounted.container.querySelectorAll('li button')].map((row) => row.textContent);
     expect(rows[0]).toContain('Alice MartinPersonne');
     expect(rows[1]).toContain('Projet AtlasProjet');
-    const link = rows.findIndex((row) => row.includes('travaille sur'));
-    const linkRow = mounted.container.querySelectorAll('li button')[link];
-    if (linkRow === undefined) throw new Error('no link row');
+    expect(rows).toHaveLength(2);
+    const linksTab = [...mounted.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Nouveaux liens · 1',
+    );
+    if (linksTab === undefined) throw new Error('no links tab');
+    fireEvent.click(linksTab);
+    const linkRow = mounted.container.querySelector('li button');
+    expect(linkRow?.textContent).toContain('Alice Martin travaille sur Projet Atlas');
+    if (linkRow === null) throw new Error('no link row');
     fireEvent.click(linkRow);
     await flushUntil(() => readFocus() === ALICE);
     expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
@@ -238,6 +243,7 @@ describe('the graph in three views', () => {
       ...ROUTES,
       '/api/graph': { nodes: [{ id: OWNER, title: 'Moi', type: 'moi' }], edges: [] },
     });
-    expect(tree.container.textContent).not.toContain('Nouvelles pages');
+    expect(tree.container.textContent).toContain('Nouvelles pages · 0');
+    expect(tree.container.querySelectorAll('main li button')).toHaveLength(0);
   });
 });

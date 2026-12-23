@@ -1,8 +1,9 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
 import { MarkdownContent } from '../atoms/MarkdownContent';
+import { ScreenFrame } from '../atoms/ScreenFrame';
+import { ViewerText } from '../atoms/ViewerText';
 import { BackLink } from '../molecules/BackLink';
 import { EmptyState } from '../molecules/EmptyState';
 import { QueryState } from '../molecules/QueryState';
@@ -33,26 +34,31 @@ export function HistoryEntry({ entry }: HistoryEntryProps): JSX.Element {
   const press = usePressGesture({ onLongPress: () => openActionSheet(entry.sheet) });
   const display = selectHistoryEntryDisplay(entry.markdown, entry.error);
   return (
-    <article className="pb-4">
+    <ScreenFrame>
       <BackLink to={entry.backTo} label={t('common.back')} />
-      <h1
-        {...press.handlers}
-        className={composeClassName(
-          'm-0 mt-1 mb-4 font-display text-display text-ink first-letter:uppercase',
-          PRESSABLE_CLASS_NAME,
+      <ViewerText>
+        <h1
+          {...press.handlers}
+          className={composeClassName(
+            'm-0 mt-1 mb-4 font-display text-display text-ink first-letter:uppercase',
+            PRESSABLE_CLASS_NAME,
+          )}
+        >
+          {entry.heading}
+        </h1>
+        {display.isMissing ? <EmptyState icon="activity" label={t('history.not-found')} /> : null}
+        {display.isWaiting ? (
+          <QueryState isPending={entry.isPending} onRetry={entry.refetch} />
+        ) : null}
+        {entry.markdown === undefined ? null : (
+          <div className="pb-4">
+            <MarkdownContent
+              html={renderMarkdownToSafeHtml(entry.markdown)}
+              onClick={onLinkClick}
+            />
+          </div>
         )}
-      >
-        {entry.heading}
-      </h1>
-      {display.isMissing ? <EmptyState icon="activity" label={t('history.not-found')} /> : null}
-      {display.isWaiting ? (
-        <QueryState isPending={entry.isPending} onRetry={entry.refetch} />
-      ) : null}
-      {entry.markdown === undefined ? null : (
-        <Card padding="lg">
-          <MarkdownContent html={renderMarkdownToSafeHtml(entry.markdown)} onClick={onLinkClick} />
-        </Card>
-      )}
-    </article>
+      </ViewerText>
+    </ScreenFrame>
   );
 }

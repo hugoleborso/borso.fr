@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { Notice } from '../atoms/Notice';
 import { PageTitle } from '../atoms/PageTitle';
+import { ScreenFrame } from '../atoms/ScreenFrame';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { Spinner } from '../atoms/Spinner';
 import { FocusCandidateCard } from '../molecules/FocusCandidateCard';
 import { QueryState } from '../molecules/QueryState';
@@ -111,7 +112,7 @@ function FocusChoiceForm({
     recommended: RECOMMENDED_FOCUS_ITEMS,
   });
   return (
-    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+    <ScreenFrame>
       <PageTitle
         subtitle={
           <>
@@ -132,7 +133,7 @@ function FocusChoiceForm({
       {list.length === 0 && onRetry === null ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
-      <ul className="flex flex-col gap-2 min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
+      <ScrollingList className="flex flex-col flex-1 gap-2 *:shrink-0">
         {list.map((candidate) => (
           <FocusCandidateCard
             key={candidate.title}
@@ -147,7 +148,7 @@ function FocusChoiceForm({
             }
           />
         ))}
-      </ul>
+      </ScrollingList>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -174,16 +175,6 @@ function FocusChoiceForm({
           )}
         </ownItemForm.Subscribe>
       </form>
-      {isOverloaded ? (
-        <div className="mt-3 shrink-0">
-          <Notice tone="danger">
-            {t('focus.choice.overloaded', {
-              count: kept.length,
-              recommended: RECOMMENDED_FOCUS_ITEMS,
-            })}
-          </Notice>
-        </div>
-      ) : null}
       <Button
         variant="primary"
         size="lg"
@@ -198,6 +189,6 @@ function FocusChoiceForm({
       >
         {t('focus.choice.validate')}
       </Button>
-    </div>
+    </ScreenFrame>
   );
 }

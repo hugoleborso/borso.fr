@@ -264,6 +264,7 @@ describe('the application shell', () => {
 
   it('lists the passkeys in the settings and signs out back to the sign-in screen', async () => {
     window.history.replaceState(null, '', '/settings');
+    stubDialogs();
     const fetchStub = stubFetch((request) => {
       const routes: Record<string, unknown> = {
         '/api/session': { signedIn: true, registered: true },
@@ -283,14 +284,22 @@ describe('the application shell', () => {
     });
     restoreFetch = fetchStub.restore;
     const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.textContent.includes('Passkey 1'));
+    await flushUntil(() => tree.container.textContent.includes('Passkeys1'));
+    fireEvent.click(getButton(tree.container, 'Passkeys1'));
     expect(tree.container.querySelector('h1')?.textContent).toBe('Réglages');
     expect(tree.container.textContent).toContain('Ajoutée le 5 octobre 2026');
     expect(tree.container.querySelector('[aria-label^="Retirer la passkey"]')).toBeNull();
+    const closeSheet = tree.container.querySelector('dialog button[aria-label="Fermer"]');
+    if (closeSheet === null) throw new Error('no close button');
+    fireEvent.click(closeSheet);
+    expect(tree.container.textContent).not.toContain('Passkey 1');
+    expect(tree.container.querySelector('main a[aria-label="Retour"]')?.getAttribute('href')).toBe(
+      '/',
+    );
     await flushUntil(() => tree.container.textContent.includes('Scan il y a'));
     expect(
       [...tree.container.querySelectorAll('main h2')].map((title) => title.textContent),
-    ).toStrictEqual(['Scan', 'Passkeys', 'Notifications', 'Session']);
+    ).toStrictEqual(['Scan', 'Notifications']);
     const scanLink = tree.container.querySelector('a[aria-label="Scanner"]');
     expect(scanLink?.getAttribute('href')).toContain('environment=env_lecture');
     expect(scanLink?.getAttribute('href')).toContain('skill%20scanner-sources%20sur');
@@ -466,8 +475,12 @@ describe('the application shell', () => {
   });
 
   it('lists the focus with the weather of its topic, and opens the open todos of that topic from both lists', async () => {
-    const tree = await openDay(DAY_ROUTES, 'à pousser');
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
     const { container } = tree;
+    expect(container.textContent).not.toContain('Focus de la semaine');
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('à pousser'));
+    expect(container.textContent).not.toContain('Revue trimestrielle Atlas');
     const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
       section.textContent.startsWith('Focus de la semaine'),
     );
@@ -510,8 +523,9 @@ describe('the application shell', () => {
     );
     const { container } = tree;
     expect(container.textContent).toContain("Talos n'a pas encore choisi tes todos du jour");
-    expect(container.textContent).toContain('Pas de focus cette semaine');
     expect(container.querySelector('main header p')).toBeNull();
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Pas de focus cette semaine'));
     fireEvent.click(getButton(container, 'Semaine'));
     await flushUntil(() => container.textContent.includes('Pas encore de semaine calculée'));
     tree.unmount();
@@ -535,20 +549,26 @@ describe('the application shell', () => {
   it('keeps the other blocks when one read fails', async () => {
     const tree = await openDay(
       { ...DAY_ROUTES, '/api/week-load': undefined, '/api/focus': undefined },
-      'Réessayer',
+      'Revue trimestrielle Atlas',
     );
     const { container } = tree;
-    expect(container.textContent).toContain('Revue trimestrielle Atlas');
+    expect(container.textContent).not.toContain('Réessayer');
     fireEvent.click(getButton(container, 'Semaine'));
-    await flushUntil(() => container.textContent.split('Réessayer').length === 3);
+    await flushUntil(() => container.textContent.includes('Réessayer'));
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Focus de la semaine'));
+    await flushUntil(() => container.textContent.includes('Réessayer'));
+    fireEvent.click(getButton(container, "Aujourd'hui"));
     expect(container.textContent).toContain('Revue trimestrielle Atlas');
     tree.unmount();
   });
 
   it('shows the retry in the focus block when the topics fail, and the rows once they answer', async () => {
     const routes: Record<string, unknown> = { ...DAY_ROUTES, '/api/topics': undefined };
-    const tree = await openDay(routes, 'Réessayer');
+    const tree = await openDay(routes, 'Revue trimestrielle Atlas');
     const { container } = tree;
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Réessayer'));
     const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
       section.textContent.startsWith('Focus de la semaine'),
     );
@@ -560,6 +580,25 @@ describe('the application shell', () => {
     fireEvent.click(retry);
     await flushUntil(() => container.textContent.includes('à pousser'));
     expect(container.textContent).toContain('Atelier Acme');
+    tree.unmount();
+  });
+
+  it('shortens the screen by the height of the offline banner, and only while it shows', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
+    expect(tree.container.innerHTML).not.toContain('[--offline-banner-height:3.25rem]');
+    online.mockReturnValue(false);
+    act(() => {
+      globalThis.dispatchEvent(new Event('offline'));
+    });
+    const banner = tree.container.querySelector('[role="status"].h-\\(--offline-banner-height\\)');
+    expect(banner?.textContent).toBe('Hors ligne');
+    const shell = banner?.closest(String.raw`.\[--offline-banner-height\:3\.25rem\]`);
+    expect(shell?.querySelector('main > div')?.className).toContain('var(--offline-banner-height');
+    vi.restoreAllMocks();
+    act(() => {
+      globalThis.dispatchEvent(new Event('online'));
+    });
     tree.unmount();
   });
 

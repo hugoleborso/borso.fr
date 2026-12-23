@@ -123,7 +123,6 @@ export function AuthPanel(): JSX.Element {
           <h1 className="m-0">
             <Tondo title={t('auth.title')} />
           </h1>
-          <p className="m-0 text-body text-ink-muted">{t('auth.tagline')}</p>
         </div>
         {session.isPending ? <Spinner label={t('common.loading')} /> : null}
         {isSupported ? null : <Notice tone="danger">{t('auth.unsupported')}</Notice>}

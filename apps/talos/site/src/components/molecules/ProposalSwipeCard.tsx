@@ -61,7 +61,7 @@ export function ProposalSwipeCard({
         <span className="min-w-0 flex-1">
           <span className="block text-caption font-semibold text-patina">{labelLine}</span>
           <span className="block mt-0.5 text-body font-semibold text-ink">{title}</span>
-          <span className="block mt-1 text-body-sm text-ink-muted line-clamp-2">{reason}</span>
+          <span className="mt-1 text-body-sm text-ink-muted line-clamp-2">{reason}</span>
         </span>
         {hasChoices ? <Icon name="chevron" size={18} className="shrink-0 text-ink-muted" /> : null}
       </button>

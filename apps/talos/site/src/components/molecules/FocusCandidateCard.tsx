@@ -47,7 +47,7 @@ export function FocusCandidateCard({
         <span className="min-w-0 flex-1">
           <span className="block text-body-sm font-semibold text-ink break-words">{title}</span>
           {why === null ? null : (
-            <span className="block mt-0.5 text-caption text-ink-muted line-clamp-2 break-words">
+            <span className="mt-0.5 text-caption text-ink-muted line-clamp-2 break-words">
               {why}
             </span>
           )}

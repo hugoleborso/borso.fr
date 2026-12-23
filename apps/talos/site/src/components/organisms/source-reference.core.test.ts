@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifySource, readSourceList } from './source-reference.core';
+import { classifySource, mergeSources, readSourceList } from './source-reference.core';
 
 describe('classifySource', () => {
   it('reads a web address as a link', () => {
@@ -63,5 +63,17 @@ describe('readSourceList', () => {
     expect(readSourceList(' ')).toEqual([]);
     expect(readSourceList('[]')).toEqual([]);
     expect(readSourceList('["", , " "]')).toEqual([]);
+  });
+});
+
+describe('mergeSources', () => {
+  it('puts the own source first and keeps each reference once, whatever its writing', () => {
+    expect(
+      mergeSources('sources/appel.md', ['gmail 1a', '[[sources/appel]]', ' gmail 1a ', 'gmail 2b']),
+    ).toEqual(['sources/appel.md', 'gmail 1a', 'gmail 2b']);
+  });
+
+  it('answers the other sources when there is no own source', () => {
+    expect(mergeSources(undefined, ['gmail 1a'])).toEqual(['gmail 1a']);
   });
 });

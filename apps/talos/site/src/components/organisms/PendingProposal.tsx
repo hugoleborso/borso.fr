@@ -1,5 +1,8 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MarkdownContent } from '../atoms/MarkdownContent';
+import type { ContentTab } from '../molecules/ContentTabs';
+import { LongText } from '../molecules/LongText';
 import { ProposalCard } from '../molecules/ProposalCard';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
@@ -41,6 +44,29 @@ export function PendingProposal({
   onDecide,
 }: PendingProposalProps): JSX.Element {
   const { t } = useTranslation();
+  const whyTab: ContentTab = {
+    value: 'why',
+    label: t('proposals.why'),
+    content: (
+      <LongText title={t('proposals.why')}>
+        <div className="text-body-sm [&_p]:my-0 [&_p+p]:mt-2">
+          <MarkdownContent html={renderMarkdownToSafeHtml(proposal.why)} />
+        </div>
+      </LongText>
+    ),
+  };
+  const draftTab: ContentTab = {
+    value: 'draft',
+    label: t('proposals.draft'),
+    content: (
+      <LongText title={t('proposals.draft')}>
+        <pre className="m-0 p-3 rounded-sm bg-sunk font-mono text-mono text-ink whitespace-pre-wrap break-words">
+          {proposal.draft}
+        </pre>
+      </LongText>
+    ),
+  };
+  const tabs = proposal.draft === '' ? [whyTab] : [whyTab, draftTab];
   return (
     <ProposalCard
       title={proposal.title}
@@ -52,8 +78,6 @@ export function PendingProposal({
           ? t('proposals.created', { date: formatShortDay(proposal.createdOn, DISPLAY_LOCALE) })
           : t('proposals.expires', { date: formatShortDay(proposal.expiresOn, DISPLAY_LOCALE) })
       }
-      whyHtml={renderMarkdownToSafeHtml(proposal.why)}
-      draft={proposal.draft}
       onLongPress={() => {
         openActionSheet({
           title: proposal.title,
@@ -69,6 +93,7 @@ export function PendingProposal({
     >
       <ProposalDecisionForm
         slug={proposal.slug}
+        tabs={tabs}
         options={proposal.options}
         isPending={isWriting}
         startsCommenting={startsCommenting}

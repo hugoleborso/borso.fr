@@ -10,7 +10,7 @@ export interface SegmentedOption<Value extends string> {
 export interface SegmentedFilterProps<Value extends string> {
   readonly label: string;
   readonly options: readonly SegmentedOption<Value>[];
-  readonly selected: Value;
+  readonly selected: Value | null;
   readonly onSelected: (value: Value) => void;
 }
 

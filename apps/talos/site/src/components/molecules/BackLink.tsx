@@ -14,7 +14,11 @@ export function BackLink({ to, label }: BackLinkProps): JSX.Element {
     <Link
       to={to}
       aria-label={label}
-      className={buttonVariants({ variant: 'quiet', size: 'icon', className: '-ml-3 mt-2' })}
+      className={buttonVariants({
+        variant: 'quiet',
+        size: 'icon',
+        className: 'self-start shrink-0 -ml-3 mt-2',
+      })}
     >
       <Icon name="back" size={22} />
     </Link>

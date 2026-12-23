@@ -36,6 +36,7 @@ describe('ProposalDecisionForm', () => {
       root.render(
         <ProposalDecisionForm
           slug="2026-11-15-course"
+          tabs={[{ value: 'why', label: 'Pourquoi', content: <p>La raison</p> }]}
           options={options}
           isPending={false}
           startsCommenting={false}
@@ -62,18 +63,30 @@ describe('ProposalDecisionForm', () => {
 
   it('shows one button per option in the agent order, with Refuse and Comment and no Accept', () => {
     renderForm(OPTIONS);
+    expect(readButtonLabels()).toEqual(['Pourquoi', 'Choix', 'Commenter', 'Refuser']);
+    clickButton('Choix');
     expect(readButtonLabels()).toEqual([
-      'Commenter',
-      'Refuser',
+      'Pourquoi',
+      'Choix',
       'mardi',
       'jeudi',
       'pas cette semaine',
+      'Commenter',
+      'Refuser',
     ]);
   });
 
-  it('lets the buttons wrap onto several lines on a narrow screen', () => {
+  it('puts the comment field in place of the tab content, and a tab closes it', () => {
     renderForm(OPTIONS);
-    expect(container.querySelector('button')?.parentElement?.className).toContain('flex-wrap');
+    expect(container.textContent).toContain('La raison');
+    act(() => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Commenter"]')?.click();
+    });
+    expect(container.querySelector('textarea')).not.toBeNull();
+    expect(container.textContent).not.toContain('La raison');
+    clickButton('Pourquoi');
+    expect(container.querySelector('textarea')).toBeNull();
+    expect(container.textContent).toContain('La raison');
   });
 
   it('sends the tapped option as an acceptance, with the comment typed', async () => {
@@ -82,6 +95,7 @@ describe('ProposalDecisionForm', () => {
       container.querySelector<HTMLButtonElement>('button[aria-label="Commenter"]')?.click();
     });
     await userEvent.type(container.querySelector('textarea') ?? container, '  le soir ');
+    clickButton('Choix');
     clickButton('jeudi');
     expect(decided).toEqual([{ decision: 'acceptee', option: 'jeudi', comment: 'le soir' }]);
   });

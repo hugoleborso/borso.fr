@@ -1,25 +1,25 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../atoms/Card';
 import { MarkdownContent } from '../atoms/MarkdownContent';
+import { ContentTabs } from '../molecules/ContentTabs';
 import { EmptyState } from '../molecules/EmptyState';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { renderMarkdownToSafeHtml } from '../../lib/markdown.utils';
 import { usePage } from '../../lib/queries/brain.queries';
 import { normalisePagePath } from '../../lib/wikilinks.core';
-import { readSourceList } from './source-reference.core';
-import { SourceView } from './SourceView';
+import { mergeSources, readSourceList } from './source-reference.core';
+import { SourceList } from './SourceList';
 
 const NOT_FOUND_STATUS = 404;
-const SECTION_LABEL_CLASS_NAME = 'm-0 px-1 pb-1 text-label text-ink-muted';
 
 export interface CommitmentWithSourcesProps {
   readonly path: string;
+  readonly ownSource?: string;
 }
 
-// @FollowsBlueprint organism-query-owning
-export function CommitmentWithSources({ path }: CommitmentWithSourcesProps): JSX.Element {
+function CommitmentText({ path }: { readonly path: string }): JSX.Element {
   const { t } = useTranslation();
   const page = usePage(normalisePagePath(path));
   const onLinkClick = useInAppLinkClick();
@@ -29,28 +29,39 @@ export function CommitmentWithSources({ path }: CommitmentWithSourcesProps): JSX
   if (page.data === undefined) {
     return <QueryState isPending={page.isPending} onRetry={() => void page.refetch()} />;
   }
-  const sources = readSourceList(page.data.frontMatter.sources);
   return (
-    <>
-      <section aria-label={t('detail.commitment')}>
-        <h2 className={SECTION_LABEL_CLASS_NAME}>{t('detail.commitment')}</h2>
-        <Card padding="lg">
-          <MarkdownContent
-            html={renderMarkdownToSafeHtml(page.data.markdown)}
-            onClick={onLinkClick}
-          />
-        </Card>
-      </section>
-      {sources.length === 0 ? null : (
-        <section aria-label={t('detail.sources')}>
-          <h2 className={SECTION_LABEL_CLASS_NAME}>{t('detail.sources')}</h2>
-          <Card padding="none" className="divide-y divide-line">
-            {sources.map((source) => (
-              <SourceView key={source} source={source} isInitiallyOpen={false} />
-            ))}
-          </Card>
-        </section>
-      )}
-    </>
+    <LongText title={page.data.title} isCard>
+      <MarkdownContent html={renderMarkdownToSafeHtml(page.data.markdown)} onClick={onLinkClick} />
+    </LongText>
+  );
+}
+
+// @FollowsBlueprint organism-query-owning
+export function CommitmentWithSources({
+  path,
+  ownSource,
+}: CommitmentWithSourcesProps): JSX.Element | null {
+  const { t } = useTranslation();
+  const page = usePage(normalisePagePath(path));
+  const sources = mergeSources(ownSource, readSourceList(page.data?.frontMatter.sources));
+  return (
+    <ContentTabs
+      tabs={[
+        {
+          value: 'commitment',
+          label: t('detail.commitment'),
+          content: <CommitmentText path={path} />,
+        },
+        ...(sources.length === 0
+          ? []
+          : [
+              {
+                value: 'sources',
+                label: t('detail.sources'),
+                content: <SourceList sources={sources} />,
+              },
+            ]),
+      ]}
+    />
   );
 }

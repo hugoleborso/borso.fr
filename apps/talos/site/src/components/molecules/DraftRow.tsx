@@ -51,7 +51,7 @@ export function DraftRow({
           {subject === undefined ? null : (
             <span className="block text-body-sm text-ink truncate">{subject}</span>
           )}
-          <span className="block mt-0.5 text-caption text-ink-muted line-clamp-2">{preview}</span>
+          <span className="mt-0.5 text-caption text-ink-muted line-clamp-2">{preview}</span>
         </span>
       </Link>
     </li>

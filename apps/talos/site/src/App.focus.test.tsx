@@ -122,6 +122,11 @@ function typeOwnFocus(tree: MountedTree, title: string): HTMLInputElement {
   return field;
 }
 
+async function openFocusTab(mounted: MountedTree): Promise<void> {
+  await flushUntil(() => mounted.container.querySelector('[aria-pressed]') !== null);
+  fireEvent.click(getButton(mounted, 'Focus'));
+}
+
 describe('the Sunday focus', () => {
   let stub: FetchStub | null = null;
   let tree: MountedTree | null = null;
@@ -159,12 +164,8 @@ describe('the Sunday focus', () => {
     fireEvent.click(getCard(mounted, 'Reprendre le sport'));
     expect(getCard(mounted, 'Reprendre le sport').textContent).toContain('4');
     expect(mounted.container.textContent).toContain('4/3 choisis');
-    expect(mounted.container.textContent).toContain(
-      '4 sujets : au-delà de 3, ta semaine se disperse.',
-    );
     fireEvent.click(getCard(mounted, 'Ranger les photos'));
     expect(getCard(mounted, 'Reprendre le sport').textContent).toContain('3');
-    expect(mounted.container.textContent).not.toContain('ta semaine se disperse');
     expect(mounted.container.textContent).toContain('3/3 choisis');
     const dateFields = mounted.container.querySelectorAll<HTMLInputElement>('input[type="date"]');
     expect([...dateFields].map((field) => field.value)).toEqual(['2026-12-10', '', '2026-12-12']);
@@ -378,6 +379,7 @@ describe('the Sunday focus', () => {
     });
     tree = mountWithClient(createIsolatedQueryClient(), <App />);
     const mounted = tree;
+    await openFocusTab(mounted);
     await flushUntil(() => mounted.container.textContent.includes('Quatre'));
     const chips = [...mounted.container.querySelectorAll('main section li button')].filter(
       (button) => ['Un', 'Deux', 'Trois', 'Quatre'].includes(button.textContent),
@@ -395,6 +397,7 @@ describe('the Sunday focus', () => {
     stub = serve({ candidates: CANDIDATES, writes: [] });
     tree = mountWithClient(createIsolatedQueryClient(), <App />);
     const mounted = tree;
+    await openFocusTab(mounted);
     await flushUntil(
       () =>
         mounted.container.querySelector('a[href="/focus"]')?.textContent === 'Focus de la semaine',

@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { QueryState } from '../molecules/QueryState';
 import { ReadyDraftCard } from '../molecules/ReadyDraftCard';
 import { useDeleteDraft, useDrafts } from '../../lib/queries/drafts.queries';
@@ -23,7 +24,7 @@ export function ReadyDraftList(): JSX.Element {
     return <p className="m-0 py-2 text-body-sm text-ink-muted">{t('drafts.list.empty')}</p>;
   }
   return (
-    <ul className="flex flex-col gap-3 m-0 p-0 list-none">
+    <ScrollingList className="flex flex-col gap-3 *:shrink-0">
       {ready.map((draft) => {
         const channel = selectChannelAppearance(draft.channel);
         return (
@@ -41,6 +42,6 @@ export function ReadyDraftList(): JSX.Element {
           />
         );
       })}
-    </ul>
+    </ScrollingList>
   );
 }

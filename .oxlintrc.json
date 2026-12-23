@@ -607,14 +607,7 @@
         "apps/last-loop-lepin/site/src/components/organisms/CreateEditionForm.tsx",
         "apps/last-loop-lepin/site/src/components/organisms/EditionEditForm.tsx",
         "apps/last-loop-lepin/site/src/components/organisms/FollowSheet.tsx",
-        "apps/talos/site/src/components/organisms/FocusChoice.tsx",
-        "apps/talos/site/src/components/organisms/FocusTopicSheet.tsx",
-        "apps/talos/site/src/components/organisms/LearningSheet.tsx",
-        "apps/talos/site/src/components/organisms/NeighbourList.tsx",
-        "apps/talos/site/src/components/organisms/ProposalBoard.tsx",
-        "apps/talos/site/src/components/organisms/TodoBoard.tsx",
-        "apps/talos/site/src/components/organisms/TopicsView.tsx",
-        "apps/talos/site/src/components/organisms/WeekView.tsx"
+        "apps/talos/site/src/components/organisms/NeighbourList.tsx"
       ],
       "rules": {
         "borso/no-vertical-scroll-container": "off"

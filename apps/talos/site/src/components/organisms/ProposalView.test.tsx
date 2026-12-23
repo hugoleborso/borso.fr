@@ -117,7 +117,11 @@ describe('the direct link to a proposal card', () => {
   it('opens a card that offers choices with one button per option, and no Accept', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${CHOICE_SLUG}`);
-    await flushUntil(() => findButton(tree, 'mardi') !== undefined);
+    await flushUntil(() => findButton(tree, 'Choix') !== undefined);
+    act(() => {
+      findButton(tree, 'Choix')?.click();
+    });
+    expect(findButton(tree, 'mardi')).toBeDefined();
     expect(findButton(tree, 'jeudi')).toBeDefined();
     expect(findButton(tree, 'pas cette semaine')).toBeDefined();
     expect(findButton(tree, 'Refuser')).toBeDefined();
@@ -128,18 +132,25 @@ describe('the direct link to a proposal card', () => {
   it('shows the commitments of a grouped proposal one per line, and its reason as a list', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${DONE_SLUG}`);
-    await flushUntil(() => tree.container.querySelector('pre') !== null);
-    expect(tree.container.querySelector('pre')?.textContent).toBe(DONE_DRAFT);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
     expect(
       [...tree.container.querySelectorAll('li')].map((item) => item.textContent.trim()),
     ).toEqual(expect.arrayContaining(['le devis est parti', 'le plombier a rappelé']));
+    expect(tree.container.querySelector('pre')).toBeNull();
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
+    expect(tree.container.querySelector('pre')?.textContent).toBe(DONE_DRAFT);
     tree.unmount();
   });
 
   it('shows the diff of a lesson to validate in a preformatted block, line by line', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${LEARNED_SLUG}`);
-    await flushUntil(() => tree.container.querySelector('pre') !== null);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
     expect(tree.container.querySelector('pre')?.textContent.split('\n')).toEqual(
       expect.arrayContaining(['- Relancer le vendredi', '+ Relancer le lundi matin']),
     );

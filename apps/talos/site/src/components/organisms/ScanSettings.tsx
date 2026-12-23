@@ -12,12 +12,17 @@ export function ScanSettings(): JSX.Element {
   const today = useToday();
   return (
     <Card>
-      <SectionTitle>{t('settings.scan.title')}</SectionTitle>
-      {today.isError ? (
-        <QueryState isPending={false} onRetry={() => void today.refetch()} />
-      ) : (
-        <ScanStatus lastRuns={today.data?.lastRuns ?? null} />
-      )}
+      <SectionTitle
+        trailing={
+          today.isError ? (
+            <QueryState isPending={false} onRetry={() => void today.refetch()} />
+          ) : (
+            <ScanStatus lastRuns={today.data?.lastRuns ?? null} />
+          )
+        }
+      >
+        {t('settings.scan.title')}
+      </SectionTitle>
     </Card>
   );
 }

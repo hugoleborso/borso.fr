@@ -9,6 +9,7 @@ import { Checkbox } from '../atoms/Checkbox';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { EmptyState } from '../molecules/EmptyState';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
@@ -23,11 +24,9 @@ import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.h
 import { useDeleteTodo, useTodos, useUpdateTodo } from '../../lib/queries/todos.queries';
 import { buildTodoHref, buildTodoListHref } from '../../lib/wikilinks.core';
 import { CommitmentWithSources } from './CommitmentWithSources';
-import { SourceView } from './SourceView';
+import { SourceList } from './SourceList';
 import { TodoEditForm } from './TodoEditForm';
 import { describeDue, selectDueIcon, selectDueStatus, selectDueTone } from './todo-list.core';
-
-const SECTION_LABEL_CLASS_NAME = 'm-0 px-1 pb-1 text-label text-ink-muted';
 
 export interface TodoDetailProps {
   readonly id: string;
@@ -64,7 +63,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
   );
 
   return (
-    <article className="pt-2 flex flex-col gap-4 pb-6">
+    <ScreenFrame className="gap-3 pt-2 pb-3">
       <div className="flex items-center -ml-3">
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
@@ -78,7 +77,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
       ) : null}
       {todo === undefined ? null : (
         <>
-          <Card padding="none" className="px-2">
+          <Card padding="none" className="px-2 shrink-0">
             {isEditing ? (
               <ul className="m-0 p-0 list-none">
                 <TodoEditForm
@@ -146,17 +145,17 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
               </Button>
             </div>
           </Card>
-          {todo.source === undefined ? null : (
-            <section aria-label={t('detail.source')}>
-              <h2 className={SECTION_LABEL_CLASS_NAME}>{t('detail.source')}</h2>
-              <Card padding="none">
-                <SourceView source={todo.source} isInitiallyOpen />
-              </Card>
-            </section>
+          {todo.commitment === undefined ? (
+            todo.source === undefined ? null : (
+              <section aria-label={t('detail.sources')} className="flex flex-col min-h-0">
+                <SourceList sources={[todo.source]} />
+              </section>
+            )
+          ) : (
+            <CommitmentWithSources path={todo.commitment} ownSource={todo.source} />
           )}
-          {todo.commitment === undefined ? null : <CommitmentWithSources path={todo.commitment} />}
         </>
       )}
-    </article>
+    </ScreenFrame>
   );
 }

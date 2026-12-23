@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../atoms/Card';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { BackLink } from '../molecules/BackLink';
 import { DecidedProposalRow } from '../molecules/DecidedProposalRow';
 import { EmptyState } from '../molecules/EmptyState';
@@ -57,7 +58,7 @@ export function ProposalView({ slug }: ProposalViewProps): JSX.Element {
   const isPending = isProposalPending(proposal, today);
   const isRevocable = isDecisionRevocable(status);
   return (
-    <div className="flex flex-col gap-3 pb-4">
+    <ScreenFrame className="gap-3 pb-3">
       <BackLink to={PROPOSALS_PATH} label={t('common.back')} />
       {isPending ? (
         <PendingProposal
@@ -93,6 +94,6 @@ export function ProposalView({ slug }: ProposalViewProps): JSX.Element {
           </ul>
         </Card>
       )}
-    </div>
+    </ScreenFrame>
   );
 }

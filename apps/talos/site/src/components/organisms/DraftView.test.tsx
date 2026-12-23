@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import {
@@ -16,6 +16,16 @@ import { dismissToast } from '../../lib/toast.hook';
 import { DraftBoard } from './DraftBoard';
 import { DraftView } from './DraftView';
 import { ToastViewport } from './ToastViewport';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 interface StoredDraft {
   slug: string;
@@ -87,16 +97,29 @@ describe('settling a draft', () => {
     const tree = mountDraft();
     await flushUntil(() => findButton(tree, 'Envoyé') !== undefined);
     expect(tree.container.textContent).toContain('Bonjour Alice,');
+    const message = tree.container.querySelector('[data-long-text]');
+    expect(message?.textContent).toContain('Bonjour Alice,');
+    expect(message?.contains(findButton(tree, 'Copier') ?? null)).toBe(false);
+    expect(message?.contains(tree.container.querySelector('h1'))).toBe(false);
     act(() => {
       findButton(tree, 'Envoyé')?.click();
     });
     await flushUntil(() => findButton(tree, 'Annuler') !== undefined);
-    expect(tree.container.textContent).toContain('Historique (1)');
+    expect(tree.container.textContent).toContain('Aucun brouillon');
+    expect(tree.container.textContent).not.toContain('Un café ?');
+    act(() => {
+      tree.container.querySelector<HTMLButtonElement>('[aria-label="Historique (1)"]')?.click();
+    });
+    expect(tree.container.querySelector('dialog li')?.textContent).toContain('Un café ?');
+    act(() => {
+      tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
+    });
     act(() => {
       findButton(tree, 'Annuler')?.click();
     });
     await flushUntil(() => tree.container.textContent.includes('Rétabli'));
     expect(tree.container.textContent).not.toContain('Historique');
+    expect(tree.container.querySelector('[aria-label^="Historique"]')).toBeNull();
     const writes = fetchStub.calls.filter((request) => request.method === 'PATCH');
     expect(writes).toHaveLength(2);
     tree.unmount();

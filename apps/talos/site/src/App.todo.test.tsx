@@ -126,11 +126,26 @@ function chooseView(tree: MountedTree, label: string): void {
 }
 
 function readGroups(tree: MountedTree): { label: string | undefined; rows: string[] }[] {
-  return [...tree.container.querySelectorAll('[data-todo-list] > div > section')].map(
-    (section) => ({
-      label: section.querySelector('h2')?.textContent,
-      rows: [...section.querySelectorAll('li')].map((row) => row.textContent),
-    }),
+  return listGroupItems(tree).map(([divider, ...rows]) => ({
+    label: divider?.querySelector('h2')?.textContent,
+    rows: rows.map((row) => row.textContent),
+  }));
+}
+
+function listGroupItems(tree: MountedTree): HTMLLIElement[][] {
+  const lists = tree.container.querySelectorAll('[data-todo-list] ul');
+  if (lists.length > 1) throw new Error('more than one list');
+  const groups: HTMLLIElement[][] = [];
+  for (const row of tree.container.querySelectorAll<HTMLLIElement>('[data-todo-list] li')) {
+    if (row.hasAttribute('data-divider')) groups.push([row]);
+    else groups.at(-1)?.push(row);
+  }
+  return groups;
+}
+
+function readStretches(rows: readonly HTMLLIElement[] | undefined): (string | null)[] {
+  return (rows ?? []).map(
+    (row) => row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
   );
 }
 
@@ -203,18 +218,12 @@ describe('the one todo tab', () => {
       'ring-meander-now',
     );
     expect(getRow(tree, 'Fait ce matin').querySelector('.line-through')).not.toBeNull();
-    const todayRail = tree.container.querySelector('[data-moment="today"] .bg-meander-now');
-    const undatedRail = tree.container.querySelector('[data-moment="undated"] .bg-meander');
-    expect(todayRail).not.toBeNull();
-    expect(undatedRail).not.toBeNull();
-    expect(tree.container.querySelector('[data-moment="undated"] .bg-meander-now')).toBeNull();
-    expect(tree.container.querySelector('[data-moment="later"] [data-meander-line]')).toBeNull();
-    expect(
-      [...tree.container.querySelectorAll('[data-moment="undated"] li')].map(
-        (row) =>
-          row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
-      ),
-    ).toStrictEqual(['first', 'last']);
+    const [today, later, undated] = listGroupItems(tree).map(([, ...rows]) => rows);
+    expect(today?.some((row) => row.querySelector('.bg-meander-now') !== null)).toBe(true);
+    expect(undated?.some((row) => row.querySelector('.bg-meander') !== null)).toBe(true);
+    expect(undated?.some((row) => row.querySelector('.bg-meander-now') !== null)).toBe(false);
+    expect(readStretches(later)).toStrictEqual([null]);
+    expect(readStretches(undated)).toStrictEqual(['first', 'last']);
   });
 
   it('opens a prepared step in a new tab from its own link, outside the row text', async () => {
@@ -245,8 +254,7 @@ describe('the one todo tab', () => {
       `${WORK_TODO.text}taff`,
       `Alice · Envoyer les chiffresen attente · ${formatShortDay(AWAITED_NAMED.dueDate, DISPLAY_LOCALE)}`,
     ]);
-    expect(groups[1]?.rows).toStrictEqual([]);
-    expect(tree.container.textContent).toContain("Rien d'ouvert");
+    expect(groups[1]?.rows).toStrictEqual(["Rien d'ouvert"]);
     expect(groups[2]?.rows[0]).toContain('Envoyer le devis');
     expect(groups[2]?.rows.at(-1)).toBe('Camille · Renvoyer le contraten attente');
     const awaited = tree.container.querySelector<HTMLAnchorElement>(
@@ -254,14 +262,8 @@ describe('the one todo tab', () => {
     );
     expect(awaited?.querySelector('[data-awaited-station]')?.className).toContain('border-dashed');
     expect(awaited?.querySelector('input')).toBeNull();
-    expect(tree.container.querySelector('section h2 .bg-weather-orange')).not.toBeNull();
-    const stretches = [...tree.container.querySelectorAll('[data-todo-list] > div > section')].map(
-      (section) =>
-        [...section.querySelectorAll('li')].map(
-          (row) =>
-            row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
-        ),
-    );
+    expect(tree.container.querySelector('[data-divider] .bg-weather-orange')).not.toBeNull();
+    const stretches = listGroupItems(tree).map(([, ...rows]) => readStretches(rows));
     expect(stretches[0]).toStrictEqual(['first', 'middle', 'last']);
     expect(stretches[2]?.at(-1)).toBe('last');
   });

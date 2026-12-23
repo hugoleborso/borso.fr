@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,6 +27,8 @@ function buildPage(title: string, frontMatter: Record<string, string>) {
   };
 }
 
+const PROJECT = 'second-brain/projets/serre';
+
 const PAGES: Record<string, unknown> = {
   [`/api/pages/${PERSON}`]: buildPage('Agathe Roussel', { type: 'personne', proximite: '4' }),
   [`/api/pages/${DOMAIN}`]: buildPage('Jardin', { type: 'domaine', proximite: '4' }),
@@ -34,6 +36,11 @@ const PAGES: Record<string, unknown> = {
     type: 'organisation',
     proximite: '0',
   }),
+  [`/api/pages/${PROJECT}`]: {
+    ...buildPage('Serre', { type: 'projet' }),
+    markdown: '# Serre\n\nVitres à poser.\n',
+    outgoingLinks: [DOMAIN, PERSON],
+  },
 };
 
 // @FollowsBlueprint test-component-render
@@ -81,5 +88,28 @@ describe('a page of the second brain', () => {
       'typeorganisation',
       'proximite0 · Périphérie',
     ]);
+  });
+
+  it('reads in tabs, a tab without a link left out, its title said once in place of the path', async () => {
+    await readChips(PROJECT, 'Serre');
+    expect(screen.getAllByText('Serre')).toHaveLength(1);
+    expect(screen.queryByText(PROJECT)).toBeNull();
+    const tabs = Array.from(
+      screen.getByRole('group', { name: 'Onglets' }).querySelectorAll('button'),
+      (tab) => tab.textContent,
+    );
+    expect(tabs).toStrictEqual(['Page', 'Liens sortants\n2']);
+    expect(screen.getByText('Vitres à poser.')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Liens sortants/ }));
+    expect(screen.queryByText('Vitres à poser.')).toBeNull();
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toStrictEqual([
+      'Jardin',
+      'Agathe Roussel',
+    ]);
+  });
+
+  it('draws no tab on a page without any link', async () => {
+    await readChips(DOMAIN, 'Jardin');
+    expect(screen.queryByRole('group')).toBeNull();
   });
 });

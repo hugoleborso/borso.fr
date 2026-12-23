@@ -26,10 +26,10 @@ const PAGE = {
   incomingLinks: [],
 };
 
-function serveCommitment(): FetchStub {
+function serveCommitment(frontMatter: Record<string, string> = {}): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
-    if (path === `/api/pages/${COMMITMENT_PATH}`) return jsonResponse(PAGE);
+    if (path === `/api/pages/${COMMITMENT_PATH}`) return jsonResponse({ ...PAGE, frontMatter });
     if (path === `/api/commitments/${COMMITMENT_PATH}` && request.method === 'DELETE') {
       return jsonResponse({ ok: true });
     }
@@ -82,6 +82,19 @@ describe('the page of a commitment', () => {
     press('Annuler');
     expect(screen.queryByText('Supprimer cet engagement ?')).toBeNull();
     expect(fetchStub.calls.some((request) => request.method === 'DELETE')).toBe(false);
+  });
+
+  it('lists its sources in a second tab', async () => {
+    fetchStub = serveCommitment({ sources: '["gmail 1a", "sources/appel.md"]' });
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    await screen.findByText('Le devis Acme');
+    expect(screen.queryByText('gmail 1a')).toBeNull();
+    press('Sources');
+    expect(screen.queryByText('Le devis Acme')).toBeNull();
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'gmail 1a',
+      'sources/appel',
+    ]);
   });
 
   it('deletes the commitment once confirmed, goes back and says so', async () => {

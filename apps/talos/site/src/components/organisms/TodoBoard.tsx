@@ -1,6 +1,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../atoms/PageTitle';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { QueryState } from '../molecules/QueryState';
 import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
@@ -41,7 +42,7 @@ export function TodoBoard(): JSX.Element {
   const failedLists = missingLists.filter(({ query }) => !query.isPending);
   const isTopicMissing = view === 'topic' && topics.data === undefined;
   return (
-    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+    <ScreenFrame>
       <PageTitle hasMark>{t('todo.title')}</PageTitle>
       <SegmentedFilter
         label={t('todo.view.label')}
@@ -49,10 +50,7 @@ export function TodoBoard(): JSX.Element {
         selected={view}
         onSelected={setView}
       />
-      <div
-        data-todo-list=""
-        className="flex flex-col gap-3 min-h-0 flex-1 mt-3 pb-20 overflow-y-auto overscroll-contain"
-      >
+      <div data-todo-list="" className="flex flex-col gap-3 min-h-0 flex-1 mt-3 pb-17">
         {failedLists.map(({ name, query }) => (
           <QueryState key={name} isPending={false} onRetry={() => void query.refetch()} />
         ))}
@@ -70,6 +68,6 @@ export function TodoBoard(): JSX.Element {
         )}
       </div>
       <TodoQuickAdd list="main" placeholder={t('todo.add.placeholder')} />
-    </div>
+    </ScreenFrame>
   );
 }

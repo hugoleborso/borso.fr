@@ -10,7 +10,7 @@ const PROSE_CLASS =
   '[&_h1]:font-display [&_h1]:text-display [&_h1]:text-ink [&_h1]:mt-1 [&_h1]:mb-3 ' +
   '[&_h2]:font-display [&_h2]:text-(length:--text-focus) [&_h2]:leading-(--text-focus--line-height) [&_h2]:font-medium [&_h2]:text-ink [&_h2]:mt-6 [&_h2]:mb-2 ' +
   '[&_h3]:font-display [&_h3]:text-prose-heading [&_h3]:text-ink [&_h3]:mt-5 [&_h3]:mb-1.5 ' +
-  '[&_p]:my-2.5 [&_ul]:my-2.5 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:my-2.5 [&_ol]:pl-5 [&_ol]:list-decimal ' +
+  '[&>:first-child]:mt-0 [&_p]:my-2.5 [&_ul]:my-2.5 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:my-2.5 [&_ol]:pl-5 [&_ol]:list-decimal ' +
   '[&_li]:my-1 [&_li]:marker:text-bronze ' +
   '[&_li:has(>input)]:list-none [&_li:has(>input)]:-ml-5 [&_li>input]:mr-2 [&_li>input]:accent-bronze ' +
   '[&_li:has(>input:checked)]:line-through [&_li:has(>input:checked)]:text-ink-muted ' +
