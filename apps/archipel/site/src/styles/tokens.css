@@ -331,6 +331,10 @@
       0 0 0 2.5px var(--color-on-dark),
       0 3px 0 2.5px var(--color-brass-rim);
   }
+  @apply off-face;
+}
+
+@utility off-face {
   &:disabled {
     background: var(--color-off);
     color: var(--color-off-ink);

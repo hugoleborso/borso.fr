@@ -278,6 +278,24 @@ describe('google-identity.adapter', () => {
     expect(listGoogleScripts()).toHaveLength(2);
   });
 
+  it('never initialises the client for a mount whose language was replaced before its script loaded', async () => {
+    const replaced = vi.fn();
+    const live = vi.fn();
+    const german = mountInLanguage('client-10', 'de', replaced);
+    const dutch = mountInLanguage('client-10', 'nl', live);
+    const googleIdentity = installGoogleIdentity();
+    const [germanScript, dutchScript] = listGoogleScripts();
+    finishLoading(dutchScript, 'load');
+    await dutch;
+    finishLoading(germanScript, 'load');
+    await german;
+    expect(googleIdentity.initialize).toHaveBeenCalledTimes(1);
+    expect(googleIdentity.renderButton).toHaveBeenCalledTimes(1);
+    googleIdentity.initialize.mock.calls[0]?.[0].callback({ credential: 'signed-jwt' });
+    expect(live).toHaveBeenCalledWith('signed-jwt');
+    expect(replaced).not.toHaveBeenCalled();
+  });
+
   it('initialises again on the next mount after the library failed to load', async () => {
     const failing = mountGoogleSignInButton(
       document.createElement('div'),

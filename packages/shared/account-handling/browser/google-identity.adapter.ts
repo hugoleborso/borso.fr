@@ -105,7 +105,7 @@ interface InitializedGoogleIdentity {
 
 interface InitializedClient {
   readonly scriptUrl: string;
-  readonly identity: Promise<InitializedGoogleIdentity>;
+  readonly identity: Promise<InitializedGoogleIdentity | null>;
 }
 
 const initializedClientById = new Map<string, InitializedClient>();
@@ -114,11 +114,13 @@ function initializeGoogleIdentity(
   clientId: string,
   onCredential: (credential: string) => void,
   scriptLanguage: string | undefined,
-): Promise<InitializedGoogleIdentity> {
+): Promise<InitializedGoogleIdentity | null> {
   const scriptUrl = composeGoogleScriptUrl(scriptLanguage);
   const initialized = initializedClientById.get(clientId);
   if (initialized?.scriptUrl === scriptUrl) return initialized.identity;
+  const isStillTheClient = () => initializedClientById.get(clientId) === client;
   const initializing = loadGoogleIdentity(scriptLanguage).then((googleIdentity) => {
+    if (!isStillTheClient()) return null;
     const credentialTarget: CredentialTarget = { handle: onCredential };
     googleIdentity.initialize({
       client_id: clientId,
@@ -132,8 +134,8 @@ function initializeGoogleIdentity(
   const client: InitializedClient = { scriptUrl, identity: initializing };
   initializedClientById.set(clientId, client);
   initializing.catch(() => {
-    const isStillTheClient = initializedClientById.get(clientId) === client;
-    if (isStillTheClient) initializedClientById.delete(clientId);
+    const isUnreplaced = isStillTheClient();
+    if (isUnreplaced) initializedClientById.delete(clientId);
   });
   return initializing;
 }
@@ -143,12 +145,13 @@ export async function mountGoogleSignInButton(
   mount: GoogleSignInButtonMount,
   signal: AbortSignal,
 ): Promise<void> {
-  const { googleIdentity, credentialTarget } = await initializeGoogleIdentity(
+  const initialized = await initializeGoogleIdentity(
     mount.clientId,
     mount.onCredential,
     mount.scriptLanguage,
   );
-  if (signal.aborted) return;
+  if (initialized === null || signal.aborted) return;
+  const { googleIdentity, credentialTarget } = initialized;
   credentialTarget.handle = mount.onCredential;
   googleIdentity.renderButton(container, {
     type: 'standard',

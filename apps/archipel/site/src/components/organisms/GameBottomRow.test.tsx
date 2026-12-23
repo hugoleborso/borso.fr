@@ -145,6 +145,39 @@ describe('GameBottomRow', () => {
     expect(props.onChooseBuild).toHaveBeenCalledWith({ ...ROAD_TILE, isAvailable: false });
   });
 
+  it.each([
+    { chosenBuild: null, edge: 'border-parchment-edge/40' },
+    { chosenBuild: 'road', edge: 'border-brass-rim' },
+  ] as const)(
+    'draws the dashed edge of a planned build in $edge when $chosenBuild is chosen',
+    ({ chosenBuild, edge }) => {
+      mount(<GameBottomRow {...rowProps({ canPlan: () => true, chosenBuild })} />);
+      const road = getButton(translate('plan.tile', { build: translate('build.road') }));
+      expect(road.className.split(' ')).toEqual(expect.arrayContaining(['border-dashed', edge]));
+      expect(road.className).not.toContain('border-transparent');
+    },
+  );
+
+  it('rims a build in brass only once it is chosen', () => {
+    mount(<GameBottomRow {...rowProps({ canPlan: () => false, chosenBuild: 'road' })} />);
+    expect(getButton(translate('build.road')).className).toContain('brass-fill');
+    expect(getButton(translate('build.city')).className).not.toContain('brass');
+  });
+
+  it('turns off a build and an offer answer on the flat face, with no fading', () => {
+    mount(<GameBottomRow {...rowProps({ buildTiles: [CITY_TILE] })} />);
+    const city = getButton(translate('build.city'));
+    expect(city.disabled).toBe(true);
+    expect(city.className).toContain('off-face');
+    expect(city.className).not.toContain('opacity');
+    const answers = [{ seat: 1, mark: 'waiting', canConfirm: false, counter: null }] as const;
+    mount(<GameBottomRow {...rowProps({ mode: 'own-offer', answers })} />);
+    const answer = getButton(translate('trade.confirmWith', { name: 'Hugo' }));
+    expect(answer.disabled).toBe(true);
+    expect(answer.className).toContain('off-face');
+    expect(answer.className).not.toContain('opacity');
+  });
+
   it('turns off a build the board has no spot to plan, and leaves the others open', () => {
     const props = rowProps({
       canPlan: (choice) => choice === 'road',

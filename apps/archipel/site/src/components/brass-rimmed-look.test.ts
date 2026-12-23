@@ -12,10 +12,13 @@ const TOKENS = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8'
 const ROUND_ENOUGH = /\brounded-(?:full|field|panel|tile|3xl|\[22px\])(?![\w-])/;
 const DRAWN_SURFACE =
   /(?<![\w-])(?:brass-button|brass-fill|bg-(?!transparent|clip|origin)[\w-]+|border-(?:2|4|\[)|shadow-(?!none)[\w-]+)/;
+const CANCELLED_OUTLINE = /(?<![\w:-])outline-(?:none|hidden)(?![\w-])/;
+const FOCUS_OUTLINE = /focus[\w-]*:outline-/;
 const TITLE_AND_BIG_NUMBER_OWNERS = [
   'atoms/InviteQrCode.tsx',
   'atoms/NumberTokenMark.tsx',
   'atoms/PointsCoin.tsx',
+  'atoms/TextField.tsx',
   'molecules/ScreenHeader.tsx',
   'molecules/Stepper.tsx',
   'molecules/history/HistoryRow.tsx',
@@ -24,11 +27,13 @@ const TITLE_AND_BIG_NUMBER_OWNERS = [
   'organisms/RulesViewer.tsx',
   'organisms/VictoryScreen.tsx',
   'organisms/account/NewPasswordForm.tsx',
+  'organisms/history/GameSummaryScreen.tsx',
 ];
 
-const components = readdirSync(COMPONENTS_DIR, { recursive: true, encoding: 'utf8' })
-  .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+const sources = readdirSync(COMPONENTS_DIR, { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test'))
   .map((file) => ({ file, source: readFileSync(join(COMPONENTS_DIR, file), 'utf8') }));
+const components = sources.filter(({ file }) => file.endsWith('.tsx'));
 
 function listTags(source: string, tag: string): readonly string[] {
   return source
@@ -56,6 +61,24 @@ describe('every button is a brass-rimmed round or pill, and every text is readab
     );
     expect(square).toStrictEqual([]);
     expect(TOKENS).toMatch(/@utility field-well \{[^}]*border-radius: var\(--radius-field\);/);
+  });
+
+  it('cancels the outline of no element that draws its focus with one', () => {
+    const cancelled = sources.flatMap(({ file, source }) =>
+      [...listTags(source, '[A-Za-z]+'), ...(source.match(/'[^'\n]*'|`[^`]*`/g) ?? [])]
+        .filter((classes) => CANCELLED_OUTLINE.test(classes) && FOCUS_OUTLINE.test(classes))
+        .map((classes) => `${file}: ${classes.trim()}`),
+    );
+    expect(cancelled).toStrictEqual([]);
+    const field = components.find(({ file }) => file === 'atoms/TextField.tsx');
+    expect(field?.source).toMatch(/focus:outline-sea focus:outline-2/);
+  });
+
+  it('writes a code typed in a field in Fraunces, and a nickname in Figtree', () => {
+    const field = components.find(({ file }) => file === 'atoms/TextField.tsx');
+    expect(field?.source.match(/'[^']*font-display[^']*'.*/g)).toStrictEqual([
+      expect.stringMatching(/': isCode/),
+    ]);
   });
 
   it('writes the titles and the big numbers in Fraunces and everything else in Figtree', () => {

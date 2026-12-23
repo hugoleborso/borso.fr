@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PLAYER_COLOURS } from '@domain/game-settings.types';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { describe, expect, it } from 'vitest';
 import { RAISED_BUTTON_CLASS_BY_TONE, type RaisedButtonTone } from './raised-button.variants';
 
@@ -27,6 +29,10 @@ function readFirst(pattern: RegExp, source: string): string {
 
 function readToken(name: string): string {
   return readFirst(new RegExp(`--color-${name}: (#[0-9a-f]{6});`), tokens);
+}
+
+function readTokenOf(variable: string): string {
+  return readToken(readFirst(/^var\(--color-([a-z-]+)\)$/, variable));
 }
 
 function readUtility(name: string): string {
@@ -70,7 +76,8 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
   );
 
   it('writes a disabled label at 4.5 to 1 or more, on a flat face and with no fading', () => {
-    const disabled = readUtility('brass-button').split('&:disabled')[1] ?? '';
+    const disabled = readUtility('off-face').split('&:disabled')[1] ?? '';
+    expect(readUtility('brass-button')).toContain('@apply off-face;');
     expect(disabled).toContain('background: var(--color-off);');
     expect(disabled).toContain('color: var(--color-off-ink);');
     expect(disabled).not.toContain('opacity');
@@ -78,6 +85,25 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
       AA_TEXT_CONTRAST,
     );
   });
+
+  it.each(PLAYER_COLOURS)(
+    'writes the name of the %s player at 4.5 to 1 or more on the colour an offer answer keeps',
+    (colour) => {
+      const { body, ink } = paintPlayerColour(colour);
+      expect(measureContrast(readTokenOf(ink), readTokenOf(body))).toBeGreaterThanOrEqual(
+        AA_TEXT_CONTRAST,
+      );
+    },
+  );
+
+  it.each(['field', ...PAPER_TONES.filter((tone) => tone !== 'track')])(
+    'draws the focus mark of a field at 3 to 1 or more against %s',
+    (surface) => {
+      expect(measureContrast(readToken('sea'), readToken(surface))).toBeGreaterThanOrEqual(
+        AA_STATE_CONTRAST,
+      );
+    },
+  );
 
   it.each(['brass-fill', 'gold', ...PAPER_TONES])(
     'keeps the rim that says « chosen » at 3 to 1 or more against %s',

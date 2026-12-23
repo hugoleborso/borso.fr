@@ -128,7 +128,7 @@ export function GameSummaryScreen({
                 <span className="min-w-0 flex-1 text-base leading-5 wrap-anywhere">
                   {nameSeat(winner)}
                 </span>
-                <span className="shrink-0">
+                <span className="font-display shrink-0 font-semibold">
                   {t('summary.winnerPoints', { count: winner.points })}
                 </span>
               </>

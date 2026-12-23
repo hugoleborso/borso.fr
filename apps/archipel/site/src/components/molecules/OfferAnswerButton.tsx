@@ -37,7 +37,7 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
       aria-label={label}
       onClick={onPress}
       data-answer={answer.mark}
-      className="pressable rounded-tile shadow-button bg-parchment flex min-h-14 min-w-0 flex-col overflow-hidden disabled:opacity-50"
+      className="pressable rounded-tile shadow-button bg-parchment flex min-h-14 min-w-0 flex-col overflow-hidden off-face"
     >
       <span
         className="truncate px-1.5 text-sm"

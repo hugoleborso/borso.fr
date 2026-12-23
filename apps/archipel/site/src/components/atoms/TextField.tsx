@@ -28,8 +28,8 @@ export function TextField({
       spellCheck={false}
       onChange={(event) => onChange(event.target.value)}
       className={clsx(
-        'field-well text-ink h-[50px] w-full px-[17px] text-base outline-none focus:outline-sea focus:outline-2',
-        { 'text-center tracking-[0.3em] uppercase': isCode },
+        'field-well text-ink h-[50px] w-full px-[17px] text-base focus:outline-sea focus:outline-2',
+        { 'font-display font-semibold text-center tracking-[0.3em] uppercase': isCode },
       )}
     />
   );
