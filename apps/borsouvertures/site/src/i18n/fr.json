@@ -763,7 +763,7 @@
         "offline": "Pas de connexion. L'import a besoin du réseau : reconnecte-toi, puis réessaie.",
         "unreadable": "Réponse de {{site}} illisible. Ce qui est lu est gardé. Réessaie plus tard."
       },
-      "site": "Site à importer"
+      "site": "Site d'où importer"
     },
     "analysis": {
       "offer": {
