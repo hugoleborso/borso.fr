@@ -689,7 +689,7 @@
       "training": "In training",
       "games": "In games",
       "recent": "Last 20 games",
-      "edge-caption": "Points compared with your own rating.",
+      "edge-caption": "In games: gap to your own rating.",
       "answers_one": "{{count}} answer",
       "answers_other": "{{count}} answers",
       "no-answer": "no answer yet",

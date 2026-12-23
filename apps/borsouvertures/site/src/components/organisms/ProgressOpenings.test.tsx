@@ -65,7 +65,7 @@ it('writes the caption beside the figures, so a search that finds nothing still 
     render(<ProgressOpenings hasGames />);
     await Promise.resolve();
   });
-  const figures = screen.getByText(/^Points compared with/).closest('.grid');
+  const figures = screen.getByText(/^In games: gap/).closest('.grid');
   expect(figures?.textContent).toContain('Last 20 games');
 });
 

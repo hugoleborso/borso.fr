@@ -689,7 +689,7 @@
       "training": "En entraînement",
       "games": "En partie",
       "recent": "20 dernières parties",
-      "edge-caption": "Points par rapport à ton classement.",
+      "edge-caption": "En partie : écart avec ton classement.",
       "answers_one": "{{count}} réponse",
       "answers_other": "{{count}} réponses",
       "no-answer": "pas encore de réponse",
