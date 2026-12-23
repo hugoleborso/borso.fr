@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BackLink } from './BackLink';
 import { NotFoundNotice } from './NotFoundNotice';
 import { useReturnTo } from './step-back.hook';
 
@@ -86,5 +87,25 @@ describe('useReturnTo', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
     expect(screen.getByText('/home')).toBeTruthy();
+  });
+});
+
+describe('useStepBackTo', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('steps back to the parent as it was left when the parent is just behind', () => {
+    openSceneAfter(
+      ['/setlists', `${SETLIST}?tab=songs`],
+      <BackLink to={SETLIST} label="Setlist" />,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Setlist' }));
+    expect(screen.getByText(`${SETLIST}?tab=songs`)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
+    expect(screen.getByText('/setlists')).toBeTruthy();
   });
 });

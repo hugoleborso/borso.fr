@@ -143,4 +143,32 @@ describe('useLatestTextSave', () => {
     expect(save).toHaveBeenLastCalledWith('Fin');
     expect(result.current.status).toBe('saved');
   });
+
+  it('says the text is saved before anything is typed', () => {
+    const save = vi.fn(async () => ({}));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: 'same', save }));
+    expect(result.current.status).toBe('saved');
+  });
+
+  it('starts the pause again at each key press', async () => {
+    const save = vi.fn(async () => ({}));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('F');
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEXT_SAVE_PAUSE_MS - 1);
+    });
+    act(() => {
+      result.current.type('Fi');
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEXT_SAVE_PAUSE_MS - 1);
+    });
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(save).toHaveBeenCalledExactlyOnceWith('Fi');
+  });
 });

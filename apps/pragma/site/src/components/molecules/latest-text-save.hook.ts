@@ -32,7 +32,7 @@ export interface LatestTextSaveOutcome {
 // @FollowsBlueprint hook-timer-owned-by-handlers
 export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSave {
   const state = useRef<LatestTextSaveState>(buildLatestTextSaveState(options.savedText));
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState<LatestTextSaveStatus>('saved');
 
   const apply = (event: LatestTextSaveEvent): void => {
@@ -41,9 +41,8 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
   };
 
   const clearPending = (): void => {
-    if (pendingTimer.current === null) return;
     clearTimeout(pendingTimer.current);
-    pendingTimer.current = null;
+    pendingTimer.current = undefined;
   };
 
   const sendLatest = (): void => {
@@ -67,7 +66,7 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
       apply({ kind: 'typed', text });
       clearPending();
       pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = null;
+        pendingTimer.current = undefined;
         sendLatest();
       }, options.pauseMs ?? TEXT_SAVE_PAUSE_MS);
     },

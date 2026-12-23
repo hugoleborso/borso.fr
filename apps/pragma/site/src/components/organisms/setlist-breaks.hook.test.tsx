@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
   deferred,
   flushMicrotasks,
+  flushTasks,
   jsonResponse,
   mountWithClient,
   stubFetch,
@@ -35,8 +36,14 @@ function makeEntry(id: string, position: number): MinimalSetlistEntry {
   };
 }
 
-function ProbeBreakActions({ sink }: { sink: (actions: SetlistBreakActions) => void }): null {
-  sink(useSetlistBreakActions(SETLIST_ID, () => undefined));
+function ProbeBreakActions({
+  sink,
+  onFailure = () => undefined,
+}: {
+  sink: (actions: SetlistBreakActions) => void;
+  onFailure?: () => void;
+}): null {
+  sink(useSetlistBreakActions(SETLIST_ID, onFailure));
   return null;
 }
 
@@ -177,6 +184,62 @@ describe('useSetlistBreakActions', () => {
     slot.read().listProps.onRemoveBreak('p');
     await flushMicrotasks();
     expect(readBreaks(queryClient)).toEqual([]);
+    tree.unmount();
+  });
+
+  it('lists no break until the breaks have come', () => {
+    stub = stubFetch(() => new Promise(() => undefined));
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(
+      createIsolatedQueryClient(),
+      <ProbeBreakActions sink={slot.sink} />,
+    );
+    expect(slot.read().listProps.breaks).toEqual([]);
+    tree.unmount();
+  });
+
+  it('sends the remembered breaks alone when the cache was emptied before the undo', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    stub = stubFetch(() => new Promise(() => undefined));
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+
+    const putBreaksBack = slot.read().rememberPlacement(1);
+    queryClient.removeQueries({ queryKey: setlistKeys.all });
+    putBreaksBack();
+    await flushMicrotasks();
+
+    const reorder = stub.calls.find((request) => request.method === 'PUT');
+    expect(await reorder?.clone().json()).toEqual({ entryIds: ['p'] });
+    tree.unmount();
+  });
+
+  it.each<[string, (actions: SetlistBreakActions) => void]>([
+    ['a new break', (actions) => actions.listProps.onAddBreakAfter('a')],
+    ['a rename', (actions) => actions.listProps.onRenameBreak('p', 'Raffle')],
+    ['a removal', (actions) => actions.listProps.onRemoveBreak('p')],
+    ['the undo of a song removal', (actions) => actions.rememberPlacement(1)()],
+  ])('tells the page when the server refuses %s', async (_name, makeChange) => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    stub = stubFetch(async (request) =>
+      request.method === 'GET'
+        ? jsonResponse({ breaks: [INTERMISSION] })
+        : jsonResponse({ error: 'not-found' }, 404),
+    );
+    const onFailure = vi.fn();
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(
+      queryClient,
+      <ProbeBreakActions sink={slot.sink} onFailure={onFailure} />,
+    );
+    await flushMicrotasks();
+
+    makeChange(slot.read());
+    await flushTasks();
+
+    expect(onFailure).toHaveBeenCalledOnce();
     tree.unmount();
   });
 });

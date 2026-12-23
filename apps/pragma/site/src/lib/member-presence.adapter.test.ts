@@ -48,6 +48,18 @@ describe('whether a member is in front of the page', () => {
     },
   );
 
+  it('promises the browser never to hold a gesture back, so a wheel scrolls without waiting', () => {
+    const host = buildHost();
+    const listen = vi.spyOn(host, 'addEventListener');
+    watchMemberPresence(host, () => false);
+    expect(listen.mock.calls.map(([gesture, , options]) => [gesture, options])).toEqual(
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll'].map((gesture) => [
+        gesture,
+        { capture: true, passive: true },
+      ]),
+    );
+  });
+
   it('hears a scroll inside a list, which does not bubble', () => {
     const presence = watchMemberPresence(window, () => false);
     vi.advanceTimersByTime(ABSENCE_DELAY_MS);
