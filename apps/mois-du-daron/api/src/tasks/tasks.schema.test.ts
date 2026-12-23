@@ -1,5 +1,7 @@
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  taskVoteTable,
   taskIdParamSchema,
   taskLimitChangeSchema,
   taskProposalSchema,
@@ -80,5 +82,12 @@ describe('taskIdParamSchema', () => {
     const id = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
     expect(taskIdParamSchema.safeParse({ id }).success).toBe(true);
     expect(taskIdParamSchema.safeParse({ id: 'garage' }).success).toBe(false);
+  });
+});
+
+describe('taskVoteTable', () => {
+  it('holds one vote per admin and task', () => {
+    const [primaryKey] = getTableConfig(taskVoteTable).primaryKeys;
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(['task_id', 'admin_id']);
   });
 });

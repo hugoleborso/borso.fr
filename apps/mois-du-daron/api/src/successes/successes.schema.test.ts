@@ -1,5 +1,7 @@
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  memberTaskTable,
   successDeclarationSchema,
   successIdParamSchema,
   successRefusalSchema,
@@ -43,5 +45,12 @@ describe('successRefusalSchema', () => {
 describe('successIdParamSchema', () => {
   it('refuses what is not an identifier', () => {
     expect(successIdParamSchema.safeParse({ id: 'garage' }).success).toBe(false);
+  });
+});
+
+describe('memberTaskTable', () => {
+  it('holds one row per member and task, which their declarations wait on', () => {
+    const [primaryKey] = getTableConfig(memberTaskTable).primaryKeys;
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(['task_id', 'member_id']);
   });
 });
