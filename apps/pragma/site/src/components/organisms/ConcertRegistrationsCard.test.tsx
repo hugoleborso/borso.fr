@@ -13,6 +13,11 @@ import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
 
+interface StoredRegistration {
+  readonly id: string;
+  readonly [field: string]: unknown;
+}
+
 const activeStubs: FetchStub[] = [];
 
 const LEA = {
@@ -50,15 +55,18 @@ function answerRemovalWith(status: number): (request: Request) => Promise<Respon
 }
 
 function renderPanel(
-  registrations: readonly unknown[] = [],
+  registrations: readonly StoredRegistration[] = [],
   answerRemoval = answerRemovalWith(204),
   pinnedArea: HTMLElement | null = null,
   answerDraw: () => Response = () => jsonResponse({ registrations }),
 ): FetchStub {
+  let stored = registrations;
   const fetchStub = stubFetch(async (request) => {
-    if (request.method === 'DELETE') return await answerRemoval(request);
     if (request.method === 'POST') return answerDraw();
-    return jsonResponse({ registrations });
+    if (request.method !== 'DELETE') return jsonResponse({ registrations: stored });
+    const answer = await answerRemoval(request);
+    if (answer.status < 500) stored = stored.filter(({ id }) => !request.url.endsWith(id));
+    return answer;
   });
   activeStubs.push(fetchStub);
   render(
@@ -69,7 +77,10 @@ function renderPanel(
   return fetchStub;
 }
 
-function renderDrawing(registrations: readonly unknown[], answerDraw: () => Response): FetchStub {
+function renderDrawing(
+  registrations: readonly StoredRegistration[],
+  answerDraw: () => Response,
+): FetchStub {
   return renderPanel(registrations, undefined, null, answerDraw);
 }
 
@@ -381,23 +392,49 @@ describe('the sign-ups tab of a concert', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('keeps a registration out of the list when its removal succeeds after an earlier one failed', async () => {
+  it('waits for the answer to a removal before it takes another one or a draw', async () => {
     const leaRemoval = deferred<Response>();
-    const maxRemoval = deferred<Response>();
-    renderPanel(
-      [LEA, MAX],
-      async (request) =>
-        await (request.url.endsWith(LEA.id) ? leaRemoval.promise : maxRemoval.promise),
+    renderPanel([LEA, MAX], async () => await leaRemoval.promise);
+    await confirmRemovalOf('Léa');
+    const removeMax = screen.getByRole('button', { name: 'Remove Max' });
+    const drawButton = screen.getByRole('button', { name: 'Draw 3 winners' });
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(true));
+    expect(drawButton.hasAttribute('disabled')).toBe(true);
+    leaRemoval.resolve(new Response(null, { status: 500 }));
+    expect((await screen.findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
+    expect(screen.getByRole('button', { name: 'Remove Max' }).hasAttribute('disabled')).toBe(false);
+    expect(drawButton.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('reads the list again after a removal, so an earlier one whose answer was lost shows', async () => {
+    let stored = [LEA, MAX, ZOE];
+    let hasLostAnAnswer = false;
+    const secondRead = deferred<Response>();
+    let readCount = 0;
+    activeStubs.push(
+      stubFetch(async (request) => {
+        if (request.method === 'GET') {
+          readCount += 1;
+          return readCount === 2
+            ? await secondRead.promise
+            : jsonResponse({ registrations: stored });
+        }
+        stored = stored.filter(({ id }) => !request.url.endsWith(id));
+        if (hasLostAnAnswer) return new Response(null, { status: 204 });
+        hasLostAnAnswer = true;
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
     );
     await confirmRemovalOf('Léa');
-    await confirmRemovalOf('Max');
-    leaRemoval.resolve(new Response(null, { status: 500 }));
-    expect(await screen.findByText('lea@example.com')).toBeTruthy();
-    maxRemoval.resolve(new Response(null, { status: 204 }));
-    await waitFor(() => {
-      expect(screen.queryByText('max@example.com')).toBeNull();
-    });
+    await screen.findByRole('alert');
     expect(screen.getByText('lea@example.com')).toBeTruthy();
+    await confirmRemovalOf('Max');
+    await waitFor(() => expect(listedEmails()).toEqual(['zoe@example.com']));
   });
 
   it('takes a removed sign-up off the winners, and shows everyone again once none is left', async () => {

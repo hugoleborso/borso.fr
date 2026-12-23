@@ -240,6 +240,7 @@ export function useRemoveConcertRegistration() {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: key });
       dropRegistrationFromList(queryClient, variables);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
     onError: (_error, variables, context) => {
       if (context?.previousRegistrations === undefined) return;

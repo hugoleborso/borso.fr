@@ -120,6 +120,7 @@ export function ConcertRegistrationsCard({
     isWinnersFilterOn,
   );
   const drawErrorKey = selectDrawErrorKey(draw.error);
+  const isWriting = draw.isPending || remove.isPending;
 
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     draw.reset();
@@ -188,7 +189,7 @@ export function ConcertRegistrationsCard({
             variant="secondary"
             labelDisplay="wide-only"
             className="shrink-0"
-            disabled={registeredPeople.length === 0 || draw.isPending}
+            disabled={registeredPeople.length === 0 || isWriting}
             onClick={drawOrAskFirst}
           >
             {t('sessions.drawWinners')}
@@ -223,7 +224,7 @@ export function ConcertRegistrationsCard({
               <RegistrationRow
                 key={registration.id}
                 registration={registration}
-                isRemovable={!draw.isPending}
+                isRemovable={!isWriting}
                 onRemove={setRegistrationToRemove}
               />
             ))}

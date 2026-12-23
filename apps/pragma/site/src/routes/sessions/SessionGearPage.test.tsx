@@ -510,6 +510,27 @@ describe('the gear page of a concert', () => {
       });
     });
 
+    it('leaves a sheet opened since alone when the save of a closed one ends', async () => {
+      const answer = deferred<Response>();
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: [answer.promise],
+      });
+      renderGearPage();
+      const saved = await openEditSheet('Console');
+      fireEvent.click(within(saved).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      fireEvent.click(within(saved).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      const typing = await screen.findByRole('dialog', { name: 'Edit the item' });
+      answer.resolve(jsonResponse({ item: STAGED[0] }, 201));
+      await flushTasks();
+      await flushTasks();
+      expect(typing.isConnected).toBe(true);
+    });
+
     it('clears the place of an item taken off its channel', async () => {
       const writes = stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();

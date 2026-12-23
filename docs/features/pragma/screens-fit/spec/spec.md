@@ -268,8 +268,8 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 | `freeSlots.bandCalendar.steps.addAccount` | Dans Réglages, Calendrier, Comptes, ajoute le compte Google du groupe. |
 | `sessions.delete.confirm` | Supprimer cette session ? Ses setlists sont gardées. |
 | `sessions.noSetlists` | Pas encore de setlist sur cette session. |
-| `sessions.registrationRemoveConfirm` | Retirer {{name}} ({{email}}) du concert et du tirage ? |
-| `sessions.registrationWithSongRemoveConfirm` | Retirer {{name}} ({{email}}) du concert et du tirage ? Son morceau reste. |
+| `sessions.registrationRemoveConfirm` | Retirer {{name}} ({{email}}) ? |
+| `sessions.registrationWithSongRemoveConfirm` | Retirer {{name}} ({{email}}) ? Son morceau reste. |
 | `setlist.delete.confirm` | Supprimer « {{name}} » de toutes les sessions qui la jouent ? |
 | `setlist.failure.songDefaults` | Défauts du morceau non enregistrés. Vérifie la connexion et réessaie. |
 | `setlist.failure.attach` | Unchanged in French (78). In English, "Setlist not attached. Check the connection and try again." |
