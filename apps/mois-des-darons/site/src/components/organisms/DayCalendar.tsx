@@ -14,6 +14,7 @@ import {
   type HeatStep,
   selectShownDay,
 } from './day-calendar.core';
+import { FittedName } from '../atoms/FittedName';
 
 const CLASS_BY_HEAT: Readonly<Record<HeatStep, string>> = {
   none: 'bg-paper text-ink inset-ring-2 inset-ring-line',
@@ -112,7 +113,7 @@ export function DayCalendar({ days }: DayCalendarProps) {
                   key={`${success.memberId}-${success.taskTitle}-${position}`}
                   className="flex h-[1.6rem] shrink-0 items-baseline gap-2 text-[0.9375rem] leading-tight lg:text-base lg:leading-tight"
                 >
-                  <span className="min-w-0 truncate font-bold lg:shrink-0">{success.pseudo}</span>
+                  <FittedName className="font-bold lg:shrink-0">{success.pseudo}</FittedName>
                   <span className="sr-only min-w-0 flex-1 truncate font-medium text-ink-mute lg:not-sr-only lg:truncate">
                     {success.taskTitle}
                   </span>

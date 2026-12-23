@@ -9,6 +9,7 @@ import type { RankedMember } from '../../lib/queries/standings.queries';
 import { ScoreFigure } from '../atoms/ScoreFigure';
 import { GoalStarburst } from './GoalStarburst';
 import { composeOwnScore } from './own-score.core';
+import { FittedName } from '../atoms/FittedName';
 
 interface OwnScoreProps {
   readonly member: SignedInMember;
@@ -38,7 +39,7 @@ export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
           isOver ? 'pr-34' : null,
         )}
       >
-        <span className="truncate">{member.pseudo}</span>
+        <FittedName>{member.pseudo}</FittedName>
         {placeKey === null ? null : <span className="shrink-0">{t(placeKey, { rank })}</span>}
       </p>
       <p className="mt-2 flex">

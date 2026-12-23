@@ -8,6 +8,7 @@ import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Portrait } from '../atoms/Portrait';
 import { selectCardHeight } from './success-row.core';
+import { FittedName } from '../atoms/FittedName';
 
 const ROW_CLASS_BY_HEIGHT = [
   null,
@@ -61,7 +62,7 @@ export function SuccessRow({
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1 py-3">
           <span className="flex flex-wrap items-baseline gap-x-2 leading-tight lg:flex-nowrap">
-            <span className="max-w-full truncate text-[1.0625rem] font-bold">{pseudo}</span>
+            <FittedName className="max-w-full text-[1.0625rem] font-bold">{pseudo}</FittedName>
             <time
               dateTime={declaredAt}
               className="shrink-0 text-[0.8125rem] font-medium text-ink-mute"

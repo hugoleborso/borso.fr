@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { RankedMember, WaitingMember } from '../../lib/queries/standings.queries';
 import { Gauge } from '../atoms/Gauge';
 import { selectGaugePercent } from './ranked-member-row.core';
+import { FittedName } from '../atoms/FittedName';
 
 interface RankedMemberRowProps {
   readonly member: RankedMember | WaitingMember;
@@ -24,14 +25,14 @@ export function RankedMemberRow({ member, isOwn }: RankedMemberRowProps) {
     >
       <span className="min-w-6 font-display text-[1.625rem] leading-none">{ranked?.rank}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span
+        <FittedName
           className={clsx(
-            'truncate text-[1.0625rem] leading-tight',
+            'text-[1.0625rem] leading-tight',
             isOwn ? 'font-extrabold' : 'font-semibold',
           )}
         >
           {pseudo}
-        </span>
+        </FittedName>
         {goalPoints === null ? null : (
           <span className="flex items-center gap-2 text-xs leading-none font-semibold">
             <Gauge

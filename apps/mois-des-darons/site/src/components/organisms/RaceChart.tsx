@@ -20,6 +20,7 @@ import {
   selectScaleTop,
   traceLine,
 } from './race-chart.utils';
+import { FittedName } from '../atoms/FittedName';
 
 const LOOK_BY_ROLE: Readonly<
   Record<LineRole, { readonly line: string; readonly dot: string; readonly label: string }>
@@ -33,7 +34,6 @@ const LOOK_BY_ROLE: Readonly<
   },
 };
 
-const LONGEST_NAME_AT_FULL_SIZE = 12;
 const DRAWING_ORDER: readonly LineRole[] = ['other', 'rival', 'own'];
 
 interface RaceChartProps {
@@ -161,16 +161,7 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
                 )}
                 style={{ top: `${labelTop}%` }}
               >
-                <span
-                  className={clsx(
-                    'min-w-0 truncate leading-tight',
-                    pseudo.length > LONGEST_NAME_AT_FULL_SIZE
-                      ? 'text-[0.6875rem] lg:text-sm'
-                      : null,
-                  )}
-                >
-                  {pseudo}
-                </span>
+                <FittedName className="leading-tight">{pseudo}</FittedName>
                 <span className="ml-auto font-display text-base leading-none font-normal text-ink">
                   {points}
                 </span>

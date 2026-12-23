@@ -19,6 +19,7 @@ import {
 } from './task-detail.core';
 import { TaskLimitPanel } from './TaskLimitPanel';
 import { VotePanel } from './VotePanel';
+import { FittedName } from '../atoms/FittedName';
 
 const WORD_CLASS = 'font-display text-[2.75rem] leading-tight text-brick';
 
@@ -125,7 +126,7 @@ export function TaskDetailSheet({
                   key={adminId}
                   className="flex min-h-11 items-center justify-between gap-3 border-b border-line text-base font-bold"
                 >
-                  <span className="min-w-0 truncate">{adminPseudo}</span>
+                  <FittedName>{adminPseudo}</FittedName>
                   {isPoints ? (
                     <span className="font-display text-2xl font-normal">{vote.points}</span>
                   ) : (

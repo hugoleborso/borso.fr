@@ -9,6 +9,7 @@ import { Icon } from '../atoms/Icon';
 import { Portrait } from '../atoms/Portrait';
 import { Sheet } from '../molecules/Sheet';
 import { RefuseSuccessForm } from './RefuseSuccessForm';
+import { FittedName } from '../atoms/FittedName';
 
 interface ProofSheetProps {
   readonly success: Success;
@@ -41,7 +42,7 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
           pseudo={pseudo}
           photoAddress={getPortraitAddress({ id: memberId, photoVersion })}
         />
-        <span className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">{pseudo}</span>
+        <FittedName className="flex-1 text-[1.0625rem] font-bold">{pseudo}</FittedName>
         <span className="font-display text-3xl">{points}</span>
         {canRefuse && !isRefusing ? (
           <Button
