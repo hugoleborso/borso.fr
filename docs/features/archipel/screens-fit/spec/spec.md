@@ -107,7 +107,9 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 
 ## Out of scope
 
-These screens conform and do not change, apart from the texts of behaviour 13.
+These screens conform and do not change, apart from the texts of behaviour 13 and the cut names below.
+
+A name too long for its line takes two lines, and the fact beside it (points, « t’invite », what happened) stays whole. This reaches the ranking, the end of a game, the summary, the invitation and the log of the replay. The rules open as a modal dialog, which keeps the keyboard inside and gives the focus back on closing.
 
 - Home, with and without a game to resume, the join sheet, the creation of a game (classic, Rush, seats), and the lobby in every state with its sheets.
 - The board in classic, Cities and Rush, for a player, a waiting player and a spectator. Its sheets reach 472 px of the 567 they may take.

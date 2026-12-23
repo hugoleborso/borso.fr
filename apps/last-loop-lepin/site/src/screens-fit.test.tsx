@@ -270,6 +270,9 @@ function answerFor(pathname: string, world: World): unknown {
       { waiver: { version: '2027-01', sha256: 'abcdef0123456789', text: 'Article 1' } },
     ],
     [/^\/api\/teams\/[^/]+$/, { team: world.team ?? OPEN_TEAM }],
+    [/^\/api\/shotgun-requests$/, { registration: world.registration ?? null }],
+    [/^\/api\/teams\/[^/]+\/members$/, { team: world.team ?? OPEN_TEAM }],
+    [/^\/api\/me\/waiver$/, { waiver: null }],
     [/^\/api\/shotgun-requests\/lookup$/, { unclaimedRequests: world.unclaimed ?? [] }],
     [/^\/api\/admin\/registrations$/, { registrations: [ROW] }],
     [/^\/api\/admin\/editions\/[^/]+\/settings$/, { settings: ADMIN_SETTINGS }],
@@ -502,6 +505,7 @@ describe('screens-fit', () => {
       expect(sent.map((request) => request.line)).toEqual([
         'PUT /api/me/profile',
         'POST /api/shotgun-requests',
+        'POST /api/me/waiver',
       ]);
     });
   });
@@ -597,6 +601,7 @@ describe('screens-fit', () => {
       expect(sent.map((request) => request.line)).toEqual([
         'PUT /api/me/profile',
         'POST /api/teams/3L-7K2Q/members',
+        'POST /api/me/waiver',
       ]);
     });
   });

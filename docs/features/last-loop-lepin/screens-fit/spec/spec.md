@@ -217,7 +217,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 | The waiver and the privacy policy open full screen, with a close button. | Pages of text to turn. | The operator settled on 2026-12-23 that a long text may scroll in its own viewer. The language button is not in the viewer, so a reader who lands there directly closes it to change language. |
 | On a phone, the home page has "Shotgun" and "Tracé" tabs. | A smaller map under the seats. | The map would be too small to read. The seats and the button are what a runner comes for. |
 | During the race, the runner in focus is a third tab of the course card. | A panel sliding over the map, or a fourth main tab. | A panel hides the map. A fourth main tab separates the runner from the marker just tapped. |
-| The shotgun form is two tabs, and opens on what is missing. | Numbered steps. | Steps add a tap at the opening, when seats go in seconds. A runner who filled the form earlier keeps one tap. |
+| The shotgun form is two tabs, and opens on what is missing. | Numbered steps. | Steps add a tap at the opening, when seats go in seconds. A runner who filled the form earlier ticks the waiver and taps, as before. |
 | Signed out, "Se connecter" is a button that opens the panel. | The panel always open under the card. | The panel alone takes most of a phone screen. It costs one more tap. |
 | The admin tabs are a grid of two rows on a phone. | A drop-down menu, or a strip that slides. | On race day a volunteer sees every tab and reaches it in one tap. |
 | DNF shows one list at a time, with counts on the switch. | Three short lists on one screen, each scrolling. | Three scrolling areas on a phone are hard to use, and the rule allows one list. |
