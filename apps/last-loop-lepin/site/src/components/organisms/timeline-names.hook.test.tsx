@@ -48,7 +48,9 @@ describe('useTimelineNames', () => {
     room.characterWidth = 10;
     drawnAnswers.length = 0;
     lineWidth.mockReturnValue(74);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(lineWidth);
+    vi.spyOn(HTMLOListElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 0, lineWidth(), 0),
+    );
   });
 
   afterEach(() => {
@@ -67,6 +69,19 @@ describe('useTimelineNames', () => {
     );
     expect(drawnAnswers[0]).toBe(false);
     expect(readAnswer()).toBe('true');
+  });
+
+  it('hides the names on a line shorter than them by a part of a pixel', () => {
+    lineWidth.mockReturnValue(73.6);
+    render(
+      <Line
+        points={[
+          { name: 'Pont', time: '' },
+          { name: 'Lac', time: '' },
+        ]}
+      />,
+    );
+    expect(readAnswer()).toBe('false');
   });
 
   it('counts the time drawn under a name', () => {

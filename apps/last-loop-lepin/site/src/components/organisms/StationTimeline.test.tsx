@@ -44,7 +44,9 @@ describe('StationTimeline', () => {
 
   beforeEach(() => {
     room.characterWidth = 6;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(LINE_WIDTH_PX);
+    vi.spyOn(HTMLOListElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, LINE_WIDTH_PX, 0),
+    );
   });
 
   afterEach(() => {

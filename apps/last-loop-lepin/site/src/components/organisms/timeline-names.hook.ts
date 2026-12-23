@@ -30,7 +30,8 @@ export function useTimelineNames(gap: number): TimelineNames {
   const [areAllShown, setAreAllShown] = useState(false);
   const attachLine = (line: HTMLOListElement) => {
     const update = () => {
-      setAreAllShown(hasRoomForEveryName(readPoints(line), { width: line.clientWidth, gap }));
+      const { width } = line.getBoundingClientRect();
+      setAreAllShown(hasRoomForEveryName(readPoints(line), { width, gap }));
     };
     update();
     return watchTextRoom(line, update);
