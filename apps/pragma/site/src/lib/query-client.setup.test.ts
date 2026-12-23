@@ -45,6 +45,8 @@ function sessionProbe(): SessionProbeResult | undefined {
   return queryClient.getQueryData<SessionProbeResult>(authKeys.session());
 }
 
+beforeAll(readAgainWhenMemberReturns);
+
 describe('a session the server stops accepting', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -224,8 +226,6 @@ describe('a member who signs in', () => {
 });
 
 describe('a read whose answer the network cuts', () => {
-  beforeAll(readAgainWhenMemberReturns);
-
   beforeEach(() => {
     vi.useFakeTimers();
     window.dispatchEvent(new Event('pointerdown'));
