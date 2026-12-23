@@ -18,18 +18,14 @@ export interface TestSignInVariables {
 
 type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
 
-async function writeTheSignedInAccount(
+export async function writeTheSignedInAccount(
   queryClient: QueryClient,
   account: CachedSignedInAccount['account'],
 ): Promise<void> {
   await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
-}
-
-export async function forgetTheSignedInAccount(queryClient: QueryClient): Promise<void> {
-  await writeTheSignedInAccount(queryClient, null);
   queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
   queryClient.removeQueries({ queryKey: registrationKeys.profile() });
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
 }
 
 export function useSignInConfiguration() {
@@ -143,7 +139,7 @@ export function useNewPassword() {
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
     onSuccess: async () => {
-      await forgetTheSignedInAccount(queryClient);
+      await writeTheSignedInAccount(queryClient, null);
     },
   });
 }
@@ -188,7 +184,7 @@ export function useSignOut() {
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
     onSuccess: async () => {
-      await forgetTheSignedInAccount(queryClient);
+      await writeTheSignedInAccount(queryClient, null);
     },
   });
 }
