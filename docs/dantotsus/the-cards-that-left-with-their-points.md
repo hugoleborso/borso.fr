@@ -52,7 +52,7 @@ reads its rating.*
 
 ## Eradication
 
-**Type:** detection (level 4). A file snapshot lists each rated card ever
+**Type:** detection (level 4). An inline snapshot lists each rated card ever
 shipped, from the content and from the retired list. A card that leaves the
 content without joining the list removes a line, and the test fails.
 
