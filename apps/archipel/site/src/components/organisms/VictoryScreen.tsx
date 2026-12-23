@@ -63,7 +63,7 @@ export function VictoryScreen({
             </span>
           )}
         </span>
-        <h1 className="font-display text-headline">
+        <h1 className="font-display text-headline text-center">
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
         <p className="font-display text-ink-soft text-label flex items-center gap-1">

@@ -106,7 +106,7 @@ describe('the names the catalogues show', () => {
       .flatMap(([, catalogue]) => listTexts(catalogue));
     expect(frenchTexts.length).toBeGreaterThan(0);
     expect(frenchTexts.filter((text) => text.includes("'"))).toStrictEqual([]);
-    expect(frenchLobby.join.invitedBy).toBe('{{name}} t’invite');
+    expect(frenchLobby.join.invites).toBe('t’invite');
   });
 
   it('label the create screen as artboard A-creer-regles does', () => {

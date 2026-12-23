@@ -39,13 +39,13 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
                   borderColor: paintPlayerColour(seat.colour).edge,
                 }}
               />
-              <span className="truncate">{nameSeat(seat)}</span>
+              <span className="line-clamp-2 leading-4 wrap-anywhere">{nameSeat(seat)}</span>
             </span>
           )}
           {line.actionType === null ? null : (
             <GameIcon concept={`action.${line.actionType}`} size={16} />
           )}
-          <span className="truncate">{t(RECORD_LABEL_KEY[line.label])}</span>
+          <span className="leading-4">{t(RECORD_LABEL_KEY[line.label])}</span>
           {line.dice === null ? null : (
             <span className="flex shrink-0 gap-0.5">
               <DieFaceMark face={line.dice[0]} />

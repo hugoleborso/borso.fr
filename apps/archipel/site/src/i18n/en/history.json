@@ -57,8 +57,8 @@
     "shareFailed": "The link could not be copied",
     "makeGroup": "Make a group with this table",
     "noWinner": "No winner",
-    "winner_one": "{{name}} · {{count}} point",
-    "winner_other": "{{name}} · {{count}} points",
+    "winnerPoints_one": "{{count}} point",
+    "winnerPoints_other": "{{count}} points",
     "keyMoments": "Key moments",
     "turn": "T {{turn}}",
     "moment": {

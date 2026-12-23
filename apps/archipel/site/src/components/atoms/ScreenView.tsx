@@ -31,6 +31,7 @@ export function ScreenView({
 }: ScreenViewProps) {
   return (
     <main
+      data-surface={surface}
       className={clsx(
         'text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe has-[[data-sheet-reach=screen]]:z-30',
         SURFACE_CLASS[surface],

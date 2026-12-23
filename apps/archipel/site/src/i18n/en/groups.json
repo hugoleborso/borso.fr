@@ -43,7 +43,6 @@
     "points_other": "{{count}} points in total"
   },
   "games": {
-    "all": "All games",
     "empty": "No finished games yet.",
     "winner": "Winner: {{name}}",
     "replayToday": "Replay today’s game, {{hours}}:{{minutes}}",

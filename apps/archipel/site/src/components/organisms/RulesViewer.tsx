@@ -1,6 +1,7 @@
 import { PageShell } from '@site/components/atoms/PageShell';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
+import { openAsModalDialog } from '@site/lib/modal-dialog.adapter';
 import { useTranslation } from 'react-i18next';
 
 interface RulesViewerProps {
@@ -22,11 +23,13 @@ export function RulesViewer({ onClose }: RulesViewerProps) {
   const { t } = useTranslation('common');
   useEscapeKey(onClose, 'layer');
   return (
-    <div
-      role="dialog"
+    <dialog
+      ref={openAsModalDialog}
       aria-label={t('settings.rules.title')}
-      data-sheet-reach="screen"
-      className="bg-paper pt-safe px-safe fixed inset-0 z-30"
+      className="bg-paper pt-safe px-safe fixed inset-0 h-full max-h-none w-full max-w-none"
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
     >
       <PageShell>
         <div className="flex h-12 shrink-0 items-center gap-2">
@@ -50,6 +53,6 @@ export function RulesViewer({ onClose }: RulesViewerProps) {
           ))}
         </ol>
       </PageShell>
-    </div>
+    </dialog>
   );
 }

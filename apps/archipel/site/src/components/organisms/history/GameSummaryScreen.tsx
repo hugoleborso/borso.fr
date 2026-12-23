@@ -125,8 +125,11 @@ export function GameSummaryScreen({
             ) : (
               <>
                 <SeatDisc nickname={winner.nickname} colour={winner.colour} isBot={winner.isBot} />
-                <span className="font-display min-w-0 flex-1 truncate text-base">
-                  {t('summary.winner', { name: nameSeat(winner), count: winner.points })}
+                <span className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-5 wrap-anywhere">
+                  {nameSeat(winner)}
+                </span>
+                <span className="font-display shrink-0">
+                  {t('summary.winnerPoints', { count: winner.points })}
                 </span>
               </>
             )}

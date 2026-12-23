@@ -43,7 +43,6 @@
     "points_other": "{{count}} points au total"
   },
   "games": {
-    "all": "Toutes les parties",
     "empty": "Aucune partie finie pour l’instant.",
     "winner": "Gagnant : {{name}}",
     "replayToday": "Revoir la partie d’aujourd’hui, {{hours}} h {{minutes}}",

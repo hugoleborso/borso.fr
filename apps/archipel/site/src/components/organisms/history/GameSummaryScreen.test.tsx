@@ -143,8 +143,25 @@ describe('GameSummaryScreen', () => {
     const scrollers = [...document.querySelectorAll('[class*=overflow-y-auto]')];
     expect(scrollers.map((list) => list.tagName)).toStrictEqual(['UL']);
     expect(scrollers[0]?.children).toHaveLength(1);
+    const [name, whatHappened] = scrollers[0]?.querySelector('.flex-wrap')?.children ?? [];
+    expect(name?.textContent).toBe('Ada');
+    expect(name?.className.split(' ')).toContain('line-clamp-2');
+    expect(whatHappened?.textContent).toBe(translate('summary.moment.longest-road'));
+    expect(whatHappened?.className).not.toMatch(/truncate|line-clamp/);
     expect(scrollers[0]?.className.split(' ')).toContain('relative');
     expect(scrollers[0]?.closest('[data-page-shell]')?.className.split(' ')).toContain('h-full');
+  });
+
+  it('gives the name of the winner two lines and keeps their points whole beside it', async () => {
+    answerStatistics(KEPT_GAME_STATISTICS);
+    mountSummary();
+    await settle();
+    const parts = [...document.querySelectorAll('p > span')];
+    const name = parts.find((part) => part.textContent === 'Ada');
+    expect(name?.className.split(' ')).toContain('line-clamp-2');
+    const points = translate('summary.winnerPoints', { count: 10 });
+    expect(name?.nextElementSibling?.textContent).toBe(points);
+    expect(name?.nextElementSibling?.className.split(' ')).toContain('shrink-0');
   });
 
   it('offers no group button while the statistics load', () => {

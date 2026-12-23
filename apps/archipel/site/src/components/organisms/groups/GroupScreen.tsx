@@ -179,28 +179,26 @@ export function GroupScreen({
         </TableCard>
       ) : null}
       {!isLeaderboard && games.length > 0 ? (
-        <>
-          <h2 className="text-ink-soft text-label">{t('games.all')}</h2>
-          <ul
-            // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the games of the group
-            className="relative flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
-          >
-            {games.map((game) => (
-              <GroupGameItem
-                key={game.code}
-                game={game}
-                moment={game.finishedAt === null ? game.code : labelMoment(game.finishedAt)}
-                replayName={
-                  game.finishedAt === null
-                    ? t('games.replayEarlier', { date: game.code })
-                    : nameReplay(game.finishedAt)
-                }
-                onOpen={() => onOpenSummary(game.code)}
-                onReplay={() => onOpenReplay(game.code)}
-              />
-            ))}
-          </ul>
-        </>
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the games of the group
+          className="relative flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
+          aria-label={t('group.games')}
+        >
+          {games.map((game) => (
+            <GroupGameItem
+              key={game.code}
+              game={game}
+              moment={game.finishedAt === null ? game.code : labelMoment(game.finishedAt)}
+              replayName={
+                game.finishedAt === null
+                  ? t('games.replayEarlier', { date: game.code })
+                  : nameReplay(game.finishedAt)
+              }
+              onOpen={() => onOpenSummary(game.code)}
+              onReplay={() => onOpenReplay(game.code)}
+            />
+          ))}
+        </ul>
       ) : null}
       {!isLeaderboard && isLeaderboardEmpty ? (
         <p className="text-ink-soft py-4 text-center text-balance">{t('games.empty')}</p>

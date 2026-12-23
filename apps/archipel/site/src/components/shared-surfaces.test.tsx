@@ -13,6 +13,7 @@ import {
   TABLE_BUTTON_CLASS_BY_SIZE,
   TABLE_BUTTON_CLASS_BY_TONE,
 } from './atoms/table-button.variants';
+import { ScreenView } from './atoms/ScreenView';
 import { TableCard } from './atoms/TableCard';
 import { ScreenHeader } from './molecules/ScreenHeader';
 
@@ -61,16 +62,28 @@ describe('PageShell', () => {
   it('lays the lined paper with the artboards 3 px inset at the top and above the safe area', () => {
     const shell = mount(<PageShell>page</PageShell>);
     expect(classesOf(shell)).toEqual(
-      expect.arrayContaining([
-        'bg-paper',
-        'pt-[3px]',
-        'px-2',
-        'gap-[5px]',
-        'pb-safe-gap',
-        'h-full',
-      ]),
+      expect.arrayContaining(['pt-[3px]', 'px-2', 'gap-[5px]', 'pb-safe-gap', 'h-full']),
     );
     expect(tokens).toContain('padding-bottom: calc(env(safe-area-inset-bottom) + 3px);');
+  });
+
+  it('lays its own paper on the wooden table only, so a paper screen draws one gradient and no seam', () => {
+    const onTable = mount(
+      <ScreenView entrance="none" surface="table">
+        <PageShell>page</PageShell>
+      </ScreenView>,
+    );
+    expect(onTable.getAttribute('data-surface')).toBe('table');
+    const onPaper = mount(
+      <ScreenView entrance="none" surface="paper">
+        <PageShell>page</PageShell>
+      </ScreenView>,
+    );
+    expect(onPaper.getAttribute('data-surface')).toBe('paper');
+    expect(classesOf(onPaper)).toContain('bg-paper');
+    const shell = classesOf(onPaper.querySelector('[data-page-shell]'));
+    expect(shell).toContain('in-data-[surface=table]:bg-paper');
+    expect(shell).not.toContain('bg-paper');
   });
 
   it('grows with its content when the screen scrolls, so its last rows stay above the bottom bar, and holds a sheet inside itself', () => {

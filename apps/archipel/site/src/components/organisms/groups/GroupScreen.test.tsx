@@ -199,11 +199,13 @@ describe('GroupScreen', () => {
     expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.leaderboard'));
     expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
     expect(document.body.textContent).toContain(translate('start.again'));
-    expect(document.body.textContent).not.toContain(translate('games.all'));
+    const rankedName = listScrollers()[0]?.querySelector('.line-clamp-2');
+    expect(rankedName?.textContent).toBe('Ada');
     act(() => {
       document.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
     });
-    expect(document.body.textContent).toContain(translate('games.all'));
+    expect(document.querySelectorAll('h2')).toHaveLength(0);
+    expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.games'));
     expect(document.body.textContent).toContain(translate('start.again'));
     expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
     expect(listScrollers().map((list) => list.tagName)).toStrictEqual(['UL']);

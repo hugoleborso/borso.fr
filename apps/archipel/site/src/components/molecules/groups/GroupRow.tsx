@@ -22,7 +22,9 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
         onClick={onOpen}
       >
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="font-display truncate text-base leading-[26px]">{group.name}</span>
+          <span className="font-display line-clamp-2 text-base leading-[26px] wrap-anywhere">
+            {group.name}
+          </span>
           <span className="text-ink-soft flex items-center gap-1.5">
             <Swords aria-hidden="true" className="size-[15px] shrink-0" />
             <span className="font-display truncate text-xs leading-5">

@@ -58,8 +58,11 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           <div className="flex items-center gap-2">
             <GameIcon concept="ui.host" size={22} className="text-gold-deep" />
             <div className="min-w-0 flex-1">
-              <p className="font-display truncate text-base">
-                {t('join.invitedBy', { name: selectHostNickname(cache) })}
+              <p className="font-display flex flex-wrap gap-x-1 text-base">
+                <span className="line-clamp-2 max-w-full wrap-anywhere">
+                  {selectHostNickname(cache)}
+                </span>
+                <span>{t('join.invites')}</span>
               </p>
               <p className="font-display text-ink-soft text-label">
                 {t('join.seats', { seated: countSeated(cache), total: settings.seatCount })}
