@@ -143,6 +143,7 @@ describe('GameSummaryScreen', () => {
     const scrollers = [...document.querySelectorAll('[class*=overflow-y-auto]')];
     expect(scrollers.map((list) => list.tagName)).toStrictEqual(['UL']);
     expect(scrollers[0]?.children).toHaveLength(1);
+    expect(scrollers[0]?.className.split(' ')).toContain('relative');
     expect(scrollers[0]?.closest('[data-page-shell]')?.className.split(' ')).toContain('h-full');
   });
 
@@ -184,6 +185,13 @@ describe('GameSummaryScreen', () => {
     const createGroup = document.querySelector('[role=dialog] form button[type="submit"]');
     expect(createGroup?.textContent).toBe(i18next.getFixedT(null, 'groups')('create.submit'));
     expect(createGroup?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
+    act(() => {
+      createGroup
+        ?.closest('[role=dialog]')
+        ?.parentElement?.querySelector<HTMLButtonElement>(':scope > button')
+        ?.click();
+    });
+    expect(document.querySelector('[role=dialog]')).toBeNull();
     const button = document.querySelector<HTMLButtonElement>(
       `button[aria-label="${translate('summary.share')}"]`,
     );

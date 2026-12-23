@@ -15,7 +15,7 @@ export function MyGamesSheet({ games, onOpen, onClose }: MyGamesSheetProps) {
   const { t } = useTranslation();
   return (
     <Sheet label={t('account.myGames')} closeLabel={t('common.close')} onClose={onClose}>
-      <ScrollList className="grid grid-cols-2 gap-2 p-0">
+      <ScrollList className="grid grid-cols-2 gap-2 p-1">
         {games.map((game) => (
           <li key={game.joinCode}>
             <MyGameCard game={game} onOpen={onOpen} />

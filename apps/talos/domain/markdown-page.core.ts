@@ -3,6 +3,7 @@ import { readCapture } from './text.core';
 
 const LINE_BREAK = '\n';
 const TITLE_PREFIX = '# ';
+const CODE_FENCE = '```';
 const SECTION_PREFIX = '## ';
 const MARKDOWN_EXTENSION = '.md';
 const DEFAULT_PAGE_TYPE = 'page';
@@ -17,8 +18,22 @@ export interface PageSummary {
   readonly body: string;
 }
 
+function isInsideCodeBlock(linesAbove: readonly string[]): boolean {
+  return linesAbove.reduce(
+    (isInside, line) => (line.startsWith(CODE_FENCE) ? !isInside : isInside),
+    false,
+  );
+}
+
+export function findTitleLineIndex(lines: readonly string[]): number {
+  return lines.findIndex(
+    (line, index) => line.startsWith(TITLE_PREFIX) && !isInsideCodeBlock(lines.slice(0, index)),
+  );
+}
+
 export function readPageTitle(body: string, fallback: string): string {
-  const titleLine = body.split(LINE_BREAK).find((line) => line.startsWith(TITLE_PREFIX));
+  const lines = body.split(LINE_BREAK);
+  const titleLine = lines[findTitleLineIndex(lines)];
   const title = titleLine?.slice(TITLE_PREFIX.length).trim() ?? '';
   return title === '' ? fallback : title;
 }

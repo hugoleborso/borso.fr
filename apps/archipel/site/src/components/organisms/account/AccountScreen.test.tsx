@@ -207,6 +207,8 @@ describe('AccountScreen', () => {
     await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
     await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
     expect(await screen.findByText(translate('signUp.sent'))).toBeDefined();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.queryByText(translate('profile.emailUnverified'))).toBeNull();
     await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
     await user.click(await screen.findByRole('button', { name: translate('signIn.passkey') }));
     expect(await screen.findByText(translate('signIn.done'))).toBeDefined();

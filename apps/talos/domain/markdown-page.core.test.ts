@@ -14,6 +14,11 @@ describe('readPageTitle', () => {
     );
   });
 
+  it('skips a comment inside a code block', () => {
+    expect(readPageTitle('```sh\n# installer\n```\n# Serre', 'x')).toBe('Serre');
+    expect(readPageTitle('```sh\n# installer\n```', 'serre')).toBe('serre');
+  });
+
   it('falls back when the page has no level one heading', () => {
     expect(readPageTitle('## Sous-titre\ntexte', 'marc-lefort')).toBe('marc-lefort');
   });

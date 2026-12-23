@@ -197,11 +197,15 @@ describe('GroupScreen', () => {
     await settle();
     expect(listScrollers()).toHaveLength(1);
     expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.leaderboard'));
+    expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
+    expect(document.body.textContent).toContain(translate('start.again'));
     expect(document.body.textContent).not.toContain(translate('games.all'));
     act(() => {
       document.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
     });
     expect(document.body.textContent).toContain(translate('games.all'));
+    expect(document.body.textContent).toContain(translate('start.again'));
+    expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
     expect(listScrollers().map((list) => list.tagName)).toStrictEqual(['UL']);
     expect(listScrollers()[0]?.children).toHaveLength(1);
   });
@@ -218,10 +222,16 @@ describe('GroupScreen', () => {
     const lists = [...(sheet?.querySelectorAll('[class*=overflow-y-auto]') ?? [])];
     expect(lists.map((list) => list.tagName)).toStrictEqual(['UL']);
     expect(lists[0]?.textContent).toContain('Ada');
+    expect(lists[0]?.className.split(' ')).toContain('relative');
+    expect(sheet?.textContent).toContain(translate('members.leave'));
     expect(getButton(translate('invite.share')).closest('[role=dialog]')).toBe(sheet);
     expect(
       document.querySelector(`[aria-label="${translate('group.leaderboard')}"]`),
     ).not.toBeNull();
+    act(() => {
+      sheet?.parentElement?.querySelector<HTMLButtonElement>(':scope > button')?.click();
+    });
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 
   it.each([
