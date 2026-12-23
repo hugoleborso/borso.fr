@@ -48,21 +48,16 @@ export function ChordChartSwitcher({
   const value = String(shownIndex);
   const pick = (picked: string): void => onPick(Number(picked));
   const layout = className === undefined ? {} : { className };
-  if (tone === 'stage') {
-    return (
-      <SectionTabs
-        label={label}
-        tabs={tabs}
-        value={value}
-        onChange={pick}
-        tone={tone}
-        {...layout}
-      />
-    );
-  }
   return (
-    <OneLineChoice label={label} options={tabs} value={value} onChange={pick} {...layout}>
-      <SectionTabs label={label} tabs={tabs} value={value} onChange={pick} />
+    <OneLineChoice
+      label={label}
+      options={tabs}
+      value={value}
+      onChange={pick}
+      tone={tone}
+      {...layout}
+    >
+      <SectionTabs label={label} tabs={tabs} value={value} onChange={pick} tone={tone} />
     </OneLineChoice>
   );
 }

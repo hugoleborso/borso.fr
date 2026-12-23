@@ -138,6 +138,13 @@ describe('the entry sheet', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Bass');
   });
 
+  it('pins the heading of the lineup, so the members alone scroll', () => {
+    renderSheet(buildProps({ focus: 'lineup' }));
+    const heading = screen.getByRole('heading', { name: 'Lineup tonight' });
+    expect(heading.parentElement?.classList.contains('sticky')).toBe(true);
+    expect(heading.parentElement?.classList.contains('top-0')).toBe(true);
+  });
+
   it('saves the note after a pause and says so', async () => {
     vi.useFakeTimers();
     const onSave = vi.fn(async () => ({}));

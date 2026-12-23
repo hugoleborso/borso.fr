@@ -22,6 +22,25 @@ describe('ReadableText', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('gives a line up before anything around it when the screen is short, if asked to', () => {
+    restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 80 });
+    render(<ReadableText name="Note" text={NOTE} fit="one-line-when-short" />);
+    const { classList } = screen.getByText(NOTE);
+    expect(classList.contains('line-clamp-2')).toBe(true);
+    expect(classList.contains('[@media(height<45rem)]:line-clamp-1')).toBe(true);
+  });
+
+  it('shows the lines that fit in the room left, with no fixed count, if asked to', () => {
+    restoreLayout = stubLayout({ clientHeight: 138, scrollHeight: 672 });
+    render(<ReadableText name="Note" text={NOTE} fit="room-left" />);
+    const { classList } = screen.getByText(NOTE);
+    expect(classList.contains('overflow-hidden')).toBe(true);
+    expect(classList.contains('min-h-0')).toBe(true);
+    expect(classList.contains('line-clamp-2')).toBe(false);
+    const opener = screen.getByRole('button', { name: 'Read it all: Note' });
+    expect(opener.classList.contains('bg-linear-to-t')).toBe(true);
+  });
+
   it('opens a cut text whole in the text viewer, and closes it', () => {
     restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 80 });
     render(<ReadableText name="Note" text={NOTE} />);

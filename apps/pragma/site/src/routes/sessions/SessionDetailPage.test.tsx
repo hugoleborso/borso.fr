@@ -171,7 +171,11 @@ describe('the concert page', () => {
     fireEvent.click(addSetlist);
     const chooser = await screen.findByRole('dialog', { name: 'Add a setlist' });
     expect(within(chooser).getByText('New setlist for this session')).toBeTruthy();
-    expect(await within(chooser).findByText('Encores')).toBeTruthy();
+    const setlists = (await within(chooser).findByText('Encores')).closest('ul');
+    expect(setlists?.closest('[data-sheet-body]')).not.toBeNull();
+    expect(
+      within(chooser).getByText('New setlist for this session').closest('[data-sheet-body]'),
+    ).toBeNull();
     expect(within(chooser).queryByText('Main set')).toBeNull();
   });
 

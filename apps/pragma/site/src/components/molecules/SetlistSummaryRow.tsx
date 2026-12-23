@@ -34,7 +34,7 @@ export function SetlistSummaryRow({
         <Icon name="setlist" size="md" className="text-ink-soft" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-display text-title text-ink leading-tight break-words">
+            <span className="font-display text-title text-ink leading-tight min-w-0 break-words">
               {selectSetlistDisplayName(name, t('setlist.untitled'))}
             </span>
             {isVoting ? (

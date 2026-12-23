@@ -46,7 +46,7 @@ export function SongCard({
           {instruments.length > 0 ? (
             <HeldInstrumentGlyphs instruments={instruments} size="sm" />
           ) : null}
-          <span className="break-words">{detail}</span>
+          <span className="min-w-0 break-words">{detail}</span>
         </span>
       </span>
       {chartKind === null ? null : <ChartKindIcon kind={chartKind} />}

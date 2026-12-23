@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import type { ListedTake } from '../../lib/queries/takes.queries';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { TakeSheet } from './TakeSheet';
 
 const IDLE_MUTATION = { mutate: vi.fn(), mutateAsync: vi.fn(), isError: false };
@@ -131,6 +132,19 @@ describe('TakeSheet', () => {
     );
     expect(body?.contains(screen.getByRole('textbox'))).toBe(false);
     expect(screen.getByRole('heading', { name: 'Get Lucky' })).toBeTruthy();
+  });
+
+  it('keeps a long comment on two lines among the others, and opens it whole', () => {
+    const restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 3000 });
+    renderSheet([comment('bass', 12, 'the bass comes in late')]);
+    expect(screen.getByText('the bass comes in late').classList.contains('line-clamp-2')).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
+    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe(
+      'the bass comes in late',
+    );
+    restoreLayout();
   });
 
   it('scrolls a long comment inside its capped field, so no line of it is out of reach', () => {

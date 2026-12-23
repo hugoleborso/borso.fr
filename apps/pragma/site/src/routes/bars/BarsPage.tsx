@@ -202,8 +202,13 @@ export function BarsPage(): JSX.Element {
     ),
   };
 
+  const visibleView = selectVisibleBarsView(view, isNarrow);
+
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[1280px]">
+    <section
+      data-fits-screen={visibleView === 'kanban' ? true : undefined}
+      className="px-4 sm:px-9 py-4 sm:py-7 max-w-[1280px] data-[fits-screen]:flex data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:flex-col"
+    >
       <PageHeader
         back={{ to: '/band', label: t('band.title') }}
         title={t('bars.title')}
@@ -234,7 +239,7 @@ export function BarsPage(): JSX.Element {
       ) : null}
 
       {copyMessage === null ? null : <p className="text-meta text-ink-soft mb-3">{copyMessage}</p>}
-      {panelByView[selectVisibleBarsView(view, isNarrow)]}
+      {panelByView[visibleView]}
       {formInitial === null ? null : (
         <BarForm
           key={buildBarFormKey(formInitial, writeCount)}

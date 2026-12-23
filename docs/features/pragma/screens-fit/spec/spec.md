@@ -84,7 +84,9 @@ Counted without `{{placeholders}}`, as `scripts/pr/copy-length.core.ts` does. 27
 
 "Pinned" means drawn in the children of `PageHeader`, which already keeps its room. The list under it is then the only thing that moves, and no new scroller appears.
 
-**Names are never cut.** The name of a person, a bar, a song, a band or a gear holder, a page title and a key carry no clamp and no ellipsis. They wrap at a space or a hyphen, and what stands beside them gives way. A list may have rows of different heights. A page title takes as many lines as it needs, in a smaller size on the phone past 40 characters. An e-mail address breaks only before "@" or after a dot, a hyphen or an underscore. A closed select shows its chosen option whole, over a native select. Only a long free text that opens whole in the text viewer is clamped.
+**Names are never cut.** The name of a person, a bar, a song, a band or a gear holder, a page title and a key carry no clamp and no ellipsis. They wrap at a space or a hyphen, and what stands beside them gives way. A list may have rows of different heights. A page title takes as many lines as it needs, in a smaller size on the phone past 40 characters, and in the size of a text past 120. A word longer than its line breaks inside itself, so no word pushes a page sideways. An e-mail address breaks only before "@" or after a dot, a hyphen or an underscore. A closed select shows its chosen option whole, over a native select. Only a long free text that opens whole in the text viewer is clamped.
+
+**One field is the exception.** A one-line text field may hide the end of a value longer than itself, because the person edits it there and moves the caret. An e-mail address is not in that case (behaviour 40).
 
 Heights after the change are inferred from the measures above, so each behaviour is checked with `SCROLL_SCAN` at both sizes.
 
@@ -92,7 +94,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Shared pieces
 
-1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7).
+1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7), and every free text drawn elsewhere (behaviours 33, 34 and 38). One component, `ReadableText`, clamps and opens, and a test refuses a clamp in any other file.
    *Video path:* `/catalog/SONG?tab=notes`. Tap the notes, scroll, close.
 
 2. **Filters behind one button.** Catalog, Improvements and the Add songs sheet show one filter button that names the current filter. It opens the existing `Menu` with every filter, and Improvements keeps its counts there. No filter row scrolls sideways at either size. On a wide screen Catalog and Improvements keep their wrapped chips.
@@ -112,7 +114,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 6. **Song edit and new song.** Title and artist share one row. The links and the Deezer track move to their own tab, Liens, beside Identité. There each link is one row with its delete button, without a player, and the links are the only thing that scrolls. Musique keeps its other fields, and the charts move to their own tab, Accords, which shows one chart at a time with the existing `ChordChartSwitcher`. The chord text field has a fixed height and scrolls like any text field. On Notes, the free notes take the height that is left and scroll the same way, so the page does not scroll. A button opens the preview in the viewer. Save stays in reach on every tab, and one save covers all of them. `?section=identity|music|notes|lineup` keep working.
    *Video path:* `/catalog/SONG/edit?section=music`. Scroll, tap Accords, tap the second chart, open the preview, close.
 
-7. **Setlist entry sheet, Accords.** It behaves as behaviour 4 inside the sheet.
+7. **Setlist entry sheet.** Accords behaves as behaviour 4 inside the sheet. On Line-up the heading and the button back to the song's line-up stay pinned over the members.
    *Video path:* `/setlists/SETLIST`. Tap the first song, tap Accords, scroll, tap the chart, close.
 
 ### Sessions
@@ -120,7 +122,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 8. **Session tabs.** The strip is stacked, an icon over a short label, and no longer scrolls sideways. The six concert tabs read Setlist, Tâches, Prises, Détails, Public, Inscrits. The audience vote link and Modifier become two icon buttons beside the title, with their present names as accessible names, so the header loses a row on the phone. The line under the title reads "141 amis attendus" in French and "141 friends expected" in English, with its singular. Six stacked tabs were tried on the running page at 375 px, with "Page" in the place of "Public". They measured 343 in 343, each 54 x 44. The i18n parity test names `sessions.view.setlist`, so that key stays. `?view=` values do not change.
    *Video path:* `/sessions/CONCERT`. Swipe the strip sideways, then tap Public and Inscrits.
 
-9. **Session, Setlist.** The setlists are one `ul` of cards, the only thing that scrolls. The open-setlist strip shows on this tab only.
+9. **Session, Setlist.** The setlists are one `ul` of cards, the only thing that scrolls. In the sheet that adds a setlist, the row for a new one stays pinned over the list. The open-setlist strip shows on this tab only.
    *Video path:* `/sessions/CONCERT?view=setlist`. Scroll.
 
 10. **Session, Tâches and Prises.** The headings "Qui fait quoi" and "Prises enregistrées à cette session" go, because the tab says it. Their text stays as the accessible name of the list. The add button is pinned. The takes are one `ul`, each item a song with its takes. The row of a take leaves out the venue and the date, which the page already says.
@@ -149,7 +151,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Setlists
 
-18. **Setlist page.** The view tabs are pinned on Songs, Line-up and My part. The list or the grid under them is the only thing that scrolls.
+18. **Setlist page.** The view tabs are pinned on Songs, Line-up and My part. The list or the grid under them is the only thing that scrolls. On Line-up the heads of the members stay pinned over their columns.
     *Video path:* `/setlists/SETLIST`. Scroll, tap Line-up, scroll, tap Ma partie, scroll.
 
 19. **Setlist vote.** The sentences `voting.howItRunsScore`, `voting.howItRunsClose` and `voting.votingNowHint` go. The target "Combien de chansons ?" moves to the Résultats tab, above the ranking it cuts. Tabs, budget and mode are pinned over the list. Swipe mode shows the card alone and fits. The songs already scored stay in Liste, with their points.
@@ -160,8 +162,37 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Practice mode
 
-33. **Practice mode.** The song starts under the pinned header, never behind it. Its takes are the only thing that scrolls. The note and the transition note show two lines and open whole in the text viewer.
+33. **Practice mode.** The song starts under the pinned header, never behind it. Its takes are the only thing that scrolls. They always keep room for at least one whole row, and "Ensuite" never covers anything. The note and the transition note show two lines and open whole in the text viewer. On a screen under 720 px high they show one line each, so they give way before the takes.
     *Video path:* `/sessions/00000074-0000-4000-8000-000000000001/practice`. Scroll the takes, tap the note.
+
+### Free texts, scenes and boards
+
+34. **A free text in a row shows two lines at most.** A tap on it opens it whole in the viewer, and a tap elsewhere on the row still opens the row. The rule covers the notes and transitions of a setlist, Ma partie, inspirations, improvements, take comments, sketch clips, and the models and notes of the gear.
+    *Video path:* `/setlists/SETLIST`. Tap a note, close, tap the row under it.
+
+35. **Song scene and setlist scene.** Charts that do not fit on one line are picked in the same select as on the song page, in the colours of the stage.
+    *Video path:* `/catalog/SONG/scene`. Pick another chart.
+
+36. **Bars, kanban.** The page is still at 1280, and each column scrolls its own list of bars under its heading.
+    *Video path:* `/bars` at 1280. Tap Kanban, scroll one column.
+
+37. **Setlist order.** The energy curve, its button and the totals are pinned. Only the rows scroll.
+    *Video path:* `/setlists/SETLIST/order`. Scroll.
+
+38. **Public landing.** The ticket fits the screen. A venue or a prize past 40 characters is written smaller, as a page title is. The message shows the lines that fit in the room left, two beside a poster, and opens whole in the viewer.
+    *Video path:* `/`, signed out. Tap the message, scroll, close.
+
+39. **Free slots.** One short line in the header counts the calendars that are missing. It opens a sheet with one list that says who and why. The slots are the only thing that scrolls.
+    *Video path:* `/sessions/slots`. Scroll, tap the line, close.
+
+40. **Bar sheet, Contact.** The e-mail shows whole, on as many lines as it needs. Phone and e-mail each take a row. Enter still saves, and what is not an address is still refused.
+    *Video path:* `/bars`. Tap a bar, tap Contact.
+
+41. **Mastery table.** Six members show whole at 375 px, score fields included. The table never slides sideways.
+    *Video path:* `/members?view=mastery`.
+
+42. **Calendar address field.** The placeholder is `https://…/basic.ics`, which fits the field.
+    *Video path:* `/account?view=calendar`. Tap the add button.
 
 ### Home, band, account
 
@@ -196,6 +227,11 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 30. **Sketch page.** The page loses 4 px of spacing on the phone and no longer scrolls down. The timeline is product choice 18.
     *Video path:* `/compos/0000006f-0000-4000-8000-000000000001/sketch`. Scroll down.
+
+43. **A sheet with a text field never scrolls.** The field takes the room that is left and scrolls inside itself while one edits. Everything beside it keeps its height. The rule sits once in `styles/tokens.css`, for every sheet that holds a text field of several lines, the notes of a new task and the transition sheet at 1280 included.
+    *Video path:* `/tasks`. Tap the add button, fill the notes with thirty lines, scroll them.
+
+44. **Names up to 60 characters.** Every screen fits with names of up to 60 characters. The longest name of a song, an artist or a bar in production is 51 characters (read on 2026-12-23). A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
 
 ### Texts
 
@@ -251,13 +287,24 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 14. **A new bar starts with the search.** Rejected: the search as a fourth tab. Most of the form is filled in by the search, so it comes first.
 15. **The swipe hint on the vote card stays.** Rejected: deleting it. Nothing else on the card says that left means pass.
 16. **The empty "no setlist" text no longer explains the two buttons below it.** Rejected: a shorter explanation. The buttons already say it.
+17. **On stage, the scene is the viewer of the chart.** You keep zoom, transposition, automatic scroll and the strip of songs, and nothing changes there. The chart carries `data-text-viewer`. Rejected: a bare chart with a close button, which would take those controls away while playing.
+18. **The sketch timeline keeps sliding sideways.** You slide to reach the end of the song. Rejected: the whole song in the width, where a short clip becomes too narrow to grab. It is the one named exception to the no-scroll rule in this app.
+19. **In practice mode the notes give way first.** Rejected: one line each on every screen. A tall phone has room for two.
+20. **A scene picks its chart in a select.** Rejected: the strip that slides sideways. It hides the charts past its edge.
+21. **The field of a sheet scrolls, not the sheet.** Rejected: the whole sheet scrolling with a long note. It carries the title field and the choices away.
+22. **A note in a row stops at two lines.** Rejected: the whole note in the row. One long note pushed every other row off the screen.
+23. **Each kanban column scrolls on its own.** Rejected: the page scrolling with the longest column. It carries the headings away.
+24. **The public message stops where the room ends.** Rejected: a page that scrolls to the end of the message. It pushes the sign-up button off the screen.
+25. **A bar's e-mail wraps.** Rejected: one line that hides the end of the address, and with it the domain.
+26. **The mastery table narrows its columns.** Rejected: a table that slides sideways, which hides the last members.
+27. **Missing calendars are a count that opens a list.** Rejected: one sentence per member above the slots. With six members they left room for one slot on the phone.
+28. **The energy curve stays while the rows move.** Rejected: the curve scrolling away. You reorder to change its shape, so you need it in view.
+29. **A shorter example address.** Rejected: the full Google address, cut by the edge of the field.
 
 ## Out of scope
 
 These screens conform at both sizes and are not touched, apart from the shared texts and strips named above.
 
-- Pages: login, password recovery, public landing, vote gate, vote page with no round, add a song (empty and with results), song edit lineup, sessions, free slots, practice songs, practice details, gear Pistes, setlists, setlist order, closed vote, bars list, compositions, inspirations, my tasks, members, instruments, account calendar, account language, assistant consent, not found.
+- Pages: login, password recovery, vote gate, vote page with no round, add a song (empty and with results), song edit lineup, sessions, practice songs, practice details, gear Pistes, setlists, closed vote, bars list, compositions, my tasks, members, instruments, account calendar, account language, assistant consent, not found.
 - Sheets: QR code, new practice, new concert, confirmation, new setlist, outreach message, improvement, band link, new composition, rename composition, new member, instrument, gear item (new and edit), choose songs, attach a setlist, practice song list, practice note, transition note, setlist entry Info, setlist entry Line-up, lineup editor, take upload, microphone refused, sign-up, suggest a song, remove a registration, sketch clip, band calendar guide, install steps.
-- Not measured: bars kanban, setlist line-up cell sheet, passkey name sheet, a recording in progress, a real assistant request, a landing with a poster, take playback, PDF and image charts, crash screen, offline banner. The sheet that follows a sign-up is switched off in the code. The implementation scans those it can reach.
-17. **On stage, the scene is the viewer of the chart.** You keep zoom, transposition, automatic scroll and the strip of songs, and nothing changes there. The chart carries `data-text-viewer`. Rejected: a bare chart with a close button, which would take those controls away while playing.
-18. **The sketch timeline keeps sliding sideways.** You slide to reach the end of the song. Rejected: the whole song in the width, where a short clip becomes too narrow to grab. It is the one named exception to the no-scroll rule in this app.
+- Not measured: setlist line-up cell sheet, passkey name sheet, a recording in progress, a real assistant request, a landing with a poster, take playback, PDF and image charts, crash screen, offline banner. The sheet that follows a sign-up is switched off in the code. The implementation scans those it can reach.

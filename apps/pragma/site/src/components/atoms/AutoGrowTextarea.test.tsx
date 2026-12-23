@@ -83,6 +83,18 @@ describe('a textarea that grows to fit its text', () => {
     vi.unstubAllGlobals();
   });
 
+  it('fits a note that arrives after the sheet is open, and goes back to its rows once emptied', () => {
+    layout.textHeightPx = WEB_FONT_TEXT_HEIGHT_PX;
+    const view = render(<AutoGrowTextarea aria-label="Notes" value="" onChange={DO_NOTHING} />);
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    expect(notes.style.height).toBe('');
+    layout.textHeightPx = TYPED_TEXT_HEIGHT_PX;
+    view.rerender(<AutoGrowTextarea aria-label="Notes" value={NOTE} onChange={DO_NOTHING} />);
+    expect(notes.style.height).toBe(`${String(TYPED_TEXT_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
+    view.rerender(<AutoGrowTextarea aria-label="Notes" value="" onChange={DO_NOTHING} />);
+    expect(notes.style.height).toBe('');
+  });
+
   it('grows with what the member types', () => {
     render(<AutoGrowTextarea aria-label="Notes" defaultValue={NOTE} />);
     const notes = screen.getByRole('textbox', { name: 'Notes' });

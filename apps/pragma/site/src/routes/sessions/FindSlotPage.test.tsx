@@ -73,7 +73,7 @@ describe('finding a slot', () => {
     expect(stub?.calls.some((request) => request.url.includes('/api/free-slots'))).toBe(false);
   });
 
-  it('lists the free slots under a fixed header, the members left out above them', async () => {
+  it('lists the free slots under a fixed header, with the missing calendars counted in it', async () => {
     renderAt(<FindSlotPage />, '/sessions/slots');
     const header = screen.getByRole('heading', { level: 1, name: 'Find a slot' }).closest('header');
     if (header === null) throw new Error('no page header');
@@ -83,10 +83,11 @@ describe('finding a slot', () => {
     );
     const slots = await screen.findByRole('list', { name: 'Next free slots' });
     expect(within(slots).getAllByRole('listitem')).toHaveLength(SLOTS.length);
-    const exclusion = screen.getByText('Without Bo, who has no calendar');
-    expect(
-      exclusion.compareDocumentPosition(slots) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByText('Without Bo, who has no calendar')).toBeNull();
+    fireEvent.click(within(header).getByRole('button', { name: '1 calendar is missing' }));
+    const missing = screen.getByRole('dialog', { name: '1 calendar is missing' });
+    const [sentence] = within(missing).getAllByRole('listitem');
+    expect(sentence?.textContent).toBe('Without Bo, who has no calendar');
   });
 
   it('offers a secondary subscription to the band calendar in its header', () => {

@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import type { UpcomingConcert } from '../../lib/queries/concert-registrations.queries';
 import {
   buildVenueMapUrl,
@@ -13,6 +14,8 @@ import {
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { PreviewImage } from '../atoms/PreviewImage';
+import { HorizontalPerforation, VerticalPerforation } from '../atoms/TicketPerforation';
+import { ReadableText, type ReadableTextFit } from '../molecules/ReadableText';
 
 export interface ConcertTicketProps {
   readonly concert: UpcomingConcert;
@@ -40,13 +43,19 @@ const DETAILS_CLASS =
   'contents ticket-split:relative ticket-split:flex ticket-split:min-w-0 ticket-split:flex-auto ticket-split:flex-col';
 const OPENING_CLASS =
   'rounded-t-lg-inset ticket-split:rounded-tr-none ticket-split:rounded-l-sheet-inset';
-const NOTCH_CLASS =
-  'absolute size-4.5 rotate-45 rounded-full border-2 border-transparent bg-paper bg-clip-padding';
-const PERFORATION_DOTS_CLASS =
-  'absolute bg-radial-[circle] from-rule-strong from-[1.7px] to-transparent to-[2.1px]';
 const MONTHS_CLASS = 'flex flex-col gap-1 uppercase tracking-[0.12em]';
 const VENUE_LINK_CLASS =
-  'flex items-center gap-2 font-display italic underline decoration-1 underline-offset-4';
+  'flex items-center gap-2 font-display wrap-anywhere italic underline decoration-1 underline-offset-4';
+const LONG_VENUE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: '',
+  long: 'text-ticket-venue ticket-split:text-ticket-venue-wide ticket-split:lg:text-ticket-venue-wide',
+  longest: 'text-body ticket-split:text-title ticket-split:lg:text-title',
+};
+const PRIZE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'text-ticket-prize',
+  long: 'text-meta',
+  longest: 'text-meta',
+};
 const ACTIONS_CLASS =
   'fixed inset-x-0 bottom-0 z-10 flex gap-2.5 bg-linear-to-t from-paper from-80% to-transparent px-5 pt-4 ' +
   'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
@@ -95,7 +104,8 @@ const LOOK_BY_LAYOUT = {
   },
   date: {
     split: 'md',
-    ticket: 'flex flex-col ticket-split:w-full ticket-split:max-w-240 ticket-split:flex-row',
+    ticket:
+      'flex min-h-0 max-h-full flex-col ticket-split:w-full ticket-split:max-w-240 ticket-split:flex-row',
     band:
       'flex flex-col gap-3.5 bg-stage-bg px-5.5 pt-5.5 pb-3.5 text-stage-ink ' +
       OPENING_CLASS +
@@ -111,9 +121,14 @@ const LOOK_BY_LAYOUT = {
     venue:
       'bg-stage-bg px-5.5 pb-6 text-ticket-venue-hero text-stage-ink ' +
       'ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-12 ticket-split:pb-0 ticket-split:lg:text-ticket-venue-giant ticket-split:text-ink',
-    message: 'px-4.5 py-4 ticket-split:px-12 ticket-split:pt-5 ticket-split:pb-0',
+    message: 'min-h-23 px-4.5 py-4 ticket-split:px-12 ticket-split:pt-5 ticket-split:pb-0',
   },
 } as const satisfies Readonly<Record<TicketLayout, TicketLook>>;
+
+const MESSAGE_FIT_BY_LAYOUT = {
+  poster: 'two-lines',
+  date: 'room-left',
+} as const satisfies Readonly<Record<TicketLayout, ReadableTextFit>>;
 
 interface DateBandProps {
   readonly concert: UpcomingConcert;
@@ -157,6 +172,7 @@ function Venue({ venue, look, isLast }: VenueProps): JSX.Element {
     STACKED_PART_CLASS,
     VENUE_LINK_CLASS,
     look.venue,
+    LONG_VENUE_CLASS_BY_SIZE[selectTitleSize(venue ?? '')],
     isLast && 'rounded-b-lg-inset ticket-split:rounded-none',
   );
   if (venue === null) {
@@ -171,47 +187,6 @@ function Venue({ venue, look, isLast }: VenueProps): JSX.Element {
       <Icon name="mapPin" className="size-5 not-italic ticket-split:size-6.5" />
       {venue}
     </a>
-  );
-}
-
-function VerticalPerforation(): JSX.Element {
-  return (
-    <div aria-hidden="true" className="absolute inset-y-0 left-0 z-1 hidden w-0 ticket-split:block">
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.5 -left-2.25 border-r-ink border-b-ink')}
-      />
-      <div
-        className={composeClassName(
-          NOTCH_CLASS,
-          '-bottom-2.5 -left-2.25 border-t-ink border-l-ink',
-        )}
-      />
-      <div
-        className={composeClassName(
-          PERFORATION_DOTS_CLASS,
-          'inset-y-3.5 -left-0.5 w-1 bg-size-[4px_9px] bg-top bg-repeat-y',
-        )}
-      />
-    </div>
-  );
-}
-
-function HorizontalPerforation(): JSX.Element {
-  return (
-    <div aria-hidden="true" className="relative z-1 h-0 ticket-split:hidden">
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.25 -left-2.5 border-t-ink border-r-ink')}
-      />
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.25 -right-2.5 border-b-ink border-l-ink')}
-      />
-      <div
-        className={composeClassName(
-          PERFORATION_DOTS_CLASS,
-          'inset-x-3.5 -top-0.5 h-1 bg-size-[9px_4px] bg-left bg-repeat-x',
-        )}
-      />
-    </div>
   );
 }
 
@@ -234,7 +209,14 @@ function PrizeCoupon({ prize, isLast }: PrizeCouponProps): JSX.Element {
       >
         <span className={COUPON_STUB_CLASS}>
           <Icon name={PRIZE_ICON_GLYPH[prize.icon]} className="size-9" />
-          <span className="font-display text-ticket-prize font-semibold">{prize.label}</span>
+          <span
+            className={composeClassName(
+              'min-w-0 font-display font-semibold',
+              PRIZE_CLASS_BY_SIZE[selectTitleSize(prize.label)],
+            )}
+          >
+            {prize.label}
+          </span>
         </span>
       </p>
     </>
@@ -277,15 +259,20 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
         {concert.posterUrl === null ? null : band}
         <Venue venue={concert.venue} look={look} isLast={isVenueLast} />
         {concert.message === null ? null : (
-          <p
+          <div
             className={composeClassName(
               STACKED_PART_CLASS,
-              'm-0 whitespace-pre-line text-body text-ink-soft ticket-split:text-ticket-message',
+              'flex flex-col whitespace-pre-line text-body text-ink-soft ticket-split:text-ticket-message',
               look.message,
             )}
           >
-            {concert.message}
-          </p>
+            <ReadableText
+              name={t('concerts.message')}
+              text={concert.message}
+              fit={MESSAGE_FIT_BY_LAYOUT[layout]}
+              className="min-h-0"
+            />
+          </div>
         )}
         <div className={ACTIONS_CLASS}>{actions}</div>
         {concert.prize === null ? null : (

@@ -163,7 +163,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                   />
                 </Card>
                 <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
-                <p className="m-0 flex shrink-0 items-center gap-2 text-meta text-ink-soft">
+                <p className="m-0 flex shrink-0 items-center gap-2 text-meta wrap-anywhere text-ink-soft">
                   <Icon name="setlist" size="sm" />
                   {t(setlistsLine.messageKey, { names: setlistsLine.names })}
                 </p>

@@ -41,7 +41,7 @@ export function SongExternalMetadataPanel({
         {album.length > 0 ? (
           <div className={WIDE_FACT_CLASS}>
             <dt className="text-ink-soft">{t('catalog.album')}</dt>
-            <dd className="text-ink">{album}</dd>
+            <dd className="min-w-0 text-ink">{album}</dd>
           </div>
         ) : null}
         {durationSeconds === null ? null : (

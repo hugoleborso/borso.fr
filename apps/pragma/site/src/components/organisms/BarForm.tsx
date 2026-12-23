@@ -17,6 +17,7 @@ import { LabelledTextInput } from '../molecules/LabelledTextInput';
 import { SectionTabs } from '../molecules/SectionTabs';
 import { BarPlaceSheet } from '../molecules/BarPlaceSheet';
 import { Sheet } from '../molecules/Sheet';
+import { WrappingEmailField } from '../molecules/WrappingEmailField';
 import {
   BAR_FORM_PARTS,
   type BarFormInitial,
@@ -256,34 +257,30 @@ export function BarForm({
             />
           )}
         </form.Field>
-        <div className={PAIR_CLASS}>
-          <form.Field name="contactPhone">
-            {(field) => (
-              <LabelledTextInput
-                id="bar-phone"
-                label={t('bars.contactPhone')}
-                type="tel"
-                inputMode="tel"
-                value={field.state.value}
-                onChange={field.handleChange}
-                onBlur={field.handleBlur}
-              />
-            )}
-          </form.Field>
-          <form.Field name="contactEmail">
-            {(field) => (
-              <LabelledTextInput
-                id="bar-email"
-                label={t('bars.contactEmail')}
-                type="email"
-                inputMode="email"
-                value={field.state.value}
-                onChange={field.handleChange}
-                onBlur={field.handleBlur}
-              />
-            )}
-          </form.Field>
-        </div>
+        <form.Field name="contactPhone">
+          {(field) => (
+            <LabelledTextInput
+              id="bar-phone"
+              label={t('bars.contactPhone')}
+              type="tel"
+              inputMode="tel"
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
+        <form.Field name="contactEmail">
+          {(field) => (
+            <WrappingEmailField
+              id="bar-email"
+              label={t('bars.contactEmail')}
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
       </div>
       <div hidden={part !== 'notes'}>
         <div className={FIELD_CLASS}>

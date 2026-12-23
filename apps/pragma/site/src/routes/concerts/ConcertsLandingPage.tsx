@@ -45,13 +45,13 @@ export function ConcertsLandingPage(): JSX.Element {
   const isInstalledApp = readInstallContext().isStandalone;
   if (isInstalledApp) return <Navigate to={DEFAULT_POST_LOGIN_PATH} replace />;
   return (
-    <main className="flex min-h-svh flex-col bg-paper px-4 pt-3.5 pb-28 md:px-12 lg:max-xl:has-[[data-ticket-split=lg]]:px-5 md:pt-5 md:pb-12">
+    <main className="flex h-svh flex-col bg-paper px-4 pt-3.5 pb-28 md:px-12 lg:max-xl:has-[[data-ticket-split=lg]]:px-5 md:pt-5 md:pb-12">
       <header className="flex items-center justify-between">
         <PragmaMark motion="still" className="w-11 md:w-14.5" />
         <h1 className="sr-only">{t('concerts.pageTitle')}</h1>
         <BandInstagramLink />
       </header>
-      <div className="mt-4 flex flex-auto flex-col md:mt-8 md:items-center md:justify-center">
+      <div className="mt-4 flex min-h-0 flex-auto flex-col md:mt-8 md:items-center md:justify-center">
         <NextConcert />
       </div>
     </main>

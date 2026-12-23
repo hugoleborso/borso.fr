@@ -132,7 +132,7 @@ function AddressField({ onSave }: AddressFieldProps): JSX.Element {
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
-            placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+            placeholder="https://…/basic.ics"
             maxLength={CALENDAR_FEED_ADDRESS_MAX_LENGTH}
             value={field.state.value}
             onChange={(event) => field.handleChange(event.target.value)}

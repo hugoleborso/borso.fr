@@ -8,6 +8,7 @@ import {
 } from '../../routes/inspirations/inspirations-page.core';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { IconButton } from '../atoms/IconButton';
+import { ReadableText } from './ReadableText';
 
 export interface InspirationCardProps {
   readonly card: InspirationCardView;
@@ -27,7 +28,11 @@ export function InspirationCard({ card, onEdit, onDelete }: InspirationCardProps
         <h2 className="m-0 break-words text-body font-medium text-ink">{card.title}</h2>
         <p className={DETAIL_CLASS}>{card.detailLabel}</p>
         {card.note.length === 0 ? null : (
-          <p className="m-0 text-meta whitespace-pre-wrap text-ink">{card.note}</p>
+          <ReadableText
+            name={t('inspirations.fields.note')}
+            text={card.note}
+            className="text-meta text-ink"
+          />
         )}
         <p className={DETAIL_CLASS}>
           {card.authorName ?? t('inspirations.formerMember')}

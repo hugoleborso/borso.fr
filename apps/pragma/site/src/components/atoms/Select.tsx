@@ -20,7 +20,11 @@ export interface SelectProps extends InputVariantProps {
 
 const FRAME_CLASS =
   'relative flex min-w-0 items-center justify-between gap-1 text-left font-normal tracking-normal ' +
-  'normal-case focus-within:border-accent';
+  'normal-case';
+const FOCUS_CLASS_BY_TONE = {
+  paper: 'focus-within:border-accent',
+  stage: 'focus-within:border-stage-ink',
+} as const;
 
 // @FollowsBlueprint atom-variant
 export function Select({
@@ -31,15 +35,23 @@ export function Select({
   id,
   label,
   size,
+  tone,
   className,
 }: SelectProps): JSX.Element {
   const chosenLabel = options.find((option) => option.value === value)?.label ?? '';
   return (
-    <span className={composeClassName(inputVariants({ size }), FRAME_CLASS, className)}>
+    <span
+      className={composeClassName(
+        inputVariants({ size, tone }),
+        FRAME_CLASS,
+        FOCUS_CLASS_BY_TONE[tone ?? 'paper'],
+        className,
+      )}
+    >
       <span aria-hidden="true" data-chosen-option className="min-w-0 leading-tight break-words">
         {chosenLabel}
       </span>
-      <Icon name="chevD" size="sm" className="shrink-0 text-ink-soft" />
+      <Icon name="chevD" size="sm" className="shrink-0 opacity-70" />
       <select
         id={id}
         aria-label={label}

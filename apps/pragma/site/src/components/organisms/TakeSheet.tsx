@@ -17,6 +17,7 @@ import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { placeMomentMarks, isMomentToggleOn, selectCommentMoment } from './take-player.core';
@@ -195,8 +196,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                 aria-label={t('takes.player.commentPlaceholder')}
                 placeholder={t('takes.player.commentPlaceholder')}
                 value={field.state.value}
-                // eslint-disable-next-line borso/no-vertical-scroll-container -- a text field capped at 96 px, whose own text would be cut past the cap
-                className="max-h-24 overflow-y-auto"
+                className="max-h-24"
                 maxLength={TAKE_COMMENT_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}
@@ -247,10 +247,14 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                   <MomentButton atSeconds={comment.atSeconds} onSeek={seek} />
                 )}
                 <div className="flex-1 min-w-0">
-                  <span className="text-meta text-ink-soft mr-2">
+                  <span className="text-ink-soft">
                     {comment.authorName ?? t('takes.formerMember')}
                   </span>
-                  <span className="text-ink whitespace-pre-wrap break-words">{comment.body}</span>
+                  <ReadableText
+                    name={t('takes.player.comment')}
+                    text={comment.body}
+                    className="text-ink"
+                  />
                 </div>
                 <IconButton
                   icon="trash"

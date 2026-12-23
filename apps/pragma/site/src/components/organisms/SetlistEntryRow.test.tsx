@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import type { HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { SetlistEntryRow, type SetlistEntryRowProps } from './SetlistEntryRow';
 
 const HELD_BASS: HeldInstrumentGlyph = {
@@ -105,6 +106,24 @@ describe('a setlist row', () => {
     const change = screen.getByRole('img', { name: 'Tonight: Tom: Guitar · Léa sits out' });
     expect(change.textContent).toBe('TomLéa');
     expect(screen.queryByText(/Tonight/)).toBeNull();
+  });
+
+  it('opens a long note whole from the row, and the song from everywhere else', () => {
+    const restoreLayout = stubLayout({ clientHeight: 44, scrollHeight: 1200 });
+    const onOpen = vi.fn();
+    renderRow(buildProps({ notes: 'Finir sur le refrain', onOpen }));
+    const note = screen.getByText('Finir sur le refrain');
+    expect(note.classList.contains('line-clamp-2')).toBe(true);
+    expect(note.closest('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Notes' }));
+    expect(screen.getByRole('dialog', { name: 'Notes' })).toBeTruthy();
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Superstition'));
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(screen.getByText('Superstition').closest('button')?.className).toContain(
+      'after:inset-0',
+    );
+    restoreLayout();
   });
 
   it('draws a member’s change as their dot then the glyphs they play tonight', () => {

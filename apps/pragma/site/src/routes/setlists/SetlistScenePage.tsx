@@ -192,7 +192,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             </p>
             <SceneTitle title={headline.title ?? t('scene.unknownSong')} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
-              {headline.artist === '' ? null : <span>{headline.artist}</span>}
+              {headline.artist === '' ? null : <span className="min-w-0">{headline.artist}</span>}
               {headline.tonalityLabel === null ? null : (
                 <span className="font-mono text-stage-ink">{headline.tonalityLabel}</span>
               )}

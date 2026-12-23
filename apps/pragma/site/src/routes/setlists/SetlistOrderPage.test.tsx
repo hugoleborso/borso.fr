@@ -105,6 +105,14 @@ describe('SetlistOrderPage', () => {
     expect(container.querySelectorAll('li')).toHaveLength(2);
   });
 
+  it('pins the energy curve in the header, so the rows alone scroll', () => {
+    order.entries.isFetchedAfterMount = true;
+    renderPage();
+    const header = container.querySelector('header');
+    expect(header?.textContent).toContain('Energy curve');
+    expect(header?.querySelector('li')).toBeNull();
+  });
+
   it('says the order could not be loaded instead of offering the saved copy', () => {
     order.entries.isError = true;
     renderPage();

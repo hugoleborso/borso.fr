@@ -136,7 +136,7 @@ export function MembersPage(): JSX.Element {
             className="flex items-center gap-3 rounded-md bg-leaf px-3 py-2 shadow-leaf transition-colors hover:bg-hover"
           >
             <ListRow
-              className="flex-1 text-body"
+              className="min-w-0 flex-1 text-body wrap-anywhere"
               leading={
                 <Avatar
                   size="md"

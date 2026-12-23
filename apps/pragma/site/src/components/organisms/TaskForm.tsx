@@ -103,7 +103,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 *:shrink-0">
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -249,8 +249,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                   onChange={(event) => field.handleChange(event.target.value)}
                   maxLength={TASK_NOTES_MAX_LENGTH}
                   rows={NOTES_ROWS}
-                  // eslint-disable-next-line borso/no-vertical-scroll-container -- a text field capped at 96 px, whose own text would be cut past the cap
-                  className="max-h-24 overflow-y-auto font-display italic"
+                  className="font-display italic"
                 />
               )}
             </form.Field>

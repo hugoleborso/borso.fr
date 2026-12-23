@@ -48,6 +48,7 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
         <ReadableText
           name={t('practice.note')}
           text={props.note}
+          fit="one-line-when-short"
           className="font-display text-body leading-snug text-ink italic"
         />
       )}
@@ -55,6 +56,7 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
         <ReadableText
           name={t('setlist.transitionCommentTitle')}
           text={t('practice.towardsNext', { note: props.transitionNote })}
+          fit="one-line-when-short"
           className="font-display text-meta text-pencil italic"
         />
       )}

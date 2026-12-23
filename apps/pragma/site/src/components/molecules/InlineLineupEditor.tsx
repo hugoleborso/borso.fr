@@ -47,7 +47,7 @@ export function InlineLineupEditor({
   const namedInWords = selectInstrumentIdsNamedInWords(instruments);
   return (
     <section aria-label={t('lineup.tonight')} className="flex flex-col gap-3">
-      <div className="flex min-h-11 items-center justify-between gap-2">
+      <div className="sticky top-0 z-10 flex min-h-11 items-center justify-between gap-2 bg-raised">
         <h3 className="m-0 text-label font-medium tracking-wider text-ink-soft uppercase">
           {t('lineup.tonight')}
         </h3>

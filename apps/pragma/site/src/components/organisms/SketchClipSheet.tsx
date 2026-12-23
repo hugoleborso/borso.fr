@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlayedPassage } from '../../routes/compos/sketch-timeline.core';
 import { Button } from '../atoms/Button';
+import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
 import { YoutubePassagePlayer } from './YoutubePassagePlayer';
 
@@ -43,7 +44,11 @@ export function SketchClipSheet({ passage, onRemove, onClose }: SketchClipSheetP
           onControl={ignorePlayerControl}
         />
         {passage.note.length === 0 ? null : (
-          <p className="m-0 text-meta whitespace-pre-wrap text-ink">{passage.note}</p>
+          <ReadableText
+            name={t('inspirations.fields.note')}
+            text={passage.note}
+            className="text-meta text-ink"
+          />
         )}
       </div>
     </Sheet>

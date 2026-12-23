@@ -29,11 +29,11 @@ interface BarsKanbanProps<TStatus extends string> {
 export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatus>): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-3.5 overflow-x-auto">
+    <div className="grid min-h-0 flex-1 grid-cols-5 grid-rows-[minmax(0,1fr)] gap-3.5">
       {props.statuses.map((status) => (
         <section
           key={status}
-          className="bg-sunk rounded-lg p-3 min-h-[480px] flex flex-col gap-2"
+          className="bg-sunk rounded-lg p-3 min-h-0 flex flex-col gap-2"
           aria-label={props.statusLabel(status)}
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
@@ -45,28 +45,34 @@ export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatu
             {props.statusLabel(status)}
             <span className="font-mono text-ink-soft">{props.cardsByStatus[status].length}</span>
           </h3>
-          {props.cardsByStatus[status].map((card) => (
-            <ListRow
-              key={card.id}
-              isChevronShown={false}
-              className="block rounded-md border border-rule bg-leaf px-3 py-2.5 cursor-grab transition-colors hover:border-rule-strong"
-              draggable
-              onDragStart={(event) => event.dataTransfer.setData(DRAGGED_BAR_MIME, card.id)}
-              onClick={() => props.onSelect(card.id)}
-            >
-              <div className="text-meta font-medium text-ink mb-1">{card.name}</div>
-              <div className="text-meta font-mono text-ink-soft tracking-wide">
-                {card.city ?? ''} · {formatCapacity(card.capacity)}
-              </div>
-              {card.contactName === null ? null : (
-                <div className="text-meta text-ink-soft mt-1.5">{card.contactName}</div>
-              )}
-              <div className="text-meta text-ink-soft mt-1">
-                {card.ownerName ?? t('bars.ownerNone')}
-                {card.moodLabel === null ? '' : ` · ${card.moodLabel}`}
-              </div>
-            </ListRow>
-          ))}
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the bars of one status, the one list of the column, on a page that stays still
+            className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto overscroll-contain p-0"
+          >
+            {props.cardsByStatus[status].map((card) => (
+              <li key={card.id}>
+                <ListRow
+                  isChevronShown={false}
+                  className="block rounded-md border border-rule bg-leaf px-3 py-2.5 cursor-grab transition-colors hover:border-rule-strong"
+                  draggable
+                  onDragStart={(event) => event.dataTransfer.setData(DRAGGED_BAR_MIME, card.id)}
+                  onClick={() => props.onSelect(card.id)}
+                >
+                  <div className="text-meta font-medium text-ink mb-1">{card.name}</div>
+                  <div className="text-meta font-mono text-ink-soft tracking-wide">
+                    {card.city ?? ''} · {formatCapacity(card.capacity)}
+                  </div>
+                  {card.contactName === null ? null : (
+                    <div className="text-meta text-ink-soft mt-1.5">{card.contactName}</div>
+                  )}
+                  <div className="text-meta text-ink-soft mt-1">
+                    {card.ownerName ?? t('bars.ownerNone')}
+                    {card.moodLabel === null ? '' : ` · ${card.moodLabel}`}
+                  </div>
+                </ListRow>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
     </div>

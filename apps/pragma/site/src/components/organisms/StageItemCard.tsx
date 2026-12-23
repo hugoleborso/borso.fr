@@ -14,6 +14,7 @@ import { listStageChannels, selectChannelKind } from '../../lib/stage-wiring.cor
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
+import { Icon } from '../atoms/Icon';
 import { HolderSelect } from '../molecules/HolderSelect';
 import { InstalledCheckbox } from '../molecules/InstalledCheckbox';
 import { ReadableText } from '../molecules/ReadableText';
@@ -77,8 +78,10 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h2 className="m-0 font-display text-title text-ink">{item.label}</h2>
-        {item.model === null ? null : <p className="m-0 text-meta text-ink-soft">{item.model}</p>}
+        <h2 className="m-0 min-w-0 font-display text-title text-ink">{item.label}</h2>
+        {item.model === null ? null : (
+          <ReadableText name={item.label} text={item.model} className="text-meta text-ink-soft" />
+        )}
       </div>
       {channels.length === 0 ? null : (
         <div className="flex flex-wrap gap-1.5">
@@ -127,13 +130,24 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
           </h3>
           <ul className="m-0 list-none p-0">
             {props.connectedItems.map((connected) => (
-              <li key={connected.id} className="border-b border-rule">
-                <ListRow onClick={() => props.onSelect(connected.id)}>
+              <li
+                key={connected.id}
+                className="relative isolate flex items-center gap-3 border-b border-rule"
+              >
+                <ListRow
+                  isChevronShown={false}
+                  isCoveringItsRow
+                  onClick={() => props.onSelect(connected.id)}
+                  className="min-w-0 flex-1"
+                >
                   <span className="min-w-0 flex-1 text-body">{connected.label}</span>
-                  <span className="max-w-2/5 break-words text-meta text-ink-soft">
-                    {formatItemDetail(connected)}
-                  </span>
                 </ListRow>
+                <ReadableText
+                  name={connected.label}
+                  text={formatItemDetail(connected)}
+                  className="max-w-2/5 text-meta text-ink-soft"
+                />
+                <Icon name="chevR" className="shrink-0 text-ink-faint" />
               </li>
             ))}
           </ul>

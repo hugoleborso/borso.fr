@@ -1,5 +1,5 @@
 import { dehydrate, hydrate, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { concertRegistrationKeys } from '../../lib/queries/concert-registrations.queries';
 import { isQueryPersisted } from '../../lib/queries/persisted-query.core';
 import { ConcertsLandingPage } from './ConcertsLandingPage';
@@ -89,6 +90,12 @@ async function signUp(email = 'lea@example.com'): Promise<void> {
   await fillAndConfirm('Léa', email);
 }
 
+function selectMessagePart(message: HTMLElement): HTMLElement {
+  const part = message.closest<HTMLElement>('.whitespace-pre-line');
+  if (part === null) throw new Error('the message has no part of its own on the ticket');
+  return part;
+}
+
 // @FollowsBlueprint test-component-render
 describe('the public concert sign-up page', () => {
   beforeEach(() => {
@@ -109,8 +116,12 @@ describe('the public concert sign-up page', () => {
       'https://www.google.com/maps/search/?api=1&query=Le+Pop-Up+du+Label',
     );
     expect(screen.queryByText('Le Grand Mix')).toBeNull();
-    expect(screen.getByText(/Entrée libre/).className).toContain('whitespace-pre-line');
-    expect(screen.getByText(/Entrée libre/).className).not.toContain('order-last');
+    expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).toContain(
+      'whitespace-pre-line',
+    );
+    expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).not.toContain(
+      'order-last',
+    );
     expect(screen.getByText('3 beers to win')).toBeTruthy();
     expect(screen.getByText('28')).toBeTruthy();
     expect(screen.getByText('November')).toBeTruthy();
@@ -137,6 +148,34 @@ describe('the public concert sign-up page', () => {
     expect(file?.getAttribute('target')).toBeNull();
   });
 
+  it('writes a venue and a prize past 40 characters smaller, so the sign-up button stays on the ticket', async () => {
+    const venue = 'La Cave à Musique du Faubourg Saint-Antoine et ses Jardins';
+    const prize = 'Three beers, a poster and two tickets for the next concert';
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, venue, prize: { label: prize, icon: 'beer' } }],
+    });
+    const link = await screen.findByRole('link', { name: venue });
+    expect(link.classList.contains('ticket-split:text-ticket-venue-wide')).toBe(true);
+    expect(link.className).not.toContain('text-ticket-venue-giant');
+    expect(screen.getByText(prize).classList.contains('text-ticket-prize')).toBe(false);
+  });
+
+  it('shows the lines of a long message that fit, on a page that stays still, and opens it whole', async () => {
+    const restoreLayout = stubLayout({ clientHeight: 138, scrollHeight: 672 });
+    try {
+      renderPage(() => Promise.resolve(jsonResponse({}, 500)));
+      const message = await screen.findByText(/Entrée libre/);
+      expect(message.classList.contains('overflow-hidden')).toBe(true);
+      expect(message.closest('main')?.classList.contains('h-svh')).toBe(true);
+      expect(message.closest('article')?.classList.contains('max-h-full')).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Read it all: A word from the band' }));
+      const viewer = screen.getByRole('dialog', { name: 'A word from the band' });
+      expect(within(viewer).getByText(/Entrée libre/)).toBeTruthy();
+    } finally {
+      restoreLayout();
+    }
+  });
+
   it("links to the band's Instagram in a new tab", async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)));
     const instagram = await screen.findByRole('link', { name: 'pragma on Instagram' });
@@ -148,7 +187,7 @@ describe('the public concert sign-up page', () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
-    expect((await screen.findByText(/Entrée libre/)).className).toContain(
+    expect(selectMessagePart(await screen.findByText(/Entrée libre/)).className).toContain(
       'ticket-stacked:order-last',
     );
   });

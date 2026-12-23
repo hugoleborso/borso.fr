@@ -1,6 +1,6 @@
 import { type JSX, type ReactNode, useState } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
-import { Select } from '../atoms/Select';
+import { Select, type SelectProps } from '../atoms/Select';
 import { useIsContentCut } from './cut-content.hook';
 import { isCutSideways } from './cut-content.utils';
 
@@ -15,6 +15,7 @@ export interface OneLineChoiceProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly children: ReactNode;
+  readonly tone?: SelectProps['tone'];
   readonly className?: string;
 }
 
@@ -25,6 +26,7 @@ export function OneLineChoice({
   value,
   onChange,
   children,
+  tone,
   className,
 }: OneLineChoiceProps): JSX.Element {
   const [line, setLine] = useState<HTMLElement | null>(null);
@@ -38,7 +40,9 @@ export function OneLineChoice({
       >
         <div className="w-max min-w-full">{children}</div>
       </div>
-      {isCut ? <Select label={label} value={value} options={options} onSelect={onChange} /> : null}
+      {isCut ? (
+        <Select label={label} value={value} options={options} onSelect={onChange} tone={tone} />
+      ) : null}
     </div>
   );
 }

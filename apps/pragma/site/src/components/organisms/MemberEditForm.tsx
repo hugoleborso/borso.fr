@@ -22,8 +22,8 @@ import {
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
 const CHECKBOX_ROW_CLASS =
-  'flex items-center gap-2.5 min-h-11 text-meta text-ink cursor-pointer select-none';
-const CHECKBOX_CLASS = 'w-5 h-5 accent-accent';
+  'flex items-center gap-2.5 min-h-11 text-meta wrap-anywhere text-ink cursor-pointer select-none';
+const CHECKBOX_CLASS = 'w-5 h-5 shrink-0 accent-accent';
 const FIRST_NAME_MIN_LENGTH = 1;
 
 interface MemberEditFormProps {

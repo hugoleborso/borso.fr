@@ -132,6 +132,15 @@ describe('practice mode', () => {
     expect(document.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
   });
 
+  it('gives up a line of each note on a short screen before the takes lose their row', async () => {
+    answered.entries = [{ ...ENTRIES[0], notes: 'Capo 2, then no drums' }, ENTRIES[1]];
+    renderPracticeMode();
+    const note = await screen.findByText('Capo 2, then no drums');
+    expect(note.classList.contains('[@media(height<45rem)]:line-clamp-1')).toBe(true);
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
+  });
+
   it('starts on the first song, and Next song moves on without writing to the server', async () => {
     renderPracticeMode();
     expect(await screen.findByRole('heading', { name: 'Superstition' })).toBeTruthy();

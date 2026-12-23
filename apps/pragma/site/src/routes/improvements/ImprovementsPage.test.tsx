@@ -10,6 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { ImprovementsPage } from './ImprovementsPage';
 
 const DARK_MODE = {
@@ -28,6 +29,7 @@ const CRASH_ON_RELOAD = {
   id: 'improvement-crash',
   title: 'Setlist crashes on reload',
   kind: 'bug',
+  details: 'The list stays blank after a reload.',
   voteCount: 1,
 };
 const SHIPPED_PLACEHOLDER = {
@@ -101,6 +103,18 @@ describe('the improvements page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Dark mode on stage' }));
     const sheet = screen.getByRole('dialog', { name: 'Edit improvement' });
     expect(within(sheet).getByLabelText('Title')).toHaveProperty('value', 'Dark mode on stage');
+  });
+
+  it('keeps the details of an improvement on two lines, and opens them whole', async () => {
+    const restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 900 });
+    renderImprovementsPage();
+    const details = await screen.findByText('The list stays blank after a reload.');
+    expect(details.classList.contains('line-clamp-2')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
+    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe(
+      'The list stays blank after a reload.',
+    );
+    restoreLayout();
   });
 
   it('marks a bug report in the list and leaves an idea unmarked', async () => {

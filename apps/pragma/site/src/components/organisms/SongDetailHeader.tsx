@@ -41,7 +41,7 @@ export function SongDetailHeader({
       title={song.title}
       subtitle={
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {song.artist.length > 0 ? <span className="text-body">{song.artist}</span> : null}
+          {song.artist.length > 0 ? <span className="min-w-0 text-body">{song.artist}</span> : null}
           <StatusChip status={song.status} />
         </span>
       }

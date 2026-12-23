@@ -7,8 +7,9 @@ interface SceneTitleProps {
 }
 
 const CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
-  regular: 'text-stage-title',
-  long: 'text-title',
+  regular: 'text-stage-title sm:text-stage-hero',
+  long: 'text-title sm:text-stage-hero',
+  longest: 'text-meta sm:text-title',
 };
 
 // @FollowsBlueprint atom-plain
@@ -18,7 +19,6 @@ export function SceneTitle({ title }: SceneTitleProps): JSX.Element {
       className={composeClassName(
         'm-0 font-display break-words text-stage-ink',
         CLASS_BY_SIZE[selectTitleSize(title)],
-        'sm:text-stage-hero',
       )}
     >
       {title}

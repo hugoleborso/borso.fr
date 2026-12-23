@@ -25,6 +25,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { PinnedControls } from '../atoms/PinnedControls';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -61,6 +62,7 @@ export interface OrderRow {
 
 export interface SetlistOrderListProps {
   readonly rows: readonly OrderRow[];
+  readonly pinnedArea: HTMLElement | null;
   readonly onReorder: (orderedIds: readonly string[]) => void;
   readonly onEnergyChange: (rowId: string, level: number) => void;
 }
@@ -73,6 +75,7 @@ interface Lift {
 // @FollowsBlueprint organism-presentational
 export function SetlistOrderList({
   rows,
+  pinnedArea,
   onReorder,
   onEnergyChange,
 }: SetlistOrderListProps): JSX.Element {
@@ -109,14 +112,16 @@ export function SetlistOrderList({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
-          <Icon name="chart" />
-          {t('setlist.energyCurve')}
-        </Chip>
-        <span className="break-words text-meta text-ink-soft">{summary}</span>
-      </div>
-      {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
+      <PinnedControls area={pinnedArea}>
+        <div className="flex items-center justify-between gap-2">
+          <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
+            <Icon name="chart" />
+            {t('setlist.energyCurve')}
+          </Chip>
+          <span className="break-words text-meta text-ink-soft">{summary}</span>
+        </div>
+        {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
+      </PinnedControls>
       <DndContext
         sensors={sensors}
         modifiers={DRAG_MODIFIERS}

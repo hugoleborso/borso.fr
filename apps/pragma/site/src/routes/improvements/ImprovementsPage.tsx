@@ -14,6 +14,7 @@ import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
+import { ReadableText } from '../../components/molecules/ReadableText';
 import {
   ImprovementFormSheet,
   type ImprovementFormValues,
@@ -184,7 +185,10 @@ export function ImprovementsPage(): JSX.Element {
             </Chip>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <ListRow onClick={() => editImprovement(row)} className="w-auto text-meta">
+                <ListRow
+                  onClick={() => editImprovement(row)}
+                  className="w-auto text-meta wrap-anywhere"
+                >
                   {row.title}
                 </ListRow>
                 <ImprovementKindBadge kind={row.kind} />
@@ -193,9 +197,11 @@ export function ImprovementsPage(): JSX.Element {
                 </Badge>
               </div>
               {row.details === '' ? null : (
-                <p className="text-meta text-ink-soft mt-1 mb-0 whitespace-pre-wrap">
-                  {row.details}
-                </p>
+                <ReadableText
+                  name={t('improvements.detailsField')}
+                  text={row.details}
+                  className="mt-1 text-meta text-ink-soft"
+                />
               )}
             </div>
             <Button

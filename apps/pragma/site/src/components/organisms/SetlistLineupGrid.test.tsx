@@ -99,6 +99,14 @@ describe('the Lineup grid', () => {
     cleanup();
   });
 
+  it('keeps the heads of the members pinned over their columns while the songs scroll', () => {
+    renderGrid();
+    const heads = document.querySelector('[data-lineup-grid] > .sticky');
+    expect(heads?.classList.contains('top-(--page-header-height,0px)')).toBe(true);
+    expect(heads?.querySelectorAll('button')).toHaveLength(GRID.columns.length);
+    expect(heads?.querySelector('[data-lineup-row]')).toBeNull();
+  });
+
   it('fills the cell that starts a run with its member’s stored colour and names who plays what', () => {
     renderGrid();
     const cell = screen.getByRole('button', { name: 'Valerie: Anna plays Guitar.' });

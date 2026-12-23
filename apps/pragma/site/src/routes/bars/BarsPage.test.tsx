@@ -88,6 +88,14 @@ describe('the bars page', () => {
     expect(screen.getByRole('button', { name: 'Save' }).dataset.variant).toBe('primary');
   });
 
+  it('keeps the page still under the kanban, and lets the list run down the page', async () => {
+    renderBarsPage();
+    await screen.findByRole('button', { name: 'New bar' });
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
+    fireEvent.click(screen.getByText('Kanban'));
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+  });
+
   it('spreads the bar over three tabs that one save covers', async () => {
     renderBarsPage();
     fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
@@ -100,6 +108,7 @@ describe('the bars page', () => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Le Klub' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Contact' }));
     expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Email' }).tagName).toBe('TEXTAREA');
     fireEvent.change(screen.getByRole('textbox', { name: 'Phone' }), { target: { value: '0102' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Loud' } });
