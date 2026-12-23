@@ -345,6 +345,33 @@ describe('selectDueWork', () => {
     expect(selectDueWork(untimed, chaining)).toStrictEqual(botPlays);
   });
 
+  it('leaves a bot free once its offer is answered, whatever another seat or an untimed offer waits for', () => {
+    const table = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const chaining = context({ lastRecordAt: MOMENT, isChainingBots: true });
+    const thoughtAt = shift(MOMENT, BOT_THINK_MILLISECONDS);
+    const waitingElsewhere = makeOffer({ id: 5, from: 3, recipients: [2], expiresAt: LATER });
+    const answered = makeOffer({
+      from: 1,
+      recipients: [2],
+      answers: [refusedBy(2)],
+      expiresAt: shift(thoughtAt, 1),
+    });
+    const untimed = makeOffer({ from: 1, recipients: [2] });
+    for (const trades of [
+      [waitingElsewhere],
+      [waitingElsewhere, answered],
+      [waitingElsewhere, untimed],
+    ]) {
+      const state = { ...table, trades };
+      expect(selectDueWork(state, chaining)).toStrictEqual([{ kind: 'bot', seat: 1 }]);
+      expect(listScheduledDeadlines(state, [], MOMENT)).toContainEqual({
+        kind: 'bot-due',
+        seat: 1,
+        at: thoughtAt,
+      });
+    }
+  });
+
   it('lets a bot trade with the seat that accepted, before its offer expires on a silent player', () => {
     const table = withHand(withHand(makeMainPhase(1), 1, { wood: 1 }), 2, { ore: 1 });
     const accepted = { seat: 2, answer: { kind: 'accept' } } as const;

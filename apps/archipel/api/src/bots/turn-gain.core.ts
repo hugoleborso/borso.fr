@@ -142,14 +142,13 @@ function listCuttingCorners(
 }
 
 function countCardsADefenderSteals(view: SeatView, seat: SeatIndex): number {
-  const defenders = view.cities?.defenders ?? [];
-  const canChase = defenders.some(
+  const canChase = view.cities?.defenders.some(
     (defender) =>
       defender.seat === seat &&
       defender.isActive &&
       listBlockersBeside(view, defender.vertex).length > 0,
   );
-  return canChase ? 1 : 0;
+  return canChase === true ? 1 : 0;
 }
 
 function measureRoadToBeat(
