@@ -1,5 +1,6 @@
 /** @Feature home */
 
+import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type ScheduledSession, selectNextSession } from '@domain/session-schedule.core';
 import { isTaskOpen } from '@domain/task-status.core';
@@ -28,7 +29,7 @@ export interface HomeSetlist {
 export interface HomeViewInput {
   readonly setlist: HomeSetlist | null;
   readonly entries: readonly FilterableEntry[];
-  readonly songs: readonly HomeSong[];
+  readonly songs: readonly HomeSong[] | undefined;
   readonly instruments: readonly BandInstrument[];
   readonly tasks: readonly TaskShape[];
   readonly memberId: string | null;
@@ -47,13 +48,9 @@ export interface HomeView {
   readonly memberTasks: readonly TaskShape[];
 }
 
-function indexSongsById(songs: readonly HomeSong[]): Readonly<Record<string, HomeSong>> {
-  return Object.fromEntries(songs.map((song) => [song.id, song]));
-}
-
 function selectHeldInstrumentEntries(
   input: HomeViewInput,
-  songsById: Readonly<Record<string, HomeSong>>,
+  songsById: RowsById<HomeSong>,
 ): readonly HeldInstrumentEntryRow[] {
   const filtered = filterEntriesForMember(input.entries, songsById, input.memberId);
   const heldInstrumentsByEntryId = describeHeldInstrumentsByEntryId(
@@ -62,7 +59,7 @@ function selectHeldInstrumentEntries(
   );
   return input.entries.flatMap((entry) => {
     const heldInstruments = heldInstrumentsByEntryId[entry.id];
-    const song = songsById[entry.songId];
+    const song = findKnown(songsById, entry.songId);
     // Stryker disable next-line ConditionalExpression: equivalent mutant, an entry has held instruments only when filterEntriesForMember found its song, so the song is always there once its held instruments are.
     if (heldInstruments === undefined || song === undefined) return [];
     return [{ entryId: entry.id, songTitle: song.title, instruments: heldInstruments }];
@@ -83,11 +80,13 @@ function selectOpenTasksOf(
 
 // @FollowsBlueprint core-view-projection-joining-two-lists
 export function buildHomeView(input: HomeViewInput): HomeView {
-  const songsById = indexSongsById(input.songs);
+  const songsById = indexRows(input.songs);
   const totalSeconds =
     input.setlist === null
       ? null
-      : sumKnownDurations(input.entries.map((entry) => songsById[entry.songId]?.durationSeconds));
+      : sumKnownDurations(
+          input.entries.map((entry) => findKnown(songsById, entry.songId)?.durationSeconds),
+        );
   return {
     totalSeconds,
     heldInstrumentEntries: selectHeldInstrumentEntries(input, songsById),

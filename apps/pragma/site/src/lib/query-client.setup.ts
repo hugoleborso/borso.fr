@@ -5,7 +5,6 @@ import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-qu
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
 import { onSessionEnded, outbox } from './api.client';
-import type { SaidByScreen } from './failure-notice.core';
 import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
 import { readMemberPresence } from './member-presence.setup';
 import { limitRollback } from './rollback-limits.setup';
@@ -34,11 +33,7 @@ const ENDED_SESSION: SessionProbeResult = { authenticated: false };
 
 declare module '@tanstack/react-query' {
   interface Register {
-    queryMeta: {
-      readonly reportFailure?: (error: Error) => void;
-      readonly isSaidByScreen?: SaidByScreen;
-    };
-    mutationMeta: { readonly isSaidByScreen?: SaidByScreen };
+    queryMeta: { readonly reportFailure?: (error: Error) => void };
   }
 }
 

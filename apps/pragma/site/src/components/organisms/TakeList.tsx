@@ -20,7 +20,7 @@ import {
 export interface TakeListProps {
   readonly rows: readonly TakeListRow<ListedTakeSummary>[];
   readonly outcome: ReadOutcome;
-  readonly sessions: readonly SessionSummary[];
+  readonly sessions: readonly SessionSummary[] | undefined;
   readonly selectedTakeId: string | null;
   readonly onSelect: (takeId: string) => void;
   readonly onRetry: (takeId: string) => void;
@@ -58,7 +58,7 @@ export function TakeList({
           const view = describeTakeRow(row, sessions);
           const summary = [
             formatSessionDate(row.recordedAt, i18n.language),
-            view.session.venue ?? t(view.session.key),
+            ...(view.session === null ? [] : [view.session.venue ?? t(view.session.key)]),
             ...(view.durationSeconds === null ? [] : [formatDuration(view.durationSeconds)]),
             ...(view.author === null ? [] : [view.author.name ?? t('takes.formerMember')]),
           ].join(SEPARATOR);

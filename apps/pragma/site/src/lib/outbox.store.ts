@@ -16,6 +16,7 @@ import {
   selectWaitingChanges,
   type Settlement,
 } from './outbox.core';
+import { noteKeptRefusal } from './kept-refusal.store';
 import { whenHeard } from './listeners.utils';
 import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
@@ -29,6 +30,7 @@ import { createOutboxQueue, type OwnChange } from './outbox-queue.store';
 import {
   hasLaterChange,
   selectNextChange,
+  selectReplacedRefusals,
   selectWithdrawals,
   type Withdrawal,
 } from './outbox-rows.core';
@@ -89,24 +91,22 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     alerts.raise({ kind: 'refused', change, status });
     const isAnswered = status !== null;
     if (isAnswered) alerts.deliver();
-    const refusal = queue.keepRefused(change, canSendAgain);
     outdatedRoots.add(change.root);
-    await refusal;
+    await queue.keepRefused(change, canSendAgain);
   };
 
   const settleBy: Record<Settlement, (settled: SettledChange) => Promise<void>> = {
     forget: async ({ change }) => await queue.forget(change),
-    'keep-refusal': async ({ change, isSetAside }) => {
-      const refusal = queue.keepRefused(change, isSetAside);
-      outdatedRoots.add(change.root);
-      await refusal;
+    'keep-refusal': async ({ change, response, isSetAside }) => {
+      const isHeardByItsCaller = !isSetAside;
+      if (isHeardByItsCaller) noteKeptRefusal(response, change.key);
+      await queue.keepRefused(change, isSetAside);
     },
     'refuse-restored': async ({ change, response, isSetAside }) =>
       await refuseRestored(change, response.status, isSetAside),
     'forget-restored': async ({ change }) => {
-      const forgotten = queue.forget(change);
       outdatedRoots.add(change.root);
-      await forgotten;
+      await queue.forget(change);
     },
   };
 
@@ -115,14 +115,14 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     const own = ownChanges.get(change.key);
     ownChanges.delete(change.key);
     own?.resolve(isSetAside ? buildSetAsideAnswer() : response);
-    const isOutdated = own?.wasDelayed === true || hasLaterChange(queue.changes(), change);
+    const isRefused = isSetAside || judgeAttempt(response.status) === 'refused';
+    const isLateRefusal = isRefused && (isSetAside || isLate(change, settings.now()));
+    const isBehind = own?.wasDelayed === true || hasLaterChange(queue.changes(), change);
+    const isOutdated = isLateRefusal || isBehind;
     if (isOutdated) outdatedRoots.add(change.root);
-    const settlement = selectSettlement({
-      isRefused: isSetAside || judgeAttempt(response.status) === 'refused',
-      isRestored: own === undefined,
-      hasScreenMovedOn: isSetAside || own?.wasDelayed === true || isLate(change, settings.now()),
-    });
-    await settleBy[settlement](settled);
+    await settleBy[selectSettlement({ isRefused, isRestored: own === undefined })](settled);
+    const replaced = isRefused ? [] : selectReplacedRefusals(queue.changes(), change);
+    for (const { key } of replaced) await queue.dismiss(key);
   };
 
   const markDelayed = (key: string): void => {

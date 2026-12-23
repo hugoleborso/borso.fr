@@ -43,6 +43,7 @@ import {
   sortInstrumentsByName,
   sortMembersByFirstName,
 } from './members-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_MEMBERS: readonly MemberRow[] = [];
 const NO_INSTRUMENTS: readonly InstrumentRow[] = [];
@@ -54,6 +55,7 @@ export function MembersPage(): JSX.Element {
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
   const createMember = useCreateMember();
+  const newMember = useNewRecordId();
   const updateMember = useUpdateMember();
   const deleteMember = useDeleteMember();
   const assignInstruments = useAssignMemberInstruments();
@@ -65,6 +67,7 @@ export function MembersPage(): JSX.Element {
     setSearchParams({ [MEMBERS_VIEW_PARAM]: next }, { replace: true });
   };
   const openMember = (selection: MemberSelection | null): void => {
+    newMember.renew();
     setSelected(selection);
     setIsFormOpen(true);
   };
@@ -100,7 +103,8 @@ export function MembersPage(): JSX.Element {
     };
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
-      create: (input) => followSaving(createMember.mutateAsync(input), followUp),
+      create: (input) =>
+        followSaving(createMember.mutateAsync({ id: newMember.id, ...input }), followUp),
       update: (input) => followSaving(updateMember.mutateAsync(input), followUp),
     });
   };

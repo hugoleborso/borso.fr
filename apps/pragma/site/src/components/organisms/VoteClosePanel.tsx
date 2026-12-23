@@ -1,5 +1,6 @@
 /** @Feature setlist-voting */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import {
   closestCenter,
   DndContext,
@@ -28,7 +29,7 @@ import { VoteProposalRow } from './VoteProposalRow';
 
 export interface VoteClosePanelProps {
   readonly proposal: readonly SongTally[];
-  readonly songsById: ReadonlyMap<string, TallySong>;
+  readonly songsById: RowsById<TallySong>;
   readonly addableSongs: readonly TallySong[];
   readonly targetSongCount: number;
   readonly isClosing: boolean;
@@ -93,7 +94,7 @@ export function VoteClosePanel({
               <VoteProposalRow
                 key={songId}
                 songId={songId}
-                title={songsById.get(songId)?.title ?? songId}
+                title={findKnown(songsById, songId)?.title ?? ''}
                 points={proposal.find((tally) => tally.songId === songId)?.points ?? 0}
                 position={position}
                 isFirst={position === 0}

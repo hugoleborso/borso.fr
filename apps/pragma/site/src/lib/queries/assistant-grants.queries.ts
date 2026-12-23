@@ -1,12 +1,6 @@
 /** @Feature auth */
 
-import {
-  type QueryClient,
-  type QueryMeta,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { leavePageFor } from '../page-location.adapter';
@@ -77,13 +71,8 @@ export function useRevokeAssistantGrant() {
   });
 }
 
-export function useConsentDescription(
-  query: AuthorizationQuery,
-  authorizationSearch: string,
-  meta?: QueryMeta,
-) {
+export function useConsentDescription(query: AuthorizationQuery, authorizationSearch: string) {
   return useQuery({
-    meta,
     queryKey: assistantGrantKeys.consent(authorizationSearch),
     queryFn: async () => {
       const response = await api.api.oauth.consent.$get({ query });

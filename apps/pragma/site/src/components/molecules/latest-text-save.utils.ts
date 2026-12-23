@@ -1,21 +1,23 @@
-export type LatestTextSaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed';
+export type LatestTextSaveStatus = 'saved' | 'unsaved' | 'saving' | 'kept' | 'failed';
 
 export interface LatestTextSaveState {
   readonly latestText: string;
   readonly savedText: string;
   readonly inFlightTexts: readonly string[];
+  readonly keptTexts: readonly string[];
   readonly hasFailed: boolean;
 }
 
 export type LatestTextSaveEvent =
   | { readonly kind: 'typed'; readonly text: string }
   | { readonly kind: 'saveStarted'; readonly text: string }
+  | { readonly kind: 'saveKept'; readonly text: string }
   | { readonly kind: 'saveSucceeded'; readonly text: string }
   | { readonly kind: 'saveFailed'; readonly text: string };
 
 // @FollowsBlueprint utils-pure-module
 export function buildLatestTextSaveState(savedText: string): LatestTextSaveState {
-  return { latestText: savedText, savedText, inFlightTexts: [], hasFailed: false };
+  return { latestText: savedText, savedText, inFlightTexts: [], keptTexts: [], hasFailed: false };
 }
 
 function withoutAnswered(texts: readonly string[], answered: string): readonly string[] {
@@ -36,17 +38,25 @@ export function reduceLatestTextSave(
         inFlightTexts: [...state.inFlightTexts, event.text],
         hasFailed: false,
       };
+    case 'saveKept':
+      return {
+        ...state,
+        inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
+        keptTexts: [...state.keptTexts, event.text],
+      };
     case 'saveSucceeded':
       return {
         ...state,
         savedText: event.text,
         inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
+        keptTexts: withoutAnswered(state.keptTexts, event.text),
         hasFailed: false,
       };
     case 'saveFailed':
       return {
         ...state,
         inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
+        keptTexts: withoutAnswered(state.keptTexts, event.text),
         hasFailed: true,
       };
   }
@@ -57,22 +67,23 @@ export function planNextSave(state: LatestTextSaveState): string | null {
 }
 
 export function selectUnsentText(state: LatestTextSaveState): string | null {
-  const lastSentText = state.inFlightTexts.at(-1) ?? state.savedText;
+  const lastSentText = state.inFlightTexts.at(-1) ?? state.keptTexts.at(-1) ?? state.savedText;
   return state.latestText === lastSentText ? null : state.latestText;
 }
 
 export function selectLatestTextSaveStatus(state: LatestTextSaveState): LatestTextSaveStatus {
   if (state.inFlightTexts.length > 0) return 'saving';
+  if (state.keptTexts.length > 0) return 'kept';
   if (state.hasFailed) return 'failed';
   return state.latestText === state.savedText ? 'saved' : 'unsaved';
 }
 
-export type TextSaveDisplay = 'none' | 'saving' | 'saved' | 'failed';
+export type TextSaveDisplay = 'none' | 'saving' | 'kept' | 'saved' | 'failed';
 
 export function selectTextSaveDisplay(
   status: LatestTextSaveStatus,
   hasTyped: boolean,
 ): TextSaveDisplay {
-  if (status === 'failed' || status === 'saving') return status;
-  return status === 'saved' && hasTyped ? 'saved' : 'none';
+  if (status === 'unsaved') return 'none';
+  return status === 'saved' && !hasTyped ? 'none' : status;
 }

@@ -95,6 +95,10 @@ describe('describeTakeSession', () => {
     });
   });
 
+  it('says nothing of the session while the sessions are unread', () => {
+    expect(describeTakeSession('practice-1', undefined)).toBeNull();
+  });
+
   it('names a session it cannot find', () => {
     expect(describeTakeSession('gone', SESSIONS)).toEqual({
       key: 'takes.unknownSession',

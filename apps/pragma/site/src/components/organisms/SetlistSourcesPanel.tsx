@@ -44,6 +44,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
   const setlistsQuery = useSetlistsList();
   const sessionsQuery = useSessionsList();
   const allSetlists = setlistsQuery.data?.setlists ?? NO_ROWS;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- sessions only order the setlists, no sentence is about them
   const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const orderedIds = buildSetlistIndexRows(allSetlists, sessions).map((row) => row.id);
   const sourceSetlists = listSourceSetlists(allSetlists, orderedIds, props.setlistId);

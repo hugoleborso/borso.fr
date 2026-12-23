@@ -1,14 +1,14 @@
 /** @Feature setlists */
 
+import { indexRows } from '../../lib/found-row.utils';
+import { noteFailureSaid } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
-import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
 import { debounce } from '../../lib/debounce.utils';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';
-import { SAID_WHEN_TRACK_TAKEN, selectTakenTrack } from '../../lib/queries/song-save-refusal.core';
+import { selectTakenTrack } from '../../lib/queries/song-save-refusal.core';
 import {
   type ExternalSongHit,
   useCreateSong,
@@ -22,6 +22,7 @@ import { AddSongsSearchBar } from './AddSongsSearchBar';
 import { SectionTabs } from '../molecules/SectionTabs';
 import { SongSearchHits } from '../molecules/SongSearchHits';
 import { Sheet } from '../molecules/Sheet';
+import { FailureSentence } from '../molecules/FailureSentence';
 import type { SongStatus } from '@domain/song-status.core';
 import {
   type AddSongsFilter,
@@ -33,6 +34,8 @@ import {
   togglePick,
 } from './add-songs.core';
 import { SetlistSourcesPanel } from './SetlistSourcesPanel';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface PickerSong {
   readonly id: string;
@@ -87,13 +90,12 @@ function SetlistSongPickerContent({
   const [filter, setFilter] = useState<AddSongsFilter>(DEFAULT_ADD_SONGS_FILTER);
   const [source, setSource] = useState<PickerSource>('catalogue');
   const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_PICKED_SETLIST);
-  const songsById = useMemo(
-    () => Object.fromEntries(songs.map((song) => [song.id, song])),
-    [songs],
-  );
-  const createSong = useCreateSong(SAID_WHEN_TRACK_TAKEN);
+  const songsById = useMemo(() => indexRows(songs), [songs]);
+  const createSong = useCreateSong();
   const [isCreatingSong, setIsCreatingSong] = useState(false);
   const addEntries = useAddSetlistEntries();
+  const identifyCreation = useIdentifyCreation();
+  const batch = useNewRecordId();
   const publishSearchedTitle = useMemo(
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
@@ -104,7 +106,7 @@ function SetlistSongPickerContent({
   );
 
   const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
-  const search = useSongSearch(isSearchingService ? searchedTitle : '', SAID_BY_SCREEN);
+  const search = useSongSearch(isSearchingService ? searchedTitle : '');
   const hits = isSearchingService ? (search.data?.hits ?? []) : [];
   const rows = buildAddSongsRows({
     songs,
@@ -129,14 +131,19 @@ function SetlistSongPickerContent({
     publishSearchedTitle(nextQuery.trim());
   };
 
-  const checkCreatedSong = async (input: Parameters<typeof createSong.mutateAsync>[0]) => {
+  const checkCreatedSong = async (
+    fields: Omit<Parameters<typeof createSong.mutateAsync>[0], 'id'>,
+  ) => {
+    const song = identifyCreation(fields);
     setIsCreatingSong(true);
     try {
-      await whenAnsweredOrKept(createSong.mutateAsync(input));
-      draft.revise((picked) => addPick(picked, readChosenId(input)));
+      await whenAnsweredOrKept(createSong.mutateAsync(song));
+      draft.revise((picked) => addPick(picked, song.id));
     } catch (error) {
       const takenTrack = selectTakenTrack(error);
-      if (takenTrack !== null) draft.revise((picked) => addPick(picked, takenTrack.songId));
+      if (takenTrack === null) return;
+      noteFailureSaid(error);
+      draft.revise((picked) => addPick(picked, takenTrack.songId));
     } finally {
       setIsCreatingSong(false);
     }
@@ -159,16 +166,15 @@ function SetlistSongPickerContent({
     const pickCount = draft.pickedSongIds.length;
     followSaving(
       addEntries.mutateAsync({
+        id: batch.id,
         setlistId,
-        appends: draft.pickedSongIds.map((songId) => ({
-          songId,
-          temporaryId: crypto.randomUUID(),
-        })),
+        songIds: draft.pickedSongIds,
       }),
       {
         onSavedAnywhere: () => {
           recordProductEvent('setlist_songs_added', { count: pickCount });
           draft.discard();
+          batch.renew();
         },
         onSaved: onAdded,
         onError: () => reportSetlistBatchAddFailed(setlistId),
@@ -271,12 +277,9 @@ function SetlistSongPickerContent({
       }
     >
       {isServiceUnavailable ? (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
+        <FailureSentence error={search.error} className="mb-2 rounded-md bg-danger-soft px-3 py-2">
           {t('setlist.addSongsServiceUnavailable')}
-        </p>
+        </FailureSentence>
       ) : null}
       {shownSource.body}
     </Sheet>

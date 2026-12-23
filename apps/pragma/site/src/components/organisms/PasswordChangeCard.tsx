@@ -3,14 +3,15 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChangePassword } from '../../lib/queries/me.queries';
-import { SAID_WHEN_SIGN_IN_REFUSED, selectSignInRefusalKey } from '../../routes/login.core';
+import { selectSignInRefusalKey } from '../../routes/login.core';
 import { Card } from '../atoms/Card';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { PasswordChangeForm } from './PasswordChangeForm';
 
 // @FollowsBlueprint organism-query-owning
 export function PasswordChangeCard(): JSX.Element {
   const { t } = useTranslation();
-  const changePassword = useChangePassword(SAID_WHEN_SIGN_IN_REFUSED);
+  const changePassword = useChangePassword();
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const refusalKey = selectSignInRefusalKey(changePassword.error);
   return (
@@ -18,7 +19,11 @@ export function PasswordChangeCard(): JSX.Element {
       <h3 className="text-body text-ink m-0 mb-3">{t('account.changePassword')}</h3>
       <PasswordChangeForm
         message={passwordMessage}
-        serverError={refusalKey === null ? null : t(refusalKey)}
+        refusal={
+          refusalKey === null ? null : (
+            <FailureSentence error={changePassword.error}>{t(refusalKey)}</FailureSentence>
+          )
+        }
         onSubmit={async (values) => {
           setPasswordMessage(null);
           await changePassword.mutateAsync(values);

@@ -2,6 +2,7 @@
 
 import type { InstrumentIcon } from '@domain/instrument.core';
 import { type Lineup, instrumentsHeldBy, resolveLineup } from '@domain/lineup.core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { type LineupFormValues, toggleInstrumentHeld } from '../molecules/lineup-editor.core';
 import { selectInstrumentIdsNamedInWords } from '../molecules/lineup-slots.core';
 import type { HeldInstrument } from './setlist-filter.core';
@@ -99,23 +100,28 @@ export interface LineupChangesEntry {
 
 export interface LineupChangesInput {
   readonly entries: readonly LineupChangesEntry[];
-  readonly songsById: Readonly<Record<string, { readonly defaultLineup: Lineup }>>;
+  readonly songsById: RowsById<{ readonly defaultLineup: Lineup }>;
   readonly members: readonly EntryLineupMember[];
-  readonly instruments: readonly EntryLineupInstrument[];
+  readonly instruments: readonly EntryLineupInstrument[] | undefined;
 }
 
 export function indexLineupChangesTonight(
   input: LineupChangesInput,
 ): Readonly<Record<string, readonly EntryLineupRow[]>> {
+  const { members, instruments } = input;
+  if (instruments === undefined) return {};
   return Object.fromEntries(
-    input.entries.map((entry) => [
-      entry.id,
-      listLineupChangesTonight({
-        songDefaultLineup: input.songsById[entry.songId]?.defaultLineup ?? {},
-        lineupOverride: entry.lineupOverride,
-        members: input.members,
-        instruments: input.instruments,
-      }),
-    ]),
+    input.entries.flatMap((entry) => {
+      const song = findKnown(input.songsById, entry.songId);
+      if (song === undefined) return [];
+      const { defaultLineup: songDefaultLineup } = song;
+      const { lineupOverride } = entry;
+      return [
+        [
+          entry.id,
+          listLineupChangesTonight({ songDefaultLineup, lineupOverride, members, instruments }),
+        ],
+      ];
+    }),
   );
 }

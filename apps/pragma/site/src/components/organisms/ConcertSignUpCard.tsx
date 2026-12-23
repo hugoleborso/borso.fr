@@ -1,6 +1,5 @@
 /** @Feature concert-registrations */
 
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type AnimationEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -45,7 +44,7 @@ const IS_FOLLOW_UP_ASKED = false;
 export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const isOnline = useIsOnline();
-  const signUp = useRegisterForConcert(SAID_BY_SCREEN);
+  const signUp = useRegisterForConcert();
   const [storedRegistration] = useState(() => readStoredRegistration(concert.sessionId));
   const rememberedCheck = useRememberedRegistrationCheck(concert.sessionId, storedRegistration);
   const [hasSignedUpHere, setHasSignedUpHere] = useState(false);
@@ -145,6 +144,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           initialValues={draft}
           emailErrorKey={selectErrorKeyAt(screen.error, 'email')}
           formErrorKey={selectErrorKeyAt(screen.error, 'form')}
+          error={signUp.error}
           onSubmit={submit}
           onClose={closeSignUp}
         />
@@ -152,6 +152,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
       {screen.overlay === null ? null : (
         <OpeningScreen
           phase={screen.overlay}
+          error={signUp.error}
           connectionNote={selectConnectionNote(isOnline)}
           onRetry={retry}
           onAnimationStart={() => setHasOpened(true)}

@@ -5,11 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { PragmaMark } from '../atoms/PragmaMark';
+import { useFailureSaid } from '../molecules/failure-said.hook';
 import type { ConnectionNote, OpeningOverlay } from './session-gate.core';
 
 export interface OpeningScreenProps {
   readonly phase: OpeningOverlay;
   readonly connectionNote: ConnectionNote;
+  readonly error?: unknown;
   readonly onRetry: () => void;
   readonly onAnimationStart: AnimationEventHandler<HTMLDivElement>;
   readonly onAnimationEnd: AnimationEventHandler<HTMLDivElement>;
@@ -77,14 +79,18 @@ const NOTE_BY_CONNECTION = { online: NoConnectionNote, offline: OfflineNote } as
 
 interface FailureNoticeProps {
   readonly connectionNote: ConnectionNote;
+  readonly error: unknown;
 }
 
-function FailureNotice({ connectionNote }: FailureNoticeProps): JSX.Element {
+function FailureNotice({ connectionNote, error }: FailureNoticeProps): JSX.Element {
   const { t } = useTranslation();
   const Note = NOTE_BY_CONNECTION[connectionNote];
+  const sentence = useFailureSaid(error);
   return (
     <>
-      <p className="m-0 max-w-72 text-body text-ink text-balance">{t('opening.failed')}</p>
+      <p ref={sentence} className="m-0 max-w-72 text-body text-ink text-balance">
+        {t('opening.failed')}
+      </p>
       <Note />
     </>
   );
@@ -107,6 +113,7 @@ function Retry({ onRetry }: RetryProps): JSX.Element {
 export function OpeningScreen({
   phase,
   connectionNote,
+  error,
   onRetry,
   onAnimationStart,
   onAnimationEnd,
@@ -114,7 +121,7 @@ export function OpeningScreen({
   const look = PHASE_LOOK[phase];
   const statusView = {
     loading: <LoadingCaption />,
-    failure: <FailureNotice connectionNote={connectionNote} />,
+    failure: <FailureNotice connectionNote={connectionNote} error={error} />,
   }[look.status];
   const actionView = { none: null, retry: <Retry onRetry={onRetry} /> }[look.action];
   return (

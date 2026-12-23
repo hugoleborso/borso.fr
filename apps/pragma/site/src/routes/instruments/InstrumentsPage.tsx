@@ -1,5 +1,6 @@
 /** @Feature instruments */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { FALLBACK_INSTRUMENT_ICON, type InstrumentFamily } from '@domain/instrument.core';
 import type { JSX } from 'react';
@@ -27,6 +28,7 @@ import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   selectInstrumentDeletionEffect,
 } from './instruments-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInstrument {
   readonly instrumentId: string | null;
@@ -45,6 +47,7 @@ export function InstrumentsPage(): JSX.Element {
   const { t } = useTranslation();
   const list = useInstrumentsList();
   const create = useCreateInstrument();
+  const newInstrument = useNewRecordId();
   const update = useUpdateInstrument();
   const remove = useDeleteInstrument();
   const reorder = useReorderInstruments();
@@ -55,7 +58,7 @@ export function InstrumentsPage(): JSX.Element {
     const instrumentId = edited?.instrumentId ?? null;
     await whenSaved(
       instrumentId === null
-        ? create.mutateAsync(values)
+        ? create.mutateAsync({ id: newInstrument.id, ...values })
         : update.mutateAsync({ id: instrumentId, ...values }),
       () => setEdited(null),
     );
@@ -75,7 +78,7 @@ export function InstrumentsPage(): JSX.Element {
   );
 
   const editInstrument = (instrumentId: string): void => {
-    const row = instruments.find((instrument) => instrument.id === instrumentId);
+    const row = findKnown(indexRows(instruments), instrumentId);
     if (row === undefined) return;
     setEdited({
       instrumentId: row.id,
@@ -131,7 +134,15 @@ export function InstrumentsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_INSTRUMENT)}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon="plus"
+          onClick={() => {
+            newInstrument.renew();
+            setEdited(NEW_INSTRUMENT);
+          }}
+        >
           {t('instruments.add')}
         </Button>
       </BottomActions>

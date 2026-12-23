@@ -20,6 +20,7 @@ import {
   useCreateComposition,
 } from '../../lib/queries/compositions.queries';
 import { COMPOSITION_NUMBER_SLOT, selectNextCompositionNumber } from './compositions-page.core';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 const NO_COMPOSITIONS: readonly CompositionRecord[] = [];
 
@@ -29,6 +30,7 @@ export function CompositionsPage(): JSX.Element {
   const navigate = useNavigate();
   const list = useCompositions();
   const create = useCreateComposition();
+  const identifyCreation = useIdentifyCreation();
   const [isCreating, setIsCreating] = useState(false);
 
   const compositions = list.data?.compositions ?? NO_COMPOSITIONS;
@@ -40,10 +42,10 @@ export function CompositionsPage(): JSX.Element {
   });
 
   const createComposition = (title: string): void => {
-    const id = crypto.randomUUID();
+    const composition = identifyCreation({ title });
     setIsCreating(false);
-    followSaving(create.mutateAsync({ id, title }), {
-      onSaved: () => void navigate(`/compos/${id}/sketch`),
+    followSaving(create.mutateAsync(composition), {
+      onSaved: () => void navigate(`/compos/${composition.id}/sketch`),
       onError: () => undefined,
       asker: 'page',
     });

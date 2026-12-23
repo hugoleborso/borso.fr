@@ -12,7 +12,3 @@ export function readSketchRefusal(error: unknown): SketchRefusal | null {
   const refusal = sketchRefusalBodySchema.safeParse(error.body);
   return refusal.success ? refusal.data.error : null;
 }
-
-export const SAID_WHEN_SKETCH_RELOADED = {
-  isSaidByScreen: (error: unknown): boolean => readSketchRefusal(error) !== null,
-} as const;

@@ -27,7 +27,8 @@ export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
   const songsQuery = useSongsList();
   const taskSheet = useTaskSheet();
 
-  const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
+  const songs = songsQuery.data?.songs;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a task names the member it finds and says nothing about the others
   const members = useMemo(() => membersQuery.data?.members ?? NO_ROWS, [membersQuery.data]);
   const sessionTasks = useMemo(
     () => selectTasksOfSession(tasksQuery.data?.tasks ?? NO_ROWS, sessionId),

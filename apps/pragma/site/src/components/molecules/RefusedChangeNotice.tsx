@@ -1,14 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import type { RefusedChange } from '../../lib/outbox.core';
 import { Button } from '../atoms/Button';
-import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { selectSectionLabelKey } from './refused-change.core';
 
 export interface RefusedChangeNoticeProps {
   readonly change: RefusedChange;
-  readonly onSendAgain: () => void;
-  readonly onDismiss: () => void;
+  readonly onSendAgain: (key: string) => void;
+  readonly onDismiss: (key: string) => void;
 }
 
 // @FollowsBlueprint molecule-presentational
@@ -16,26 +15,32 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
   const { t } = useTranslation();
   const { change } = props;
   const section = t(selectSectionLabelKey(change.root));
+  const named = change.isDeletion ? [section, t('common.delete')] : [section];
   return (
-    <div
-      role="alert"
-      className="flex items-center gap-2 border-b border-rule bg-leaf py-1 pr-1 pl-4 text-meta text-ink"
-    >
-      <Icon name="warn" size="sm" className="text-danger" />
-      <span className="min-w-0 flex-1">
-        <span className="block">
+    <div className="flex items-start gap-2 pr-1 pl-4">
+      <div className="min-w-0 flex-1 py-2">
+        <p className="m-0">
           {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
-        </span>
-        <span className="block font-medium wrap-anywhere">
-          {change.title === null ? section : `${section} · ${change.title}`}
-        </span>
-      </span>
+        </p>
+        <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">
+          {[named.join(' · '), ...change.typedTexts].join('\n')}
+        </p>
+      </div>
       {change.canSendAgain ? (
-        <Button variant="quiet" size="sm" icon="arrowR" onClick={props.onSendAgain}>
+        <Button
+          variant="quiet"
+          size="sm"
+          icon="arrowR"
+          onClick={() => props.onSendAgain(change.key)}
+        >
           {t('common.sendAgain')}
         </Button>
       ) : null}
-      <IconButton icon="close" label={t('common.dropChange')} onClick={props.onDismiss} />
+      <IconButton
+        icon="close"
+        label={t('common.dropChange')}
+        onClick={() => props.onDismiss(change.key)}
+      />
     </div>
   );
 }

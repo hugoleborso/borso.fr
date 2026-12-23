@@ -2,7 +2,7 @@
 
 import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { PasswordField } from '../molecules/PasswordField';
@@ -14,7 +14,7 @@ export interface PasswordChangeValues {
 
 export interface PasswordChangeFormProps {
   readonly message: string | null;
-  readonly serverError: string | null;
+  readonly refusal: ReactNode;
   readonly onSubmit: (values: PasswordChangeValues) => Promise<void>;
 }
 
@@ -85,11 +85,7 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
           {props.message}
         </p>
       )}
-      {props.serverError === null ? null : (
-        <p className="text-danger text-meta" role="alert">
-          {props.serverError}
-        </p>
-      )}
+      {props.refusal}
     </form>
   );
 }

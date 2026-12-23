@@ -18,6 +18,7 @@ import {
   readAgainWhenMemberReturns,
   startOfflineReading,
 } from './lib/query-client.setup';
+import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
 import { startOutbox } from './lib/outbox.setup';
 import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
@@ -33,6 +34,7 @@ startLiveInvalidation();
 readAgainWhenMemberReturns();
 pinBottomBarsToVisualViewport();
 keepFocusedFieldAboveKeyboard();
+holdLayoutThroughPress();
 watchScreenPlacement();
 
 /**

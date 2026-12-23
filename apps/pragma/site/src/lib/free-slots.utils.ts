@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { findKnown, indexRows } from './found-row.utils';
 import { BAND_TIME_ZONE } from '@domain/band-time-zone.core';
 
 const RANGE_SEPARATOR = ' – ';
@@ -45,8 +46,6 @@ interface MemberName {
   readonly firstName: string;
 }
 
-const UNKNOWN_MEMBER_NAME = '—';
-
 // @FollowsBlueprint utils-formatter
 export function formatFreeSlot(
   startIso: string,
@@ -80,15 +79,14 @@ export function nameExclusions(
     readonly calendarName: string | null;
     readonly calendarPosition: number | null;
   }[],
-  members: readonly MemberName[],
+  members: readonly MemberName[] | undefined,
 ): NamedExclusion[] {
-  const firstNameById = new Map(members.map((member) => [member.id, member.firstName]));
-  return exclusions.map((exclusion) => ({
-    firstName: firstNameById.get(exclusion.memberId) ?? UNKNOWN_MEMBER_NAME,
-    reason: exclusion.reason,
-    calendarName: exclusion.calendarName,
-    calendarPosition: exclusion.calendarPosition,
-  }));
+  const membersById = indexRows(members);
+  return exclusions.flatMap(({ memberId, reason, calendarName, calendarPosition }) => {
+    const member = findKnown(membersById, memberId);
+    if (member === undefined) return [];
+    return [{ firstName: member.firstName, reason, calendarName, calendarPosition }];
+  });
 }
 
 export type FreeSlotsView = 'loading' | 'no-calendar-at-all' | 'no-slot' | 'slots';

@@ -5,7 +5,6 @@ import {
   isRegistrationGone,
   isRetryableSignUpFailure,
   selectErrorKeyAt,
-  SAID_WHEN_FOLLOW_UP_REFUSED,
   selectFollowUpErrorKey,
   isSignUpSheetShown,
   selectSignUpError,
@@ -82,7 +81,11 @@ describe('the concert sign-up rules', () => {
     const refused = new ApiError(409, 'conflict', { error: 'already-registered' });
     expect(
       selectSignUpScreen({ status: 'error', error: refused, hasOpened: true, hasLeft: false }),
-    ).toStrictEqual({ overlay: 'leaving', error: null, isAnswerShown: false });
+    ).toStrictEqual({
+      overlay: 'leaving',
+      error: { key: 'concerts.alreadyRegistered', place: 'email' },
+      isAnswerShown: false,
+    });
     expect(
       selectSignUpScreen({ status: 'error', error: refused, hasOpened: true, hasLeft: true }),
     ).toStrictEqual({
@@ -131,7 +134,7 @@ describe('the concert sign-up rules', () => {
     ).toStrictEqual({ messageKey: 'audience.searchUnavailable', isFailure: true });
   });
 
-  it('shows the sign-up sheet when asked, or to show a refusal, never over the opening screen', () => {
+  it('shows the sign-up sheet when asked, or to show a refusal, which is then under the opening screen that leaves', () => {
     const settled = { overlay: null, error: null, isAnswerShown: true } as const;
     const refused = {
       ...settled,
@@ -141,7 +144,7 @@ describe('the concert sign-up rules', () => {
     expect(isSignUpSheetShown(false, settled)).toBe(false);
     expect(isSignUpSheetShown(false, refused)).toBe(true);
     expect(isSignUpSheetShown(true, { ...settled, overlay: 'opening' })).toBe(false);
-    expect(isSignUpSheetShown(false, { ...refused, overlay: 'leaving' })).toBe(false);
+    expect(isSignUpSheetShown(false, { ...refused, overlay: 'leaving' })).toBe(true);
   });
 
   it('puts an email refusal under the email field and any other under the button', () => {
@@ -165,8 +168,5 @@ describe('the concert sign-up rules', () => {
     ).toBe('concerts.followUpSearchUnavailable');
     expect(selectFollowUpErrorKey(new ApiError(422, 'x', { error: 'unknown-member' }))).toBeNull();
     expect(selectFollowUpErrorKey(new Error('offline'))).toBeNull();
-    const refusedTrack = new ApiError(422, 'x', { error: 'unknown-track' });
-    expect(SAID_WHEN_FOLLOW_UP_REFUSED.isSaidByScreen(refusedTrack)).toBe(true);
-    expect(SAID_WHEN_FOLLOW_UP_REFUSED.isSaidByScreen(new Error('offline'))).toBe(false);
   });
 });

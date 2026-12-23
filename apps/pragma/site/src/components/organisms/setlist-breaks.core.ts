@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { OrderRow } from './SetlistOrderList';
 
 export interface PlacedBreak {
@@ -106,8 +107,6 @@ export function isBreakLine(line: { readonly kind: 'song' | 'break' }): boolean 
   return line.kind === 'break';
 }
 
-const SONG_ID_FALLBACK_LENGTH = 8;
-
 interface OrderEntry {
   readonly id: string;
   readonly songId: string;
@@ -122,7 +121,7 @@ interface OrderSong {
 
 export function toOrderRows(
   lines: readonly SetlistLine<OrderEntry, PlacedBreak>[],
-  songsById: Readonly<Record<string, OrderSong | undefined>>,
+  songsById: RowsById<OrderSong>,
   unnamedBreakTitle: string,
 ): OrderRow[] {
   return lines.map((line): OrderRow => {
@@ -136,11 +135,11 @@ export function toOrderRows(
         songEnergy: null,
       };
     }
-    const song = songsById[line.entry.songId];
+    const song = findKnown(songsById, line.entry.songId);
     return {
       id: line.entry.id,
       kind: 'song',
-      title: song?.title ?? line.entry.songId.slice(0, SONG_ID_FALLBACK_LENGTH),
+      title: song?.title ?? '',
       durationSeconds: song?.durationSeconds ?? null,
       entryEnergy: line.entry.energy,
       songEnergy: song?.baseEnergy ?? null,

@@ -1,21 +1,25 @@
 import {
   type MutationCacheNotifyEvent,
-  type MutationMeta,
   notifyManager,
   type Query,
   type QueryCacheNotifyEvent,
   type QueryClient,
 } from '@tanstack/react-query';
+import { outbox } from './api.client';
+import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
+import type { RefusedChange } from './outbox.core';
 import {
   type ChangeOutcome,
   type FailedChange,
   type FailedChangeKey,
   isReadFailureToTell,
+  listUnsaid,
+  readKeptRefusals,
   recordOutcome,
+  selectUntoldChange,
 } from './failure-notice.core';
 
 export interface FailureNoticeStore {
-  readonly subscribe: (listener: () => void) => () => void;
   readonly hasFailedRead: () => boolean;
   readonly readFailedChange: () => FailedChangeKey | null;
   readonly dismissFailedChanges: () => void;
@@ -24,64 +28,80 @@ export interface FailureNoticeStore {
 interface WatchedChange {
   readonly mutationId: number;
   readonly options: { readonly scope?: { readonly id: string } };
-  readonly state: { readonly variables: unknown } & Pick<ChangeOutcome, 'status' | 'error'>;
-  readonly meta: MutationMeta | undefined;
+  readonly state: ChangeOutcome & { readonly variables: unknown };
 }
 
+const listeners = new Set<() => void>();
+const saidFailures = new WeakSet<object>();
+let sceneNoticeCount = 0;
 const lastErrors = new WeakMap<object, unknown>();
-const attachedObservers = new WeakMap<object, Set<unknown>>();
 
-function observersOf(change: object): Set<unknown> {
-  const attached = attachedObservers.get(change) ?? new Set();
-  attachedObservers.set(change, attached);
-  return attached;
+export function standInForPageNotice(): () => void {
+  sceneNoticeCount += 1;
+  tellListeners();
+  return () => {
+    sceneNoticeCount -= 1;
+    tellListeners();
+  };
 }
 
-function noteScreenThere(event: MutationCacheNotifyEvent): void {
-  if (event.type !== 'observerAdded') return;
-  observersOf(event.mutation).add(event.observer);
+export function hasSceneNotice(): boolean {
+  return sceneNoticeCount > 0;
 }
 
-function noteScreenGone(event: MutationCacheNotifyEvent): void {
-  if (event.type !== 'observerRemoved') return;
-  observersOf(event.mutation).delete(event.observer);
+function tellListeners(): void {
+  for (const listener of listeners) notifyManager.schedule(listener);
+}
+
+export function subscribeFailures(listener: () => void): () => void {
+  listeners.add(listener);
+  const leaveOutbox = outbox.subscribe(listener);
+  return () => {
+    listeners.delete(listener);
+    leaveOutbox();
+  };
+}
+
+export function noteFailureSaid(errors: unknown): void {
+  const news = listUnsaid(errors, saidFailures);
+  for (const error of news) saidFailures.add(error);
+  for (const key of readKeptRefusals(news)) {
+    keepRefusalQuiet(key);
+    void outbox.dismissRefusal(key);
+  }
+  for (const listener of news.length === 0 ? [] : listeners) listener();
+}
+
+let toldRefusals: readonly RefusedChange[] = [];
+
+export function readToldRefusals(): readonly RefusedChange[] {
+  const told = outbox.read().refused.filter(({ key }) => !isRefusalQuiet(key));
+  const isUnchanged =
+    told.length === toldRefusals.length &&
+    told.every((refusal, index) => refusal === toldRefusals[index]);
+  if (!isUnchanged) toldRefusals = told;
+  return toldRefusals;
 }
 
 function isFailureToTell(query: Query): boolean {
-  return isReadFailureToTell({
-    ...query.state,
-    isShown: query.isActive(),
-    error: query.state.error ?? lastErrors.get(query),
-    marks: query.observers.map(({ options }) => options.meta?.isSaidByScreen),
-  });
+  const read = { ...query.state, isShown: query.isActive() };
+  return isReadFailureToTell(read, query.state.error ?? lastErrors.get(query), saidFailures);
+}
+
+function noteRead({ query }: QueryCacheNotifyEvent): void {
+  const error: unknown = query.state.error ?? lastErrors.get(query);
+  lastErrors.set(query, error);
+  tellListeners();
 }
 
 function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
-  const listeners = new Set<() => void>();
   let failedChanges: readonly FailedChange[] = [];
 
-  const tellListeners = (): void => {
-    for (const listener of listeners) notifyManager.schedule(listener);
-  };
-
-  const noteRead = ({ query }: QueryCacheNotifyEvent): void => {
-    const error: unknown = query.state.error ?? lastErrors.get(query);
-    lastErrors.set(query, error);
-    tellListeners();
-  };
-
-  const noteOutcome = (change: WatchedChange): void => {
-    const { mutationId, options, state, meta } = change;
-    failedChanges = recordOutcome(
-      failedChanges,
-      { mutationId, scopeId: options.scope?.id, variables: state.variables },
-      {
-        status: state.status,
-        error: state.error,
-        isScreenThere: observersOf(change).size > 0,
-        isSaidByScreen: meta?.isSaidByScreen,
-      },
-    );
+  const noteOutcome = ({ mutationId, options, state }: WatchedChange): void => {
+    const change = { mutationId, scopeId: options.scope?.id, variables: state.variables };
+    failedChanges = recordOutcome(failedChanges, change, state);
+    for (const key of readKeptRefusals(listUnsaid(state.error, saidFailures)))
+      letRefusalBeTold(key);
     tellListeners();
   };
 
@@ -91,17 +111,11 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   };
 
   client.getQueryCache().subscribe(noteRead);
-  for (const note of [noteScreenThere, noteScreenGone, noteChange]) {
-    client.getMutationCache().subscribe(note);
-  }
+  client.getMutationCache().subscribe(noteChange);
 
   return {
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
     hasFailedRead: () => client.getQueryCache().getAll().some(isFailureToTell),
-    readFailedChange: () => failedChanges.at(-1)?.messageKey ?? null,
+    readFailedChange: () => selectUntoldChange(failedChanges, saidFailures),
     dismissFailedChanges: () => {
       failedChanges = [];
       tellListeners();

@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { findKnown } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -30,6 +31,7 @@ import { SectionTabs } from '../molecules/SectionTabs';
 import { Sheet } from '../molecules/Sheet';
 import type { PracticeListedSong } from './PracticeSongList';
 import type { PracticeSongs } from './practice-songs.hook';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface PracticeSongsConcert {
   readonly id: string;
@@ -41,7 +43,6 @@ export interface PracticeSongsConcert {
 export interface PracticeSongsSheetProps {
   readonly practice: { readonly id: string; readonly preparedConcertId?: string | null };
   readonly setlistName: string;
-  readonly sessions: readonly PracticeSongsConcert[];
   readonly practiceSetlists: readonly PooledSetlist[];
   readonly practiceSongs: PracticeSongs<PracticeListedSong>;
   readonly onClose: () => void;
@@ -75,6 +76,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const songsQuery = useSongsList();
   const sessionsQuery = useSessionsList();
   const saveSongs = useSavePracticeSongs();
+  const { id } = useNewRecordId();
   const [step, setStep] = useState<PracticeSongsStep>('sources');
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;
@@ -88,15 +90,16 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
 
   const dateOf = (concert: PracticeSongsConcert): string =>
     formatSessionDate(concert.date, i18n.language);
+  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const concerts = listPickableConcerts(
-    props.sessions,
+    sessions,
     query,
     (concert) => `${concert.venue ?? ''} ${dateOf(concert)}`,
   );
   const allSetlists = setlistsQuery.data?.setlists ?? NO_ROWS;
   const labelOfSetlist = (setlist: SetlistSummary): string =>
     selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
-  const setlistOrder = buildSetlistIndexRows(allSetlists, props.sessions).map((row) => row.id);
+  const setlistOrder = buildSetlistIndexRows(allSetlists, sessions).map((row) => row.id);
   const setlists = listPickableSetlists(
     allSetlists,
     setlistOrder,
@@ -109,7 +112,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
     allSetlists,
   );
   const songIds = listPickableSongIds(pooledSongIds, practiceSongIds).filter(
-    (songId) => songsById[songId] !== undefined,
+    (songId) => findKnown(songsById, songId) !== undefined,
   );
   const sourcesOutcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
   const songsOutcome = selectReadOutcome([setlistsQuery, sessionsQuery, songsQuery]);
@@ -122,6 +125,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const save = (): void => {
     followSaving(
       saveSongs.mutateAsync({
+        id,
         practiceId: props.practice.id,
         setlistName: props.setlistName,
         plan: planPracticeSongsSave({
@@ -246,7 +250,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
     body: (
       <ul aria-label={title} className="m-0 flex list-none flex-col p-0">
         {songIds.map((songId) => {
-          const song = songsById[songId];
+          const song = findKnown(songsById, songId);
           return song === undefined ? null : (
             <li key={songId}>
               <CheckableRow

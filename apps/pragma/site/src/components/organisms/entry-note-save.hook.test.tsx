@@ -3,15 +3,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../lib/api.client';
 import { failureNoticeOf } from '../../lib/failure-notice.store';
 import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
-  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
 import { useEntryNoteSave } from './entry-note-save.hook';
 
@@ -60,13 +61,28 @@ describe('useEntryNoteSave', () => {
     expect(shownAtFirst).not.toBe('saved');
   });
 
-  it('says itself that the note is not saved while it is on the screen', async () => {
-    const { result, notice } = typeANote();
+  it('says that the note is not saved, with the error its line claims', async () => {
+    const { result } = typeANote();
     answer.resolve(jsonResponse({ error: 'invalid' }, 422));
     await waitFor(() => expect(result.current.display).toBe('failed'));
-    await flushTasks();
-    expect(notice.readFailedChange()).toBeNull();
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(ApiError));
     expect(reportEntryNoteSaveFailed).toHaveBeenCalledExactlyOnceWith('setlist-1');
+  });
+
+  it('says the note is kept on the phone while the server is late, then what it answered', async () => {
+    vi.useFakeTimers();
+    rememberSessionMember('member-1');
+    try {
+      const { result } = typeANote();
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      expect(result.current.display).toBe('kept');
+      answer.resolve(jsonResponse({ error: 'invalid' }, 400));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(result.current.display).toBe('failed');
+    } finally {
+      forgetSessionMember();
+      vi.useRealTimers();
+    }
   });
 
   it('leaves it to the notice once its sheet is closed before the answer', async () => {

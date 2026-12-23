@@ -14,6 +14,7 @@ import {
   useSaveTransitionComment,
   useTransitionComment,
 } from '../../lib/queries/transitions.queries';
+import { ReadStatus } from '../molecules/ReadStatus';
 
 const TRANSITION_NOTE_ROWS = 3;
 
@@ -38,11 +39,11 @@ export function TransitionCommentModal({
   const save = useSaveTransitionComment();
   const kept = useTransitionDraft(songAId, songBId);
 
-  const draft = kept.text ?? existing.data?.comment.comment ?? '';
-
-  const isLoading = selectReadOutcome([existing]) === 'loading';
+  const saved = existing.data === undefined ? null : (existing.data?.comment.comment ?? '');
+  const draft = kept.text ?? saved;
 
   const saveComment = (): void => {
+    if (draft === null) return;
     followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
       onSavedAnywhere: () => {
         recordProductEvent('transition_comment_saved');
@@ -59,7 +60,12 @@ export function TransitionCommentModal({
       label={t('setlist.transitionCommentTitle')}
       onClose={onClose}
       footer={
-        <Button icon="check" variant="primary" onClick={saveComment} disabled={save.isPending}>
+        <Button
+          icon="check"
+          variant="primary"
+          onClick={saveComment}
+          disabled={draft === null || save.isPending}
+        >
           {t('common.save')}
         </Button>
       }
@@ -68,19 +74,19 @@ export function TransitionCommentModal({
         <p className="m-0 mb-4 text-meta text-ink-soft">
           {songATitle} <span className="text-ink-faint">▸</span> {songBTitle}
         </p>
-        {isLoading ? (
-          <p className="m-0 mb-2 text-meta text-ink-soft">{t('common.loading')}</p>
-        ) : null}
-        <AutoGrowTextarea
-          size="md"
-          value={draft}
-          onChange={(event) => kept.keep(event.target.value)}
-          readOnly={isLoading}
-          aria-label={t('setlist.transitionCommentTitle')}
-          rows={TRANSITION_NOTE_ROWS}
-          maxLength={TRANSITION_COMMENT_MAX_LENGTH}
-          className="font-display italic"
-        />
+        {draft === null ? (
+          <ReadStatus outcome={selectReadOutcome([existing])} />
+        ) : (
+          <AutoGrowTextarea
+            size="md"
+            value={draft}
+            onChange={(event) => kept.keep(event.target.value)}
+            aria-label={t('setlist.transitionCommentTitle')}
+            rows={TRANSITION_NOTE_ROWS}
+            maxLength={TRANSITION_COMMENT_MAX_LENGTH}
+            className="font-display italic"
+          />
+        )}
       </div>
     </Sheet>
   );

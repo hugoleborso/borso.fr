@@ -1,13 +1,6 @@
 /** @Feature sketches */
 
-import {
-  type MutationMeta,
-  type QueryClient,
-  type QueryMeta,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import {
@@ -86,9 +79,8 @@ async function throwUnlessSuccessful(
 }
 
 // @FollowsBlueprint query-module
-export function useSketch(compositionId: string, isEnabled = true, meta?: QueryMeta) {
+export function useSketch(compositionId: string, isEnabled = true) {
   return useQuery({
-    meta,
     queryKey: sketchKeys.detail(compositionId),
     queryFn: async () => {
       const response = await api.api.sketches[':compositionId'].$get({ param: { compositionId } });
@@ -146,10 +138,9 @@ function restoreSketch(
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useAddSketchLane(meta?: MutationMeta) {
+export function useAddSketchLane() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, ...lane }: LaneAddition) => {
@@ -177,10 +168,9 @@ export function useAddSketchLane(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useRenameSketchLane(meta?: MutationMeta) {
+export function useRenameSketchLane() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, laneId, name }: LaneRename) => {
@@ -202,10 +192,9 @@ export function useRenameSketchLane(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useDeleteSketchLane(meta?: MutationMeta) {
+export function useDeleteSketchLane() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, laneId }: LaneRemoval) => {
@@ -229,10 +218,9 @@ export function useDeleteSketchLane(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function usePlaceSketchClip(meta?: MutationMeta) {
+export function usePlaceSketchClip() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, ...clip }: ClipPlacement) => {
@@ -259,10 +247,9 @@ export function usePlaceSketchClip(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useMoveSketchClip(meta?: MutationMeta) {
+export function useMoveSketchClip() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, clipId, laneId, offsetSeconds }: ClipMoveVariables) => {
@@ -282,10 +269,9 @@ export function useMoveSketchClip(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useRemoveSketchClip(meta?: MutationMeta) {
+export function useRemoveSketchClip() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SKETCH_WRITE_SCOPE,
     mutationKey: sketchKeys.all,
     mutationFn: async ({ compositionId, clipId }: ClipRemoval) => {

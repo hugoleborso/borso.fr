@@ -1,12 +1,6 @@
 /** @Feature sessions */
 
-import {
-  type QueryMeta,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { buildOptimisticSession } from './optimistic-session.core';
@@ -14,7 +8,7 @@ import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { setlistKeys } from './setlists.queries';
 import type { SetlistsCache } from './setlists.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId, withChosenId } from './chosen-identifier.store';
+import type { Identified } from './repeated-creation.core';
 
 const SESSIONS_WRITE_SCOPE = { id: 'sessions-writes' } as const;
 
@@ -61,8 +55,8 @@ export function sessionQueryOptions(id: string) {
   });
 }
 
-export function useSession(id: string, isEnabled = true, meta?: QueryMeta) {
-  return useQuery({ ...sessionQueryOptions(id), enabled: isEnabled, meta });
+export function useSession(id: string, isEnabled = true) {
+  return useQuery({ ...sessionQueryOptions(id), enabled: isEnabled });
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -71,8 +65,10 @@ export function useCreateSession() {
   return useMutation({
     scope: SESSIONS_WRITE_SCOPE,
     mutationKey: sessionKeys.all,
-    mutationFn: async (variables: Parameters<typeof api.api.sessions.$post>[0]['json']) => {
-      const response = await api.api.sessions.$post({ json: withChosenId(variables) });
+    mutationFn: async (
+      variables: Identified<Parameters<typeof api.api.sessions.$post>[0]['json']>,
+    ) => {
+      const response = await api.api.sessions.$post({ json: variables });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -81,7 +77,7 @@ export function useCreateSession() {
       const key = sessionKeys.list();
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<SessionsListShape>(key);
-      const temporaryId = readChosenId(variables);
+      const temporaryId = variables.id;
       const optimistic = buildOptimisticSession(temporaryId, variables);
       writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
         old === undefined ? old : { ...old, sessions: [...old.sessions, optimistic] },
@@ -108,7 +104,7 @@ export function useCreateSession() {
       );
     },
     onError: (_err, variables, context) => {
-      const sessionId = readChosenId(variables);
+      const sessionId = variables.id;
       queryClient.removeQueries({ queryKey: sessionKeys.byId(sessionId) });
       queryClient.removeQueries({ queryKey: setlistKeys.bySessionId(sessionId) });
       if (context?.previous !== undefined) {

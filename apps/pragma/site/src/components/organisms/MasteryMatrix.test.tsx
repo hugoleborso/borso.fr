@@ -54,9 +54,9 @@ describe('MasteryMatrix', () => {
     stub?.restore();
   });
 
-  it('puts one member per column, headed by their avatar alone in their stored colour', () => {
+  it('puts one member per column, headed by their avatar alone in their stored colour', async () => {
     renderMatrix();
-    const headers = screen.getAllByRole('columnheader');
+    const headers = await screen.findAllByRole('columnheader');
     expect(headers.map((header) => header.textContent)).toEqual(['', 'A', 'B']);
     const adaAvatar = within(present(headers[1])).getByRole('img', { name: 'Ada' });
     expect(adaAvatar.style.backgroundColor).toBe('rgb(192, 57, 43)');
@@ -70,9 +70,9 @@ describe('MasteryMatrix', () => {
     expect(within(present(bassRow)).getAllByRole('textbox')).toHaveLength(MEMBERS.length);
   });
 
-  it('heads each row with the instrument glyph, and writes the name only beside the generic one', () => {
+  it('heads each row with the instrument glyph, and writes the name only beside the generic one', async () => {
     renderMatrix();
-    const bass = screen.getByRole('img', { name: 'Bass' });
+    const bass = await screen.findByRole('img', { name: 'Bass' });
     expect(bass.textContent).toBe('');
     expect(bass.getAttribute('title')).toBe('Bass');
     expect(screen.getByRole('img', { name: 'Kazoo' }).textContent).toBe('Kazoo');
@@ -89,8 +89,9 @@ describe('MasteryMatrix', () => {
     ).toEqual(['3.0', '1.0']);
   });
 
-  it('carries its title and the table, with no explanation between them', () => {
+  it('carries its title and the table, with no explanation between them', async () => {
     renderMatrix();
+    await screen.findByRole('table');
     const matrix = screen.getByTestId('mastery-matrix');
     expect(matrix.querySelector('p')).toBe(null);
   });

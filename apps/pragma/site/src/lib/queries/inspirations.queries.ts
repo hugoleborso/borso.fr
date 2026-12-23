@@ -1,12 +1,6 @@
 /** @Feature inspirations */
 
-import {
-  type MutationMeta,
-  type QueryClient,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import {
@@ -31,7 +25,8 @@ export type InspirationRecord = InspirationsListResponse['inspirations'][number]
 type InspirationCreateBody = Parameters<typeof api.api.inspirations.$post>[0]['json'];
 
 export interface InspirationCreation {
-  readonly inspiration: InspirationCreateBody;
+  readonly id: string;
+  readonly fields: Omit<InspirationCreateBody, 'id'>;
   readonly author: InspirationAuthor | null;
 }
 
@@ -103,8 +98,8 @@ export function useCreateInspiration() {
   return useMutation({
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
-    mutationFn: async ({ inspiration }: InspirationCreation) => {
-      const response = await api.api.inspirations.$post({ json: inspiration });
+    mutationFn: async ({ id, fields }: InspirationCreation) => {
+      const response = await api.api.inspirations.$post({ json: { id, ...fields } });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
           response.status,
@@ -114,8 +109,12 @@ export function useCreateInspiration() {
       }
       return response.json();
     },
-    onMutate: async ({ inspiration, author }) => {
-      const optimistic = buildOptimisticInspiration(inspiration, author, new Date().toISOString());
+    onMutate: async ({ id, fields, author }) => {
+      const optimistic = buildOptimisticInspiration(
+        { id, ...fields },
+        author,
+        new Date().toISOString(),
+      );
       const snapshot = await writeList(queryClient, (inspirations) => [
         optimistic,
         ...inspirations.filter((listed) => listed.id !== optimistic.id),
@@ -134,10 +133,9 @@ export function useCreateInspiration() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useUpdateInspiration(meta?: MutationMeta) {
+export function useUpdateInspiration() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
     mutationFn: async ({ id, changes }: InspirationEdit) => {
@@ -170,10 +168,9 @@ export function useUpdateInspiration(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useDeleteInspiration(meta?: MutationMeta) {
+export function useDeleteInspiration() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
     mutationFn: async ({ id }: { readonly id: string }) => {

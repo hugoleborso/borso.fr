@@ -206,14 +206,14 @@ describe('useSetlistBreakActions', () => {
     tree.unmount();
   });
 
-  it('lists no break until the breaks have come', () => {
+  it('does not say which breaks there are until they have come', () => {
     stub = stubFetch(() => new Promise(() => undefined));
     const slot = createMutateSlot<SetlistBreakActions>();
     const tree = mountWithClient(
       createIsolatedQueryClient(),
       <ProbeBreakActions sink={slot.sink} />,
     );
-    expect(slot.read().listProps.breaks).toEqual([]);
+    expect(slot.read().listProps.breaks).toBeUndefined();
     tree.unmount();
   });
 

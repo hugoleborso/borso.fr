@@ -14,6 +14,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
+import { setlistKeys } from '../../lib/queries/setlists.queries';
+import { songKeys } from '../../lib/queries/songs.queries';
 import { SetlistEditorPage } from './SetlistEditorPage';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -71,9 +73,13 @@ function stubSetlistApi(
   activeStubs.push(stub);
 }
 
-function renderEditorPage(): void {
+function isWrite({ method }: Request): boolean {
+  return method !== 'GET';
+}
+
+function renderEditorPage(client = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={client}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
@@ -203,5 +209,38 @@ describe('the setlist editor page', () => {
         timeout: 5_000,
       }),
     ).toHaveLength(1);
+  });
+
+  it('tells a refused note while the member is on another tab of the song sheet', async () => {
+    const answer = deferred<Response>();
+    stubSetlistApi(() => answer.promise);
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    const notes = within(sheet).getByLabelText('Notes');
+    fireEvent.change(notes, { target: { value: 'Slow' } });
+    fireEvent.blur(notes);
+    await waitFor(() => expect(activeStubs.at(-1)?.calls.some(isWrite)).toBe(true), {
+      timeout: 3_000,
+    });
+    fireEvent.click(within(sheet).getByRole('tab', { name: /Lineup/ }));
+    answer.resolve(jsonResponse({ error: 'invalid' }, 422));
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(screen.queryByText('Not saved')).toBeNull();
+  });
+
+  it('tells a refresh answered 404 while the page still shows the saved setlist', async () => {
+    const client = createIsolatedQueryClient();
+    client.setQueryData(setlistKeys.detail(SETLIST_ID), { setlist: SETLIST });
+    client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES });
+    client.setQueryData(songKeys.list(), { songs: SONGS });
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'gone' }, 404)));
+    activeStubs.push(stub);
+    renderEditorPage(client);
+    void client.invalidateQueries({ queryKey: setlistKeys.detail(SETLIST_ID) });
+    expect(await screen.findByText('Take Five')).toBeTruthy();
+    expect(
+      await screen.findByText('The latest data could not be loaded. Check the connection.'),
+    ).toBeTruthy();
   });
 });

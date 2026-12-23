@@ -4,20 +4,17 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/atoms/Card';
+import { FailureSentence } from '../components/molecules/FailureSentence';
 import { RecoverPasswordForm } from '../components/organisms/RecoverPasswordForm';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { useRecoverPassword } from '../lib/queries/auth.queries';
-import {
-  DEFAULT_POST_LOGIN_PATH,
-  SAID_WHEN_RECOVERY_REFUSED,
-  selectRecoveryRefusalKey,
-} from './login.core';
+import { DEFAULT_POST_LOGIN_PATH, selectRecoveryRefusalKey } from './login.core';
 
 // @FollowsBlueprint route-detail-page
 export function RecoverPage(): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
-  const recoverPassword = useRecoverPassword(SAID_WHEN_RECOVERY_REFUSED);
+  const recoverPassword = useRecoverPassword();
   const refusalKey = selectRecoveryRefusalKey(recoverPassword.error);
 
   return (
@@ -28,7 +25,11 @@ export function RecoverPage(): JSX.Element {
         </h1>
         <p className="text-meta text-ink-soft mb-6">{t('auth.recoverIntro')}</p>
         <RecoverPasswordForm
-          serverError={refusalKey === null ? null : t(refusalKey)}
+          refusal={
+            refusalKey === null ? null : (
+              <FailureSentence error={recoverPassword.error}>{t(refusalKey)}</FailureSentence>
+            )
+          }
           onSubmit={async (values) => {
             await recoverPassword.mutateAsync(values);
             navigateTo(DEFAULT_POST_LOGIN_PATH, { replace: true });

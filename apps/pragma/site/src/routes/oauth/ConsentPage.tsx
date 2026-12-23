@@ -5,17 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
+import { FailureSentence } from '../../components/molecules/FailureSentence';
 import {
   type ConsentDecision,
   useConsentDescription,
   useDecideConsent,
 } from '../../lib/queries/assistant-grants.queries';
-import {
-  readAuthorizationQuery,
-  readSignedOAuthQuery,
-  SAID_WHEN_REQUEST_INVALID,
-  selectConsentView,
-} from './consent.core';
+import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
 
 interface ConsentQuestionProps {
   readonly oauthQuery: string;
@@ -67,15 +63,13 @@ export function ConsentPage(): JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
   const query = readAuthorizationQuery(location.search);
-  const description = useConsentDescription(query, location.search, SAID_WHEN_REQUEST_INVALID);
+  const description = useConsentDescription(query, location.search);
   const view = selectConsentView(description);
 
   const VIEW_BY_CONSENT_STATE = {
     loading: () => <p className="text-meta text-ink-soft m-0">{t('common.loading')}</p>,
     invalid: () => (
-      <p role="alert" className="text-meta text-danger m-0">
-        {t('consent.invalid')}
-      </p>
+      <FailureSentence error={description.error}>{t('consent.invalid')}</FailureSentence>
     ),
     unread: () => null,
     read: () => (

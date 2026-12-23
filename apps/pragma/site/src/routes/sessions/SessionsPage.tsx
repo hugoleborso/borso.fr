@@ -60,7 +60,9 @@ export function SessionsPage(): JSX.Element {
     () => SELECT_SESSIONS_BY_WHEN[when](allSessions, new Date(nowEpochMs)),
     [allSessions, when, nowEpochMs],
   );
-  const concerts = allSessions.filter((session) => session.kind === CONCERT_KIND);
+  const knownConcerts = sessionsQuery.data?.sessions.filter(
+    (session) => session.kind === CONCERT_KIND,
+  );
   const listedSessions = isConcertsOnly
     ? sessions.filter((session) => session.kind === CONCERT_KIND)
     : sessions;
@@ -184,11 +186,7 @@ export function SessionsPage(): JSX.Element {
           kind={creating.kind}
           onClose={() => setCreating(null)}
           onCreated={(sessionId) => navigateTo(`/sessions/${sessionId}`)}
-          existingConcerts={concerts.map((concert) => ({
-            id: concert.id,
-            date: concert.date,
-            venue: concert.venue,
-          }))}
+          existingConcerts={knownConcerts}
         />
       )}
 

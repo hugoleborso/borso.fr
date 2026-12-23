@@ -13,6 +13,7 @@ import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
 import type { SongCardProps } from '../../components/organisms/SongCard';
 import { useFanWishSongIds } from '../../lib/queries/concert-registrations.queries';
+import { indexRows } from '../../lib/found-row.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useStudiesOverview } from '../../lib/queries/studies.queries';
@@ -75,13 +76,7 @@ export function CatalogPage(): JSX.Element {
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
   const instrumentsById = useMemo(
-    () =>
-      new Map(
-        (instrumentsQuery.data?.instruments ?? NO_ROWS).map((instrument) => [
-          instrument.id,
-          instrument,
-        ]),
-      ),
+    () => indexRows(instrumentsQuery.data?.instruments),
     [instrumentsQuery.data],
   );
   const queue = overviewQuery.data?.queue ?? NO_ROWS;

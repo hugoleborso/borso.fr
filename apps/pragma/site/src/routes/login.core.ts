@@ -37,14 +37,6 @@ export function selectRecoveryRefusalKey(error: unknown): ParseKeys | null {
     : null;
 }
 
-export const SAID_WHEN_SIGN_IN_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => selectSignInRefusalKey(error) !== null,
-} as const;
-
-export const SAID_WHEN_RECOVERY_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => selectRecoveryRefusalKey(error) !== null,
-} as const;
-
 const locationStateSchema = z.object({ from: z.string().min(1) }).partial();
 
 export function selectPostLoginPath(locationState: unknown): string {

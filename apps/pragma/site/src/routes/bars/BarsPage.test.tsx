@@ -23,6 +23,19 @@ const SIGNED_IN = {
   email: null,
   calendarFeeds: [],
 };
+const OWNED_BAR = {
+  id: 'bar-1',
+  name: 'Le Zinc',
+  status: 'lead',
+  city: null,
+  capacity: null,
+  contactName: null,
+  contactEmail: null,
+  contactPhone: null,
+  notes: '',
+  concertMood: null,
+  ownerMemberId: MEMBER.id,
+};
 const ONE_PRIMARY = 1;
 
 function renderBarsPage(): void {
@@ -87,7 +100,7 @@ describe('the bars page', () => {
     const header = screen.getByRole('heading', { level: 1, name: 'Bars' }).closest('header');
     if (header === null) throw new Error('no page header');
     expect(within(header).getByRole('link', { name: 'Band' }).getAttribute('href')).toBe('/band');
-    fireEvent.click(within(header).getByRole('button', { name: 'Outreach message' }));
+    fireEvent.click(await within(header).findByRole('button', { name: 'Outreach message' }));
     expect(screen.getByRole('dialog', { name: 'Outreach message' })).toBeTruthy();
   });
 
@@ -152,5 +165,39 @@ describe('the bars page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The latest data could not be loaded. Check the connection.',
     );
+  });
+
+  it('does not call a bar unassigned when the members could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/members')
+          ? jsonResponse({ error: 'refused' }, 400)
+          : request.url.includes('/api/bars')
+            ? jsonResponse({ bars: [OWNED_BAR] })
+            : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    expect(await screen.findByText('Le Zinc')).toBeTruthy();
+    await screen.findByRole('alert');
+    expect(document.body.textContent).not.toContain('Unassigned');
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+    expect(document.body.textContent).not.toContain('Unassigned');
+  });
+
+  it('counts no bar in the Kanban when the bars could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/bars')
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Kanban' }));
+    await screen.findByRole('alert');
+    expect(document.body.textContent).not.toContain('0');
   });
 });

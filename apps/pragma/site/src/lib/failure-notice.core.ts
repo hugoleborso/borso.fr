@@ -1,13 +1,9 @@
 import type { ParseKeys } from 'i18next';
+import { KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
 import { readIdentifiers } from './outbox-rows.core';
-
-export type SaidByScreen = (error: unknown) => boolean;
-
-export const SAID_BY_SCREEN: { readonly isSaidByScreen: SaidByScreen } = {
-  isSaidByScreen: () => true,
-};
+import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 
 export type FailedChangeKey = Extract<ParseKeys, 'common.writeFailed' | 'common.needsNetwork'>;
 
@@ -15,6 +11,10 @@ export interface ReadProgress {
   readonly status: 'pending' | 'error' | 'success';
   readonly fetchStatus: 'fetching' | 'paused' | 'idle';
   readonly errorUpdateCount: number;
+}
+
+export interface ShownRead extends ReadProgress {
+  readonly isShown: boolean;
 }
 
 export interface SentChange {
@@ -26,30 +26,17 @@ export interface SentChange {
 export interface ChangeOutcome {
   readonly status: 'idle' | 'pending' | 'error' | 'success';
   readonly error: unknown;
-  readonly isScreenThere: boolean;
-  readonly isSaidByScreen: SaidByScreen | undefined;
-}
-
-export interface ShownRead extends ReadProgress {
-  readonly isShown: boolean;
-  readonly error: unknown;
-  readonly marks: readonly (SaidByScreen | undefined)[];
 }
 
 export interface FailedChange {
   readonly mutationId: number;
   readonly identity: string;
-  readonly messageKey: FailedChangeKey;
+  readonly error: unknown;
 }
 
 export function isReadUnanswered(read: ReadProgress): boolean {
   if (read.status !== 'pending') return read.status === 'error';
   return read.errorUpdateCount > 0 || read.fetchStatus === 'paused';
-}
-
-export function isReadFailureToTell(read: ShownRead): boolean {
-  if (!read.isShown || !isReadUnanswered(read)) return false;
-  return !read.marks.some((isSaidByScreen) => isSaidByScreen?.(read.error) === true);
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {
@@ -65,18 +52,48 @@ export function identifyChange({ scopeId, variables }: SentChange): string {
   ]);
 }
 
+export interface SaidFailures {
+  has(error: unknown): boolean;
+}
+
+export function listUnsaid(errors: unknown, said: SaidFailures): object[] {
+  return [errors]
+    .flat()
+    .flatMap((error) =>
+      typeof error === 'object' && error !== null && !said.has(error) ? [error] : [],
+    );
+}
+
+export function readKeptRefusals(errors: readonly object[]): string[] {
+  return errors.flatMap((error) => (error instanceof KeptRefusalError ? error.refusalKey : []));
+}
+
+export function isReadFailureToTell(read: ShownRead, error: unknown, said: SaidFailures): boolean {
+  if (!read.isShown || !isReadUnanswered(read)) return false;
+  return !said.has(error);
+}
+
+export function selectUntoldChange(
+  failed: readonly FailedChange[],
+  said: SaidFailures,
+): FailedChangeKey | null {
+  const untold = failed.findLast(({ error }) => !said.has(error));
+  if (untold === undefined) return null;
+  return selectUnkeptFailureKey(untold.error, 'common.writeFailed');
+}
+
+function isLeftToTheNotice(error: unknown): boolean {
+  const isToldByOutbox = error instanceof ChangeSetAsideError || error instanceof KeptRefusalError;
+  return !isToldByOutbox && !(error instanceof PasskeyPromptClosedError);
+}
+
 function rememberFailure(
   failed: readonly FailedChange[],
   change: SentChange,
-  { error, isScreenThere, isSaidByScreen }: ChangeOutcome,
+  error: unknown,
 ): readonly FailedChange[] {
-  if (error instanceof ChangeSetAsideError) return failed;
-  if (isScreenThere && isSaidByScreen?.(error) === true) return failed;
-  const messageKey = selectUnkeptFailureKey(error, 'common.writeFailed');
-  return [
-    ...failed,
-    { mutationId: change.mutationId, identity: identifyChange(change), messageKey },
-  ];
+  if (!isLeftToTheNotice(error)) return failed;
+  return [...failed, { mutationId: change.mutationId, identity: identifyChange(change), error }];
 }
 
 function forgetWhatWentThrough(
@@ -96,6 +113,6 @@ export function recordOutcome(
   outcome: ChangeOutcome,
 ): readonly FailedChange[] {
   if (outcome.status === 'success') return forgetWhatWentThrough(failed, change);
-  if (outcome.status === 'error') return rememberFailure(failed, change, outcome);
+  if (outcome.status === 'error') return rememberFailure(failed, change, outcome.error);
   return failed;
 }

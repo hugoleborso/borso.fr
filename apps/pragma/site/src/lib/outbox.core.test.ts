@@ -232,17 +232,13 @@ describe('judgeServerError', () => {
 
 describe('selectSettlement', () => {
   it.each([
-    [true, true, true, 'refuse-restored'],
-    [false, true, true, 'forget-restored'],
-    [true, false, true, 'keep-refusal'],
-    [true, false, false, 'forget'],
-    [false, false, true, 'forget'],
-  ] as const)(
-    'refused %s, restored %s, screen gone %s: %s',
-    (isRefused, isRestored, hasScreenMovedOn, settlement) => {
-      expect(selectSettlement({ isRefused, isRestored, hasScreenMovedOn })).toBe(settlement);
-    },
-  );
+    [true, true, 'refuse-restored'],
+    [false, true, 'forget-restored'],
+    [true, false, 'keep-refusal'],
+    [false, false, 'forget'],
+  ] as const)('refused %s, restored %s: %s', (isRefused, isRestored, settlement) => {
+    expect(selectSettlement({ isRefused, isRestored })).toBe(settlement);
+  });
 });
 
 describe('the age of a change', () => {
@@ -280,25 +276,27 @@ describe('summariseOutbox', () => {
   it('describes the refusals of the member by the words they typed', () => {
     const changes = [
       buildKeptChange({ state: 'refused', canSendAgain: true }),
-      buildKeptChange({ key: 'b', state: 'refused', body: '{"title":" ","name":"Gala"}' }),
+      buildKeptChange({
+        key: 'b',
+        state: 'refused',
+        method: 'DELETE',
+        body: '{"title":" ","name":"Gala"}',
+      }),
       buildKeptChange({ key: 'c', state: 'refused', body: '"text"' }),
       buildKeptChange({ key: 'd', state: 'refused', memberId: 'member-2' }),
     ];
     expect(summariseOutbox({ ...VIEW, changes }).refused).toEqual([
-      { key: 'key-1', root: 'tasks', title: 'Strings', canSendAgain: true },
-      { key: 'b', root: 'tasks', title: 'Gala', canSendAgain: false },
-      { key: 'c', root: 'tasks', title: null, canSendAgain: false },
+      {
+        key: 'key-1',
+        root: 'tasks',
+        isDeletion: false,
+        typedTexts: ['Strings'],
+        canSendAgain: true,
+      },
+      { key: 'b', root: 'tasks', isDeletion: true, typedTexts: ['Gala'], canSendAgain: false },
+      { key: 'c', root: 'tasks', isDeletion: false, typedTexts: [], canSendAgain: false },
     ]);
   });
-
-  it.each(['title', 'name', 'firstName', 'label', 'text', 'body', 'notes'])(
-    'finds the words in the field %s',
-    (field) => {
-      const body = JSON.stringify({ [field]: 'Words' });
-      const changes = [buildKeptChange({ state: 'refused', body })];
-      expect(summariseOutbox({ ...VIEW, changes }).refused[0]?.title).toBe('Words');
-    },
-  );
 });
 
 describe('selectNewlyOverdue', () => {

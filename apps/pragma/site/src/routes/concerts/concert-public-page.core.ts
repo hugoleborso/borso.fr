@@ -61,10 +61,6 @@ export class PosterRefusal extends Error {
   }
 }
 
-export const SAID_WHEN_POSTER_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => error instanceof PosterRefusal,
-} as const;
-
 export function pickDrawWinners<Entry>(
   entries: readonly Entry[],
   random: () => number,

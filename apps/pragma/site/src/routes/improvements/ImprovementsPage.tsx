@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
+import { FailureSentence } from '../../components/molecules/FailureSentence';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import {
   ImprovementFormSheet,
@@ -36,11 +37,11 @@ import {
   type StatusFilter,
   filterByStatus,
   readStatus,
-  SAID_WHEN_REFUSAL_KNOWN,
   selectRefusalKey,
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
 } from './improvements-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedImprovement {
   readonly improvementId: string | null;
@@ -65,20 +66,30 @@ const IMPROVEMENT_STATUS_ICON = {
 export function ImprovementsPage(): JSX.Element {
   const { t } = useTranslation();
   const list = useImprovementsList();
-  const create = useCreateImprovement(SAID_WHEN_REFUSAL_KNOWN);
-  const update = useUpdateImprovement(SAID_WHEN_REFUSAL_KNOWN);
-  const remove = useDeleteImprovement(SAID_WHEN_REFUSAL_KNOWN);
-  const vote = useVoteOnImprovement(SAID_WHEN_REFUSAL_KNOWN);
+  const create = useCreateImprovement();
+  const newImprovement = useNewRecordId();
+  const update = useUpdateImprovement();
+  const remove = useDeleteImprovement();
+  const vote = useVoteOnImprovement();
   const [edited, setEdited] = useState<EditedImprovement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(DEFAULT_STATUS_FILTER);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
   const writes = [create, update, remove, vote];
-  const failureKey =
-    writes.map(({ error }) => selectRefusalKey(error)).find((key) => key !== null) ?? null;
+  const refusals = writes
+    .map(({ error }) => error)
+    .filter((error) => selectRefusalKey(error) !== null);
+  const failureKey = selectRefusalKey(refusals[0]);
+  const refusal =
+    failureKey === null ? null : (
+      <FailureSentence error={refusals} className="mb-3 basis-full">
+        {t(failureKey)}
+      </FailureSentence>
+    );
 
   const openForm = (improvement: EditedImprovement): void => {
     for (const write of writes.filter(({ isError }) => isError)) write.reset();
+    newImprovement.renew();
     setEdited(improvement);
   };
 
@@ -86,7 +97,7 @@ export function ImprovementsPage(): JSX.Element {
     const improvementId = edited?.improvementId ?? null;
     await whenSaved(
       improvementId === null
-        ? create.mutateAsync(values)
+        ? create.mutateAsync({ id: newImprovement.id, ...values })
         : update.mutateAsync({ id: improvementId, ...values }),
       () => setEdited(null),
     );
@@ -152,11 +163,7 @@ export function ImprovementsPage(): JSX.Element {
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
         <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
       </PageHeader>
-      {edited !== null || failureKey === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {t(failureKey)}
-        </p>
-      )}
+      {edited === null ? refusal : null}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
         {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
@@ -213,7 +220,7 @@ export function ImprovementsPage(): JSX.Element {
           key={edited.improvementId ?? 'new'}
           isNew={edited.improvementId === null}
           initialValues={edited.values}
-          failureKey={failureKey}
+          refusal={refusal}
           onSave={saveImprovement}
           onClose={() => setEdited(null)}
         />

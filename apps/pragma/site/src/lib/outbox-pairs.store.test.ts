@@ -55,7 +55,7 @@ async function openAndSettle(phone: Phone): Promise<Outbox> {
   return outbox;
 }
 
-const A_SET_ASIDE = { refused: [{ title: 'A', canSendAgain: true }] };
+const A_SET_ASIDE = { refused: [{ typedTexts: ['A'], canSendAgain: true }] };
 const NOTHING_LEFT = { waitingCount: 0, refused: [] };
 
 async function setAsideInFirstTab() {
@@ -154,7 +154,7 @@ describe('two troubles at once', () => {
       repairDisk(phone);
       await settleNow(MINUTE);
       expect(phone.titles()).not.toContain('A');
-      expect(outbox.read().refused).toMatchObject([{ title: 'A' }, { title: 'B' }]);
+      expect(outbox.read().refused).toMatchObject([{ typedTexts: ['A'] }, { typedTexts: ['B'] }]);
     });
 
     it('and a reopened application: it still knows that the newer change left', async () => {
@@ -381,7 +381,7 @@ describe('two troubles at once', () => {
       const second = phone.openApp();
       void second.load();
       await settleNow(1);
-      expect(second.read().refused).toMatchObject([{ title: 'A' }]);
+      expect(second.read().refused).toMatchObject([{ typedTexts: ['A'] }]);
       await finish(second);
 
       const sentBefore = phone.sent.length;
@@ -609,7 +609,7 @@ describe('two troubles at once', () => {
     void outbox.load();
     const saving = outbox.leave(request('B', { path: OTHER_ROW }));
     await settleNow(MINUTE);
-    expect(outbox.read().refused).toMatchObject([{ title: 'A' }]);
+    expect(outbox.read().refused).toMatchObject([{ typedTexts: ['A'] }, { typedTexts: ['B'] }]);
     expect((await saving)?.status).toBe(400);
   });
 

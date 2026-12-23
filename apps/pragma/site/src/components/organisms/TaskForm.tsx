@@ -36,8 +36,8 @@ export interface TaskFormProps {
     readonly firstName: string;
     readonly color: string;
   }[];
-  readonly songs: readonly { readonly id: string; readonly title: string }[];
-  readonly sessions: readonly { readonly id: string; readonly label: string }[];
+  readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
+  readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
   readonly onSubmit: (values: TaskFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -61,6 +61,7 @@ function linkedIdFromValue(value: string): string | null {
 // @FollowsBlueprint organism-form
 export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
+  const { songs, sessions } = props;
   const kept = useTaskDraft(props.draftKey);
   const form = useForm({
     defaultValues: kept.draft ?? props.values,
@@ -165,47 +166,55 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           )}
         </form.Field>
 
-        <label className={LABEL_CLASS} htmlFor="task-song">
-          {t('tasks.linkedSong')}
-        </label>
-        <form.Field name="songId">
-          {(field) => (
-            <select
-              id="task-song"
-              value={field.state.value ?? NO_LINK_VALUE}
-              onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-              className={SELECT_CLASS}
-            >
-              <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
-              {props.songs.map((song) => (
-                <option key={song.id} value={song.id}>
-                  {song.title}
-                </option>
-              ))}
-            </select>
-          )}
-        </form.Field>
+        {songs === undefined ? null : (
+          <>
+            <label className={LABEL_CLASS} htmlFor="task-song">
+              {t('tasks.linkedSong')}
+            </label>
+            <form.Field name="songId">
+              {(field) => (
+                <select
+                  id="task-song"
+                  value={field.state.value ?? NO_LINK_VALUE}
+                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
+                  className={SELECT_CLASS}
+                >
+                  <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
+                  {songs.map((song) => (
+                    <option key={song.id} value={song.id}>
+                      {song.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </form.Field>
+          </>
+        )}
 
-        <label className={LABEL_CLASS} htmlFor="task-session">
-          {t('tasks.linkedSession')}
-        </label>
-        <form.Field name="sessionId">
-          {(field) => (
-            <select
-              id="task-session"
-              value={field.state.value ?? NO_LINK_VALUE}
-              onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-              className={SELECT_CLASS}
-            >
-              <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
-              {props.sessions.map((session) => (
-                <option key={session.id} value={session.id}>
-                  {session.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </form.Field>
+        {sessions === undefined ? null : (
+          <>
+            <label className={LABEL_CLASS} htmlFor="task-session">
+              {t('tasks.linkedSession')}
+            </label>
+            <form.Field name="sessionId">
+              {(field) => (
+                <select
+                  id="task-session"
+                  value={field.state.value ?? NO_LINK_VALUE}
+                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
+                  className={SELECT_CLASS}
+                >
+                  <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
+                  {sessions.map((session) => (
+                    <option key={session.id} value={session.id}>
+                      {session.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </form.Field>
+          </>
+        )}
 
         <label className={LABEL_CLASS} htmlFor="task-due">
           {t('tasks.dueDate')}

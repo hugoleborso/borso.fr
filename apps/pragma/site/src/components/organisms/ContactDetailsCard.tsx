@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { followAnswer, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
 import { Card } from '../atoms/Card';
@@ -24,13 +24,16 @@ export function ContactDetailsCard(): JSX.Element {
           message={contactMessage}
           onSubmit={async (values) => {
             setContactMessage(null);
-            await whenSaved(
-              saveContactDetails.mutateAsync({
-                phone: values.phone.length === 0 ? null : values.phone,
-                email: values.email.length === 0 ? null : values.email,
-              }),
-              () => setContactMessage(t('account.contactDetailsSaved')),
-            );
+            const saving = saveContactDetails.mutateAsync({
+              phone: values.phone.length === 0 ? null : values.phone,
+              email: values.email.length === 0 ? null : values.email,
+            });
+            followAnswer(saving, {
+              onKept: () => setContactMessage(t('common.keptOnPhone')),
+              onAnswered: () => setContactMessage(t('account.contactDetailsSaved')),
+              onRefused: () => setContactMessage(null),
+            });
+            await whenAnsweredOrKept(saving);
           }}
         />
       </ReadStatus>

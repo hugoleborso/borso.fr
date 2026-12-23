@@ -1,8 +1,11 @@
 const CLOSED_PROMPT_ERROR_NAMES: ReadonlySet<string> = new Set(['NotAllowedError', 'AbortError']);
 
-// @FollowsBlueprint utils-pure-module
-export function isPasskeyPromptClosed(error: unknown): boolean {
-  return error instanceof Error && CLOSED_PROMPT_ERROR_NAMES.has(error.name);
+export class PasskeyPromptClosedError extends Error {
+  override readonly name = 'PasskeyPromptClosedError';
 }
 
-export const QUIET_WHEN_PROMPT_CLOSED = { isSaidByScreen: isPasskeyPromptClosed } as const;
+// @FollowsBlueprint utils-pure-module
+export function nameClosedPrompt(error: unknown): unknown {
+  const isClosed = error instanceof Error && CLOSED_PROMPT_ERROR_NAMES.has(error.name);
+  return isClosed ? new PasskeyPromptClosedError(error.name, { cause: error }) : error;
+}

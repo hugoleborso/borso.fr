@@ -1,13 +1,7 @@
 /** @Feature sessions */
 
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
-import {
-  type QueryMeta,
-  type QueryClient,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import { writeKeepingStaleness } from './cache-write.queries';
@@ -88,9 +82,8 @@ function nextPosition(items: readonly GearItemRecord[]): number {
 }
 
 // @FollowsBlueprint query-module
-export function useGearChecklist(sessionId: string, isEnabled = true, meta?: QueryMeta) {
+export function useGearChecklist(sessionId: string, isEnabled = true) {
   return useQuery({
-    meta,
     queryKey: gearItemKeys.checklist(sessionId),
     enabled: isEnabled,
     queryFn: async () => {

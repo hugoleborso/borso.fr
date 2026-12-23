@@ -22,6 +22,7 @@ import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { placeMomentMarks, isMomentToggleOn, selectCommentMoment } from './take-player.core';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export type TakePlayerLayout = 'panel' | 'sheet';
 
@@ -70,6 +71,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
   const playbackQuery = useTakePlaybackUrl(take.objectKey);
   const commentsQuery = useTakeComments(take.id);
   const createComment = useCreateTakeComment();
+  const newComment = useNewRecordId();
   const deleteComment = useDeleteTakeComment();
   const deleteTake = useDeleteTake();
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -92,6 +94,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
     onSubmit: async ({ value, formApi }) => {
       await whenSaved(
         createComment.mutateAsync({
+          id: newComment.id,
           takeId: take.id,
           songId: take.songId,
           body: value.body.trim(),
@@ -99,6 +102,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
         }),
         () => {
           formApi.reset();
+          newComment.renew();
           setMomentChoice(null);
         },
       );

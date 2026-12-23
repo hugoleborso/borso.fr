@@ -1,7 +1,7 @@
 /** @Feature sessions */
 
 import type { JSX } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -22,14 +22,14 @@ const NO_ROWS: readonly never[] = [];
 export function SessionDetailPage(): JSX.Element {
   const { t } = useTranslation();
   const { sessionId } = useParams<{ sessionId: string }>();
-  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined, SAID_WHEN_GONE);
+  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
   const membersQuery = useMembersList();
   const sessionsQuery = useSessionsList();
   const setlistsQuery = useSetlistsBySession(sessionId ?? '', sessionId !== undefined);
 
   const session = sessionQuery.data?.session ?? null;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- guests are counted from the session, members only name them
   const members = membersQuery.data?.members ?? NO_ROWS;
-  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const setlists = setlistsQuery.data?.setlists ?? NO_ROWS;
 
   if (selectReadOutcome([sessionQuery]) === 'loading') {
@@ -43,6 +43,7 @@ export function SessionDetailPage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
+        error={sessionQuery.error}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -53,7 +54,7 @@ export function SessionDetailPage(): JSX.Element {
     <SessionDetail
       session={session}
       members={members}
-      sessions={sessions}
+      sessions={sessionsQuery.data?.sessions}
       setlists={setlists}
       setlistsRead={setlistsQuery}
     />

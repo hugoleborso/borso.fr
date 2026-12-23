@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { InspirationsPage } from './InspirationsPage';
 
 const CALL_ME_MAYBE = {
@@ -55,6 +57,7 @@ function answerApi(request: Request): Response {
 function renderInspirationsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/inspirations']}>
         <InspirationsPage />
       </MemoryRouter>
@@ -117,5 +120,22 @@ describe('the inspirations page', () => {
       ),
     );
     expect(screen.getByRole('heading', { name: 'Call Me Maybe' })).toBeTruthy();
+  });
+
+  it('tells an edit refused because the inspiration is gone, though its sheet closed first', async () => {
+    const answer = deferred<Response>();
+    stub?.restore();
+    stub = stubFetch(async (request) =>
+      request.method === 'GET' ? answerApi(request) : await answer.promise,
+    );
+    renderInspirationsPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    answer.resolve(jsonResponse({ error: 'inspiration-not-found' }, 404));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
   });
 });

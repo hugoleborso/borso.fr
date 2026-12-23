@@ -5,7 +5,7 @@ import type { PracticeSongsSavePlan } from '../../routes/sessions/practice-songs
 import { ApiError, api } from '../api.client';
 import { sendInOrder } from '../outbox-saving.setup';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId } from './chosen-identifier.store';
+import { readEntryAppends } from './entry-appends.store';
 import { setlistKeys, showNewSetlist, updateSessionCache } from './setlists.queries';
 import {
   appendOptimisticSongs,
@@ -19,6 +19,7 @@ import {
 const PRACTICE_SONGS_WRITE_SCOPE = { id: 'practice-songs-writes' } as const;
 
 export interface SavePracticeSongsVariables {
+  readonly id: string;
   readonly practiceId: string;
   readonly setlistName: string;
   readonly plan: PracticeSongsSavePlan;
@@ -34,19 +35,11 @@ async function expectSuccess(sending: Promise<{ ok: boolean; status: number }>):
 export function selectOwnSetlistId(variables: SavePracticeSongsVariables): string | null {
   const { ownSetlistId, addSongIds } = variables.plan;
   if (ownSetlistId !== null) return ownSetlistId;
-  return addSongIds.length === 0 ? null : readChosenId(variables);
+  return addSongIds.length === 0 ? null : variables.id;
 }
 
-function listAppends({ plan }: SavePracticeSongsVariables): OptimisticSongAppend[] {
-  return plan.addSongIds.map((songId) => ({ songId, temporaryId: crypto.randomUUID() }));
-}
-
-const appendsByVariables = new WeakMap<SavePracticeSongsVariables, OptimisticSongAppend[]>();
-
-function readAppends(variables: SavePracticeSongsVariables): OptimisticSongAppend[] {
-  const appends = appendsByVariables.get(variables) ?? listAppends(variables);
-  appendsByVariables.set(variables, appends);
-  return appends;
+function readAppends({ id, plan }: SavePracticeSongsVariables): OptimisticSongAppend[] {
+  return readEntryAppends(id, plan.addSongIds);
 }
 
 function listAddedSongsSends(variables: SavePracticeSongsVariables): Send[] {

@@ -2,8 +2,6 @@ import { ApiError } from '../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_POST_LOGIN_PATH,
-  SAID_WHEN_RECOVERY_REFUSED,
-  SAID_WHEN_SIGN_IN_REFUSED,
   selectPostLoginPath,
   selectRecoveryRefusalKey,
   selectSignInRefusalKey,
@@ -40,12 +38,10 @@ describe('selectSignInRefusalKey', () => {
   ])('names the failure the sign-in flow plans for on a %i', (status, key) => {
     const refusal = new ApiError(status, 'login', null);
     expect(selectSignInRefusalKey(refusal)).toBe(key);
-    expect(SAID_WHEN_SIGN_IN_REFUSED.isSaidByScreen(refusal)).toBe(true);
   });
 
   it.each(UNPLANNED)('has no words of its own for %s', (error) => {
     expect(selectSignInRefusalKey(error)).toBeNull();
-    expect(SAID_WHEN_SIGN_IN_REFUSED.isSaidByScreen(error)).toBe(false);
   });
 });
 
@@ -57,11 +53,9 @@ describe('selectRecoveryRefusalKey', () => {
   ])('names the failure the recovery flow plans for on a %i', (status, key) => {
     const refusal = new ApiError(status, 'recover', null);
     expect(selectRecoveryRefusalKey(refusal)).toBe(key);
-    expect(SAID_WHEN_RECOVERY_REFUSED.isSaidByScreen(refusal)).toBe(true);
   });
 
   it.each(UNPLANNED)('leaves %s to the notice', (error) => {
     expect(selectRecoveryRefusalKey(error)).toBeNull();
-    expect(SAID_WHEN_RECOVERY_REFUSED.isSaidByScreen(error)).toBe(false);
   });
 });

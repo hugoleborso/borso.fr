@@ -2,7 +2,7 @@
 
 import type { JSX } from 'react';
 import { useMemo } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -23,7 +23,7 @@ const NO_ROWS: readonly never[] = [];
 export function SongDetailPage(): JSX.Element {
   const { t } = useTranslation();
   const { songId } = useParams<{ songId: string }>();
-  const songQuery = useSong(songId ?? '', songId !== undefined, SAID_WHEN_GONE);
+  const songQuery = useSong(songId ?? '', songId !== undefined);
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
   const compositionsQuery = useCompositions();
@@ -54,6 +54,7 @@ export function SongDetailPage(): JSX.Element {
   );
 
   const linkingComposition = selectCompositionOfSong(
+    // eslint-disable-next-line borso/no-default-on-unread-data -- the sketch link is drawn when found, no sentence says there is none
     compositionsQuery.data?.compositions ?? NO_ROWS,
     songId ?? '',
   );
@@ -69,6 +70,7 @@ export function SongDetailPage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />

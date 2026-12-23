@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import {
-  type MutationMeta,
   type QueryClient,
   QueryClientProvider,
-  type QueryMeta,
   useMutation,
   useQuery,
 } from '@tanstack/react-query';
@@ -12,13 +10,13 @@ import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
 import { ChangeSetAsideError } from '../../lib/change-set-aside.utils';
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import {
   createIsolatedQueryClient,
   deferred,
   flushTasks,
 } from '../../lib/queries/queries.test-utils';
 import { NetworkDropError } from '../../lib/read-batch.core';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
 import { FailureNotice } from './FailureNotice';
 
@@ -28,22 +26,36 @@ const SONGS_KEY = ['songs'];
 
 interface SongsScreenProps {
   readonly read: () => Promise<unknown>;
-  readonly meta?: QueryMeta;
+  readonly sentence?: string;
 }
 
-function SongsScreen({ read, meta }: SongsScreenProps): JSX.Element {
-  const songs = useQuery({ queryKey: SONGS_KEY, queryFn: read, meta });
-  return <p>{songs.status}</p>;
+function SongsScreen({ read, sentence }: SongsScreenProps): JSX.Element {
+  const songs = useQuery({ queryKey: SONGS_KEY, queryFn: read });
+  return (
+    <>
+      <p>{songs.status}</p>
+      {songs.error === null || sentence === undefined ? null : (
+        <FailureSentence error={songs.error}>{sentence}</FailureSentence>
+      )}
+    </>
+  );
 }
 
 interface SaveSheetProps {
   readonly save: () => Promise<unknown>;
-  readonly meta?: MutationMeta;
+  readonly sentence?: string;
 }
 
-function SaveSheet({ save, meta }: SaveSheetProps): JSX.Element {
-  const change = useMutation({ mutationFn: save, meta });
-  return <input aria-label="Save" type="button" onClick={() => change.mutate()} />;
+function SaveSheet({ save, sentence }: SaveSheetProps): JSX.Element {
+  const change = useMutation({ mutationFn: save });
+  return (
+    <>
+      <input aria-label="Save" type="button" onClick={() => change.mutate()} />
+      {change.error === null || sentence === undefined ? null : (
+        <FailureSentence error={change.error}>{sentence}</FailureSentence>
+      )}
+    </>
+  );
 }
 
 function SheetOverThePage({ read }: SongsScreenProps): JSX.Element {
@@ -110,21 +122,39 @@ describe('FailureNotice', () => {
     await waitFor(() => expect(readAlerts()).toEqual([]));
   });
 
-  it('leaves a marked read to its screen, through a retry too', async () => {
+  it('is quiet about the read a screen says itself, through a retry too', async () => {
     const answers = [Promise.reject(new Error('songs 404'))];
     const read = (): Promise<unknown> => answers.shift() ?? new Promise(() => undefined);
-    const saysThis404 = {
-      isSaidByScreen: (error: unknown) => error instanceof Error && error.message === 'songs 404',
-    };
-    render(around(client, <SongsScreen read={read} meta={saysThis404} />));
-    await screen.findByText('error');
+    const view = render(around(client, <SongsScreen read={read} sentence="Songs are gone." />));
+    await screen.findByText('Songs are gone.');
+    expect(readAlerts()).toEqual(['Songs are gone.']);
     act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
     await screen.findByText('pending');
+    await flushTasks();
+    view.rerender(around(client, <SongsScreen read={read} />));
     await flushTasks();
     expect(readAlerts()).toEqual([]);
   });
 
-  it('tells a refused change nobody marked, until the member closes it', async () => {
+  it('never paints a failure a screen says in the same commit', async () => {
+    const painted: string[] = [];
+    const watch = new MutationObserver(() => painted.push(document.body.textContent));
+    render(
+      around(
+        client,
+        <SaveSheet save={() => Promise.reject(new Error('save 422'))} sentence="Not kept." />,
+      ),
+    );
+    watch.observe(document.body, { childList: true, subtree: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Not kept.');
+    await flushTasks();
+    watch.disconnect();
+    expect(painted.some((text) => text.includes('Not kept.'))).toBe(true);
+    expect(painted.filter((text) => text.includes(WRITE_FAILED))).toEqual([]);
+  });
+
+  it('tells a refused change nobody said, until the member closes it', async () => {
     render(around(client, <SaveSheet save={() => Promise.reject(new Error('save 422'))} />));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(WRITE_FAILED)).toBeTruthy();
@@ -154,35 +184,55 @@ describe('FailureNotice', () => {
     expect(await screen.findByText(/^This needs the network/)).toBeTruthy();
   });
 
-  it('leaves a marked refusal to its sheet, and tells it when the sheet is gone first', async () => {
+  it('leaves a refusal to the sentence of its sheet, for good, and tells it when the sheet closed first', async () => {
     const answers = [deferred<unknown>(), deferred<unknown>()];
     const [whileOpen, onceGone] = answers;
     const save = async (): Promise<never> => {
       await answers.shift()?.promise;
       throw new Error('save 422');
     };
-    const view = render(around(client, <SaveSheet save={save} meta={SAID_BY_SCREEN} />));
+    const sheet = <SaveSheet save={save} sentence="Not kept." />;
+    const view = render(around(client, sheet));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     whileOpen?.resolve(null);
+    await screen.findByText('Not kept.');
+    view.rerender(around(client, null));
     await flushTasks();
     expect(readAlerts()).toEqual([]);
 
+    view.rerender(around(client, sheet));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     view.rerender(around(client, null));
     onceGone?.resolve(null);
     expect(await screen.findByText(WRITE_FAILED)).toBeTruthy();
   });
 
-  it('tells a marked refusal that a second change of the same sheet took the place of', async () => {
+  it('tells a refusal that a second change of the same sheet took the place of', async () => {
     const first = deferred<unknown>();
     const answers = [first.promise.then(refuseRead), new Promise(() => undefined)];
     const save = (): Promise<unknown> => answers.shift() ?? Promise.resolve();
-    render(around(client, <SaveSheet save={save} meta={SAID_BY_SCREEN} />));
+    render(around(client, <SaveSheet save={save} sentence="Not kept." />));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(answers).toHaveLength(0));
     first.resolve(null);
     expect(await screen.findByText(WRITE_FAILED)).toBeTruthy();
+  });
+
+  it('is said once while a scene has its own notice, and by the page again after it', async () => {
+    const scene = (
+      <>
+        <FailureNotice place="in-scene" />
+        <SongsScreen read={refuseRead} />
+      </>
+    );
+    const view = render(around(client, scene));
+    await screen.findByText(READ_FAILED);
+    expect(readAlerts()).toEqual([READ_FAILED]);
+    expect(screen.getByRole('alert').closest('.fixed')).toBeNull();
+    view.rerender(around(client, <SongsScreen read={refuseRead} />));
+    await waitFor(() => expect(screen.getByRole('alert').closest('.fixed')).not.toBeNull());
+    expect(readAlerts()).toEqual([READ_FAILED]);
   });
 
   it('speaks the language of the member, over an open sheet that still lets it be touched', async () => {

@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followAnswer } from '../../lib/outbox-saving.setup';
 import type { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
 import { OutreachTemplateSheet } from './OutreachTemplateSheet';
@@ -36,9 +36,10 @@ export function OutreachTemplateAction({
           onClose={() => onOpenChange(false)}
           onSave={(body) => {
             setMessage(null);
-            followSaving(saving.mutateAsync({ body }), {
-              onSaved: () => setMessage(t('bars.outreachTemplateSaved')),
-              onError: () => undefined,
+            followAnswer(saving.mutateAsync({ body }), {
+              onKept: () => setMessage(t('common.keptOnPhone')),
+              onAnswered: () => setMessage(t('bars.outreachTemplateSaved')),
+              onRefused: () => setMessage(null),
             });
           }}
         />

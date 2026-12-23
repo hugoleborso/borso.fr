@@ -1,7 +1,7 @@
 /** @Feature audience-voting */
 
 import type { JSX } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -16,7 +16,7 @@ export function SessionAudiencePage(): JSX.Element {
   const { t } = useTranslation();
   const labelOf = useSessionLabel();
   const { sessionId } = useParams<{ sessionId: string }>();
-  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined, SAID_WHEN_GONE);
+  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
   const session = sessionQuery.data?.session ?? null;
 
   if (selectReadOutcome([sessionQuery]) === 'loading') {
@@ -30,6 +30,7 @@ export function SessionAudiencePage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
+        error={sessionQuery.error}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />

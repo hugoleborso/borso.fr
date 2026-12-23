@@ -6,11 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
+import { songKeys } from '../../lib/queries/songs.queries';
+import { SongEditPage } from './SongEditPage';
 import { SongDetailPage } from './SongDetailPage';
 
 vi.mock('../../observability/product-event.adapter', () => ({
@@ -109,13 +114,18 @@ function answerSongApi(
   return new Response(null, { status: 404 });
 }
 
-function renderSongPage(search = ''): void {
+function renderSongPage(
+  search = '',
+  client = createIsolatedQueryClient(),
+  editPage = <p>Song edit form</p>,
+): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={client}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/catalog/${SONG.id}${search}`]}>
         <Routes>
           <Route path="/catalog/:songId" element={<SongDetailPage />} />
-          <Route path="/catalog/:songId/edit" element={<p>Song edit form</p>} />
+          <Route path="/catalog/:songId/edit" element={editPage} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -300,5 +310,46 @@ describe('song page', () => {
     renderSongPage('?take=take-1');
     await screen.findByRole('heading', { name: 'Get Lucky' });
     expect(screen.getByRole('tab', { name: /^Takes/ }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('tells a refresh answered 404 while the page still shows the saved song', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === `/api/songs/${SONG.id}`
+          ? jsonResponse({ error: 'song-not-found' }, 404)
+          : answerSongApi(request),
+      ),
+    );
+    const client = createIsolatedQueryClient();
+    client.setQueryData(songKeys.byId(SONG.id), { song: SONG });
+    renderSongPage('', client);
+    void client.invalidateQueries({ queryKey: songKeys.byId(SONG.id) });
+    expect(
+      await screen.findByText('The latest data could not be loaded. Check the connection.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: SONG.title })).toBeTruthy();
+  });
+
+  it('says once that an edited song took a track another song holds, on the page it lands on', async () => {
+    const answer = deferred<Response>();
+    stub?.restore();
+    stub = stubFetch(async (request) =>
+      request.method === 'PUT' ? await answer.promise : answerSongApi(request),
+    );
+    renderSongPage('/edit', createIsolatedQueryClient(), <SongEditPage />);
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Lucky' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Count in four.');
+    const shown: string[] = [];
+    const watch = new MutationObserver(() => shown.push(document.body.textContent));
+    watch.observe(document.body, { childList: true, subtree: true });
+    const taken = { error: 'deezer-track-taken', songId: 'song-2', songTitle: 'One More Time' };
+    answer.resolve(jsonResponse(taken, 409));
+    await screen.findByText(/One More Time/);
+    await flushTasks();
+    watch.disconnect();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(shown.filter((text) => text.includes('could not be saved'))).toEqual([]);
   });
 });

@@ -86,5 +86,3 @@ const ROUND_ALREADY_OPEN_STATUS = 409;
 export function isRoundAlreadyOpen(error: unknown): boolean {
   return error instanceof ApiError && error.status === ROUND_ALREADY_OPEN_STATUS;
 }
-
-export const SAID_WHEN_ROUND_ALREADY_OPEN = { isSaidByScreen: isRoundAlreadyOpen } as const;

@@ -10,7 +10,6 @@ import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { setlistKeys } from './setlists.queries';
 import type { EntriesCache } from './setlists.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { pickChosenId, readChosenId } from './chosen-identifier.store';
 import { replaceEntityById } from './optimistic.utils';
 
 const BREAK_MUTATION_KEY = [...setlistKeys.all, 'break-mutation'] as const;
@@ -76,6 +75,7 @@ function useOptimisticBreaks<Variables extends { readonly setlistId: string }>(
 }
 
 interface BreakInsertion {
+  readonly id: string;
   readonly setlistId: string;
   readonly afterEntryId: string;
 }
@@ -92,14 +92,13 @@ export function useInsertSetlistBreak() {
     ...useOptimisticBreaks<BreakInsertion>((queryClient, variables) => (breaks) => {
       const songsBefore = countSongsUpTo(queryClient, variables);
       const position = selectInsertedBreakPosition(breaks, songsBefore);
-      const { setlistId } = variables;
-      const id = readChosenId(variables);
+      const { id, setlistId } = variables;
       return [...breaks, { id, setlistId, label: '', position, songsBefore }];
     }),
     mutationFn: async (variables: BreakInsertion) => {
       const response = await api.api.setlists[':id'].breaks.$post({
         param: { id: variables.setlistId },
-        json: { afterEntryId: variables.afterEntryId, label: '', ...pickChosenId(variables) },
+        json: { afterEntryId: variables.afterEntryId, label: '', id: variables.id },
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `break ${response.status}`, null);

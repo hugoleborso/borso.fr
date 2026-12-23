@@ -95,7 +95,3 @@ const REFUSAL_KEY_BY_STATUS = new Map<number, ParseKeys>([
 export function selectRefusalKey(error: unknown): ParseKeys | null {
   return error instanceof ApiError ? (REFUSAL_KEY_BY_STATUS.get(error.status) ?? null) : null;
 }
-
-export const SAID_WHEN_REFUSAL_KNOWN = {
-  isSaidByScreen: (error: unknown): boolean => selectRefusalKey(error) !== null,
-} as const;

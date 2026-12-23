@@ -1,6 +1,5 @@
 /** @Feature bars */
 
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +9,7 @@ import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
 import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
+import { FailureSentence } from '../molecules/FailureSentence';
 
 const DEBOUNCE_MS = 600;
 const SEARCH_INPUT_CLASS = composeClassName(inputVariants(), 'pl-9');
@@ -46,7 +46,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
     publishDebouncedQuery(nextQuery.trim());
   };
 
-  const search = useBarPlaceSearch(debouncedQuery, SAID_BY_SCREEN);
+  const search = useBarPlaceSearch(debouncedQuery);
   const hits = search.data?.hits ?? [];
   const hasSearched = debouncedQuery.length > 0 && !search.isFetching && search.error === null;
 
@@ -61,9 +61,9 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           <Input placeholder={t('bars.searchPlaceholder')} className={SEARCH_INPUT_CLASS} />
         </SearchField>
         {search.error === null ? null : (
-          <p className="text-meta text-danger mt-3 mb-0" role="alert">
+          <FailureSentence error={search.error} className="mt-3">
             {t('common.searchFailed')}
-          </p>
+          </FailureSentence>
         )}
         {search.isFetching ? (
           <p className="text-meta text-ink-soft italic mt-3 mb-0">{t('common.loading')}</p>

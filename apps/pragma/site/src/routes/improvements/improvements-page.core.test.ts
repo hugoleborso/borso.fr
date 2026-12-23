@@ -6,7 +6,6 @@ import {
   DEFAULT_STATUS_FILTER,
   filterByStatus,
   readStatus,
-  SAID_WHEN_REFUSAL_KNOWN,
   selectRefusalKey,
   selectImprovementDeletionEffect,
   selectKindBadgeKey,
@@ -104,14 +103,12 @@ describe('selectRefusalKey', () => {
   ])('says what a %i means in the page', (status, key) => {
     const refusal = new ApiError(status, 'improvement', null);
     expect(selectRefusalKey(refusal)).toBe(key);
-    expect(SAID_WHEN_REFUSAL_KNOWN.isSaidByScreen(refusal)).toBe(true);
   });
 
   it.each([null, new Error('offline'), new ApiError(422, 'improvement 422', null)])(
     'leaves %s to the notice',
     (error) => {
       expect(selectRefusalKey(error)).toBeNull();
-      expect(SAID_WHEN_REFUSAL_KNOWN.isSaidByScreen(error)).toBe(false);
     },
   );
 });

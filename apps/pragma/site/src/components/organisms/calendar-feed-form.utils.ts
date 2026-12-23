@@ -30,10 +30,6 @@ export function selectCalendarFeedRefusalKey(error: unknown): CalendarFeedRefusa
   return error instanceof ApiError ? (REFUSAL_KEY_BY_STATUS.get(error.status) ?? null) : null;
 }
 
-export const SAID_WHEN_FEED_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => selectCalendarFeedRefusalKey(error) !== null,
-} as const;
-
 export type CalendarFeedSaveOutcome = 'saved' | 'refused';
 
 export function isAddressFieldKeptOpen(outcome: CalendarFeedSaveOutcome): boolean {

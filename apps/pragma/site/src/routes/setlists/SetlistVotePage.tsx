@@ -1,6 +1,7 @@
 import { DEFAULT_TARGET_SONG_COUNT } from '@domain/setlist-vote.core';
 /** @Feature setlist-voting */
 
+import { indexRows } from '../../lib/found-row.utils';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,8 +34,6 @@ import {
 import { readMemberPoints } from '../../lib/queries/voting.utils';
 import {
   DEFAULT_VOTE_PANEL,
-  indexMembersById,
-  indexSongsById,
   isBallotShown,
   isTallyShown,
   isVotingPageState,
@@ -52,6 +51,8 @@ import {
   type VoteMode,
 } from './vote-deck.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistVotePage(): JSX.Element {
@@ -89,15 +90,17 @@ export function SetlistVotePage(): JSX.Element {
 
   const targetSongCount = typedTarget ?? board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
   const isDeck = isDeckMode(voteMode);
-  const isBallotVisible = isBallotShown(isVoting, votePanel);
+  const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
   const isTallyVisible = isTallyShown(isVoting, votePanel);
-  const isShowingClosing = pageState === 'closing' && proposal.data !== undefined;
+  const namesOutcome = selectReadOutcome([songs]);
+  const isShowingClosing =
+    pageState === 'closing' && proposal.data !== undefined && namesOutcome === 'read';
   const proposedSongIds = (proposal.data ?? []).map((tally) => tally.songId).join(',');
   const songList = songs.data?.songs ?? [];
   const deckSongs = selectShuffledDeck(songList, deckSeed);
   const boardData = board.data;
-  const songsById = indexSongsById(songList);
-  const membersById = indexMembersById(members.data?.members ?? []);
+  const songsById = indexRows(songs.data?.songs);
+  const membersById = indexRows(members.data?.members);
   const pointsBySongId = projectPointsBySongId(songList, (songId) =>
     boardData === undefined ? 0 : readMemberPoints(boardData, memberId, songId),
   );
@@ -155,7 +158,7 @@ export function SetlistVotePage(): JSX.Element {
       : selectSetlistDisplayName(setlist.data.setlist.name, t('voting.untitled'));
 
   return (
-    <section className="flex flex-col gap-4 pb-8">
+    <section className="flex flex-col gap-4 pt-4 pb-8 sm:pt-7">
       <PageHeader
         className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mb-0"
         back={{ to: `/setlists/${setlistId}`, label: displayedName }}
@@ -167,12 +170,14 @@ export function SetlistVotePage(): JSX.Element {
         <p className="m-0 text-meta text-ink-soft">{t('voting.howItRunsClose')}</p>
       </div>
 
-      <TargetSongCountField
-        value={targetSongCount}
-        onChange={setTypedTarget}
-        onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
-        isVoting={isVoting}
-      />
+      {board.data === undefined ? null : (
+        <TargetSongCountField
+          value={targetSongCount}
+          onChange={setTypedTarget}
+          onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
+          isVoting={isVoting}
+        />
+      )}
 
       {isShowingClosing ? (
         <VoteClosePanel
@@ -269,7 +274,9 @@ export function SetlistVotePage(): JSX.Element {
       ) : null}
 
       {isTallyVisible && board.data !== undefined ? (
-        <VoteTally tallies={board.data.tallies} songsById={songsById} membersById={membersById} />
+        <ReadStatus outcome={namesOutcome}>
+          <VoteTally tallies={board.data.tallies} songsById={songsById} membersById={membersById} />
+        </ReadStatus>
       ) : null}
       {stripAction === null ? null : <BottomActions>{stripAction}</BottomActions>}
     </section>

@@ -6,6 +6,7 @@ import { ApiError } from '../api.client';
 export interface TakenDeezerTrack {
   readonly songId: string;
   readonly songTitle: string;
+  readonly error: ApiError;
 }
 
 const deezerTrackTakenBodySchema = z.object({
@@ -19,9 +20,5 @@ export function selectTakenTrack(error: unknown): TakenDeezerTrack | null {
   if (!(error instanceof ApiError)) return null;
   const taken = deezerTrackTakenBodySchema.safeParse(error.body);
   if (!taken.success) return null;
-  return { songId: taken.data.songId, songTitle: taken.data.songTitle };
+  return { songId: taken.data.songId, songTitle: taken.data.songTitle, error };
 }
-
-export const SAID_WHEN_TRACK_TAKEN = {
-  isSaidByScreen: (error: unknown): boolean => selectTakenTrack(error) !== null,
-} as const;

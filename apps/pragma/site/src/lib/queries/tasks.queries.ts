@@ -5,7 +5,7 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId, withChosenId } from './chosen-identifier.store';
+import type { Identified } from './repeated-creation.core';
 
 const TASKS_WRITE_SCOPE = { id: 'tasks-writes' } as const;
 
@@ -16,7 +16,7 @@ export const taskKeys = {
 
 type TasksListResponse = InferResponseType<typeof api.api.tasks.$get>;
 export type TaskRow = TasksListResponse['tasks'][number];
-type TaskCreateVariables = Parameters<typeof api.api.tasks.$post>[0]['json'];
+type TaskCreateVariables = Identified<Parameters<typeof api.api.tasks.$post>[0]['json']>;
 type TaskUpdateVariables = { id: string } & Parameters<
   (typeof api.api.tasks)[':id']['$put']
 >[0]['json'];
@@ -56,7 +56,7 @@ export function useCreateTask() {
     scope: TASKS_WRITE_SCOPE,
     mutationKey: taskKeys.all,
     mutationFn: async (variables: TaskCreateVariables) => {
-      const response = await api.api.tasks.$post({ json: withChosenId(variables) });
+      const response = await api.api.tasks.$post({ json: variables });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -65,7 +65,7 @@ export function useCreateTask() {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
-      const temporaryId = readChosenId(variables);
+      const temporaryId = variables.id;
       writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: [...old.tasks, buildOptimisticTask(temporaryId, variables)] };

@@ -24,7 +24,7 @@ import {
   useMasteryDefaults,
   useSaveMasteryDefault,
 } from '../../lib/queries/mastery.queries';
-import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { type ReadOutcome, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { ScoreInput } from '../atoms/ScoreInput';
@@ -190,7 +190,9 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
       <h3 className="font-display text-title text-ink m-0 mb-4">
         {t('members.masteryMatrixTitle')}
       </h3>
-      {members.length === 0 || instruments.length === 0 ? (
+      {defaults.data === undefined ? (
+        <ReadStatus outcome={selectReadOutcome([defaults])} />
+      ) : members.length === 0 || instruments.length === 0 ? (
         <ReadStatus outcome={outcome}>
           <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
         </ReadStatus>

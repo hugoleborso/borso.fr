@@ -2,8 +2,7 @@
 
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import type { ParseKeys } from 'i18next';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   IMPROVEMENT_KINDS,
@@ -31,7 +30,7 @@ export interface ImprovementFormValues {
 export interface ImprovementFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: ImprovementFormValues;
-  readonly failureKey: ParseKeys | null;
+  readonly refusal: ReactNode;
   readonly onSave: (values: ImprovementFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -42,7 +41,7 @@ const FIELD_CLASS = 'flex flex-col gap-1 text-meta text-ink-soft';
 export function ImprovementFormSheet({
   isNew,
   initialValues,
-  failureKey,
+  refusal,
   onSave,
   onClose,
 }: ImprovementFormSheetProps): JSX.Element {
@@ -69,11 +68,7 @@ export function ImprovementFormSheet({
       }}
       footer={
         <>
-          {failureKey === null ? null : (
-            <p className="m-0 basis-full text-meta text-danger" role="alert">
-              {t(failureKey)}
-            </p>
-          )}
+          {refusal}
           <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
             {([canSubmit, isSubmitting]) => (
               <Button

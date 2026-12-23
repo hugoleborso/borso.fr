@@ -113,8 +113,9 @@ describe('a song added to a setlist with no network', () => {
     const app = await openSetlist(server);
     setOnline(false);
 
-    const append = { songId: 'song-3', temporaryId: crypto.randomUUID() };
-    act(() => app.screen().add.mutate({ setlistId: SETLIST_ID, appends: [append] }));
+    act(() =>
+      app.screen().add.mutate({ id: 'batch-1', setlistId: SETLIST_ID, songIds: ['song-3'] }),
+    );
     await settle();
     const [first, second, added] = app.entryIds();
     const entryIds = [added, first, second].map(String);

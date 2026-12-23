@@ -112,4 +112,13 @@ describe('a transition comment draft', () => {
     );
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('offers no empty field and no Save while the comment could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderModal('unread');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+  });
 });

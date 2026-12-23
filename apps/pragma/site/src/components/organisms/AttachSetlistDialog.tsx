@@ -66,27 +66,27 @@ export function AttachSetlistDialog({
             </span>
           </ListRow>
         )}
-        <ReadStatus outcome={selectReadOutcome([setlistsQuery])}>
+        <ReadStatus outcome={selectReadOutcome([setlistsQuery, sessionsQuery])}>
           {candidates.length === 0 ? (
             <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
           ) : null}
+          {candidates.map((setlist) => (
+            <ListRow
+              key={setlist.id}
+              onClick={() => attach(setlist)}
+              disabled={linkSetlist.isPending}
+              leading={<Icon name="setlist" className="text-ink-soft" />}
+              className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1 truncate text-ink">
+                {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
+              </span>
+              <span className="text-meta text-ink-soft">
+                {t('setlist.songCount', { count: setlist.songCount })}
+              </span>
+            </ListRow>
+          ))}
         </ReadStatus>
-        {candidates.map((setlist) => (
-          <ListRow
-            key={setlist.id}
-            onClick={() => attach(setlist)}
-            disabled={linkSetlist.isPending}
-            leading={<Icon name="setlist" className="text-ink-soft" />}
-            className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
-          >
-            <span className="min-w-0 flex-1 truncate text-ink">
-              {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
-            </span>
-            <span className="text-meta text-ink-soft">
-              {t('setlist.songCount', { count: setlist.songCount })}
-            </span>
-          </ListRow>
-        ))}
       </div>
     </Sheet>
   );

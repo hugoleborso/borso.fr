@@ -3,7 +3,7 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -28,7 +28,7 @@ export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
   const returnTo = useReturnTo();
   const { compositionId } = useParams<{ compositionId: string }>();
-  const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined, SAID_WHEN_GONE);
+  const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined);
   const inspirationsQuery = useInspirationsList();
   const rename = useRenameComposition();
   const remove = useDeleteComposition();
@@ -49,6 +49,7 @@ export function SketchPage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(sketchQuery.error, t('sketch.notFound'))}
+        error={sketchQuery.error}
         backTo="/compos"
         backLabel={t('compos.title')}
       />

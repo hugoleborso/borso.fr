@@ -4,10 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId, withChosenId } from './chosen-identifier.store';
 import { instrumentKeys } from './instruments.queries';
 import { predictMemberRoster } from './member-roster.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import type { Identified } from './repeated-creation.core';
 
 const MEMBERS_WRITE_SCOPE = { id: 'members-writes' } as const;
 const MEMBERS_API_ROOT = 'members';
@@ -23,9 +23,9 @@ export const memberKeys = {
 type MembersListResponse = InferResponseType<typeof api.api.members.$get>;
 export type ListedMember = MembersListResponse['members'][number];
 type MemberRow = ListedMember;
-type MemberCreateVariables = Parameters<typeof api.api.members.$post>[0]['json'] & {
-  color: string;
-};
+type MemberCreateVariables = Identified<
+  Parameters<typeof api.api.members.$post>[0]['json'] & { color: string }
+>;
 type MemberUpdateVariables = { id: string } & Parameters<
   (typeof api.api.members)[':id']['$put']
 >[0]['json'];
@@ -72,7 +72,7 @@ export function useCreateMember() {
     scope: MEMBERS_WRITE_SCOPE,
     mutationKey: memberKeys.all,
     mutationFn: async (variables: MemberCreateVariables) => {
-      const response = await api.api.members.$post({ json: withChosenId(variables) });
+      const response = await api.api.members.$post({ json: variables });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return response.json();
@@ -81,7 +81,7 @@ export function useCreateMember() {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
-      const temporaryId = readChosenId(variables);
+      const temporaryId = variables.id;
       const inserted: MemberRow = {
         id: temporaryId,
         firstName: variables.firstName,

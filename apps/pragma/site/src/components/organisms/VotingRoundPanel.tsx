@@ -12,6 +12,7 @@ import {
 import type { PoolEntryView } from '../../lib/queries/audience.utils';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { StandingSongRow } from '../molecules/StandingSongRow';
 import { VoteCountdown } from '../molecules/VoteCountdown';
 import {
@@ -21,7 +22,6 @@ import {
   isRoundAlreadyOpen,
   type RoundHistoryLine,
   type RoundOutcome,
-  SAID_WHEN_ROUND_ALREADY_OPEN,
   selectParticipation,
   selectRoundHistoryLines,
 } from './voting-round-panel.core';
@@ -39,9 +39,11 @@ export function VotingRoundPanel({
   const { t, i18n } = useTranslation();
   const voteState = useConcertVoteState(sessionId, null);
   const history = useRoundHistory(sessionId);
-  const openRound = useOpenRound(SAID_WHEN_ROUND_ALREADY_OPEN);
+  const openRound = useOpenRound();
   const isAlreadyOpen = isRoundAlreadyOpen(openRound.error);
 
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a past round is only ever drawn, no sentence says there was none
+  const pastRounds = history.data?.rounds ?? [];
   const round = voteState.data?.state.round ?? null;
   const isRoundOpen = round?.isOpen === true;
   const voteAddress = buildVoteAddress(globalThis.location.origin, sessionId);
@@ -50,10 +52,10 @@ export function VotingRoundPanel({
     voteState.data?.state.ballotCount ?? 0,
     voteState.data?.state.capacity ?? null,
   );
-  const historyLines = selectRoundHistoryLines(history.data?.rounds ?? [], i18n.language);
+  const historyLines = selectRoundHistoryLines(pastRounds, i18n.language);
   const standing = voteState.data?.state.pool ?? [];
   const outcome = selectReadOutcome([voteState]);
-  const isResultShown = hasAnyRoundOpened(round, history.data?.rounds.length ?? 0);
+  const isResultShown = hasAnyRoundOpened(round, pastRounds.length);
   const isParticipationShown = isResultShown && outcome === 'read';
 
   const OUTCOME_LABEL: Record<RoundOutcome['kind'], (outcome: RoundOutcome) => string> = {
@@ -86,9 +88,9 @@ export function VotingRoundPanel({
             {t('audience.openRound')}
           </Button>
           {isAlreadyOpen ? (
-            <p className="text-meta text-danger m-0" role="alert">
+            <FailureSentence error={openRound.error}>
               {t('audience.roundAlreadyOpen')}
-            </p>
+            </FailureSentence>
           ) : null}
           {isParticipationShown ? (
             <p className="text-meta text-ink-soft m-0">

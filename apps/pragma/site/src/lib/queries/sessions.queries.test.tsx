@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { readChosenId } from './chosen-identifier.store';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -35,8 +34,8 @@ describe('useCreateSession', () => {
     const slot = createMutateSlot<CreateSession>();
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
 
-    const practice = { kind: 'practice', date: '2026-12-24T18:00:00.000Z' } as const;
-    const newId = readChosenId(practice);
+    const newId = 'session-new';
+    const practice = { id: newId, kind: 'practice', date: '2026-12-24T18:00:00.000Z' } as const;
     const creation = slot
       .read()(practice)
       .catch(() => null);

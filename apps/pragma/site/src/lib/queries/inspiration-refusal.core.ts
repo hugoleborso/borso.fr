@@ -34,11 +34,3 @@ export function readInspirationRefusal(error: unknown): InspirationRefusal | nul
 export function isInspirationDeletedMeanwhile(error: unknown): boolean {
   return readInspirationRefusal(error)?.kind === 'inspiration-not-found';
 }
-
-export const SAID_WHEN_INSPIRATION_GONE = {
-  isSaidByScreen: isInspirationDeletedMeanwhile,
-} as const;
-
-export const SAID_WHEN_INSPIRATION_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => readInspirationRefusal(error) !== null,
-} as const;

@@ -10,6 +10,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
+import { FailureSentence } from '../../components/molecules/FailureSentence';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { InspirationForm } from '../../components/organisms/InspirationForm';
 import { InspirationList } from '../../components/organisms/InspirationList';
@@ -18,11 +19,7 @@ import {
   startInspirationForm,
 } from '../../components/organisms/inspiration-form.core';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
-import {
-  readInspirationRefusal,
-  SAID_WHEN_INSPIRATION_GONE,
-  SAID_WHEN_INSPIRATION_REFUSED,
-} from '../../lib/queries/inspiration-refusal.core';
+import { readInspirationRefusal } from '../../lib/queries/inspiration-refusal.core';
 import {
   type InspirationRecord,
   useCreateInspiration,
@@ -32,6 +29,7 @@ import {
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { selectDeletionRefusalMessage } from './inspirations-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInspiration {
   readonly inspirationId: string | null;
@@ -50,8 +48,9 @@ export function InspirationsPage(): JSX.Element {
   const list = useInspirationsList();
   const signedInMember = useSignedInMember();
   const create = useCreateInspiration();
-  const update = useUpdateInspiration(SAID_WHEN_INSPIRATION_GONE);
-  const remove = useDeleteInspiration(SAID_WHEN_INSPIRATION_REFUSED);
+  const newInspiration = useNewRecordId();
+  const update = useUpdateInspiration();
+  const remove = useDeleteInspiration();
   const [edited, setEdited] = useState<EditedInspiration | null>(null);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
@@ -65,7 +64,8 @@ export function InspirationsPage(): JSX.Element {
     await whenSaved(
       inspirationId === null
         ? create.mutateAsync({
-            inspiration: { id: crypto.randomUUID(), ...fields },
+            id: newInspiration.id,
+            fields,
             author: signedInMember.data ?? null,
           })
         : update.mutateAsync({ id: inspirationId, changes: fields }),
@@ -81,9 +81,9 @@ export function InspirationsPage(): JSX.Element {
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('inspirations.title')} />
       {deletionMessage === null ? null : (
-        <HintText tone="danger" role="alert">
+        <FailureSentence error={remove.error}>
           {t(deletionMessage.key, { sketches: deletionMessage.sketchTitles })}
-        </HintText>
+        </FailureSentence>
       )}
       <ReadStatus outcome={selectReadOutcome([list])}>
         {inspirations.length > 0 ? null : (
@@ -116,7 +116,15 @@ export function InspirationsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_INSPIRATION)}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon="plus"
+          onClick={() => {
+            newInspiration.renew();
+            setEdited(NEW_INSPIRATION);
+          }}
+        >
           {t('inspirations.new')}
         </Button>
       </BottomActions>

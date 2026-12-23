@@ -1,11 +1,6 @@
 import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
-import {
-  readAuthorizationQuery,
-  readSignedOAuthQuery,
-  SAID_WHEN_REQUEST_INVALID,
-  selectConsentView,
-} from './consent.core';
+import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readAuthorizationQuery', () => {
@@ -57,14 +52,12 @@ describe('selectConsentView', () => {
   it('says itself that a refused request is not valid', () => {
     const refused = { ...FIRST_TRY, isLoading: false, errorUpdateCount: 1, error: REFUSED };
     expect(selectConsentView(refused)).toBe('invalid');
-    expect(SAID_WHEN_REQUEST_INVALID.isSaidByScreen(REFUSED)).toBe(true);
   });
 
   it('never calls a request invalid because the server broke or the network was cut', () => {
     for (const error of [BROKEN, new TypeError('Failed to fetch')]) {
       const unread = { ...FIRST_TRY, isLoading: false, errorUpdateCount: 1, error };
       expect(selectConsentView(unread)).toBe('unread');
-      expect(SAID_WHEN_REQUEST_INVALID.isSaidByScreen(error)).toBe(false);
     }
   });
 });

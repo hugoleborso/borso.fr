@@ -1,6 +1,6 @@
 /** @Feature auth */
 
-import { type MutationMeta, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
@@ -107,10 +107,9 @@ function withCalendarFeeds(
 }
 
 // @FollowsBlueprint query-settled-from-the-write-response
-export function useAddCalendarFeed(meta?: MutationMeta) {
+export function useAddCalendarFeed() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: async (variables: { address: string }) => {
       const response = await api.api.me['calendar-feeds'].$post({ json: variables });
       await throwOnFailure(response, 'calendar-feed');
@@ -146,9 +145,8 @@ export function useRemoveCalendarFeed() {
   });
 }
 
-export function useChangePassword(meta?: MutationMeta) {
+export function useChangePassword() {
   return useMutation({
-    meta,
     mutationFn: async (variables: { currentPassword: string; newPassword: string }) => {
       const response = await api.api.me.password.$put({ json: variables });
       await throwOnFailure(response, 'password');
@@ -158,10 +156,9 @@ export function useChangePassword(meta?: MutationMeta) {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useRegisterPasskey(meta?: MutationMeta) {
+export function useRegisterPasskey() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: async (variables: { label: string }) => {
       const optionsResponse = await api.api.me.passkeys.options.$post();
       await throwOnFailure(optionsResponse, 'passkey-options');

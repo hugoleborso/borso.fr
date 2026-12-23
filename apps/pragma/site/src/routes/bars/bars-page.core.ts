@@ -1,6 +1,7 @@
 import { type AvailableSupport, type BarStatus, type ConcertMood } from '@domain/bar-profile.core';
 /** @Feature bars */
 
+import { findKnown, findRow, indexRows } from '../../lib/found-row.utils';
 import {
   type BarFormInitial,
   type BarFormSubmitPayload,
@@ -74,12 +75,15 @@ export interface BarOwnerCandidate {
   readonly firstName: string;
 }
 
-export function selectOwnerName(
-  owners: readonly BarOwnerCandidate[],
+export function selectOwnerLabel(
+  owners: readonly BarOwnerCandidate[] | undefined,
   ownerMemberId: string | null,
+  unassignedLabel: string,
 ): string | null {
-  const owner = owners.find((candidate) => candidate.id === ownerMemberId);
-  return owner === undefined ? null : owner.firstName;
+  if (ownerMemberId === null) return unassignedLabel;
+  const owner = findRow(indexRows(owners), ownerMemberId);
+  if (owner === 'unread') return null;
+  return owner === 'gone' ? unassignedLabel : owner.firstName;
 }
 
 export interface LabelledKanbanCard extends KanbanCard {
@@ -151,7 +155,7 @@ export function selectFormForBar(
   barId: string,
   current: BarFormInitial,
 ): BarFormInitial {
-  const bar = bars.find((candidate) => candidate.id === barId);
+  const bar = findKnown(indexRows(bars), barId);
   return bar === undefined ? current : buildBarFormInitial(bar);
 }
 

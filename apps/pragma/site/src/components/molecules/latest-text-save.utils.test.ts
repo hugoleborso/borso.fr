@@ -24,6 +24,7 @@ describe('buildLatestTextSaveState', () => {
       latestText: 'Finir sur le refrain',
       savedText: 'Finir sur le refrain',
       inFlightTexts: [],
+      keptTexts: [],
       hasFailed: false,
     });
     expect(selectLatestTextSaveStatus(state)).toBe('saved');
@@ -75,6 +76,28 @@ describe('planNextSave', () => {
   });
 });
 
+describe('a save kept on the phone', () => {
+  const KEPT: readonly LatestTextSaveEvent[] = [
+    { kind: 'typed', text: 'Fi' },
+    { kind: 'saveStarted', text: 'Fi' },
+    { kind: 'saveKept', text: 'Fi' },
+  ];
+
+  it('is never said to be saved before the answer', () => {
+    expect(selectLatestTextSaveStatus(replay(KEPT))).toBe('kept');
+    const answered = replay([...KEPT, { kind: 'saveSucceeded', text: 'Fi' }]);
+    expect(selectLatestTextSaveStatus(answered)).toBe('saved');
+    const refused = replay([...KEPT, { kind: 'saveFailed', text: 'Fi' }]);
+    expect(selectLatestTextSaveStatus(refused)).toBe('failed');
+    expect(planNextSave(refused)).toBe('Fi');
+  });
+
+  it('lets a newer text leave, and does not send the kept one twice', () => {
+    expect(planNextSave(replay(KEPT))).toBeNull();
+    expect(planNextSave(replay([...KEPT, { kind: 'typed', text: 'Finir' }]))).toBe('Finir');
+  });
+});
+
 describe('a failed save', () => {
   it('keeps the text, reports the failure and offers the text again', () => {
     const state = replay([
@@ -108,7 +131,8 @@ describe('a success with nothing in flight', () => {
 });
 
 describe('selectTextSaveDisplay', () => {
-  it('shows a failure and a save in flight whatever was typed', () => {
+  it('shows a failure and a save not answered yet whatever was typed', () => {
+    expect(selectTextSaveDisplay('kept', false)).toBe('kept');
     expect(selectTextSaveDisplay('failed', false)).toBe('failed');
     expect(selectTextSaveDisplay('saving', false)).toBe('saving');
   });

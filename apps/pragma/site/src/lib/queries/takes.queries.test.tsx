@@ -143,7 +143,13 @@ describe('useCreateTakeComment', () => {
     const slot = createMutateSlot<CreateComment>();
     const tree = mountWithClient(queryClient, <ProbeComment sink={slot.sink} />);
 
-    await slot.read()({ takeId: 'b', songId: SONG_ID, body: comment.body, atSeconds: 102 });
+    await slot.read()({
+      id: 'comment-1',
+      takeId: 'b',
+      songId: SONG_ID,
+      body: comment.body,
+      atSeconds: 102,
+    });
     await flushMicrotasks();
 
     expect(queryClient.getQueryData(takeKeys.commentsOf('b'))).toEqual({ comments: [comment] });
@@ -151,7 +157,7 @@ describe('useCreateTakeComment', () => {
       takes: [{ ...NEWER, commentCount: 3 }],
     });
     expect(await stub.calls[0]?.json()).toEqual({
-      id: expect.any(String),
+      id: 'comment-1',
       body: comment.body,
       atSeconds: 102,
     });

@@ -2,21 +2,24 @@
 
 @custom-variant while-typing {
   @media (pointer: coarse) {
-    html:has(
-        :is(
-          input:not(
-            [type='checkbox'],
-            [type='radio'],
-            [type='range'],
-            [type='button'],
-            [type='submit'],
-            [type='reset'],
-            [type='file'],
-            [type='color']
-          ),
-          textarea,
-          [contenteditable='true']
-        ):focus
+    html:is(
+        [data-press-while-typing],
+        :has(
+          :is(
+            input:not(
+              [type='checkbox'],
+              [type='radio'],
+              [type='range'],
+              [type='button'],
+              [type='submit'],
+              [type='reset'],
+              [type='file'],
+              [type='color']
+            ),
+            textarea,
+            [contenteditable='true']
+          ):focus
+        )
       )
       & {
       @slot;

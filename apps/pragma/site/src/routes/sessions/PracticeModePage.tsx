@@ -1,7 +1,8 @@
 /** @Feature practice-mode */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
@@ -20,7 +21,6 @@ import { PracticeNoteSheet } from '../../components/organisms/PracticeNoteSheet'
 import { PracticeSongListSheet } from '../../components/organisms/PracticeSongListSheet';
 import { RecordingSheetDialogs } from '../../components/organisms/RecordingSheet';
 import { useRecordingSheet } from '../../components/organisms/recording-sheet.hook';
-import { indexById } from '../../components/organisms/setlist-editor.utils';
 import { selectPracticeTakes } from '../../components/organisms/take-list.core';
 import { TakeList } from '../../components/organisms/TakeList';
 import { TakePlayer } from '../../components/organisms/TakePlayer';
@@ -78,7 +78,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const returnTo = useReturnTo();
   const labelOf = useSessionLabel();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const sessionQuery = useSession(sessionId, true, SAID_WHEN_GONE);
+  const sessionQuery = useSession(sessionId);
   const sessionsQuery = useSessionsList();
   const setlistsQuery = useSetlistsBySession(sessionId);
   const setlists = setlistsQuery.data?.setlists ?? NO_ROWS;
@@ -101,12 +101,13 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     () => buildPracticeSongs(setlists, setlistEntries.entriesBySetlistId),
     [setlists, setlistEntries.entriesBySetlistId],
   );
-  const songsById = useMemo(() => indexById(songsQuery.data?.songs ?? NO_ROWS), [songsQuery.data]);
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const entriesById = useMemo(
-    () => indexById(Object.values(setlistEntries.entriesBySetlistId).flat()),
+    () => indexRows(Object.values(setlistEntries.entriesBySetlistId).flat()),
     [setlistEntries.entriesBySetlistId],
   );
   const transitionNotesByPair = useMemo(
+    // eslint-disable-next-line borso/no-default-on-unread-data -- an unread note is not drawn, and no sentence says there is none
     () => indexTransitionComments(commentsQuery.data?.comments ?? NO_ROWS),
     [commentsQuery.data],
   );
@@ -131,7 +132,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const setlistsOutcome = selectReadOutcome([setlistsQuery]);
   const songsOutcome = setlistsOutcome === 'read' ? setlistEntries.outcome : setlistsOutcome;
 
-  if (selectReadOutcome([sessionQuery]) === 'loading' || songsOutcome === 'loading') {
+  if (selectReadOutcome([sessionQuery, songsQuery]) === 'loading' || songsOutcome === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -142,6 +143,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     return (
       <NotFoundNotice
         message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
+        error={sessionQuery.error}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -156,7 +158,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     now,
   });
   const current = screen.current;
-  if (!isOffered || current === null) {
+  if (!isOffered || current === null || songsOutcome !== 'read') {
     return (
       <section className="flex flex-col gap-4 px-4 py-4 sm:px-9 sm:py-7">
         <PageHeader
@@ -216,8 +218,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         keyLabel={current.keyLabel}
         capo={current.entry.capo}
         lineupColumn={buildLineupColumn({
+          // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
           instruments: instrumentsQuery.data?.instruments ?? NO_ROWS,
           lineup: current.lineup,
+          // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
           members: membersQuery.data?.members ?? NO_ROWS,
         })}
         note={current.entry.notes}
@@ -235,7 +239,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         </h2>
         <TakeList
           rows={takeRows}
-          sessions={sessionsQuery.data?.sessions ?? NO_ROWS}
+          sessions={sessionsQuery.data?.sessions}
           selectedTakeId={selectedTakeId}
           onSelect={setSelectedTakeId}
           onRetry={(takeId) => void takeQueue.retry(takeId)}
@@ -258,7 +262,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         <PracticeSongListSheet
           songs={songs.map((song) => ({
             entryId: song.entryId,
-            title: songsById[song.songId]?.title ?? '',
+            title: findKnown(songsById, song.songId)?.title ?? '',
             setlistName: song.setlistName,
           }))}
           currentIndex={index}

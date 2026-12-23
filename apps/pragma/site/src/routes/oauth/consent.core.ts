@@ -40,8 +40,6 @@ export function isRequestInvalid(error: unknown): boolean {
   return error instanceof ApiError && error.status < SERVER_FAILURE_STATUS;
 }
 
-export const SAID_WHEN_REQUEST_INVALID = { isSaidByScreen: isRequestInvalid } as const;
-
 export type ConsentView = ReadOutcome | 'invalid';
 
 export interface ConsentRequestState extends ScreenRead {

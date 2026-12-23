@@ -88,7 +88,7 @@ describe('songs mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    const inflight = send({ title: 'Brand New', artist: 'X', status: 'idea' });
+    const inflight = send({ id: 'song-new', title: 'Brand New', artist: 'X', status: 'idea' });
     inflight.catch(() => undefined);
     await flushMicrotasks();
 
@@ -113,7 +113,7 @@ describe('songs mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ title: 'Will Fail', status: 'idea' }).catch(() => undefined);
+    send({ id: 'song-new', title: 'Will Fail', status: 'idea' }).catch(() => undefined);
     await flushMicrotasks();
     expect(queryClient.getQueryData<OptimisticListShape>(songKeys.list())?.songs).toHaveLength(2);
 

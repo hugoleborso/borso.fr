@@ -67,7 +67,7 @@ describe('useChartUpload', () => {
     expect(await uploadFile(chartUpload, PHOTO)).toEqual({ kind: 'image', objectKey: OBJECT_KEY });
     expect(await server.calls[0]?.json()).toEqual(signed);
     expect(hasSentFileToPresignedUrl).toHaveBeenCalledExactlyOnceWith(UPLOAD_URL, PHOTO);
-    expect(chartUpload.current).toMatchObject({ error: null, isBusy: false });
+    expect(chartUpload.current).toMatchObject({ failure: null, isBusy: false });
   });
 
   it.each([
@@ -79,10 +79,10 @@ describe('useChartUpload', () => {
       answerUpload(signStatus, hasStorageAccepted);
       const chartUpload = renderUpload();
       expect(await uploadFile(chartUpload, PHOTO)).toBeNull();
-      expect(chartUpload.current.error).toBe(UPLOAD_FAILED);
+      expect(chartUpload.current.failure?.message).toBe(UPLOAD_FAILED);
 
-      act(() => chartUpload.current.clearError());
-      expect(chartUpload.current.error).toBeNull();
+      act(() => chartUpload.current.clearFailure());
+      expect(chartUpload.current.failure).toBeNull();
     },
   );
 
@@ -90,7 +90,7 @@ describe('useChartUpload', () => {
     activeStubs.push(stubFetch(() => Promise.reject(new TypeError('Failed to fetch'))));
     const chartUpload = renderUpload();
     expect(await uploadFile(chartUpload, PHOTO)).toBeNull();
-    expect(chartUpload.current.error).toBe(NEEDS_NETWORK);
+    expect(chartUpload.current.failure?.message).toBe(NEEDS_NETWORK);
   });
 
   it('says it needs the network when the transfer is cut', async () => {
@@ -98,7 +98,7 @@ describe('useChartUpload', () => {
     vi.mocked(hasSentFileToPresignedUrl).mockRejectedValueOnce(new NetworkDropError('unreachable'));
     const chartUpload = renderUpload();
     expect(await uploadFile(chartUpload, PHOTO)).toBeNull();
-    expect(chartUpload.current.error).toBe(NEEDS_NETWORK);
+    expect(chartUpload.current.failure?.message).toBe(NEEDS_NETWORK);
   });
 
   it('turns down a file that is too large, with the limit, and sends nothing', async () => {
@@ -107,7 +107,7 @@ describe('useChartUpload', () => {
     const heavy = new File(['photo'], 'chart.png', { type: 'image/png' });
     Object.defineProperty(heavy, 'size', { value: FILE_DROP_MAX_BYTES + 1 });
     expect(await uploadFile(chartUpload, heavy)).toBeNull();
-    expect(chartUpload.current.error).toBe(
+    expect(chartUpload.current.failure?.message).toBe(
       `File too large (max ${String(FILE_DROP_MAX_MEBIBYTES)} MB).`,
     );
     expect(server.calls).toHaveLength(0);

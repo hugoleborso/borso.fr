@@ -32,6 +32,27 @@ export function followSaving(
   void outbox.whenAnsweredOrKept(saving).then(moveOn, onError);
 }
 
+export interface AnswerSteps {
+  readonly onKept: () => void;
+  readonly onAnswered: () => void;
+  readonly onRefused: () => void;
+}
+
+export function followAnswer(saving: Promise<unknown>, steps: AnswerSteps): void {
+  let isWaiting = true;
+  const once = (step: () => void) => (): void => {
+    isWaiting = false;
+    step();
+  };
+  saving.then(once(steps.onAnswered), once(steps.onRefused));
+  outbox.whenAnsweredOrKept(saving).then(
+    () => {
+      if (isWaiting) steps.onKept();
+    },
+    () => undefined,
+  );
+}
+
 export async function sendInOrder(sends: readonly (() => Promise<void>)[]): Promise<void> {
   const isKeptInOrder = readSessionMember() !== null;
   if (isKeptInOrder) {

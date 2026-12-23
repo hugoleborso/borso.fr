@@ -52,7 +52,7 @@ export function TasksPage(): JSX.Element {
     () => membersQuery.data?.members ?? NO_ROWS,
     [membersQuery.data],
   );
-  const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
+  const songs = songsQuery.data?.songs;
   const memberTasks = useMemo(
     () => selectTasksOfMember(tasks, signedInMember.data?.memberId ?? null),
     [tasks, signedInMember.data],

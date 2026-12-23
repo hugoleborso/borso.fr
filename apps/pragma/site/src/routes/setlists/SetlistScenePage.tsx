@@ -1,8 +1,9 @@
 /** @Feature setlists */
 
+import { findRow, indexRows, selectKnown } from '../../lib/found-row.utils';
 import type { JSX, KeyboardEvent } from 'react';
 import { useMemo, useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -68,7 +69,7 @@ export function SetlistScenePage(): JSX.Element {
 function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Element {
   const { t } = useTranslation();
   const returnTo = useReturnTo();
-  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
+  const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
   const signedInMember = useSignedInMember();
@@ -79,19 +80,16 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
 
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
-  const songs = songsQuery.data?.songs ?? NO_ROWS;
   const setlist = setlistQuery.data?.setlist ?? null;
 
-  const songsById = useMemo(() => {
-    const found: Record<string, (typeof songs)[number] | undefined> = {};
-    for (const song of songs) found[song.id] = song;
-    return found;
-  }, [songs]);
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
 
   const currentIndex = clampSceneIndex(index, setlistEntries.length);
   const entry = setlistEntries[currentIndex];
-  const song = entry === undefined ? undefined : songsById[entry.songId];
+  const foundSong = entry === undefined ? 'unread' : findRow(songsById, entry.songId);
+  const song = selectKnown(foundSong);
   const preferences = useScenePreferences(entry?.songId);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- an unread instrument leaves its chart under the shared chart title
   const instruments = instrumentsQuery.data?.instruments ?? NO_ROWS;
   const chordProCharts = selectChordProCharts(song?.charts ?? NO_ROWS);
   const entryLineup = resolveLineup(
@@ -109,7 +107,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
     nextEntry: setlistEntries[currentIndex + 1],
     songsById,
     currentLineup: entryLineup,
-    instruments,
+    instruments: instrumentsQuery.data?.instruments,
   });
   const pills = useMemo(
     () => buildScenePills(setlistEntries, songsById, currentIndex),
@@ -162,13 +160,15 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
     return (
       <NotFoundNotice
         message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
+        error={setlistQuery.error}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />
     );
   }
 
-  const areSongsRead = selectReadOutcome([entriesQuery, songsQuery]) === 'read';
+  const isSongGone = foundSong === 'gone';
+  const isSongUnread = foundSong === 'unread';
   const headline = buildSceneHeadline(entry, song);
   const chordproText = selectChordProText(chordProCharts[chartSwitch.shownIndex]);
   const setlistName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
@@ -197,7 +197,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
               ].join(' · ')}
             </p>
             <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 mt-1 truncate">
-              {headline.title ?? (areSongsRead ? t('scene.unknownSong') : null)}
+              {headline.title ?? (isSongGone ? t('scene.unknownSong') : null)}
             </h2>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
               {headline.artist === '' ? null : <span>{headline.artist}</span>}
@@ -263,7 +263,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             {song === undefined ? null : <SongNotes song={song} tone="dark" className="mb-5" />}
             {chordproText === null ? (
               <p className="text-center font-display text-title text-stage-ink-dim py-20">
-                {areSongsRead ? t('scene.noChordpro') : null}
+                {isSongUnread ? null : t('scene.noChordpro')}
               </p>
             ) : (
               <ChordChartViewer
@@ -290,7 +290,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
 
       {setlistEntries.length === 0 ? null : (
         <SceneTransport
-          pills={pills}
+          pills={songsById === undefined ? NO_ROWS : pills}
           hasPrevious={currentIndex > 0}
           hasNext={currentIndex < setlistEntries.length - 1}
           onPrevious={() => goToIndex(currentIndex - 1)}

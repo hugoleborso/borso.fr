@@ -98,7 +98,7 @@ describe('break labels', () => {
 });
 
 describe('toOrderRows', () => {
-  it('names each song from the catalogue, each break by its label, and an unknown song by its id', () => {
+  it('names each song from the catalogue, each break by its label, and an unknown song by nothing', () => {
     const rows = toOrderRows(
       interleaveBreaks(
         [
@@ -134,7 +134,7 @@ describe('toOrderRows', () => {
       {
         id: 'e2',
         kind: 'song',
-        title: '01234567',
+        title: '',
         durationSeconds: null,
         entryEnergy: null,
         songEnergy: null,

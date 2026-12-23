@@ -2,6 +2,7 @@
 
 import type { InstrumentIcon } from '@domain/instrument.core';
 import { instrumentsHeldBy, resolveLineup } from '@domain/lineup.core';
+import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import { selectInstrumentIdsNamedInWords } from '../molecules/lineup-slots.core';
 import type { SetlistEditorEntry, SetlistEditorSong } from './setlist-editor.utils';
 
@@ -17,7 +18,7 @@ export interface FilterEntriesResult<TEntry extends FilterableEntry> {
 // @FollowsBlueprint core-view-projection
 export function filterEntriesForMember<TEntry extends FilterableEntry>(
   entries: readonly TEntry[],
-  songsById: Readonly<Record<string, SetlistEditorSong>>,
+  songsById: RowsById<SetlistEditorSong>,
   selectedMemberId: string | null,
 ): FilterEntriesResult<TEntry> {
   if (selectedMemberId === null) {
@@ -36,10 +37,10 @@ export function filterEntriesForMember<TEntry extends FilterableEntry>(
 
 function resolveInstrumentsForMember(
   entry: SetlistEditorEntry,
-  songsById: Readonly<Record<string, SetlistEditorSong>>,
+  songsById: RowsById<SetlistEditorSong>,
   memberId: string,
 ): readonly string[] {
-  const song = songsById[entry.songId];
+  const song = findKnown(songsById, entry.songId);
   if (song === undefined) return [];
   return instrumentsHeldBy(resolveLineup(song.defaultLineup, entry.lineupOverride), memberId);
 }
@@ -61,12 +62,12 @@ export function describeHeldInstrumentsByEntryId(
   instrumentIdsByEntryId: Readonly<Record<string, readonly string[]>>,
   instruments: readonly BandInstrument[],
 ): Readonly<Record<string, readonly HeldInstrument[]>> {
-  const instrumentsById = new Map(instruments.map((instrument) => [instrument.id, instrument]));
+  const instrumentsById = indexRows(instruments);
   const namedInWords = selectInstrumentIdsNamedInWords(instruments);
   const heldInstrumentsByEntryId: Record<string, readonly HeldInstrument[]> = {};
   for (const [entryId, instrumentIds] of Object.entries(instrumentIdsByEntryId)) {
     heldInstrumentsByEntryId[entryId] = instrumentIds.flatMap((instrumentId) => {
-      const instrument = instrumentsById.get(instrumentId);
+      const instrument = findKnown(instrumentsById, instrumentId);
       if (instrument === undefined) return [];
       return [
         {

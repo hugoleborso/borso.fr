@@ -6,11 +6,11 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
-import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft';
 
@@ -32,14 +32,15 @@ export function CreateSetlistDialog({
 }: CreateSetlistDialogProps): JSX.Element {
   const { t } = useTranslation();
   const createSetlist = useCreateSetlist();
+  const { id } = useNewRecordId();
 
   const form = useForm({
     defaultValues: { name: suggestedName },
     validators: { onChange: createSetlistFormSchema },
     onSubmit: async ({ value }) => {
-      const setlist = { name: value.name.trim(), sessionId };
+      const setlist = { id, name: value.name.trim(), sessionId };
       await whenSaved(createSetlist.mutateAsync(setlist), () => {
-        onCreated(readChosenId(setlist));
+        onCreated(id);
         onClose();
       });
     },

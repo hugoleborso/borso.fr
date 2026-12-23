@@ -288,6 +288,7 @@ describe('buildPracticeScreen', () => {
 describe('formatPracticeNextLine', () => {
   it('joins the next song title, artist and new setlist, skipping what is empty', () => {
     expect(formatPracticeNextLine(null)).toBeNull();
+    expect(formatPracticeNextLine({ title: '', artist: '', setlistName: null })).toBeNull();
     expect(formatPracticeNextLine({ title: 'Valerie', artist: '', setlistName: null })).toBe(
       'Valerie',
     );

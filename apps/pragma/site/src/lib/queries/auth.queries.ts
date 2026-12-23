@@ -1,7 +1,6 @@
 /** @Feature auth */
 
 import {
-  type MutationMeta,
   type QueryClient,
   queryOptions,
   useMutation,
@@ -106,10 +105,9 @@ async function postLogin(username: string, password: string) {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useLogin(meta?: MutationMeta) {
+export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: (variables: { username: string; password: string }) =>
       signInAlone(() => postLogin(variables.username, variables.password)),
     onSuccess: (signIn) => openSession(queryClient, signIn),
@@ -129,10 +127,9 @@ async function postRecoverPassword(variables: RecoverPasswordVariables) {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useRecoverPassword(meta?: MutationMeta) {
+export function useRecoverPassword() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: (variables: RecoverPasswordVariables) =>
       signInAlone(() => postRecoverPassword(variables)),
     onSuccess: (signIn) => openSession(queryClient, signIn),
@@ -150,10 +147,9 @@ async function loginWithPasskey() {
   return readSignedInMember(await response.json());
 }
 
-export function usePasskeyLogin(meta?: MutationMeta) {
+export function usePasskeyLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: () => signInAlone(loginWithPasskey),
     onSuccess: (signIn) => openSession(queryClient, signIn),
   });

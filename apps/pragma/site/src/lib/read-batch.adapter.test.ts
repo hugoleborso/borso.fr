@@ -399,8 +399,14 @@ describe('a batch that fails on its retry too', () => {
       request.answer(new Response('oops', { status: 200 })),
     );
 
-    await expect(songs).rejects.toThrow(SyntaxError);
-    await expect(profile).rejects.toThrow(SyntaxError);
+    await expect(songs).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: expect.any(SyntaxError),
+    });
+    await expect(profile).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: expect.any(SyntaxError),
+    });
     expect(tab.failures).toStrictEqual([
       { status: null, size: 2 },
       { status: null, size: 2 },
@@ -412,7 +418,10 @@ describe('a batch that fails on its retry too', () => {
       request.answer(new Response(JSON.stringify({ answers: [] }), { status: 200 })),
     );
 
-    await expect(songs).rejects.toThrow('read-batch-malformed');
+    await expect(songs).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: { message: 'unpaired answers' },
+    });
     await expect(profile).rejects.toThrow('read-batch-malformed');
     expect(tab.failures).toHaveLength(2);
   });

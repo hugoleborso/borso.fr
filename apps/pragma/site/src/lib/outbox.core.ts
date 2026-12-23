@@ -1,6 +1,7 @@
 import { isKeptWrite } from '@domain/kept-write.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { z } from 'zod';
+import { listTypedTexts } from './typed-texts.core';
 
 const storedChangeSchema = z.object({
   key: z.string().min(1),
@@ -131,11 +132,15 @@ function readBody(change: KeptChange): object {
 
 function readTextField(body: object, field: string): string | null {
   const value: unknown = Reflect.get(body, field);
-  return typeof value === 'string' && value.trim() !== '' ? value : null;
+  return typeof value === 'string' ? value : null;
 }
 
 export function readCreatedId(change: KeptChange): string | null {
   return change.method === CREATE_METHOD ? readTextField(readBody(change), 'id') : null;
+}
+
+export function readFieldNames(change: KeptChange): string[] {
+  return Object.keys(readBody(change)).toSorted();
 }
 
 const WRITE_IN_PROGRESS_ERROR = 'write-in-progress';
@@ -199,13 +204,12 @@ export type Settlement = 'forget' | 'forget-restored' | 'keep-refusal' | 'refuse
 export interface SettledAnswer {
   readonly isRefused: boolean;
   readonly isRestored: boolean;
-  readonly hasScreenMovedOn: boolean;
 }
 
 // @FollowsBlueprint core-decision
 export function selectSettlement(answer: SettledAnswer): Settlement {
   if (answer.isRestored) return answer.isRefused ? 'refuse-restored' : 'forget-restored';
-  return answer.isRefused && answer.hasScreenMovedOn ? 'keep-refusal' : 'forget';
+  return answer.isRefused ? 'keep-refusal' : 'forget';
 }
 
 export function isExpired(change: KeptChange, now: number): boolean {
@@ -224,12 +228,11 @@ export function isLate(change: KeptChange, now: number): boolean {
   return now - change.madeAt >= LATE_AFTER_MS;
 }
 
-const TITLE_FIELDS = ['title', 'name', 'firstName', 'label', 'text', 'body', 'notes'] as const;
-
 export interface RefusedChange {
   readonly key: string;
   readonly root: string;
-  readonly title: string | null;
+  readonly isDeletion: boolean;
+  readonly typedTexts: readonly string[];
   readonly canSendAgain: boolean;
 }
 
@@ -242,12 +245,11 @@ export interface OutboxSnapshot {
 export const EMPTY_OUTBOX: OutboxSnapshot = { waitingCount: 0, waitingRoots: [], refused: [] };
 
 function describeRefusal(change: KeptChange): RefusedChange {
-  const body = readBody(change);
-  const titles = TITLE_FIELDS.map((field) => readTextField(body, field));
   return {
     key: change.key,
     root: change.root,
-    title: titles.find((title) => title !== null) ?? null,
+    isDeletion: change.method === DELETE_METHOD,
+    typedTexts: listTypedTexts(readBody(change)),
     canSendAgain: change.canSendAgain,
   };
 }

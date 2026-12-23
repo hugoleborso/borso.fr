@@ -1,7 +1,6 @@
 /** @Feature setlists */
 
 import {
-  type MutationMeta,
   queryOptions,
   useMutation,
   useQueries,
@@ -19,7 +18,6 @@ import {
   type EntriesCache,
   insertEntryAt,
   type MinimalSetlistEntry,
-  type OptimisticSongAppend,
   removeEntryById,
   reorderEntriesByIds,
   settleAppendedEntries,
@@ -27,6 +25,7 @@ import {
   toEntryPatch,
 } from './setlists.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readEntryAppends } from './entry-appends.store';
 
 interface OptimisticContext {
   readonly previous: EntriesCache | undefined;
@@ -97,8 +96,9 @@ export function useEntriesOfSetlists(setlistIds: readonly string[]) {
 }
 
 export interface AddSetlistEntriesVariables {
+  readonly id: string;
   readonly setlistId: string;
-  readonly appends: readonly OptimisticSongAppend[];
+  readonly songIds: readonly string[];
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -110,7 +110,7 @@ export function useAddSetlistEntries() {
     mutationFn: async (variables: AddSetlistEntriesVariables) => {
       const response = await api.api.setlists[':id'].entries.batch.$post({
         param: { id: variables.setlistId },
-        json: buildEntryBatch(variables.appends),
+        json: buildEntryBatch(readEntryAppends(variables.id, variables.songIds)),
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `add ${response.status}`, null);
@@ -124,7 +124,7 @@ export function useAddSetlistEntries() {
         writeKeepingStaleness<EntriesCache>(
           queryClient,
           key,
-          appendOptimisticSongs(previous, variables.appends),
+          appendOptimisticSongs(previous, readEntryAppends(variables.id, variables.songIds)),
         );
       }
       return { previous };
@@ -139,7 +139,9 @@ export function useAddSetlistEntries() {
             ? cache
             : settleAppendedEntries(
                 cache,
-                variables.appends.map((append) => append.temporaryId),
+                readEntryAppends(variables.id, variables.songIds).map(
+                  (append) => append.temporaryId,
+                ),
                 data.entries,
               ),
       );
@@ -152,10 +154,9 @@ export type SetlistEntryPatch = Parameters<
 >[0]['json'];
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useUpdateSetlistEntry(meta?: MutationMeta) {
+export function useUpdateSetlistEntry() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: ENTRY_WRITE_SCOPE,
     mutationKey: ENTRY_MUTATION_KEY,
     mutationFn: async (variables: { setlistId: string; entryId: string } & SetlistEntryPatch) => {

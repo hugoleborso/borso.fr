@@ -15,26 +15,23 @@ import {
 import type { BandLinkFormValues } from './band-link-form.core';
 import { readAddressHost } from './band-link-form.core';
 import { BandLinkFormSheet } from './BandLinkFormSheet';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const ROW_LINK_CLASS =
   'flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-body text-ink no-underline ' +
   'hover:bg-hover focus-visible:outline-3 focus-visible:outline-focus';
-const NO_LINKS: readonly BandLinkRecord[] = [];
-
 // @FollowsBlueprint organism-query-owning
 export function BandLinksSection(): JSX.Element {
   const { t } = useTranslation();
   const list = useBandLinks();
   const add = useAddBandLink();
+  const newLink = useNewRecordId();
   const remove = useDeleteBandLink();
   const [isAdding, setIsAdding] = useState(false);
   const [linkToDelete, setLinkToDelete] = useState<BandLinkRecord | null>(null);
-  const bandLinks = list.data?.bandLinks ?? NO_LINKS;
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
-    await whenSaved(add.mutateAsync({ id: crypto.randomUUID(), ...values }), () =>
-      setIsAdding(false),
-    );
+    await whenSaved(add.mutateAsync({ id: newLink.id, ...values }), () => setIsAdding(false));
   };
 
   return (
@@ -47,11 +44,14 @@ export function BandLinksSection(): JSX.Element {
           icon="plus"
           variant="secondary"
           label={t('bandLinks.add')}
-          onClick={() => setIsAdding(true)}
+          onClick={() => {
+            newLink.renew();
+            setIsAdding(true);
+          }}
         />
       </div>
       <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={t('bandLinks.title')}>
-        {bandLinks.map((bandLink) => (
+        {list.data?.bandLinks.map((bandLink) => (
           <li key={bandLink.id} className="flex items-center gap-2">
             <a
               href={bandLink.url}

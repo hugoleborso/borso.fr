@@ -210,7 +210,11 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                     isFocusedOnOpen={false}
                     onType={notesSave.type}
                   />
-                  <TextSaveStatus display={notesSave.display} onRetry={notesSave.flush} />
+                  <TextSaveStatus
+                    display={notesSave.display}
+                    error={notesSave.error}
+                    onRetry={notesSave.flush}
+                  />
                 </div>
               </>
             ),

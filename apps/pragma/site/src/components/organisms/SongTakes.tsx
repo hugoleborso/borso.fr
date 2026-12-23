@@ -36,7 +36,6 @@ export function SongTakes({
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   const serverTakes = takesQuery.data?.takes ?? NO_ROWS;
-  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const rows = useMemo(
     () =>
       mergePendingTakes(
@@ -64,7 +63,7 @@ export function SongTakes({
       </div>
       <TakeList
         rows={rows}
-        sessions={sessions}
+        sessions={sessionsQuery.data?.sessions}
         selectedTakeId={selectedTakeId}
         onSelect={onSelectTake}
         onRetry={(takeId) => void takeQueue.retry(takeId)}

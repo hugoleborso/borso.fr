@@ -2,7 +2,7 @@
 
 import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   buildSignInPayload,
@@ -14,12 +14,12 @@ import { Input } from '../atoms/Input';
 import { PasswordField } from '../molecules/PasswordField';
 
 export interface SignInFormProps {
-  readonly serverError: string | null;
+  readonly refusal: ReactNode;
   readonly onSubmit: (values: CredentialsFormValues) => Promise<void>;
 }
 
 // @FollowsBlueprint route-form
-export function SignInForm({ serverError, onSubmit }: SignInFormProps): JSX.Element {
+export function SignInForm({ refusal, onSubmit }: SignInFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: { username: '', password: '' },
@@ -89,11 +89,7 @@ export function SignInForm({ serverError, onSubmit }: SignInFormProps): JSX.Elem
           </Button>
         )}
       </form.Subscribe>
-      {serverError === null ? null : (
-        <p className="text-danger text-meta" role="alert">
-          {serverError}
-        </p>
-      )}
+      {refusal}
     </form>
   );
 }

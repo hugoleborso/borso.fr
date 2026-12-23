@@ -2,7 +2,7 @@
 
 import type { JSX } from 'react';
 import { useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -39,13 +39,14 @@ export function SongScenePage(): JSX.Element {
   const returnTo = useReturnTo();
   const { songId } = useParams<{ songId: string }>();
   const [searchParams] = useSearchParams();
-  const songQuery = useSong(songId ?? '', songId !== undefined, SAID_WHEN_GONE);
+  const songQuery = useSong(songId ?? '', songId !== undefined);
   const preferences = useScenePreferences(songId);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
 
   const song = songQuery.data?.song ?? null;
   const signedInMember = useSignedInMember();
   const instrumentsQuery = useInstrumentsList();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- an unread instrument leaves its chart under the shared chart title
   const instruments = instrumentsQuery.data?.instruments ?? NO_INSTRUMENTS;
   const chordProCharts = selectChordProCharts(song?.charts ?? NO_CHARTS);
   const chartSwitch = useChartSwitch(
@@ -61,6 +62,7 @@ export function SongScenePage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />

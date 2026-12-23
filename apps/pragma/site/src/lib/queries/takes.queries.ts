@@ -18,11 +18,11 @@ import {
   removeTakeById,
   shiftCommentCount,
 } from './takes.utils';
-import { pickChosenId, readChosenId } from './chosen-identifier.store';
 import { settleTemporaryEntity } from './optimistic.utils';
 import { meKeys, type SignedInMember } from './me.queries';
 import { useSignedChartUrl } from './uploads.queries';
 import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const TAKES_WRITE_SCOPE = { id: 'takes-writes' } as const;
 
@@ -216,11 +216,11 @@ export function useCreateTakeComment() {
   return useMutation({
     scope: TAKES_WRITE_SCOPE,
     mutationKey: takeKeys.all,
-    mutationFn: async (variables: TakeCommentTarget & TakeCommentCreateBody) => {
+    mutationFn: async (variables: TakeCommentTarget & Identified<TakeCommentCreateBody>) => {
       const { takeId, songId: _songId, ...json } = variables;
       const response = await api.api.takes[':id'].comments.$post({
         param: { id: takeId },
-        json: { ...json, ...pickChosenId(variables) },
+        json,
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `comment ${response.status}`, null);
@@ -231,7 +231,7 @@ export function useCreateTakeComment() {
       await queryClient.cancelQueries({ queryKey: commentsKey });
       const author = queryClient.getQueryData<SignedInMember | null>(meKeys.profile());
       const comment: TakeCommentsResponse['comments'][number] = {
-        id: readChosenId(variables),
+        id: variables.id,
         takeId: variables.takeId,
         memberId: author?.memberId ?? '',
         authorName: author?.firstName ?? null,
@@ -250,11 +250,7 @@ export function useCreateTakeComment() {
           cache === undefined
             ? cache
             : {
-                comments: settleTemporaryEntity(
-                  cache.comments,
-                  readChosenId(variables),
-                  data.comment,
-                ),
+                comments: settleTemporaryEntity(cache.comments, variables.id, data.comment),
               },
       );
     },
@@ -265,7 +261,7 @@ export function useCreateTakeComment() {
         (cache) =>
           cache === undefined
             ? cache
-            : { comments: removeCommentById(cache.comments, readChosenId(variables)) },
+            : { comments: removeCommentById(cache.comments, variables.id) },
       );
       shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, -1);
     },

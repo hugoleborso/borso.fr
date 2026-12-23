@@ -167,7 +167,7 @@ describe('a change made on the tasks screen', () => {
     act(() => {
       closed.screen().update.mutate({ id: 'task-1', title: 'First' });
       closed.screen().update.mutate({ id: 'task-1', title: 'Second' });
-      closed.screen().create.mutate({ title: 'Third' });
+      closed.screen().create.mutate({ id: crypto.randomUUID(), title: 'Third' });
     });
     await settle();
     expect(database.rows.size).toBe(3);
@@ -191,7 +191,7 @@ describe('a change made on the tasks screen', () => {
   it('adds a task once when the answer of the server is lost', async () => {
     const app = await openApp(database, server);
     server.isLosingAnswers = true;
-    act(() => app.screen().create.mutate({ title: 'Strings' }));
+    act(() => app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Strings' }));
     await settle(500);
     expect(app.titles()).toEqual(['Old title', 'Strings']);
 
@@ -206,7 +206,7 @@ describe('a change made on the tasks screen', () => {
   it('waits, without giving up, while the server still processes the first send', async () => {
     const app = await openApp(database, server);
     server.answersInProgress = 7;
-    act(() => app.screen().create.mutate({ title: 'Strings' }));
+    act(() => app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Strings' }));
     await settle(10 * 60_000);
 
     expect(server.received).toHaveLength(8);
@@ -219,8 +219,8 @@ describe('a change made on the tasks screen', () => {
     setOnline(false);
     server.isReachable = false;
     act(() => {
-      app.screen().create.mutate({ title: 'Kept' });
-      app.screen().create.mutate({ title: 'Dropped' });
+      app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Kept' });
+      app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Dropped' });
     });
     await settle();
     const [, kept, dropped] = app.screen().list.data?.tasks ?? [];
@@ -247,7 +247,7 @@ describe('a change made on the tasks screen', () => {
     const painted: (string[] | undefined)[] = [];
     act(() => {
       app.screen().update.mutate({ id: 'task-1', title: 'Refused' });
-      app.screen().create.mutate({ title: 'Waiting' });
+      app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Waiting' });
     });
     await settle();
     app.queryClient.getQueryCache().subscribe(() => painted.push(app.titles()));

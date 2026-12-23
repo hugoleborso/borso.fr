@@ -12,7 +12,7 @@ import {
   isBarBeingEdited,
   selectFormAfterDeletion,
   selectFormForBar,
-  selectOwnerName,
+  selectOwnerLabel,
   selectVisibleBarsView,
   sortBarsByName,
 } from './bars-page.core';
@@ -102,22 +102,27 @@ describe('buildKanbanCardsByStatus owner projection', () => {
   });
 });
 
-describe('selectOwnerName', () => {
+describe('selectOwnerLabel', () => {
   const owners = [
     { id: 'member-1', firstName: 'Ada' },
     { id: 'member-2', firstName: 'Bob' },
   ];
 
   it('names the member the bar points at', () => {
-    expect(selectOwnerName(owners, 'member-2')).toBe('Bob');
+    expect(selectOwnerLabel(owners, 'member-2', 'Unassigned')).toBe('Bob');
   });
 
-  it('has no name for a bar nobody owns', () => {
-    expect(selectOwnerName(owners, null)).toBeNull();
+  it('says unassigned for a bar nobody owns, read or not', () => {
+    expect(selectOwnerLabel(owners, null, 'Unassigned')).toBe('Unassigned');
+    expect(selectOwnerLabel(undefined, null, 'Unassigned')).toBe('Unassigned');
   });
 
-  it('has no name for an owner who is gone', () => {
-    expect(selectOwnerName(owners, 'member-3')).toBeNull();
+  it('says unassigned for an owner who is gone', () => {
+    expect(selectOwnerLabel(owners, 'member-3', 'Unassigned')).toBe('Unassigned');
+  });
+
+  it('says nothing of an owner while the members are not read', () => {
+    expect(selectOwnerLabel(undefined, 'member-2', 'Unassigned')).toBeNull();
   });
 });
 

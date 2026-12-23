@@ -1,8 +1,6 @@
 /** @Feature setlists */
 
 import { useState } from 'react';
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
-import { whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useUpdateSetlistEntry } from '../../lib/queries/setlist-entries.queries';
 import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
 import { type LatestTextSaveOutcome, useLatestTextSave } from '../molecules/latest-text-save.hook';
@@ -12,6 +10,7 @@ export interface EntryNoteSave {
   readonly type: (text: string) => void;
   readonly flush: () => void;
   readonly display: TextSaveDisplay;
+  readonly error: unknown;
 }
 
 export interface EntryNote {
@@ -28,18 +27,16 @@ export function useEntryNoteSave({
   savedText,
   onSaved,
 }: EntryNote): EntryNoteSave {
-  const updateEntry = useUpdateSetlistEntry(SAID_BY_SCREEN);
+  const updateEntry = useUpdateSetlistEntry();
   const [hasTyped, setHasTyped] = useState(false);
   const { type, flush, status } = useLatestTextSave({
     savedText,
     onSaved,
     save: (text) =>
-      whenAnsweredOrKept(updateEntry.mutateAsync({ setlistId, entryId, notes: text })).catch(
-        (error: unknown) => {
-          reportEntryNoteSaveFailed(setlistId);
-          throw error;
-        },
-      ),
+      updateEntry.mutateAsync({ setlistId, entryId, notes: text }).catch((error: unknown) => {
+        reportEntryNoteSaveFailed(setlistId);
+        throw error;
+      }),
   });
   return {
     type: (text) => {
@@ -48,5 +45,6 @@ export function useEntryNoteSave({
     },
     flush,
     display: selectTextSaveDisplay(status, hasTyped),
+    error: updateEntry.error,
   };
 }

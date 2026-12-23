@@ -261,14 +261,27 @@ describe('the outbox', () => {
     expect(outdated).toEqual(['tasks']);
   });
 
-  it('hands a quick refusal to the screen alone', async () => {
+  it('keeps a quick refusal too, with what was typed, and reports nothing', async () => {
     const phone = createPhone();
     phone.reply = () => answer(409);
     const outbox = phone.openApp();
     expect((await outbox.leave(request('A')))?.status).toBe(409);
     await settleNow();
-    expect(outbox.read().refused).toEqual([]);
+    expect(outbox.read().refused).toMatchObject([{ typedTexts: ['A'], canSendAgain: false }]);
     expect(phone.alerts).toEqual([]);
+  });
+
+  it('drops a refusal once the same change goes through', async () => {
+    const phone = createPhone();
+    phone.reply = () => answer(409);
+    const outbox = phone.openApp();
+    void outbox.leave(request('A'));
+    await settleNow();
+    phone.reply = () => answer(200);
+    void outbox.leave(request('B'));
+    await settleNow();
+    expect(outbox.read().refused).toEqual([]);
+    expect(phone.database.rows.size).toBe(0);
   });
 
   it('keeps a refusal the screen no longer waits for, until it is dismissed', async () => {
@@ -286,7 +299,7 @@ describe('the outbox', () => {
 
     expect(outdated).toEqual(['tasks']);
     const [refused] = outbox.read().refused;
-    expect(refused).toMatchObject({ title: 'A', root: 'tasks', canSendAgain: false });
+    expect(refused).toMatchObject({ typedTexts: ['A'], root: 'tasks', canSendAgain: false });
     expect(phone.alerts).toEqual([]);
 
     await outbox.dismissRefusal(refused?.key ?? '');
@@ -353,7 +366,7 @@ describe('the outbox', () => {
       expect(saving.status).toBe('settled');
       expect(outbox.read()).toMatchObject({
         waitingCount: 1,
-        refused: [{ title: 'A', canSendAgain: true }],
+        refused: [{ typedTexts: ['A'], canSendAgain: true }],
       });
       expect(phone.database.rows.size).toBe(2);
     });
@@ -403,7 +416,7 @@ describe('the outbox', () => {
       await settleNow(5 * MINUTE);
 
       expect(sentAfterTheFailures(phone)).toEqual(['C']);
-      expect(reopened.read()).toMatchObject({ waitingCount: 1, refused: [{ title: 'A' }] });
+      expect(reopened.read()).toMatchObject({ waitingCount: 1, refused: [{ typedTexts: ['A'] }] });
     });
 
     it('goes on counting after a restart', async () => {
@@ -426,7 +439,7 @@ describe('the outbox', () => {
       await settleNow(5_000);
 
       expect([sentBefore, later.sent.length]).toEqual([2, 3]);
-      expect(reopened.read().refused).toMatchObject([{ title: 'A', canSendAgain: true }]);
+      expect(reopened.read().refused).toMatchObject([{ typedTexts: ['A'], canSendAgain: true }]);
     });
   });
 
@@ -600,7 +613,7 @@ describe('the outbox', () => {
 
       expect(phone.sent).toEqual([]);
       expect((await saving)?.status).toBe(408);
-      expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [{ title: 'A' }] });
+      expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [{ typedTexts: ['A'] }] });
     });
   });
 
@@ -739,7 +752,7 @@ describe('the outbox', () => {
       await settleNow(1);
       void phone.openApp().leave(request('B', { path: ROW }));
       await settleNow(5 * MINUTE);
-      expect(first.read().refused).toMatchObject([{ title: 'A' }]);
+      expect(first.read().refused).toMatchObject([{ typedTexts: ['A'] }]);
       expect(await reopenWithTheNetwork(phone)).toEqual([
         'not-kept null',
         'not-kept null',

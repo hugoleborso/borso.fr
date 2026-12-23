@@ -3,10 +3,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { failureNoticeOf } from '../../lib/failure-notice.store';
+import { outbox } from '../../lib/api.client';
+import {
+  failureNoticeOf,
+  hasSceneNotice,
+  readToldRefusals,
+  standInForPageNotice,
+  subscribeFailures,
+} from '../../lib/failure-notice.store';
 import { reserveRoomForFailureNotice } from '../../lib/page-header-room.adapter';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
+import { RefusedChanges } from '../molecules/RefusedChanges';
 
 export interface FailureNoticeProps {
   readonly place?: 'over-page' | 'in-scene';
@@ -15,20 +23,33 @@ export interface FailureNoticeProps {
 const LINE_CLASS = 'm-0 min-w-0 flex-1 py-2';
 
 const LOOK_BY_PLACE = {
-  'over-page': { className: 'fixed inset-x-0 top-0 z-55', keepRoom: reserveRoomForFailureNotice },
-  'in-scene': { className: 'shrink-0', keepRoom: null },
+  'over-page': {
+    className: 'fixed inset-x-0 top-0 z-55',
+    keepRoom: reserveRoomForFailureNotice,
+    takePlace: null,
+  },
+  'in-scene': { className: 'shrink-0', keepRoom: null, takePlace: standInForPageNotice },
 } as const;
 
 // @FollowsBlueprint organism-query-owning
 export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.Element {
   const { t } = useTranslation();
   const notice = failureNoticeOf(useQueryClient());
-  const hasFailedRead = useSyncExternalStore(notice.subscribe, notice.hasFailedRead);
-  const failedChangeKey = useSyncExternalStore(notice.subscribe, notice.readFailedChange);
-  const hasSomethingToTell = hasFailedRead || failedChangeKey !== null;
+  const hasFailedRead = useSyncExternalStore(subscribeFailures, notice.hasFailedRead);
+  const failedChangeKey = useSyncExternalStore(subscribeFailures, notice.readFailedChange);
+  const refused = useSyncExternalStore(subscribeFailures, readToldRefusals);
+  const isSceneTelling = useSyncExternalStore(subscribeFailures, hasSceneNotice);
+  const isLeftToScene = isSceneTelling && place === 'over-page';
+  const hasFailure = hasFailedRead || failedChangeKey !== null || refused.length > 0;
+  const hasSomethingToTell = !isLeftToScene && hasFailure;
   const look = LOOK_BY_PLACE[place];
   return (
-    <div data-react-aria-top-layer="true" data-failure-notice className={look.className}>
+    <div
+      ref={look.takePlace}
+      data-react-aria-top-layer="true"
+      data-failure-notice
+      className={look.className}
+    >
       {hasSomethingToTell ? (
         <div
           ref={look.keepRoom}
@@ -39,6 +60,11 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
               {t('common.readFailed')}
             </p>
           ) : null}
+          <RefusedChanges
+            refused={refused}
+            onSendAgain={(key) => void outbox.sendAgain(key)}
+            onDismiss={(key) => void outbox.dismissRefusal(key)}
+          />
           {failedChangeKey === null ? null : (
             <div className="flex items-center gap-2 pr-1 pl-4">
               <p role="alert" className={LINE_CLASS}>

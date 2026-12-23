@@ -1,5 +1,6 @@
 /** @Feature takes */
 
+import { findRow, indexRows } from '../../lib/found-row.utils';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { compareTakesNewestFirst, type OrderedTake } from '../../lib/queries/takes.utils';
 import type { QueuedTake } from '../../lib/take-queue.core';
@@ -69,11 +70,12 @@ export interface TakeSessionLabel {
 // @FollowsBlueprint core-decision
 export function describeTakeSession(
   sessionId: string | null,
-  sessions: readonly SessionSummary[],
-): TakeSessionLabel {
+  sessions: readonly SessionSummary[] | undefined,
+): TakeSessionLabel | null {
   if (sessionId === null) return { key: 'takes.noSession', venue: null };
-  const session = sessions.find((candidate) => candidate.id === sessionId);
-  if (session === undefined) return { key: 'takes.unknownSession', venue: null };
+  const session = findRow(indexRows(sessions), sessionId);
+  if (session === 'unread') return null;
+  if (session === 'gone') return { key: 'takes.unknownSession', venue: null };
   if (session.kind === CONCERT_KIND) return { key: 'takes.concert', venue: session.venue };
   return { key: 'takes.practice', venue: null };
 }
@@ -82,7 +84,7 @@ export interface TakeRowView {
   readonly isListed: boolean;
   readonly isPending: boolean;
   readonly hasFailed: boolean;
-  readonly session: TakeSessionLabel;
+  readonly session: TakeSessionLabel | null;
   readonly durationSeconds: number | null;
   readonly author: { readonly name: string | null } | null;
   readonly commentCount: number | null;
@@ -91,7 +93,7 @@ export interface TakeRowView {
 // @FollowsBlueprint core-view-projection
 export function describeTakeRow<TTake extends ListedTakeSummary>(
   row: TakeListRow<TTake>,
-  sessions: readonly SessionSummary[],
+  sessions: readonly SessionSummary[] | undefined,
 ): TakeRowView {
   const common = {
     isListed: row.kind === 'listed',

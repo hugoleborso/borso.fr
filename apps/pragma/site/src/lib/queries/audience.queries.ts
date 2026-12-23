@@ -2,9 +2,7 @@
 
 import { BALLOT_TOKEN_HEADER } from '@domain/ballot-token.core';
 import {
-  type MutationMeta,
   type QueryClient,
-  type QueryMeta,
   useIsMutating,
   useMutation,
   useQuery,
@@ -138,9 +136,8 @@ export function useConcertVoteState(
   });
 }
 
-export function useSuggestionSearch(query: string, meta?: QueryMeta) {
+export function useSuggestionSearch(query: string) {
   return useQuery({
-    meta,
     queryKey: audienceKeys.search(query),
     queryFn: async () => {
       const response = await api.api.audience.search.$get({ query: { q: query } });
@@ -306,10 +303,9 @@ export function useRoundHistory(sessionId: string, isEnabled = true) {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useOpenRound(meta?: MutationMeta) {
+export function useOpenRound() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: async (variables: { sessionId: string }) => {
       const response = await api.api.audience.concerts[':sessionId'].rounds.$post({
         param: { sessionId: variables.sessionId },

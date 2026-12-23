@@ -1,9 +1,10 @@
 /** @Feature setlists */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { isSetlistVoting, resolveSetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -60,22 +61,21 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const { t, i18n } = useTranslation();
   const returnTo = useReturnTo();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
+  const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
   const signedInMember = useSignedInMember();
-  const sessions = useSetlistSessions(setlistId);
+  const sessions = useSetlistSessions(setlistId) ?? NO_ROWS;
   const [searchParams, setSearchParams] = useSearchParams();
   const setlist = setlistQuery.data?.setlist ?? null;
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
 
-  const songsById = useMemo(
-    () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
-    [songsQuery.data],
-  );
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const header = buildSetlistHeader({
     sessions,
-    durationsInSeconds: setlistEntries.map((entry) => songsById[entry.songId]?.durationSeconds),
+    durationsInSeconds: setlistEntries.map(
+      (entry) => findKnown(songsById, entry.songId)?.durationSeconds,
+    ),
     now: new Date(nowEpochMs),
   });
   const viewChoice = selectSetlistView({
@@ -106,6 +106,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
+        error={setlistQuery.error}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />

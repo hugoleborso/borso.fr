@@ -74,6 +74,22 @@ describe('the task sheet links', () => {
     expect(options).toEqual(['No song', 'Psycho Killer', 'Runaway Sun']);
   });
 
+  it('offers no song and no session field while their lists are unread', () => {
+    render(
+      <TaskForm
+        draftKey="task-unread"
+        values={{ ...BLANK, songId: 'song-cover' }}
+        isEditing
+        members={[]}
+        songs={undefined}
+        sessions={undefined}
+        onSubmit={async () => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(document.body.textContent).not.toMatch(/No song|No session/);
+  });
+
   it('opens already linked to the session it was opened from', () => {
     renderTaskForm('new:session-1', { ...BLANK, sessionId: 'session-1' });
     const field = screen.getByLabelText('Session');

@@ -54,6 +54,7 @@ import { TakePlayer } from './components/organisms/TakePlayer';
 
 const READ_FAILED = 'The latest data could not be loaded. Check the connection.';
 const ROW_ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_ID = '22222222-2222-4222-8222-222222222222';
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 const PRACTICE = {
   id: ROW_ID,
@@ -176,7 +177,6 @@ const PRACTICE_SONGS_SHEET = (
   <PracticeSongsSheet
     practice={PRACTICE}
     setlistName="Practice"
-    sessions={[]}
     practiceSetlists={[]}
     practiceSongs={{
       entriesBySetlistId: {},
@@ -417,6 +417,26 @@ describe('a list that was never read, with no network', () => {
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
     expect(document.body.textContent).not.toContain('No song in the picked concerts and setlists.');
     expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+  });
+});
+
+// @FollowsBlueprint test-component-render
+describe('a name that was never read', () => {
+  afterEach(() => {
+    cleanup();
+    onlineManager.setOnline(true);
+  });
+
+  it('is never replaced by the id of the song in the results of a vote', () => {
+    renderOffline(<SetlistVotePage />, (queryClient) => {
+      keepVoteBoard(queryClient);
+      queryClient.setQueryData<object>(votingKeys.board(ROW_ID), (board) => ({
+        ...board,
+        tallies: [{ songId: OTHER_ID, points: 3, scores: [] }],
+      }));
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
+    expect(document.body.textContent).not.toContain(OTHER_ID);
   });
 });
 

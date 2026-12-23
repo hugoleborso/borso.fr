@@ -20,6 +20,7 @@ import { Input } from '../atoms/Input';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
+import { FailureSentence } from '../molecules/FailureSentence';
 import {
   applyPickedHit,
   changeTitle,
@@ -54,7 +55,7 @@ export function InspirationForm({
 }: InspirationFormProps): JSX.Element {
   const { t } = useTranslation();
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [isGone, setIsGone] = useState(false);
+  const [goneError, setGoneError] = useState<unknown>(null);
   const [searchedTitle, setSearchedTitle] = useState('');
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
@@ -70,13 +71,13 @@ export function InspirationForm({
     onSubmit: async ({ value }) => {
       const valueRefusal = selectInspirationFormRefusal(value);
       setRefusal(valueRefusal);
-      setIsGone(false);
+      setGoneError(null);
       const videoId = parseYoutubeVideoId(value.youtubeLink);
       if (valueRefusal !== null || videoId === null) return;
       try {
         await onSave(buildInspirationFields(value, videoId));
       } catch (error) {
-        setIsGone(isInspirationDeletedMeanwhile(error));
+        setGoneError(isInspirationDeletedMeanwhile(error) ? error : null);
       }
     },
   });
@@ -84,7 +85,7 @@ export function InspirationForm({
   const deezerTrackId = useSelector(form.store, (state) => state.values.deezerTrackId);
   const isSearching = shouldSearchDeezerFor(searchedTitle, deezerTrackId);
   const search = useSongSearch(isSearching ? searchedTitle : '');
-  const hits = isSearching ? (search.data?.hits ?? []) : [];
+  const hits = isSearching ? search.data?.hits : [];
 
   const writeTrackFields = (next: InspirationFormValues): void => {
     form.setFieldValue('title', next.title);
@@ -151,7 +152,7 @@ export function InspirationForm({
             </label>
           )}
         </form.Subscribe>
-        {hits.length === 0 ? null : (
+        {hits === undefined || hits.length === 0 ? null : (
           <section className="flex flex-col gap-1">
             <h2 className={SECTION_LABEL_CLASS}>{t('inspirations.searchResults')}</h2>
             <ul className="m-0 flex list-none flex-col p-0">
@@ -298,11 +299,9 @@ export function InspirationForm({
             {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
           </HintText>
         )}
-        {isGone ? (
-          <HintText tone="danger" role="alert">
-            {t('inspirations.refusal.notFound')}
-          </HintText>
-        ) : null}
+        {goneError === null ? null : (
+          <FailureSentence error={goneError}>{t('inspirations.refusal.notFound')}</FailureSentence>
+        )}
       </div>
     </Sheet>
   );

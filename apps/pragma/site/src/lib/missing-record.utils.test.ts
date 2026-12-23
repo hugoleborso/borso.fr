@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api.client';
-import { isRecordGone, SAID_WHEN_GONE, sayWhenGone } from './missing-record.utils';
+import { isRecordGone, sayWhenGone } from './missing-record.utils';
 
 describe('isRecordGone', () => {
   it('reads a 404 as a record that is gone', () => {
@@ -13,10 +13,6 @@ describe('isRecordGone', () => {
     ['the absence of an error', null],
   ])('leaves %s to the failure notice', (_case, error) => {
     expect(isRecordGone(error)).toBe(false);
-  });
-
-  it('is what a record page says by itself', () => {
-    expect(SAID_WHEN_GONE.isSaidByScreen(new ApiError(404, 'song 404', null))).toBe(true);
   });
 });
 

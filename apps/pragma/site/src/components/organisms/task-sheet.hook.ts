@@ -19,6 +19,7 @@ import {
   type TaskFormShape,
   type TaskShape,
 } from '../../routes/band/band-tasks.core';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface OpenTaskSheet {
   readonly draftKey: string;
@@ -42,6 +43,7 @@ export interface TaskSheetController {
 // @FollowsBlueprint hook-stateful-helper
 export function useTaskSheet(): TaskSheetController {
   const createTask = useCreateTask();
+  const newTask = useNewRecordId();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const [openSheet, setOpenSheet] = useState<OpenTaskSheet | null>(null);
@@ -57,7 +59,7 @@ export function useTaskSheet(): TaskSheetController {
     if (taskWrite === null) return;
     await whenSaved(
       editedTaskId === null
-        ? createTask.mutateAsync(taskWrite)
+        ? createTask.mutateAsync({ id: newTask.id, ...taskWrite })
         : updateTask.mutateAsync({ id: editedTaskId, ...taskWrite }),
       close,
     );
@@ -79,6 +81,7 @@ export function useTaskSheet(): TaskSheetController {
     openSheet,
     pendingDeletionId,
     openNewTask: (sessionId = null) => {
+      newTask.renew();
       setOpenSheet({
         draftKey: newTaskDraftKey(sessionId),
         values: blankTaskFormFor(sessionId),
@@ -110,7 +113,7 @@ export interface TaskRowLabels {
 }
 
 export function useTaskRowLabels(
-  songs: readonly { readonly id: string; readonly title: string }[],
+  songs: readonly { readonly id: string; readonly title: string }[] | undefined,
 ): TaskRowLabels {
   const { i18n } = useTranslation();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
@@ -126,12 +129,10 @@ export interface TaskSessionOption {
   readonly label: string;
 }
 
-const NO_SESSIONS: readonly never[] = [];
-
-export function useTaskSessionOptions(): readonly TaskSessionOption[] {
+export function useTaskSessionOptions(): readonly TaskSessionOption[] | undefined {
   const sessionsQuery = useSessionsList();
   const labelOf = useSessionLabel();
-  return (sessionsQuery.data?.sessions ?? NO_SESSIONS).map((session) => ({
+  return sessionsQuery.data?.sessions.map((session) => ({
     id: session.id,
     label: labelOf(session),
   }));

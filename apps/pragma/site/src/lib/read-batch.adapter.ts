@@ -120,13 +120,13 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
         ),
       );
     } catch (error) {
-      failBatch([entry], new NetworkDropError(error));
+      failBatch([entry], () => new NetworkDropError(error));
     }
   }
 
-  function failBatch(batch: readonly MergedRead<Caller>[], error: unknown): void {
+  function failBatch(batch: readonly MergedRead<Caller>[], buildError: () => Error): void {
     retryOnce(
-      batch.flatMap((entry) => answerOrRetry(entry, true, (caller) => caller.reject(error))),
+      batch.flatMap((entry) => answerOrRetry(entry, true, (caller) => caller.reject(buildError()))),
     );
   }
 
@@ -140,7 +140,7 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
       if (isRefused) reportBatchFailure({ status: response.status, size: batch.length });
       return await readWholeAnswer(response);
     } catch (error) {
-      failBatch(batch, new NetworkDropError(error));
+      failBatch(batch, () => new NetworkDropError(error));
       return null;
     }
   }
@@ -162,7 +162,7 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
     }
     try {
       const pairs = pairAnswersWithReads(batch, JSON.parse(batchAnswer.body));
-      if (pairs === null) throw new Error(MALFORMED_BATCH_ANSWER);
+      if (pairs === null) throw new Error('unpaired answers');
       retryOnce(
         pairs.flatMap(([entry, answer]) =>
           answerOrRetry(entry, isRetryableStatus(answer.status), (caller) =>
@@ -172,7 +172,7 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
       );
     } catch (error) {
       reportBatchFailure({ status: null, size: batch.length });
-      failBatch(batch, error);
+      failBatch(batch, () => new Error(MALFORMED_BATCH_ANSWER, { cause: error }));
     }
   }
 

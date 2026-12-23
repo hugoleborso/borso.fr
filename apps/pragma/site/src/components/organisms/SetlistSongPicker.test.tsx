@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render as renderAlone, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
-import { readChosenId } from '../../lib/queries/chosen-identifier.store';
-import { deferred } from '../../lib/queries/queries.test-utils';
+import { createIsolatedQueryClient, deferred } from '../../lib/queries/queries.test-utils';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
 const batch = vi.hoisted(() => ({
@@ -107,6 +106,11 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
   };
 }
 
+function render(picker: JSX.Element) {
+  const client = createIsolatedQueryClient();
+  return renderAlone(<QueryClientProvider client={client}>{picker}</QueryClientProvider>);
+}
+
 function checkbox(title: string): HTMLElement {
   return screen.getByRole('checkbox', { name: new RegExp(`^${title}`) });
 }
@@ -143,7 +147,8 @@ describe('the Add songs sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
     expect(batch.mutateAsync).toHaveBeenCalledWith({
       setlistId: expect.stringMatching(/^setlist-/),
-      appends: [{ songId: 'dreams', temporaryId: expect.any(String) }],
+      id: expect.any(String),
+      songIds: ['dreams'],
     });
   });
 
@@ -177,6 +182,17 @@ describe('the Add songs sheet', () => {
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 
+  it('sends the same batch again under the same id after a failure', async () => {
+    batch.mutateAsync.mockRejectedValueOnce(new Error('add 404'));
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.click(checkbox('Jolene'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    const [first, second] = batch.mutateAsync.mock.calls.map(([variables]) => variables);
+    expect(second).toEqual(first);
+  });
+
   it('closes once the songs are added and counts how many one tap added', async () => {
     const onClose = vi.fn();
     render(<SetlistSongPicker {...buildProps({ onClose })} />);
@@ -198,7 +214,7 @@ describe('the Add songs sheet', () => {
     const creation = deferred<undefined>();
     let createdId = '';
     songCreation.mutateAsync.mockImplementationOnce((input) => {
-      createdId = readChosenId(input);
+      createdId = String(Reflect.get(input, 'id'));
       return creation.promise;
     });
     const props = buildProps();
@@ -231,7 +247,8 @@ describe('the Add songs sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
     expect(batch.mutateAsync).toHaveBeenCalledWith({
       setlistId: expect.stringMatching(/^setlist-/),
-      appends: [{ songId: 'jolene', temporaryId: expect.any(String) }],
+      id: expect.any(String),
+      songIds: ['jolene'],
     });
   });
 
@@ -253,7 +270,7 @@ describe('the Add songs sheet', () => {
       act(() => {
         vi.advanceTimersByTime(SEARCH_PAUSE_MS);
       });
-      expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken', SAID_BY_SCREEN);
+      expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken');
     } finally {
       vi.useRealTimers();
     }

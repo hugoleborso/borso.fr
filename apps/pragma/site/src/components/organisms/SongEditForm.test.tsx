@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import '../../i18n/i18n.setup';
+import { ApiError } from '../../lib/api.client';
 import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import { SONG_CHARTS_MAX } from '@domain/input-limits.core';
 import { BLANK_SONG_DRAFT, type SongDraftState } from '../../routes/catalog/song-draft.core';
@@ -29,8 +30,8 @@ const pendingUploads = vi.hoisted(() => {
 vi.mock('./chart-upload.hook', () => ({
   useChartUpload: () => ({
     isBusy: false,
-    error: null,
-    clearError: () => undefined,
+    failure: null,
+    clearFailure: () => undefined,
     upload: () =>
       new Promise<ChartUploadResult | null>((resolve) => {
         pendingUploads.resolvers.push(resolve);
@@ -50,6 +51,12 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const HOLDER_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
+
+const TAKEN_TRACK: TakenDeezerTrack = {
+  songId: HOLDER_ID,
+  songTitle: 'Get Lucky',
+  error: new ApiError(409, 'update 409', null),
+};
 
 const MEMBERS = [
   { id: 'member-lea', name: 'Léa', color: '#aa3355' },
@@ -116,7 +123,7 @@ describe('SongEditForm', () => {
   });
 
   it('names the song already holding the Deezer track, with a link to it', () => {
-    renderForm({ songId: HOLDER_ID, songTitle: 'Get Lucky' });
+    renderForm(TAKEN_TRACK);
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain(
@@ -128,7 +135,7 @@ describe('SongEditForm', () => {
   });
 
   it('shows a refused save in the pinned header, beside the Save button', () => {
-    renderForm({ songId: HOLDER_ID, songTitle: 'Get Lucky' });
+    renderForm(TAKEN_TRACK);
 
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('alert')).toBeDefined();

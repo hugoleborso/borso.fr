@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { ContactDetailsCard } from './ContactDetailsCard';
 import { FailureNotice } from './FailureNotice';
 
@@ -22,6 +24,15 @@ const MEMBER = {
   calendarFeeds: [],
 };
 
+function showCard(): void {
+  render(
+    <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
+      <ContactDetailsCard />
+    </QueryClientProvider>,
+  );
+}
+
 // @FollowsBlueprint test-component-render
 describe('ContactDetailsCard', () => {
   let stub: FetchStub | null = null;
@@ -33,12 +44,7 @@ describe('ContactDetailsCard', () => {
 
   function renderCard(answer: (request: Request) => Response): void {
     stub = stubFetch((request) => Promise.resolve(answer(request)));
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <FailureNotice />
-        <ContactDetailsCard />
-      </QueryClientProvider>,
-    );
+    showCard();
   }
 
   it('says that a refused save was not saved, and keeps the number typed', async () => {
@@ -60,5 +66,29 @@ describe('ContactDetailsCard', () => {
     renderCard(() => jsonResponse({ error: 'refused' }, 400));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('says the details are kept on the phone while the server is late, and saved once it answered', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    rememberSessionMember(MEMBER.memberId);
+    try {
+      const answer = deferred<Response>();
+      stub = stubFetch((request) =>
+        request.method === 'PUT' ? answer.promise : Promise.resolve(jsonResponse(MEMBER)),
+      );
+      showCard();
+      const phone = await screen.findByDisplayValue(SAVED_PHONE);
+      fireEvent.change(phone, { target: { value: TYPED_PHONE } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      expect(screen.getByText('Kept on this phone, not sent yet')).toBeTruthy();
+      expect(screen.queryByText('Contact details saved.')).toBeNull();
+      answer.resolve(jsonResponse({ ...MEMBER, phone: TYPED_PHONE }));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.getByText('Contact details saved.')).toBeTruthy();
+    } finally {
+      forgetSessionMember();
+      vi.useRealTimers();
+    }
   });
 });

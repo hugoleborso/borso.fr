@@ -24,6 +24,7 @@ function ProbeSave({ sink }: { readonly sink: (save: Save) => void }): null {
 }
 
 const NEW_SETLIST: SavePracticeSongsVariables = {
+  id: 'saving-1',
   practiceId: 'practice-1',
   setlistName: 'Practice',
   plan: {

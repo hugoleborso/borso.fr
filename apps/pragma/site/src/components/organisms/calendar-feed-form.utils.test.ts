@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { CALENDAR_FEEDS_PER_MEMBER_MAX } from '@domain/input-limits.core';
 import {
   isAddressFieldKeptOpen,
-  SAID_WHEN_FEED_REFUSED,
   selectCalendarFeedFormMode,
   selectCalendarFeedRefusalKey,
 } from './calendar-feed-form.utils';
@@ -30,14 +29,12 @@ describe('selectCalendarFeedRefusalKey', () => {
     ['an unreadable address', new ApiError(400, 'feed 400', null), 'account.calendarFeedInvalid'],
   ])('says %s in the card', (_case, error, key) => {
     expect(selectCalendarFeedRefusalKey(error)).toBe(key);
-    expect(SAID_WHEN_FEED_REFUSED.isSaidByScreen(error)).toBe(true);
   });
 
   it.each([null, new Error('offline'), new ApiError(500, 'feed 500', null)])(
     'leaves %s to the notice',
     (error) => {
       expect(selectCalendarFeedRefusalKey(error)).toBeNull();
-      expect(SAID_WHEN_FEED_REFUSED.isSaidByScreen(error)).toBe(false);
     },
   );
 });

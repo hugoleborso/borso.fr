@@ -1,7 +1,7 @@
 /** @Feature sessions */
 
 import { type JSX, useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -28,6 +28,7 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
 
@@ -45,11 +46,13 @@ export function SessionGearPage(): JSX.Element {
   const labelOf = useSessionLabel();
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const isParamPresent = sessionId.length > 0;
-  const sessionQuery = useSession(sessionId, isParamPresent, SAID_WHEN_GONE);
-  const checklistQuery = useGearChecklist(sessionId, isParamPresent, SAID_WHEN_GONE);
+  const sessionQuery = useSession(sessionId, isParamPresent);
+  const checklistQuery = useGearChecklist(sessionId, isParamPresent);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- gear names the holder it finds and says nothing about the others
   const members = useMembersList().data?.members ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;
   const createItem = useCreateGearItem();
+  const newItem = useNewRecordId();
   const updateItem = useUpdateGearItem();
   const deleteItem = useDeleteGearItem();
   const copyItems = useCopyGearItems();
@@ -72,6 +75,7 @@ export function SessionGearPage(): JSX.Element {
           sessionQuery.error ?? checklistQuery.error,
           t('sessions.sessionNotFound'),
         )}
+        error={[sessionQuery.error, checklistQuery.error]}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -82,6 +86,7 @@ export function SessionGearPage(): JSX.Element {
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
 
   const openSheet = (item: GearItemRecord | null): void => {
+    newItem.renew();
     setEditedItem(item);
     setIsSheetOpen(true);
   };
@@ -98,7 +103,7 @@ export function SessionGearPage(): JSX.Element {
         ? createItem.mutateAsync({
             ...written,
             stageObject: draft.stageObject,
-            id: crypto.randomUUID(),
+            id: newItem.id,
           })
         : updateItem.mutateAsync({
             ...written,

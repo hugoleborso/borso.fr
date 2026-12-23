@@ -46,7 +46,11 @@ export function PracticeNoteSheet(props: PracticeNoteSheetProps): JSX.Element {
     <Sheet title={title} label={title} onClose={close}>
       <div className="flex flex-col gap-1">
         <SetlistEntryNotesField form={form} isFocusedOnOpen onType={notesSave.type} />
-        <TextSaveStatus display={notesSave.display} onRetry={notesSave.flush} />
+        <TextSaveStatus
+          display={notesSave.display}
+          error={notesSave.error}
+          onRetry={notesSave.flush}
+        />
       </div>
     </Sheet>
   );

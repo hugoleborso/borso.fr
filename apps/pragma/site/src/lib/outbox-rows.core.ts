@@ -3,6 +3,7 @@ import {
   isExpired,
   type KeptChange,
   readCreatedId,
+  readFieldNames,
   readPathname,
   selectWaitingChanges,
 } from './outbox.core';
@@ -99,6 +100,30 @@ export function withDeparture(
   const sameRow = departures.filter((departure) => isNoteOfSameRow(departure, note));
   const others = departures.filter((departure) => !sameRow.includes(departure));
   return [...others, ...[...sameRow, note].toSorted(compareChanges).slice(-1)];
+}
+
+function identifySending(change: KeptChange): string {
+  const created = readCreatedId(change) ?? (change.method === 'POST' ? change.body : null);
+  return JSON.stringify([
+    change.method,
+    readPathname(change.path),
+    created,
+    readFieldNames(change),
+  ]);
+}
+
+// @FollowsBlueprint core-decision
+export function selectReplacedRefusals(
+  changes: readonly KeptChange[],
+  accepted: KeptChange,
+): KeptChange[] {
+  return changes.filter(
+    (change) =>
+      change.state === 'refused' &&
+      change.memberId === accepted.memberId &&
+      compareChanges(change, accepted) < 0 &&
+      identifySending(change) === identifySending(accepted),
+  );
 }
 
 export interface Withdrawal {

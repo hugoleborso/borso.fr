@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
@@ -34,7 +35,7 @@ import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
 import { SetlistViewTabs } from './SetlistViewTabs';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
-import { indexById, toEntrySheetSong } from './setlist-editor.utils';
+import { toEntrySheetSong } from './setlist-editor.utils';
 import { describeHeldInstrumentsByEntryId, filterEntriesForMember } from './setlist-filter.core';
 import { TransitionCommentModal } from './TransitionCommentModal';
 import { buildTransitionViews, indexTransitionComments } from './transition-view.core';
@@ -106,8 +107,8 @@ export function SetlistEditor({
   );
   const members = useMemo(() => membersQuery.data?.members ?? NO_ROWS, [membersQuery.data]);
 
-  const songsById = useMemo(() => indexById(songs), [songs]);
-  const membersById = useMemo(() => indexById(members), [members]);
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
+  const membersById = useMemo(() => indexRows(membersQuery.data?.members), [membersQuery.data]);
   const lineupMembers = useMemo(
     () => members.map((member) => ({ id: member.id, name: member.firstName, color: member.color })),
     [members],
@@ -118,15 +119,18 @@ export function SetlistEditor({
       buildTransitionViews({
         entries: setlistEntries,
         songsById,
-        instruments,
+        instruments: instrumentsQuery.data?.instruments,
         membersById,
-        instrumentsById: indexById(instruments),
+        instrumentsById: indexRows(instrumentsQuery.data?.instruments),
       }),
-    [setlistEntries, songsById, instruments, membersById],
+    [setlistEntries, songsById, instrumentsQuery.data, membersById],
   );
 
   const transitionNotesByPair = useMemo(
-    () => indexTransitionComments(commentsQuery.data?.comments ?? NO_ROWS),
+    () =>
+      commentsQuery.data === undefined
+        ? undefined
+        : indexTransitionComments(commentsQuery.data.comments),
     [commentsQuery.data],
   );
 
@@ -140,8 +144,14 @@ export function SetlistEditor({
     [filtered, instruments],
   );
   const lineupChangesByEntryId = useMemo(
-    () => indexLineupChangesTonight({ entries: setlistEntries, songsById, members, instruments }),
-    [setlistEntries, songsById, members, instruments],
+    () =>
+      indexLineupChangesTonight({
+        entries: setlistEntries,
+        songsById,
+        members,
+        instruments: instrumentsQuery.data?.instruments,
+      }),
+    [setlistEntries, songsById, members, instrumentsQuery.data],
   );
   const lineupGrid = useMemo(
     () => buildLineupGrid({ entries: setlistEntries, songsById, members, instruments }),
@@ -161,7 +171,12 @@ export function SetlistEditor({
     const undoBreaks = breakActions.withdrawSong(index);
     removeEntry.mutate({ setlistId, entryId }, { onError: undoBreaks });
     const putBreaksBack = breakActions.rememberPlacement(index);
-    removal.present({ entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack });
+    removal.present({
+      entry,
+      index,
+      title: findKnown(songsById, entry.songId)?.title ?? '',
+      putBreaksBack,
+    });
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {
@@ -186,14 +201,15 @@ export function SetlistEditor({
   const openedIndex =
     openEntry === null ? -1 : setlistEntries.findIndex((entry) => entry.id === openEntry.entryId);
   const openedEntry = setlistEntries[openedIndex];
-  const openedSong = openedEntry === undefined ? undefined : songsById[openedEntry.songId];
+  const openedSong =
+    openedEntry === undefined ? undefined : findKnown(songsById, openedEntry.songId);
 
   const entriesList = (
     <SetlistEntriesList
       entries={setlistEntries}
       visibleEntries={filtered.visibleEntries}
       songsById={songsById}
-      transitionViews={transitionViews}
+      transitionViews={breakActions.listProps.breaks === undefined ? NO_ROWS : transitionViews}
       transitionNotesByPair={transitionNotesByPair}
       inFilteredMode={view === 'my-part'}
       heldInstrumentsByEntryId={heldInstrumentsByEntryId}
@@ -216,9 +232,9 @@ export function SetlistEditor({
         view={view}
         entriesList={entriesList}
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
-        shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
+        shownMember={shownMemberId === null ? undefined : findKnown(membersById, shownMemberId)}
         lineupGrid={lineupGrid}
-        areMembersRead={membersQuery.data !== undefined}
+        lineupOutcome={selectReadOutcome([membersQuery, instrumentsQuery])}
         onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
@@ -249,8 +265,8 @@ export function SetlistEditor({
         <TransitionCommentModal
           songAId={transitionEditing.songAId}
           songBId={transitionEditing.songBId}
-          songATitle={songsById[transitionEditing.songAId]?.title ?? ''}
-          songBTitle={songsById[transitionEditing.songBId]?.title ?? ''}
+          songATitle={findKnown(songsById, transitionEditing.songAId)?.title ?? ''}
+          songBTitle={findKnown(songsById, transitionEditing.songBId)?.title ?? ''}
           onClose={() => setTransitionEditing(null)}
         />
       )}

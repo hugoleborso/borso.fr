@@ -2,12 +2,11 @@
 
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { whenSaved } from '../../lib/outbox-saving.setup';
-import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -19,11 +18,7 @@ import {
   useSong,
   useUpdateSong,
 } from '../../lib/queries/songs.queries';
-import {
-  SAID_WHEN_TRACK_TAKEN,
-  selectTakenTrack,
-  type TakenDeezerTrack,
-} from '../../lib/queries/song-save-refusal.core';
+import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 import { SongEditForm } from '../../components/organisms/SongEditForm';
 import {
   BLANK_SONG_DRAFT,
@@ -37,6 +32,7 @@ import {
   SONG_EDIT_SECTION_PARAM,
   type SongEditSection,
 } from './song-edit-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -49,8 +45,9 @@ export function SongEditPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefilledTitle = searchParams.get('title') ?? '';
   const isNew = songId === undefined || songId === 'new';
-  const songQuery = useSong(songId ?? '', !isNew, SAID_WHEN_GONE);
-  const createSong = useCreateSong(SAID_WHEN_TRACK_TAKEN);
+  const songQuery = useSong(songId ?? '', !isNew);
+  const createSong = useCreateSong();
+  const { id: newSongId } = useNewRecordId();
   const updateSong = useUpdateSong();
   const deleteSong = useDeleteSong();
   const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
@@ -60,6 +57,7 @@ export function SongEditPage(): JSX.Element {
   const section = readSongEditSection(searchParams.get(SONG_EDIT_SECTION_PARAM));
   const lineupMembers = useMemo(
     () =>
+      // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
       (membersQuery.data?.members ?? NO_ROWS).map((member) => ({
         id: member.id,
         name: member.firstName,
@@ -69,6 +67,7 @@ export function SongEditPage(): JSX.Element {
   );
   const lineupInstruments = useMemo(
     () =>
+      // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
       (instrumentsQuery.data?.instruments ?? NO_ROWS).map((instrument) => ({
         id: instrument.id,
         name: instrument.name,
@@ -101,8 +100,8 @@ export function SongEditPage(): JSX.Element {
     if (body === null) return;
     try {
       if (isNew) {
-        await whenSaved(createSong.mutateAsync(body), () =>
-          navigateTo(`/catalog/${readChosenId(body)}`, { replace: true }),
+        await whenSaved(createSong.mutateAsync({ id: newSongId, ...body }), () =>
+          navigateTo(`/catalog/${newSongId}`, { replace: true }),
         );
       } else {
         updateSong.mutate({ id: songId, ...body });
@@ -130,6 +129,7 @@ export function SongEditPage(): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />

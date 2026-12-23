@@ -1,8 +1,6 @@
 /** @Feature songs */
 
 import {
-  type MutationMeta,
-  type QueryMeta,
   queryOptions,
   useMutation,
   useMutationState,
@@ -16,7 +14,7 @@ import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
 import { selectLastSongWriteError } from './song-write-failure.core';
 import { selectTakenTrack, type TakenDeezerTrack } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId, withChosenId } from './chosen-identifier.store';
+import type { Identified } from './repeated-creation.core';
 
 const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 
@@ -72,13 +70,12 @@ export function useSongsList() {
   return useQuery(songsListQueryOptions());
 }
 
-export function useSong(id: string, isEnabled = true, meta?: QueryMeta) {
-  return useQuery({ ...songQueryOptions(id), enabled: isEnabled, meta });
+export function useSong(id: string, isEnabled = true) {
+  return useQuery({ ...songQueryOptions(id), enabled: isEnabled });
 }
 
-export function useSongSearch(query: string, meta?: QueryMeta) {
+export function useSongSearch(query: string) {
   return useQuery({
-    meta,
     queryKey: songKeys.search(query),
     queryFn: async () => {
       const response = await api.api.songs.search.$get({ query: { q: query } });
@@ -114,14 +111,13 @@ export function useSongPreview(id: string, isEnabled: boolean) {
  * @BlueprintUsage Use for an insert, where the only thing the client cannot predict is the identifier the server assigns.
  * @BlueprintDescription Writes the row under an identifier the client generates, keeps that identifier in the mutation context, and swaps the row for the one the response carries in `onSuccess`, so the insert settles from its own answer. That is what lets it drop the `onSettled` refetch every other write dropped: a `GET` fired straight after the `POST` can be served by another connection that has not seen the commit, and it would take the new row back out of the list it was just added to.
  */
-export function useCreateSong(meta?: MutationMeta) {
+export function useCreateSong() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
-    mutationFn: async (variables: SongCreateVariables) => {
-      const response = await api.api.songs.$post({ json: withChosenId(variables) });
+    mutationFn: async (variables: Identified<SongCreateVariables>) => {
+      const response = await api.api.songs.$post({ json: variables });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
           response.status,
@@ -135,7 +131,7 @@ export function useCreateSong(meta?: MutationMeta) {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
-      const temporaryId = readChosenId(variables);
+      const temporaryId = variables.id;
       const song = buildOptimisticSong(temporaryId, new Date().toISOString(), variables);
       writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
@@ -153,7 +149,7 @@ export function useCreateSong(meta?: MutationMeta) {
       queryClient.setQueryData<SongByIdResponse>(songKeys.byId(data.song.id), data);
     },
     onError: (_err, variables, context) => {
-      queryClient.removeQueries({ queryKey: songKeys.byId(readChosenId(variables)) });
+      queryClient.removeQueries({ queryKey: songKeys.byId(variables.id) });
       if (context?.previousList !== undefined) {
         writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
       }
@@ -167,10 +163,9 @@ export function useCreateSong(meta?: MutationMeta) {
  * @BlueprintUsage Use for a write whose new state the client can predict, so the change shows before the server answers.
  * @BlueprintDescription Cancels the in flight reads for every key it is about to touch, snapshots them, writes the predicted rows, and returns the snapshots as the mutation context so `onError` can put them back verbatim. `onSuccess` then overwrites those rows with the one the response carries, which is not the same thing as refetching: a `GET` fired at this moment can be served by a connection that has not seen the commit and would undo the write the user is looking at, whereas the response is the commit. Predicting is not enough on its own, because a write the server enriches — here a Spotify id resolved from the song's ISRC — leaves the client holding a value it had no way to guess. It declares the file's write `scope`, so a second write waits for the first answer instead of racing it to the database, while its `onMutate` still runs at once.
  */
-export function useUpdateSong(meta?: MutationMeta) {
+export function useUpdateSong() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
     mutationFn: async (variables: SongUpdateVariables) => {

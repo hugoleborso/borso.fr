@@ -34,7 +34,9 @@ export function AppShell(): JSX.Element {
   const location = useLocation();
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const signedInMember = useSignedInMember();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a blank name states nothing
   const signedInName = signedInMember.data?.firstName ?? '';
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the loading colour stands for an unread member
   const signedInColor = signedInMember.data?.color ?? MEMBER_LOADING_COLOR;
   const activeTab = selectActiveTab(
     location.pathname,

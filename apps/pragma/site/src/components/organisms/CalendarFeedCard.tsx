@@ -11,19 +11,16 @@ import {
   useSignedInMember,
 } from '../../lib/queries/me.queries';
 import { Card } from '../atoms/Card';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { CalendarFeedForm } from './CalendarFeedForm';
-import {
-  CALENDAR_SECTION_ID,
-  SAID_WHEN_FEED_REFUSED,
-  selectCalendarFeedRefusalKey,
-} from './calendar-feed-form.utils';
+import { CALENDAR_SECTION_ID, selectCalendarFeedRefusalKey } from './calendar-feed-form.utils';
 
 // @FollowsBlueprint organism-query-owning
 export function CalendarFeedCard(): JSX.Element {
   const { t } = useTranslation();
   const member = useSignedInMember();
-  const addCalendarFeed = useAddCalendarFeed(SAID_WHEN_FEED_REFUSED);
+  const addCalendarFeed = useAddCalendarFeed();
   const removeCalendarFeed = useRemoveCalendarFeed();
   const [calendarFeedMessage, setCalendarFeedMessage] = useState<string | null>(null);
   const refusalKey = selectCalendarFeedRefusalKey(addCalendarFeed.error);
@@ -37,8 +34,12 @@ export function CalendarFeedCard(): JSX.Element {
         <CalendarFeedForm
           feeds={member.data?.calendarFeeds ?? []}
           message={calendarFeedMessage}
-          error={
-            refusalKey === null ? null : t(refusalKey, { count: CALENDAR_FEEDS_PER_MEMBER_MAX })
+          refusal={
+            refusalKey === null ? null : (
+              <FailureSentence error={addCalendarFeed.error}>
+                {t(refusalKey, { count: CALENDAR_FEEDS_PER_MEMBER_MAX })}
+              </FailureSentence>
+            )
           }
           isRemoving={removeCalendarFeed.isPending}
           onSave={async (address) => {

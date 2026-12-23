@@ -6,7 +6,6 @@ import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
-import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -18,6 +17,7 @@ import {
   filterFutureConcerts,
   selectInitialDateTimeLocal,
 } from './create-session-dialog.utils';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft';
 
@@ -25,7 +25,7 @@ interface CreateSessionDialogProps {
   readonly kind: 'concert' | 'practice';
   readonly onClose: () => void;
   readonly onCreated: (sessionId: string) => void;
-  readonly existingConcerts?: readonly ExistingConcert[];
+  readonly existingConcerts?: readonly ExistingConcert[] | undefined;
   readonly initialDate?: Date;
   readonly origin?: 'free_slot' | null;
 }
@@ -51,24 +51,25 @@ export function CreateSessionDialog({
   kind,
   onClose,
   onCreated,
-  existingConcerts = [],
+  existingConcerts,
   initialDate,
   origin = null,
 }: CreateSessionDialogProps): JSX.Element {
   const { t } = useTranslation();
   const createSession = useCreateSession();
+  const { id } = useNewRecordId();
 
   const initialDateLocal = useMemo(
     () => selectInitialDateTimeLocal(initialDate, new Date()),
     [initialDate],
   );
   const futureConcerts = useMemo(
-    () => filterFutureConcerts(existingConcerts, new Date()),
+    () => existingConcerts && filterFutureConcerts(existingConcerts, new Date()),
     [existingConcerts],
   );
 
-  const finishCreating = (session: object): void => {
-    onCreated(readChosenId(session));
+  const finishCreating = (): void => {
+    onCreated(id);
     onClose();
   };
 
@@ -79,6 +80,7 @@ export function CreateSessionDialog({
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
       const session = {
+        id,
         kind: 'concert' as const,
         date: iso,
         venue: value.venue.trim(),
@@ -86,7 +88,7 @@ export function CreateSessionDialog({
           value.capacity === '' ? 0 : Math.min(CONCERT_CAPACITY_MAX, Number(value.capacity)),
         friendsCountPerMember: {},
       };
-      await whenSaved(createSession.mutateAsync(session), () => finishCreating(session));
+      await whenSaved(createSession.mutateAsync(session), finishCreating);
     },
   });
 
@@ -101,12 +103,13 @@ export function CreateSessionDialog({
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
       const session = {
+        id,
         kind: 'practice' as const,
         date: iso,
         preparedConcertId: value.preparedConcertId,
         origin,
       };
-      await whenSaved(createSession.mutateAsync(session), () => finishCreating(session));
+      await whenSaved(createSession.mutateAsync(session), finishCreating);
     },
   });
 
@@ -209,29 +212,33 @@ export function CreateSessionDialog({
             />
           )}
         </practiceForm.Field>
-        <label className={LABEL_CLASS} htmlFor="create-session-prepared">
-          {t('sessions.preparedConcert')}
-        </label>
-        <practiceForm.Field name="preparedConcertId">
-          {(field) => (
-            <select
-              id="create-session-prepared"
-              value={field.state.value ?? ''}
-              onChange={(event) =>
-                field.handleChange(event.target.value === '' ? null : event.target.value)
-              }
-              onBlur={field.handleBlur}
-              className={inputVariants({ size: 'md' })}
-            >
-              <option value="">{t('sessions.noPreparedConcert')}</option>
-              {futureConcerts.map((concert) => (
-                <option key={concert.id} value={concert.id}>
-                  {concert.venue ?? '—'} — {new Date(concert.date).toLocaleString()}
-                </option>
-              ))}
-            </select>
-          )}
-        </practiceForm.Field>
+        {futureConcerts === undefined ? null : (
+          <>
+            <label className={LABEL_CLASS} htmlFor="create-session-prepared">
+              {t('sessions.preparedConcert')}
+            </label>
+            <practiceForm.Field name="preparedConcertId">
+              {(field) => (
+                <select
+                  id="create-session-prepared"
+                  value={field.state.value ?? ''}
+                  onChange={(event) =>
+                    field.handleChange(event.target.value === '' ? null : event.target.value)
+                  }
+                  onBlur={field.handleBlur}
+                  className={inputVariants({ size: 'md' })}
+                >
+                  <option value="">{t('sessions.noPreparedConcert')}</option>
+                  {futureConcerts.map((concert) => (
+                    <option key={concert.id} value={concert.id}>
+                      {concert.venue ?? '—'} — {new Date(concert.date).toLocaleString()}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </practiceForm.Field>
+          </>
+        )}
         <div className="flex gap-2 mt-2 justify-end">
           <practiceForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}

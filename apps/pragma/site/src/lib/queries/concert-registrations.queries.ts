@@ -1,13 +1,7 @@
 /** @Feature concert-registrations */
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
-import {
-  type MutationMeta,
-  type QueryClient,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
@@ -85,9 +79,8 @@ export interface RegisterVariables {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useRegisterForConcert(meta?: MutationMeta) {
+export function useRegisterForConcert() {
   return useMutation({
-    meta,
     mutationFn: async (variables: RegisterVariables): Promise<StoredRegistration> => {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations.$post({
         param: { sessionId: variables.sessionId },
@@ -144,9 +137,8 @@ interface AmendVariables {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useAmendRegistration(meta?: MutationMeta) {
+export function useAmendRegistration() {
   return useMutation({
-    meta,
     mutationFn: async (variables: AmendVariables) => {
       const response = await concertRegistrationsApi.registrations[':registrationId'].$patch(
         {
@@ -271,10 +263,9 @@ interface AnnouncementVariables {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useSaveConcertAnnouncement(meta?: MutationMeta) {
+export function useSaveConcertAnnouncement() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta,
     mutationFn: async (variables: AnnouncementVariables) => {
       const posterS3Key = await savePoster(variables.sessionId, variables.poster);
       const response = await concertRegistrationsApi.concerts[':sessionId'].announcement.$patch({

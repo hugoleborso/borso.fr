@@ -82,10 +82,6 @@ export function selectFollowUpErrorKey(error: unknown): FollowUpErrorKey | null 
   return findByRefusalReason(FOLLOW_UP_ERROR_KEY_BY_REASON, error.body) ?? null;
 }
 
-export const SAID_WHEN_FOLLOW_UP_REFUSED = {
-  isSaidByScreen: (error: unknown): boolean => selectFollowUpErrorKey(error) !== null,
-} as const;
-
 const SERVER_FAILURE_STATUS = 500;
 
 export function isRetryableSignUpFailure(error: unknown): boolean {
@@ -126,7 +122,7 @@ export function selectSignUpScreen(params: SignUpScreenParams): SignUpScreen {
   }
   const overlay = selectSettledOverlay(params.hasOpened, params.hasLeft);
   const isAnswerShown = overlay === null;
-  const error = params.status === 'error' && isAnswerShown ? selectSignUpError(params.error) : null;
+  const error = params.status === 'error' ? selectSignUpError(params.error) : null;
   return { overlay, error, isAnswerShown };
 }
 
@@ -155,8 +151,7 @@ export function selectWishSearchLine(outcome: SuggestionOutcome): SearchLine | n
 export const EMPTY_SIGN_UP: SignUpFormValues = { firstName: '', email: '' };
 
 export function isSignUpSheetShown(isRequested: boolean, screen: SignUpScreen): boolean {
-  if (screen.overlay !== null) return false;
-  return isRequested || screen.error !== null;
+  return screen.error !== null || (isRequested && screen.overlay === null);
 }
 
 export function selectErrorKeyAt(

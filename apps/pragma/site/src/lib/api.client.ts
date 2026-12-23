@@ -3,6 +3,7 @@ import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { hc } from 'hono/client';
 import { createDeviceNotes } from './device-notes.utils';
+import { readKeptRefusalKey } from './kept-refusal.store';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
 import { announceEachWrite, createOutboxTabs } from './outbox-tabs.adapter';
@@ -40,6 +41,14 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
     this.body = body;
+  }
+}
+
+export class KeptRefusalError extends ApiError {
+  readonly refusalKey: string;
+  constructor(refusalKey: string, status: number, body: unknown) {
+    super(status, `kept refusal ${status}`, body);
+    this.refusalKey = refusalKey;
   }
 }
 
@@ -163,6 +172,10 @@ export async function fetchWatchingSessionEnd(
     const answer = await kept;
     const isStillKept = isSetAsideAnswer(answer) || (await isSessionEndedBy(answer));
     if (isStillKept) throw new ChangeSetAsideError();
+    const refusalKey = readKeptRefusalKey(answer);
+    if (refusalKey !== null) {
+      throw new KeptRefusalError(refusalKey, answer.status, await readJsonOrNull(answer));
+    }
     return answer;
   }
   const response = await sendUnkept(input, signedInit);

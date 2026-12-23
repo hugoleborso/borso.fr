@@ -113,7 +113,7 @@ describe('bars mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ name: 'Zeta Bar', status: 'lead', notes: '' }).catch(() => undefined);
+    send({ id: 'bar-z', name: 'Zeta Bar', status: 'lead', notes: '' }).catch(() => undefined);
     await flushMicrotasks();
     const midflight = queryClient.getQueryData<OptimisticListShape>(barKeys.list());
     expect(midflight?.bars).toHaveLength(2);

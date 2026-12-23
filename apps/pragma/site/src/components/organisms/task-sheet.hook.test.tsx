@@ -203,7 +203,7 @@ describe('useTaskSessionOptions', () => {
     const { result } = renderHook(() => useTaskSessionOptions(), {
       wrapper: buildWrapper(createIsolatedQueryClient()),
     });
-    expect(result.current).toEqual([]);
+    expect(result.current).toBeUndefined();
   });
 
   it('names each session of the list by its kind, its date and its venue', () => {

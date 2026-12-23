@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api.client';
-import { SAID_WHEN_TRACK_TAKEN, selectTakenTrack } from './song-save-refusal.core';
+import { selectTakenTrack } from './song-save-refusal.core';
 
 const HOLDER_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
 const TAKEN_TRACK_REFUSAL = new ApiError(409, 'update 409', {
@@ -15,8 +15,8 @@ describe('selectTakenTrack', () => {
     expect(selectTakenTrack(TAKEN_TRACK_REFUSAL)).toEqual({
       songId: HOLDER_ID,
       songTitle: 'Get Lucky',
+      error: TAKEN_TRACK_REFUSAL,
     });
-    expect(SAID_WHEN_TRACK_TAKEN.isSaidByScreen(TAKEN_TRACK_REFUSAL)).toBe(true);
   });
 
   it.each([
@@ -30,6 +30,5 @@ describe('selectTakenTrack', () => {
     ],
   ])('leaves %s to the notice', (_case, error) => {
     expect(selectTakenTrack(error)).toBeNull();
-    expect(SAID_WHEN_TRACK_TAKEN.isSaidByScreen(error)).toBe(false);
   });
 });

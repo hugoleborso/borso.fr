@@ -2,6 +2,8 @@
 
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { EmptyState } from '../molecules/EmptyState';
 import { MemberChip } from '../molecules/MemberChip';
 import type { LineupGrid } from './lineup-grid.core';
@@ -20,7 +22,7 @@ export interface SetlistViewContentProps {
   readonly memberEntryIds: readonly string[];
   readonly shownMember: SetlistViewMember | undefined;
   readonly lineupGrid: LineupGrid;
-  readonly areMembersRead: boolean;
+  readonly lineupOutcome: ReadOutcome;
   readonly onOpenLineupCell: (entryId: string) => void;
   readonly onOpenMember: (memberId: string) => void;
 }
@@ -30,16 +32,19 @@ export function SetlistViewContent(props: SetlistViewContentProps): JSX.Element 
   const { t } = useTranslation();
   const contentByView = {
     songs: props.entriesList,
-    lineup:
-      props.lineupGrid.columns.length === 0 ? (
-        props.areMembersRead && <EmptyState icon="members">{t('setlist.lineupEmpty')}</EmptyState>
-      ) : (
-        <SetlistLineupGrid
-          grid={props.lineupGrid}
-          onOpenCell={props.onOpenLineupCell}
-          onOpenMember={props.onOpenMember}
-        />
-      ),
+    lineup: (
+      <ReadStatus outcome={props.lineupOutcome}>
+        {props.lineupGrid.columns.length === 0 ? (
+          <EmptyState icon="members">{t('setlist.lineupEmpty')}</EmptyState>
+        ) : (
+          <SetlistLineupGrid
+            grid={props.lineupGrid}
+            onOpenCell={props.onOpenLineupCell}
+            onOpenMember={props.onOpenMember}
+          />
+        )}
+      </ReadStatus>
+    ),
     'my-part': (
       <div className="flex flex-col gap-2">
         {props.shownMember === undefined ? null : (

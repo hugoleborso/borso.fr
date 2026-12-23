@@ -33,7 +33,6 @@ interface ViewProps {
   readonly onBook: (start: Date) => void;
 }
 
-const NO_MEMBERS: readonly { id: string; firstName: string }[] = [];
 const NO_SLOTS: readonly FreeSlot[] = [];
 
 function ExclusionList({ exclusions }: Pick<ViewProps, 'exclusions'>): JSX.Element {
@@ -119,15 +118,16 @@ export function FreeSlotsPanel({ onBook }: FreeSlotsPanelProps): JSX.Element {
   const freeSlotsQuery = useFreeSlots();
   const membersQuery = useMembersList();
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
-  const members = membersQuery.data?.members ?? NO_MEMBERS;
-  const exclusions = nameExclusions(freeSlotsQuery.data?.excludedMembers ?? [], members);
+  const members = membersQuery.data?.members;
+  const excludedMembers = freeSlotsQuery.data?.excludedMembers ?? [];
+  const exclusions = nameExclusions(excludedMembers, members);
   const View =
     VIEW_COMPONENT[
       selectFreeSlotsView({
         isLoaded: freeSlotsQuery.data !== undefined,
         slotCount: slots.length,
-        exclusions,
-        memberCount: members.length,
+        exclusions: excludedMembers,
+        memberCount: members?.length ?? 0,
       })
     ];
 

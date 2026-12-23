@@ -130,6 +130,17 @@ describe('indexLineupChangesTonight', () => {
       instruments: INPUT.instruments,
     });
     expect(changes['entry-1']?.map((row) => row.memberId)).toEqual(['anna']);
-    expect(changes['entry-2']).toEqual([]);
+    expect(changes['entry-2']).toBeUndefined();
+  });
+
+  it('tells no change while the instruments are unread', () => {
+    expect(
+      indexLineupChangesTonight({
+        entries: [{ id: 'entry-1', songId: 'one', lineupOverride: { anna: ['voice'] } }],
+        songsById: { one: { defaultLineup: { anna: ['guitar'] } } },
+        members: INPUT.members,
+        instruments: undefined,
+      }),
+    ).toEqual({});
   });
 });

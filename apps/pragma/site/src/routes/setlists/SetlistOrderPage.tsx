@@ -1,7 +1,8 @@
 /** @Feature setlists */
 
+import { indexRows } from '../../lib/found-row.utils';
 import { type JSX, useMemo, useState } from 'react';
-import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -32,6 +33,7 @@ import { useStepBackTo } from '../../components/molecules/step-back.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
 import { isOrderReadyToEdit, ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -50,7 +52,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const [searchParams] = useSearchParams();
   const exitPath = selectOrderExitPath(setlistId, searchParams.get(ORDER_BACK_PARAM));
   const stepBackToExit = useStepBackTo(exitPath);
-  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
+  const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntriesToReorder(setlistId);
   const isOnline = useIsOnline();
   const { waitingRoots } = useOutbox();
@@ -61,10 +63,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const updateEntry = useUpdateSetlistEntry();
   const [isOrderShown, setIsOrderShown] = useState(false);
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
-  const songsById = useMemo(
-    () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
-    [songsQuery.data],
-  );
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const copyText = useCopyText();
   const copyOrder = {
     feedback: copyText.feedback,
@@ -96,6 +95,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
     return (
       <NotFoundNotice
         message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
+        error={setlistQuery.error}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />
@@ -104,6 +104,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
 
   const displayedName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
   const rows = toOrderRows(
+    // eslint-disable-next-line borso/no-default-on-unread-data -- a break is only drawn, no sentence says there is none
     interleaveBreaks(setlistEntries, breaksQuery.data?.breaks ?? NO_ROWS),
     songsById,
     t('setlist.break.orderTitle'),
@@ -129,16 +130,18 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
       {rows.length === 0 ? (
         <EmptyState icon="setlist">{t('setlist.orderEmpty')}</EmptyState>
       ) : (
-        <SetlistOrderList
-          rows={rows}
-          onReorder={(orderedIds) => {
-            const undoBreaks = breaksFollowing.followReorder(setlistId, orderedIds);
-            reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: undoBreaks });
-          }}
-          onEnergyChange={(entryId, level) =>
-            updateEntry.mutate({ setlistId, entryId, energy: level })
-          }
-        />
+        <ReadStatus outcome={selectReadOutcome([songsQuery])}>
+          <SetlistOrderList
+            rows={rows}
+            onReorder={(orderedIds) => {
+              const undoBreaks = breaksFollowing.followReorder(setlistId, orderedIds);
+              reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: undoBreaks });
+            }}
+            onEnergyChange={(entryId, level) =>
+              updateEntry.mutate({ setlistId, entryId, energy: level })
+            }
+          />
+        </ReadStatus>
       )}
       <BottomActions>
         <Button variant="secondary" icon="copy" size="lg" onClick={copyOrder.copy}>

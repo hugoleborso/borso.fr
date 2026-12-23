@@ -66,7 +66,7 @@ export function BarStatusField({ value, onChange, onBlur }: BarStatusFieldProps)
 }
 
 export interface BarOwnerFieldProps {
-  readonly owners: readonly BarOwnerOption[];
+  readonly owners: readonly BarOwnerOption[] | undefined;
   readonly value: string;
   readonly onChange: (ownerMemberId: string) => void;
   readonly onBlur: () => void;
@@ -78,8 +78,9 @@ export function BarOwnerField({
   value,
   onChange,
   onBlur,
-}: BarOwnerFieldProps): JSX.Element {
+}: BarOwnerFieldProps): JSX.Element | null {
   const { t } = useTranslation();
+  if (owners === undefined) return null;
   return (
     <>
       <label className={FIELD_LABEL_CLASS} htmlFor="bar-owner">

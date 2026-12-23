@@ -1,12 +1,6 @@
 /** @Feature setlists */
 
-import {
-  type QueryMeta,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import {
   appendSetlistToCache,
@@ -17,7 +11,7 @@ import {
   type SetlistsCache,
 } from './setlists.utils';
 import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
-import { readChosenId, withChosenId } from './chosen-identifier.store';
+import type { Identified } from './repeated-creation.core';
 
 const SETLISTS_WRITE_SCOPE = { id: 'setlists-writes' } as const;
 
@@ -86,8 +80,8 @@ export function mapSetlists<Mapped>(
   return setlistIds.map((setlistId) => mapQuery(setlistQueryOptions(setlistId)));
 }
 
-export function useSetlist(setlistId: string, isEnabled = true, meta?: QueryMeta) {
-  return useQuery({ ...setlistQueryOptions(setlistId), enabled: isEnabled, meta });
+export function useSetlist(setlistId: string, isEnabled = true) {
+  return useQuery({ ...setlistQueryOptions(setlistId), enabled: isEnabled });
 }
 
 type QueryClient = ReturnType<typeof useQueryClient>;
@@ -169,22 +163,22 @@ export function useCreateSetlist() {
   return useMutation({
     scope: SETLISTS_WRITE_SCOPE,
     mutationKey: setlistKeys.creation(),
-    mutationFn: async (variables: NewSetlist) => {
-      const response = await api.api.setlists.$post({ json: withChosenId(variables) });
+    mutationFn: async (variables: Identified<NewSetlist>) => {
+      const response = await api.api.setlists.$post({ json: variables });
       if (response.status === MISSING_STATUS || !isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return await response.json();
     },
     onMutate: async (variables) => {
       const previous = await snapshotSummaryCaches(queryClient);
-      showNewSetlist(queryClient, readChosenId(variables), variables);
+      showNewSetlist(queryClient, variables.id, variables);
       return { previous };
     },
     onSuccess: (data) => {
       writeKeepingStaleness(queryClient, setlistKeys.detail(data.setlist.id), data);
     },
     onError: (_error, variables, context) => {
-      const setlistId = readChosenId(variables);
+      const setlistId = variables.id;
       for (const queryKey of [
         setlistKeys.detail(setlistId),
         setlistKeys.entriesOf(setlistId),

@@ -30,6 +30,8 @@ export function HolderSelect({
 }: HolderSelectProps): JSX.Element {
   const { t } = useTranslation();
   const holderKey = gearHoldingChoiceKey(holding);
+  const isHolderUnknown =
+    holding.memberId !== null && members.every((member) => member.id !== holding.memberId);
   return (
     <select
       aria-label={label}
@@ -41,6 +43,7 @@ export function HolderSelect({
         holderKey === NOBODY_HOLDER_KEY ? 'border-warn bg-warn-soft text-warn' : null,
       )}
     >
+      {isHolderUnknown ? <option value={holderKey} aria-label={label} /> : null}
       <option value={NOBODY_HOLDER_KEY}>{t('gear.stage.nobody')}</option>
       <option value={VENUE_HOLDER_KEY}>{venueName}</option>
       {members.map((member) => (

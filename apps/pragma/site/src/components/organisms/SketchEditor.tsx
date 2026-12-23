@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
@@ -23,10 +24,7 @@ import {
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import {
-  readSketchRefusal,
-  SAID_WHEN_SKETCH_RELOADED,
-} from '../../lib/queries/sketch-refusal.core';
+import { readSketchRefusal } from '../../lib/queries/sketch-refusal.core';
 import {
   type SketchRecord,
   useAddSketchLane,
@@ -47,6 +45,8 @@ import { InspirationPickerSheet } from './InspirationPickerSheet';
 import { SketchClipSheet } from './SketchClipSheet';
 import { NameSheet } from './NameSheet';
 import { SketchTimeline } from './SketchTimeline';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface InspirationLibrary extends ScreenRead {
   readonly data: { readonly inspirations: readonly InspirationRecord[] } | undefined;
@@ -75,15 +75,18 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const compositionId = sketch.composition.id;
   const inspirations = library.data?.inspirations ?? NO_INSPIRATIONS;
   const libraryOutcome = selectReadOutcome([library]);
+  const isTimelineKnown = sketch.clips.length === 0 || libraryOutcome === 'read';
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const addLane = useAddSketchLane(SAID_WHEN_SKETCH_RELOADED);
-  const renameLane = useRenameSketchLane(SAID_WHEN_SKETCH_RELOADED);
-  const deleteLane = useDeleteSketchLane(SAID_WHEN_SKETCH_RELOADED);
-  const placeClip = usePlaceSketchClip(SAID_WHEN_SKETCH_RELOADED);
-  const moveClip = useMoveSketchClip(SAID_WHEN_SKETCH_RELOADED);
-  const removeClip = useRemoveSketchClip(SAID_WHEN_SKETCH_RELOADED);
+  const addLane = useAddSketchLane();
+  const renameLane = useRenameSketchLane();
+  const deleteLane = useDeleteSketchLane();
+  const placeClip = usePlaceSketchClip();
+  const moveClip = useMoveSketchClip();
+  const removeClip = useRemoveSketchClip();
   const [laneSheet, setLaneSheet] = useState<OpenLaneSheet | null>(null);
+  const identifyCreation = useIdentifyCreation();
   const createInspiration = useCreateInspiration();
+  const newInspiration = useNewRecordId();
   const signedInMember = useSignedInMember();
   const [pickerTarget, setPickerTarget] = useState<ClipTarget | null>(null);
   const [newInspirationTarget, setNewInspirationTarget] = useState<ClipTarget | null>(null);
@@ -93,9 +96,9 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const timeline = projectSketchTimeline(sketch, inspirations);
   const playedPassage = selectPlayedPassage(sketch, inspirations, playingClipId);
   const sheetLaneName = findLaneName(sketch, laneSheet?.laneId ?? null);
-  const isReloaded = [placeClip, moveClip, removeClip, renameLane, deleteLane, addLane].some(
-    ({ error }) => readSketchRefusal(error) !== null,
-  );
+  const refusals = [placeClip, moveClip, removeClip, renameLane, deleteLane, addLane]
+    .map(({ error }) => error)
+    .filter((error) => readSketchRefusal(error) !== null);
 
   const clipLabelOf = (clip: TimelineClip): string =>
     t('sketch.clipLabel', { title: clip.title, start: formatDuration(clip.offsetSeconds) });
@@ -103,12 +106,8 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const saveLane = (name: string): void => {
     const laneId = laneSheet?.laneId ?? null;
     if (laneId === null) {
-      addLane.mutate({
-        compositionId,
-        id: crypto.randomUUID(),
-        name,
-        position: selectNextLanePosition(sketch.lanes),
-      });
+      const position = selectNextLanePosition(sketch.lanes);
+      addLane.mutate(identifyCreation({ compositionId, name, position }));
     } else {
       renameLane.mutate({ compositionId, laneId, name });
     }
@@ -123,7 +122,7 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   };
 
   const placeOnTarget = (target: ClipTarget, inspirationId: string): void => {
-    placeClip.mutate({ compositionId, id: crypto.randomUUID(), inspirationId, ...target });
+    placeClip.mutate(identifyCreation({ compositionId, inspirationId, ...target }));
   };
 
   const placeInspiration = (inspirationId: string): void => {
@@ -134,6 +133,7 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   };
 
   const startNewInspiration = (): void => {
+    newInspiration.renew();
     setNewInspirationTarget(pickerTarget);
     setPickerTarget(null);
   };
@@ -141,15 +141,15 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const saveNewInspiration = async (fields: InspirationFieldsShape): Promise<void> => {
     const target = newInspirationTarget;
     if (target === null) return;
-    const inspirationId = crypto.randomUUID();
     await whenSaved(
       createInspiration.mutateAsync({
-        inspiration: { id: inspirationId, ...fields },
+        id: newInspiration.id,
+        fields,
         author: signedInMember.data ?? null,
       }),
       () => setNewInspirationTarget(null),
     );
-    placeOnTarget(target, inspirationId);
+    placeOnTarget(target, newInspiration.id);
   };
 
   const moveClipTo = (clipId: string, position: ClipPosition): void => {
@@ -165,22 +165,22 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
 
   return (
     <div className="flex flex-col gap-3">
-      {isReloaded ? (
-        <HintText tone="danger" role="alert">
-          {t('sketch.reloaded')}
-        </HintText>
-      ) : null}
-      {sketch.clips.length === 0 ? null : <ReadStatus outcome={libraryOutcome} />}
+      {refusals.length === 0 ? null : (
+        <FailureSentence error={refusals}>{t('sketch.reloaded')}</FailureSentence>
+      )}
+      {isTimelineKnown ? null : <ReadStatus outcome={libraryOutcome} />}
       {sketch.lanes.length > 0 ? null : <HintText tone="muted">{t('sketch.empty')}</HintText>}
-      <SketchTimeline
-        timeline={timeline}
-        scrollerRef={scrollerRef}
-        clipLabelOf={clipLabelOf}
-        onClipMoved={moveClipTo}
-        onClipTapped={(clip) => setPlayingClipId(clip.id)}
-        onLaneOpened={(laneId) => setLaneSheet({ laneId })}
-        onAddClip={openPicker}
-      />
+      {isTimelineKnown ? (
+        <SketchTimeline
+          timeline={timeline}
+          scrollerRef={scrollerRef}
+          clipLabelOf={clipLabelOf}
+          onClipMoved={moveClipTo}
+          onClipTapped={(clip) => setPlayingClipId(clip.id)}
+          onLaneOpened={(laneId) => setLaneSheet({ laneId })}
+          onAddClip={openPicker}
+        />
+      ) : null}
       {laneSheet === null ? null : (
         <NameSheet
           key={laneSheet.laneId ?? 'new'}

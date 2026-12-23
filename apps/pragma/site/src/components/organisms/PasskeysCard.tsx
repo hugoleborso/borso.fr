@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { guessDeviceName } from '../../lib/device.utils';
 import { isPasskeySupported } from '../../lib/passkey.adapter';
-import { QUIET_WHEN_PROMPT_CLOSED } from '../../lib/passkey-prompt.utils';
 import {
   type PasskeySummary,
   usePasskeys,
@@ -20,7 +19,7 @@ import { PasskeyNameSheet } from './PasskeyNameSheet';
 export function PasskeysCard(): JSX.Element | null {
   const { t } = useTranslation();
   const passkeys = usePasskeys();
-  const registerPasskey = useRegisterPasskey(QUIET_WHEN_PROMPT_CLOSED);
+  const registerPasskey = useRegisterPasskey();
   const removePasskey = useRemovePasskey();
   const [createdPasskey, setCreatedPasskey] = useState<PasskeySummary | null>(null);
 
@@ -36,6 +35,7 @@ export function PasskeysCard(): JSX.Element | null {
   return (
     <Card className="p-4 sm:p-6">
       <PasskeyList
+        // eslint-disable-next-line borso/no-default-on-unread-data -- an empty passkey list draws nothing and says nothing
         passkeys={passkeys.data ?? []}
         isAdding={registerPasskey.isPending}
         onAdd={turnOnQuickSignIn}

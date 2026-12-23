@@ -10,11 +10,11 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-function CopyProbe(): JSX.Element {
+function CopyProbe({ text = '1. Take Five' }: { readonly text?: string | null }): JSX.Element {
   const copyText = useCopyText();
   return (
     <>
-      <button type="button" onClick={() => copyText.copy('1. Take Five')}>
+      <button type="button" onClick={() => copyText.copy(text)}>
         copy
       </button>
       <span data-testid="feedback">{copyText.feedback ?? 'none'}</span>
@@ -70,6 +70,13 @@ describe('useCopyText', () => {
     writeText.mockRejectedValue(new Error('denied'));
     render(<CopyProbe />);
     await copyAndSettle();
+    expect(readFeedback()).toBe('failed');
+  });
+
+  it('says the copy failed when there was no text to copy', async () => {
+    render(<CopyProbe text={null} />);
+    await copyAndSettle();
+    expect(writeText).not.toHaveBeenCalled();
     expect(readFeedback()).toBe('failed');
   });
 

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { followAnswer } from '../../lib/outbox-saving.setup';
 import {
   buildLatestTextSaveState,
   type LatestTextSaveEvent,
@@ -48,16 +49,18 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
   const send = (text: string | null): void => {
     if (text === null) return;
     apply({ kind: 'saveStarted', text });
-    options.save(text).then(
-      () => {
+    followAnswer(options.save(text), {
+      onKept: () => {
+        apply({ kind: 'saveKept', text });
+        send(planNextSave(state.current));
+      },
+      onAnswered: () => {
         options.onSaved?.({ isSuperseded: text !== state.current.latestText });
         apply({ kind: 'saveSucceeded', text });
         send(planNextSave(state.current));
       },
-      () => {
-        apply({ kind: 'saveFailed', text });
-      },
-    );
+      onRefused: () => apply({ kind: 'saveFailed', text }),
+    });
   };
 
   return {

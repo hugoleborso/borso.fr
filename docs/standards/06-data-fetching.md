@@ -230,6 +230,24 @@ A write to a key no stale message can have reached yet is allowed with an inline
 disable that names why the key is new, such as seeding the detail of a row the
 same request just created.
 
+## A default never stands for data nobody read
+
+`list.data?.bars ?? []` turns a read that failed into an empty list, and the
+screen then says that there is nothing. Show the list inside `ReadStatus`, or
+pass `undefined` on, so that the component that writes "none" or a count has to
+handle the missing read. A failed read or write is said by `FailureNotice`. A
+screen with a more precise sentence renders it with `FailureSentence` and the
+error, and the notice then leaves that failure alone.
+
+A lookup by id has three answers, not two. `songsById[id]` gives `undefined`
+both for a song that is gone and for songs nobody read, and the screen then says
+"song not found" about a song that is there. `findRow(indexRows(list), id)`
+answers the row, `'unread'` or `'gone'`, so the type refuses `.title` until the
+screen has told them apart. `findKnown` is for the places where an unknown name
+draws nothing. A raw id or a "?" never stands for a name.
+`one-missing-read.test.tsx` fails each read of each pragma page in turn, and
+fails when the page states something that is false.
+
 ## One request per item, and the read batch
 
 A site reads a collection in one request. It never sends one request per item of
@@ -291,6 +309,10 @@ one test serve every site.
   value starts with `/api/`.
 - `oxlint:borso/no-server-state-in-use-state` rejects a `useEffect` that calls
   `fetch` or an API client method and then sets state.
+- `oxlint:borso/no-default-on-unread-data` rejects a `??` default on the `data`
+  of a read that nothing else in the file asks about.
+- `oxlint:borso/no-bare-row-lookup` rejects a song, member, session, setlist,
+  instrument or bar looked up by id without `findRow` or `findKnown`.
 - `oxlint:borso/no-discarded-await-before-navigation` rejects a write whose
   promise is dropped on the way to a route change, where the failure would land
   on a screen nobody is looking at.

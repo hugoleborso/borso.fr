@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
 import {
   type ChangeOutcome,
   type FailedChange,
   isReadFailureToTell,
   isReadUnanswered,
+  listUnsaid,
+  readKeptRefusals,
   recordOutcome,
-  SAID_BY_SCREEN,
+  selectUntoldChange,
   type SentChange,
 } from './failure-notice.core';
+import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 import { NetworkDropError } from './read-batch.core';
 
 const SONG_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
@@ -20,8 +24,6 @@ const FAILED_READ = {
   fetchStatus: 'idle',
   errorUpdateCount: 1,
   isShown: true,
-  error: REFUSAL,
-  marks: [],
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -32,8 +34,6 @@ function refused(over: Partial<ChangeOutcome> = {}): ChangeOutcome {
   return {
     status: 'error',
     error: REFUSAL,
-    isScreenThere: true,
-    isSaidByScreen: undefined,
     ...over,
   };
 }
@@ -44,13 +44,7 @@ function fail(variables: unknown, scopeId?: string): readonly FailedChange[] {
   return recordOutcome([], sent(1, variables, scopeId), refused());
 }
 
-function isRefusal(error: unknown): boolean {
-  return error === REFUSAL;
-}
-
-function isAnotherError(error: unknown): boolean {
-  return error !== REFUSAL;
-}
+const NOTHING_SAID = new WeakSet<object>();
 
 // @FollowsBlueprint test-pure-unit
 describe('isReadUnanswered', () => {
@@ -72,44 +66,65 @@ describe('isReadUnanswered', () => {
 
 describe('isReadFailureToTell', () => {
   it('tells the failure of a read the shown screen waits for, by default', () => {
-    expect(isReadFailureToTell(FAILED_READ)).toBe(true);
-    expect(isReadFailureToTell({ ...FAILED_READ, marks: [undefined] })).toBe(true);
+    expect(isReadFailureToTell(FAILED_READ, REFUSAL, NOTHING_SAID)).toBe(true);
+    expect(isReadFailureToTell(FAILED_READ, null, NOTHING_SAID)).toBe(true);
   });
 
   it('stays quiet for a read no screen shows, and for one that did not fail', () => {
-    expect(isReadFailureToTell({ ...FAILED_READ, isShown: false })).toBe(false);
-    expect(isReadFailureToTell({ ...FAILED_READ, status: 'success' })).toBe(false);
+    const hidden = { ...FAILED_READ, isShown: false };
+    const answered = { ...FAILED_READ, status: 'success' } as const;
+    expect(isReadFailureToTell(hidden, REFUSAL, NOTHING_SAID)).toBe(false);
+    expect(isReadFailureToTell(answered, REFUSAL, NOTHING_SAID)).toBe(false);
   });
 
-  it('stays quiet only for the error a screen says itself', () => {
-    expect(isReadFailureToTell({ ...FAILED_READ, marks: [undefined, isRefusal] })).toBe(false);
-    expect(isReadFailureToTell({ ...FAILED_READ, marks: [isAnotherError] })).toBe(true);
+  it('stays quiet only for the very error a sentence said', () => {
+    const said = new WeakSet([REFUSAL]);
+    expect(isReadFailureToTell(FAILED_READ, REFUSAL, said)).toBe(false);
+    expect(isReadFailureToTell(FAILED_READ, new Error('update 422'), said)).toBe(true);
+  });
+});
+
+describe('listUnsaid', () => {
+  it('lists the errors of one sentence that no sentence said yet', () => {
+    const other = new Error('other');
+    expect(listUnsaid([REFUSAL, null, 'text', other], new WeakSet([other]))).toEqual([REFUSAL]);
+    expect(listUnsaid(REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
+    expect(listUnsaid(null, NOTHING_SAID)).toEqual([]);
+  });
+});
+
+describe('readKeptRefusals', () => {
+  it('names the changes the outbox still holds', () => {
+    expect(readKeptRefusals([REFUSAL, new KeptRefusalError('key-1', 400, null)])).toEqual([
+      'key-1',
+    ]);
+  });
+});
+
+describe('selectUntoldChange', () => {
+  it('has the sentence of the cause of the last failure nobody said', () => {
+    const cut = new NetworkDropError('songs');
+    const failed = [
+      { mutationId: 1, identity: 'a', error: REFUSAL },
+      { mutationId: 2, identity: 'b', error: cut },
+    ];
+    expect(selectUntoldChange(failed, NOTHING_SAID)).toBe('common.needsNetwork');
+    expect(selectUntoldChange(failed, new WeakSet([cut]))).toBe('common.writeFailed');
+    expect(selectUntoldChange(failed, new WeakSet([cut, REFUSAL]))).toBeNull();
   });
 });
 
 describe('recordOutcome', () => {
-  it('keeps a refused change, with the sentence of its cause', () => {
-    expect(fail({ id: SONG_ID })).toMatchObject([
-      { mutationId: 1, messageKey: 'common.writeFailed' },
-    ]);
-    const cut = refused({ error: new NetworkDropError('songs') });
-    expect(recordOutcome([], sent(1, { id: SONG_ID }), cut)).toMatchObject([
-      { messageKey: 'common.needsNetwork' },
-    ]);
+  it('keeps a refused change with its error', () => {
+    expect(fail({ id: SONG_ID })).toMatchObject([{ mutationId: 1, error: REFUSAL }]);
   });
 
-  it('leaves alone a change set aside, which the notice of kept changes says', () => {
-    const setAside = refused({ error: new ChangeSetAsideError() });
-    expect(recordOutcome([], sent(1, {}), setAside)).toEqual([]);
-  });
-
-  it('leaves a marked refusal to its screen while that screen is there, not after', () => {
-    const marked = refused({ isSaidByScreen: SAID_BY_SCREEN.isSaidByScreen });
-    expect(recordOutcome([], sent(1, {}), marked)).toEqual([]);
-    expect(recordOutcome([], sent(1, {}), { ...marked, isScreenThere: false })).toHaveLength(1);
-    expect(recordOutcome([], sent(1, {}), { ...marked, isSaidByScreen: () => false })).toHaveLength(
-      1,
-    );
+  it.each([
+    ['a change set aside, which the outbox names', new ChangeSetAsideError()],
+    ['a refusal the outbox kept', new KeptRefusalError('key-1', 400, null)],
+    ['a passkey prompt the member closed', new PasskeyPromptClosedError()],
+  ])('leaves alone %s', (_case, error) => {
+    expect(recordOutcome([], sent(1, {}), refused({ error }))).toEqual([]);
   });
 
   it('changes nothing while a change is on its way', () => {
@@ -152,6 +167,18 @@ describe('recordOutcome', () => {
   it('forgets a change that goes through itself in the end', () => {
     const failed = fail({ id: SONG_ID });
     expect(recordOutcome(failed, sent(1, { id: SONG_ID }), WENT_THROUGH)).toEqual([]);
+  });
+
+  it('holds two different creations as two failures', () => {
+    const failed = recordOutcome(
+      fail({ id: SONG_ID, title: 'a' }),
+      sent(2, { id: OTHER_SONG_ID, title: 'b' }),
+      refused(),
+    );
+    expect(failed).toHaveLength(2);
+    expect(recordOutcome(failed, sent(3, { id: OTHER_SONG_ID, title: 'b' }), WENT_THROUGH)).toEqual(
+      [failed[0]],
+    );
   });
 
   it('keeps a failure sent after the change that went through', () => {

@@ -1,6 +1,5 @@
 /** @Feature songs */
 
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
@@ -8,6 +7,7 @@ import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.que
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
 
 const DEBOUNCE_MS = 1000;
@@ -34,7 +34,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
     publishDebouncedQuery(nextQuery.trim());
   };
 
-  const search = useSongSearch(debouncedQuery, SAID_BY_SCREEN);
+  const search = useSongSearch(debouncedQuery);
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
   const hasSearched = debouncedQuery.length > 0 && !isLoading && search.error === null;
@@ -56,9 +56,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
       </div>
       {isLoading ? <p className="text-meta text-ink-soft italic">{t('common.loading')}</p> : null}
       {search.error === null ? null : (
-        <p className="text-meta text-danger" role="alert">
-          {t('common.searchFailed')}
-        </p>
+        <FailureSentence error={search.error}>{t('common.searchFailed')}</FailureSentence>
       )}
       {hits.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 rounded-md border border-rule bg-leaf p-1">

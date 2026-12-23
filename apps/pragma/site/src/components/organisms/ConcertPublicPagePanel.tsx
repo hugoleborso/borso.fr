@@ -18,7 +18,6 @@ import {
   PRIZE_LABEL_MAX_LENGTH,
   PUBLIC_MESSAGE_MAX_LENGTH,
   PosterRefusal,
-  SAID_WHEN_POSTER_REFUSED,
 } from '../../routes/concerts/concert-public-page.core';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -30,6 +29,7 @@ import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { PreviewImage } from '../atoms/PreviewImage';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { VisitorQrCodeAction } from './VisitorQrCodeAction';
 
 const MESSAGE_ROWS = 3;
@@ -135,7 +135,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
 export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProps): JSX.Element {
   const { t } = useTranslation();
   const announcement = useConcertAnnouncement(sessionId);
-  const save = useSaveConcertAnnouncement(SAID_WHEN_POSTER_REFUSED);
+  const save = useSaveConcertAnnouncement();
   const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
   const posterRefusal =
     fileRefusal ?? (save.error instanceof PosterRefusal ? save.error.refusalKey : null);
@@ -202,9 +202,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
           </div>
         </div>
         {posterRefusal === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(posterRefusal)}
-          </p>
+          <FailureSentence error={save.error}>{t(posterRefusal)}</FailureSentence>
         )}
       </Card>
 

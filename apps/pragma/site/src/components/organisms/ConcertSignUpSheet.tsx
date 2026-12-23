@@ -13,6 +13,7 @@ import {
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { LabelledField } from '../atoms/LabelledField';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
 
 export interface ConcertSignUpSheetProps {
@@ -21,11 +22,10 @@ export interface ConcertSignUpSheetProps {
   readonly initialValues: SignUpFormValues;
   readonly emailErrorKey: SignUpErrorKey | null;
   readonly formErrorKey: SignUpErrorKey | null;
+  readonly error: unknown;
   readonly onSubmit: (values: SignUpFormValues) => void;
   readonly onClose: () => void;
 }
-
-const ERROR_CLASS = 'm-0 text-meta text-danger';
 
 // @FollowsBlueprint molecule-dialog-form
 export function ConcertSignUpSheet({
@@ -34,6 +34,7 @@ export function ConcertSignUpSheet({
   initialValues,
   emailErrorKey,
   formErrorKey,
+  error,
   onSubmit,
   onClose,
 }: ConcertSignUpSheetProps): JSX.Element {
@@ -75,9 +76,7 @@ export function ConcertSignUpSheet({
             )}
           </form.Subscribe>
           {formErrorKey === null ? null : (
-            <p className={ERROR_CLASS} role="alert">
-              {t(formErrorKey)}
-            </p>
+            <FailureSentence error={error}>{t(formErrorKey)}</FailureSentence>
           )}
         </div>
       }
@@ -118,9 +117,9 @@ export function ConcertSignUpSheet({
             )}
           </form.Field>
           {emailErrorKey === null ? null : (
-            <p id={emailErrorId} className={ERROR_CLASS} role="alert">
+            <FailureSentence id={emailErrorId} error={error}>
               {t(emailErrorKey)}
-            </p>
+            </FailureSentence>
           )}
         </LabelledField>
       </div>

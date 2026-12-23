@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followSaving, whenSaved } from './outbox-saving.setup';
+import { followAnswer, followSaving, whenSaved } from './outbox-saving.setup';
 
 const LONGER_THAN_THE_WAIT_MS = 3_000;
 
@@ -50,5 +50,19 @@ describe('what follows a save the server has not answered', () => {
     history.replaceState(null, '', '/tasks');
     await vi.advanceTimersByTimeAsync(0);
     expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it('never says kept for a save the server answered at once', async () => {
+    const steps: string[] = [];
+    const follow = (saving: Promise<unknown>): void =>
+      followAnswer(saving, {
+        onKept: () => steps.push('kept'),
+        onAnswered: () => steps.push('answered'),
+        onRefused: () => steps.push('refused'),
+      });
+    follow(Promise.resolve());
+    follow(Promise.reject(new Error('refused')));
+    await vi.advanceTimersByTimeAsync(2 * LONGER_THAN_THE_WAIT_MS);
+    expect(steps).toEqual(['answered', 'refused']);
   });
 });

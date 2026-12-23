@@ -1,6 +1,5 @@
 /** @Feature audience-voting */
 
-import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +9,7 @@ import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { selectSuggestionOutcome } from './suggest-song.core';
+import { useFailureSaid } from '../molecules/failure-said.hook';
 
 const DEBOUNCE_MS = 600;
 const SEARCH_INPUT_CLASS = composeClassName(inputVariants(), 'pl-9');
@@ -31,7 +31,8 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
     () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
     [],
   );
-  const search = useSuggestionSearch(settledQuery, SAID_BY_SCREEN);
+  const search = useSuggestionSearch(settledQuery);
+  const searchFailure = useFailureSaid(search.error);
   const suggestSong = useSuggestSong();
 
   const changeQuery = (nextQuery: string): void => {
@@ -69,6 +70,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
         </SearchField>
         {outcome.messageKey === null ? null : (
           <p
+            ref={searchFailure}
             className="text-meta text-ink-soft italic"
             role={outcome.isFailure ? 'alert' : undefined}
           >

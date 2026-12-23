@@ -3,6 +3,7 @@ import type { KeptChange } from './outbox.core';
 import {
   hasLaterChange,
   selectNextChange,
+  selectReplacedRefusals,
   selectWithdrawals,
   toDeparture,
   withDeparture,
@@ -308,5 +309,65 @@ describe('withDeparture', () => {
     ['a body that names other rows', { body: `{"songId":"${TWO}"}` }],
   ])('keeps the note of %s too', (_case, other) => {
     expect(listKeys([first, { ...second, ...other }])).toEqual(['first', 'second']);
+  });
+});
+
+function buildCreation(key: string, sequence: number, body: object): KeptChange {
+  return buildKeptChange({
+    key,
+    sequence,
+    method: 'POST',
+    path: '/api/tasks',
+    state: key === 'old' ? 'refused' : 'waiting',
+    body: JSON.stringify(body),
+  });
+}
+
+describe('selectReplacedRefusals', () => {
+  const refusal = buildKeptChange({ state: 'refused' });
+  const accepted = buildKeptChange({ key: 'later', sequence: 2, body: '{"title":"Better"}' });
+
+  it('names the refusal of the same fields of the same row, once a later change went through', () => {
+    expect(selectReplacedRefusals([refusal, accepted], accepted)).toEqual([refusal]);
+  });
+
+  it.each([
+    ['another row', { path: '/api/tasks/task-2' }],
+    ['another method', { method: 'DELETE' }],
+    ['other fields', { body: '{"notes":"Better"}' }],
+    ['another member', { memberId: 'member-2' }],
+    ['an older change', { sequence: 0 }],
+  ])('keeps it for %s', (_case, over) => {
+    expect(selectReplacedRefusals([refusal], { ...accepted, ...over })).toEqual([]);
+  });
+
+  it('never names the change itself', () => {
+    expect(selectReplacedRefusals([refusal], refusal)).toEqual([]);
+  });
+
+  it('never names a change that waits', () => {
+    expect(selectReplacedRefusals([buildKeptChange()], accepted)).toEqual([]);
+  });
+
+  it('does not take a number for the id of a creation', () => {
+    const old = buildCreation('old', 1, { id: 7, title: 'x' });
+    expect(selectReplacedRefusals([old], buildCreation('new', 2, { id: 7, title: 'y' }))).toEqual(
+      [],
+    );
+  });
+
+  it('knows a creation by its id, and by its whole body when it has none', () => {
+    const old = buildCreation('old', 1, { id: 'a', title: 'x' });
+    expect(selectReplacedRefusals([old], buildCreation('new', 2, { id: 'a', title: 'y' }))).toEqual(
+      [old],
+    );
+    expect(selectReplacedRefusals([old], buildCreation('new', 2, { id: 'b', title: 'x' }))).toEqual(
+      [],
+    );
+    const nameless = buildCreation('old', 1, { title: 'x' });
+    expect(selectReplacedRefusals([nameless], buildCreation('new', 2, { title: 'y' }))).toEqual([]);
+    expect(selectReplacedRefusals([nameless], buildCreation('new', 2, { title: 'x' }))).toEqual([
+      nameless,
+    ]);
   });
 });
