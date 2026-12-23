@@ -1,6 +1,6 @@
 # ADR-2026-12-20T1001: Archipel's account e-mails go through Amazon SES from archipel.borso.fr, with the identity and DKIM as code in infra/shared
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, infra, auth, email

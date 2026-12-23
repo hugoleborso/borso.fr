@@ -1,0 +1,3 @@
+| PR | Kind | Sessions | Cost | Final context | Cache-write ceiling | Review rounds | Swept by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #556 and #563 | archipel, a new application | `session_01K69KnD42LVM7MXJwCGkS2b`, which also ran this sweep | $1,453.47 at worker epoch 16, read after the merge of #563 with the sweep starting. It covers both pull requests, and the share of each is unknown | 239,296, after several compactions | $747.39 (93,423,905 tokens) at $8 per million | core-game 10 technical and 22 visual, plus 2 technical for pragma | lessons from PR #563, the same session |
