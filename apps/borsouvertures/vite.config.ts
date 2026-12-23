@@ -32,14 +32,6 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: [
-        'favicon.svg',
-        'apple-touch-icon.png',
-        'pawns/*.svg',
-        'pieces/veillee/*.svg',
-        'decks.json',
-        'training/puzzles/*.json',
-      ],
       manifest: {
         name: 'Borsouvertures',
         short_name: 'Borsouvertures',
@@ -59,7 +51,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globPatterns: [
+          '**/*.{js,css,html,woff2}',
+          'favicon.svg',
+          'apple-touch-icon.png',
+          'pawns/*.svg',
+          'pieces/veillee/*.svg',
+          'decks.json',
+          'training/puzzles/*.json',
+        ],
         globIgnores: ['**/stockfish/**'],
         runtimeCaching: [
           {

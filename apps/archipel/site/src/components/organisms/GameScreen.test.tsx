@@ -176,9 +176,7 @@ describe('GameScreen', () => {
     mount(withQueries(<GameScreen cache={makeFixtureCache()} token="seat-token" />));
     press(translate('menu.open'));
     const menu = findLabelled(translate('menu.title'));
-    expect(menu?.closest('.sm\\:max-w-lg')?.className).toContain(
-      '[--sheet-width:var(--container-lg)]',
-    );
+    expect(menu?.closest('.sm\\:max-w-lg')?.className).toContain('[--sheet-width:32rem]');
     press(translate('logStrip'));
     expect(findLabelled(i18next.t('title', { ns: 'log' }))).not.toBeNull();
     press(translate('development.title'));

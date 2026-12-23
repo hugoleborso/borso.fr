@@ -11,13 +11,17 @@ import { listTilesToReveal } from '@domain/sea/hidden-tile.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS, type StyleWeights } from './bot-styles.core';
-import { readOwnSeat } from './bot-view.core';
+import { readOwnPublicState, readOwnSeat } from './bot-view.core';
+import { chooseCasualMove } from './casual-bot.core';
+import { projectExpertAction } from './expert-projection.core';
 import { scoreGreedyValue } from './greedy-value.core';
+import { choosePlannedOpening } from './opening.core';
 import { readPositionOfState, rebuildState, viewStateAs } from './rebuilt-state.core';
-import { chooseSolidMove } from './solid-bot.core';
+import { isBuildingPhase, playBuildingPhase } from './solid-bot.core';
+import { canWinInATurn } from './turn-gain.core';
 
-export const EXPERT_NODE_BUDGET = 400;
-export const EXPERT_RUSH_NODE_BUDGET = 150;
+export const EXPERT_NODE_BUDGET = 80;
+export const EXPERT_RUSH_NODE_BUDGET = 40;
 export const EXPERT_DEPTH = 4;
 export const EXPERT_BEAM_WIDTH = 4;
 export const WIN_VALUE = 1000;
@@ -33,10 +37,6 @@ export const SEARCHED_MOVES: ReadonlySet<ActionType> = new Set<ActionType>([
   'play-development-card',
   'trade-with-bank',
   'improve-city',
-  'build-city-wall',
-  'build-defender',
-  'activate-defender',
-  'promote-defender',
   'play-progress-card',
 ]);
 
@@ -195,6 +195,8 @@ export function searchOwnTurn(view: SeatView, style: BotStyle, budget: number): 
 }
 
 export function readNodeBudget(view: SeatView): number {
+  const { seat, handCount } = readOwnPublicState(view);
+  if (!canWinInATurn(view, seat, handCount)) return 0;
   return view.phase === 'rush-live' ? EXPERT_RUSH_NODE_BUDGET : EXPERT_NODE_BUDGET;
 }
 
@@ -204,5 +206,10 @@ function findWinningMove(view: SeatView, style: BotStyle): Action | null {
 }
 
 export function chooseExpertMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
-  return findWinningMove(view, style) ?? chooseSolidMove(view, style, draw);
+  if (isBuildingPhase(view)) {
+    return (
+      findWinningMove(view, style) ?? playBuildingPhase(view, style, draw, projectExpertAction)
+    );
+  }
+  return choosePlannedOpening(view, draw) ?? chooseCasualMove(view, style, draw);
 }

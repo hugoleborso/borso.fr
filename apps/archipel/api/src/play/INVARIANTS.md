@@ -19,6 +19,13 @@ Held by: `due-work.core.test.ts` › lets a bot play once its think time has pas
 - A bot answers an offer made to it.
 Held by: `play.controller.test.ts` › has a bot answer a trade offered to it
 
+- In classic, a bot that made an offer plays on only once each player has answered it
+  or it has expired. A bot that took a player's seat counts as no player.
+Held by: `due-work.core.test.ts` › holds a bot whose offer a player has not answered, until the offer expires
+
+- A bot whose offer runs out acts before the offer closes, so a seat that accepted gets its trade.
+Held by: `due-work.core.test.ts` › lets a bot trade with the seat that accepted, before its offer expires on a silent player
+
 ## Takeover
 
 - An absent human seat is played by an Amateur bot once the grace delay has run, and stays

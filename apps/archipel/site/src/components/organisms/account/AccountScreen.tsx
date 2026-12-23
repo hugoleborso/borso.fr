@@ -9,10 +9,9 @@ import { useMe } from '@site/lib/account/account.queries';
 import {
   type AccountArrival,
   type AccountPanel,
-  readAccountLink,
+  readResetToken,
   selectAccountView,
 } from './account-view.core';
-import { ConfirmEmailPanel } from './ConfirmEmailPanel';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { NewPasswordForm } from './NewPasswordForm';
 import { PasswordSignInForm } from './PasswordSignInForm';
@@ -32,15 +31,14 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const playerRead = useMe();
   const [panel, setPanel] = useState<AccountPanel>('sign-in');
   const [arrival, setArrival] = useState<AccountArrival | null>(null);
-  const link = readAccountLink(search);
+  const resetToken = readResetToken(search);
   const player = playerRead.data ?? null;
   const view = selectAccountView({
-    link,
+    resetToken,
     readStatus: playerRead.status,
     isGuest: player?.isGuest ?? null,
     panel,
   });
-  const token = link?.token ?? '';
   const nickname = player?.nickname ?? '';
 
   const choosePanel = (next: AccountPanel) => () => {
@@ -68,8 +66,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
         </TableButton>
       </>
     ),
-    'confirm-email': <ConfirmEmailPanel token={token} onLeaveLink={onLeaveLink} />,
-    'new-password': <NewPasswordForm token={token} onLeaveLink={onLeaveLink} />,
+    'new-password': <NewPasswordForm token={resetToken ?? ''} onLeaveLink={onLeaveLink} />,
     profile:
       player === null ? null : (
         <ProfilePanel

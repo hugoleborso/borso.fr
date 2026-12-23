@@ -94,6 +94,7 @@ const tokenSchema = z.object({
   refresh_token: z.string().min(20),
   scope: z.string(),
 });
+const sentAgainTokenSchema = tokenSchema.extend({ expires_in: z.number() });
 const errorSchema = z.object({ error: z.string() }).loose();
 const redirectToSchema = z.object({ redirectTo: z.url() });
 const consentDescriptionSchema = z.object({ clientName: z.string(), memberFirstName: z.string() });
@@ -288,6 +289,13 @@ async function endRefreshReuseWindow(): Promise<void> {
     .where(isNotNull(authOAuthRefreshTokenTable.rotatedAt));
 }
 
+function holdClockAtTheEndOfASecond(): number {
+  const moment = Math.ceil(Date.now() / MILLISECONDS_PER_SECOND) * MILLISECONDS_PER_SECOND + 900;
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(moment);
+  return moment;
+}
+
 const CHANGED_PASSWORD = 'another-horse-battery';
 
 async function changePassword(
@@ -385,6 +393,7 @@ describe('oauth controller (back-e2e)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('publishes the authorization server and protected resource metadata, path-suffixed form included', async () => {
@@ -735,22 +744,40 @@ describe('oauth controller (back-e2e)', () => {
     });
   });
 
-  it('answers a refresh sent again right after its rotation with the same tokens, and keeps the grant', async () => {
+  it('answers a refresh sent again just under two seconds after its rotation with the same tokens, and keeps the grant', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
     const tokens = await issueTokens(app, clientId, member);
+    const rotatedAt = holdClockAtTheEndOfASecond();
 
     const rotated = await readJson(await refresh(app, clientId, tokens.refresh_token), tokenSchema);
+    vi.setSystemTime(rotatedAt + 1_999);
     const sentAgain = await readJson(
       await refresh(app, clientId, tokens.refresh_token),
-      tokenSchema,
+      sentAgainTokenSchema,
     );
     const renewedAfter = await refresh(app, clientId, rotated.refresh_token);
 
     expect(sentAgain.refresh_token).toBe(rotated.refresh_token);
     expect(sentAgain.access_token).toBe(rotated.access_token);
+    expect(sentAgain.expires_in).toBe(3_598);
     expect(renewedAfter.status).toBe(200);
+  });
+
+  it('revokes the grant when a rotated token comes back three seconds after its rotation', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const tokens = await issueTokens(app, clientId, member);
+    const rotatedAt = holdClockAtTheEndOfASecond();
+
+    await refresh(app, clientId, tokens.refresh_token);
+    vi.setSystemTime(rotatedAt + 3_000);
+    const replayed = await refresh(app, clientId, tokens.refresh_token);
+
+    expect((await readJson(replayed, errorSchema)).error).toBe('invalid_grant');
+    expect(await countGrants()).toBe(0);
   });
 
   it('answers two racing refreshes with no server error, and the renewed token keeps renewing', async () => {

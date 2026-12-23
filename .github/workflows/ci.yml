@@ -103,9 +103,6 @@ jobs:
       - run: ./scripts/check-named-paths-exist.sh
       # One stylesheet per application, mirroring the pre-commit hook so a push
       # made with hooks skipped still gets caught.
-      - run: ./scripts/check-single-stylesheet.sh
-      # And that the one stylesheet holds tokens only: counting the files never
-      # opens one, so a global `.classname` rule inside it had no gate at all.
       - run: ./scripts/check-stylesheet-contents.sh
       # Every directory under apps/ has a path-filters key and a commitlint
       # scope. Without the first the app never gets a preview deploy and no

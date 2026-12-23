@@ -101,6 +101,7 @@ describe('the settings pragma builds its Better Auth instance from', () => {
       loginPage: 'https://pragma-music.fr/oauth/consent',
       accessTokenExpiresIn: 3_600,
       refreshTokenExpiresIn: 7_776_000,
+      refreshTokenReuseInterval: 3,
     });
   });
 

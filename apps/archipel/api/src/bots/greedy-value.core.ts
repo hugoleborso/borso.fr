@@ -131,12 +131,31 @@ function measureReach(position: BotPosition, weights: StyleWeights): Reach {
     );
 }
 
-export function measureRoadLength(position: BotPosition): number {
-  const { board, buildings, roads, defended } = position;
-  return measureLongestRoad(
-    { board, buildings, roads, sea: null, cities: { defenders: defended } },
-    position.seat,
+interface MeasuredNetwork {
+  readonly network: BotPosition;
+  readonly length: number;
+}
+
+const measuredNetworks = new WeakMap<BotPosition['roads'], MeasuredNetwork>();
+
+function isSameNetwork(left: BotPosition, right: BotPosition): boolean {
+  return (
+    left.seat === right.seat &&
+    left.buildings === right.buildings &&
+    left.defended === right.defended
   );
+}
+
+export function measureRoadLength(position: BotPosition): number {
+  const { board, buildings, roads, defended, seat } = position;
+  const measured = measuredNetworks.get(roads);
+  if (measured !== undefined && isSameNetwork(measured.network, position)) return measured.length;
+  const length = measureLongestRoad(
+    { board, buildings, roads, sea: null, cities: { defenders: defended } },
+    seat,
+  );
+  measuredNetworks.set(roads, { network: position, length });
+  return length;
 }
 
 interface Production {

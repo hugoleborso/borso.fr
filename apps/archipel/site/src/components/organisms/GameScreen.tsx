@@ -38,6 +38,7 @@ import { useShownReaction } from '@site/lib/reaction.store';
 import { useRefusedSend } from '@site/lib/refused-send.hook';
 import * as rush from '@site/lib/rush-screen.core';
 import * as trade from '@site/lib/trade-draft.core';
+import { selectActiveDeadline, selectAwaySince } from '@site/lib/turn-clock.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -57,7 +58,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const resumeSeat = useResumeSeat(cache.code, token);
   const nameOf = usePlayerNames(cache.table);
   const shownReaction = useShownReaction();
-  const deadline = screen.selectActiveDeadline(view);
+  const deadline = selectActiveDeadline(view);
 
   const [draft, setDraft] = useState<trade.TradeDraft>(trade.EMPTY_DRAFT);
   const [chosenBuild, setChosenBuild] = useState<BuildChoice | null>(null);
@@ -72,8 +73,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
-  const ownController = view.seats.find((seat) => seat.seat === own)?.controller;
-  const awaySince = ownController?.kind === 'taken-over' ? ownController.since : null;
+  const awaySince = selectAwaySince(view);
   const isSpectating = own === null;
   const moment = screen.selectTradeMoment(view);
   const offer = moment.kind === 'none' ? null : moment.offer;
@@ -146,7 +146,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     );
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg [--sheet-width:var(--container-lg)]">
+    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg [--sheet-width:32rem]">
       <OpponentStrip
         panels={isSpectating ? panels : screen.listOpponentPanels(panels, own)}
         nameOf={nameOf}

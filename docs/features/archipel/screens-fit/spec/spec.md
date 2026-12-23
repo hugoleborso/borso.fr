@@ -57,9 +57,9 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
    *Video path*: `/account` as a guest, tap « Pas de compte ? En créer un », fill an address already taken, tap « Créer le compte », try to scroll.
 
 8. **The profile fits.** The six colours sit on one row of discs of 44 px or more. Their names are no longer drawn and stay for a screen reader, as in the lobby. With tighter gaps the page measures 618 (prototype).
-   *Video path*: `/account` signed in with an address not confirmed, tap a colour, try to scroll.
+   *Video path*: `/account` signed in, tap a colour, try to scroll.
 
-9. **The profile shows one notice at a time.** « Profil enregistré », the welcome after sign-up, the sent e-mail and the address to confirm share one place, and the latest replaces the one before. The address to confirm comes back at the next visit while it is not confirmed.
+9. **The profile shows one notice at a time.** « Profil enregistré », the welcome after sign-up, the added access key and a refusal share one place, and the latest replaces the one before.
    *Video path*: `/account`, tap « Enregistrer », tap « Renvoyer le lien », try to scroll.
 
 10. **« Journal » stops at its last line.** The list becomes the positioned parent of its screen reader sentences, so the dialog no longer scrolls into blank. The same holds for the lists behaviours 3, 4 and 6 create.
@@ -75,7 +75,6 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 
 | Key | French | English |
 |---|---|---|
-| `account:signUp.notSent` | L’e-mail n’est pas parti. Tu restes invité. Réessaie plus tard. | The e-mail was not sent. You are still a guest. Try again later. |
 | `cities:progress.help.forced-exchange` | Échange une ressource par joueur, la plus nombreuse, contre une marchandise. | Trades one resource per player, the most plentiful, for one commodity. |
 | `cities:progress.help.take-from-leader` | Regarde la main d’un joueur qui a plus de points et prends-lui 2 cartes. | Look at the hand of a player with more points and take 2 cards. |
 | `cities:progress.help.place-merchant` | Pose le marchand près de toi : 1 point, et sa ressource à 2 contre 1. | Puts the merchant near you: 1 point, and its resource at 2 for 1. |
@@ -101,7 +100,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 - **« Dernières parties » leaves the ranking.** You see your recent games one tap away, in « Parties ». Rejected: a third tab, which would show three rows the second one already shows.
 - **The members move to a sheet.** You see who is in the group after a tap on « Inviter », as today, and the ranking no longer slides down. Rejected: a tab « Membres ». It would leave three narrow tabs at 375 px.
 - **The colour names are no longer written on the profile.** You choose a colour by its disc, as in the lobby. Rejected: moving the colours to a sheet, one tap further for the same six discs.
-- **One notice at a time on the profile.** After « Enregistrer » you see « Profil enregistré » where the reminder to confirm your address was. Rejected: stacking them, which pushes the buttons out of the screen.
+- **One notice at a time on the profile.** After « Enregistrer » you see « Profil enregistré » where the welcome was. Rejected: stacking them, which pushes the buttons out of the screen.
 - **« Tes parties restent sur ce téléphone… » disappears.** A guest no longer reads why to sign in. The buttons still offer it. Rejected: keeping it on sign-in only, where it is as unnecessary.
 - **The card texts drop their exceptions.** You no longer read « s’il en a » or « si tu peux ». The game applies them. Rejected: a viewer for a card text of two lines.
 
@@ -114,7 +113,7 @@ A name too long for its line wraps and is never cut, and the fact beside it (poi
 - Home, with and without a game to resume, the join sheet, the creation of a game (classic, Rush, seats), and the lobby in every state with its sheets.
 - The board in classic, Cities and Rush, for a player, a waiting player and a spectator. Its sheets reach 472 px of the 567 they may take.
 - The end of a game with its group sheet, « Historique », which scrolls one list, the statistics and the replay.
-- Sign-in, forgotten password, new password, address confirmation, a missing game and an unknown page.
+- Sign-in, forgotten password, new password, a missing game and an unknown page.
 
 Three states were not reached. The two sheets that choose a progress card to discard or to take did not open on the edited games. They use the component of the reward sheet, which measures 208 of 567. The real Google button was replaced by its placeholder. A profile with a passkey needs a device.
 

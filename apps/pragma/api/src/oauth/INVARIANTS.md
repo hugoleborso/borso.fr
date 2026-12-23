@@ -30,9 +30,11 @@ Held by: `oauth.controller.test.ts` › runs the whole flow from a signed-out st
 Held by: `oauth.controller.test.ts` › answers two racing refreshes with no server error, and the renewed token keeps renewing
 - A renewal sent again within two seconds of its rotation gets the same tokens
   back and keeps the grant.
-Held by: `oauth.controller.test.ts` › answers a refresh sent again right after its rotation with the same tokens, and keeps the grant
-- Past those two seconds, a rotated token presented again revokes the grant,
-  however many rotations old it is.
+Held by: `oauth.controller.test.ts` › answers a refresh sent again just under two seconds after its rotation with the same tokens, and keeps the grant
+- More than three seconds after its rotation, a rotated token presented again
+  revokes the grant.
+Held by: `oauth.controller.test.ts` › revokes the grant when a rotated token comes back three seconds after its rotation
+- A token several rotations old revokes the grant the same way.
 Held by: `oauth.controller.test.ts` › revokes the grant when a token two rotations old is replayed after a thief refreshed twice
 - A renewal presented by another client is refused and leaves the grant intact.
 Held by: `oauth.controller.test.ts` › refuses a refresh presented by another client without revoking the grant

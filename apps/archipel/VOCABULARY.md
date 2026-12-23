@@ -431,7 +431,8 @@ Invariants: `domain/rules/INVARIANTS.md`
 
 A trade one seat proposes to others. Each recipient accepts, refuses or
 counters, and the proposer picks whom to trade with. In rush an offer
-expires at the next roll.
+expires at the next roll. In classic a bot's offer to a player expires after
+`BOT_OFFER_SECONDS`.
 
 Lives in: `domain/game-state.types.ts`, `domain/rules/`
 
@@ -810,9 +811,9 @@ Invariants: `domain/views/INVARIANTS.md`
 A program that plays a seat, at one of four levels and in one of three styles.
 It decides from its own seat view only, and every move it returns is one the
 rules allow. Débutant plays at random, Amateur plays the move of best greedy
-value, Confirmé adds a build plan, timed development cards and the threat of each
-seat, and Expert plays the Confirmé move unless a bounded search over its own
-turn finds a line that wins.
+value, Confirmé adds a weighted opening, a build plan, timed development cards
+and the points a move takes, and Expert adds a planned opening, the worth of
+commodities and a bounded search over its own turn for a line that wins.
 
 Lives in: `api/src/bots/`
 
@@ -833,7 +834,7 @@ Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `scoreGreedyValue`, `scoreSpot`, `BotPosition`, `readPosition`, `projectAction`
+- Code: `scoreGreedyValue`, `scoreSpot`, `BotPosition`, `readPosition`, `projectAction`, `projectSolidAction`, `projectExpertAction`
 
 ## Board target
 
@@ -880,6 +881,17 @@ Lives in: `site/src/lib/`
 
 - Code: `PlannedBuild`, `listPlanActions`, `listStandingPlans`, `isPlanningTime`, `useBuildPlanning`
 
+## Shoreline
+
+How the board draws the coast: the sand around the land, its foam, and the
+shoals, the bands of water that clear as they near the beach. It bends by the
+place on the hex grid alone, so it never moves between two renders. The open
+sea has no tile. A hidden tile lies on sand like the land, until it is found.
+
+Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
+
+- Code: `Shoreline`, `formatShore`, `bendShore`
+
 ## Port coin
 
 How the board draws a port: a round ship coin at sea beside its two
@@ -910,17 +922,18 @@ Lives in: `site/src/components/organisms/`
 
 - Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `frameLegibly`, `settleCamera`
 
-## Threat
+## Opening
 
-How much a Confirmé fears a seat: one, plus a share while the seat leads and is
-ahead of it, plus a larger share once the seat is two points from the target. It
-weighs where the blocker goes, whom to steal from and whom to trade with.
+Where a bot sets its two first settlements and its setup roads. An Amateur
+counts the pips of a corner. A Confirmé weighs each resource and cares a little
+for variety. An Expert cares a lot for variety and points its road at the corner
+it wants next.
 
 Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `measureThreat`, `isFeedingTheLeader`, `measureScarcity`, `scoreBlockerTarget`
+- Code: `chooseHarvestOpening`, `choosePlannedOpening`, `scoreCorners`, `scoreRoadAhead`
 
 ## Build plan
 
@@ -963,6 +976,22 @@ Lives in: `api/src/bots/`
 Invariants: `api/src/bots/INVARIANTS.md`
 
 - Code: `EXPERT_NODE_BUDGET`, `EXPERT_RUSH_NODE_BUDGET`, `searchOwnTurn`, `readNodeBudget`
+
+## Turn gain
+
+The most points a seat could add in one turn, read from the table and the count of
+its cards. A bot trades with no partner whose turn gain reaches the target, and an
+Expert searches its own turn only when its own gain does. It leaves out what the
+view cannot bound: the pile a monopoly takes, the card a hidden tile pays, the cards
+of the next roll, a rival road cut by a progress card, and the cards beyond one per
+rival a progress card collects. A win that
+rests on one of them can still follow a trade.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `countMostPointsInATurn`, `canWinInATurn`, `canPartnerWinAfter`, `findFewestLinksToLength`, `measureLinksToVertices`
 
 ## Words we do not use
 

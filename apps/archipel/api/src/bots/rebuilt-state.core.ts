@@ -3,7 +3,10 @@ import type { CitiesState } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState, SeatState, SeatTurnFlags } from '@domain/game-state.types';
 import { BUILD_COSTS } from '@domain/rules/build-cost.core';
+import { countDevelopmentCards } from '@domain/rules/development-card.core';
+import { requireSeat } from '@domain/rules/game-access.core';
 import { hasCards, readCount } from '@domain/rules/hand.core';
+import { countPublicVictoryPoints } from '@domain/rules/victory.core';
 import { buildSeatView, projectOwnHand } from '@domain/views/seat-view.core';
 import type {
   CitiesPublicState,
@@ -13,7 +16,7 @@ import type {
   Viewer,
 } from '@domain/views/seat-view.types';
 import type { BotPosition } from './bot-position.types';
-import { readPosition } from './bot-position.core';
+import { buildPosition } from './bot-position.core';
 import { listLegalOfType, readOwnHand, readOwnSeat } from './bot-view.core';
 import { estimateDevelopmentDeck, estimateHand } from './hidden-estimate.core';
 
@@ -131,5 +134,21 @@ export function viewStateAs(state: GameState, seat: SeatIndex): SeatView {
 }
 
 export function readPositionOfState(state: GameState, seat: SeatIndex): BotPosition {
-  return readPosition(viewStateAs(state, seat));
+  const own = requireSeat(state, seat);
+  return buildPosition({
+    seat,
+    board: state.board,
+    buildings: state.buildings,
+    roads: state.roads,
+    ships: state.sea?.ships ?? [],
+    cities: state.cities,
+    blocker: state.blocker,
+    hand: own.hand,
+    developmentCards: own.developmentCards,
+    playedKnights: own.playedKnights,
+    supply: own.supply,
+    publicPoints: countPublicVictoryPoints(state, seat),
+    developmentDeck: countDevelopmentCards(state.decks.developmentCards),
+    seatCount: state.seats.length,
+  });
 }
