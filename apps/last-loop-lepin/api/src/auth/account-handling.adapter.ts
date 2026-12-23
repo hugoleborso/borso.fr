@@ -9,6 +9,7 @@ import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/acc
 import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
 import type { Database } from '../database/client';
 import { readAccountDatabase } from './auth.repository';
+import { sendingAccountEmailFrom } from './account-email.setup';
 import { denialReasonForAccountHandlingCode } from './account-handling-error.core';
 import {
   type AuthDenialReason,
@@ -46,9 +47,10 @@ function readAccountHandlingSettings(): AccountHandlingSettings {
 }
 
 function buildAccountHandling(database: Database, settings: AccountHandlingSettings) {
+  const siteOrigin = settings.allowedOrigins[0] ?? BASE_URL_WITHOUT_ALLOWED_ORIGIN;
   return createAccountHandling<[], typeof ACCOUNT_FIELDS>({
     appName: APP_NAME,
-    baseUrl: settings.allowedOrigins[0] ?? BASE_URL_WITHOUT_ALLOWED_ORIGIN,
+    baseUrl: siteOrigin,
     trustedOrigins: settings.allowedOrigins,
     database,
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
@@ -65,6 +67,7 @@ function buildAccountHandling(database: Database, settings: AccountHandlingSetti
       minLength: MINIMUM_PASSWORD_LENGTH,
       maxLength: MAXIMUM_PASSWORD_LENGTH,
     },
+    sendAccountEmail: sendingAccountEmailFrom(siteOrigin),
     ...(settings.googleClientId === undefined
       ? {}
       : { socialProviders: { google: { clientId: settings.googleClientId } } }),
@@ -167,6 +170,11 @@ export async function openSessionWithoutCredential(accountId: string): Promise<O
     },
   );
   return { token: session.token, setCookieHeaders: [setCookieHeader] };
+}
+
+export async function sendPasswordResetEmail(email: string): Promise<void> {
+  const accountHandling = await getAccountHandling();
+  await accountHandling.api.requestPasswordReset({ body: { email } });
 }
 
 export async function readSessionAccountId(cookieHeader: string): Promise<string | null> {

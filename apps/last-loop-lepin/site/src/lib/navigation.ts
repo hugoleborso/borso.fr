@@ -26,8 +26,22 @@ export function readServerPathname(): string {
   return '/';
 }
 
+export function readSearch(): string {
+  return globalThis.location.search;
+}
+
+export function readServerSearch(): string {
+  return '';
+}
+
+export function replaceLocation(path: string): void {
+  globalThis.history.replaceState({}, '', path);
+  notifyListeners();
+}
+
 export function navigate(path: string): void {
-  for (const target of listWhen(globalThis.location.pathname !== path, path)) {
+  const { pathname, search } = globalThis.location;
+  for (const target of listWhen(`${pathname}${search}` !== path, path)) {
     globalThis.history.pushState({}, '', target);
     notifyListeners();
   }

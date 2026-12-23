@@ -116,5 +116,5 @@ come back with one.
 - Plan: `docs/features/archipel/core-game/plan/plan.md` (rows "Architectural choices, SES", "Q.O.D. identity", "Error case, e-mail not sent", "Production strategy, SES bounces", section "Dependency on pull request #532", risk register rows on the strict DMARC, the sandbox and the `infra/shared` coverage gate)
 - Operator backlog: `docs/operator-backlog/ses-production-access-for-archipel.md`
 - Commit: stamped by `/after-task-kaizen` on merge
-- Files: `infra/shared/lib/shared-stack.ts` (`createNoMailRecords`, the new `EmailIdentity`), `infra/shared/test/unit/shared-stack.test.ts`, `apps/archipel/api/src/accounts/account-email.adapter.ts`, `packages/shared/account-handling/account-handling.core.ts` (on `main` since #532)
+- Files: `infra/shared/lib/shared-stack.ts` (`createNoMailRecords`, the new `EmailIdentity`), `infra/shared/test/unit/shared-stack.test.ts`, `apps/archipel/api/src/accounts/account-email.setup.ts`, `packages/shared/account-handling/ses-account-email.adapter.ts`, `packages/shared/account-handling/account-handling.core.ts` (on `main` since #532)
 - Related ADRs: builds on ADR-2026-12-19T1234 (`docs/adr/2026-12-19T1234-better-auth-carries-every-app-account.md`, on `main`, not yet on this branch)

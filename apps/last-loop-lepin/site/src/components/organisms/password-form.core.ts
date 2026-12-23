@@ -19,6 +19,7 @@ interface PasswordFormStepView {
   readonly passwordMinimumLength: number;
   readonly asksDisplayName: boolean;
   readonly asksNewPassword: boolean;
+  readonly offersForgottenPassword: boolean;
 }
 
 const ANY_LENGTH = 1;
@@ -30,6 +31,7 @@ const VIEW_BY_STEP: Readonly<Record<PasswordFormStep, PasswordFormStepView>> = {
     passwordMinimumLength: ANY_LENGTH,
     asksDisplayName: false,
     asksNewPassword: false,
+    offersForgottenPassword: true,
   },
   'sign-up': {
     submitKey: 'account.password.submit-sign-up',
@@ -37,6 +39,7 @@ const VIEW_BY_STEP: Readonly<Record<PasswordFormStep, PasswordFormStepView>> = {
     passwordMinimumLength: MINIMUM_PASSWORD_LENGTH,
     asksDisplayName: true,
     asksNewPassword: false,
+    offersForgottenPassword: false,
   },
   'new-password': {
     submitKey: 'account.password.submit-new-password',
@@ -44,6 +47,7 @@ const VIEW_BY_STEP: Readonly<Record<PasswordFormStep, PasswordFormStepView>> = {
     passwordMinimumLength: ANY_LENGTH,
     asksDisplayName: false,
     asksNewPassword: true,
+    offersForgottenPassword: false,
   },
 };
 

@@ -23,7 +23,7 @@ import {
   forgetRecordedAccountEmails,
   listRecordedAccountEmails,
   refuseNextAccountEmails,
-} from './recorded-account-email.adapter';
+} from '@borso/shared/account-handling/recorded-account-email';
 
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'staple battery horse';
@@ -45,6 +45,16 @@ async function signUp(browser: Browser, email: string, nickname = 'Ada') {
     password: PASSWORD,
     nickname,
   });
+}
+
+async function captureWideEvents(work: () => Promise<void>): Promise<string> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  try {
+    await work();
+    return write.mock.calls.map(([line]) => String(line)).join('');
+  } finally {
+    write.mockRestore();
+  }
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -319,6 +329,17 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
       password: PASSWORD,
     });
     expect(signedIn.status).toBe(200);
+  });
+
+  it('records the kind and the message id of the reset e-mail it sends', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    const events = await captureWideEvents(async () => {
+      await new Browser().request('POST', '/api/accounts/password-reset/request', {
+        email: 'ada@example.org',
+      });
+    });
+    expect(events).toContain('"account.email_kind":"password-reset"');
+    expect(events).toContain('"account.email_message_id":"recorded-1"');
   });
 
   it('answers the same to a reset asked for an unknown address, and sends nothing', async () => {

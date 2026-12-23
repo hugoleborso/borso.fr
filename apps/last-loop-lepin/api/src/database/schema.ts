@@ -15,6 +15,7 @@ export {
   accountsTable,
   authUserTable,
   passwordCredentialsTable,
+  passwordResetRequestsTable,
   passwordSignInFailuresTable,
 } from '../auth/auth.schema';
 export { editionSettingsTable } from '../edition/edition-settings.schema';
