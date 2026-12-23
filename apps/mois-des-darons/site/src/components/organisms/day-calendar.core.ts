@@ -9,15 +9,13 @@ import type { StandingsDay } from '../../lib/queries/standings.queries';
 
 export type HeatStep = 'none' | 'faint' | 'light' | 'medium' | 'strong' | 'darkest';
 
-const HEAT_STEPS = [
-  'none',
-  'faint',
-  'light',
-  'medium',
-  'strong',
-  'darkest',
-] as const satisfies readonly HeatStep[];
-const HOTTEST_STEP = HEAT_STEPS.length - 1;
+const STEPS_BELOW_THE_BUSIEST = [
+  { heatStep: 'none', highestShare: 0 },
+  { heatStep: 'faint', highestShare: 0.2 },
+  { heatStep: 'light', highestShare: 0.4 },
+  { heatStep: 'medium', highestShare: 0.6 },
+  { heatStep: 'strong', highestShare: 0.8 },
+] as const satisfies readonly { readonly heatStep: HeatStep; readonly highestShare: number }[];
 
 const FIRST_DAY = selectParisDay(COMPETITION_STARTS_AT);
 const LAST_DAY = selectParisDay(new Date(COMPETITION_ENDS_AT.getTime() - 1));
@@ -39,8 +37,10 @@ export type CalendarCell =
     };
 
 function selectHeatStep(points: number, busiestPoints: number): HeatStep {
-  const step = Math.ceil((points / Math.max(busiestPoints, 1)) * HOTTEST_STEP);
-  return HEAT_STEPS[step] ?? 'none';
+  const share = points / Math.max(busiestPoints, 1);
+  return (
+    STEPS_BELOW_THE_BUSIEST.find(({ highestShare }) => share <= highestShare)?.heatStep ?? 'darkest'
+  );
 }
 
 // @FollowsBlueprint core-view-projection
