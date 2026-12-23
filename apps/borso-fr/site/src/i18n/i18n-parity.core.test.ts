@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import english from './en.json';
 import french from './fr.json';
+import type { CatalogueTree } from './i18n.utils';
 import { diffCatalogues, isInParity, listIdenticalValueKeys } from './i18n-parity.core';
 
 // @FollowsBlueprint test-i18n-parity
@@ -14,7 +15,6 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'mondrian.colour.cobalt': 'the metal, same spelling',
   'mondrian.colour.indigo': 'the dye, same spelling',
   'mondrian.colour.onyx': 'the gemstone, same spelling',
-  'mondrian.credit.tail-cascade': 'names the "Cascade" mode above',
   'mondrian.field.colour-balance-value': '"{{percentage}}%" — a percent sign',
   'mondrian.field.line-weight-value': '"{{weight}} px" — an SI-style unit symbol',
   'mondrian.palette.legend': 'same word, same spelling',
@@ -23,7 +23,6 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'mondrian.section.composition': 'same word, same spelling',
   'mondrian.section.palette': 'same word, same spelling',
   'mondrian.stage.work-number': '"Composition · {{number}}" — same word',
-  'mondrian.subtitle-de-stijl': 'the De Stijl movement',
   'mondrian.title': 'Piet Mondrian, the painter',
   'twelve-labours.edition.2026.march.beat-the-metro.note': 'two Paris metro stations',
   'twelve-labours.proof-label.distance': 'same word, same spelling',
@@ -89,5 +88,26 @@ describe('listIdenticalValueKeys', () => {
     const englishCatalogue = { branch: { leaf: 'Ink' } };
     const frenchCatalogue = { branch: 'Encre' };
     expect(listIdenticalValueKeys(englishCatalogue, frenchCatalogue)).toEqual([]);
+  });
+});
+
+const LONGEST_TEXT = 80;
+const PLACEHOLDER = /\{\{[^}]*\}\}/gu;
+
+function listTexts(tree: CatalogueTree): readonly string[] {
+  return Object.values(tree).flatMap((value) =>
+    typeof value === 'string' ? [value] : listTexts(value),
+  );
+}
+
+describe('the shipped texts', () => {
+  it.each([
+    ['English', english],
+    ['French', french],
+  ])('stay within two lines of a phone in %s', (_language, catalogue) => {
+    const long = listTexts(catalogue).filter(
+      (text) => text.replaceAll(PLACEHOLDER, '').trim().length > LONGEST_TEXT,
+    );
+    expect(long).toEqual([]);
   });
 });

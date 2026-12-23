@@ -8,7 +8,8 @@ import { CarouselVideo } from '../atoms/CarouselVideo';
 
 const DECORATIVE_ALTERNATIVE_TEXT = '';
 
-const CAROUSEL_ITEM_CLASS_NAME = 'block h-[220px] w-auto shrink-0 snap-start bg-labours-proof';
+const MEDIA_CLASS_NAME =
+  'block h-[140px] w-auto max-w-full bg-labours-proof object-contain labours-stack:h-[220px]';
 
 interface CarouselMediaProps {
   source: string;
@@ -31,10 +32,6 @@ export function ProofMedia({ proof }: ProofMediaProps) {
   const Media = MEDIA_COMPONENT[selectMediaProofType(proof.type)];
   const alternativeText = selectProofLabel(proof, t) ?? DECORATIVE_ALTERNATIVE_TEXT;
   return (
-    <Media
-      source={proof.value}
-      alternativeText={alternativeText}
-      className={CAROUSEL_ITEM_CLASS_NAME}
-    />
+    <Media source={proof.value} alternativeText={alternativeText} className={MEDIA_CLASS_NAME} />
   );
 }

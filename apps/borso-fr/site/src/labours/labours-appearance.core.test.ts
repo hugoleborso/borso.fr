@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  selectFeaturedArticleClassName,
   selectFilmstripBarColor,
   selectFilmstripCardBorderClassName,
   selectFilmstripCardColors,
@@ -111,20 +110,6 @@ describe('selectFilmstripCardColors', () => {
     expect(active.background).toBe('var(--color-labours-ink)');
     expect(inactive.background).toBe('transparent');
     expect(active.secondaryOpacity).toBeGreaterThan(inactive.secondaryOpacity);
-  });
-});
-
-describe('selectFeaturedArticleClassName', () => {
-  it('gives the cover a column of its own once the page is wide enough', () => {
-    expect(selectFeaturedArticleClassName(true)).toBe(
-      'grid-cols-1 labours-stack:grid-cols-[320px_minmax(0,1fr)]',
-    );
-  });
-
-  it('keeps one column all the way up when there is no cover', () => {
-    expect(selectFeaturedArticleClassName(false)).toBe(
-      'grid-cols-1 labours-stack:grid-cols-[minmax(0,1fr)]',
-    );
   });
 });
 

@@ -115,8 +115,13 @@ export function selectFeaturedMonth(edition: Edition, monthNumber: number): Mont
   return featured;
 }
 
+export function listChosenCoverImages(month: Month): readonly string[] {
+  return month.coverImage === undefined ? [] : [month.coverImage];
+}
+
 export function listMonthCoverImages(month: Month): readonly string[] {
-  if (month.coverImage !== undefined) return [month.coverImage];
+  const chosen = listChosenCoverImages(month);
+  if (chosen.length > 0) return chosen;
   const photos = month.challenges.flatMap(
     (challenge) => challenge.proofs?.filter((proof) => proof.type === 'photo') ?? [],
   );
@@ -168,16 +173,6 @@ export function buildProofChipText(proof: Proof, label: string | null): string {
   if (proof.type === 'stat' && label !== null)
     return `${label}${MIDDLE_DOT_SEPARATOR}${proof.value}`;
   return proof.value;
-}
-
-export function buildFilmstripSummary(
-  challengeTitles: readonly string[],
-  visibleTitleCount: number,
-): string {
-  const visible = challengeTitles.slice(0, visibleTitleCount).join(MIDDLE_DOT_SEPARATOR);
-  const hiddenCount = challengeTitles.length - visibleTitleCount;
-  if (hiddenCount <= 0) return visible;
-  return `${visible} +${hiddenCount}`;
 }
 
 export function buildProofKey(challenge: Challenge, proof: Proof): string {

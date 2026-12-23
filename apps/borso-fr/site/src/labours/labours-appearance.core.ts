@@ -155,15 +155,6 @@ export function selectFilmstripCardColors(isActive: boolean): FilmstripCardColor
   return FILMSTRIP_CARD_COLORS[`${isActive}`];
 }
 
-const FEATURED_ARTICLE_CLASS: Readonly<Record<`${boolean}`, string>> = {
-  true: 'grid-cols-1 labours-stack:grid-cols-[320px_minmax(0,1fr)]',
-  false: 'grid-cols-1 labours-stack:grid-cols-[minmax(0,1fr)]',
-};
-
-export function selectFeaturedArticleClassName(hasCover: boolean): string {
-  return FEATURED_ARTICLE_CLASS[`${hasCover}`];
-}
-
 const FILMSTRIP_CARD_BORDER_CLASS: Readonly<Record<`${boolean}`, string>> = {
   true: 'border-labours-ink',
   false: 'border-labours-dash-rule hover:border-labours-ink',
