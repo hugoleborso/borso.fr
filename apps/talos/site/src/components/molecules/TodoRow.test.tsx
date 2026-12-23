@@ -186,10 +186,10 @@ describe('TodoRow', () => {
     expect(link.className).toContain('-ml-2.5');
   });
 
-  it('keeps the colour of its row in the circle and in the gap of its ring', () => {
+  it('keeps the colour of its row in the circle, which hides the line behind it, and in the gap of its ring', () => {
     renderRow({ emphasis: 'overdue' });
     const { className } = screen.getByRole('checkbox');
-    expect(className).toContain('bg-transparent');
+    expect(className).toContain('bg-surface in-[dialog]:not-checked:bg-surface-raised');
     expect(className).toContain('ring-offset-surface in-[dialog]:ring-offset-surface-raised');
   });
 

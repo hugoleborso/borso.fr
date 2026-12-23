@@ -36,7 +36,7 @@ export function Checkbox({
         onChange={onToggle}
         aria-label={label}
         className={composeClassName(
-          'peer appearance-none w-[22px] h-[22px] rounded-full border-2 border-line-strong bg-transparent transition-colors duration-[120ms] checked:bg-bronze checked:border-bronze cursor-pointer',
+          'peer appearance-none w-[22px] h-[22px] rounded-full border-2 border-line-strong bg-surface in-[dialog]:not-checked:bg-surface-raised transition-colors duration-[120ms] checked:bg-bronze checked:border-bronze cursor-pointer',
           isChecked ? '' : EMPHASIS_RING[emphasis],
         )}
       />
