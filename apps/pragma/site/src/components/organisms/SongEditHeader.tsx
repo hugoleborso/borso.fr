@@ -66,11 +66,11 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
         layout="stacked"
         onChange={props.onSectionChange}
       />
-      {props.refusal.failureMessage === null ? null : (
+      {props.refusal.isGenericFailureShown ? (
         <p className="m-0 mt-2 text-meta text-danger" role="alert">
-          {props.refusal.failureMessage}
+          {t('gear.writeFailed')}
         </p>
-      )}
+      ) : null}
       {props.refusal.takenTrack === null ? null : (
         <DeezerTrackTakenNotice takenTrack={props.refusal.takenTrack} />
       )}

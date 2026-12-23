@@ -12,10 +12,12 @@ import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MasteryMatrix } from '../../components/organisms/MasteryMatrix';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { forgetFailures } from '../../lib/change-failure.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import {
   useAssignMemberInstruments,
@@ -64,7 +66,10 @@ export function MembersPage(): JSX.Element {
   const showView = (next: MembersView): void => {
     setSearchParams({ [MEMBERS_VIEW_PARAM]: next }, { replace: true });
   };
+  const writes = [createMember, updateMember, deleteMember, assignInstruments];
+  const changeError = selectChangeFailure(writes);
   const openMember = (selection: MemberSelection | null): void => {
+    forgetFailures(writes);
     setSelected(selection);
     setIsFormOpen(true);
   };
@@ -73,7 +78,6 @@ export function MembersPage(): JSX.Element {
     setSelected(null);
   };
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
   const selectedInstruments = useMemberInstruments(selected?.id ?? '', selected !== null);
 
   const members = useMemo<readonly MemberRow[]>(
@@ -94,19 +98,10 @@ export function MembersPage(): JSX.Element {
     [selectedInstruments.data],
   );
 
-  const firstError =
-    localError ??
-    (membersQuery.error instanceof ApiError ? membersQuery.error.message : null) ??
-    (instrumentsQuery.error instanceof ApiError ? instrumentsQuery.error.message : null);
-
-  const reportError = (error: unknown): void => {
-    setLocalError(error instanceof ApiError ? error.message : 'unknown-error');
-  };
-
   const saveMember = (values: MemberFormValues): void => {
     const followUp = {
       onSaved: closeForm,
-      onError: reportError,
+      onError: () => undefined,
     };
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
@@ -166,13 +161,7 @@ export function MembersPage(): JSX.Element {
         ))}
       </ul>
     ),
-    mastery: (
-      <MasteryMatrix
-        members={sortedMembers}
-        instruments={sortedInstruments}
-        onError={setLocalError}
-      />
-    ),
+    mastery: <MasteryMatrix members={sortedMembers} instruments={sortedInstruments} />,
   };
   const newMemberActionByView: Readonly<Record<MembersView, JSX.Element | null>> = {
     members: (
@@ -198,11 +187,11 @@ export function MembersPage(): JSX.Element {
           onChange={showView}
         />
       </PageHeader>
-      {firstError === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {firstError}
-        </p>
-      )}
+      <FailureNotice
+        changeError={isFormOpen ? null : changeError}
+        readError={membersQuery.error ?? instrumentsQuery.error}
+        className="mb-3"
+      />
       {panelByView[view]}
       {isFormOpen ? (
         <MemberEditForm
@@ -214,6 +203,7 @@ export function MembersPage(): JSX.Element {
           )}
           instruments={sortedInstruments}
           assignedInstrumentIds={assignedInstrumentIds}
+          saveError={changeError}
           onSave={saveMember}
           onCancel={closeForm}
           onInstrumentsChanged={replaceAssignedInstruments}

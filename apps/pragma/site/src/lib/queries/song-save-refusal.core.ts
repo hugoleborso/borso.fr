@@ -9,20 +9,13 @@ export interface TakenDeezerTrack {
 }
 
 export interface SongSaveRefusal {
-  readonly failureMessage: string | null;
-  readonly takenTrack: TakenDeezerTrack | null;
-}
-
-export interface LastSongWriteFailure {
   readonly isGenericFailureShown: boolean;
   readonly takenTrack: TakenDeezerTrack | null;
 }
 
-export const NO_SAVE_REFUSAL: SongSaveRefusal = { failureMessage: null, takenTrack: null };
+export const NO_SAVE_REFUSAL: SongSaveRefusal = { isGenericFailureShown: false, takenTrack: null };
 
-const NO_WRITE_FAILURE: LastSongWriteFailure = { isGenericFailureShown: false, takenTrack: null };
-
-const UNKNOWN_FAILURE = 'unknown-error';
+const GENERIC_REFUSAL: SongSaveRefusal = { isGenericFailureShown: true, takenTrack: null };
 
 const deezerTrackTakenBodySchema = z.object({
   error: z.literal('deezer-track-taken'),
@@ -32,11 +25,11 @@ const deezerTrackTakenBodySchema = z.object({
 
 // @FollowsBlueprint core-message-selection
 export function selectSongSaveRefusal(error: unknown): SongSaveRefusal {
-  if (!(error instanceof ApiError)) return { failureMessage: UNKNOWN_FAILURE, takenTrack: null };
+  if (!(error instanceof ApiError)) return GENERIC_REFUSAL;
   const taken = deezerTrackTakenBodySchema.safeParse(error.body);
-  if (!taken.success) return { failureMessage: error.message, takenTrack: null };
+  if (!taken.success) return GENERIC_REFUSAL;
   return {
-    failureMessage: null,
+    isGenericFailureShown: false,
     takenTrack: { songId: taken.data.songId, songTitle: taken.data.songTitle },
   };
 }
@@ -44,8 +37,6 @@ export function selectSongSaveRefusal(error: unknown): SongSaveRefusal {
 export function selectLastSongWriteFailure(
   hasLastWriteFailed: boolean,
   lastWriteError: unknown,
-): LastSongWriteFailure {
-  if (!hasLastWriteFailed) return NO_WRITE_FAILURE;
-  const { takenTrack } = selectSongSaveRefusal(lastWriteError);
-  return { isGenericFailureShown: takenTrack === null, takenTrack };
+): SongSaveRefusal {
+  return hasLastWriteFailed ? selectSongSaveRefusal(lastWriteError) : NO_SAVE_REFUSAL;
 }

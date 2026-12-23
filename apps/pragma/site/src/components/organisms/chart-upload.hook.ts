@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import { hasSentFileToPresignedUrl } from '../../lib/object-upload.adapter';
 import { useSignChartUpload } from '../../lib/queries/uploads.queries';
 import {
@@ -41,7 +40,7 @@ export function useChartUpload(songId: string | undefined): ChartUploadControlle
       const signed = await sign.mutateAsync({
         contentType: validated.contentType,
         contentLength: file.size,
-        ...(songId === undefined ? {} : { songId }),
+        songId,
       });
       const hasSent = await hasSentFileToPresignedUrl(signed.uploadUrl, file);
       if (!hasSent) {
@@ -49,8 +48,8 @@ export function useChartUpload(songId: string | undefined): ChartUploadControlle
         return null;
       }
       return { kind: validated.kind, objectKey: signed.objectKey };
-    } catch (uploadError) {
-      setError(uploadError instanceof ApiError ? uploadError.message : t('catalog.uploadFailed'));
+    } catch {
+      setError(t('catalog.uploadFailed'));
       return null;
     }
   };

@@ -8,11 +8,11 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
 import { Chip } from '../../components/atoms/Chip';
 import { Icon } from '../../components/atoms/Icon';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
 import type { SongCardProps } from '../../components/organisms/SongCard';
-import { ApiError } from '../../lib/api.client';
 import { useFanWishSongIds } from '../../lib/queries/concert-registrations.queries';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSongsList, useSongThatLostItsLastWrite } from '../../lib/queries/songs.queries';
@@ -67,9 +67,6 @@ export function CatalogPage(): JSX.Element {
   const fanWishesQuery = useFanWishSongIds(isFanWishes);
   const fanWishedSongIds = fanWishesQuery.data?.songIds ?? NO_ROWS;
 
-  const firstError = songsQuery.error ?? instrumentsQuery.error;
-  const errorMessage =
-    firstError instanceof ApiError ? firstError.message : firstError ? 'unknown-error' : null;
   const isLoading = songsQuery.isLoading || instrumentsQuery.isLoading;
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
@@ -139,11 +136,7 @@ export function CatalogPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {errorMessage !== null && (
-        <p className="text-danger text-meta mb-4" role="alert">
-          {errorMessage}
-        </p>
-      )}
+      <FailureNotice readError={songsQuery.error ?? instrumentsQuery.error} className="mb-4" />
       {titleOfSongThatLostItsWrite !== null && (
         <p
           className="text-danger text-meta mb-4 border border-danger/40 rounded-md px-3 py-2 flex items-center gap-2"

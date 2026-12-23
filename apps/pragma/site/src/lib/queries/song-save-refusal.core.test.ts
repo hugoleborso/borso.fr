@@ -17,30 +17,38 @@ const TAKEN_TRACK_REFUSAL = new ApiError(409, 'update 409', {
 describe('selectSongSaveRefusal', () => {
   it('reads a taken Deezer track as a refusal naming the song that holds it', () => {
     expect(selectSongSaveRefusal(TAKEN_TRACK_REFUSAL)).toEqual({
-      failureMessage: null,
+      isGenericFailureShown: false,
       takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
     });
   });
 
-  it('reads any other API answer as a failed save carrying its message', () => {
+  it('reads any other API answer as a failed save with nothing more to say', () => {
     expect(selectSongSaveRefusal(new ApiError(400, 'create 400', null))).toEqual({
-      failureMessage: 'create 400',
+      isGenericFailureShown: true,
       takenTrack: null,
     });
     expect(
       selectSongSaveRefusal(new ApiError(409, 'create 409', { error: 'something-else' })),
-    ).toEqual({ failureMessage: 'create 409', takenTrack: null });
+    ).toEqual({ isGenericFailureShown: true, takenTrack: null });
   });
 
-  it('reads a failure that is not an API answer as an unknown failure', () => {
+  it('reads a failure that is not an API answer the same way', () => {
     expect(selectSongSaveRefusal(new TypeError('offline'))).toEqual({
-      failureMessage: 'unknown-error',
+      isGenericFailureShown: true,
+      takenTrack: null,
+    });
+  });
+
+  it('names no song for an error that carries the same body without being an API answer', () => {
+    const lookalike = Object.assign(new Error('update 409'), { body: TAKEN_TRACK_REFUSAL.body });
+    expect(selectSongSaveRefusal(lookalike)).toEqual({
+      isGenericFailureShown: true,
       takenTrack: null,
     });
   });
 
   it('starts a form with nothing refused', () => {
-    expect(NO_SAVE_REFUSAL).toEqual({ failureMessage: null, takenTrack: null });
+    expect(NO_SAVE_REFUSAL).toEqual({ isGenericFailureShown: false, takenTrack: null });
   });
 });
 

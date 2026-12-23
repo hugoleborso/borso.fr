@@ -7,6 +7,7 @@ import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTasksList } from '../../lib/queries/tasks.queries';
 import { findAssignee, selectTasksOfSession } from '../../routes/band/band-tasks.core';
 import { Button } from '../atoms/Button';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { TaskList } from './TaskList';
 import { TaskSheetHost } from './TaskSheetHost';
 import { useTaskRowLabels, useTaskSheet } from './task-sheet.hook';
@@ -38,11 +39,7 @@ export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
       <h2 id="session-tasks-title" className="m-0 font-display text-title text-ink">
         {t('sessions.whoDoesWhat')}
       </h2>
-      {taskSheet.errorMessage === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {taskSheet.errorMessage}
-        </p>
-      )}
+      <FailureNotice changeError={taskSheet.pageError} />
       {sessionTasks.length === 0 ? (
         <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
       ) : (

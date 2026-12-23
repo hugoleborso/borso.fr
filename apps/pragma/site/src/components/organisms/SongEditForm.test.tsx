@@ -116,7 +116,10 @@ describe('SongEditForm', () => {
   });
 
   it('names the song already holding the Deezer track, with a link to it', () => {
-    renderForm({ failureMessage: null, takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' } });
+    renderForm({
+      isGenericFailureShown: false,
+      takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
+    });
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain(
@@ -127,16 +130,19 @@ describe('SongEditForm', () => {
     );
   });
 
-  it('shows any other failed save as its message, with no link', () => {
-    renderForm({ failureMessage: 'create 400', takenTrack: null });
+  it('says any other failed save in a sentence, with no link', () => {
+    renderForm({ isGenericFailureShown: true, takenTrack: null });
 
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toBe('create 400');
+    expect(alert.textContent).toBe('The change could not be saved. Try again.');
     expect(within(alert).queryByRole('link')).toBeNull();
   });
 
   it('shows a refused save in the pinned header, beside the Save button', () => {
-    renderForm({ failureMessage: null, takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' } });
+    renderForm({
+      isGenericFailureShown: false,
+      takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
+    });
 
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('alert')).toBeDefined();

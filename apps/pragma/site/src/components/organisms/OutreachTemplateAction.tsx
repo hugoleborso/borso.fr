@@ -2,40 +2,50 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { forgetFailures } from '../../lib/change-failure.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
-import { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
+import type { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
 import { OutreachTemplateSheet } from './OutreachTemplateSheet';
 
 export interface OutreachTemplateActionProps {
   readonly template: string;
-  readonly onError: (error: unknown) => void;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly saving: ReturnType<typeof useSaveOutreachTemplate>;
 }
 
 // @FollowsBlueprint organism-query-owning
 export function OutreachTemplateAction({
   template,
-  onError,
+  isOpen,
+  onOpenChange,
+  saving,
 }: OutreachTemplateActionProps): JSX.Element {
   const { t } = useTranslation();
-  const saveOutreachTemplate = useSaveOutreachTemplate();
-  const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const saveError = selectChangeFailure([saving]);
+  const open = (): void => {
+    forgetFailures([saving]);
+    onOpenChange(true);
+  };
   return (
     <>
-      <Button icon="edit" variant="secondary" size="sm" onClick={() => setIsOpen(true)}>
+      <Button icon="edit" variant="secondary" size="sm" onClick={open}>
         {t('bars.outreachTemplate')}
       </Button>
       {isOpen ? (
         <OutreachTemplateSheet
           key={template}
           template={template}
-          message={message}
-          onClose={() => setIsOpen(false)}
+          message={saveError === null ? message : null}
+          saveError={saveError}
+          onClose={() => onOpenChange(false)}
           onSave={(body) =>
-            followSaving(saveOutreachTemplate.mutateAsync({ body }), {
+            followSaving(saving.mutateAsync({ body }), {
               onSaved: () => setMessage(t('bars.outreachTemplateSaved')),
-              onError,
+              onError: () => undefined,
             })
           }
         />

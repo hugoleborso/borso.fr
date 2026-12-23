@@ -2,7 +2,6 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import { useSignedChartUrl } from '../../lib/queries/uploads.queries';
 import { selectChordProText } from '../../routes/catalog/chart-kind.utils';
@@ -100,11 +99,7 @@ function ChartPreviewCards({ chart }: ChartPreviewCardsProps): JSX.Element {
               kind={uploadedChart.kind}
               objectKey={uploadedChart.s3Key}
               signedPreviewUrl={signedChartUrlQuery.data?.getUrl ?? null}
-              errorMessage={
-                signedChartUrlQuery.error instanceof ApiError
-                  ? signedChartUrlQuery.error.message
-                  : null
-              }
+              readError={signedChartUrlQuery.error}
             />
           </div>
         </Card>

@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { DocumentFrame } from '../atoms/DocumentFrame';
 import { HintText } from '../atoms/HintText';
 import { PreviewImage } from '../atoms/PreviewImage';
+import { FailureNotice } from './FailureNotice';
 
 export interface UploadedChartPreviewProps {
   readonly kind: 'pdf' | 'image';
   readonly objectKey: string;
   readonly signedPreviewUrl: string | null;
-  readonly errorMessage: string | null;
+  readonly readError: unknown;
 }
 
 const DOCUMENT_CLASS = 'w-full h-[720px] border border-rule rounded-md';
@@ -22,17 +23,11 @@ export function UploadedChartPreview({
   kind,
   objectKey,
   signedPreviewUrl,
-  errorMessage,
+  readError,
 }: UploadedChartPreviewProps): JSX.Element {
   const { t } = useTranslation();
 
-  if (errorMessage !== null) {
-    return (
-      <HintText tone="danger" role="alert">
-        {errorMessage}
-      </HintText>
-    );
-  }
+  if (readError !== null) return <FailureNotice readError={readError} />;
   if (signedPreviewUrl === null) {
     return <HintText tone="muted">{t('common.loading')}</HintText>;
   }

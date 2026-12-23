@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -113,5 +113,35 @@ describe('the setlist editor page', () => {
       'The running order could not be copied to the clipboard.',
     );
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says a refused key inside the open song sheet', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    const key = within(sheet).getByLabelText('Key');
+    fireEvent.change(key, { target: { value: 'Dm' } });
+    fireEvent.blur(key);
+    expect(
+      (await within(sheet).findByRole('alert', undefined, { timeout: 5_000 })).textContent,
+    ).toBe('The change was not saved. Check the connection and try again.');
+    expect(
+      screen.getAllByText('The change was not saved. Check the connection and try again.'),
+    ).toHaveLength(1);
+  });
+
+  it('says a refused energy inside the open song sheet, not on the page behind it', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The change was not saved. Check the connection and try again.',
+    );
+    expect(
+      screen.getAllByText('The change was not saved. Check the connection and try again.'),
+    ).toHaveLength(1);
   });
 });

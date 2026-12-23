@@ -74,7 +74,8 @@ describe('useTaskSheet', () => {
     expect(sheet.current).toMatchObject({
       openSheet: null,
       pendingDeletionId: null,
-      errorMessage: null,
+      pageError: null,
+      sheetError: null,
     });
     act(() => sheet.current.openNewTask());
     expect(sheet.current.openSheet).toEqual({
@@ -164,23 +165,31 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet?.draftKey).toBe('task-2');
   });
 
-  it('says which status the server refused a creation with, and keeps the sheet open', async () => {
+  it('keeps a refused creation for the open sheet, then for the page, until another sheet opens', async () => {
     answerWith(() => jsonResponse({ error: 'not-found' }, 404));
     const sheet = renderSheet();
     act(() => sheet.current.openNewTask());
     await act(async () => {
       await expect(sheet.current.save(FILLED_FORM)).rejects.toThrow('create 404');
     });
-    expect(sheet.current.errorMessage).toBe('create 404');
     expect(sheet.current.openSheet).not.toBeNull();
+    expect(sheet.current.sheetError).toMatchObject({ status: 404 });
+    expect(sheet.current.pageError).toBeNull();
+
+    act(() => sheet.current.close());
+    expect(sheet.current.pageError).toMatchObject({ status: 404 });
+
+    act(() => sheet.current.openTask(TASK));
+    await flushTasks();
+    expect(sheet.current.sheetError).toBeNull();
   });
 
-  it('calls an answer it cannot read an unknown error', async () => {
+  it('keeps the error of an answer it cannot read', async () => {
     answerWith(() => new Response('not json', { status: 200 }));
     const sheet = renderSheet();
     act(() => sheet.current.toggleDone(TASK));
     await flushTasks();
-    expect(sheet.current.errorMessage).toBe('unknown-error');
+    expect(sheet.current.pageError).toBeInstanceOf(SyntaxError);
   });
 });
 

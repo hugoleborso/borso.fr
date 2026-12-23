@@ -5,7 +5,8 @@ import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { forgetFailures } from '../../lib/change-failure.utils';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../../lib/queries/tasks.queries';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -30,7 +31,8 @@ export interface OpenTaskSheet {
 export interface TaskSheetController {
   readonly openSheet: OpenTaskSheet | null;
   readonly pendingDeletionId: string | null;
-  readonly errorMessage: string | null;
+  readonly pageError: unknown;
+  readonly sheetError: unknown;
   readonly openNewTask: (sessionId?: string | null) => void;
   readonly openTask: (task: TaskShape) => void;
   readonly toggleDone: (task: TaskShape) => void;
@@ -77,26 +79,28 @@ export function useTaskSheet(): TaskSheetController {
     setPendingDeletionId(null);
   };
 
-  const lastError: unknown = createTask.error ?? updateTask.error ?? deleteTask.error ?? null;
+  const writes = [createTask, updateTask, deleteTask];
+  const changeError = selectChangeFailure(writes);
+
+  const open = (sheet: OpenTaskSheet): void => {
+    forgetFailures(writes);
+    setOpenSheet(sheet);
+  };
 
   return {
     openSheet,
     pendingDeletionId,
-    errorMessage:
-      lastError instanceof ApiError
-        ? lastError.message
-        : lastError === null
-          ? null
-          : 'unknown-error',
+    pageError: openSheet === null ? changeError : null,
+    sheetError: changeError,
     openNewTask: (sessionId = null) => {
-      setOpenSheet({
+      open({
         draftKey: newTaskDraftKey(sessionId),
         values: blankTaskFormFor(sessionId),
         isEditing: false,
       });
     },
     openTask: (task) => {
-      setOpenSheet({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
+      open({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
     },
     toggleDone: (task) => {
       updateTask.mutate({ id: task.id, status: nextStatusAfterToggle(task.status) });

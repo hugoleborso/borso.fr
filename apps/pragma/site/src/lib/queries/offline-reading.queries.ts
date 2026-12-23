@@ -3,7 +3,7 @@
 import { selectNextSession } from '@domain/session-schedule.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { hasSessionMarker } from '../session-marker.adapter';
-import { authKeys, type SessionProbeResult } from './auth.queries';
+import { isSignedIn } from './auth.queries';
 import {
   type ListedSession,
   sessionQueryOptions,
@@ -15,10 +15,6 @@ import { songKeys, songsListQueryOptions } from './songs.queries';
 import { writeKeepingStaleness } from './cache-write.queries';
 
 const NEVER_STALE = 'static';
-
-function isSignedIn(queryClient: QueryClient): boolean {
-  return queryClient.getQueryData<SessionProbeResult>(authKeys.session())?.authenticated === true;
-}
 
 async function readSessionsList(queryClient: QueryClient): Promise<readonly ListedSession[]> {
   const listOptions = sessionsListQueryOptions();

@@ -109,4 +109,21 @@ describe('the Add a song page', () => {
       });
     });
   });
+
+  it('says a refused creation in a sentence', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerSongsApi(request),
+      ),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+  });
 });

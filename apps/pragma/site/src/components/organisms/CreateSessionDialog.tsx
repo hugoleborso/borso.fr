@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { inputVariants } from '../atoms/input.variants';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 import {
   dateTimeLocalToIso,
@@ -110,7 +111,7 @@ export function CreateSessionDialog({
     },
   });
 
-  const submitError = createSession.error instanceof ApiError ? createSession.error.message : null;
+  const submitError = selectChangeFailure([createSession]);
 
   const formByKind: Readonly<Record<CreateSessionDialogProps['kind'], JSX.Element>> = {
     concert: (
@@ -119,7 +120,7 @@ export function CreateSessionDialog({
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void concertForm.handleSubmit();
+          void concertForm.handleSubmit().catch(() => undefined);
         }}
       >
         <label className={LABEL_CLASS} htmlFor="create-session-date-concert">
@@ -169,11 +170,7 @@ export function CreateSessionDialog({
             />
           )}
         </concertForm.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
-        )}
+        <FailureNotice changeError={submitError} />
         <div className="flex gap-2 mt-2 justify-end">
           <concertForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}
@@ -198,7 +195,7 @@ export function CreateSessionDialog({
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void practiceForm.handleSubmit();
+          void practiceForm.handleSubmit().catch(() => undefined);
         }}
       >
         <label className={LABEL_CLASS} htmlFor="create-session-date-practice">
@@ -239,11 +236,7 @@ export function CreateSessionDialog({
             </select>
           )}
         </practiceForm.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
-        )}
+        <FailureNotice changeError={submitError} />
         <div className="flex gap-2 mt-2 justify-end">
           <practiceForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}

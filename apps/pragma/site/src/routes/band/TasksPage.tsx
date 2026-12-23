@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { EmptyState } from '../../components/molecules/EmptyState';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MemberTaskColumn } from '../../components/organisms/MemberTaskColumn';
@@ -68,9 +69,6 @@ export function TasksPage(): JSX.Element {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
   };
 
-  const errorMessage =
-    tasksQuery.error === null ? taskSheet.errorMessage : tasksQuery.error.message;
-
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('nav.tasks')}>
@@ -84,11 +82,11 @@ export function TasksPage(): JSX.Element {
           onChange={selectView}
         />
       </PageHeader>
-      {errorMessage === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {errorMessage}
-        </p>
-      )}
+      <FailureNotice
+        changeError={taskSheet.pageError}
+        readError={tasksQuery.error}
+        className="mb-3"
+      />
       {tasksQuery.isLoading ? (
         <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
       ) : null}

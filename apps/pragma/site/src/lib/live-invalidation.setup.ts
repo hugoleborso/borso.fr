@@ -11,7 +11,7 @@ import {
   selectInvalidationFilters,
 } from './live-invalidation.core';
 import { readMemberPresence } from './member-presence.setup';
-import { authKeys, type SessionProbeResult } from './queries/auth.queries';
+import { isSignedIn } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
 import { queryClient } from './query-client.setup';
 
@@ -45,10 +45,6 @@ export interface LiveInvalidationSettings {
 
 export interface LiveInvalidation {
   readonly refresh: () => void;
-}
-
-function isSignedIn(client: QueryClient): boolean {
-  return client.getQueryData<SessionProbeResult>(authKeys.session())?.authenticated === true;
 }
 
 // @FollowsBlueprint machine-singleton

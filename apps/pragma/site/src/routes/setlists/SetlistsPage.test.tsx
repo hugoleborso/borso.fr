@@ -5,8 +5,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
 
+const setlistsRead = vi.hoisted((): { error: Error | null } => ({ error: null }));
+
 vi.mock('../../lib/queries/setlists.queries', () => ({
-  useSetlistsList: () => ({ data: { setlists: [] }, isLoading: false, error: null }),
+  useSetlistsList: () => ({
+    data: { setlists: [] },
+    isLoading: false,
+    error: setlistsRead.error,
+  }),
 }));
 
 vi.mock('../../lib/queries/sessions.queries', () => ({
@@ -30,6 +36,10 @@ describe('SetlistsPage', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
+    renderPage();
+  });
+
+  function renderPage(): void {
     act(() => {
       root.render(
         <MemoryRouter initialEntries={['/setlists']}>
@@ -37,9 +47,10 @@ describe('SetlistsPage', () => {
         </MemoryRouter>,
       );
     });
-  });
+  }
 
   afterEach(() => {
+    setlistsRead.error = null;
     act(() => root.unmount());
     container.remove();
   });
@@ -50,5 +61,13 @@ describe('SetlistsPage', () => {
 
   it('shows no Sessions or Setlists toggle, since the tab bar does that job', () => {
     expect(container.querySelector('[role=tablist]')).toBeNull();
+  });
+
+  it('says in a sentence, in the language of the member, that the read failed offline', () => {
+    setlistsRead.error = new TypeError('Failed to fetch');
+    renderPage();
+    expect(container.querySelector('[role=alert]')?.textContent).toBe(
+      'Les dernières données n’ont pas pu être chargées. Vérifie la connexion.',
+    );
   });
 });

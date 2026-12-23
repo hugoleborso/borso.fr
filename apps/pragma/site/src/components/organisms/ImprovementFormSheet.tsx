@@ -2,6 +2,7 @@
 
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
+import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,6 +31,7 @@ export interface ImprovementFormValues {
 export interface ImprovementFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: ImprovementFormValues;
+  readonly failureKey: ParseKeys | null;
   readonly onSave: (values: ImprovementFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -40,6 +42,7 @@ const FIELD_CLASS = 'flex flex-col gap-1 text-meta text-ink-soft';
 export function ImprovementFormSheet({
   isNew,
   initialValues,
+  failureKey,
   onSave,
   onClose,
 }: ImprovementFormSheetProps): JSX.Element {
@@ -62,22 +65,29 @@ export function ImprovementFormSheet({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={!canSubmit || isSubmitting}
-            >
-              {isNew ? t('common.add') : t('common.save')}
-            </Button>
+        <>
+          {failureKey === null ? null : (
+            <p className="m-0 basis-full text-meta text-danger" role="alert">
+              {t(failureKey)}
+            </p>
           )}
-        </form.Subscribe>
+          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
+            {([canSubmit, isSubmitting]) => (
+              <Button
+                icon="check"
+                type="submit"
+                variant="primary"
+                size="lg"
+                disabled={!canSubmit || isSubmitting}
+              >
+                {isNew ? t('common.add') : t('common.save')}
+              </Button>
+            )}
+          </form.Subscribe>
+        </>
       }
     >
       <div className="flex flex-col gap-3">

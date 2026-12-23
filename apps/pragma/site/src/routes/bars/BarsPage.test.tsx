@@ -88,4 +88,71 @@ describe('the bars page', () => {
     fireEvent.click(within(header).getByRole('button', { name: 'Outreach message' }));
     expect(screen.getByRole('dialog', { name: 'Outreach message' })).toBeTruthy();
   });
+
+  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
+    const sheet = screen.getByRole('dialog', { name: 'New bar' });
+    fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Le Zinc' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'New bar' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says a refused outreach message inside its open sheet, then on the page once the sheet is closed', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT' ? jsonResponse({ error: 'refused' }, 400) : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Outreach message' }));
+    const sheet = screen.getByRole('dialog', { name: 'Outreach message' });
+    fireEvent.change(within(sheet).getByLabelText('Outreach message'), {
+      target: { value: 'Hello' },
+    });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save the message' }));
+
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outreach message' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    renderBarsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
 });

@@ -15,10 +15,11 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { CreateSessionDialog } from '../../components/organisms/CreateSessionDialog';
 import { EmptyState } from '../../components/molecules/EmptyState';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SegmentedChoice } from '../../components/molecules/SegmentedChoice';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSession, useSessionsList } from '../../lib/queries/sessions.queries';
@@ -80,13 +81,6 @@ export function SessionsPage(): JSX.Element {
   const chooseWhen = (chosen: ListingWhen): void => {
     writeAddressParam(WHEN_PARAM, chosen === PAST_WHEN ? PAST_WHEN : null);
   };
-  const error =
-    sessionsQuery.error instanceof ApiError
-      ? sessionsQuery.error.message
-      : deleteSession.error instanceof ApiError
-        ? deleteSession.error.message
-        : null;
-
   const confirmDelete = (sessionId: string): void => {
     deleteSession.mutate({ id: sessionId });
     setPendingDeletion(null);
@@ -119,11 +113,11 @@ export function SessionsPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {error === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {error}
-        </p>
-      )}
+      <FailureNotice
+        changeError={selectChangeFailure([deleteSession])}
+        readError={sessionsQuery.error}
+        className="mb-3"
+      />
       {sessionsQuery.isLoading ? (
         <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
       ) : null}

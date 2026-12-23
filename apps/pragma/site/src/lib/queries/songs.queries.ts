@@ -16,7 +16,7 @@ import {
   selectLastSongWriteError,
   selectSongThatLostItsLastWrite,
 } from './song-write-failure.core';
-import { type LastSongWriteFailure, selectLastSongWriteFailure } from './song-save-refusal.core';
+import { type SongSaveRefusal, selectLastSongWriteFailure } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
 import { readChosenId, withChosenId } from './chosen-identifier.store';
 
@@ -226,7 +226,7 @@ export function useUpdateSong() {
   });
 }
 
-export function useLastSongWriteFailure(songId: string): LastSongWriteFailure {
+export function useLastSongWriteFailure(songId: string): SongSaveRefusal {
   const songWrites = useSongWrites();
   return selectLastSongWriteFailure(
     didLastSongWriteFail(songWrites, songId),

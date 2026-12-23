@@ -109,4 +109,42 @@ describe('the instruments page', () => {
     const sheet = screen.getByRole('dialog', { name: 'Edit instrument' });
     expect(within(sheet).getByLabelText('Name')).toHaveProperty('value', 'Bass');
   });
+
+  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerInstrumentsApi(request),
+      ),
+    );
+    renderInstrumentsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an instrument' }));
+    const sheet = screen.getByRole('dialog', { name: 'New instrument' });
+    fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Cello' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add an instrument' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    renderInstrumentsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
 });

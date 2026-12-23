@@ -8,6 +8,7 @@ import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import {
@@ -16,11 +17,12 @@ import {
 } from '../../components/molecules/media-query-matching.hook';
 import { BarsKanban } from '../../components/organisms/BarsKanban';
 import { BarsList, type BarsListRow } from '../../components/organisms/BarsList';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { forgetFailures } from '../../lib/change-failure.utils';
 import { didCopyTextToClipboard } from '../../lib/clipboard.adapter';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { useOutreachTemplate } from '../../lib/queries/outreach.queries';
+import { useOutreachTemplate, useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { BarPlaceSearch } from '../../components/organisms/BarPlaceSearch';
 import { OutreachTemplateAction } from '../../components/organisms/OutreachTemplateAction';
 import { renderOutreachMessage, selectOutreachTemplate } from './outreach-message.core';
@@ -67,7 +69,7 @@ export function BarsPage(): JSX.Element {
   const [formInitial, setFormInitial] = useState<BarFormInitial | null>(null);
   const [writeCount, setWriteCount] = useState<number>(0);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const barsQuery = useBarsList();
   const membersQuery = useMembersList();
@@ -77,6 +79,15 @@ export function BarsPage(): JSX.Element {
   const createBar = useCreateBar();
   const updateBar = useUpdateBar();
   const deleteBar = useDeleteBar();
+  const saveTemplate = useSaveOutreachTemplate();
+  const barWrites = [createBar, updateBar, deleteBar];
+  const barError = selectChangeFailure(barWrites);
+  const isSheetOpen = formInitial !== null || isTemplateOpen;
+
+  const openForm = (bar: BarFormInitial): void => {
+    forgetFailures(barWrites);
+    setFormInitial(bar);
+  };
 
   const bars = useMemo<readonly BarRow[]>(() => barsQuery.data?.bars ?? NO_BARS, [barsQuery.data]);
   const sortedBars = useMemo(() => sortBarsByName(bars), [bars]);
@@ -103,9 +114,6 @@ export function BarsPage(): JSX.Element {
     () => addMoodLabelToCards(kanbanCardsByStatus, moodLabelOf),
     [kanbanCardsByStatus, moodLabelOf],
   );
-
-  const queryError = barsQuery.error instanceof ApiError ? barsQuery.error.message : null;
-  const displayError = localError ?? queryError;
 
   const listRows = useMemo<BarsListRow[]>(
     () =>
@@ -137,17 +145,13 @@ export function BarsPage(): JSX.Element {
     setCopyMessage(isCopied ? t('bars.outreachCopied') : t('bars.outreachCopyFailed'));
   };
 
-  const reportError = (error: unknown): void => {
-    setLocalError(error instanceof ApiError ? error.message : 'unknown-error');
-  };
-
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
     const followUp = {
       onSaved: () => {
         setFormInitial(null);
         setWriteCount((current) => current + 1);
       },
-      onError: reportError,
+      onError: () => undefined,
     };
     applyBarWriteIntent(selectBarWriteIntent(id, payload), {
       skip: (): void => undefined,
@@ -162,12 +166,12 @@ export function BarsPage(): JSX.Element {
         setFormInitial((current) =>
           current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
         ),
-      onError: reportError,
+      onError: () => undefined,
     });
   };
 
   const openBar = (barId: string): void => {
-    setFormInitial((current) => selectFormForBar(bars, barId, current ?? BLANK_BAR_FORM));
+    openForm(selectFormForBar(bars, barId, formInitial ?? BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
@@ -205,7 +209,12 @@ export function BarsPage(): JSX.Element {
         title={t('bars.title')}
         actions={
           <>
-            <OutreachTemplateAction template={template} onError={reportError} />
+            <OutreachTemplateAction
+              template={template}
+              isOpen={isTemplateOpen}
+              onOpenChange={setIsTemplateOpen}
+              saving={saveTemplate}
+            />
             <SectionTabs
               label={t('bars.title')}
               tabs={[
@@ -220,11 +229,11 @@ export function BarsPage(): JSX.Element {
         }
       />
 
-      {displayError === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {displayError}
-        </p>
-      )}
+      <FailureNotice
+        changeError={isSheetOpen ? null : selectChangeFailure([...barWrites, saveTemplate])}
+        readError={barsQuery.error}
+        className="mb-3"
+      />
       {barsQuery.isLoading ? (
         <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
       ) : null}
@@ -238,6 +247,7 @@ export function BarsPage(): JSX.Element {
           owners={owners}
           copyMessageLabel={t('bars.outreachCopy')}
           onCopyMessage={(barName) => void copyMessageForBar(barName)}
+          saveError={barError}
           onSubmit={saveBar}
           onCancel={() => setFormInitial(null)}
           leading={
@@ -264,12 +274,7 @@ export function BarsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button
-          variant="primary"
-          size="lg"
-          icon="plus"
-          onClick={() => setFormInitial(BLANK_BAR_FORM)}
-        >
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(BLANK_BAR_FORM)}>
           {t('bars.newBar')}
         </Button>
       </BottomActions>

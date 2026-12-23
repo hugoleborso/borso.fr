@@ -2,7 +2,6 @@
 
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import { debounce } from '../../lib/debounce.utils';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -37,9 +36,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
   const search = useSongSearch(debouncedQuery);
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
-  const error =
-    search.error instanceof ApiError ? search.error.message : search.error ? 'search-failed' : null;
-  const hasSearched = debouncedQuery.length > 0 && !isLoading && error === null;
+  const hasSearched = debouncedQuery.length > 0 && !isLoading && search.error === null;
 
   return (
     <div className={composeClassName('flex flex-col gap-2', className)}>
@@ -57,9 +54,9 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
         />
       </div>
       {isLoading ? <p className="text-meta text-ink-soft italic">{t('common.loading')}</p> : null}
-      {error === null ? null : (
+      {search.error === null ? null : (
         <p className="text-meta text-danger" role="alert">
-          {error}
+          {t('bars.searchFailed')}
         </p>
       )}
       {hits.length > 0 ? (

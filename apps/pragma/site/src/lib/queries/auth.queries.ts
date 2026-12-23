@@ -30,6 +30,10 @@ export interface SessionProbeResult {
 
 const UNAUTHORISED_STATUS = 401;
 
+export function isSignedIn(queryClient: QueryClient): boolean {
+  return queryClient.getQueryData<SessionProbeResult>(authKeys.session())?.authenticated === true;
+}
+
 async function probeSession(): Promise<SessionProbeResult> {
   const response = await api.api.instruments.$get();
   if (response.status !== UNAUTHORISED_STATUS) return { authenticated: true };

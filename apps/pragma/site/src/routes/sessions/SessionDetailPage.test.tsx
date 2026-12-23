@@ -192,6 +192,23 @@ describe('the concert page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
   });
+
+  it('says refused concert details in a sentence', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'GET'
+          ? answerSessionApi(request)
+          : jsonResponse({ error: 'refused' }, 400),
+      ),
+    );
+    renderSessionPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+  });
 });
 
 const PRACTICE = {

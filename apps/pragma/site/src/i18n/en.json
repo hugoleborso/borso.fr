@@ -256,6 +256,7 @@
     "edit": "Edit",
     "loadFailed": "This page could not be loaded. Check the connection, then try again.",
     "loading": "Loading…",
+    "readFailed": "The latest data could not be loaded. Check the connection.",
     "changeRefused": "The server refused a change.",
     "offlineHint": "Your changes are kept and sent when the network returns.",
     "offlineTitle": "Offline",

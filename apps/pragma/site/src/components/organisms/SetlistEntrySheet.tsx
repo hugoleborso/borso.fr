@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
+import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -77,6 +78,7 @@ export interface SetlistEntrySheetProps {
   readonly instruments: readonly EntrySheetInstrument[];
   readonly focus: EntrySheetFocus;
   readonly signedInMember: SignedInMemberLike | null | undefined;
+  readonly failureKey: ParseKeys | null;
   readonly onSave: (entryId: string, patch: SetlistEntryPatch) => Promise<unknown>;
   readonly onUpdate: (entryId: string, patch: SetlistEntryPatch) => void;
   readonly onSaveSongLineup: (lineup: Record<string, string[]>) => void;
@@ -117,6 +119,8 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     savedText: entry.capo === null ? '' : String(entry.capo),
     save: (text) => props.onSave(entry.id, { capo: text === '' ? null : Number(text) }),
   });
+  const hasFieldFailed = [keySave.status, capoSave.status].includes('failed');
+  const failureKey = hasFieldFailed ? 'setlist.failure.update' : props.failureKey;
   const lineupRows = describeEntryLineup({
     songDefaultLineup: song.defaultLineup,
     lineupOverride: entry.lineupOverride,
@@ -170,7 +174,14 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
       label={song.title}
       isTitleARecordName
       subheader={
-        <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
+        <>
+          <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
+          {failureKey === null ? null : (
+            <p className="m-0 mt-2 text-meta text-danger" role="alert">
+              {t(failureKey)}
+            </p>
+          )}
+        </>
       }
       onClose={close}
       isFooterHiddenWhileTyping

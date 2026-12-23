@@ -13,12 +13,15 @@ import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
+import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import {
   ImprovementFormSheet,
   type ImprovementFormValues,
 } from '../../components/organisms/ImprovementFormSheet';
 import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
+import { forgetFailures } from '../../lib/change-failure.utils';
 import {
   type ImprovementRow,
   useCreateImprovement,
@@ -73,6 +76,17 @@ export function ImprovementsPage(): JSX.Element {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(DEFAULT_STATUS_FILTER);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
+  const writes = [create, update, remove, vote];
+  const changeError = selectChangeFailure(writes);
+  const failureStatus: WriteFailureStatus =
+    changeError instanceof ApiError ? changeError.status : null;
+  const failureKey = changeError === null ? null : selectErrorMessageKey(failureStatus);
+
+  const openForm = (improvement: EditedImprovement): void => {
+    forgetFailures(writes);
+    setEdited(improvement);
+  };
+
   const saveImprovement = async (values: ImprovementFormValues): Promise<void> => {
     const improvementId = edited?.improvementId ?? null;
     await whenSaved(
@@ -84,7 +98,7 @@ export function ImprovementsPage(): JSX.Element {
   };
 
   const editImprovement = (row: ImprovementRow): void => {
-    setEdited({
+    openForm({
       improvementId: row.id,
       values: {
         title: row.title,
@@ -109,9 +123,6 @@ export function ImprovementsPage(): JSX.Element {
 
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
-  const lastError: unknown =
-    list.error ?? create.error ?? update.error ?? remove.error ?? vote.error ?? null;
-  const failureStatus: WriteFailureStatus = lastError instanceof ApiError ? lastError.status : null;
 
   const filterOptions = [
     {
@@ -139,9 +150,10 @@ export function ImprovementsPage(): JSX.Element {
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
         <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
       </PageHeader>
-      {lastError === null ? null : (
+      <FailureNotice readError={list.error} className="mb-3" />
+      {edited !== null || failureKey === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
-          {t(selectErrorMessageKey(failureStatus))}
+          {t(failureKey)}
         </p>
       )}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
@@ -200,6 +212,7 @@ export function ImprovementsPage(): JSX.Element {
           key={edited.improvementId ?? 'new'}
           isNew={edited.improvementId === null}
           initialValues={edited.values}
+          failureKey={failureKey}
           onSave={saveImprovement}
           onClose={() => setEdited(null)}
         />
@@ -216,7 +229,7 @@ export function ImprovementsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_IMPROVEMENT)}>
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(NEW_IMPROVEMENT)}>
           {t('improvements.newTitle')}
         </Button>
       </BottomActions>

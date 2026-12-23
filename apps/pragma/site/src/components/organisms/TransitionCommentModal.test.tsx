@@ -92,4 +92,22 @@ describe('a transition comment draft', () => {
     renderModal('respect', first.queryClient);
     expect(await screen.findByRole('textbox')).toHaveProperty('value', '');
   });
+
+  it('says a refused save in a sentence, and stays open', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : jsonResponse({ comment: { songAId: SONG_A, songBId: 'refused', comment: '' } }),
+      ),
+    );
+    const { onClose } = renderModal('refused');
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: DRAFT } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

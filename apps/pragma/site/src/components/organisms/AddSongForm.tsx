@@ -131,11 +131,11 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           </Chip>
         ))}
       </div>
-      {refusal.failureMessage === null ? null : (
+      {refusal.isGenericFailureShown ? (
         <p className="m-0 text-meta text-danger" role="alert">
-          {refusal.failureMessage}
+          {t('gear.writeFailed')}
         </p>
-      )}
+      ) : null}
       {refusal.takenTrack === null ? null : (
         <DeezerTrackTakenNotice takenTrack={refusal.takenTrack} />
       )}

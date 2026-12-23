@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
-import { composeClassName } from '../../components/atoms/class-name.utils';
-import { PINNED_HEADER_CLASS } from '../../components/molecules/PageHeader';
+import { PinnedHeader } from '../../components/molecules/PinnedHeader';
 import { Sheet } from '../../components/molecules/Sheet';
 import { AudienceVoteList } from '../../components/organisms/AudienceVoteList';
 import { SuggestSongField } from '../../components/organisms/SuggestSongField';
@@ -60,13 +59,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
   return (
     <VoteShell>
       <div className="flex flex-col gap-6">
-        <header
-          data-page-header
-          className={composeClassName(
-            PINNED_HEADER_CLASS,
-            'sticky -mx-4 -mt-[calc(0.5rem+env(safe-area-inset-top))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0',
-          )}
-        >
+        <PinnedHeader className="sticky -mx-4 -mt-[calc(0.5rem+env(safe-area-inset-top))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0">
           <span className="text-label font-medium uppercase tracking-[0.16em] text-ink-soft">
             {t('audience.pageCrumb')}
           </span>
@@ -78,7 +71,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
               {t('audience.suggestTitle')}
             </Button>
           </div>
-        </header>
+        </PinnedHeader>
 
         {isRoundOpen ? (
           <AudienceVoteList

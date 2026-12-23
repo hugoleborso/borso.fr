@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 import { inputVariants } from '../atoms/input.variants';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
@@ -38,6 +39,7 @@ export interface TaskFormProps {
   }[];
   readonly songs: readonly { readonly id: string; readonly title: string }[];
   readonly sessions: readonly { readonly id: string; readonly label: string }[];
+  readonly saveError: unknown;
   readonly onSubmit: (values: TaskFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -85,21 +87,24 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              disabled={!canSubmit || isSubmitting}
-            >
-              {t('common.save')}
-            </Button>
-          )}
-        </form.Subscribe>
+        <>
+          <FailureNotice changeError={props.saveError} className="basis-full" />
+          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
+            {([canSubmit, isSubmitting]) => (
+              <Button
+                icon="check"
+                type="submit"
+                variant="primary"
+                disabled={!canSubmit || isSubmitting}
+              >
+                {t('common.save')}
+              </Button>
+            )}
+          </form.Subscribe>
+        </>
       }
     >
       <div className="flex flex-col gap-2.5">

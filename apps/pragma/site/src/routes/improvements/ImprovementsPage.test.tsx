@@ -134,4 +134,44 @@ describe('the improvements page', () => {
     expect(screen.getByText('Lineup placeholder is empty')).toBeTruthy();
     expect(screen.queryByText('Dark mode on stage')).toBeNull();
   });
+
+  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST' ? jsonResponse({ error: 'refused' }, 400) : answerApi(request),
+      ),
+    );
+    renderImprovementsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New improvement' }));
+    const sheet = screen.getByRole('dialog', { name: 'New improvement' });
+    fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Louder' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'That change was refused. Check the title and the status, then try again.',
+    );
+    expect(
+      screen.getAllByText(
+        'That change was refused. Check the title and the status, then try again.',
+      ),
+    ).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'That change was refused. Check the title and the status, then try again.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'New improvement' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    renderImprovementsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
 });

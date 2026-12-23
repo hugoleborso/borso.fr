@@ -55,6 +55,7 @@ function buildProps(overrides: Partial<SetlistEntrySheetProps> = {}): SetlistEnt
       { id: 'guitar', name: 'Guitar', icon: 'guitar', position: 2 },
     ],
     focus: 'info',
+    failureKey: null,
     signedInMember: { memberId: 'tom' },
     onSave: async () => ({}),
     onUpdate: () => undefined,

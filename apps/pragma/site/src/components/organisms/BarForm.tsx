@@ -14,6 +14,7 @@ import {
   BarStatusField,
   ConcertMoodField,
 } from '../molecules/BarQualificationFields';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 import {
   type BarFormInitial,
@@ -31,6 +32,7 @@ interface BarFormProps {
   readonly owners: readonly BarOwnerOption[];
   readonly copyMessageLabel: string;
   readonly onCopyMessage: (barName: string) => void;
+  readonly saveError: unknown;
   readonly onSubmit: (id: string | null, payload: BarFormSubmitPayload) => void;
   readonly onCancel: () => void;
   readonly leading?: ReactNode;
@@ -69,6 +71,7 @@ export function BarForm({
   owners,
   copyMessageLabel,
   onCopyMessage,
+  saveError,
   onSubmit,
   onCancel,
   leading,
@@ -110,6 +113,7 @@ export function BarForm({
       }}
       footer={
         <>
+          <FailureNotice changeError={saveError} className="basis-full" />
           <form.Subscribe selector={(state) => state.values.name}>
             {(barName) => (
               <Button

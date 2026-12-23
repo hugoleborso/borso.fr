@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import type { ListedMember } from '../../lib/queries/members.queries';
@@ -32,6 +32,7 @@ import {
 } from '../../routes/sessions/session-page.core';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { PageHeader } from '../molecules/PageHeader';
 import { PracticeReadView } from '../molecules/PracticeReadView';
 import { SessionPrimaryActions } from '../molecules/SessionPrimaryActions';
@@ -91,7 +92,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const [editingConcert, setEditingConcert] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [setlistFailure, setSetlistFailure] = useState<string | null>(null);
   const [setlistChooser, setSetlistChooser] = useState<SetlistChooser>('closed');
   const [pickingInto, setPickingInto] = useState<CreatedSetlist | null>(null);
   const [isChoosingSongs, setIsChoosingSongs] = useState(false);
@@ -161,8 +162,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
       }),
       {
         onSaved: () => setEditingConcert(false),
-        onError: (error) =>
-          setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
+        onError: () => undefined,
       },
     );
   };
@@ -177,7 +177,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     const setlist = { name: sessionLabel, sessionId: session.id };
     followSaving(createSetlist.mutateAsync(setlist), {
       onSaved: () => setPickingInto({ id: readChosenId(setlist), name: setlist.name }),
-      onError: () => setLocalError(t('setlist.failure.create')),
+      onError: () => setSetlistFailure(t('setlist.failure.create')),
       asker: 'page',
     });
   };
@@ -187,7 +187,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     addSongsToNewSetlist();
   };
 
-  const shownError = localError ?? orderSongs.failure;
+  const shownError = setlistFailure ?? orderSongs.failure;
   const formattedDate = formatSessionDateTime(session.date, i18n.language);
   const sessionFacts = selectSessionFacts({
     isConcert,
@@ -274,6 +274,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         <SessionViewTabs views={views} value={view} onChange={showView} />
       </PageHeader>
 
+      <FailureNotice changeError={selectChangeFailure([updateSession])} />
       {shownError === null ? null : (
         <p className="m-0 text-meta text-danger" role="alert">
           {shownError}

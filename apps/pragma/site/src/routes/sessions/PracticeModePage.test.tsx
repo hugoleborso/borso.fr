@@ -10,6 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { HEADER_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { PracticeModePage } from './PracticeModePage';
 
@@ -115,6 +116,17 @@ describe('practice mode', () => {
     stub?.restore();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+  });
+
+  it('keeps room under its pinned header, so the title of the current song shows', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ height: 101 }),
+    );
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toBe('101px');
+    vi.restoreAllMocks();
   });
 
   it('starts on the first song, and Next song moves on without writing to the server', async () => {

@@ -32,7 +32,7 @@ import { type EntrySheetFocus, SetlistEntrySheet } from './SetlistEntrySheet';
 import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
-import { indexById, toEntrySheetSong } from './setlist-editor.utils';
+import { indexById, toEntrySheetSong, type SetlistFailureKey } from './setlist-editor.utils';
 import { describeHeldInstrumentsByEntryId, filterEntriesForMember } from './setlist-filter.core';
 import { TransitionCommentModal } from './TransitionCommentModal';
 import { buildTransitionViews, indexTransitionComments } from './transition-view.core';
@@ -68,14 +68,6 @@ interface RemovedEntry {
 
 const NO_ROWS: readonly never[] = [];
 const UNDO_WINDOW_MS = 6_000;
-
-type SetlistFailureKey =
-  | 'setlist.failure.load'
-  | 'setlist.failure.remove'
-  | 'setlist.failure.restore'
-  | 'setlist.failure.update'
-  | 'setlist.failure.songDefaults'
-  | 'setlist.failure.break';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistEditor({
@@ -155,6 +147,10 @@ export function SetlistEditor({
     [setlistEntries, songsById, members, instruments],
   );
 
+  const openEntrySheet = (opened: OpenEntry): void => {
+    setFailureKey(null);
+    setOpenEntry(opened);
+  };
   const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
   const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
 
@@ -216,7 +212,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => setOpenEntry({ entryId, focus: 'info' })}
+      onOpen={(entryId) => openEntrySheet({ entryId, focus: 'info' })}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -235,7 +231,7 @@ export function SetlistEditor({
         value={view}
         onChange={onSelectView}
       />
-      {displayFailureKey === null ? null : (
+      {openEntry !== null || displayFailureKey === null ? null : (
         <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
           {t(displayFailureKey)}
         </p>
@@ -246,7 +242,7 @@ export function SetlistEditor({
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
         shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
         lineupGrid={lineupGrid}
-        onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
+        onOpenLineupCell={(entryId) => openEntrySheet({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -291,6 +287,7 @@ export function SetlistEditor({
           members={members}
           instruments={instruments}
           focus={openEntry.focus}
+          failureKey={failureKey}
           signedInMember={signedInMember.data}
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}

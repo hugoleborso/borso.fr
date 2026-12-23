@@ -28,6 +28,7 @@ export function TaskSheetHost({ controller, members, songs }: TaskSheetHostProps
           members={members}
           songs={songs}
           sessions={sessions}
+          saveError={controller.sheetError}
           onSubmit={controller.save}
           onClose={controller.close}
         />

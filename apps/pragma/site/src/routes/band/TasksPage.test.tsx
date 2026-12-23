@@ -145,4 +145,40 @@ describe('the tasks page', () => {
         .getAttribute('href'),
     ).toBe('/band');
   });
+
+  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT' ? jsonResponse({ error: 'refused' }, 404) : answerBandApi(request),
+      ),
+    );
+    renderTasksPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Book the rehearsal room' }));
+    const sheet = screen.getByRole('dialog', { name: 'Edit task' });
+    fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Book it' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Book the rehearsal room' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    renderTasksPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
 });

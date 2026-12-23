@@ -11,7 +11,7 @@ import {
 import type { JSX } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
+import { selectChangeFailure } from '../../lib/change-failure.setup';
 import {
   cellKey,
   clampScore,
@@ -27,6 +27,7 @@ import {
 import type { InstrumentIcon } from '@domain/instrument.core';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { FailureNotice } from '../molecules/FailureNotice';
 import { ScoreInput } from '../atoms/ScoreInput';
 import {
   INSTRUMENT_ICON_GLYPH,
@@ -49,7 +50,6 @@ export interface MasteryMatrixInstrument {
 interface MasteryMatrixProps {
   readonly members: readonly MasteryMatrixMember[];
   readonly instruments: readonly MasteryMatrixInstrument[];
-  readonly onError: (message: string) => void;
 }
 
 interface MatrixRow {
@@ -75,7 +75,7 @@ function formatAverage(average: number | null): string {
  * @BlueprintUsage Use for a screen region showing tabular data with sorting or filtering.
  * @BlueprintDescription Composes molecules and atoms into a screen region, owns the interface state, and drives the grid through the headless useReactTable rather than a hand-rolled table with manual sort state. An organism is the lowest level allowed to call a query hook.
  */
-export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixProps): JSX.Element {
+export function MasteryMatrix({ members, instruments }: MasteryMatrixProps): JSX.Element {
   const { t } = useTranslation();
   const defaults = useMasteryDefaults();
   const save = useSaveMasteryDefault();
@@ -97,30 +97,16 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
 
   const writeScore = useCallback(
     (memberId: string, instrumentId: string, score: number): void => {
-      save.mutate(
-        { memberId, instrumentId, score },
-        {
-          onError: (error) => {
-            onError(error instanceof ApiError ? error.message : 'unknown-error');
-          },
-        },
-      );
+      save.mutate({ memberId, instrumentId, score });
     },
-    [save, onError],
+    [save],
   );
 
   const clearScore = useCallback(
     (memberId: string, instrumentId: string): void => {
-      remove.mutate(
-        { memberId, instrumentId },
-        {
-          onError: (error) => {
-            onError(error instanceof ApiError ? error.message : 'unknown-error');
-          },
-        },
-      );
+      remove.mutate({ memberId, instrumentId });
     },
-    [remove, onError],
+    [remove],
   );
 
   const instrumentRows = useMemo<MatrixRow[]>(
@@ -203,6 +189,11 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
       <h3 className="font-display text-title text-ink m-0 mb-4">
         {t('members.masteryMatrixTitle')}
       </h3>
+      <FailureNotice
+        changeError={selectChangeFailure([save, remove])}
+        readError={defaults.error}
+        className="mb-3"
+      />
       {members.length === 0 || instruments.length === 0 ? (
         <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
       ) : (
