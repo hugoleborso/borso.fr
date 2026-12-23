@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoardAddress, BoardTarget } from '@site/lib/board/board-targets.core';
 import { listBoardTargets } from '@site/lib/board/board-targets.core';
 import { buildFixtureView } from './board-fixtures.core';
-import { placeMarks, readEdgeReach, readTileTreatment } from './board-marks.core';
+import { listCrossedKeys, placeMarks, readEdgeReach, readTileTreatment } from './board-marks.core';
 import { composeBoardScene } from './board-scene.core';
 
 const view = buildFixtureView('base', 'midgame');
@@ -175,5 +175,13 @@ describe('placeMarks', () => {
     expect(mark([], { kind: 'tile', tile: 3 })).toMatchObject({
       tiles: [{ target: null, treatment: 'brass' }],
     });
+  });
+});
+
+describe('listCrossedKeys', () => {
+  it('names the tile under each blocker and the chosen tile, and no tile that is only offered', () => {
+    const marks = mark([ROBBER, { ...ROBBER, tile: 4 }], { kind: 'tile', tile: 3 });
+    const crossed = listCrossedKeys(marks, figures);
+    expect(crossed).toEqual([`tile:${view.blocker}`, 'tile:3']);
   });
 });

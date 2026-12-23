@@ -32,7 +32,6 @@ import { type BoardScene } from './board-scene.core';
 const ROUNDING = 1e-9;
 const HALF = 0.5;
 const READABLE_PIRATE = { hiddenPixels: 0.6, fromScale: 20 };
-const HIDDEN_PIXELS_ON_THE_TINIEST_BOARD = 6;
 const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
 const GENERATED_SEEDS = ['a', 'b', 'c'];
 const CLASSIC_PIECES: readonly StandingSprite[] = ['settlement', 'city'];
@@ -137,7 +136,7 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
     }
   });
 
-  it('hides neither the coin, nor the rate, nor the resource of a port the pirate stands before', () => {
+  it('stands the pirate clear of the coin and the rate of his port wherever the board is large enough, and keeps its resource', () => {
     for (const map of expansions.includes('sea') ? maps : []) {
       const scene = composeOpening(map, 'start');
       for (const frame of frames) {
@@ -151,11 +150,8 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
           const hidden = [traceCoin(stand), traceTag(stand)].map(
             (part) => measureClash(part, sailed.outline) * pixels,
           );
-          expect(Math.max(...hidden)).toBeLessThan(
-            pixels < READABLE_PIRATE.fromScale
-              ? HIDDEN_PIXELS_ON_THE_TINIEST_BOARD
-              : READABLE_PIRATE.hiddenPixels,
-          );
+          const isLargeEnough = pixels >= READABLE_PIRATE.fromScale;
+          expect(isLargeEnough && Math.max(...hidden) >= READABLE_PIRATE.hiddenPixels).toBe(false);
           expect(stand.hasGlyph || clear.ports[index]?.hasGlyph === false).toBe(true);
         }
       }

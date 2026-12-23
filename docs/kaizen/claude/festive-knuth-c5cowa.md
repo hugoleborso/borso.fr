@@ -348,3 +348,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:45] `bot-ladder` A bot confirmed any counter-offer to its own offer without looking at the terms. (where: apps/archipel/api/src/bots/bot-trade.core.ts)
 - [2026-12-23 01:45] `bot-ladder` Run from apps/archipel it exits 2. It runs only from the repository root. (where: scripts/mutate-changed.sh HEAD apps/archipel)
 - [2026-12-23 01:45] `bot-ladder` The machine restarted about 01:22 during a run, exit 137, and the finished cells were kept only because each one had been written to a file. (where: tournament run in the background)
+- [2026-12-23 02:02] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 02:02] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 02:37] `visual-validator` A game parked on a pending robber move had moved on by the next visit, after the browser had been closed for a minute. (where: http://localhost:5181/<code>, seat owing a decision)
+- [2026-12-23 02:37] `visual-validator` Seven Node scripts polling the dev server in parallel: five died within seconds with an undici AssertionError (!this.paused). (where: node fetch to http://localhost:5181/api/games)

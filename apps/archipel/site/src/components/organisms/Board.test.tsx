@@ -61,6 +61,13 @@ function readButtonLabels(): (string | null)[] {
   );
 }
 
+function listPortsDrawnAfter(element: Element | null): Element[] {
+  if (element === null) throw new Error('nothing to compare the ports with');
+  return [...document.querySelectorAll('[data-port]')].filter(
+    (port) => element.compareDocumentPosition(port) === Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+}
+
 function countChoices(): number {
   return document.querySelectorAll('[data-testid=board-choice] button').length;
 }
@@ -185,6 +192,17 @@ describe('Board', () => {
     expect(document.querySelectorAll('[data-tile-mark=chosen]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-tile-mark=chosen] [data-tile]')).toHaveLength(0);
     expect(document.querySelectorAll('[data-port]')).toHaveLength(view.board.ports.length);
+    const ring = document.querySelector('[data-tile-mark=chosen]');
+    expect(listPortsDrawnAfter(ring)).toHaveLength(1);
+  });
+
+  it('draws the port the pirate stands before over him, and every other port under the pieces', () => {
+    const base = buildFixtureView('large-sea', 'midgame');
+    const [port] = base.board.ports;
+    if (base.sea === null || port === undefined) throw new Error('no sea board');
+    render({ ...base, sea: { ...base.sea, pirate: port.tile } });
+    expect(listPortsDrawnAfter(document.querySelector('[data-figure=pirate]'))).toHaveLength(1);
+    expect(document.querySelectorAll('[data-port]')).toHaveLength(base.board.ports.length);
   });
 
   it('keeps the road that waits for its confirmation lit, with nothing left to press', () => {

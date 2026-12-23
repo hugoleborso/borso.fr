@@ -138,3 +138,13 @@ export function placeMarks(request: MarksRequest): BoardMarks {
     chosenKey,
   };
 }
+
+// @FollowsBlueprint core-view-projection
+export function listCrossedKeys(
+  { tiles }: Pick<BoardMarks, 'tiles'>,
+  { blockers }: Pick<PlacedFigures, 'blockers'>,
+): string[] {
+  const occupied = blockers.map(({ address }) => keyOfAddress(address));
+  const chosen = tiles.filter(({ isChosen }) => isChosen).map(({ key }) => key);
+  return [...occupied, ...chosen];
+}
