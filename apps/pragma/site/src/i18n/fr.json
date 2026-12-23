@@ -1232,6 +1232,8 @@
     "venueUnknown": "Lieu à venir",
     "message": "Le mot du groupe",
     "posterAlt": "Affiche du concert {{venue}}",
+    "posterOpen": "Agrandir l'affiche",
+    "posterTitle": "Affiche",
     "firstName": "Prénom",
     "email": "Email",
     "signUp": "Je serai là !",

@@ -42,6 +42,14 @@ describe('SongLineupChips', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
+  it('puts its edit button beside the chips on the phone, so the lineup takes one row less', () => {
+    render(<SongLineupChips rows={ROWS} onEdit={vi.fn()} />);
+    expect(screen.getByRole('list').classList.contains('max-sm:row-start-2')).toBe(true);
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    expect(edit.classList.contains('max-sm:row-start-2')).toBe(true);
+    expect(within(edit).getByText('Edit').classList.contains('max-sm:sr-only')).toBe(true);
+  });
+
   it('says the song has no lineup yet when nobody plays it', () => {
     render(<SongLineupChips rows={[]} onEdit={vi.fn()} />);
     expect(screen.getByText('No lineup yet')).toBeTruthy();

@@ -53,7 +53,7 @@ describe('PageHeader', () => {
     const longTitle = "Don't Stop Believin' (version acoustique longue)";
     const header = renderHeader(<PageHeader title={longTitle} />);
     const title = within(header).getByRole('heading', { level: 1, name: longTitle });
-    expect(title.classList.contains('text-heading')).toBe(true);
+    expect(title.classList.contains('text-title')).toBe(true);
     expect(title.classList.contains('sm:text-display')).toBe(true);
     cleanup();
     const shortHeader = renderHeader(<PageHeader title="Members" />);

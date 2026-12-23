@@ -23,7 +23,10 @@ import { StageItemCard } from './components/organisms/StageItemCard';
 import { TransitionStrip } from './components/organisms/TransitionStrip';
 
 const CUTTING_PATTERN = /\b(truncate|line-clamp-\w+|text-ellipsis)\b/;
-const FILES_CUTTING_A_LONG_TEXT = ['./components/molecules/ReadableText.tsx'];
+const FILES_CUTTING_A_LONG_TEXT = [
+  './components/atoms/Select.tsx',
+  './components/molecules/ReadableText.tsx',
+];
 const SIDEWAYS_SCROLL_PATTERN = /\boverflow-(x-auto|x-scroll|auto|scroll)\b/;
 const FILES_SLIDING_ONE_LIST = [
   './components/molecules/SectionTabs.tsx',
@@ -64,7 +67,7 @@ function isWrittenWhole(text: string): boolean {
 describe('every pragma screen shows its names whole', () => {
   afterEach(cleanup);
 
-  it('cuts no name in any component', () => {
+  it('cuts no name in any component but the closed select', () => {
     expect(listComponentsMatching(CUTTING_PATTERN)).toEqual(FILES_CUTTING_A_LONG_TEXT);
   });
 
@@ -85,7 +88,9 @@ describe('every pragma screen shows its names whole', () => {
         ]}
       />,
     );
+    const name = screen.getByText(LONG_NAME);
     expect(isWrittenWhole(LONG_NAME)).toBe(true);
+    expect(within(name).getByText('1/2')).toBeTruthy();
     expect(screen.getByRole('group').classList.contains('grid-cols-3')).toBe(true);
     expect(screen.getByRole('button').classList.contains('whitespace-normal')).toBe(true);
   });
@@ -100,6 +105,7 @@ describe('every pragma screen shows its names whole', () => {
       />,
     );
     expect(isWrittenWhole(LONG_NAME)).toBe(true);
+    expect(screen.getByText(LONG_NAME).classList.contains('leading-tight')).toBe(true);
   });
 
   it('writes the title and the artist whole on a vote row', () => {

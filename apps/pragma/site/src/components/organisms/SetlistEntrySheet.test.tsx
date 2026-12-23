@@ -91,6 +91,19 @@ describe('the entry sheet', () => {
     );
   });
 
+  it('writes a title past 40 characters whole and smaller, so the chart fits under it', () => {
+    const title = "Don't Stop Believin' (version acoustique longue)";
+    const props = buildProps();
+    renderSheet({ ...props, song: { ...props.song, title } });
+    const heading = screen.getByRole('heading', { name: new RegExp('version acoustique longue') });
+    expect(within(heading).getByText(title).className).not.toMatch(/truncate|line-clamp/);
+    expect(heading.classList.contains('text-body')).toBe(true);
+    cleanup();
+    renderSheet(props);
+    const shortHeading = screen.getByRole('heading', { name: /Superstition/ });
+    expect(shortHeading.classList.contains('text-title')).toBe(true);
+  });
+
   it('opens on the Info tab without focusing a text field, so no keyboard opens', () => {
     renderSheet(buildProps());
     expect(screen.getByRole('tab', { name: 'Info' }).getAttribute('aria-selected')).toBe('true');

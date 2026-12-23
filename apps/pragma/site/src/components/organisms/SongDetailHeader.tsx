@@ -3,6 +3,7 @@
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { PageHeader } from '../molecules/PageHeader';
@@ -14,6 +15,12 @@ export interface SongDetailHeaderProps {
   readonly previewUrl: string | null;
   readonly children: ReactNode;
 }
+
+const ARTIST_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'text-body',
+  long: 'text-meta sm:text-body',
+  longest: 'text-meta sm:text-body',
+};
 
 // @FollowsBlueprint organism-presentational
 export function SongDetailHeader({
@@ -40,8 +47,12 @@ export function SongDetailHeader({
       }
       title={song.title}
       subtitle={
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {song.artist.length > 0 ? <span className="min-w-0 text-body">{song.artist}</span> : null}
+        <span className="mt-1 block">
+          {song.artist.length > 0 ? (
+            <span className={ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)]}>
+              {song.artist}{' '}
+            </span>
+          ) : null}
           <StatusChip status={song.status} />
         </span>
       }

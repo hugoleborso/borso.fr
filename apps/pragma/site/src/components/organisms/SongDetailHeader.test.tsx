@@ -6,14 +6,19 @@ import { SongDetailHeader, type SongDetailHeaderProps } from './SongDetailHeader
 
 const PREVIEW_URL = 'https://cdnt-preview.dzcdn.net/api/1/1/c/8/a/0/c8a6.mp3?hdnea=exp=1';
 
-function renderHeader(overrides: Partial<Pick<SongDetailHeaderProps, 'previewUrl'>> = {}): void {
+const LONG_ARTIST = 'Journey avec une fin ouverte puis une reprise avec une fin.';
+
+function renderHeader(
+  overrides: Partial<Pick<SongDetailHeaderProps, 'previewUrl'>> = {},
+  artist = 'Daft Punk',
+): void {
   render(
     <MemoryRouter>
       <SongDetailHeader
         song={{
           id: 'song-1',
           title: 'Get Lucky',
-          artist: 'Daft Punk',
+          artist,
           status: 'wip',
           deezerAlbumId: null,
         }}
@@ -37,6 +42,16 @@ describe('SongDetailHeader', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Get Lucky' })).toBeTruthy();
     expect(screen.getByText('Daft Punk')).toBeTruthy();
     expect(screen.getByText('In progress')).toBeTruthy();
+  });
+
+  it('writes an artist past 40 characters whole and smaller, so the record button covers nothing', () => {
+    renderHeader({}, LONG_ARTIST);
+    const artist = screen.getByText(LONG_ARTIST);
+    expect(artist.classList.contains('text-meta')).toBe(true);
+    expect(artist.className).not.toMatch(/truncate|line-clamp/);
+    cleanup();
+    renderHeader();
+    expect(screen.getByText('Daft Punk').classList.contains('text-body')).toBe(true);
   });
 
   it('pins what it is given under the title', () => {

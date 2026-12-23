@@ -324,6 +324,8 @@ describe('song page', () => {
 
     const sketchLink = await screen.findByRole('link', { name: 'Open the sketch' });
     expect(sketchLink.getAttribute('href')).toBe(`/compos/${LINKING_COMPOSITION.id}/sketch`);
+    expect(within(sketchLink).getByText('Open the sketch').className).toContain('max-sm:sr-only');
+    expect(sketchLink.parentElement?.querySelector('p')).not.toBeNull();
   });
 
   it('offers no sketch link when no composition links the song', async () => {

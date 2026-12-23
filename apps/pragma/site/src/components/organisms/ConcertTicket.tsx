@@ -12,10 +12,16 @@ import {
   type TicketLayout,
 } from '../../routes/concerts/concert-ticket.core';
 import { composeClassName } from '../atoms/class-name.utils';
+import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { PreviewImage } from '../atoms/PreviewImage';
 import { HorizontalPerforation, VerticalPerforation } from '../atoms/TicketPerforation';
+import {
+  BREAKPOINT_BELOW_LG,
+  useIsMediaQueryMatching,
+} from '../molecules/media-query-matching.hook';
 import { ReadableText, type ReadableTextFit } from '../molecules/ReadableText';
+import { Sheet } from '../molecules/Sheet';
 
 export interface ConcertTicketProps {
   readonly concert: UpcomingConcert;
@@ -61,23 +67,14 @@ const ACTIONS_CLASS =
   'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
 const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight ticket-split:rounded-bl-none ticket-split:rounded-br-sheet-inset';
-const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';
 const POSTER_PART_CLASS =
-  'flex overflow-hidden bg-stage-bg ticket-split:h-0 ticket-split:min-h-full ' + OPENING_CLASS;
-const STACKED_WIDTH_CLASS = {
-  loading: {
-    ticket:
-      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
-      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
-    poster: 'ticket-stacked:w-full',
-  },
-  loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
-} as const;
+  'relative flex flex-col overflow-hidden bg-stage-bg ticket-stacked:min-h-16 ticket-split:h-0 ticket-split:min-h-full ticket-split:flex-row ' +
+  OPENING_CLASS;
 const POSTER_IMAGE_CLASS =
-  'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
-  'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))] ' +
-  'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'block aspect-[auto_210/297] ticket-stacked:min-h-0 ticket-stacked:w-full ticket-stacked:object-contain ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
+const POSTER_OPENER_CLASS =
+  'absolute inset-0 items-end justify-end rounded-none p-3 active:scale-100 text-stage-ink bg-transparent hover:bg-transparent';
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
   'ticket-split:px-9.5 ticket-split:py-2.5';
@@ -86,7 +83,7 @@ const LOOK_BY_LAYOUT = {
   poster: {
     split: 'lg',
     ticket:
-      'flex flex-col ticket-stacked:max-w-full ticket-stacked:self-center ' +
+      'flex flex-col ticket-stacked:min-h-0 ticket-stacked:max-h-full ticket-stacked:w-full md:ticket-stacked:max-w-120 ' +
       'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
       'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
@@ -139,7 +136,7 @@ function DateBand({ concert, look }: DateBandProps): JSX.Element {
   const { i18n } = useTranslation();
   const date = formatTicketDate(concert.date, i18n.language);
   return (
-    <div className={composeClassName(STACKED_PART_CLASS, look.band)}>
+    <div className={composeClassName(look.band)}>
       <p className={composeClassName('m-0', look.dayRow)}>
         <span className={composeClassName('font-display', look.day)}>{date.day}</span>
         <span className={MONTHS_CLASS}>
@@ -160,6 +157,53 @@ function DateBand({ concert, look }: DateBandProps): JSX.Element {
   );
 }
 
+interface PosterProps {
+  readonly source: string;
+  readonly venue: string;
+}
+
+function Poster({ source, venue }: PosterProps): JSX.Element {
+  const { t } = useTranslation();
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const isStacked = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
+  const alternativeText = t('concerts.posterAlt', { venue });
+  return (
+    <div className={POSTER_PART_CLASS}>
+      <PreviewImage
+        source={source}
+        alternativeText={alternativeText}
+        className={POSTER_IMAGE_CLASS}
+      />
+      {isStacked ? (
+        <Button
+          variant="quiet"
+          icon="expand"
+          aria-label={t('concerts.posterOpen')}
+          title={t('concerts.posterOpen')}
+          className={POSTER_OPENER_CLASS}
+          onClick={() => setIsViewerOpen(true)}
+        />
+      ) : null}
+      {isStacked && isViewerOpen ? (
+        <Sheet
+          title={t('concerts.posterTitle')}
+          label={alternativeText}
+          size="full"
+          onClose={() => setIsViewerOpen(false)}
+        >
+          <div data-fits-sheet className="flex min-h-0 flex-1 flex-col">
+            <PreviewImage
+              source={source}
+              alternativeText={alternativeText}
+              className="min-h-0 w-full flex-1 object-contain"
+            />
+          </div>
+        </Sheet>
+      ) : null}
+    </div>
+  );
+}
+
 interface VenueProps {
   readonly venue: string | null;
   readonly look: TicketLook;
@@ -169,7 +213,6 @@ interface VenueProps {
 function Venue({ venue, look, isLast }: VenueProps): JSX.Element {
   const { t } = useTranslation();
   const className = composeClassName(
-    STACKED_PART_CLASS,
     VENUE_LINK_CLASS,
     look.venue,
     LONG_VENUE_CLASS_BY_SIZE[selectTitleSize(venue ?? '')],
@@ -199,14 +242,7 @@ function PrizeCoupon({ prize, isLast }: PrizeCouponProps): JSX.Element {
   return (
     <>
       <HorizontalPerforation />
-      <p
-        className={composeClassName(
-          'm-0',
-          STACKED_PART_CLASS,
-          isLast && 'rounded-b-lg-inset',
-          COUPON_CLASS,
-        )}
-      >
+      <p className={composeClassName('m-0', isLast && 'rounded-b-lg-inset', COUPON_CLASS)}>
         <span className={COUPON_STUB_CLASS}>
           <Icon name={PRIZE_ICON_GLYPH[prize.icon]} className="size-9" />
           <span
@@ -231,28 +267,12 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
   const band = <DateBand concert={concert} look={look} />;
   const isMessageAfterCoupon = layout === 'poster' && concert.message !== null;
   const isVenueLast = concert.message === null && concert.prize === null;
-  const [isPosterLoaded, setPosterLoaded] = useState(false);
-  const stackedWidth = STACKED_WIDTH_CLASS[isPosterLoaded ? 'loaded' : 'loading'];
   return (
-    <article
-      data-ticket-split={look.split}
-      className={composeClassName(
-        TICKET_CLASS,
-        look.ticket,
-        concert.posterUrl !== null && stackedWidth.ticket,
-      )}
-    >
+    <article data-ticket-split={look.split} className={composeClassName(TICKET_CLASS, look.ticket)}>
       {concert.posterUrl === null ? (
         band
       ) : (
-        <div className={POSTER_PART_CLASS}>
-          <PreviewImage
-            source={concert.posterUrl}
-            alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
-            className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
-            onLoad={() => setPosterLoaded(true)}
-          />
-        </div>
+        <Poster source={concert.posterUrl} venue={concert.venue ?? ''} />
       )}
       <div className={DETAILS_CLASS}>
         <VerticalPerforation />
@@ -261,7 +281,6 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
         {concert.message === null ? null : (
           <div
             className={composeClassName(
-              STACKED_PART_CLASS,
               'flex flex-col text-body text-ink-soft ticket-split:text-ticket-message',
               look.message,
             )}

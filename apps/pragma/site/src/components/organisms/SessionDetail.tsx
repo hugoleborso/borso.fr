@@ -253,7 +253,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   return (
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
-      className="flex max-w-[960px] flex-col gap-5 px-4 py-4 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 max-sm:data-[fits-screen]:py-2 sm:px-9 sm:py-7"
+      className="flex max-w-[960px] flex-col gap-5 px-4 py-4 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 max-sm:data-[fits-screen]:py-2 max-sm:has-[form]:py-2 sm:px-9 sm:py-7"
     >
       <PageHeader
         back={{ to: '/sessions', label: t('sessions.title') }}

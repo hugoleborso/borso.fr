@@ -37,10 +37,14 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
         <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sheet" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <PageTitle title={props.title} />
-          <span className="break-words text-meta text-ink-soft">{props.artist}</span>
-          {keyParts.length === 0 ? null : (
-            <span className="font-mono text-meta text-ink">{keyParts.join(DETAIL_SEPARATOR)}</span>
-          )}
+          <p className="m-0 break-words text-meta text-ink-soft">
+            {props.artist}
+            {keyParts.length === 0 ? null : (
+              <span className="ml-2 inline-block font-mono text-ink">
+                {keyParts.join(DETAIL_SEPARATOR)}
+              </span>
+            )}
+          </p>
         </div>
       </div>
       <LineupSlots column={props.lineupColumn} />

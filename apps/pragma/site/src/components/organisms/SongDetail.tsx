@@ -2,7 +2,6 @@
 
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { isDeviceIos } from '../../lib/display-mode.adapter';
 import { selectSongListenLinks } from '../../lib/listen-links.utils';
 import { useSignedInMember } from '../../lib/queries/me.queries';
@@ -163,19 +162,23 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                   />
                 </Card>
                 <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
-                <p className="m-0 flex shrink-0 items-center gap-2 text-meta wrap-anywhere text-ink-soft">
-                  <Icon name="setlist" size="sm" />
-                  {t(setlistsLine.messageKey, { names: setlistsLine.names })}
-                </p>
-                {props.compositionId === null ? null : (
-                  <Link
-                    to={`/compos/${props.compositionId}/sketch`}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-meta text-accent"
-                  >
-                    <Icon name="compos" size="sm" />
-                    {t('compos.openSketch')}
-                  </Link>
-                )}
+                <div className="flex shrink-0 items-center justify-between gap-2">
+                  <p className="m-0 flex min-w-0 items-center gap-2 text-meta wrap-anywhere text-ink-soft">
+                    <Icon name="setlist" size="sm" />
+                    {t(setlistsLine.messageKey, { names: setlistsLine.names })}
+                  </p>
+                  {props.compositionId === null ? null : (
+                    <ButtonLink
+                      to={`/compos/${props.compositionId}/sketch`}
+                      variant="quiet"
+                      icon="compos"
+                      labelDisplay="wide-only"
+                      className="shrink-0"
+                    >
+                      {t('compos.openSketch')}
+                    </ButtonLink>
+                  )}
+                </div>
               </>
             ),
             notes: <SongNotesPanel song={song} />,

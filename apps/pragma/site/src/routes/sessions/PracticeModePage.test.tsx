@@ -169,6 +169,16 @@ describe('practice mode', () => {
     }
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
     expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
+    expect(takes.classList.contains('min-h-20.5')).toBe(true);
+    expect(takes.classList.contains('min-h-0')).toBe(false);
+  });
+
+  it('writes what comes next on two lines at most, under the takes', async () => {
+    renderPracticeMode();
+    const next = await screen.findByText(/^Next: Valerie/);
+    expect(next.classList.contains('line-clamp-2')).toBe(true);
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.contains(next)).toBe(false);
   });
 
   it('leaves the date and the session out of its takes, which are all of this practice', async () => {

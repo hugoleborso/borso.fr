@@ -111,7 +111,7 @@ export function ConcertEditForm({
                 <div key={member.id} className="flex items-center gap-2">
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-meta font-medium text-ink">
                     <MemberMark color={member.color} shape="dot" />
-                    <span className="min-w-0 break-words">{member.firstName}</span>
+                    <span className="min-w-0 leading-tight break-words">{member.firstName}</span>
                   </span>
                   <div className="w-13 shrink-0 sm:w-17">
                     <Input

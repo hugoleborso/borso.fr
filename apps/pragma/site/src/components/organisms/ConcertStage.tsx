@@ -98,14 +98,14 @@ export function ConcertStage({
       <div
         role="group"
         aria-label={t('gear.stage.layersLabel')}
-        className="relative z-30 flex justify-end gap-1.5 px-2 pt-2"
+        className="relative z-30 flex justify-end gap-1.5 px-2 pt-2 [@container(height<8.625rem)]:hidden"
       >
         {STAGE_LAYERS.map((layer) => (
           <Chip
             key={layer}
             pressed={layers[layer]}
             onPress={() => onLayerToggle(layer)}
-            className="px-2.5"
+            className="px-2.5 [@container(height<10.25rem)]:min-h-9"
           >
             {t(STAGE_LAYER_LABEL_KEY[layer])}
           </Chip>
@@ -117,7 +117,11 @@ export function ConcertStage({
         className="relative z-30 flex flex-wrap gap-1.5 p-2 stage-landscape:pl-[calc(0.5rem+env(safe-area-inset-left))]"
       >
         {STAGE_VIEW_KEYS.map((view) => (
-          <Chip key={view} onPress={() => bridge.fly(view)} className="shrink-0 bg-stage-scrim">
+          <Chip
+            key={view}
+            onPress={() => bridge.fly(view)}
+            className="shrink-0 bg-stage-scrim [@container(height<10.25rem)]:min-h-9"
+          >
             {t(STAGE_VIEW_LABEL_KEY[view])}
           </Chip>
         ))}

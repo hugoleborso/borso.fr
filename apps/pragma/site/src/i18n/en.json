@@ -1232,6 +1232,8 @@
     "venueUnknown": "Venue to be announced",
     "message": "A word from the band",
     "posterAlt": "Poster of the gig at {{venue}}",
+    "posterOpen": "Enlarge the poster",
+    "posterTitle": "Poster",
     "firstName": "First name",
     "email": "Email",
     "signUp": "I'll be there!",

@@ -9,7 +9,7 @@ interface PageTitleProps {
 
 const CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
   regular: 'text-display',
-  long: 'text-heading sm:text-display',
+  long: 'text-title sm:text-display',
   longest: 'text-meta sm:text-heading',
 };
 

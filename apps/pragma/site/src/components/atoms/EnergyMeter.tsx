@@ -24,7 +24,7 @@ const LAYOUTS: Readonly<Record<EnergyMeterSize, EnergyMeterLayout>> = {
   },
   wide: {
     heightPx: 40,
-    rootClassName: 'h-14 w-full min-w-0 gap-3',
+    rootClassName: 'h-14 w-full min-w-0 gap-3 [@media(height<45rem)]:h-11',
     barsClassName: 'min-w-0 flex-1 gap-1 sm:gap-1.5',
     barClassName: 'flex-1',
   },

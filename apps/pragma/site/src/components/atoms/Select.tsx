@@ -48,7 +48,11 @@ export function Select({
         className,
       )}
     >
-      <span aria-hidden="true" data-chosen-option className="min-w-0 leading-tight break-words">
+      <span
+        aria-hidden="true"
+        data-chosen-option
+        className="line-clamp-2 min-w-0 leading-tight break-words"
+      >
         {chosenLabel}
       </span>
       <Icon name="chevD" size="sm" className="shrink-0 opacity-70" />

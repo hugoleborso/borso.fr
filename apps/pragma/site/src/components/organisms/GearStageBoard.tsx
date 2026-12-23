@@ -61,7 +61,7 @@ const BOARD_CLASS_BY_LAYOUT = {
     'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const STAGE_CLASS_BY_LAYOUT = {
-  alone: 'flex min-h-fit flex-1 flex-col',
+  alone: 'flex min-h-24 flex-1 flex-col [container-type:size]',
   beside:
     'sticky z-10 self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] stage-landscape:top-0 stage-landscape:h-svh',
 } as const satisfies Readonly<Record<StageLayout, string>>;

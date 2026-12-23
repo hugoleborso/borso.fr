@@ -168,6 +168,15 @@ function listChannelOptions(sheet: HTMLElement): (string | null)[] {
     .map((option) => option.textContent);
 }
 
+function stubPhoneScreen(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === BREAKPOINT_STAGE_ALONE,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 // @FollowsBlueprint test-component-render
 describe('the gear page of a concert', () => {
   afterEach(() => {
@@ -347,6 +356,7 @@ describe('the gear page of a concert', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     });
     afterEach(() => {
+      vi.unstubAllGlobals();
       vi.restoreAllMocks();
     });
 
@@ -363,12 +373,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query === BREAKPOINT_STAGE_ALONE,
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
+      stubPhoneScreen();
       stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();
       const stageTab = await screen.findByRole('tab', { name: 'Stage' });
@@ -382,7 +387,6 @@ describe('the gear page of a concert', () => {
 
       fireEvent.click(screen.getByRole('tab', { name: 'Gear' }));
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
-      vi.unstubAllGlobals();
     });
 
     it('filters by holder and hides what is installed', async () => {
@@ -429,6 +433,20 @@ describe('the gear page of a concert', () => {
       expect(within(cable).getByText(/^About \d+ m, with no slack$/)).toBeTruthy();
       fireEvent.click(within(cable).getByRole('button', { name: 'The whole list' }));
       expect(readShownRows()).toHaveLength(3);
+    });
+
+    it('gives up the height of the stage before the card of the item', async () => {
+      stubPhoneScreen();
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Gear' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show Micro voix' }));
+      const stage = screen.getByRole('region', { name: 'Stage in 3D' }).parentElement;
+      expect(stage?.classList.contains('min-h-24')).toBe(true);
+      expect(stage?.classList.contains('flex-1')).toBe(true);
+      expect(stage?.classList.contains('min-h-fit')).toBe(false);
+      const card = screen.getByRole('article', { name: 'Micro voix' });
+      expect(card.parentElement?.className).not.toContain('min-h-0');
     });
 
     it('writes from the card, and opens the edit sheet', async () => {

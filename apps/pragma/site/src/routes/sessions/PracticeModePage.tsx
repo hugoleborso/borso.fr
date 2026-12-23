@@ -12,6 +12,7 @@ import { buildLineupColumn } from '../../components/molecules/lineup-slots.core'
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PracticeCurrentSong } from '../../components/organisms/PracticeCurrentSong';
 import { PracticeHeader } from '../../components/organisms/PracticeHeader';
+import { PracticeNextSong } from '../../components/organisms/PracticeNextSong';
 import { PracticeNoteSheet } from '../../components/organisms/PracticeNoteSheet';
 import { PracticeSongListSheet } from '../../components/organisms/PracticeSongListSheet';
 import { RecordingSheetDialogs } from '../../components/organisms/RecordingSheet';
@@ -222,7 +223,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         onOpenNote={() => setIsNoteOpen(true)}
       />
 
-      <section className="flex min-h-0 flex-col gap-1.5" aria-labelledby="practice-takes-title">
+      <section className="flex min-h-20.5 flex-col gap-1.5" aria-labelledby="practice-takes-title">
         <h2
           id="practice-takes-title"
           className="m-0 text-label font-medium text-ink-soft uppercase"
@@ -252,9 +253,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         )}
       </section>
 
-      {nextLine === null ? null : (
-        <p className="m-0 text-meta text-ink-soft">{t('practice.next', { song: nextLine })}</p>
-      )}
+      {nextLine === null ? null : <PracticeNextSong songLine={nextLine} />}
 
       {isSongListOpen ? (
         <PracticeSongListSheet
