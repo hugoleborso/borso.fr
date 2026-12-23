@@ -5,11 +5,12 @@ export interface ReadState {
   readonly state: { readonly error: unknown; readonly errorUpdateCount: number };
 }
 
+export function isDroppedByNetwork({ state }: ReadState): boolean {
+  return state.error instanceof NetworkDropError;
+}
+
 // @FollowsBlueprint core-decision
-export function selectNetworkRetryDelay(
-  { state }: ReadState,
-  isMemberPresent: boolean,
-): number | false {
-  if (!isMemberPresent || !(state.error instanceof NetworkDropError)) return false;
-  return selectRetryDelay(state.errorUpdateCount);
+export function selectNetworkRetryDelay(read: ReadState, isMemberPresent: boolean): number | false {
+  if (!isMemberPresent || !isDroppedByNetwork(read)) return false;
+  return selectRetryDelay(read.state.errorUpdateCount);
 }

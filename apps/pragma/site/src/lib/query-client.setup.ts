@@ -22,7 +22,7 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
-import { selectNetworkRetryDelay } from './queries/network-retry.core';
+import { isDroppedByNetwork, selectNetworkRetryDelay } from './queries/network-retry.core';
 import { isQueryPersisted } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
@@ -56,6 +56,18 @@ export const queryClient = new QueryClient({
     mutations: { retry: 0, networkMode: 'always' },
   },
 });
+
+export function readAgainWhenMemberReturns(): void {
+  const presence = readMemberPresence();
+  presence.onChange(() => {
+    const isBack = presence.isPresent();
+    if (!isBack) return;
+    void queryClient.refetchQueries(
+      { type: 'active', predicate: isDroppedByNetwork },
+      { cancelRefetch: false },
+    );
+  });
+}
 
 const queryCachePersister = createAsyncStoragePersister({
   storage: deviceStorage,

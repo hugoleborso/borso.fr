@@ -4,14 +4,19 @@ import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.client';
 import { ABSENCE_DELAY_MS } from './member-presence.adapter';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { setlistKeys } from './queries/setlists.queries';
 import { songKeys } from './queries/songs.queries';
-import { queryCachePersistOptions, queryClient, startOfflineReading } from './query-client.setup';
+import {
+  queryCachePersistOptions,
+  queryClient,
+  readAgainWhenMemberReturns,
+  startOfflineReading,
+} from './query-client.setup';
 import { hasSessionMarker, rememberSessionMarker } from './session-marker.adapter';
 
 function answerWith(status: number, body: unknown): void {
@@ -219,6 +224,8 @@ describe('a member who signs in', () => {
 });
 
 describe('a read whose answer the network cuts', () => {
+  beforeAll(readAgainWhenMemberReturns);
+
   beforeEach(() => {
     vi.useFakeTimers();
     window.dispatchEvent(new Event('pointerdown'));
@@ -229,7 +236,7 @@ describe('a read whose answer the network cuts', () => {
     queryClient.clear();
   });
 
-  it('is asked again while a member is there, never after nine minutes without a gesture, and again once they are back', async () => {
+  it('is asked again while a member is there, never after nine minutes without a gesture, and again at their first gesture', async () => {
     const read = vi.fn(async () => {
       await Promise.resolve();
       throw new NetworkDropError(new TypeError('Failed to fetch'));
@@ -245,11 +252,31 @@ describe('a read whose answer the network cuts', () => {
     expect(read).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event('pointerdown'));
-    await queryClient.invalidateQueries({ queryKey: songKeys.list() });
-    read.mockClear();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(read).toHaveBeenCalled();
+    expect(read.mock.calls.length).toBeGreaterThan(1);
     stopWatching();
+  });
+});
+
+describe('a read the server refused', () => {
+  it('is not asked again when the member comes back', async () => {
+    vi.useFakeTimers();
+    window.dispatchEvent(new Event('pointerdown'));
+    const read = vi.fn(async () => {
+      await Promise.resolve();
+      throw new Error('songs 404');
+    });
+    const observer = new QueryObserver(queryClient, { queryKey: songKeys.list(), queryFn: read });
+    const stopWatching = observer.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS + 1);
+    window.dispatchEvent(new Event('pointerdown'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    stopWatching();
+    queryClient.clear();
+    vi.useRealTimers();
   });
 });
 

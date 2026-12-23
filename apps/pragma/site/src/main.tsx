@@ -15,6 +15,7 @@ import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
   queryCachePersistOptions,
   queryClient,
+  readAgainWhenMemberReturns,
   startOfflineReading,
 } from './lib/query-client.setup';
 import { startOutbox } from './lib/outbox.setup';
@@ -29,6 +30,7 @@ startOutbox();
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();
+readAgainWhenMemberReturns();
 pinBottomBarsToVisualViewport();
 keepFocusedFieldAboveKeyboard();
 watchScreenPlacement();
