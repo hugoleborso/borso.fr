@@ -138,7 +138,7 @@ export function EnergyMeter({
       </span>
       <span
         className={composeClassName(
-          'w-3 text-right font-mono text-meta tabular-nums',
+          'w-[2ch] shrink-0 text-right font-mono text-meta tabular-nums',
           isAdjusting ? 'font-semibold text-accent-strong' : 'text-ink-soft',
         )}
       >

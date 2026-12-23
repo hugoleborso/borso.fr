@@ -84,8 +84,14 @@ export function ImprovementsPage(): JSX.Element {
     setEdited(null);
   };
 
+  const openForm = (next: EditedImprovement): void => {
+    create.reset();
+    update.reset();
+    setEdited(next);
+  };
+
   const editImprovement = (row: ImprovementRow): void => {
-    setEdited({
+    openForm({
       improvementId: row.id,
       values: {
         title: row.title,
@@ -110,9 +116,14 @@ export function ImprovementsPage(): JSX.Element {
 
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
-  const lastError: unknown =
-    list.error ?? create.error ?? update.error ?? remove.error ?? vote.error ?? null;
-  const failureStatus: WriteFailureStatus = lastError instanceof ApiError ? lastError.status : null;
+  const describeFailure = (error: unknown): string | null => {
+    if (error === null) return null;
+    const failureStatus: WriteFailureStatus = error instanceof ApiError ? error.status : null;
+    return t(selectErrorMessageKey(failureStatus));
+  };
+  const saveError = create.error ?? update.error;
+  const pageFailure =
+    edited === null ? describeFailure(list.error ?? saveError ?? remove.error ?? vote.error) : null;
 
   const filterOptions = [
     {
@@ -155,9 +166,9 @@ export function ImprovementsPage(): JSX.Element {
           className="max-sm:hidden"
         />
       </PageHeader>
-      {lastError === null ? null : (
+      {pageFailure === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
-          {t(selectErrorMessageKey(failureStatus))}
+          {pageFailure}
         </p>
       )}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
@@ -222,6 +233,7 @@ export function ImprovementsPage(): JSX.Element {
           isNew={edited.improvementId === null}
           initialValues={edited.values}
           onSave={saveImprovement}
+          failure={describeFailure(saveError)}
           onClose={() => setEdited(null)}
         />
       )}
@@ -237,7 +249,7 @@ export function ImprovementsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_IMPROVEMENT)}>
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(NEW_IMPROVEMENT)}>
           {t('improvements.newTitle')}
         </Button>
       </BottomActions>

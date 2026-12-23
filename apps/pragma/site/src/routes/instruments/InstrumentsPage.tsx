@@ -13,7 +13,6 @@ import {
   type InstrumentFormValues,
 } from '../../components/organisms/InstrumentFormSheet';
 import { InstrumentsList } from '../../components/organisms/InstrumentsList';
-import { ApiError } from '../../lib/api.client';
 import {
   useCreateInstrument,
   useDeleteInstrument,
@@ -72,10 +71,16 @@ export function InstrumentsPage(): JSX.Element {
     [instruments, t],
   );
 
+  const openForm = (next: EditedInstrument): void => {
+    create.reset();
+    update.reset();
+    setEdited(next);
+  };
+
   const editInstrument = (instrumentId: string): void => {
     const row = instruments.find((instrument) => instrument.id === instrumentId);
     if (row === undefined) return;
-    setEdited({
+    openForm({
       instrumentId: row.id,
       values: { name: row.name, family: row.family, icon: row.icon },
     });
@@ -93,17 +98,18 @@ export function InstrumentsPage(): JSX.Element {
     ]();
   };
 
-  const lastError: unknown =
-    list.error ?? create.error ?? update.error ?? remove.error ?? reorder.error ?? null;
-  const errorMessage =
-    lastError instanceof ApiError ? lastError.message : lastError ? 'unknown-error' : null;
+  const writeFailure = t('gear.writeFailed');
+  const saveFailure = create.isError || update.isError ? writeFailure : null;
+  const rowFailure = remove.isError || reorder.isError ? writeFailure : null;
+  const loadFailure = list.isError ? t('common.loadFailed') : null;
+  const pageFailure = edited === null ? (loadFailure ?? saveFailure ?? rowFailure) : null;
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-3xl">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('instruments.title')} />
-      {errorMessage === null ? null : (
+      {pageFailure === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
-          {errorMessage}
+          {pageFailure}
         </p>
       )}
       {list.isLoading ? (
@@ -126,6 +132,7 @@ export function InstrumentsPage(): JSX.Element {
           isNew={edited.instrumentId === null}
           initialValues={edited.values}
           onSave={saveInstrument}
+          failure={saveFailure}
           onClose={() => setEdited(null)}
         />
       )}
@@ -141,7 +148,7 @@ export function InstrumentsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_INSTRUMENT)}>
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(NEW_INSTRUMENT)}>
           {t('instruments.add')}
         </Button>
       </BottomActions>

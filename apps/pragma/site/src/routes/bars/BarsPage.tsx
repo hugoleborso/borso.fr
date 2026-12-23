@@ -15,7 +15,6 @@ import {
 } from '../../components/molecules/media-query-matching.hook';
 import { BarsKanban } from '../../components/organisms/BarsKanban';
 import { BarsList, type BarsListRow } from '../../components/organisms/BarsList';
-import { ApiError } from '../../lib/api.client';
 import { didCopyTextToClipboard } from '../../lib/clipboard.adapter';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
@@ -67,7 +66,7 @@ export function BarsPage(): JSX.Element {
   const [formInitial, setFormInitial] = useState<BarFormInitial | null>(null);
   const [writeCount, setWriteCount] = useState<number>(0);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [writeFailure, setWriteFailure] = useState<string | null>(null);
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const barsQuery = useBarsList();
   const membersQuery = useMembersList();
@@ -104,8 +103,8 @@ export function BarsPage(): JSX.Element {
     [kanbanCardsByStatus, moodLabelOf],
   );
 
-  const queryError = barsQuery.error instanceof ApiError ? barsQuery.error.message : null;
-  const displayError = localError ?? queryError;
+  const queryError = barsQuery.error === null ? null : t('common.loadFailed');
+  const pageError = formInitial === null ? (writeFailure ?? queryError) : null;
 
   const listRows = useMemo<BarsListRow[]>(
     () =>
@@ -138,11 +137,17 @@ export function BarsPage(): JSX.Element {
     setCopyMessage(isCopied ? t('bars.outreachCopied') : t('bars.outreachCopyFailed'));
   };
 
-  const reportError = (error: Error): void => {
-    setLocalError(error instanceof ApiError ? error.message : 'unknown-error');
+  const reportError = (): void => {
+    setWriteFailure(t('gear.writeFailed'));
+  };
+
+  const openForm = (initial: BarFormInitial): void => {
+    setWriteFailure(null);
+    setFormInitial(initial);
   };
 
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
+    setWriteFailure(null);
     const mutationOptions = {
       onSuccess: () => {
         setFormInitial(null);
@@ -158,6 +163,7 @@ export function BarsPage(): JSX.Element {
   };
 
   const removeBar = (barId: string): void => {
+    setWriteFailure(null);
     deleteBar.mutate(
       { id: barId },
       {
@@ -171,7 +177,7 @@ export function BarsPage(): JSX.Element {
   };
 
   const openBar = (barId: string): void => {
-    setFormInitial((current) => selectFormForBar(bars, barId, current ?? BLANK_BAR_FORM));
+    openForm(selectFormForBar(bars, barId, BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
@@ -214,7 +220,7 @@ export function BarsPage(): JSX.Element {
         title={t('bars.title')}
         actions={
           <>
-            <OutreachTemplateAction template={template} onError={reportError} />
+            <OutreachTemplateAction template={template} />
             <SectionTabs
               label={t('bars.title')}
               tabs={[
@@ -229,9 +235,9 @@ export function BarsPage(): JSX.Element {
         }
       />
 
-      {displayError === null ? null : (
+      {pageError === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
-          {displayError}
+          {pageError}
         </p>
       )}
       {barsQuery.isLoading ? (
@@ -245,6 +251,7 @@ export function BarsPage(): JSX.Element {
           key={buildBarFormKey(formInitial, writeCount)}
           initial={formInitial}
           owners={owners}
+          failure={writeFailure}
           copyMessageLabel={t('bars.outreachCopy')}
           onCopyMessage={(barName) => void copyMessageForBar(barName)}
           onSubmit={saveBar}
@@ -273,12 +280,7 @@ export function BarsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button
-          variant="primary"
-          size="lg"
-          icon="plus"
-          onClick={() => setFormInitial(BLANK_BAR_FORM)}
-        >
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(BLANK_BAR_FORM)}>
           {t('bars.newBar')}
         </Button>
       </BottomActions>

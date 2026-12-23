@@ -30,6 +30,7 @@ export interface InstrumentFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: InstrumentFormValues;
   readonly onSave: (values: InstrumentFormValues) => Promise<void>;
+  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -47,6 +48,7 @@ export function InstrumentFormSheet({
   isNew,
   initialValues,
   onSave,
+  failure,
   onClose,
 }: InstrumentFormSheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -65,6 +67,7 @@ export function InstrumentFormSheet({
       title={title}
       label={title}
       onClose={onClose}
+      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();

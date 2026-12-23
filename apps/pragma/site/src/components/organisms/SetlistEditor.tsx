@@ -154,7 +154,21 @@ export function SetlistEditor({
   const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
   const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
 
+  const showEntry = (next: OpenEntry): void => {
+    setFailureKey(null);
+    setOpenEntry(next);
+  };
+
+  const saveSongLineup = (songId: string, defaultLineup: Record<string, string[]>): void => {
+    setFailureKey(null);
+    updateSong.mutate(
+      { id: songId, defaultLineup },
+      { onError: failWith('setlist.failure.songDefaults') },
+    );
+  };
+
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
+    setFailureKey(null);
     updateEntry.mutate(
       { setlistId, entryId, ...patch },
       { onError: failWith('setlist.failure.update') },
@@ -208,7 +222,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => setOpenEntry({ entryId, focus: 'info' })}
+      onOpen={(entryId) => showEntry({ entryId, focus: 'info' })}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -217,7 +231,7 @@ export function SetlistEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      {displayFailureKey === null ? null : (
+      {displayFailureKey === null || openEntry !== null ? null : (
         <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
           {t(displayFailureKey)}
         </p>
@@ -228,7 +242,7 @@ export function SetlistEditor({
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
         shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
         lineupGrid={lineupGrid}
-        onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
+        onOpenLineupCell={(entryId) => showEntry({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -283,12 +297,8 @@ export function SetlistEditor({
           signedInMember={signedInMember.data}
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
-          onSaveSongLineup={(lineup) =>
-            updateSong.mutate(
-              { id: openedEntry.songId, defaultLineup: lineup },
-              { onError: failWith('setlist.failure.songDefaults') },
-            )
-          }
+          onSaveSongLineup={(lineup) => saveSongLineup(openedEntry.songId, lineup)}
+          failure={failureKey === null ? null : t(failureKey)}
           onRecordTake={() => {
             setOpenEntry(null);
             void recording.start({

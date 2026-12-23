@@ -39,6 +39,7 @@ export interface TaskFormProps {
   }[];
   readonly songs: readonly { readonly id: string; readonly title: string }[];
   readonly sessions: readonly { readonly id: string; readonly label: string }[];
+  readonly failure: string | null;
   readonly onSubmit: (values: TaskFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -83,6 +84,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
       title={sheetTitle}
       label={sheetTitle}
       onClose={closeKeepingDraft}
+      failure={props.failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();

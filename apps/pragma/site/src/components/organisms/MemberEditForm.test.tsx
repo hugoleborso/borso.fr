@@ -33,6 +33,7 @@ function renderForm(overrides: Partial<Parameters<typeof MemberEditForm>[0]> = {
     assignedInstrumentIds,
     onSave,
     onCancel: vi.fn(),
+    failure: null,
     onInstrumentsChanged,
     ...overrides,
   };

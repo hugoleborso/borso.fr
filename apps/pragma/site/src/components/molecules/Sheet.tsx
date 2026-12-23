@@ -16,6 +16,7 @@ export interface SheetProps extends SheetVariantProps {
   readonly headerExtra?: ReactNode;
   readonly subheader?: ReactNode;
   readonly footer?: ReactNode;
+  readonly failure?: string | null;
   readonly isFooterHiddenWhileTyping?: boolean;
   readonly isDismissible?: boolean;
   readonly isTitleARecordName?: boolean;
@@ -45,6 +46,7 @@ export function Sheet({
   headerExtra,
   subheader,
   footer,
+  failure = null,
   isFooterHiddenWhileTyping = false,
   size,
   isDismissible = true,
@@ -66,6 +68,11 @@ export function Sheet({
       >
         {children}
       </div>
+      {failure === null ? null : (
+        <p className="m-0 shrink-0 px-4 pb-1 text-meta text-danger" role="alert">
+          {failure}
+        </p>
+      )}
       {footer === undefined ? null : (
         <footer
           className={composeClassName(

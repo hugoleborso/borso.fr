@@ -23,6 +23,9 @@ export interface PracticeCurrentSongProps {
 }
 
 const DETAIL_SEPARATOR = ' · ';
+const NOTES_CLASS =
+  'flex flex-col gap-2 empty:hidden sm:gap-3 [@media(height<45rem)]:grid ' +
+  '[@media(height<45rem)]:auto-cols-fr [@media(height<45rem)]:grid-flow-col';
 
 // @FollowsBlueprint organism-presentational
 export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Element {
@@ -48,22 +51,24 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
         </div>
       </div>
       <LineupSlots column={props.lineupColumn} />
-      {props.note.length === 0 ? null : (
-        <ReadableText
-          name={t('practice.note')}
-          text={props.note}
-          fit="one-line-when-short"
-          className="font-display text-body leading-snug text-ink italic"
-        />
-      )}
-      {props.transitionNote.length === 0 ? null : (
-        <ReadableText
-          name={t('setlist.transitionCommentTitle')}
-          text={t('practice.towardsNext', { note: props.transitionNote })}
-          fit="one-line-when-short"
-          className="font-display text-meta text-pencil italic"
-        />
-      )}
+      <div className={NOTES_CLASS}>
+        {props.note.length === 0 ? null : (
+          <ReadableText
+            name={t('practice.note')}
+            text={props.note}
+            fit="one-line-when-short"
+            className="font-display text-body leading-snug text-ink italic"
+          />
+        )}
+        {props.transitionNote.length === 0 ? null : (
+          <ReadableText
+            name={t('setlist.transitionCommentTitle')}
+            text={t('practice.towardsNext', { note: props.transitionNote })}
+            fit="one-line-when-short"
+            className="font-display text-meta text-pencil italic"
+          />
+        )}
+      </div>
       <div className="flex items-start gap-6">
         <RoundAction kind="link" icon="text" label={t('practice.chords')} to={props.chordsTo} />
         <RoundAction

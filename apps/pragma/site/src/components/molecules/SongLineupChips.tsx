@@ -37,7 +37,9 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
         {t('common.edit')}
       </Button>
       {rows.length === 0 ? (
-        <NoLineupNotice />
+        <div className="flex max-sm:row-start-2 max-sm:self-center">
+          <NoLineupNotice />
+        </div>
       ) : (
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- the lineup, the one list of a tab whose page does not scroll

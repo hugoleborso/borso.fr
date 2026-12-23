@@ -175,6 +175,7 @@ describe('the Add songs sheet', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(reportSetlistBatchAddFailed).toHaveBeenCalledWith(props.setlistId);
     expect(screen.getByRole('alert').textContent).toContain('The songs were not added');
+    expect(screen.getByRole('alert').closest('[data-sheet-body]')).toBeNull();
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 

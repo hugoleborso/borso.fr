@@ -2,12 +2,10 @@
 
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Sheet } from '../molecules/Sheet';
-import { ApiError } from '../../lib/api.client';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { useTransitionDraft } from '../../lib/transition-draft.store';
 import {
@@ -37,7 +35,6 @@ export function TransitionCommentModal({
   const existing = useTransitionComment(songAId, songBId);
   const save = useSaveTransitionComment();
   const kept = useTransitionDraft(songAId, songBId);
-  const [localError, setLocalError] = useState<string | null>(null);
 
   const draft = kept.text ?? existing.data?.comment.comment ?? '';
 
@@ -50,20 +47,19 @@ export function TransitionCommentModal({
           kept.discard();
           onClose();
         },
-        onError: (error) =>
-          setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
       },
     );
   };
 
-  const queryError = existing.error instanceof ApiError ? existing.error.message : null;
-  const displayError = localError ?? queryError;
+  const loadFailure = existing.isError ? t('common.loadFailed') : null;
+  const failure = save.isError ? t('gear.writeFailed') : loadFailure;
 
   return (
     <Sheet
       title={t('setlist.transitionCommentTitle')}
       label={t('setlist.transitionCommentTitle')}
       onClose={onClose}
+      failure={failure}
       footer={
         <Button icon="check" variant="primary" onClick={saveComment} disabled={save.isPending}>
           {t('common.save')}
@@ -74,11 +70,6 @@ export function TransitionCommentModal({
         <p className="m-0 mb-4 text-meta text-ink-soft">
           {songATitle} <span className="text-ink-faint">▸</span> {songBTitle}
         </p>
-        {displayError === null ? null : (
-          <p className="text-danger text-meta mb-3" role="alert">
-            {displayError}
-          </p>
-        )}
         {existing.isLoading ? (
           <p className="m-0 mb-2 text-meta text-ink-soft">{t('common.loading')}</p>
         ) : null}

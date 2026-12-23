@@ -173,10 +173,23 @@ describe('practice mode', () => {
     expect(takes.classList.contains('min-h-0')).toBe(false);
   });
 
-  it('writes what comes next on two lines at most, under the takes', async () => {
+  it('puts the two notes side by side on a short screen, so the next song keeps its lines', async () => {
+    answered.entries = [{ ...ENTRIES[0], notes: 'Capo 2, then no drums' }, ENTRIES[1]];
+    answered.comments = [{ songAId: 'song-a', songBId: 'song-b', comment: 'Hold the last chord' }];
+    renderPracticeMode();
+    const note = await screen.findByText('Capo 2, then no drums');
+    const notes = note.closest('.empty\\:hidden');
+    expect(notes?.contains(await screen.findByText(/Hold the last chord/))).toBe(true);
+    expect(notes?.classList.contains('[@media(height<45rem)]:grid-flow-col')).toBe(true);
+    expect(notes?.classList.contains('[@media(height<45rem)]:auto-cols-fr')).toBe(true);
+  });
+
+  it('writes the next song whole, under the takes', async () => {
     renderPracticeMode();
     const next = await screen.findByText(/^Next: Valerie/);
-    expect(next.classList.contains('line-clamp-2')).toBe(true);
+    expect(next.classList.contains('break-words')).toBe(true);
+    expect(next.className).not.toContain('line-clamp');
+    expect(next.parentElement?.querySelector(':scope > button')).toBeNull();
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
     expect(takes.contains(next)).toBe(false);
   });

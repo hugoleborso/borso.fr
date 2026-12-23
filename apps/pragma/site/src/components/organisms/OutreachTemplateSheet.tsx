@@ -13,6 +13,7 @@ import { Sheet } from '../molecules/Sheet';
 export interface OutreachTemplateSheetProps {
   readonly template: string;
   readonly message: string | null;
+  readonly failure: string | null;
   readonly onSave: (body: string) => void;
   readonly onClose: () => void;
 }
@@ -35,6 +36,7 @@ export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.El
       label={title}
       size="full"
       onClose={props.onClose}
+      failure={props.failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();

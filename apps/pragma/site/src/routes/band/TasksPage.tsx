@@ -70,8 +70,7 @@ export function TasksPage(): JSX.Element {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
   };
 
-  const errorMessage =
-    tasksQuery.error === null ? taskSheet.errorMessage : tasksQuery.error.message;
+  const errorMessage = tasksQuery.error === null ? taskSheet.pageFailure : t('common.loadFailed');
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">

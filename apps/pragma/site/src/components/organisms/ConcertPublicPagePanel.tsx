@@ -59,11 +59,17 @@ interface AnnouncementValues {
 interface AnnouncementFormProps {
   readonly initialValues: AnnouncementValues;
   readonly isSaving: boolean;
+  readonly failure: string | null;
   readonly onSave: (values: AnnouncementValues) => void;
 }
 
 // @FollowsBlueprint route-form
-function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormProps): JSX.Element {
+function AnnouncementForm({
+  initialValues,
+  isSaving,
+  failure,
+  onSave,
+}: AnnouncementFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: initialValues,
@@ -72,7 +78,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
   });
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-2"
+      className="flex min-h-0 flex-1 flex-col gap-2 [@media(height<45rem)]:gap-1"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -114,19 +120,26 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
           />
         )}
       </form.Field>
-      <form.Subscribe selector={(state) => state.canSubmit}>
-        {(canSubmit) => (
-          <Button
-            type="submit"
-            icon="check"
-            variant="secondary"
-            className="self-start"
-            disabled={!canSubmit || isSaving}
-          >
-            {t('common.save')}
-          </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <form.Subscribe selector={(state) => state.canSubmit}>
+          {(canSubmit) => (
+            <Button
+              type="submit"
+              icon="check"
+              variant="secondary"
+              className="shrink-0"
+              disabled={!canSubmit || isSaving}
+            >
+              {t('common.save')}
+            </Button>
+          )}
+        </form.Subscribe>
+        {failure === null ? null : (
+          <p className="m-0 min-w-0 text-label text-danger" role="alert">
+            {failure}
+          </p>
         )}
-      </form.Subscribe>
+      </div>
     </form>
   );
 }
@@ -140,6 +153,10 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   const [posterRefusal, setPosterRefusal] = useState<PosterRefusalKey | null>(null);
   const posterUrl = announcement.data?.posterUrl ?? null;
   const saveErrorKey = selectPublicPageSaveErrorKey(save.error);
+  const saveFailure = saveErrorKey === null ? null : t(saveErrorKey);
+  const isAnnouncementShown = part === 'announcement';
+  const announcementFailure = isAnnouncementShown ? saveFailure : null;
+  const posterFailure = isAnnouncementShown ? null : saveFailure;
 
   const choosePoster = (files: FileList | null): void => {
     const file = files?.[0];
@@ -229,11 +246,21 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               </p>
             )}
           </Card>
+          {posterFailure === null ? null : (
+            <p className="m-0 text-meta text-danger" role="alert">
+              {posterFailure}
+            </p>
+          )}
         </div>
       </div>
 
       <div hidden={part !== 'announcement'} className="flex max-h-120 min-h-0 flex-1 flex-col">
-        <Card className={composeClassName(PANEL_CARD_CLASS, 'min-h-0 flex-1 py-3')}>
+        <Card
+          className={composeClassName(
+            PANEL_CARD_CLASS,
+            'min-h-0 flex-1 py-3 [@media(height<45rem)]:py-2',
+          )}
+        >
           {announcement.data === undefined ? null : (
             <AnnouncementForm
               initialValues={{
@@ -242,17 +269,12 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 message: announcement.data.message ?? '',
               }}
               isSaving={save.isPending}
+              failure={announcementFailure}
               onSave={saveAnnouncement}
             />
           )}
         </Card>
       </div>
-
-      {saveErrorKey === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t(saveErrorKey)}
-        </p>
-      )}
 
       {isConfirmingPosterRemoval ? (
         <ConfirmDialog

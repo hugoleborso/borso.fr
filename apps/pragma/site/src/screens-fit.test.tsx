@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { AutoGrowTextarea } from './components/atoms/AutoGrowTextarea';
+import { EnergyMeter } from './components/atoms/EnergyMeter';
 import { SceneTitle } from './components/atoms/SceneTitle';
 import { HolderTileGroup } from './components/molecules/HolderTileGroup';
 import { InspirationCard } from './components/molecules/InspirationCard';
@@ -27,6 +28,23 @@ const FILES_CUTTING_A_LONG_TEXT = [
   './components/atoms/Select.tsx',
   './components/molecules/ReadableText.tsx',
 ];
+const READABLE_TEXT_PATTERN = /<ReadableText\b[^>]*?\stext=\{(.+?)\}(?=\s)/gs;
+const FREE_TEXTS_CUT_UNTIL_READ = [
+  'card.note',
+  'comment.body',
+  'formatItemDetail(connected)',
+  'formatItemDetail(item)',
+  'item.model',
+  'note',
+  'passage.note',
+  'props.note',
+  'props.notes',
+  'row.details',
+  'row.model',
+  'shownLink.comment',
+  "t('practice.towardsNext', { note: props.transitionNote })",
+  'text',
+];
 const SIDEWAYS_SCROLL_PATTERN = /\boverflow-(x-auto|x-scroll|auto|scroll)\b/;
 const FILES_SLIDING_ONE_LIST = [
   './components/molecules/SectionTabs.tsx',
@@ -42,17 +60,27 @@ const SMALLEST_COMPONENT_COUNT = 50;
 const LONG_NAME = 'Maximilien-Alexandre';
 const LONG_TITLE = "Don't Stop Believin' (version acoustique longue)";
 
-function listComponentsMatching(pattern: RegExp): string[] {
+function readComponentSources(): [file: string, source: string][] {
   const sources = import.meta.glob<string>('./**/*.tsx', {
     query: '?raw',
     import: 'default',
     eager: true,
   });
   expect(Object.keys(sources).length).toBeGreaterThan(SMALLEST_COMPONENT_COUNT);
-  return Object.entries(sources)
-    .filter(([file]) => !file.endsWith('.test.tsx'))
+  return Object.entries(sources).filter(([file]) => !file.endsWith('.test.tsx'));
+}
+
+function listComponentsMatching(pattern: RegExp): string[] {
+  return readComponentSources()
     .filter(([, source]) => pattern.test(source))
     .map(([file]) => file)
+    .toSorted();
+}
+
+function listTextsCutUntilRead(): string[] {
+  return readComponentSources()
+    .flatMap(([, source]) => [...source.matchAll(READABLE_TEXT_PATTERN)])
+    .map(([, text]) => text ?? '')
     .toSorted();
 }
 
@@ -69,6 +97,28 @@ describe('every pragma screen shows its names whole', () => {
 
   it('cuts no name in any component but the closed select', () => {
     expect(listComponentsMatching(CUTTING_PATTERN)).toEqual(FILES_CUTTING_A_LONG_TEXT);
+  });
+
+  it('cuts free texts only where a tap reads the rest, never a name', () => {
+    expect(listTextsCutUntilRead()).toEqual(FREE_TEXTS_CUT_UNTIL_READ);
+  });
+
+  it.each(['compact', 'wide'] as const)('keeps an energy of 10 on one line, %s', (size) => {
+    render(
+      <EnergyMeter
+        value={10}
+        minimum={1}
+        maximum={10}
+        label="Energy"
+        filledClassName=""
+        emptyClassName=""
+        size={size}
+        onChange={vi.fn()}
+      />,
+    );
+    const { classList } = screen.getByText('10');
+    expect(classList.contains('w-[2ch]')).toBe(true);
+    expect(classList.contains('shrink-0')).toBe(true);
   });
 
   it('wraps the names of the gear holders, three on a line', () => {

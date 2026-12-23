@@ -31,9 +31,10 @@ const POSTER_S3_KEY = 'concert-posters/poster.png';
 
 const activeStubs: FetchStub[] = [];
 
-function renderPanel(): FetchStub {
+function renderPanel(isSaveRefused = false): FetchStub {
   const fetchStub = stubFetch(async (request) => {
     if (request.method === 'PATCH') {
+      if (isSaveRefused) return jsonResponse({ error: 'refused' }, 400);
       const changes: unknown = await request.clone().json();
       return jsonResponse({ ...ANNOUNCEMENT, ...Object(changes), posterUrl: null });
     }
@@ -198,5 +199,25 @@ describe('the public page tab of a concert', () => {
     expect(message?.classList.contains('min-h-11')).toBe(true);
     expect(message?.classList.contains('overflow-hidden')).toBe(false);
     expect(message?.closest('form')?.classList.contains('min-h-0')).toBe(true);
+  });
+
+  it('tightens the prize and message on a short screen, so Save stands inside its card', async () => {
+    renderPanel();
+    await screen.findByRole('button', { name: 'Remove' });
+    openPrizeAndMessage();
+    const form = screen.getByRole('button', { name: 'Save' }).closest('form');
+    expect(form?.classList.contains('[@media(height<45rem)]:gap-1')).toBe(true);
+    expect(form?.closest('[class*="[@media(height<45rem)]:py-2"]')).not.toBeNull();
+  });
+
+  it('says a refused save beside Save, so the message takes no line from the card', async () => {
+    renderPanel(true);
+    await screen.findByRole('button', { name: 'Remove' });
+    openPrizeAndMessage();
+    const save = screen.getByRole('button', { name: 'Save' });
+    fireEvent.click(save);
+    const failure = await screen.findByRole('alert');
+    expect(failure.parentElement).toBe(save.parentElement);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 });

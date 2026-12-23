@@ -22,7 +22,7 @@ import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { InlineLineupEditor, type InlineLineupInstrument } from '../molecules/InlineLineupEditor';
 import { useLatestTextSave } from '../molecules/latest-text-save.hook';
-import { selectTextSaveDisplay } from '../molecules/latest-text-save.utils';
+import { isAnyTextSaveRefused, selectTextSaveDisplay } from '../molecules/latest-text-save.utils';
 import {
   formValuesToLineup,
   isLineupStaffed,
@@ -86,6 +86,7 @@ export interface SetlistEntrySheetProps {
   readonly onUpdate: (entryId: string, patch: SetlistEntryPatch) => void;
   readonly onSaveSongLineup: (lineup: Record<string, string[]>) => void;
   readonly onRecordTake: () => void;
+  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -128,6 +129,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     members: props.members,
     instruments: props.instruments,
   });
+
+  const isKeyOrCapoRefused = isAnyTextSaveRefused([keySave.status, capoSave.status]);
+  const failure = isKeyOrCapoRefused ? t('setlist.failure.update') : props.failure;
 
   const flushSaves = (): void => {
     notesSave.flush();
@@ -179,6 +183,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
       }
       onClose={close}
+      failure={failure}
       isFooterHiddenWhileTyping
       footer={
         <>

@@ -5,7 +5,6 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { ApiError } from '../../lib/api.client';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -106,7 +105,7 @@ export function CreateSessionDialog({
     },
   });
 
-  const submitError = createSession.error instanceof ApiError ? createSession.error.message : null;
+  const submitError = createSession.isError ? t('gear.writeFailed') : null;
 
   const formByKind: Readonly<Record<CreateSessionDialogProps['kind'], JSX.Element>> = {
     concert: (

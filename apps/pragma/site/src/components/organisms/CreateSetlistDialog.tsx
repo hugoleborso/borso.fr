@@ -5,7 +5,6 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { ApiError } from '../../lib/api.client';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -42,7 +41,7 @@ export function CreateSetlistDialog({
     },
   });
 
-  const submitError = createSetlist.error instanceof ApiError ? t('setlist.failure.create') : null;
+  const submitError = createSetlist.isError ? t('setlist.failure.create') : null;
 
   return (
     <Sheet

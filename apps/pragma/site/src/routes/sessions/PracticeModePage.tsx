@@ -12,7 +12,6 @@ import { buildLineupColumn } from '../../components/molecules/lineup-slots.core'
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PracticeCurrentSong } from '../../components/organisms/PracticeCurrentSong';
 import { PracticeHeader } from '../../components/organisms/PracticeHeader';
-import { PracticeNextSong } from '../../components/organisms/PracticeNextSong';
 import { PracticeNoteSheet } from '../../components/organisms/PracticeNoteSheet';
 import { PracticeSongListSheet } from '../../components/organisms/PracticeSongListSheet';
 import { RecordingSheetDialogs } from '../../components/organisms/RecordingSheet';
@@ -253,7 +252,11 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         )}
       </section>
 
-      {nextLine === null ? null : <PracticeNextSong songLine={nextLine} />}
+      {nextLine === null ? null : (
+        <p className="m-0 shrink-0 text-meta break-words text-ink-soft">
+          {t('practice.next', { song: nextLine })}
+        </p>
+      )}
 
       {isSongListOpen ? (
         <PracticeSongListSheet

@@ -268,6 +268,7 @@ function SetlistSongPickerContent({
       title={t('setlist.addSongsTitle', { name: setlistName })}
       label={t('setlist.addSongsTitle', { name: setlistName })}
       onClose={onClose}
+      failure={shownFailureKey === null ? null : t(shownFailureKey)}
       subheader={
         <div className="flex flex-col gap-2">
           <SectionTabs
@@ -294,14 +295,6 @@ function SetlistSongPickerContent({
         </Button>
       }
     >
-      {shownFailureKey === null ? null : (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
-          {t(shownFailureKey)}
-        </p>
-      )}
       {shownSource.body}
     </Sheet>
   );

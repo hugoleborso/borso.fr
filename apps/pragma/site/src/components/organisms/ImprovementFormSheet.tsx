@@ -31,6 +31,7 @@ export interface ImprovementFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: ImprovementFormValues;
   readonly onSave: (values: ImprovementFormValues) => Promise<void>;
+  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -41,6 +42,7 @@ export function ImprovementFormSheet({
   isNew,
   initialValues,
   onSave,
+  failure,
   onClose,
 }: ImprovementFormSheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -59,6 +61,7 @@ export function ImprovementFormSheet({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
+      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();

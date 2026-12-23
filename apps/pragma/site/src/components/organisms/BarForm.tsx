@@ -39,6 +39,7 @@ interface BarFormProps {
   readonly onSubmit: (id: string | null, payload: BarFormSubmitPayload) => void;
   readonly onCancel: () => void;
   readonly placeSearch?: ReactNode;
+  readonly failure: string | null;
 }
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
@@ -60,6 +61,7 @@ export function BarForm({
   onSubmit,
   onCancel,
   placeSearch = null,
+  failure,
 }: BarFormProps): JSX.Element {
   const { t } = useTranslation();
   const [part, setPart] = useState<BarFormPart>('bar');
@@ -102,6 +104,7 @@ export function BarForm({
       label={title}
       isTitleARecordName={titleKind === 'existing'}
       onClose={onCancel}
+      failure={failure}
       subheader={
         <SectionTabs
           label={title}

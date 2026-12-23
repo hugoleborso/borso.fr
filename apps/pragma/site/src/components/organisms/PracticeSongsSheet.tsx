@@ -267,15 +267,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       onClose={props.onClose}
       subheader={shown.subheader}
       footer={shown.footer}
+      failure={saveSongs.isError ? t('sessions.practiceSongs.failure') : null}
     >
-      {saveSongs.isError ? (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
-          {t('sessions.practiceSongs.failure')}
-        </p>
-      ) : null}
       {shown.body}
     </Sheet>
   );

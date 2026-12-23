@@ -31,6 +31,7 @@ interface MemberEditFormProps {
   readonly initialValues: MemberFormValues;
   readonly instruments: readonly InstrumentRow[];
   readonly assignedInstrumentIds: readonly string[];
+  readonly failure: string | null;
   readonly onSave: (values: MemberFormValues) => void;
   readonly onCancel: () => void;
   readonly onInstrumentsChanged: (instrumentIds: readonly string[]) => void;
@@ -115,6 +116,7 @@ export function MemberEditForm({
   initialValues,
   instruments,
   assignedInstrumentIds,
+  failure,
   onSave,
   onCancel,
   onInstrumentsChanged,
@@ -132,6 +134,7 @@ export function MemberEditForm({
       title={title}
       label={title}
       onClose={onCancel}
+      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();

@@ -47,9 +47,9 @@ export function SessionTasks({ sessionId, pinnedArea }: SessionTasksProps): JSX.
           {t('sessions.addTask')}
         </Button>
       </PinnedControls>
-      {taskSheet.errorMessage === null ? null : (
+      {taskSheet.pageFailure === null ? null : (
         <p className="m-0 text-meta text-danger" role="alert">
-          {taskSheet.errorMessage}
+          {taskSheet.pageFailure}
         </p>
       )}
       {sessionTasks.length === 0 ? (

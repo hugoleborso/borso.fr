@@ -35,6 +35,7 @@ function renderTaskForm(
     <TaskForm
       draftKey={draftKey}
       values={values}
+      failure={null}
       isEditing={draftKey !== 'new'}
       members={members}
       songs={SONGS}
