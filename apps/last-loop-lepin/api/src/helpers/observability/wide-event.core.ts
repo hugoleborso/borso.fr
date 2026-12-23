@@ -1,3 +1,5 @@
+import { describeFailedQuery, describeFailedQueryStack } from './failed-query.core';
+
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
 export type OptionalWideEventFields = Readonly<Record<string, WideEventValue | undefined>>;
@@ -51,6 +53,10 @@ export function selectRequestOutcome(status: number): RequestOutcome {
 
 export function describeThrownValue(thrown: unknown): ThrownValueDescription {
   if (thrown instanceof Error) {
+    const failedQuery = describeFailedQuery(thrown);
+    if (failedQuery !== null) {
+      return { ...failedQuery, stack: describeFailedQueryStack(thrown, failedQuery) };
+    }
     return { type: thrown.name, message: thrown.message, stack: thrown.stack };
   }
   return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined };

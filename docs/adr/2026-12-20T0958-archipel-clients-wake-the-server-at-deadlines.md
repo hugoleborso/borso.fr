@@ -1,6 +1,6 @@
 # ADR-2026-12-20T0958: Archipel clients wake the server at each deadline, the server alone decides, and a game with no human connected freezes
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, realtime, lambda

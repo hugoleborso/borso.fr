@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import {
   buildFailureFields,
@@ -41,6 +42,19 @@ describe('describeThrownValue', () => {
       message: 'cannot read the row',
       stack: 'TypeError: cannot read the row\n    at rows.service.ts:12',
     });
+  });
+
+  it('describes a failed query by its statement, with no parameter in its message or its stack', () => {
+    const failure = new DrizzleQueryError('select $1', ['secret']);
+
+    const described = describeThrownValue(failure);
+
+    expect(described).toStrictEqual({
+      type: 'FailedQuery',
+      message: 'no driver error, in: select $1',
+      stack: expect.stringMatching(/^FailedQuery: no driver error, in: select \$1\n {4}at /),
+    });
+    expect(described.stack).not.toContain('secret');
   });
 
   it('describes a thrown value that is not an error by its text, with no stack', () => {

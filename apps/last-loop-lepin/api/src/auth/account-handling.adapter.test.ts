@@ -11,6 +11,7 @@ import {
   openPasswordSession,
   openSessionWithoutCredential,
   readSessionAccountId,
+  sendPasswordResetEmail,
 } from './account-handling.adapter';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { authUserTable } from './auth.schema';
@@ -23,6 +24,7 @@ const fake = vi.hoisted(() => ({
     signInEmail: vi.fn(),
     signInSocial: vi.fn(),
     getSession: vi.fn(),
+    requestPasswordReset: vi.fn(),
     signOut: vi.fn(),
   },
   createSession: vi.fn(),
@@ -41,6 +43,10 @@ vi.mock('@borso/shared/account-handling/account-handling', () => ({
       }),
     });
   },
+}));
+
+vi.mock('./account-email.setup', () => ({
+  sendingAccountEmailFrom: (siteOrigin: string) => `e-mails linking to ${siteOrigin}`,
 }));
 
 vi.mock('./auth.repository', () => ({ readAccountDatabase: () => fake.database }));
@@ -187,6 +193,13 @@ describe('account-handling.adapter', () => {
     expect(await readSessionAccountId('lastloop_session=abc')).toBeNull();
   });
 
+  it('asks Better Auth to mail a reset link to the address', async () => {
+    await sendPasswordResetEmail('lou@example.fr');
+    expect(fake.api.requestPasswordReset).toHaveBeenCalledWith({
+      body: { email: 'lou@example.fr' },
+    });
+  });
+
   it('closes the session the cookie names', async () => {
     await closeSession('lastloop_session=abc');
     expect(readCookieHeaderOfCall(fake.api.signOut.mock.calls)).toBe('lastloop_session=abc');
@@ -219,6 +232,15 @@ describe('account-handling.adapter', () => {
     fake.database = { name: 'second database' };
     await readSessionAccountId('a=1');
     expect(fake.builtWith).toHaveLength(builtBefore + 2);
+  });
+
+  it('points the links of its e-mails at the first allowed origin, the stage of the site', async () => {
+    fake.api.getSession.mockResolvedValue(null);
+    process.env.ALLOWED_ORIGIN = 'https://stage.example.fr, https://other.example.fr';
+    await readSessionAccountId('a=1');
+    expect(fake.builtWith.at(-1)).toMatchObject({
+      sendAccountEmail: 'e-mails linking to https://stage.example.fr',
+    });
   });
 
   it('hands Better Auth the app tables, the email column, a Lax cookie and the password-change flag', async () => {

@@ -44,11 +44,19 @@ export const passwordCredentialsTable = pgTable('password_credentials', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
 
-export const passwordSignInFailuresTable = pgTable('password_sign_in_failures', {
-  email: text('email').primaryKey(),
-  attemptCount: integer('attempt_count').notNull(),
-  windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
-});
+function attemptWindowTable(name: string) {
+  return pgTable(name, {
+    email: text('email').primaryKey(),
+    attemptCount: integer('attempt_count').notNull(),
+    windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
+  });
+}
+
+export type AttemptWindowTable = ReturnType<typeof attemptWindowTable>;
+
+export const passwordSignInFailuresTable = attemptWindowTable('password_sign_in_failures');
+
+export const passwordResetRequestsTable = attemptWindowTable('password_reset_requests');
 
 // @FollowsBlueprint schema-dsql-constraints
 export const authUserTable = pgTable('auth_user', {
@@ -80,6 +88,13 @@ export const passwordSignInInputSchema = z.object({
 export const passwordResetInputSchema = z.object({
   email: emailInputSchema,
   temporaryPassword: newPasswordSchema,
+});
+
+export const passwordResetRequestInputSchema = z.object({ email: emailInputSchema });
+
+export const newPasswordInputSchema = z.object({
+  token: z.string(),
+  password: newPasswordSchema,
 });
 
 export const passwordSignUpInputSchema = z.object({

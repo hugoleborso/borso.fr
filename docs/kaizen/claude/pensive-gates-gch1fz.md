@@ -40,3 +40,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 08:06] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 08:16] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard cb1281bda03c73cdc4428373485a3a8d28f73524)
 - [2026-12-23 08:18] `technical-validator` a console.log in a passing test printed nothing in the run output, so a probe had to write its result to a file (where: apps/last-loop-lepin, vitest run --project back-e2e)
+- [2026-12-23 08:21] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-23 08:32] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)

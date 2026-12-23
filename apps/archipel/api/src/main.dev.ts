@@ -6,7 +6,7 @@ import {
   forgetRecordedAccountEmails,
   listRecordedAccountEmails,
   refuseNextAccountEmails,
-} from './accounts/recorded-account-email.adapter';
+} from '@borso/shared/account-handling/recorded-account-email';
 import { createApp } from './app';
 import { useConnectionPoster } from './realtime/connection-poster.setup';
 import { sendToAcceptedSocket } from './realtime/local-socket.core';

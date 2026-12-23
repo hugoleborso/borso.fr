@@ -55,6 +55,18 @@ describe('redactDatabaseSpan', () => {
     ).toStrictEqual(sentSpan('db', { 'sentry.op': 'db' }));
   });
 
+  it('drops the driver message of a failed query, which can quote a parameter, and keeps its code', () => {
+    expect(
+      redactDatabaseSpan(
+        sentSpan('db', {
+          'sentry.op': 'db',
+          'sentry.status.message': 'invalid input syntax for type uuid: "secret"',
+          'db.response.status_code': '22P02',
+        }),
+      ),
+    ).toStrictEqual(sentSpan('db', { 'sentry.op': 'db', 'db.response.status_code': '22P02' }));
+  });
+
   it('recognises a database span by its origin when the operation is missing', () => {
     expect(
       redactDatabaseSpan(

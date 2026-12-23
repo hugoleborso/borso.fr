@@ -1,6 +1,6 @@
 # ADR-2026-12-20T1000: Archipel's four bot levels port the scripted heuristics of the MIT-licensed jvstokes/catan to TypeScript, with no trained model
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, bots, dependencies, licensing

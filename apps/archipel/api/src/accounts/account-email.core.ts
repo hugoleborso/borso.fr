@@ -1,4 +1,8 @@
-import type { WideEventFields } from '../helpers/observability/wide-event.core';
+import {
+  type AccountEmailMessage,
+  type BilingualAccountEmailWords,
+  layOutAccountEmail,
+} from '@borso/shared/account-handling/account-email';
 import type {
   AccountEmail,
   AccountEmailKind,
@@ -10,44 +14,24 @@ const LINK_PARAMETER_BY_KIND: Readonly<Record<AccountEmailKind, string>> = {
   'password-reset': 'reset',
 };
 
-interface LocalisedWords {
-  readonly subject: string;
-  readonly greeting: (name: string) => string;
-  readonly body: string;
-  readonly ignore: string;
-}
+const APP_NAME = 'Archipel';
 
-type Locale = 'fr' | 'en';
-
-const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, Readonly<Record<Locale, LocalisedWords>>>> =
-  {
-    'password-reset': {
-      fr: {
-        subject: 'Choisis un nouveau mot de passe',
-        greeting: (name) => `Bonjour ${name},`,
-        body: 'Ouvre ce lien pour choisir un nouveau mot de passe Archipel :',
-        ignore: 'Si tu n’as rien demandé, ignore ce message.',
-      },
-      en: {
-        subject: 'Choose a new password',
-        greeting: (name) => `Hello ${name},`,
-        body: 'Open this link to choose a new Archipel password:',
-        ignore: 'If you asked for nothing, ignore this message.',
-      },
+const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, BilingualAccountEmailWords>> = {
+  'password-reset': {
+    fr: {
+      subject: 'Choisis un nouveau mot de passe',
+      greeting: (name) => `Bonjour ${name},`,
+      body: 'Ouvre ce lien pour choisir un nouveau mot de passe Archipel :',
+      ignore: 'Si tu n’as rien demandé, ignore ce message.',
     },
-  };
-
-export interface AccountEmailMessage {
-  readonly to: string;
-  readonly subject: string;
-  readonly text: string;
-}
-
-export type AccountEmailOutcome =
-  | { readonly outcome: 'sent'; readonly messageId: string }
-  | { readonly outcome: 'refused'; readonly reason: string };
-
-export type DeliverAccountEmail = (message: AccountEmailMessage) => Promise<AccountEmailOutcome>;
+    en: {
+      subject: 'Choose a new password',
+      greeting: (name) => `Hello ${name},`,
+      body: 'Open this link to choose a new Archipel password:',
+      ignore: 'If you asked for nothing, ignore this message.',
+    },
+  },
+};
 
 // @FollowsBlueprint core-serializer
 export function buildAccountLink(
@@ -60,31 +44,12 @@ export function buildAccountLink(
   return link.toString();
 }
 
-function writeParagraphs(words: LocalisedWords, name: string, link: string): string {
-  return [words.greeting(name), '', words.body, link, '', words.ignore].join('\n');
-}
-
 export function composeAccountEmail(email: AccountEmail, siteOrigin: string): AccountEmailMessage {
-  const words = WORDS_BY_KIND[email.kind];
-  const link = buildAccountLink(email.kind, email.token, siteOrigin);
-  return {
+  return layOutAccountEmail({
+    appName: APP_NAME,
     to: email.to,
-    subject: `Archipel · ${words.fr.subject} / ${words.en.subject}`,
-    text: [
-      writeParagraphs(words.fr, email.name, link),
-      '',
-      '---',
-      '',
-      writeParagraphs(words.en, email.name, link),
-    ].join('\n'),
-  };
-}
-
-export function describeAccountEmailOutcome(
-  kind: AccountEmailKind,
-  outcome: AccountEmailOutcome,
-): WideEventFields {
-  return outcome.outcome === 'sent'
-    ? { 'account.email_kind': kind, 'account.email_message_id': outcome.messageId }
-    : { 'account.email_kind': kind, 'account.email_refused': outcome.reason };
+    name: email.name,
+    link: buildAccountLink(email.kind, email.token, siteOrigin),
+    words: WORDS_BY_KIND[email.kind],
+  });
 }

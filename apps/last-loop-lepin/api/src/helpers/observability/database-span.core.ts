@@ -14,7 +14,11 @@ const ORIGIN_ATTRIBUTE = 'sentry.origin';
 
 const STATEMENT_KIND_ATTRIBUTE = 'db.operation.name';
 
-const STATEMENT_ATTRIBUTES: ReadonlySet<string> = new Set(['db.query.text', 'db.query.summary']);
+const ATTRIBUTES_QUOTING_THE_QUERY: ReadonlySet<string> = new Set([
+  'db.query.text',
+  'db.query.summary',
+  'sentry.status.message',
+]);
 
 function isDatabaseSpan(attributes: SentSpan['attributes']): boolean {
   const origin = attributes[ORIGIN_ATTRIBUTE];
@@ -32,7 +36,7 @@ export function redactDatabaseSpan(span: SentSpan): SentSpan {
     ...span,
     name: typeof statementKind === 'string' ? statementKind : DATABASE_OPERATION,
     attributes: Object.fromEntries(
-      Object.entries(span.attributes).filter(([key]) => !STATEMENT_ATTRIBUTES.has(key)),
+      Object.entries(span.attributes).filter(([key]) => !ATTRIBUTES_QUOTING_THE_QUERY.has(key)),
     ),
   };
 }

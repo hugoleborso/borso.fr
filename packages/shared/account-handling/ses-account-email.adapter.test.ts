@@ -6,7 +6,7 @@ import { type SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deliverThroughSes, type EmailSender } from './ses-account-email.adapter';
 
-const SENDER = 'Archipel <compte@archipel.borso.fr>';
+const SENDER = 'Example <compte@example.org>';
 const MESSAGE = { to: 'ada@example.org', subject: 'Sujet', text: 'Corps' };
 
 class MessageRejected extends Error {
@@ -46,7 +46,7 @@ describe('deliverThroughSes', () => {
     expect(new Set(send.mock.contexts).size).toBe(1);
   });
 
-  it('sends the message from the Archipel address and answers the SES message id', async () => {
+  it('sends the message from the sender it is given and answers the SES message id', async () => {
     const { sender, commands } = recordingSender(
       async () => await Promise.resolve({ MessageId: 'm-1' }),
     );
@@ -62,6 +62,12 @@ describe('deliverThroughSes', () => {
         },
       },
     });
+  });
+
+  it('hands SES a sender name outside ASCII encoded, since SES refuses it raw', async () => {
+    const { sender, commands } = recordingSender(async () => await Promise.resolve({}));
+    await deliverThroughSes('Lépin <compte@example.org>', sender)(MESSAGE);
+    expect(commands[0]?.input.FromEmailAddress).toBe('=?UTF-8?B?TMOpcGlu?= <compte@example.org>');
   });
 
   it('answers unknown as the id when SES gives none', async () => {
