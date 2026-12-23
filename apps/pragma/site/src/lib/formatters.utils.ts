@@ -15,6 +15,23 @@ export function formatSessionDate(iso: string, locale: string): string {
   return formatter.format(date);
 }
 
+const SEASON_FIRST_MONTH_INDEX = 8;
+
+function seasonOf(date: Date): number {
+  const hasStarted = date.getMonth() >= SEASON_FIRST_MONTH_INDEX;
+  return hasStarted ? date.getFullYear() : date.getFullYear() - 1;
+}
+
+export function formatSeasonDate(iso: string, nowEpochMs: number, locale: string): string {
+  const date = new Date(iso);
+  if (seasonOf(date) !== seasonOf(new Date(nowEpochMs))) return formatSessionDate(iso, locale);
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+}
+
 const DATE_TIME_SEPARATOR = ' · ';
 
 export function formatSessionDateTime(iso: string, locale: string): string {

@@ -67,7 +67,7 @@ export function ConcertStage({
     <div
       role="region"
       aria-label={t('gear.stage.title')}
-      className="relative h-full overflow-hidden bg-stage-bg text-stage-ink scheme-dark lg:rounded-lg"
+      className="relative flex h-full flex-1 flex-col justify-between overflow-hidden bg-stage-bg text-stage-ink scheme-dark lg:rounded-lg"
     >
       <div ref={bridge.attach} className="absolute inset-0 [&>canvas]:block">
         <div ref={showScenery}>
@@ -98,7 +98,7 @@ export function ConcertStage({
       <div
         role="group"
         aria-label={t('gear.stage.layersLabel')}
-        className="absolute top-2 right-2 z-30 flex gap-1.5"
+        className="relative z-30 flex justify-end gap-1.5 px-2 pt-2"
       >
         {STAGE_LAYERS.map((layer) => (
           <Chip
@@ -114,7 +114,7 @@ export function ConcertStage({
       <div
         role="group"
         aria-label={t('gear.stage.viewsLabel')}
-        className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap gap-1.5 p-2 stage-landscape:pl-[calc(0.5rem+env(safe-area-inset-left))]"
+        className="relative z-30 flex flex-wrap gap-1.5 p-2 stage-landscape:pl-[calc(0.5rem+env(safe-area-inset-left))]"
       >
         {STAGE_VIEW_KEYS.map((view) => (
           <Chip key={view} onPress={() => bridge.fly(view)} className="shrink-0 bg-stage-scrim">

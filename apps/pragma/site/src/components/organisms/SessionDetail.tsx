@@ -126,6 +126,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     setSearchParams({ [SESSION_VIEW_PARAM]: nextView }, { replace: true });
   };
   const isEditingConcert = isConcert && view === 'details' && isEditRequested;
+  const isFriendsListAlone = isConcert && view === 'details' && !isEditRequested;
   const pills = selectSessionPills({
     isLoading: props.isSetlistsLoading || practiceSongs.isLoading,
     isPractice,
@@ -208,7 +209,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         onCancel={() => setIsEditRequested(false)}
       />
     ) : (
-      <div className="flex flex-col gap-3">
+      <div className="flex min-h-0 flex-col gap-2 sm:gap-3">
         <ConcertFriendsCard session={session} members={members} />
         <ConcertGearCard sessionId={session.id} />
       </div>
@@ -247,7 +248,10 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[960px] flex-col gap-5 px-4 py-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen={isFriendsListAlone ? true : undefined}
+      className="flex max-w-[960px] flex-col gap-5 px-4 py-4 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 max-sm:data-[fits-screen]:py-2 sm:px-9 sm:py-7"
+    >
       <PageHeader
         back={{ to: '/sessions', label: t('sessions.title') }}
         crumb={t(isConcert ? 'sessions.kindConcert' : 'sessions.kindPractice')}

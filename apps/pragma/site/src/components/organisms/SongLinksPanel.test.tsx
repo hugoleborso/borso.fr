@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { SongLinksPanel } from './SongLinksPanel';
 
 const YOUTUBE = {
@@ -33,6 +34,15 @@ describe('SongLinksPanel', () => {
 
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
     expect(document.querySelector('iframe')?.title).toContain('deezer');
+  });
+
+  it('picks the link in a select when the providers do not fit on one line', () => {
+    const restoreLayout = stubLayout({ clientWidth: 343, scrollWidth: 409 });
+    render(<SongLinksPanel links={[YOUTUBE, DEEZER]} />);
+    const select = screen.getByRole('combobox', { name: 'External links' });
+    fireEvent.change(select, { target: { value: '1' } });
+    expect(document.querySelector('iframe')?.title).toContain('deezer');
+    restoreLayout();
   });
 
   it('offers no choice for a single link, and says when there is none', () => {

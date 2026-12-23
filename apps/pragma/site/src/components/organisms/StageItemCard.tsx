@@ -16,6 +16,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { HolderSelect } from '../molecules/HolderSelect';
 import { InstalledCheckbox } from '../molecules/InstalledCheckbox';
+import { ReadableText } from '../molecules/ReadableText';
 import { ListRow } from '../molecules/ListRow';
 
 export interface StageCardItem extends StageGearItem {
@@ -46,9 +47,11 @@ const FIELD_LABEL_CLASS = 'text-label font-medium tracking-wider uppercase text-
 function Detail({ label, text }: DetailProps): JSX.Element | null {
   if (text === null) return null;
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className={FIELD_LABEL_CLASS}>{label}</dt>
-      <dd className="m-0 text-body">{text}</dd>
+    <div className="flex items-baseline gap-2">
+      <dt className={composeClassName('shrink-0', FIELD_LABEL_CLASS)}>{label}</dt>
+      <dd className="m-0 min-w-0 flex-1">
+        <ReadableText name={label} text={text} className="text-meta" />
+      </dd>
     </div>
   );
 }
@@ -73,7 +76,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
           </Button>
         )}
       </div>
-      <div>
+      <div className="flex flex-wrap items-baseline gap-x-2">
         <h2 className="m-0 font-display text-title text-ink">{item.label}</h2>
         {item.model === null ? null : <p className="m-0 text-meta text-ink-soft">{item.model}</p>}
       </div>
@@ -112,7 +115,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
           </div>
         </div>
       )}
-      <dl className="m-0 flex flex-col gap-3">
+      <dl className="m-0 flex flex-col gap-1">
         <Detail label={t('gear.stage.placement')} text={item.placement} />
         <Detail label={t('gear.stage.length')} text={lengthText} />
         <Detail label={t('gear.stage.note')} text={item.note} />

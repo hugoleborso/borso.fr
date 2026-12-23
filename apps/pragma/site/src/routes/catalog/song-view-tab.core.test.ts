@@ -32,9 +32,9 @@ describe('readSongPageTab', () => {
 });
 
 describe('isTabFillingScreen', () => {
-  it('gives the room left to the notes, the chart and the player, not to a list', () => {
-    expect((['notes', 'chords', 'links'] as const).every(isTabFillingScreen)).toBe(true);
-    expect((['info', 'takes'] as const).some(isTabFillingScreen)).toBe(false);
+  it('gives the room left to every tab but the takes, whose list the page scrolls', () => {
+    expect((['info', 'notes', 'chords', 'links'] as const).every(isTabFillingScreen)).toBe(true);
+    expect(isTabFillingScreen('takes')).toBe(false);
   });
 });
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { CHART_KIND_ICON } from '../../routes/catalog/chart-kind.utils';
 import { titleChordCharts, type NamedInstrument } from '../../routes/catalog/chart-title.utils';
 import { isChartSwitcherShown } from '../../routes/catalog/opening-chart.core';
+import { OneLineChoice } from '../molecules/OneLineChoice';
 import { SectionTabs, type SectionTabsTone } from '../molecules/SectionTabs';
 
 export interface SwitchableChart {
@@ -43,14 +44,25 @@ export function ChordChartSwitcher({
     label: title,
     icon: CHART_KIND_ICON[chart.kind],
   }));
+  const label = t('catalog.chartSwitcher');
+  const value = String(shownIndex);
+  const pick = (picked: string): void => onPick(Number(picked));
+  const layout = className === undefined ? {} : { className };
+  if (tone === 'stage') {
+    return (
+      <SectionTabs
+        label={label}
+        tabs={tabs}
+        value={value}
+        onChange={pick}
+        tone={tone}
+        {...layout}
+      />
+    );
+  }
   return (
-    <SectionTabs
-      label={t('catalog.chartSwitcher')}
-      tabs={tabs}
-      value={String(shownIndex)}
-      onChange={(value) => onPick(Number(value))}
-      tone={tone}
-      {...(className === undefined ? {} : { className })}
-    />
+    <OneLineChoice label={label} options={tabs} value={value} onChange={pick} {...layout}>
+      <SectionTabs label={label} tabs={tabs} value={value} onChange={pick} />
+    </OneLineChoice>
   );
 }

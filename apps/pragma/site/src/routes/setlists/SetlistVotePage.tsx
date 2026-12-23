@@ -238,7 +238,7 @@ export function SetlistVotePage(): JSX.Element {
       {isBallotVisible && isDeck ? (
         <>
           <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
-          <div className="min-h-0 flex-1 px-4">
+          <div className="min-h-0 flex-1 px-4 sm:px-9">
             <VoteDeck
               songs={deckSongs}
               cardIndex={cardIndex}

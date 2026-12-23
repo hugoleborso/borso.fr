@@ -23,8 +23,9 @@ describe('readSongEditSection', () => {
 });
 
 describe('isSectionFillingScreen', () => {
-  it('gives the room left to the chart, whose text field scrolls', () => {
+  it('gives the room left to the chart, whose text field scrolls, and to the list of links', () => {
     expect(isSectionFillingScreen('chords')).toBe(true);
+    expect(isSectionFillingScreen('links')).toBe(true);
     expect(isSectionFillingScreen('music')).toBe(false);
   });
 });

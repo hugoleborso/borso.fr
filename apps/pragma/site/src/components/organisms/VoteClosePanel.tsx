@@ -70,8 +70,8 @@ export function VoteClosePanel({
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
 
   return (
-    <section className="flex flex-col gap-3 px-4">
-      <div className="sticky top-(--page-header-height,0px) z-10 -mt-4 flex flex-col gap-2 bg-paper pt-4">
+    <section className="flex flex-col gap-3 px-4 sm:px-9">
+      <div className="sticky top-(--page-header-height,0px) z-10 flex flex-col gap-2 bg-paper pt-4 lg:-mt-4">
         <header className="flex items-baseline justify-between">
           <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>
           <span className="text-meta tabular-nums text-ink-soft">
@@ -146,7 +146,7 @@ export function VoteClosePanel({
                   key={song.id}
                   className="flex items-center gap-2 rounded-lg border border-dashed border-rule px-3 py-2"
                 >
-                  <span className="flex-1 min-w-0 truncate text-ink-soft">{song.title}</span>
+                  <span className="flex-1 min-w-0 line-clamp-2 text-ink-soft">{song.title}</span>
                   <IconButton
                     icon="plus"
                     label={t('voting.addToProposal')}

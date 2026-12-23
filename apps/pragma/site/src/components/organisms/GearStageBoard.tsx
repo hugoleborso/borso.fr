@@ -56,18 +56,17 @@ type StageTab = 'stage' | 'gear' | 'channels';
 type StageLayout = 'alone' | 'beside';
 
 const BOARD_CLASS_BY_LAYOUT = {
-  alone:
-    'flex h-[calc(100svh-var(--page-header-height,0px)-4rem-env(safe-area-inset-bottom))] flex-col',
+  alone: 'flex flex-1 flex-col',
   beside:
     'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const STAGE_CLASS_BY_LAYOUT = {
-  alone: 'min-h-0 flex-1',
+  alone: 'flex min-h-fit flex-1 flex-col',
   beside:
     'sticky z-10 self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] stage-landscape:top-0 stage-landscape:h-svh',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const COLUMN_CLASS =
-  'flex min-w-0 flex-col gap-3 px-4 py-3 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
+  'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
 const PINNED_COLUMN_TOP_CLASS =
   'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--page-header-height,0px) stage-landscape:top-0';
 const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
@@ -214,6 +213,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   return (
     <div
       data-gear-stage={isStageShown ? '' : undefined}
+      data-fills-screen={isStageShown && isStageAlone ? '' : undefined}
       className={isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'max-w-[960px]'}
     >
       <div hidden={!isStageShown} className={STAGE_CLASS_BY_LAYOUT[layout]}>

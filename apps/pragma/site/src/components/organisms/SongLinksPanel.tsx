@@ -10,6 +10,8 @@ import {
   SONG_LINK_PROVIDER_LABEL_KEY,
 } from '../../routes/catalog/song-links.core';
 import { EmptyState } from '../molecules/EmptyState';
+import { OneLineChoice } from '../molecules/OneLineChoice';
+import { ReadableText } from '../molecules/ReadableText';
 import { SegmentedChoice } from '../molecules/SegmentedChoice';
 import { SongEmbed } from '../molecules/SongEmbed';
 
@@ -27,18 +29,27 @@ export function SongLinksPanel({ links }: SongLinksPanelProps): JSX.Element {
   const shownLink = links[shownIndex];
   if (shownLink === undefined) return <EmptyState icon="link">{t('catalog.noLinks')}</EmptyState>;
   const names = nameSongLinks(links, (provider) => t(SONG_LINK_PROVIDER_LABEL_KEY[provider]));
+  const options = names.map((name, index) => ({ value: String(index), label: name }));
+  const pickLink = (value: string): void => setPickedIndex(Number(value));
   const isChoiceShown = links.length >= FEWEST_LINKS_TO_CHOOSE_FROM;
   return (
     <>
       {isChoiceShown ? (
-        <SegmentedChoice
-          legend={t('catalog.linksTitle')}
-          options={names.map((name, index) => ({ value: String(index), label: name }))}
+        <OneLineChoice
+          label={t('catalog.linksTitle')}
+          options={options}
           value={String(shownIndex)}
-          onChange={(value) => setPickedIndex(Number(value))}
-        />
+          onChange={pickLink}
+        >
+          <SegmentedChoice
+            legend={t('catalog.linksTitle')}
+            options={options}
+            value={String(shownIndex)}
+            onChange={pickLink}
+          />
+        </OneLineChoice>
       ) : null}
-      <div className="min-h-24 flex-1 lg:max-h-96">
+      <div className="min-h-20 flex-1 lg:max-h-96">
         <SongEmbed
           key={shownLink.url}
           embed={resolveEmbed(shownLink.url)}
@@ -46,7 +57,11 @@ export function SongLinksPanel({ links }: SongLinksPanelProps): JSX.Element {
         />
       </div>
       {shownLink.comment.length > 0 ? (
-        <p className="m-0 line-clamp-2 shrink-0 text-meta text-ink-soft">{shownLink.comment}</p>
+        <ReadableText
+          name={names[shownIndex] ?? ''}
+          text={shownLink.comment}
+          className="shrink-0 text-meta text-ink-soft"
+        />
       ) : null}
     </>
   );

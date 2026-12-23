@@ -4,6 +4,7 @@ import {
   formatClockTime,
   formatDueDate,
   formatTimeAgo,
+  formatSeasonDate,
   formatSessionDate,
   formatSessionDateTime,
   isDueDatePast,
@@ -25,6 +26,25 @@ describe('formatters.utils', () => {
 
     it('returns the input untouched when the ISO string is malformed', () => {
       expect(formatSessionDate('not-a-date', 'en-GB')).toBe('not-a-date');
+    });
+  });
+
+  describe('formatSeasonDate', () => {
+    const IN_DECEMBER = new Date('2026-12-23T12:00:00Z').getTime();
+
+    it('leaves the year out for a date of the season under way, from September to August', () => {
+      expect(formatSeasonDate('2026-12-30T12:00:00Z', IN_DECEMBER, 'fr')).toBe('mer. 30 déc.');
+      expect(formatSeasonDate('2027-08-30T12:00:00Z', IN_DECEMBER, 'fr')).toBe('lun. 30 août');
+      expect(formatSeasonDate('2026-09-02T12:00:00Z', IN_DECEMBER, 'fr')).toBe('mer. 2 sept.');
+    });
+
+    it('keeps the year for a date of another season', () => {
+      expect(formatSeasonDate('2027-09-02T12:00:00Z', IN_DECEMBER, 'fr')).toContain('2027');
+      expect(formatSeasonDate('2026-08-30T12:00:00Z', IN_DECEMBER, 'fr')).toContain('2026');
+    });
+
+    it('returns the input untouched when the ISO string is malformed', () => {
+      expect(formatSeasonDate('not-a-date', IN_DECEMBER, 'fr')).toBe('not-a-date');
     });
   });
 

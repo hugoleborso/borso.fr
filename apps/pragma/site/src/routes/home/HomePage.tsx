@@ -27,7 +27,7 @@ import { TaskSheetHost } from '../../components/organisms/TaskSheetHost';
 import { VisitorQrCodeAction } from '../../components/organisms/VisitorQrCodeAction';
 import { useTaskRowLabels, useTaskSheet } from '../../components/organisms/task-sheet.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { formatSessionDate, formatSessionDateTime } from '../../lib/formatters.utils';
+import { formatSeasonDate, formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { buildMemberSetlistPath } from '../../lib/next-concert.core';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
@@ -223,7 +223,7 @@ export function HomePage(): JSX.Element {
                 nextConcert === null
                   ? null
                   : {
-                      dateLabel: formatSessionDate(nextConcert.date, i18n.language),
+                      dateLabel: formatSeasonDate(nextConcert.date, nowEpochMs, i18n.language),
                       venue: nextConcert.venue,
                       path: `/sessions/${nextConcert.id}`,
                     }

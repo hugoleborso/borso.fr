@@ -21,7 +21,7 @@ const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const DESKTOP_CHROME =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-const BANNER_TEXT = 'Install pragma as an app, for notifications and full screen';
+const BANNER_TEXT = 'Install pragma for notifications and full screen';
 
 function stubDevice(userAgent: string, isStandalone = false): void {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);

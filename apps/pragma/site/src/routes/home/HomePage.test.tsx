@@ -166,7 +166,8 @@ describe('the home page', () => {
     const card = await screen.findByRole('region', { name: 'Next session' });
     const concertLink = within(card).getByRole('link', { name: /Next concert/ });
     expect(concertLink.getAttribute('href')).toBe(`/sessions/${LATER_CONCERT.id}`);
-    expect(within(concertLink).getByText(new RegExp(LATER_CONCERT.venue))).toBeTruthy();
+    const facts = within(concertLink).getByText(new RegExp(LATER_CONCERT.venue));
+    expect(facts.classList.contains('truncate')).toBe(false);
   });
 
   it('does not repeat the concert when the next session is that concert', async () => {

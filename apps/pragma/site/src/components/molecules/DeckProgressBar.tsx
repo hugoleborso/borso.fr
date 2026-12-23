@@ -15,7 +15,7 @@ export function DeckProgressBar({ deckLength, cardIndex }: DeckProgressBarProps)
   const { t } = useTranslation();
 
   return (
-    <div className="shrink-0 px-4">
+    <div className="shrink-0 px-4 sm:px-9">
       <div className="flex items-baseline justify-between gap-3">
         <Overline>{t('voting.songsLeftLabel')}</Overline>
         <span className="font-sans font-semibold tabular-nums text-ink">

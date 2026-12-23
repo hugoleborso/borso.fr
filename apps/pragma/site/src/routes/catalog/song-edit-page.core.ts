@@ -22,7 +22,7 @@ export function readSongEditSection(requested: string | null): SongEditSection {
 }
 
 export function isSectionFillingScreen(section: SongEditSection): boolean {
-  return section === 'chords';
+  return section === 'chords' || section === 'links';
 }
 
 // @FollowsBlueprint core-decision

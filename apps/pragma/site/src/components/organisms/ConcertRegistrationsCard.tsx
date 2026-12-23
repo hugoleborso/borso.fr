@@ -105,7 +105,7 @@ export function ConcertRegistrationsCard({
       <PinnedControls area={pinnedArea}>
         {listedWinners.length === 0 ? null : (
           <p
-            className="m-0 break-words rounded-md bg-accent-soft px-3 py-2 text-meta text-ink"
+            className="m-0 break-words rounded-md bg-accent-soft px-2 py-2 sm:px-3 text-meta text-ink"
             role="status"
           >
             <b className="font-semibold">{t('sessions.winnersTitle')}</b>{' '}

@@ -7,7 +7,12 @@ export type SongPageTab = (typeof SONG_PAGE_TABS)[number];
 export type SongEntryTab = (typeof SONG_VIEW_TABS)[number];
 export type SongViewTab = SongEntryTab | SongPageTab;
 
-const TABS_FILLING_THE_SCREEN: ReadonlySet<SongPageTab> = new Set(['notes', 'chords', 'links']);
+const TABS_FILLING_THE_SCREEN: ReadonlySet<SongPageTab> = new Set([
+  'info',
+  'notes',
+  'chords',
+  'links',
+]);
 
 // @FollowsBlueprint core-decision
 export function readSongPageTab(requested: string | null, isTakeSelected: boolean): SongPageTab {

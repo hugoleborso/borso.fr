@@ -106,7 +106,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col gap-3 px-4 pt-3 sm:px-9 sm:pt-7',
+        'flex max-w-3xl flex-col gap-2 px-4 pt-2 sm:gap-3 sm:px-9 sm:pt-7',
         isFillingScreen ? FILLING_CLASS : null,
       )}
     >
@@ -142,7 +142,10 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
 
       <div
         role="tabpanel"
-        className={composeClassName('flex flex-col gap-3', isFillingScreen ? FILLING_CLASS : null)}
+        className={composeClassName(
+          'flex flex-col gap-1.5 sm:gap-3',
+          isFillingScreen ? FILLING_CLASS : null,
+        )}
       >
         {
           {
@@ -150,7 +153,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
               <>
                 <Card
                   variant="flat"
-                  className="flex items-center gap-3 bg-sunk border-0 py-1 sm:py-1"
+                  className="flex shrink-0 items-center gap-3 bg-sunk border-0 py-0 sm:py-1"
                 >
                   <h2 className={ENERGY_LABEL_CLASS}>{t('catalog.baseEnergy')}</h2>
                   <SongEnergyField
@@ -160,14 +163,14 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                   />
                 </Card>
                 <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
-                <p className="m-0 flex items-center gap-2 text-meta text-ink-soft">
+                <p className="m-0 flex shrink-0 items-center gap-2 text-meta text-ink-soft">
                   <Icon name="setlist" size="sm" />
                   {t(setlistsLine.messageKey, { names: setlistsLine.names })}
                 </p>
                 {props.compositionId === null ? null : (
                   <Link
                     to={`/compos/${props.compositionId}/sketch`}
-                    className="inline-flex min-h-11 items-center gap-2 self-start text-meta text-accent"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-meta text-accent"
                   >
                     <Icon name="compos" size="sm" />
                     {t('compos.openSketch')}
@@ -183,7 +186,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 instruments={instruments}
                 heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
                 surface="song"
-                previewClassName="min-h-40 flex-1"
+                previewClassName="min-h-24 flex-1"
                 action={
                   <ButtonLink
                     to={`/catalog/${song.id}/scene`}

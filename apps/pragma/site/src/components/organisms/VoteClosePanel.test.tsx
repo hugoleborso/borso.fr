@@ -45,4 +45,26 @@ describe('VoteClosePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
     expect(onClose).toHaveBeenCalledExactlyOnceWith(['One', 'Two', 'Three']);
   });
+
+  it('wraps a long title in both tabs, gives the buttons a line of their own, and lets nothing slide under the tabs', async () => {
+    const user = userEvent.setup();
+    render(
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={SONGS_BY_ID}
+        addableSongs={SONGS}
+        targetSongCount={1}
+        isClosing={false}
+        onClose={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const kept = screen.getByText('One');
+    expect(kept.classList.contains('line-clamp-2')).toBe(true);
+    expect(kept.closest('li')?.classList.contains('flex-wrap')).toBe(true);
+    expect(screen.getByRole('tablist').closest('.-mt-4')).toBeNull();
+    expect(screen.getByRole('list').closest('.sm\\:px-9')).not.toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
+    expect(screen.getByText('Two').classList.contains('line-clamp-2')).toBe(true);
+  });
 });

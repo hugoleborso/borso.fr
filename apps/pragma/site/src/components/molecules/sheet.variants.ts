@@ -21,4 +21,6 @@ export const sheetVariants = cva(
 
 export type SheetVariantProps = VariantProps<typeof sheetVariants>;
 
-export const SHEET_BODY_CLASS = 'min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pb-4';
+export const SHEET_BODY_CLASS =
+  'min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pb-4 ' +
+  'has-[[data-fits-sheet]]:flex has-[[data-fits-sheet]]:flex-col';

@@ -19,8 +19,11 @@ export interface SongLineupChipsProps {
 export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section aria-label={t('catalog.defaultLineup')} className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
+    <section
+      aria-label={t('catalog.defaultLineup')}
+      className="flex min-h-21 flex-col gap-1 sm:gap-2"
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <h2 className="m-0 text-label tracking-wider uppercase text-ink-soft font-medium">
           {t('catalog.defaultLineup')}
         </h2>
@@ -31,7 +34,10 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
       {rows.length === 0 ? (
         <NoLineupNotice />
       ) : (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the lineup, the one list of a tab whose page does not scroll
+          className="m-0 flex min-h-11 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain p-0 sm:gap-2"
+        >
           {rows.map((row) => {
             const namedInWords = selectInstrumentIdsNamedInWords(
               row.instruments.map((instrument) => ({

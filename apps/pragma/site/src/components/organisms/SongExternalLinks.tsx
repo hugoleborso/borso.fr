@@ -23,7 +23,10 @@ export function SongExternalLinks({ links, onRemove }: SongExternalLinksProps): 
   const { t } = useTranslation();
   if (links.length === 0) return null;
   return (
-    <ul className="m-0 mt-2 flex list-none flex-col p-0">
+    <ul
+      // eslint-disable-next-line borso/no-vertical-scroll-container -- the links, the one list of a section whose page does not scroll
+      className="m-0 mt-2 flex min-h-0 list-none flex-col overflow-y-auto overscroll-contain p-0"
+    >
       {links.map((link, index) => (
         <li key={link.url} className="flex min-h-11 items-center gap-2 text-meta">
           <span className="shrink-0 font-medium text-ink">

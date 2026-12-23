@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
@@ -103,7 +104,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-2">
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 *:shrink-0">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -122,31 +123,41 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             )}
           </form.Field>
         </div>
-        <div className={FIELD_CLASS}>
+        <div className={composeClassName(FIELD_CLASS, 'min-h-20 shrink!')}>
           <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
           <form.Field name="assigneeId">
             {(field) => (
-              <div className="flex flex-wrap gap-1" role="group">
-                <Chip pressed={field.state.value === null} onPress={() => field.handleChange(null)}>
-                  <Icon name="members" />
-                  {t('tasks.unassigned')}
-                </Chip>
-                {props.members.map((member) => (
+              <ul
+                aria-label={t('tasks.assignee')}
+                // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
+                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto overscroll-contain p-0"
+              >
+                <li>
                   <Chip
-                    key={member.id}
-                    pressed={field.state.value === member.id}
-                    onPress={() => field.handleChange(member.id)}
+                    pressed={field.state.value === null}
+                    onPress={() => field.handleChange(null)}
                   >
-                    <Avatar
-                      size="xs"
-                      aria-hidden="true"
-                      initials={memberInitial(member.firstName)}
-                      color={member.color}
-                    />
-                    {member.firstName}
+                    <Icon name="members" />
+                    {t('tasks.unassigned')}
                   </Chip>
+                </li>
+                {props.members.map((member) => (
+                  <li key={member.id}>
+                    <Chip
+                      pressed={field.state.value === member.id}
+                      onPress={() => field.handleChange(member.id)}
+                    >
+                      <Avatar
+                        size="xs"
+                        aria-hidden="true"
+                        initials={memberInitial(member.firstName)}
+                        color={member.color}
+                      />
+                      {member.firstName}
+                    </Chip>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </form.Field>
         </div>
@@ -243,7 +254,8 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                   onChange={(event) => field.handleChange(event.target.value)}
                   maxLength={TASK_NOTES_MAX_LENGTH}
                   rows={NOTES_ROWS}
-                  className="font-display italic"
+                  // eslint-disable-next-line borso/no-vertical-scroll-container -- a text field capped at 96 px, whose own text would be cut past the cap
+                  className="max-h-24 overflow-y-auto font-display italic"
                 />
               )}
             </form.Field>

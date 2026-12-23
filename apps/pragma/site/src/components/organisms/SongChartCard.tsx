@@ -212,7 +212,10 @@ function SongChartEditor(props: SongChartCardProps): JSX.Element | null {
   if (props.card.kind === 'chordpro') {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-1">
-        <label className={FIELD_LABEL_CLASS} htmlFor={chordTextId}>
+        <label
+          className={composeClassName(FIELD_LABEL_CLASS, 'max-sm:sr-only')}
+          htmlFor={chordTextId}
+        >
           {t('catalog.chordsTextLabel')}
         </label>
         <textarea
@@ -220,7 +223,7 @@ function SongChartEditor(props: SongChartCardProps): JSX.Element | null {
           value={props.card.chordproText}
           onChange={(event) => props.onChordproChange(event.target.value)}
           placeholder={t('catalog.chordsTextPlaceholder')}
-          className={composeClassName(inputVariants(), 'min-h-24 flex-1 resize-none font-mono')}
+          className={composeClassName(inputVariants(), 'min-h-12 flex-1 resize-none font-mono')}
           maxLength={CHORDPRO_TEXT_MAX_LENGTH}
         />
       </div>

@@ -65,7 +65,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
           >
             <Icon name="audience" className="shrink-0 text-accent" />
             <span className="shrink-0 font-medium">{t('nextConcert.label')}</span>
-            <span className="min-w-0 truncate text-ink-soft">
+            <span className="min-w-0 wrap-anywhere text-ink-soft">
               {[props.nextConcert.dateLabel, props.nextConcert.venue]
                 .filter((part) => part !== null)
                 .join(' · ')}
