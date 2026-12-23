@@ -6,7 +6,6 @@ export const CLICK_FOLLOWS_WITHIN_MS = 400;
 const IN_CAPTURE: AddEventListenerOptions = { capture: true };
 const FOCUSED_FIELD_SELECTOR = 'input:focus, textarea:focus, [contenteditable="true"]:focus';
 
-/** @DependsOnExternal browser-pointer-events */
 // @FollowsBlueprint injected-browser-api
 export function holdLayoutThroughPress(host: Window = window): void {
   const { document } = host;
