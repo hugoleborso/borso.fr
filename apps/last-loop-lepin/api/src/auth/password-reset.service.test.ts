@@ -105,6 +105,27 @@ describe('password-reset.service', () => {
     }
   });
 
+  it('records whether the address is known and that a password changed, and never whose', async () => {
+    const signedUp = await signUpWithPassword(LOU, new Date());
+    const known = await runCapturingWideEvent(async () => {
+      await askForLink();
+    });
+    const unknown = await runCapturingWideEvent(async () => {
+      await requestPasswordReset({ email: 'nobody@example.fr' }, new Date());
+    });
+    const token = readLastToken();
+    const chosen = await runCapturingWideEvent(async () => {
+      await chooseNewPassword({ token, password: NEW_PASSWORD }, new Date());
+    });
+
+    expect(JSON.parse(known)).toMatchObject({ 'auth.password_reset_known': true });
+    expect(JSON.parse(unknown)).toMatchObject({ 'auth.password_reset_known': false });
+    expect(JSON.parse(chosen)).toMatchObject({ 'auth.is_password_reset': true });
+    for (const secret of [signedUp.account.id, LOU.email, 'nobody@example.fr', token]) {
+      expect(known + unknown + chosen).not.toContain(secret);
+    }
+  });
+
   it('sends one e-mail to a password account, whatever the case typed, linking to the stage that sent it', async () => {
     await signUpWithPassword(LOU, new Date());
     await requestPasswordReset({ email: 'LOU@Example.FR' }, new Date());

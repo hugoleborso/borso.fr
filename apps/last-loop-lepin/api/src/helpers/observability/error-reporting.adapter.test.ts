@@ -9,7 +9,7 @@ import {
   traceIncomingRequest,
 } from './error-reporting.adapter';
 import { redactDatabaseSpan } from './database-span.core';
-import { redactFailedQuery } from './failed-query.core';
+import { redactFailedQuery } from './failed-query-report.core';
 
 const requestSpan = vi.hoisted(() => ({
   setAttribute: vi.fn(),
