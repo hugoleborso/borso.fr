@@ -29,8 +29,10 @@ screen to choose the new password, and the SES identity of the sender.
    somebody is signed in on the browser, and nothing else of the account page
    shows with it.
 5. Once the password is chosen, the page says so and offers one button to the
-   sign-in form, at `/compte` with the token gone from the address bar.
-6. A link that is unknown, already used or older than one hour is refused with
+   sign-in form, at `/compte` with the token gone from the address bar. Choosing
+   the password signs this browser out, so the form shows even when another
+   account was signed in on it.
+6. A link that is unknown, malformed, already used or older than one hour is refused with
    a sentence saying to ask for a new one, and the page offers the way back to
    `/compte`.
 7. Every text exists in French and in English, and every screen fits 375 px.
@@ -54,7 +56,7 @@ screen to choose the new password, and the SES identity of the sender.
     session of the account, clears its failed sign-in attempts, and lifts the
     "choose a new password" step an organiser's reset may have left.
 12. A token works once. Two resets sent at once with one token change the
-    password once.
+    password once. A reset also cancels the account's other unused links.
 13. A reset never gives a password to a Google account. When a Google sign-in
     took the account over between the e-mail and the click, the link is refused
     as expired. Better Auth's own `resetPassword` creates a password sign-in
@@ -64,7 +66,8 @@ screen to choose the new password, and the SES identity of the sender.
 15. An e-mail SES refuses changes nothing in the answer. The API records the
     refusal in its wide event as `account.email_refused` and reports it to
     Sentry. A sent one records `account.email_message_id`. No token and no
-    e-mail address reaches the event or Sentry.
+    e-mail address reaches the event or Sentry, a request that fails in the
+    database included.
 
 ### The e-mail
 
@@ -90,6 +93,12 @@ screen to choose the new password, and the SES identity of the sender.
     to `packages/shared/account-handling/`. The words, the page path and the
     sender stay in each application. Archipel's e-mails keep the same subject,
     text and link.
+
+## Defect fixed on the way
+
+- After a sign-out, `/compte` shows the sign-in form alone. It kept the
+  registration block of the account that left until a reload, on `main` too
+  (inferred from its code). The visual validation found it.
 
 ## Decisions taken
 
