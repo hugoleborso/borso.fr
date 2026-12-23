@@ -35,8 +35,8 @@ The heights marked "prototype" were measured by changing the live page. The othe
 
 In each *Video path* the site is `http://localhost:5178`. The codes are those the fill script `seed.mjs` writes in `state.json`: `<bidding>`, `<scoring>`, `<scoringFull>` and `<finished>`. The signed-in account and its twelve games are the answers `run.mjs` mocks. Each path is filmed at both sizes, before and after, with the same gestures.
 
-1. **Home keeps its buttons in view.** « Jouer », the code field and its buttons stay at the bottom, and the title at the top. The players between them are the one list, and scroll alone when they are more than fit. The name field sits under the list and does not move the buttons.
-   *Video path*: `/` with sixteen known players, scroll the players, tap « + », try to scroll the page.
+1. **Home keeps its buttons in view.** « Jouer », the code field and its buttons stay at the bottom, and the title at the top. The players between them are the one list, and scroll alone when they are more than fit. They sit behind a ship's window: a rounded brass rim with bolts, dark inside, lit from the top left. A row cut at the top or at the bottom goes into the shadow of the rim. The window is there with one player or sixteen. It is as tall as its players, up to the room left, and « + » is inside it. The four portraits of a row keep their 64 px at 375 px. The name field sits under the list and does not move the buttons.
+   *Video path*: `/` with sixteen known players, scroll the players to the middle and to the end, tap « + », try to scroll the page. Then `/` with three known players, tap each.
 
 2. **« Mes parties » opens in a sheet.** The strip that slides sideways leaves home. When signed in, a button named « Mes parties » takes the place of the key button beside the code field, which only a signed-out player sees. It opens a sheet with the same cards in two columns, newest first, and only the cards scroll. The button is not drawn without a game.
    *Video path*: `/` signed in, tap « Mes parties », scroll, tap a game (before: slide the strip).
@@ -70,6 +70,8 @@ The names `common.scores`, `common.done`, `account.openGame` and `scores.cell` d
 ## Product choices
 
 - **Your games move behind a button.** You no longer see your last two games on opening the app. You see them all at once after one tap. Rejected: keeping the strip and shrinking the title. It fits with eight players seated, and overflows as soon as a third row of players shows.
+- **The players of home are behind a brass window.** You see a cut row go behind the rim, instead of stopping on the bare wood. Rejected: a stern window in dark wood with brass corners. It reads as a picture frame, and its straight corners are not the round brass the portraits already wear. Rejected: a full circle, which leaves no room for four columns.
+- **Only home has the window.** « Mes parties », the results and « Manches » keep their edges, because their cards and their table already have a frame of their own. Rejected: the window around « Mes parties ». It would be a frame inside the sheet, and would narrow the two columns.
 - **« Scores » opens on the ranking.** You see who leads first, and the detail of the rounds after one tap. Rejected: opening on the table, which has no total.
 - **The winner is crowned on the tile.** You no longer see the large portrait at the end. Rejected: keeping it above the tiles. It takes 156 px where about 100 are left, and a tie of three winners takes a second row.
 - **The parts of the pirate come first.** The sheet opens on « Traits », because the colour already differs for each player. Rejected: one tab without the names of the parts, where you would guess what an arrow changes.

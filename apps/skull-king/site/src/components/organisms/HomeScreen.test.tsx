@@ -35,6 +35,33 @@ describe('HomeScreen', () => {
     expect(nameField !== null && isBefore(nameField, play)).toBe(true);
   });
 
+  it.each([0, 3, 8])(
+    'frames %i known players and the add button in the window, and nothing else',
+    async (count) => {
+      saveRegulars(makeFixturePlayers().slice(0, count));
+      stage.show(<HomeScreen />);
+      await press('Ajouter un joueur');
+
+      const ship = document.querySelector('.ship-window');
+      expect(ship?.querySelectorAll('ul > li')).toHaveLength(count + 1);
+      expect(ship?.contains(getNamed('button', 'Ajouter un joueur'))).toBe(true);
+      expect(ship?.querySelectorAll('input, form')).toHaveLength(0);
+      expect(ship?.contains(getNamed('button', 'Jouer'))).toBe(false);
+      expect(ship?.contains(document.querySelector('h1'))).toBe(false);
+    },
+  );
+
+  it('clips the players at the opening of the window, under a glass that lets taps through', () => {
+    saveRegulars(makeFixturePlayers());
+    stage.show(<HomeScreen />);
+
+    const opening = getNamed('button', 'Ajouter Anne').closest('ul')?.parentElement;
+    const glass = opening?.lastElementChild;
+    expect(opening?.className).toContain('overflow-hidden');
+    expect(glass?.className).toContain('ship-window-glass');
+    expect(glass?.className).toContain('pointer-events-none');
+  });
+
   it('opens the account games in a sheet, newest first, from a button beside the code field', async () => {
     stage.show(<HomeScreen />, {
       myGames: [

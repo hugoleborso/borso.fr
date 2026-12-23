@@ -29,6 +29,7 @@ import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { ScrollList } from '../atoms/ScrollList';
+import { ShipWindow } from '../atoms/ShipWindow';
 import { TextInput } from '../atoms/TextInput';
 import { RosterMark } from '../molecules/RosterMark';
 import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
@@ -95,56 +96,60 @@ export function HomeScreen() {
         {t('appName')}
       </h1>
 
-      <ScrollList className="grid flex-1 grid-cols-4 content-start gap-x-2 gap-y-4 px-4 py-2">
-        {accountSeat === null ? null : (
-          <RosterMark
-            player={accountSeat}
-            isSeated
-            label={t('account.title')}
-            onPress={() => {
-              setIsAccountOpen(true);
-            }}
-          />
-        )}
-        {table.map((player, seat) => (
-          <RosterMark
-            key={seat}
-            player={player}
-            isSeated
-            label={t('home.editPlayer', { name: player.name })}
-            onPress={() => {
-              setEditedSeat(seat);
-            }}
-          />
-        ))}
-        {canAdd
-          ? absentRegulars.map((regular) => (
+      <div className="flex min-h-35 flex-1 flex-col px-1.5">
+        <ShipWindow>
+          <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1 py-3">
+            {accountSeat === null ? null : (
               <RosterMark
-                key={regular.name}
-                player={regular}
-                isSeated={false}
-                label={t('home.addRegular', { name: regular.name })}
+                player={accountSeat}
+                isSeated
+                label={t('account.title')}
                 onPress={() => {
-                  setTable(seatPlayer(table, regular));
+                  setIsAccountOpen(true);
                 }}
               />
-            ))
-          : null}
-        {canAdd ? (
-          <li className="flex flex-col items-center">
-            <Button
-              variant="dashed"
-              aria-label={t('home.addPlayer')}
-              aria-expanded={isNaming}
-              onClick={() => {
-                setIsNaming(true);
-              }}
-            >
-              <Glyph name="plus" className="size-6.5" />
-            </Button>
-          </li>
-        ) : null}
-      </ScrollList>
+            )}
+            {table.map((player, seat) => (
+              <RosterMark
+                key={seat}
+                player={player}
+                isSeated
+                label={t('home.editPlayer', { name: player.name })}
+                onPress={() => {
+                  setEditedSeat(seat);
+                }}
+              />
+            ))}
+            {canAdd
+              ? absentRegulars.map((regular) => (
+                  <RosterMark
+                    key={regular.name}
+                    player={regular}
+                    isSeated={false}
+                    label={t('home.addRegular', { name: regular.name })}
+                    onPress={() => {
+                      setTable(seatPlayer(table, regular));
+                    }}
+                  />
+                ))
+              : null}
+            {canAdd ? (
+              <li className="flex min-h-22.5 flex-col items-center">
+                <Button
+                  variant="dashed"
+                  aria-label={t('home.addPlayer')}
+                  aria-expanded={isNaming}
+                  onClick={() => {
+                    setIsNaming(true);
+                  }}
+                >
+                  <Glyph name="plus" className="size-6.5" />
+                </Button>
+              </li>
+            ) : null}
+          </ScrollList>
+        </ShipWindow>
+      </div>
 
       {isNaming ? (
         <form
