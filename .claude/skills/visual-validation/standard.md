@@ -48,7 +48,7 @@ stays in every clone for good, even once deleted. `scripts/check-no-media-in-doc
 refuses one under `docs/` in pre-commit and CI.
 
 - **A screenshot a FAIL row references goes to the orphan branch `screenshots/<branch>`**,
-  through `scripts/pr/publish-screenshots.sh`. A FAIL report without the screenshot it
+  which the skill publishes, never the agent. A FAIL report without the screenshot it
   references is unrebuttable, and that branch keeps it as long as the branch lives.
 - **Every other screenshot waits in the gitignored `.pending-upload/`**, then
   `scripts/pr/publish-screenshots.sh --pr` publishes it to the previews CDN, which expires it after 60 days. The report cites it by its

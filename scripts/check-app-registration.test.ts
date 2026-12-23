@@ -9,13 +9,18 @@ const CLIENT_PATH = 'apps/demo/api/src/database/client.ts';
 
 const REGISTERED_TREE: Readonly<Record<string, string>> = {
   '.github/path-filters.yml': "demo: 'apps/demo/**'",
-  'commitlint.config.js': "  'demo',",
   'README.md': '# borso.fr',
 };
 
 const RETRYING_CLIENT =
   'cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });';
 const BARE_CLIENT = 'cachedDatabase = drizzle(client, { schema });';
+
+const PREVIEWED_APP = {
+  'apps/demo/cdk/lib/stack.ts': "new PreviewableApp(this, 'App', { bucketNameSuffix: 'account' });",
+  'apps/demo/package.json': '{}',
+};
+const EDGE_FUNCTION_PATH = 'infra/cdk/src/internal/cf-host-routing-function.code.js';
 
 const trees: string[] = [];
 
@@ -60,5 +65,20 @@ describe('check-app-registration.sh, on a database client', () => {
 
   it('passes an app whose client calls no Drizzle at all', () => {
     expect(runGate({ [CLIENT_PATH]: 'export const client = postgres(url);' })).toBe(0);
+  });
+});
+
+describe('check-app-registration.sh, on the edge function of the previews', () => {
+  it('passes a previewed app the edge function lists', () => {
+    expect(runGate({ ...PREVIEWED_APP, [EDGE_FUNCTION_PATH]: "  'demo'," })).toBe(0);
+  });
+
+  it('refuses a previewed app the edge function does not list', () => {
+    expect(runGate({ ...PREVIEWED_APP, [EDGE_FUNCTION_PATH]: "  'other'," })).toBe(1);
+  });
+
+  it('passes an unlisted app that opted out of previews', () => {
+    const optedOut = { 'apps/demo/package.json': '{ "previews": false }' };
+    expect(runGate({ ...PREVIEWED_APP, ...optedOut, [EDGE_FUNCTION_PATH]: '' })).toBe(0);
   });
 });

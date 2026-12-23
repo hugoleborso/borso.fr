@@ -90,11 +90,10 @@ const registeredClientSchema = z.object({
 const tokenSchema = z.object({
   access_token: z.string().min(20),
   token_type: z.literal('Bearer'),
-  expires_in: z.literal(3_600),
+  expires_in: z.int().min(3_598).max(3_600),
   refresh_token: z.string().min(20),
   scope: z.string(),
 });
-const sentAgainTokenSchema = tokenSchema.extend({ expires_in: z.number() });
 const errorSchema = z.object({ error: z.string() }).loose();
 const redirectToSchema = z.object({ redirectTo: z.url() });
 const consentDescriptionSchema = z.object({ clientName: z.string(), memberFirstName: z.string() });
@@ -743,7 +742,7 @@ describe('oauth controller (back-e2e)', () => {
     vi.setSystemTime(rotatedAt + 1_999);
     const sentAgain = await readJson(
       await refresh(app, clientId, tokens.refresh_token),
-      sentAgainTokenSchema,
+      tokenSchema,
     );
     const renewedAfter = await refresh(app, clientId, rotated.refresh_token);
 

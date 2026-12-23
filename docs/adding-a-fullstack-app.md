@@ -87,12 +87,14 @@ See [`docs/dantotsus/cdk-destroy-all-wipes-the-shared-cluster-stack.md`](./danto
 
 ## What has to learn the application's name
 
-Copying the folder gets none of these, and the first four are gated.
+Copying the folder gets none of these, and the third column says what is gated.
 
 | Where | What | Gated by |
 | --- | --- | --- |
 | `.github/path-filters.yml` | `<slug>: 'apps/<slug>/**'` | `scripts/check-app-registration.sh` |
-| `commitlint.config.js` | `<slug>` in `scope-enum` | `scripts/check-app-registration.sh` |
+| `infra/cdk/src/internal/cf-host-routing-function.code.js` | `<slug>` in `SINGLE_PAGE_APPS`, then the shared snapshot | `scripts/check-app-registration.sh` |
+| `README.md` | the app's title in the hero's alt text, and its phone in the image | `scripts/check-app-registration.sh`, for the text only |
+| `.github/workflows/deploy.yml` and `preview.yml` | the `<APP>_SENTRY_DSN` line | nothing |
 | `knip.json` | a `workspaces` entry naming the entry points | `pnpm exec knip` |
 | `apps/<slug>/VOCABULARY.md` | the application's nouns, linked from `docs/VOCABULARY.md` | `scripts/check-vocabulary-paths.sh` |
 | `apps/<slug>/**/INVARIANTS.md` | the rules a term holds and the tests that hold them, in the folder the term lives in | `scripts/check-vocabulary-paths.sh` |
