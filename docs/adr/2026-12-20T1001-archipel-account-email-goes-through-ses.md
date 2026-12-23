@@ -42,10 +42,18 @@ spec Q.O.D. "Does a player confirm their e-mail address?"). Signing up opens the
 account at once and sends nothing. The verification message, its link and its
 resend are removed, and the shared account factory no longer has a verification
 kind. The decision is unchanged for the password reset, which still goes through
-Amazon SES and still waits on production access. Every mention of a verification
-above and below describes the state before this date. What is given up is the
-cost Option B names: an address can be someone else's. Its owner can take the
-account back with a password reset, which ends the open sessions.
+Amazon SES. AWS granted production access on 2026-12-23, so SES no longer limits
+delivery to verified addresses (measured, evidence in
+`docs/operator-backlog/ses-production-access-for-archipel.md`). A production
+reset arriving in a mailbox has not been observed yet. Every mention of a
+verification or of the wait for production access above and below describes the
+state before this date.
+
+What is given up is the cost Option B names: an address can be someone else's.
+A password reset gives its owner only part of the account back. The reset
+changes the password and ends the open sessions. A passkey added before it stays
+in place and still signs in, so whoever opened the account with that address can
+come back with one.
 
 ## Alternatives considered
 

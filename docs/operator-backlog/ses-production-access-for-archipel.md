@@ -1,6 +1,5 @@
 ---
-status: done
-closed: 2026-12-23
+status: open
 found-in: '#556'
 right: 'a shared-deploy dispatch, then AWS write as Borso-Admin (SES account settings)'
 ---
@@ -67,3 +66,5 @@ Measured on 2026-12-23, as `Borso-Admin`, after `shared-deploy` ran on the merge
 - `aws sesv2 get-email-identity --email-identity archipel.borso.fr --region eu-west-3` answered `VerifiedForSendingStatus: true` and DKIM `SUCCESS`.
 - `put-account-details` was sent at 00:02:53 UTC, and `aws sesv2 get-account` then answered `ProductionAccessEnabled: true` with the review `GRANTED`.
 - No e-mail to a real mailbox has been observed yet.
+
+What is left: a password reset asked on production, seen arriving in a mailbox SES never verified.

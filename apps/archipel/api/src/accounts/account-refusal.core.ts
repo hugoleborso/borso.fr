@@ -25,7 +25,13 @@ const REFUSAL_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string, GameErrorCode> = new
   ['VALIDATION_ERROR', 'passkey-refused'],
 ]);
 
+const ACCOUNT_NOT_WRITTEN_CODE = 'FAILED_TO_CREATE_USER';
+
 // @FollowsBlueprint core-lookup-table
 export function selectAccountRefusal(accountHandlingCode: string | null): GameErrorCode | null {
   return REFUSAL_BY_ACCOUNT_HANDLING_CODE.get(String(accountHandlingCode)) ?? null;
+}
+
+export function isAccountNotWritten(accountHandlingCode: string | null): boolean {
+  return accountHandlingCode === ACCOUNT_NOT_WRITTEN_CODE;
 }

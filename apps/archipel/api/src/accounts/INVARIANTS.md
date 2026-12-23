@@ -38,6 +38,13 @@ Held by: `accounts.repository.test.ts` › keeps one seat for an account two gue
   mailbox to play. The only account e-mail is a password reset.
 Held by: `accounts.controller.test.ts` › moves the guest seats to the new account at once, and sends no e-mail
 
+- Sign-ups sent at once for one address open one account. Each of the others is
+  refused as a later one would be, as an address already taken.
+Held by: `accounts.controller.test.ts` › opens one account when sign-ups for one address arrive at once, and refuses the others as taken
+
+- A refused reset e-mail is logged and changes nothing for the player.
+Held by: `accounts.controller.test.ts` › answers a reset whose e-mail is refused, logs the refusal, and leaves the old password working
+
 - A reset asked for an unknown address answers what a known one answers, so
   nobody learns which addresses have an account.
 Held by: `accounts.controller.test.ts` › answers the same to a reset asked for an unknown address, and sends nothing

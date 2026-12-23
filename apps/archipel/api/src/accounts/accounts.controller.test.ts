@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import {
   addGroupMember,
   Browser,
@@ -27,6 +28,12 @@ import {
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'staple battery horse';
 const SIGN_INS_AT_ONCE = 3;
+const SIGN_UPS_AT_ONCE = 3;
+
+const refusedEmailSchema = z.object({
+  'account.email_kind': z.string(),
+  'account.email_refused': z.string(),
+});
 
 function lastEmailText(): string {
   return listRecordedAccountEmails().at(-1)?.text ?? '';
@@ -199,6 +206,26 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect(await readRefusal(response)).toBe('email-taken');
   });
 
+  it('opens one account when sign-ups for one address arrive at once, and refuses the others as taken', async () => {
+    const responses = await runWithWritesToTableHeld(
+      'auth_user',
+      SIGN_UPS_AT_ONCE,
+      async () =>
+        await Promise.all(
+          Array.from(
+            { length: SIGN_UPS_AT_ONCE },
+            async () => await signUp(new Browser(), 'ada@example.org'),
+          ),
+        ),
+    );
+    const refused = responses.filter((response) => response.status !== 201);
+    expect(refused.map((response) => response.status)).toStrictEqual([409, 409]);
+    expect(await Promise.all(refused.map(readRefusal))).toStrictEqual([
+      'email-taken',
+      'email-taken',
+    ]);
+  });
+
   it('signs in with the password, and refuses a wrong one', async () => {
     const created = await readPlayer(await signUp(new Browser(), 'ada@example.org'));
     const wrong = await new Browser().request('POST', '/api/accounts/sign-in/password', {
@@ -271,13 +298,22 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect(signedIn.status).toBe(200);
   });
 
-  it('answers a reset whose e-mail is refused, and leaves the old password working', async () => {
+  it('answers a reset whose e-mail is refused, logs the refusal, and leaves the old password working', async () => {
     await signUp(new Browser(), 'ada@example.org');
     refuseNextAccountEmails();
+    const write = vi.spyOn(process.stdout, 'write');
     const asked = await new Browser().request('POST', '/api/accounts/password-reset/request', {
       email: 'ada@example.org',
     });
+    const refusals = write.mock.calls.flatMap(([line]) => {
+      const refusal = refusedEmailSchema.safeParse(JSON.parse(String(line)));
+      return refusal.success ? [refusal.data] : [];
+    });
+    write.mockRestore();
     expect(asked.status).toBe(204);
+    expect(refusals).toStrictEqual([
+      { 'account.email_kind': 'password-reset', 'account.email_refused': 'MessageRejected' },
+    ]);
     const signedIn = await new Browser().request('POST', '/api/accounts/sign-in/password', {
       email: 'ada@example.org',
       password: PASSWORD,

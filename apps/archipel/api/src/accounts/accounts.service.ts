@@ -15,9 +15,11 @@ import {
   finishPasskeyRegistration,
   finishPasskeySignIn,
   GUEST_EMAIL_DOMAIN,
+  type PasswordSignUp,
   readSessionPlayerId,
   resetPassword,
   SESSION_COOKIE_NAME,
+  type SignedInPlayer,
   signInWithGoogle,
   signInWithPassword,
   signUpWithPassword,
@@ -25,7 +27,7 @@ import {
   startPasskeyRegistration,
   startPasskeySignIn,
 } from './account-handling.adapter';
-import { selectAccountRefusal } from './account-refusal.core';
+import { isAccountNotWritten, selectAccountRefusal } from './account-refusal.core';
 import { readGoogleClientId } from './accounts.environment';
 import {
   changeProfile,
@@ -151,11 +153,23 @@ export async function startGuest(
   return { player: await readPlayerOrRefuse(session.playerId), cookies: session.cookies };
 }
 
+async function signUpAskingAgainWhenNotWritten(
+  account: PasswordSignUp,
+  requestHeaders: Headers,
+): Promise<CeremonyAnswer<SignedInPlayer>> {
+  try {
+    return await signUpWithPassword(account, requestHeaders);
+  } catch (error) {
+    if (!isAccountNotWritten(readAccountHandlingErrorCode(error))) throw error;
+    return await signUpWithPassword(account, requestHeaders);
+  }
+}
+
 export async function signUp(input: SignUpInput, requestHeaders: Headers): Promise<SignedIn> {
   return await toSignedIn(
     await answeringRefusals(
       async () =>
-        await signUpWithPassword(
+        await signUpAskingAgainWhenNotWritten(
           { email: input.email, password: input.password, name: input.nickname },
           requestHeaders,
         ),
