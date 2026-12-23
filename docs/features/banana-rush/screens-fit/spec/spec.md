@@ -1,0 +1,48 @@
+# Banana Rush says nothing twice
+
+## Goal
+
+A player of Banana Rush reads only what helps them play. The rules are the *Product invariants* of `docs/standards/05-frontend-architecture.md`.
+
+Every screen already fits, so this spec only deletes two texts. It changes no layout, no API, no data and no action.
+
+## Measured today
+
+Measured on 2026-12-23 on the local dev server, in French, with eight players (the most the rules allow), names of 16 characters (the longest the form takes) and games played to their end. 24 screens and states were measured at 375 x 667 and 1280 x 720. The app hides what overflows, so the measure also compared the lowest edge of each list with the block under it.
+
+No screen scrolls and nothing is hidden. The tightest one is the bid with the last round shown and an error from the server. Its list ends at 625 px of the 655 available on the phone.
+
+| Screen | Text | Why the reader loses nothing |
+|---|---|---|
+| Home | « Mise en secret. Rafle la caisse. Paie la taxe. » | « Comment on joue » says it, one tap below |
+| End of the game | « Partie terminée » | « Constantin-Alexi gagne la partie » or « Égalité au sommet » follows it |
+
+Four French rules and four English ones pass 80 characters, up to 111. They are read on purpose in « Comment on joue », a screen that holds the rules and the way back. It fits without scrolling. The operator allowed such a text on 2026-12-23, so they stay.
+
+## Behaviours
+
+In each *Video path* the site is `http://localhost:5177`. `<finished>` is the code the fill script `seed.mjs` writes in `state.json`.
+
+1. **Home goes from the name to the buttons.** The line under « Banana Rush » is deleted, with its key `tagline` in both languages. No test reads it.
+   *Video path*: `/`, tap « Comment on joue », tap « Retour ».
+
+2. **The end of the game starts with the winner.** « Partie terminée » is deleted, with its key `final.title` in both languages. The monkey and the sentence that names the winner stay. No test reads it.
+   *Video path*: `/partie/<finished>`, tap « Récap », tap « Retour aux scores ».
+
+## Product choices
+
+- **The home line goes.** A new player sees the monkeys, the name and three buttons, and learns the game in « Comment on joue ». Rejected: keeping it as a slogan. It informs nobody who already plays.
+- **« On attend les autres singes… » stays.** You read it after your bid. Without it, nothing says that the round waits for the others. Rejected: relying on the sleeping monkeys alone.
+- **The address under « Copier le lien » stays.** You can still read the link when the phone refuses the copy. Rejected: deleting it because the code shows above.
+
+## Out of scope
+
+Every other screen conforms and does not change: the creation of a game, joining (with free seats, without a name and at a full table), the waiting room, the bid, the wait, the result of a round, the recap, a spectator's view and a missing game.
+
+Names of 16 characters are cut with « … » beside the bananas on the phone.
+
+Listening to a spoken bid was not reached, because it needs a microphone. It only changes the label of one button. Loading and the crash screen were read in the code only.
+
+## Questions
+
+None. No behaviour removes data or an action.
