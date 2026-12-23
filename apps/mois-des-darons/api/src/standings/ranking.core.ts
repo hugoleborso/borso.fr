@@ -1,3 +1,4 @@
+import { selectPhotoVersion } from '../photos/photo-key.core';
 import {
   compareInFrenchOrder,
   groupSuccesses,
@@ -32,4 +33,32 @@ export function rankMembers(successes: readonly ScoredSuccess[]): readonly Ranke
     .toSorted(
       (left, right) => left.rank - right.rank || compareInFrenchOrder(left.pseudo, right.pseudo),
     );
+}
+
+export interface Entrant {
+  readonly id: string;
+  readonly pseudo: string;
+  readonly goalPoints: number | null;
+  readonly photoKey: string | null;
+}
+
+export interface WaitingMember {
+  readonly memberId: string;
+  readonly pseudo: string;
+  readonly photoVersion: string | null;
+  readonly goalPoints: number;
+}
+
+export function listWaitingMembers(
+  members: readonly Entrant[],
+  ranking: readonly RankedMember[],
+): readonly WaitingMember[] {
+  const rankedIds = new Set(ranking.map(({ memberId }) => memberId));
+  return members
+    .flatMap(({ id, pseudo, goalPoints, photoKey }) =>
+      goalPoints === null || rankedIds.has(id)
+        ? []
+        : [{ memberId: id, pseudo, photoVersion: selectPhotoVersion(photoKey), goalPoints }],
+    )
+    .toSorted((left, right) => compareInFrenchOrder(left.pseudo, right.pseudo));
 }

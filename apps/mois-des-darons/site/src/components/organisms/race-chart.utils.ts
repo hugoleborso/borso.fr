@@ -23,6 +23,11 @@ export interface PlotReading {
   readonly top: number;
 }
 
+export interface PointerSpot {
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
 interface PlotBox {
   readonly left: number;
   readonly top: number;
@@ -87,16 +92,18 @@ export function placeLabels(
   });
 }
 
-export function readPlot(
-  box: PlotBox,
-  pointer: { readonly clientX: number; readonly clientY: number },
-  dayCount: number,
-): PlotReading {
+export function readPlot(box: PlotBox, pointer: PointerSpot, dayCount: number): PlotReading {
   const share = Math.min(1, Math.max(0, (pointer.clientX - box.left) / box.width));
   return {
     dayIndex: Math.round(share * (dayCount - 1)),
     top: ((pointer.clientY - box.top) / box.height) * WHOLE,
   };
+}
+
+export function isFollowingPointer(pressedAt: PointerSpot | null, spot: PointerSpot): boolean {
+  if (pressedAt === null) return true;
+  const across = Math.abs(spot.clientX - pressedAt.clientX);
+  return across > Math.abs(spot.clientY - pressedAt.clientY);
 }
 
 export function selectNearestRival(

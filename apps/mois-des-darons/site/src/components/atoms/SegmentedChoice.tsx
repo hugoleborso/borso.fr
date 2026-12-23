@@ -57,7 +57,7 @@ export function SegmentedChoice<TValue extends string>({
             <label
               key={option.value}
               className={clsx(
-                'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center px-3.5 text-center transition-colors has-[:focus-visible]:outline-3',
+                'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center px-[min(0.875rem,5vw-0.3rem)] text-center transition-colors has-[:focus-visible]:outline-3',
                 look.segment,
                 isSelected ? look.selected : look.other,
               )}

@@ -189,7 +189,11 @@ describe('the month through an assistant', () => {
     expect(
       await admin.assistant.read('refuse_success', { success: success?.id, reason: 'Déjà faite' }),
     ).toMatchObject({ member: 'Papa Poule', isRefused: true, refusalReason: 'Déjà faite' });
-    expect(await admin.assistant.read('get_standings')).toEqual({ ranking: [], records: [] });
+    expect(await admin.assistant.read('get_standings')).toEqual({
+      ranking: [],
+      waiting: [],
+      records: [],
+    });
     expect((await author.assistant.call('list_successes')).text).toContain('Déjà faite');
     const stranger = await connectAs('Cousin Tournevis', JANUARY);
     expect((await stranger.assistant.call('list_successes')).text).not.toContain('Déjà faite');

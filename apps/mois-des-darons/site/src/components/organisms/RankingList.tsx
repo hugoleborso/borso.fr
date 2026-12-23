@@ -1,24 +1,27 @@
 /** @Feature standings */
 
-import type { RankedMember } from '../../lib/queries/standings.queries';
+import type { RankedMember, WaitingMember } from '../../lib/queries/standings.queries';
 import { RankedMemberRow } from '../molecules/RankedMemberRow';
 
 interface RankingListProps {
   readonly ranking: readonly RankedMember[];
+  readonly waiting: readonly WaitingMember[];
   readonly ownMemberId: string;
 }
 
 // @FollowsBlueprint organism-presentational
-export function RankingList({ ranking, ownMemberId }: RankingListProps) {
+export function RankingList({ ranking, waiting, ownMemberId }: RankingListProps) {
+  const renderRow = (member: RankedMember | WaitingMember) => (
+    <RankedMemberRow
+      key={member.memberId}
+      member={member}
+      isOwn={member.memberId === ownMemberId}
+    />
+  );
   return (
-    <ol>
-      {ranking.map((member) => (
-        <RankedMemberRow
-          key={member.memberId}
-          member={member}
-          isOwn={member.memberId === ownMemberId}
-        />
-      ))}
-    </ol>
+    <>
+      <ol className="contents">{ranking.map(renderRow)}</ol>
+      <ul className="contents">{waiting.map(renderRow)}</ul>
+    </>
   );
 }

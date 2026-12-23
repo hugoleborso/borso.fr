@@ -71,6 +71,15 @@ describe('the tasks of the seeded month', () => {
     }
   });
 
+  it('carry votes of points with their points, and refusals without any', () => {
+    const { votes } = planAt(RUNNING);
+    const refusals = votes.filter(({ kind }) => kind === 'refusal');
+    const others = votes.filter(({ kind }) => kind !== 'refusal');
+    expect(new Set(refusals.map(({ points }) => points))).toEqual(new Set([null]));
+    expect(new Set(others.map(({ kind }) => kind))).toEqual(new Set(['points']));
+    expect(others.filter(({ points }) => !Number.isInteger(points))).toEqual([]);
+  });
+
   it('have their last proposals before the end, once the month is over', () => {
     const { tasks } = planAt(FEBRUARY);
     expect(tasks.at(-3)?.submittedAt).toEqual(new Date('2027-01-31T23:00:00+01:00'));
@@ -86,6 +95,12 @@ describe('the successes of the seeded month', () => {
     expect(
       successes.filter(({ declaredAt }) => selectParisDay(declaredAt) === '2027-01-17'),
     ).toHaveLength(3);
+  });
+
+  it('all belong to January, however late the month is seeded', () => {
+    const days = planAt(FEBRUARY).successes.map(({ declaredAt }) => selectParisDay(declaredAt));
+    expect(days.filter((day) => !day.startsWith('2027-01-'))).toEqual([]);
+    expect(days).toContain('2027-01-31');
   });
 
   it('respect the limit of each task over the whole month', () => {
@@ -142,6 +157,8 @@ describe('the successes of the seeded month', () => {
         refusalReason: 'Ce sont des classeurs, pas une date de rendez-vous.',
       },
     ]);
+    const atDeclaration = planAt(new Date(declaredOn)).successes;
+    expect(atDeclaration.map(({ declaredAt }) => declaredAt)).toContainEqual(new Date(declaredOn));
     const justBefore = new Date(new Date(refusedOn).getTime() - 1);
     const pending = planAt(justBefore).successes;
     expect(pending.at(-1)).toBeDefined();

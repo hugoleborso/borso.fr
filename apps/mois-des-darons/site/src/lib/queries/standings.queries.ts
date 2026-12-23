@@ -8,6 +8,7 @@ const standingsRoute = api.api.standings.$get;
 
 export type Standings = InferResponseType<typeof standingsRoute>;
 export type RankedMember = Standings['ranking'][number];
+export type WaitingMember = Standings['waiting'][number];
 export type Race = Standings['race'];
 export type StandingsRecord = Standings['records'][number];
 export type StandingsDay = Standings['days'][number];

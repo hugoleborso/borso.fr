@@ -42,7 +42,7 @@ export function StandingsBoard({
   onDeclare,
 }: StandingsBoardProps) {
   const { t } = useTranslation();
-  const { ranking, days, race, records } = standings;
+  const { ranking, waiting, days, race, records } = standings;
   const isOver = phase === 'over';
   const isRankingAlone = view === 'ranking';
   const nobodyScored = (
@@ -66,7 +66,7 @@ export function StandingsBoard({
   return (
     <PageBody>
       <div className="flex flex-auto flex-col lg:grid lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] lg:gap-8 lg:pt-2">
-        <section className="flex flex-col">
+        <section className={clsx('flex flex-col', isRankingAlone ? 'flex-auto' : null)}>
           <OwnScore member={member} ranking={ranking} phase={phase} />
           <div className="lg:hidden">
             <SegmentedChoice
@@ -80,12 +80,9 @@ export function StandingsBoard({
               onChange={onViewChange}
             />
           </div>
-          <div className={clsx(isRankingAlone ? null : 'hidden lg:block')}>
-            {hasNobodyScored ? (
-              nobodyScored
-            ) : (
-              <RankingList ranking={ranking} ownMemberId={member.id} />
-            )}
+          <div className={clsx('flex-auto flex-col lg:flex', isRankingAlone ? 'flex' : 'hidden')}>
+            {hasNobodyScored ? nobodyScored : null}
+            <RankingList ranking={ranking} waiting={waiting} ownMemberId={member.id} />
           </div>
         </section>
         <section

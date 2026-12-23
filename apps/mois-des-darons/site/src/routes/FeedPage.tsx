@@ -1,5 +1,6 @@
 import { FeedBoard } from '../components/organisms/FeedBoard';
 import { LoadFailure } from '../components/organisms/LoadFailure';
+import { useCompetitionNow } from '../lib/countdown.hook';
 import { openScreen } from '../lib/navigation.core';
 import {
   closeInPlace,
@@ -18,6 +19,7 @@ import type { ScreenPageProps } from './screen-page.types';
 export function FeedPage({ member, competition }: ScreenPageProps) {
   const { view, successId } = usePlace();
   const successes = useSuccesses();
+  const now = useCompetitionNow(competition.now);
   const tasks = useTasks();
 
   if (successes.data === undefined) {
@@ -31,7 +33,7 @@ export function FeedPage({ member, competition }: ScreenPageProps) {
       successes={declared}
       choices={listTaskChoices(tasks.data?.tasks ?? [], declared, {
         memberId: member.id,
-        now: competition.now,
+        now,
       })}
       openedId={successId}
       isRefusing={isRefusalView(view)}

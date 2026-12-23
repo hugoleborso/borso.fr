@@ -26,6 +26,14 @@ export const DAYS_BEFORE_THE_FIRST = listDaysThrough(
   FIRST_DAY,
 ).slice(1);
 
+const DAYS_PER_WEEK = 7;
+const FIRST_MONDAY_INDEX = DAYS_PER_WEEK - DAYS_BEFORE_THE_FIRST.length;
+
+export const DAYS_OF_A_WEEK = DAYS_OF_MONTH.slice(
+  FIRST_MONDAY_INDEX,
+  FIRST_MONDAY_INDEX + DAYS_PER_WEEK,
+);
+
 export type CalendarCell =
   | { readonly kind: 'to-come'; readonly dayKey: CalendarDay; readonly dayNumber: number }
   | {

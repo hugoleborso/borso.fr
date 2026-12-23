@@ -97,7 +97,7 @@ The server is at `/mcp`. An assistant acts as the member who allowed it, through
 | `vote_on_task`, `refuse_task`, `set_task_limit` | admins only |
 | `list_successes`, `declare_success` | the feed; a success without a photo |
 | `refuse_success` | admins only, with a reason |
-| `get_standings` | ranking, race and records |
+| `get_standings` | ranking, members waiting with a goal and no success, race and records |
 
 - An open vote gives no amount, refusal, count or voter, except the caller's own vote.
 - A proof appears only as its access state. No tool returns an image or its address.
@@ -187,13 +187,14 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 | `POST /api/photos/sign` | `{ purpose: 'proof' \| 'portrait', contentLength }` → `{ uploadUrl, objectKey }` |
 | `GET /api/members/:id/photo`, `GET /api/successes/:id/proof` | → 302 to a short-lived signed URL, `Cache-Control: private` |
 | `GET /api/tasks`, `POST /api/tasks` | `{ title, detail?, limit }` → `{ task }` |
-| `GET /api/notifications/public-key`, `PUT` and `DELETE /api/notifications/subscription` (admin) | the browser's push subscription → 204 |
+| `GET /api/notifications/public-key`, `PUT /api/notifications/subscription` (admin) | the browser's push subscription → 204 |
+| `DELETE /api/notifications/subscription` (any member, for their own device) | `{ endpoint }` → 204. A member who is no longer an admin can still remove their phone |
 | `PUT /api/tasks/:id/vote`, `PATCH /api/tasks/:id/limit` (admin) | `Vote` / `{ limit }` → `{ task }` |
 | `GET /api/successes`, `POST /api/successes` | `{ taskId, proofKey?, isProofAdminsOnly }` → `{ success }` |
 | `POST /api/successes/:id/refusal` (admin) | `{ reason }` → `{ success }` |
 | `POST /mcp`, `/oauth/*`, `/.well-known/oauth-*` | as in pragma |
 | `GET /api/assistant-grants`, `DELETE /api/assistant-grants/:id` | → the caller's connected assistants / 204 |
-| `GET /api/standings` | → `{ ranking, race, days, records }`, `days` holding one `{ dayKey, points, successes: [{ memberId, pseudo, taskTitle, points }] }` per January day already begun in Paris, zero days included |
+| `GET /api/standings` | → `{ ranking, waiting, race, days, records }`, `waiting` holding one `{ memberId, pseudo, photoVersion, goalPoints }` per member who picked a goal and has no valid success, sorted by pseudo, `days` holding one `{ dayKey, points, successes: [{ memberId, pseudo, taskTitle, points }] }` per January day already begun in Paris, zero days included |
 | `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password` (admin) | none / `{ isAdmin }` / none |
 
 First display of what a person enters: the limit shows "Une fois", the goal, the points of a vote and the reason of a refusal show an empty field, "admins seulement" is off.
@@ -268,5 +269,5 @@ docs/operator-backlog/mois-des-darons-first-admin.md                            
 ### Zero-defect strategy
 
 - Expected refusals are one named error type with a closed list of reasons, mapped to a status in one pure function, and are not reported. Everything else reaches Sentry as in the other apps.
-- An unreadable first-admin parameter leaves the app running without a first admin and adds a field to the wide event.
+- An unreadable first-admin parameter leaves the app running without a first admin and adds a field to the wide event. Meanwhile every new password an admin asks for is refused, because the application cannot tell whether it is the first admin's.
 - **Manual smoke after deploy:** none required.

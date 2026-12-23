@@ -16,7 +16,7 @@ interface ListRowProps {
   readonly isCurrent?: boolean;
 }
 
-const ROW_CLASS = 'flex min-h-16.5 w-full items-center gap-3 pl-5 text-left';
+const ROW_CLASS = 'flex min-h-(--row-height) w-full items-center gap-3 pl-5 text-left';
 
 // @FollowsBlueprint atom-plain
 export function ListRow({
@@ -31,7 +31,7 @@ export function ListRow({
   const content = (
     <>
       {leading}
-      <span className="flex min-w-0 flex-1 flex-col gap-1 py-2">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
         <span className="text-[1.0625rem] leading-tight font-bold wrap-break-word">{title}</span>
         {detail === undefined ? null : (
           <span className="text-[0.8125rem] leading-tight font-medium text-ink-mute">{detail}</span>

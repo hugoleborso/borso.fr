@@ -147,6 +147,11 @@ describe('projectTasksForTool', () => {
     ]);
   });
 
+  it('says nothing of the limit of a task that cannot be done', () => {
+    const [open] = projectTasksForTool([OPEN], [], undefined, READING);
+    expect(open).not.toHaveProperty('isDoneForNow');
+  });
+
   it('says an adopted task is done once the member reached its limit', () => {
     expect(projectAfter(buildSuccess())).toHaveProperty('isDoneForNow', true);
   });

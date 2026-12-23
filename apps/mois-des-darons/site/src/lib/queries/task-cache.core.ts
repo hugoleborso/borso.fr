@@ -16,8 +16,8 @@ export function writeTask(known: KnownTasks | undefined, task: Task): KnownTasks
 
 export function selectRefreshDelay(tasks: readonly Task[], now: Date | null): number | false {
   if (now === null) return false;
-  const hasOverdueVote = tasks.some(
-    ({ status }) => status.kind === 'voting' && Date.parse(status.closesAt) <= now.getTime(),
+  const closings = tasks.flatMap(({ status }) =>
+    status.kind === 'voting' ? [Date.parse(status.closesAt)] : [],
   );
-  return hasOverdueVote ? OVERDUE_VOTE_REFRESH_MILLISECONDS : false;
+  return Math.min(...closings) <= now.getTime() ? OVERDUE_VOTE_REFRESH_MILLISECONDS : false;
 }

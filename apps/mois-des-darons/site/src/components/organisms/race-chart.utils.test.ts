@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isFollowingPointer,
   listGridValues,
   placeDay,
   placeLabels,
@@ -70,6 +71,12 @@ describe('placeLabels', () => {
     expect(labels.map((label) => label.labelTop)).toEqual([20, 27, 95]);
   });
 
+  it('ranks the labels by the day shown, whatever the order of the lines', () => {
+    const late = buildRace({ Bricole: [5], Perceuse: [78], Moustache: [80] });
+    const labels = placeLabels(late, 0, 100, []);
+    expect(labels.map((label) => label.pseudo)).toEqual(['Moustache', 'Perceuse', 'Bricole']);
+  });
+
   it('lifts equal labels off the bottom of the plot', () => {
     const tied = buildRace({ Moustache: [0], Perceuse: [0], Bricole: [0] });
     expect(placeLabels(tied, 0, 100, []).map((label) => label.labelTop)).toEqual([86, 93, 100]);
@@ -109,11 +116,35 @@ describe('readPlot', () => {
   });
 });
 
+describe('isFollowingPointer', () => {
+  const pressed = { clientX: 200, clientY: 300 };
+
+  it.each([
+    ['to the right', { clientX: 211, clientY: 310 }, true],
+    ['to the left', { clientX: 189, clientY: 290 }, true],
+    ['down, as a page scrolls', { clientX: 210, clientY: 311 }, false],
+    ['as far across as down', { clientX: 210, clientY: 310 }, false],
+  ])('reads a finger that goes %s', (_way, spot, isAcross) => {
+    expect(isFollowingPointer(pressed, spot)).toBe(isAcross);
+  });
+
+  it('follows a pointer that hovers without pressing', () => {
+    expect(isFollowingPointer(null, pressed)).toBe(true);
+  });
+});
+
 describe('selectNearestRival', () => {
   it('picks the closest line above or below, never the own one', () => {
     expect(selectNearestRival(RACE, { dayIndex: 2, top: 21 }, 100, 'Moustache')).toBe('Perceuse');
     expect(selectNearestRival(RACE, { dayIndex: 2, top: 90 }, 100, 'Moustache')).toBe('Bricole');
     expect(selectNearestRival(RACE, { dayIndex: 2, top: 100 }, 100, 'Moustache')).toBe('Bricole');
+  });
+
+  it('weighs the distance and not the height, on both sides of the finger', () => {
+    const race = buildRace({ Moustache: [90], Perceuse: [60], Bricole: [10] });
+    expect(selectNearestRival(race, { dayIndex: 0, top: 50 }, 100, 'Pantoufle')).toBe('Perceuse');
+    expect(selectNearestRival(race, { dayIndex: 0, top: 80 }, 100, 'Pantoufle')).toBe('Bricole');
+    expect(selectNearestRival(race, { dayIndex: 0, top: 0 }, 100, 'Pantoufle')).toBe('Moustache');
   });
 
   it('picks nobody when the member runs alone', () => {

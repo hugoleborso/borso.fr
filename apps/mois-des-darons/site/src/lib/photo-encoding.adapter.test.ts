@@ -28,8 +28,8 @@ function stubBrowser({
     onEncoded(encoded);
   });
   Object.assign(canvas, { getContext, toBlob });
-  vi.spyOn(document, 'createElement').mockReturnValue(canvas);
-  return { canvas, context, getContext, toBlob };
+  const createElement = vi.spyOn(document, 'createElement').mockReturnValue(canvas);
+  return { createElement, canvas, context, getContext, toBlob };
 }
 
 const revoke = vi.fn();
@@ -47,9 +47,10 @@ afterEach(() => {
 // @FollowsBlueprint test-jsdom-gap-stub
 describe('encodePhoto', () => {
   it('draws the decoded photo at its reduced size over white, and hands over a JPEG', async () => {
-    const { canvas, context, getContext, toBlob } = stubBrowser();
+    const { createElement, canvas, context, getContext, toBlob } = stubBrowser();
     expect(await encodePhoto(FILE)).toBe(JPEG);
     expect(canvas).toMatchObject({ width: 1_600, height: 1_200 });
+    expect(createElement).toHaveBeenCalledWith('canvas');
     expect(getContext).toHaveBeenCalledWith('2d');
     expect(context?.fillStyle).toBe('#ffffff');
     expect(context?.fillRect).toHaveBeenCalledWith(0, 0, 1_600, 1_200);

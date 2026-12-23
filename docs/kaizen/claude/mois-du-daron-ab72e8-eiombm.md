@@ -14,3 +14,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:33] `technical-validator` Stryker stopped at its dry run with 'window is not defined' in push-subscription.adapter.test.ts, while test:core passed the same file (where: scripts/mutate-changed.sh a4751597a99781248c427dc5ffb70139b451c3fe apps/mois-des-darons)
 - [2026-12-23 14:44] `visual-validator` refused with 'run it from the session's feature branch, not worktree-agent-...' when the validator ran it, as its brief asks, from its own worktree (where: scripts/pr/publish-screenshots.sh --url)
 - [2026-12-23 14:44] `visual-validator` no match for a button whose accessible name printed as REFUSER because of CSS uppercase (where: agent-browser find role button click --name Refuser --exact)
+- [2026-12-23 15:08] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout -- docs/assets/readme/hero.jpg)
+- [2026-12-23 15:18] `fix-round` failed once in a full e2e run with expires_in 3599 where the helper expects 3600, green on the run before (where: apps/mois-des-darons/api/src/oauth/oauth.controller.test.ts:267)
+- [2026-12-23 15:18] `fix-round` after a portrait change in Moi the feed kept the initial until a reload, no test and no report had seen it (where: apps/mois-des-darons/site/src/lib/queries/account.queries.ts)
+- [2026-12-23 15:18] `fix-round` the alt text named the new app while the image did not show it, and check-app-registration was green (where: docs/assets/readme/hero.jpg)

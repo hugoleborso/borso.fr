@@ -134,6 +134,8 @@ describe('readPushCapabilities', () => {
     ]) {
       expect(readPushCapabilities(lacking).canReceivePush).toBe(false);
     }
+    const silent = readPushCapabilities({ ...environment, notification: null });
+    expect(silent.notificationPermission).toBe('default');
   });
 });
 

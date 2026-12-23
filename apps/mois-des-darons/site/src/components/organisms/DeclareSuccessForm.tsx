@@ -87,7 +87,7 @@ export function DeclareSuccessForm({
         </section>
         <section
           className={clsx(
-            'min-w-0 flex-auto flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:max-h-180 lg:pt-6',
+            'min-w-0 flex-auto flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
             picked === null ? 'hidden' : 'flex',
           )}
         >

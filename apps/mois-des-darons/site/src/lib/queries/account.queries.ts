@@ -6,6 +6,7 @@ import { api, refuseUnlessAccepted } from '../api.client';
 import { membersKeys } from './members.queries';
 import { forgetDevice } from './push.queries';
 import { standingsKeys } from './standings.queries';
+import { successesKeys } from './successes.queries';
 
 const signUpRoute = api.api.accounts['sign-up'].$post;
 const signInRoute = api.api.accounts['sign-in'].$post;
@@ -107,6 +108,7 @@ export function useChangePortrait() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: standingsKeys.all }),
         queryClient.invalidateQueries({ queryKey: membersKeys.all }),
+        queryClient.invalidateQueries({ queryKey: successesKeys.all }),
       ]);
     },
   });

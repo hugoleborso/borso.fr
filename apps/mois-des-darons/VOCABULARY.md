@@ -179,6 +179,17 @@ Invariants: `api/src/standings/INVARIANTS.md`
 
 - Code: `Standings`, `RankedMember`, `rankMembers`
 
+## Waiting member
+
+A member who picked a goal and has no valid success, so neither rank nor points.
+Their goal shows on the countdown before January, then under the ranking.
+
+Lives in: `api/src/standings/`
+
+Invariants: `api/src/standings/INVARIANTS.md`
+
+- Code: `WaitingMember`, `listWaitingMembers`
+
 ## Race
 
 The points each ranked member had at the end of each day of the month.
@@ -288,8 +299,10 @@ Invariants: `api/src/oauth/INVARIANTS.md`
 
 ## Assistant grant
 
-One member's permission for one assistant to act as them. It lasts until the
-member disconnects the assistant or an admin gives them a new password.
+One member's permission for one assistant to act as them. It ends when
+the member disconnects the assistant, when an admin gives them a new password,
+after 90 days in which the assistant never renewed its access, and at once when
+a refresh token already used comes back.
 
 Lives in: `api/src/oauth/`
 

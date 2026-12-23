@@ -17,9 +17,9 @@ describe('countDaysLeft', () => {
 
 describe('countReadyTasks', () => {
   it('counts the tasks the admins have adopted, and no other', () => {
-    const tasks = ['adopted', 'voting', 'discarded', 'adopted'].map((kind) => ({
+    const tasks = ['adopted', 'voting', 'discarded', 'adopted', 'adopted'].map((kind) => ({
       status: { kind },
     }));
-    expect(countReadyTasks(tasks)).toBe(2);
+    expect(countReadyTasks(tasks)).toBe(3);
   });
 });

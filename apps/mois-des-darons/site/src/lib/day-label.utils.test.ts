@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatHour, formatMonthDay, formatShortWeekday, formatWeekday } from './day-label.utils';
+import {
+  formatHour,
+  formatMonthDay,
+  formatShortWeekday,
+  formatWeekday,
+  formatWeekdayInitial,
+} from './day-label.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('formatWeekday', () => {
@@ -23,5 +29,15 @@ describe('formatShortWeekday', () => {
 describe('formatHour', () => {
   it('reads the hour of Paris on two digits', () => {
     expect(formatHour('2027-01-17T07:05:00.000Z')).toBe('08:05');
+  });
+});
+
+describe('formatWeekdayInitial', () => {
+  it('heads a column of the calendar', () => {
+    expect(['2027-01-04', '2027-01-07', '2027-01-10'].map(formatWeekdayInitial)).toEqual([
+      'L',
+      'J',
+      'D',
+    ]);
   });
 });

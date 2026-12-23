@@ -19,7 +19,7 @@ interface ListedSuccess {
 
 interface Declarer {
   readonly memberId: string;
-  readonly now: string;
+  readonly now: Date;
 }
 
 export interface TaskChoice {
@@ -43,7 +43,7 @@ export function listTaskChoices(
     const declarations = ownValidSuccesses
       .filter((success) => success.task.id === id)
       .map((success) => new Date(success.declaredAt));
-    const isDone = isLimitReached(limit, declarations, new Date(now));
+    const isDone = isLimitReached(limit, declarations, now);
     return [{ id, title, points: status.points, isDone }];
   });
   return choices.toSorted((left, right) => Number(left.isDone) - Number(right.isDone));

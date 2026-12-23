@@ -24,7 +24,7 @@ interface RecordsListProps {
 export function RecordsList({ records }: RecordsListProps) {
   const { t } = useTranslation();
   return (
-    <ul className="flex-auto bg-paper">
+    <ul className="flex-auto bg-paper [--row-height:var(--record-height)]">
       {records.map((record) => {
         const isShared = record.sharedWith > 0;
         return (

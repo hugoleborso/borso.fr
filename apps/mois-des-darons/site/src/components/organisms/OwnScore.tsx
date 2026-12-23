@@ -20,27 +20,32 @@ interface OwnScoreProps {
 export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
   const { t } = useTranslation();
   const { placeKey, rank, points, figureSize } = composeOwnScore(member.id, ranking, phase);
+  const isOver = phase === 'over';
   return (
-    <header className="flex h-51 shrink-0 items-start justify-between gap-2 px-5 pt-6 lg:h-51.5 lg:pl-0">
-      <div className="flex min-w-0 flex-col">
-        <h1
-          className={clsx(
-            phase === 'over'
-              ? 'mb-3 font-display text-[3.125rem] leading-none uppercase'
-              : 'sr-only',
-          )}
-        >
-          {t(selectScreenTitleKey('standings', phase))}
-        </h1>
-        <p className="truncate text-[1.0625rem] leading-tight font-bold">
-          {t(placeKey, { pseudo: member.pseudo, rank })}
-        </p>
-        <p className="mt-2 flex">
-          <ScoreFigure size={figureSize}>{points}</ScoreFigure>
-          <span className="sr-only">{t('standings.points', { count: points })}</span>
-        </p>
-      </div>
-      <span className="mt-5.5 shrink-0">
+    <header className="relative flex h-(--score-height) shrink-0 flex-col px-5 pt-6 lg:pl-0">
+      <h1
+        className={clsx(
+          isOver
+            ? 'mb-2 font-display text-[length:calc(var(--score-height)*0.245)] leading-none uppercase'
+            : 'sr-only',
+        )}
+      >
+        {t(selectScreenTitleKey('standings', phase))}
+      </h1>
+      <p
+        className={clsx(
+          'flex text-[1.0625rem] leading-tight font-bold whitespace-pre',
+          isOver ? 'pr-34' : null,
+        )}
+      >
+        <span className="truncate">{member.pseudo}</span>
+        {placeKey === null ? null : <span className="shrink-0">{t(placeKey, { rank })}</span>}
+      </p>
+      <p className="mt-2 flex">
+        <ScoreFigure size={figureSize}>{points}</ScoreFigure>
+        <span className="sr-only">{t('standings.points', { count: points })}</span>
+      </p>
+      <span className="absolute top-11.5 right-5">
         <GoalStarburst goalPoints={member.goalPoints} phase={phase} />
       </span>
     </header>

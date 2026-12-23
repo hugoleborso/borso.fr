@@ -1,9 +1,10 @@
 import { clsx } from 'clsx';
 
 const CLASS_BY_SIZE = {
-  huge: 'text-[8.5rem]',
-  large: 'text-[6.25rem]',
-  medium: 'text-7xl',
+  huge: 'text-[length:min(var(--score-height)*0.667,50vw-3.2rem)]',
+  large: 'text-[length:min(var(--score-height)*0.49,40vw-3.125rem)]',
+  medium: 'text-[length:calc(var(--score-height)*0.353)]',
+  small: 'text-[length:calc(var(--score-height)*0.265)]',
 } as const;
 
 interface ScoreFigureProps {

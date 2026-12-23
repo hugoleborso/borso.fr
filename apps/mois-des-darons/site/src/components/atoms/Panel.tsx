@@ -6,5 +6,9 @@ interface PanelProps {
 
 // @FollowsBlueprint atom-plain
 export function Panel({ children }: PanelProps) {
-  return <div className="flex flex-auto flex-col gap-3.5 bg-paper px-5 py-4">{children}</div>;
+  return (
+    <div className="flex flex-auto flex-col gap-(--panel-gap) bg-paper px-5 py-(--panel-padding)">
+      {children}
+    </div>
+  );
 }

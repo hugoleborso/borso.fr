@@ -61,6 +61,11 @@ describe('selectSuccessActions', () => {
     expect(selectSuccessActions(REFUSED, ADMIN).canDeclareAgain).toBe(false);
   });
 
+  it('finds the task among the others still open', () => {
+    const reader = { ...AUTHOR, choices: [{ ...OPEN_RUN, id: 'dentist' }, OPEN_RUN] };
+    expect(selectSuccessActions(REFUSED, reader).canDeclareAgain).toBe(true);
+  });
+
   it('offers no new declaration once it is made, or once the month is over', () => {
     const again = { ...AUTHOR, choices: [{ ...OPEN_RUN, isDone: true }] };
     expect(selectSuccessActions(REFUSED, again).canDeclareAgain).toBe(false);

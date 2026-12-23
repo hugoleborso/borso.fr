@@ -67,6 +67,14 @@ const standingsSchema = z.strictObject({
       goalPoints: z.number().nullable(),
     }),
   ),
+  waiting: z.array(
+    z.strictObject({
+      memberId: z.string(),
+      pseudo: z.string(),
+      photoVersion: z.string().nullable(),
+      goalPoints: z.number(),
+    }),
+  ),
   race: z.strictObject({
     days: z.array(calendarDaySchema),
     lines: z.array(

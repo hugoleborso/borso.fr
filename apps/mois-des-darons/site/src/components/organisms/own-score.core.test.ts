@@ -25,7 +25,7 @@ describe('composeOwnScore', () => {
   it('gives no place to a member without points', () => {
     expect(composeOwnScore('m1', [], 'running')).toMatchObject({
       points: 0,
-      placeKey: 'standings.place-none',
+      placeKey: null,
     });
   });
 

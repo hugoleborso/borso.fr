@@ -74,6 +74,15 @@
   }
 }
 
+@utility scroll-shadows {
+  background:
+    linear-gradient(var(--color-paper) 40%, transparent) top / 100% 2.5rem local,
+    linear-gradient(transparent, var(--color-paper) 60%) bottom / 100% 2.5rem local,
+    linear-gradient(rgb(51 32 43 / 0.28), transparent) top / 100% 0.875rem scroll,
+    linear-gradient(transparent, rgb(51 32 43 / 0.28)) bottom / 100% 0.875rem scroll;
+  background-repeat: no-repeat;
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
@@ -96,9 +105,29 @@
 
 @layer base {
   :root {
+    --screen-height: calc(
+      100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+    --score-height: clamp(10.6875rem, var(--screen-height) * 0.2 + 2.6rem, 12.75rem);
+    --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
+    --panel-padding: clamp(0.625rem, var(--screen-height) * 0.037 - 0.875rem, 1rem);
+    --panel-gap: clamp(0.5rem, var(--screen-height) * 0.037 - 1rem, 0.875rem);
+    --row-height: 4.125rem;
+    --record-height: clamp(3.375rem, var(--screen-height) * 0.0741 + 0.36rem, 4.125rem);
+
     color-scheme: light;
     accent-color: var(--color-brick);
     scrollbar-color: var(--color-ink-faint) transparent;
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --score-height: 12.875rem;
+      --day-height: clamp(3.5rem, 10.6svh, 6rem);
+      --panel-padding: 1rem;
+      --panel-gap: 0.875rem;
+      --record-height: 4.125rem;
+    }
   }
 
   body {

@@ -2,21 +2,24 @@
 
 import { useTranslation } from 'react-i18next';
 import type { Competition, SignedInMember } from '../../lib/queries/account.queries';
+import type { WaitingMember } from '../../lib/queries/standings.queries';
 import { useTasks } from '../../lib/queries/tasks.queries';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../atoms/ListRow';
 import { PageBody } from '../atoms/PageBody';
 import { countDaysLeft, countReadyTasks } from './countdown-panel.core';
+import { GoalList } from './GoalList';
 import { GoalStarburst } from './GoalStarburst';
 
 interface CountdownPanelProps {
   readonly member: SignedInMember;
   readonly competition: Competition;
+  readonly waiting: readonly WaitingMember[];
   readonly onOpenTasks: () => void;
 }
 
 // @FollowsBlueprint organism-screen-that-cannot-scroll
-export function CountdownPanel({ member, competition, onOpenTasks }: CountdownPanelProps) {
+export function CountdownPanel({ member, competition, waiting, onOpenTasks }: CountdownPanelProps) {
   const { t } = useTranslation();
   const tasks = useTasks();
   const daysLeft = countDaysLeft(competition.now, competition.startsAt);
@@ -24,13 +27,13 @@ export function CountdownPanel({ member, competition, onOpenTasks }: CountdownPa
 
   return (
     <div className="flex flex-auto flex-col overflow-x-clip">
-      <div className="relative flex min-h-104 flex-auto items-center">
+      <div className="relative flex min-h-70 flex-auto items-center lg:min-h-104">
         <span
           aria-hidden="true"
-          className="absolute inset-x-[-10%] top-1/2 h-60 -translate-y-1/2 -rotate-4 bg-brick lg:h-84"
+          className="absolute inset-x-[-10%] top-[58%] h-46 -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-84"
         />
         <PageBody>
-          <h1 className="relative my-auto -rotate-4 pl-5 font-display text-[13.5rem] leading-none text-paper lg:pl-0 lg:text-[19rem] lg:leading-none">
+          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[10rem] leading-none text-paper lg:pl-0 lg:text-[19rem] lg:leading-none">
             <span aria-hidden="true">{t('standings.countdown', { days: daysLeft })}</span>
             <span className="sr-only">{t('standings.countdown-label', { count: daysLeft })}</span>
           </h1>
@@ -43,14 +46,17 @@ export function CountdownPanel({ member, competition, onOpenTasks }: CountdownPa
         </span>
       </div>
       <PageBody>
-        <ul className="mt-6">
-          <ListRow
-            leading={<Icon name="tasks" className="size-7 shrink-0" />}
-            title={t('standings.ready-tasks', { count: readyTasks })}
-            end={readyTasks}
-            onOpen={onOpenTasks}
-          />
-        </ul>
+        <div className="mt-3 flex flex-col lg:mt-0 lg:grid lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <ul>
+            <ListRow
+              leading={<Icon name="tasks" className="size-7 shrink-0" />}
+              title={t('standings.ready-tasks', { count: readyTasks })}
+              end={readyTasks}
+              onOpen={onOpenTasks}
+            />
+          </ul>
+          <GoalList members={waiting} ownMemberId={member.id} />
+        </div>
       </PageBody>
     </div>
   );

@@ -19,7 +19,13 @@ const MONTH = {
 };
 const GRANT = { id: 'g1', clientName: 'Claude', createdAt: '2027-01-16T23:30:00.000Z' };
 const ANSWERS = {
-  'GET /api/standings': { days: [], ranking: [], race: { days: [], lines: [] }, records: [] },
+  'GET /api/standings': {
+    days: [],
+    ranking: [],
+    waiting: [],
+    race: { days: [], lines: [] },
+    records: [],
+  },
   'GET /api/members': { members: TEAM },
   'GET /api/assistant-grants': { grants: [GRANT] },
   'PUT /api/members/m2/admin': { member: { ...TEAM[2], isAdmin: true } },
@@ -28,6 +34,7 @@ const ANSWERS = {
   'PUT /portrait': {},
   'PUT /api/me/photo': { member: { ...ADMIN, photoVersion: 'v1' } },
   'DELETE /api/assistant-grants/g1': {},
+  'DELETE /api/notifications/subscription': {},
   'POST /api/accounts/sign-out': { member: null },
 } as const satisfies Readonly<Record<string, unknown>>;
 
@@ -67,6 +74,25 @@ function visitMe({ member = ADMIN, phase = 'running', view, refused }: Visit = {
     </QueryClientProvider>,
   );
   return calls;
+}
+
+function holdSubscribedDevice() {
+  const unsubscribe = vi.fn(() => Promise.resolve(true));
+  const subscription = {
+    toJSON: () => ({
+      endpoint: 'https://web.push.apple.com/device-1',
+      keys: { p256dh: 'p256dh-key', auth: 'auth-secret' },
+    }),
+    unsubscribe,
+  };
+  const registration = { pushManager: { getSubscription: () => Promise.resolve(subscription) } };
+  vi.stubGlobal('PushManager', {});
+  vi.stubGlobal('navigator', {
+    userAgent: 'Android',
+    maxTouchPoints: 5,
+    serviceWorker: { getRegistration: () => Promise.resolve(registration) },
+  });
+  return unsubscribe;
 }
 
 beforeAll(stubModalDialogs);
@@ -112,6 +138,19 @@ describe('the page of a member', () => {
       expect(window.location.search).toBe('?ecran=classement');
     });
     expect(calls).toContain('POST /api/accounts/sign-out');
+  });
+
+  it('removes this device from the alerts before it signs out', async () => {
+    const unsubscribe = holdSubscribedDevice();
+    const calls = visitMe({ member: MEMBER });
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    await vi.waitFor(() => {
+      expect(calls).toContain('POST /api/accounts/sign-out');
+    });
+    const removal = calls.indexOf('DELETE /api/notifications/subscription');
+    expect(removal).toBeGreaterThan(-1);
+    expect(removal).toBeLessThan(calls.indexOf('POST /api/accounts/sign-out'));
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('stays signed in, and says so, when signing out fails', async () => {

@@ -13,6 +13,9 @@ const STANDINGS = {
       goalPoints: 300,
     },
   ],
+  waiting: [
+    { memberId: 'member-2', pseudo: 'Tonton Bricole', photoVersion: 'version-2', goalPoints: 150 },
+  ],
   race: {
     days: DAYS,
     lines: [{ memberId: 'member-1', pseudo: 'Papa Poule', cumulativePoints: [10, 45] }],
@@ -47,6 +50,7 @@ describe('projectStandingsForTool', () => {
   it('names the members and the holders, without identifiers, photos nor calendar', () => {
     expect(projectStandingsForTool(STANDINGS, false)).toEqual({
       ranking: [{ rank: 1, pseudo: 'Papa Poule', points: 45, goalPoints: 300 }],
+      waiting: [{ pseudo: 'Tonton Bricole', goalPoints: 150 }],
       records: [
         { kind: 'biggest-day', holder: 'Papa Poule', value: 35, day: '2027-01-02', sharedWith: 0 },
       ],

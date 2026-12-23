@@ -18,10 +18,16 @@ const registeredClientSchema = z.object({
   token_endpoint_auth_method: z.literal('none'),
 });
 const redirectAnswerSchema = z.strictObject({ redirectTo: z.url() });
+const TOKEN_LIFETIME_SECONDS = 3_600;
+const REUSE_WINDOW_SECONDS = 2;
+
 const tokensSchema = z.object({
   access_token: z.string().min(20),
   token_type: z.literal('Bearer'),
-  expires_in: z.literal(3_600),
+  expires_in: z
+    .int()
+    .min(TOKEN_LIFETIME_SECONDS - REUSE_WINDOW_SECONDS)
+    .max(TOKEN_LIFETIME_SECONDS),
   refresh_token: z.string().min(20),
 });
 const grantsSchema = z.strictObject({

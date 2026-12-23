@@ -20,6 +20,7 @@ export function StandingsPage({ member, competition }: ScreenPageProps) {
       <CountdownPanel
         member={member}
         competition={competition}
+        waiting={standings.data?.waiting ?? []}
         onOpenTasks={() => {
           navigateTo(openScreen('tasks'));
         }}

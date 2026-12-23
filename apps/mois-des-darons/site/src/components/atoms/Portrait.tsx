@@ -4,7 +4,7 @@ import { selectPortraitInitial } from './portrait-initial.core';
 const CLASS_BY_SIZE = {
   sm: 'size-8 text-base',
   md: 'size-11 text-xl',
-  lg: 'size-36 text-8xl lg:size-48 lg:text-9xl',
+  lg: 'size-[min(9rem,60vw-5rem)] text-8xl lg:size-48 lg:text-9xl',
 } as const;
 
 interface PortraitProps {

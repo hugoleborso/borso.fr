@@ -127,6 +127,34 @@ describe('reading the standings', () => {
     expect(sumOfPoints(days)).toBe(sumOfPoints(ranking));
   });
 
+  it('shows everyone the goal of each member still without a success, before the month and during it', async () => {
+    const papa = await signUpAs('Papa Poule');
+    const cousin = await signUpAs('Cousin Tournevis');
+    const admin = await signUpAdmin('Mamie Gâteau');
+    const kettle = await adoptTask(admin.browser, 12, { limit: 'unlimited' });
+    await papa.browser.moveClock(VOTED_AT);
+    await papa.browser.request('PUT', '/api/me/goal', { goalPoints: 7531 });
+    const papaWaiting = {
+      memberId: papa.member.id,
+      pseudo: 'Papa Poule',
+      photoVersion: null,
+      goalPoints: 7531,
+    };
+    await cousin.browser.moveClock(VOTED_AT);
+    expect((await readStandings(cousin.browser)).waiting).toEqual([papaWaiting]);
+
+    for (const { browser } of [papa, cousin, admin]) await browser.moveClock(MONDAY);
+    const success = await declareSuccess(papa.browser, kettle.id);
+    const ranked = await readStandings(cousin.browser);
+    expect(ranked.waiting).toEqual([]);
+    expect(ranked.ranking.map(({ goalPoints }) => goalPoints)).toEqual([7531]);
+
+    await askRefusal(admin.browser, success.id, 'La photo montre une autre bouilloire');
+    const refused = await readStandings(cousin.browser);
+    expect(refused.ranking).toEqual([]);
+    expect(refused.waiting).toEqual([papaWaiting]);
+  });
+
   it('names the portrait of a member by its version, and never by its key', async () => {
     const { papa, kettle } = await setUpMembers();
     const objectKey = await uploadPhoto(app, papa.browser, 'portrait');
@@ -148,6 +176,7 @@ describe('reading the standings', () => {
     await castVote(admin.browser, open.id, { kind: 'points', points: 73 });
     expect(await readStandings(admin.browser)).toEqual({
       ranking: [],
+      waiting: [],
       race: { days: [], lines: [] },
       days: [],
       records: [],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildScoredSuccess } from '../../../test/standings-utils';
-import { rankMembers } from './ranking.core';
+import { listWaitingMembers, rankMembers } from './ranking.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('rankMembers', () => {
@@ -45,5 +45,26 @@ describe('rankMembers', () => {
 
   it('ranks nobody when nobody has a valid success', () => {
     expect(rankMembers([])).toEqual([]);
+  });
+});
+
+describe('listWaitingMembers', () => {
+  const entrant = { id: 'm1', pseudo: 'Zébulon', goalPoints: 300, photoKey: null };
+
+  it('lists the goals of the members with no rank yet, in French alphabetical order', () => {
+    const waiting = listWaitingMembers(
+      [entrant, { ...entrant, id: 'm2', pseudo: 'Élan', goalPoints: 150 }],
+      [],
+    );
+    expect(waiting).toStrictEqual([
+      { memberId: 'm2', pseudo: 'Élan', photoVersion: null, goalPoints: 150 },
+      { memberId: 'm1', pseudo: 'Zébulon', photoVersion: null, goalPoints: 300 },
+    ]);
+  });
+
+  it('leaves out who is ranked, and who picked no goal', () => {
+    const ranking = rankMembers([buildScoredSuccess({ pseudo: 'Papa Poule' })]);
+    const ranked = { ...entrant, id: 'Papa Poule' };
+    expect(listWaitingMembers([ranked, { ...entrant, goalPoints: null }], ranking)).toEqual([]);
   });
 });

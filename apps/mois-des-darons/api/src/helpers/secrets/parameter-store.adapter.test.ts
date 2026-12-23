@@ -18,6 +18,10 @@ vi.mock('@aws-sdk/client-ssm', () => ({
   },
 }));
 
+vi.mock('../observability/error-reporting.adapter', () => ({
+  recordAttributesOnActiveSpan: vi.fn(),
+}));
+
 const PARAMETER_NAME = '/mois-des-darons/first-admin-pseudo';
 
 async function importFreshModules() {

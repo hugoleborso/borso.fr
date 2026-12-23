@@ -10,6 +10,7 @@ export function projectStandingsForTool(standings: Standings, isRaceAsked: boole
       points,
       goalPoints,
     })),
+    waiting: standings.waiting.map(({ pseudo, goalPoints }) => ({ pseudo, goalPoints })),
     records: standings.records.map(({ holder, ...record }) => ({
       ...record,
       holder: holder.name,

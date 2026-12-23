@@ -104,15 +104,17 @@ describe('selectDoneTaskIds', () => {
     const tasks = [
       buildAdoptedTask('once'),
       buildAdoptedTask('daily', 'daily'),
+      buildAdoptedTask('done-today', 'daily'),
       buildAdoptedTask('unlimited', 'unlimited'),
       buildAdoptedTask('untouched'),
     ];
     const successes = [
       buildSuccess('once', { declaredAt: '2027-01-02T08:00:00.000Z' }),
       buildSuccess('daily', { declaredAt: '2027-01-16T08:00:00.000Z' }),
+      buildSuccess('done-today'),
       buildSuccess('unlimited'),
     ];
-    expect([...selectDoneTaskIds(tasks, successes, reading)]).toEqual(['once']);
+    expect([...selectDoneTaskIds(tasks, successes, reading)]).toEqual(['once', 'done-today']);
   });
 
   it('leaves out the success of somebody else, and one an admin refused', () => {

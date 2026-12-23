@@ -14,6 +14,11 @@ const shortWeekdayFormat = new Intl.DateTimeFormat(FRENCH, {
   day: 'numeric',
 });
 
+const weekdayInitialFormat = new Intl.DateTimeFormat(FRENCH, {
+  timeZone: 'UTC',
+  weekday: 'narrow',
+});
+
 const monthDayFormat = new Intl.DateTimeFormat(FRENCH, {
   timeZone: 'UTC',
   day: 'numeric',
@@ -46,4 +51,8 @@ export function formatShortWeekday(day: CalendarDay): string {
 
 export function formatHour(instant: string): string {
   return hourFormat.format(new Date(instant));
+}
+
+export function formatWeekdayInitial(day: CalendarDay): string {
+  return weekdayInitialFormat.format(readMidnight(day));
 }

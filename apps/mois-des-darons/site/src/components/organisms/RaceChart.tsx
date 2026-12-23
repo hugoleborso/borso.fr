@@ -1,13 +1,15 @@
 /** @Feature standings */
 
 import { clsx } from 'clsx';
-import { type PointerEvent, useState } from 'react';
+import { type PointerEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatWeekday } from '../../lib/day-label.utils';
 import type { Race } from '../../lib/queries/standings.queries';
 import { Panel } from '../atoms/Panel';
 import {
+  isFollowingPointer,
   type LineRole,
+  type PointerSpot,
   listGridValues,
   placeDay,
   placeLabels,
@@ -44,6 +46,8 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
   const [pickedDayIndex, setPickedDayIndex] = useState<number | null>(null);
   const [pickedRivalId, setPickedRivalId] = useState<string | null>(null);
 
+  const pressedAt = useRef<PointerSpot | null>(null);
+
   const lastDayIndex = race.days.length - 1;
   const dayIndex = pickedDayIndex ?? lastDayIndex;
   const leadingRival = race.lines.find((line) => line.memberId !== ownMemberId);
@@ -54,20 +58,34 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
   const dayLeft = `${placeDay(dayIndex, race.days.length)}%`;
 
   const follow = (event: PointerEvent<HTMLDivElement>) => {
+    pressedAt.current = null;
     const box = event.currentTarget.getBoundingClientRect();
     const reading = readPlot(box, event, race.days.length);
     setPickedDayIndex(reading.dayIndex);
     setPickedRivalId(selectNearestRival(race, reading, scaleTop, ownMemberId));
   };
 
+  const press = ({ clientX, clientY }: PointerEvent<HTMLDivElement>) => {
+    pressedAt.current = { clientX, clientY };
+  };
+  const slide = (event: PointerEvent<HTMLDivElement>) => {
+    const isFollowing = isFollowingPointer(pressedAt.current, event);
+    if (isFollowing) follow(event);
+  };
+  const release = () => {
+    pressedAt.current = null;
+  };
+
   return (
     <Panel>
       <p className="text-[0.9375rem] leading-tight font-bold">{dayLabel}</p>
-      <div className="relative mt-2 mb-3 flex min-h-[clamp(16rem,46svh,24rem)] flex-auto">
+      <div className="relative mt-2 mb-3 flex min-h-60 flex-auto">
         <div
           className="relative flex-1 cursor-crosshair touch-pan-y border-b-2 border-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink"
-          onPointerDown={follow}
-          onPointerMove={follow}
+          onPointerDown={press}
+          onPointerMove={slide}
+          onPointerCancel={release}
+          onPointerUp={follow}
         >
           {listGridValues(scaleTop).map((value) => (
             <span
@@ -129,7 +147,7 @@ export function RaceChart({ race, ownMemberId }: RaceChartProps) {
             className="pointer-events-none absolute inset-0 size-full opacity-0"
           />
         </div>
-        <ol className="relative w-30 shrink-0 lg:w-44">
+        <ol className="relative w-37 shrink-0 lg:w-48">
           {labels.map(({ memberId, pseudo, points, labelTop }) => {
             const role = selectLineRole(memberId, ownMemberId, rivalId);
             return (

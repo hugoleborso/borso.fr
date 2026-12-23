@@ -142,9 +142,9 @@ function listHabitDays({
   everyDays,
   lastDay = everyDays === undefined ? firstDay : LAST_DAY,
 }: SeedHabit): readonly number[] {
-  const days: number[] = [];
-  for (let day = firstDay; day <= lastDay; day += everyDays ?? 1) days.push(day);
-  return days;
+  const step = everyDays ?? 1;
+  const dayCount = Math.floor((lastDay - firstDay) / step) + 1;
+  return Array.from({ length: dayCount }, (_, position) => firstDay + position * step);
 }
 
 function planHabit(

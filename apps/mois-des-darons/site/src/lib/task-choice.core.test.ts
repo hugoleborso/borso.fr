@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { listTaskChoices, pickOpenChoice } from './task-choice.core';
 
-const DECLARER = { memberId: 'm1', now: '2027-01-17T11:00:00.000Z' };
+const DECLARER = { memberId: 'm1', now: new Date('2027-01-17T11:00:00.000Z') };
 const DENTIST = {
   id: 'dentist',
   title: 'Aller chez le dentiste',
@@ -44,6 +44,11 @@ describe('listTaskChoices', () => {
     ['the success was refused', { ...DENTIST_DONE, isRefused: true }],
   ])('keeps a task open when %s', (_case, success) => {
     expect(listTaskChoices([DENTIST], [success], DECLARER)).toMatchObject([{ isDone: false }]);
+  });
+
+  it('counts for a task its own successes only', () => {
+    const dentistToday = { ...DENTIST_DONE, declaredAt: '2027-01-17T10:00:00.000Z' };
+    expect(listTaskChoices([RUN], [dentistToday], DECLARER)).toMatchObject([{ isDone: false }]);
   });
 
   it('opens a daily task again the next day in Paris', () => {

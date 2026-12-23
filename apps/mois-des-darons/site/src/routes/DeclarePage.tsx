@@ -7,6 +7,7 @@ import { DeclareSuccessForm } from '../components/organisms/DeclareSuccessForm';
 import { LoadFailure } from '../components/organisms/LoadFailure';
 import { findOwnWin } from '../components/organisms/won-points-panel.core';
 import { WonPointsPanel } from '../components/organisms/WonPointsPanel';
+import { useCompetitionNow } from '../lib/countdown.hook';
 import { openScreen } from '../lib/navigation.core';
 import { navigateTo, replaceWith, usePlace } from '../lib/navigation.store';
 import { useSuccesses } from '../lib/queries/successes.queries';
@@ -20,6 +21,7 @@ export function DeclarePage({ member, competition }: ScreenPageProps) {
   const { taskId, successId } = usePlace();
   const tasks = useTasks();
   const successes = useSuccesses();
+  const now = useCompetitionNow(competition.now);
   const { phase } = competition;
 
   if (phase !== 'running') {
@@ -55,7 +57,7 @@ export function DeclarePage({ member, competition }: ScreenPageProps) {
 
   const choices = listTaskChoices(tasks.data.tasks, successes.data.successes, {
     memberId: member.id,
-    now: competition.now,
+    now,
   });
   if (choices.length === 0) {
     return (

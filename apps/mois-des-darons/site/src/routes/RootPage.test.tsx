@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -24,6 +24,10 @@ const RUNNING = { ...BEFORE, phase: 'running', now: '2027-01-02T10:00:00.000Z' }
 const NOBODY = {
   days: [{ dayKey: '2027-01-01', points: 0, successes: [] }],
   ranking: [],
+  waiting: [
+    { memberId: 'm3', pseudo: 'Tondeuse', photoVersion: null, goalPoints: 350 },
+    { memberId: 'm1', pseudo: 'Pantoufle', photoVersion: null, goalPoints: 250 },
+  ],
   race: { days: ['2027-01-01'], lines: [] },
   records: [],
 };
@@ -48,6 +52,7 @@ const SCORED = {
       goalPoints: 80,
     },
   ],
+  waiting: [{ memberId: 'm3', pseudo: 'Tondeuse', photoVersion: null, goalPoints: 350 }],
   race: {
     days: ['2027-01-01', '2027-01-02'],
     lines: [{ memberId: 'm2', pseudo: 'Moustache', cumulativePoints: [40, 40] }],
@@ -140,9 +145,26 @@ describe('RootPage', () => {
     expect(window.location.search).toBe('?ecran=taches');
   });
 
-  it('asks for the first task when nobody has scored', async () => {
+  it('names the goal of each member before the month', async () => {
+    visitAs(BEFORE);
+    const goals = (await screen.findByRole('heading', { name: 'Objectifs' })).closest('section')!;
+    const rows = within(goals).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual(['TTondeuse350', 'PPantoufle250']);
+  });
+
+  it('puts the members still without a success under the ranking, with their goal alone', async () => {
+    visitAs(RUNNING, SCORED);
+    const waiting = (await screen.findByText('Tondeuse')).closest('li')!;
+    expect(waiting.textContent).toBe('Tondeuseobjectif350');
+    expect(screen.getAllByText('Moustache')[0]?.closest('li')?.textContent).toBe(
+      '1Moustacheobjectif8040',
+    );
+  });
+
+  it('asks for the first task when nobody has scored, and still names the goals', async () => {
     visitAs(RUNNING);
     expect(await screen.findByText('Tout reste à faire')).toBeTruthy();
+    expect(screen.getByText('Tondeuse')).toBeTruthy();
   });
 
   it('shows each view of the month and keeps it in the address', async () => {

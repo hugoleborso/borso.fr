@@ -12,6 +12,15 @@ Held by: `ranking.core.test.ts` › gives equal points one rank, in French alpha
   the next read, and a member without a valid success is not ranked.
 Held by: `standings.controller.test.ts` › drops the points of a refused success at once, and its author with their last one
 
+## Waiting member
+
+- Every member reads the goal of every other member, before the month and during
+  it. A member with a goal and no valid success is waiting, without a rank or
+  points.
+Held by: `standings.controller.test.ts` › shows everyone the goal of each member still without a success, before the month and during it
+- An account with neither a goal nor a valid success is in neither list.
+Held by: `ranking.core.test.ts` › leaves out who is ranked, and who picked no goal
+
 ## Race
 
 - The race runs from 1 January to today, and stops on 31 January, Paris time.

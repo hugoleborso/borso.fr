@@ -4,20 +4,20 @@ import type { RankedMember } from '../../lib/queries/standings.queries';
 const LONGEST_HUGE_FIGURE = 3;
 const LONGEST_LARGE_FIGURE = 4;
 
-type PlaceLabelKey = 'standings.place-none' | 'standings.place-first' | 'standings.place';
+type PlaceLabelKey = 'standings.place-first' | 'standings.place';
 type FigureSize = 'huge' | 'large' | 'medium';
 
 export interface OwnScore {
   readonly rank: number;
   readonly points: number;
-  readonly placeKey: PlaceLabelKey;
+  readonly placeKey: PlaceLabelKey | null;
   readonly figureSize: FigureSize;
 }
 
 const UNRANKED = { rank: 0, points: 0 };
 
-function selectPlaceKey(rank: number): PlaceLabelKey {
-  if (rank === UNRANKED.rank) return 'standings.place-none';
+function selectPlaceKey(rank: number): PlaceLabelKey | null {
+  if (rank === UNRANKED.rank) return null;
   return rank === 1 ? 'standings.place-first' : 'standings.place';
 }
 
