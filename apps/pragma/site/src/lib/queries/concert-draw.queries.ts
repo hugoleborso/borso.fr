@@ -32,8 +32,8 @@ export function useDrawWinners() {
       await queryClient.cancelQueries({ queryKey: key });
       writeKeepingStaleness<RegistrationsResponse>(queryClient, key, drawn);
     },
-    onError: async (_error, { sessionId }) => {
-      await queryClient.invalidateQueries({
+    onError: (_error, { sessionId }) => {
+      void queryClient.invalidateQueries({
         queryKey: concertRegistrationKeys.registrations(sessionId),
       });
     },
