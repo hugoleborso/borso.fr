@@ -1,14 +1,16 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SKIN_TONES } from '@domain/pirate-avatar.core';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
+import { SKIN_HEX } from '@site/lib/pirate-portrait.core';
 import { type RosterPlayer, selectRename } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
 import { Glyph } from '../atoms/Glyph';
 import { PlayerMark } from '../atoms/PlayerMark';
 import { SectionTabs } from '../atoms/SectionTabs';
 import { Sheet } from '../atoms/Sheet';
-import { SkinTonePicker } from '../atoms/SkinTonePicker';
+import { SwatchPicker } from '../atoms/SwatchPicker';
 import { TextInput } from '../atoms/TextInput';
 import { MarkPicker } from '../molecules/MarkPicker';
 import { PirateEditor } from '../molecules/PirateEditor';
@@ -113,10 +115,16 @@ export function PirateSheet({ player, onChange, onRemove, onClaim, onClose }: Pi
               change({ ...draft, color });
             }}
           />
-          <SkinTonePicker
-            avatar={draft.avatar}
-            onChange={(avatar) => {
-              change({ ...draft, avatar });
+          <SwatchPicker
+            label={t('pirate.parts.skin')}
+            swatches={SKIN_TONES.map((tone, index) => ({
+              value: tone,
+              name: t('pirate.skinTone', { number: index + 1 }),
+              fill: `#${SKIN_HEX[tone]}`,
+            }))}
+            selected={draft.avatar.skin}
+            onSelect={(skin) => {
+              change({ ...draft, avatar: { ...draft.avatar, skin } });
             }}
           />
         </div>

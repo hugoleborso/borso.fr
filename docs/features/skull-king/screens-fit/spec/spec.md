@@ -50,7 +50,7 @@ In each *Video path* the site is `http://localhost:5178`. The codes are those th
 5. **The results are one list.** The cards of the players become the items of one list, the only thing that scrolls. The cards do not change. The scan then answers nothing (prototype). An error shows in the footer.
    *Video path*: `/?game=<scoringFull>`, scroll to the last player, tap a bonus.
 
-6. **« Scores » is two tabs.** « Classement » holds the tiles of the players, and « Manches » the table. « Classement » opens first. The title, the tabs and the button at the bottom stay in place. In « Manches » the rounds scroll under the row of players, which stays visible. The table still fits sideways with eight players (375 of 375). The tiles take 324 of about 425 px left on the phone.
+6. **« Scores » is two tabs.** « Classement » holds the tiles of the players, and « Manches » the table. « Classement » opens first. The title, the tabs and the button at the bottom stay in place. In « Manches » the rounds scroll under the row of players, which stays visible. The table still fits sideways with eight players (375 of 375). When a closed round does not add up, « Manches » carries the round's dot, with its name for a screen reader, because that round blocks the button. The tiles take 324 of about 425 px left on the phone.
    *Video path*: `/?game=<scoringFull>&view=scores`, try to scroll, tap « Manches », scroll to the last round, tap a score.
 
 7. **The crown sits on the winner's tile.** At the end of the game the large portrait above the ranking leaves, and the crown shows on the tile of each winner, which already has the gold ring. The tile says « Vainqueur » to a screen reader.
