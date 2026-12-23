@@ -17,7 +17,8 @@ The wide table is the running game, played or watched, on a window at least
 
 1. The wide table uses the whole width of the window, in two columns. The board
    is on the left and takes all the width and height the other parts leave. A
-   352 px column is on the right.
+   352 px column is on the right, 288 px on a window narrower than 1280 px, so
+   that the build tiles of a sea and cities game hold their icon and number.
 2. The right column stacks one panel per opponent, one under the other, in the
    order of the phone. A spectator sees every seat there. Each panel shows the
    whole nickname, cut with an ellipsis only when the panel is too narrow.
@@ -25,7 +26,9 @@ The wide table is the running game, played or watched, on a window at least
    right column, under the panels. It closes the same ways.
 4. The log fills the rest of the right column, always open. It has the filters
    and the reactions tab of the phone's log sheet, no close button, and it
-   scrolls inside itself. A refused action shows there with its sentence.
+   scrolls inside itself. A refused action shows there with its sentence. While
+   the phone's strip would show that refusal, it stays above the list, whatever
+   the filter and the scroll, and the list does not repeat it.
 5. The barbarian track of a cities game is in the right column, between the
    panels and the log.
 6. The hand and the build tiles, or whatever replaces the build tiles at that
@@ -43,6 +46,10 @@ The wide table is the running game, played or watched, on a window at least
 12. From 1024 px, a sheet that rises from the bottom (steal, discard, menu, log)
     is centred and at most 512 px wide, instead of the whole window. The
     sheet is shared, so the sheets of the lobby and the other screens follow.
+
+13. At every width, the trade tray shows every card of an offer, commodities of
+    a cities game included, on both its lines. Validation found that a
+    player could accept an offer without seeing its paper, cloth or coin.
 
 ## Decisions taken
 
