@@ -37,7 +37,7 @@ import {
 
 const TITLE_ROOM_CLASS_NAME = {
   commitment: 'max-h-[clamp(3rem,calc(var(--screen-frame-height)-24rem),9rem)]',
-  source: 'max-h-[max(3rem,calc(var(--screen-frame-height)-17rem))]',
+  source: 'max-h-[max(3rem,calc(var(--screen-frame-height)-19rem))]',
   none: 'max-h-[max(3rem,calc(var(--screen-frame-height)-12.5rem))]',
 } as const;
 

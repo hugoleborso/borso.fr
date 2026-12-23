@@ -225,3 +225,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 19:36] `archipel-fix` it ran nothing for the adapter changed in packages/shared; packages/shared as the path graded it, 98.48 then 100 (where: scripts/mutate-changed.sh 2b2a4c7f3 apps/archipel)
 - [2026-12-23 19:41] `archipel-visual` The long run of offer states was stopped at its time limit with two of its last three parts not run (where: Bash run_in_background, 30 min default)
 - [2026-12-23 19:43] `talos-review2` it printed 'site alone', then '[dev:db] base locale recréée depuis le seed' on the shared local database (where: scripts/dev-server.sh start talos --as talos-review2, while another checkout's talos ran on 5180)
+- [2026-12-23 19:58] `talos-visual2` refused the tap as covered: the centre of a text cut by clip-path lies outside its visible part, while the visible lines can be tapped (where: scripts/phone.sh touch '[data-long-text] h1')
