@@ -64,7 +64,6 @@ export function HomePage() {
           ))}
         </div>
         <h1 className="mt-2 text-4xl font-black leading-tight">{t('appName')}</h1>
-        <p className="mt-1 text-base font-bold text-ink-soft">{t('tagline')}</p>
       </section>
 
       <ChunkyButton

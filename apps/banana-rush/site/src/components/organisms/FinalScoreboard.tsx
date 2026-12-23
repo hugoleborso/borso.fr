@@ -32,10 +32,7 @@ export function FinalScoreboard({
     <div className="relative flex min-h-0 flex-1 flex-col gap-3">
       <BananaRain />
       <section className="shrink-0 rounded-chunk border-[3px] border-ink bg-peel px-4 py-3 text-center shadow-chunk">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-ink-soft">
-          {t('final.title')}
-        </p>
-        <div className="mt-1 flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           {winners.map((winner) => (
             <MonkeyFace
               key={winner.id}

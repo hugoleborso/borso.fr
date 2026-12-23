@@ -1,6 +1,5 @@
 {
   "appName": "Banana Rush",
-  "tagline": "Mise en secret. Rafle la caisse. Paie la taxe.",
   "common": {
     "bananas_one": "{{count}} banane",
     "bananas_other": "{{count}} bananes",
@@ -95,7 +94,6 @@
     "next": "Tour suivant"
   },
   "final": {
-    "title": "Partie terminée",
     "winner": "{{nickname}} gagne la partie",
     "winners": "Égalité au sommet",
     "playAgain": "Rejouer",
