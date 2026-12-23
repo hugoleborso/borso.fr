@@ -13,14 +13,29 @@ function press(key: string, options: KeyboardEventInit = {}, target: EventTarget
   );
 }
 
+const FRAME_HEIGHT = 500;
+
 describe('openStageCamera', () => {
   const requestRender = vi.fn();
   let stage: StageCamera;
   let canvas: HTMLElement;
+  const point = (type: string, clientX: number): void => {
+    canvas.dispatchEvent(
+      new PointerEvent(type, { pointerId: 1, button: 0, clientX, clientY: 0, bubbles: true }),
+    );
+  };
+  const landOnAim = (): void => {
+    stage.flyTo(lookFromAspect);
+    stage.advance(1000);
+    stage.advance(3000);
+  };
 
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     canvas = document.createElement('div');
+    canvas.setPointerCapture = vi.fn();
+    canvas.releasePointerCapture = vi.fn();
+    Object.defineProperty(canvas, 'clientHeight', { value: FRAME_HEIGHT });
     document.body.append(canvas);
     stage = openStageCamera(canvas, requestRender);
     requestRender.mockClear();
@@ -53,14 +68,36 @@ describe('openStageCamera', () => {
     expect(stage.camera.position.toArray()).toEqual([1, 2, 3]);
   });
 
-  it('gives up the flight when a hand takes the stage', () => {
-    const before = stage.camera.position.toArray();
-    canvas.setPointerCapture = vi.fn();
+  it('gives up the flight when a hand turns the stage', () => {
     stage.flyTo(lookFromAspect);
-    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, button: 0 }));
     stage.advance(1000);
+    point('pointerdown', 0);
+    point('pointermove', 50);
+    const turned = stage.camera.position.toArray();
     stage.advance(3000);
-    expect(stage.camera.position.toArray()).toEqual(before);
+    expect(stage.camera.position.toArray()).toEqual(turned);
+  });
+
+  it('lands the flight under a finger that turns nothing', () => {
+    stage.flyTo(lookFromAspect);
+    stage.advance(1000);
+    point('pointerdown', 0);
+    stage.advance(1100);
+    stage.advance(3000);
+    expect(stage.camera.position.toArray()).toEqual([1, 2, 3]);
+  });
+
+  it('frames the view again after a press that turned nothing', () => {
+    landOnAim();
+    point('pointerdown', 0);
+    point('pointerup', 0);
+    stage.resize(2);
+    expect(stage.camera.position.z).toBeCloseTo(6);
+    point('pointerdown', 0);
+    point('pointermove', 0);
+    point('pointerup', 0);
+    stage.resize(1);
+    expect(stage.camera.position.z).toBeCloseTo(3);
   });
 
   it('walks while an arrow is held, faster with shift', () => {
@@ -124,20 +161,32 @@ describe('openStageCamera', () => {
     expect(stage.camera.position.z).toBeCloseTo(6);
   });
 
-  it('stays where a hand or the arrows left it when the frame changes', () => {
-    stage.flyTo(lookFromAspect);
-    stage.advance(1000);
-    stage.advance(3000);
-    canvas.setPointerCapture = vi.fn();
-    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, button: 0 }));
+  it.each<[string, () => void]>([
+    [
+      'a hand that turned it',
+      () => {
+        point('pointerdown', 0);
+        point('pointermove', 50);
+        point('pointerup', 50);
+      },
+    ],
+    ['a wheel', () => canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }))],
+    ['the arrows', () => press('ArrowUp')],
+  ])('stays where %s left it when the frame changes', (_name, move) => {
+    landOnAim();
+    move();
+    const left = stage.camera.position.toArray();
     stage.resize(2);
-    expect(stage.camera.position.toArray()).toEqual([1, 2, 3]);
-    stage.flyTo(lookFromAspect);
-    stage.advance(4000);
-    stage.advance(6000);
+    expect(stage.camera.position.toArray()).toEqual(left);
+  });
+
+  it('tells the aim it holds, or the place a hand left it at', () => {
+    landOnAim();
+    expect(stage.readAim()(2).eye.z).toBe(6);
     press('ArrowUp');
-    stage.resize(1);
-    expect(stage.camera.position.z).toBeCloseTo(6);
+    const place = stage.camera.position.toArray();
+    const { eye } = stage.readAim()(2);
+    expect([eye.x, eye.y, eye.z]).toEqual(place);
   });
 
   it('leaves the arrows to a tab, and takes them from a plain button', () => {

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   isFullScreenToggleShown,
+  isOpenedByPicking,
   isOpenedFromThePage,
   isStageFullScreen,
+  OPENED_BY_PICKING,
   OPENED_FROM_THE_PAGE,
+  selectPickMove,
   selectStageSearch,
 } from './stage-full-screen.core';
 
@@ -39,6 +42,35 @@ describe('isOpenedFromThePage', () => {
       expect(isOpenedFromThePage(entryState)).toBe(false);
     },
   );
+});
+
+describe('isOpenedByPicking', () => {
+  it('knows the entry a pick added, which the page added too', () => {
+    expect(isOpenedByPicking(OPENED_BY_PICKING)).toBe(true);
+    expect(isOpenedFromThePage(OPENED_BY_PICKING)).toBe(true);
+    expect(isOpenedByPicking(OPENED_FROM_THE_PAGE)).toBe(false);
+  });
+});
+
+describe('selectPickMove', () => {
+  const page = { isPickVisit: false, isFullScreen: false, isCardOnlyFullScreen: false };
+
+  it.each([
+    ['shows the card on a wide page', page, 'choose'],
+    ['opens the full screen from a phone', { ...page, isCardOnlyFullScreen: true }, 'enter'],
+    [
+      'stays in a full screen its icon opened',
+      { ...page, isFullScreen: true, isCardOnlyFullScreen: true },
+      'choose',
+    ],
+    [
+      'walks on in a full screen a pick opened',
+      { isPickVisit: true, isFullScreen: true, isCardOnlyFullScreen: true },
+      'visit',
+    ],
+  ] as const)('%s', (_name, place, move) => {
+    expect(selectPickMove(place)).toBe(move);
+  });
 });
 
 describe('isFullScreenToggleShown', () => {

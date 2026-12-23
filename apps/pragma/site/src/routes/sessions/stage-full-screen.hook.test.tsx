@@ -7,7 +7,7 @@ import { useStageFullScreen } from './stage-full-screen.hook';
 const GEAR = '/sessions/1/gear';
 
 function Probe(): JSX.Element {
-  const { isFullScreen, enter, leave } = useStageFullScreen();
+  const { isFullScreen, isPickVisit, enter, enterByPicking, leave } = useStageFullScreen();
   const { pathname, search } = useLocation();
   const move = useNavigationType();
   return (
@@ -15,6 +15,10 @@ function Probe(): JSX.Element {
       <output>{`${String(isFullScreen)} ${move} ${pathname}${search}`}</output>
       <button type="button" onClick={enter}>
         enter
+      </button>
+      <output aria-label="visit">{String(isPickVisit)}</output>
+      <button type="button" onClick={enterByPicking}>
+        pick
       </button>
       <button type="button" onClick={leave}>
         leave
@@ -36,7 +40,11 @@ function press(name: string): void {
 }
 
 function readAddress(): string | null {
-  return screen.getByRole('status').textContent;
+  return screen.getByRole('status', { name: '' }).textContent;
+}
+
+function readVisit(): string | null {
+  return screen.getByRole('status', { name: 'visit' }).textContent;
 }
 
 // @FollowsBlueprint test-component-render
@@ -50,6 +58,19 @@ describe('useStageFullScreen', () => {
     expect(readAddress()).toBe(`true PUSH ${GEAR}?view=stage&stage=full`);
     press('leave');
     expect(readAddress()).toBe(`false POP ${GEAR}?view=stage`);
+  });
+
+  it('adds one entry for a pick too, and knows it from the icon', () => {
+    renderAt(GEAR);
+    press('enter');
+    expect(readVisit()).toBe('false');
+    press('leave');
+    press('pick');
+    expect(readAddress()).toBe(`true PUSH ${GEAR}?stage=full`);
+    expect(readVisit()).toBe('true');
+    press('leave');
+    expect(readAddress()).toBe(`false POP ${GEAR}`);
+    expect(readVisit()).toBe('false');
   });
 
   it('stays on the concert when the full screen was opened from its address', () => {

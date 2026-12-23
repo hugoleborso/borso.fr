@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import stageCables from '../../assets/stage-cables.json';
 import { useCopyText } from '../../lib/copy-text.hook';
 import { createMovableHost } from '../../lib/movable-host.adapter';
-import { scrollPageToTop } from '../../lib/page-scroll.adapter';
 import type { GearItemChange, GearItemRecord } from '../../lib/queries/gear-items.queries';
 import { createStageBridge } from '../../lib/stage-bridge.adapter';
 import { measureCableMetres } from '../../lib/stage-cable-path.core';
@@ -27,6 +26,7 @@ import {
   type StageMember,
 } from '../../routes/sessions/gear-stage.core';
 import type { StageFullScreen } from '../../routes/sessions/stage-full-screen.hook';
+import { useStageSelection } from '../../routes/sessions/stage-selection.hook';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { IconButton } from '../atoms/IconButton';
@@ -53,7 +53,7 @@ export interface GearStageBoardProps {
   readonly pinnedArea: HTMLElement | null;
   readonly fullScreen: StageFullScreen;
   readonly writeFailure: ReactNode;
-  readonly sheet: ReactNode;
+  readonly settleSheetIn: (slot: HTMLElement | null) => void;
   readonly onChange: (change: Omit<GearItemChange, 'sessionId'>) => void;
   readonly onOpenSheet: (item: GearItemRecord | null) => void;
 }
@@ -68,15 +68,16 @@ const BOARD_CLASS_BY_LAYOUT = {
     'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const STAGE_CLASS_BY_LAYOUT = {
-  alone: 'flex min-h-24 flex-1 flex-col [container-type:size]',
+  alone: 'flex flex-1 flex-col',
   beside:
     'sticky z-10 self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] stage-landscape:top-0 stage-landscape:h-svh',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const COLUMN_CLASS =
   'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
+const CARD_COLUMN_CLASS =
+  'sticky top-[calc(var(--page-header-height,0px)+1rem)] flex max-h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] min-w-0 flex-col self-start';
 const FULL_SCREEN_CARD_CLASS =
-  // eslint-disable-next-line borso/no-vertical-scroll-container -- holds the list of connected objects, and moves only when a 60 character name meets a 375 px high phone
-  'flex max-h-3/5 shrink-0 flex-col overflow-y-auto bg-paper px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-ink ' +
+  'flex max-h-3/5 shrink-0 flex-col bg-paper px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-ink ' +
   'landscape:max-h-none landscape:w-[calc(20rem+env(safe-area-inset-right))] landscape:pt-[calc(0.5rem+env(safe-area-inset-top))] landscape:pr-[calc(1rem+env(safe-area-inset-right))] landscape:lg:w-96';
 const PINNED_COLUMN_TOP_CLASS =
   'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--page-header-height,0px) stage-landscape:top-0';
@@ -85,9 +86,10 @@ const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
 // @FollowsBlueprint organism-presentational
 export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const { items, members, fullScreen, onChange, onOpenSheet } = props;
-  const { isFullScreen } = fullScreen;
+  const { isFullScreen, isPickVisit } = fullScreen;
   const { t } = useTranslation();
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selection = useStageSelection(fullScreen);
+  const { selectedKey, isCardOnlyFullScreen } = selection;
   const [holderKey, setHolderKey] = useState<string | null>(null);
   const [isInstalledHidden, setIsInstalledHidden] = useState(false);
   const isStageAlone = useIsMediaQueryMatching(BREAKPOINT_STAGE_ALONE);
@@ -97,21 +99,16 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const [load, setLoad] = useState<StageLoad>('loading');
   const [stageHost] = useState(createMovableHost);
   const copyText = useCopyText();
-  const select = (key: string | null): void => {
-    setSelectedKey(key);
-    scrollPageToTop();
-  };
   const showOnStage = (key: string): void => {
-    setTab('gear');
-    select(key);
+    if (!isCardOnlyFullScreen) setTab('gear');
+    selection.pick(key);
   };
-  const showWholeList = (): void => {
+  const closeCard = (): void => {
     if (!isFullScreen) setTab('gear');
-    select(null);
+    selection.closeCard();
   };
   const [bridge] = useState(() =>
     createStageBridge({
-      onPick: select,
       onReady: () => setLoad('ready'),
       onFailure: () => setLoad('failed'),
     }),
@@ -132,6 +129,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     { value: 'channels', label: t('gear.stage.channelsTab'), icon: 'mic' },
   ];
   const filterByHolder = (pickedKey: string | null): void => {
+    selection.forget();
     setHolderKey(pickedKey);
     bridge.fly('audience');
   };
@@ -171,7 +169,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
               item={item}
               members={members}
               venueName={venueName}
-              onSelect={() => select(item.id)}
+              onSelect={() => selection.pick(item.id)}
               onHoldingChange={(holding) => onChange({ id: item.id, ...holding })}
               onInstalledChange={(isInstalled) => onChange({ id: item.id, isInstalled })}
             />
@@ -213,7 +211,8 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
       </>
     );
-  const isStageShown = selectedItem !== null || tab === (isStageAlone ? 'stage' : 'gear');
+  const isCardOnPage = selectedItem !== null && !isCardOnlyFullScreen;
+  const isStageShown = isCardOnPage || tab === (isStageAlone ? 'stage' : 'gear');
   const isColumnShown = tab !== 'stage';
   const layout = isStageAlone ? 'alone' : 'beside';
   const controls = (
@@ -233,8 +232,8 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         members={members}
         venueName={venueName}
         isOverStage={isFullScreen}
-        onSelect={select}
-        onShowWholeList={showWholeList}
+        onSelect={selection.pick}
+        onShowWholeList={closeCard}
         onHoldingChange={(holding) => onChange({ id: selectedItem.id, ...holding })}
         onInstalledChange={(isInstalled) => onChange({ id: selectedItem.id, isInstalled })}
         onEdit={() => onOpenSheet(selectedItem)}
@@ -244,11 +243,12 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     <ConcertStage
       bridge={bridge}
       load={load}
-      scenery={selectStageScenery(items, focus, layers)}
+      scenery={{ ...selectStageScenery(items, focus, layers), isBriefVisit: isPickVisit }}
       labels={listStageLabels(items, focus, layers.names)}
       layers={layers}
       back={props.back}
       isFullScreen={isFullScreen}
+      onPick={selection.pick}
       onLayerToggle={toggleLayer}
       onFullScreenToggle={isFullScreen ? fullScreen.leave : fullScreen.enter}
     />
@@ -272,17 +272,17 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
             <div ref={stageHost.settleIn} className="flex min-h-0 min-w-0 flex-1 flex-col" />
             {card === null ? null : (
               <div className={FULL_SCREEN_CARD_CLASS}>
-                {props.writeFailure}
+                <div className="empty:hidden *:p-0">{props.writeFailure}</div>
                 {card}
               </div>
             )}
           </div>
-          {props.sheet}
+          <div ref={props.settleSheetIn} />
         </SceneStage>
+      ) : null}
+      {isCardOnPage ? (
+        <div className={CARD_COLUMN_CLASS}>{isFullScreen ? null : card}</div>
       ) : (
-        props.sheet
-      )}
-      {selectedItem === null ? (
         <>
           {isStageAlone ? (
             <PinnedControls area={props.pinnedArea}>{controls}</PinnedControls>
@@ -294,8 +294,6 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
             </div>
           ) : null}
         </>
-      ) : (
-        <div className={COLUMN_CLASS}>{isFullScreen ? null : card}</div>
       )}
     </div>
   );

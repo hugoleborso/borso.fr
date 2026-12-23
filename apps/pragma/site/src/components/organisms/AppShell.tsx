@@ -82,7 +82,7 @@ export function AppShell(): JSX.Element {
         </nav>
       </div>
 
-      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 stage-landscape:pb-0">
         <OfflineBanner isVisible={!isOnline} />
         {isPlayerAlone ? null : <InstallOffer />}
         <Outlet />

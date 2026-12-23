@@ -24,6 +24,7 @@ import { listCableSegments } from './stage-cable-path.core';
 import {
   readStageObjectHint,
   type StageAim,
+  type StageBox,
   type StagePoint,
   selectSight,
 } from './stage-geometry.core';
@@ -62,6 +63,7 @@ export interface StageModel {
   readonly pick: (raycaster: Raycaster) => StageObject | null;
   readonly findAnchor: (name: string) => Vector3 | undefined;
   readonly findAim: (name: string) => StageAim | null;
+  readonly listBoxes: (names: readonly StageObject[]) => readonly StageBox[];
 }
 
 interface StageCableModel {
@@ -207,5 +209,9 @@ export function buildStageModel(requestRender: () => void): StageModel {
       const hint = readStageObjectHint(object.userData);
       return (aspect) => selectSight(bounds, hint, aspect, isCable);
     },
+    listBoxes: (names) =>
+      stageNodes
+        .filter(([name]) => names.includes(name))
+        .map(([, object]) => new Box3().setFromObject(object)),
   };
 }

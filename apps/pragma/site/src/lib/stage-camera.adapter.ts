@@ -6,13 +6,14 @@ import {
   interpolateSight,
   selectViewSight,
   selectWalkedSight,
+  STAGE_FIELD_OF_VIEW,
   type StageAim,
   type StageSight,
   type WalkKey,
 } from './stage-geometry.core';
 import { selectFlightProgress, selectStepSeconds, selectWalkKey } from './stage-interaction.core';
 
-const LENS = { fieldOfView: 42, aspect: 1, near: 0.05, far: 60 } as const;
+const LENS = { fieldOfView: STAGE_FIELD_OF_VIEW, aspect: 1, near: 0.05, far: 60 } as const;
 const ORBIT = { maxPolarAngle: 1.5, minDistance: 0.5, maxDistance: 32 } as const;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const KEYBOARD_OWNERS =
@@ -27,6 +28,7 @@ interface StageFlight {
 export interface StageCamera {
   readonly camera: PerspectiveCamera;
   readonly flyTo: (aim: StageAim) => void;
+  readonly readAim: () => StageAim;
   readonly resize: (aspect: number) => void;
   readonly advance: (now: number) => void;
   readonly close: () => void;
@@ -53,13 +55,16 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
     eye: camera.position.clone(),
     target: controls.target.clone(),
   });
-  const applySight = ({ eye, target }: StageSight): void => {
-    camera.position.set(eye.x, eye.y, eye.z);
-    controls.target.set(target.x, target.y, target.z);
-  };
   const letGoOfAim = (): void => {
     flight = null;
     heldAim = null;
+  };
+  const applySight = ({ eye, target }: StageSight): void => {
+    controls.removeEventListener('change', letGoOfAim);
+    camera.position.set(eye.x, eye.y, eye.z);
+    controls.target.set(target.x, target.y, target.z);
+    controls.update();
+    controls.addEventListener('change', letGoOfAim);
   };
   const advanceFlight = (now: number): void => {
     if (flight === null) return;
@@ -83,9 +88,8 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
     requestRender();
   };
 
-  applySight(selectViewSight('audience', LENS.aspect));
+  applySight(selectViewSight('audience', LENS.aspect, []));
   controls.addEventListener('change', requestRender);
-  controls.addEventListener('start', letGoOfAim);
   window.addEventListener(
     'keydown',
     (event) => {
@@ -120,6 +124,10 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
       flight = { from: readSight(), towards: aim(camera.aspect), startedAt: null };
       requestRender();
     },
+    readAim: () => {
+      const sight = readSight();
+      return heldAim ?? (() => sight);
+    },
     resize: (aspect) => {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
@@ -131,7 +139,6 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
     advance: (now) => {
       advanceFlight(now);
       advanceWalk(now);
-      controls.update();
     },
     close: () => {
       listening.abort();

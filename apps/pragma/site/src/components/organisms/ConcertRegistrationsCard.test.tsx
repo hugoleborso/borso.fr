@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -215,7 +215,7 @@ describe('the sign-ups tab of a concert', () => {
     const stub = renderDrawing([winning(LEA), MAX], drawAnswering([LEA, winning(MAX)]));
     await screen.findByText('lea@example.com');
     await clickDraw();
-    const question = 'The current winners lose their place. Continue?';
+    const question = 'The current winners lose their place.';
     expect(within(screen.getByRole('alertdialog')).getByText(question)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -236,9 +236,7 @@ describe('the sign-ups tab of a concert', () => {
     );
     await screen.findByText('max@example.com');
     await clickDraw();
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The draw was already made. Here are the winners.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toBe('The draw was already made.');
     await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
   });
 
@@ -258,6 +256,41 @@ describe('the sign-ups tab of a concert', () => {
       expect(within(rowOf('max@example.com')).queryByText('Winner')).not.toBeNull(),
     );
     expect(within(rowOf('lea@example.com')).queryByText('Winner')).toBeNull();
+  });
+
+  it.each([
+    [
+      'lost',
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      'Draw not confirmed. Look at the winners before trying again.',
+    ],
+    [
+      'refused',
+      () => Promise.resolve(jsonResponse({ error: 'already-drawn' }, 409)),
+      'The draw was already made.',
+    ],
+  ])('says a draw was %s before the list is read again', async (_name, answerDraw, message) => {
+    let hasDrawn = false;
+    const readAfterDraw = vi.fn(() => deferred<Response>().promise);
+    const stub = stubFetch((request) => {
+      if (request.method === 'POST') {
+        hasDrawn = true;
+        return answerDraw();
+      }
+      return hasDrawn
+        ? readAfterDraw()
+        : Promise.resolve(jsonResponse({ registrations: [LEA, MAX] }));
+    });
+    activeStubs.push(stub);
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('max@example.com');
+    await clickDraw();
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(readAfterDraw).toHaveBeenCalled();
   });
 
   it('says a failed draw is not confirmed, and leaves the list as it was', async () => {
@@ -282,7 +315,7 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
     expect(
       screen.getByText(
-        /Remove Léa \(lea\u200B@example\.\u200Bcom\) from the concert and the draw\?/,
+        /^Remove Léa \(lea\u200B@example\.\u200Bcom\) from the concert and the draw\?$/,
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -299,6 +332,16 @@ describe('the sign-ups tab of a concert', () => {
     expect(removal?.url).toContain(
       `/api/concert-registrations/concerts/${A_CONCERT}/registrations/${LEA.id}`,
     );
+  });
+
+  it('says the song stays when the person to remove wished for one', async () => {
+    renderPanel([{ ...LEA, wishedSong: { title: 'Helpless', artist: 'Neil Young' } }]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
+    expect(
+      within(screen.getByRole('alertdialog')).getByText(
+        /from the concert and the draw\? Their song stays\.$/,
+      ),
+    ).toBeTruthy();
   });
 
   it('puts a registration back and says so when the removal fails', async () => {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { filterRegistrations, isWinner, selectRegistrationsView } from './registration-search.core';
+import {
+  filterRegistrations,
+  isWinner,
+  selectRegistrationsView,
+  selectRemovalQuestionKey,
+} from './registration-search.core';
 
 const HELOISE = { id: 'a', firstName: 'Héloïse', email: 'helo@example.org' };
 const MARC = { id: 'b', firstName: 'Marc', email: 'marc.dupont@example.org' };
@@ -74,5 +79,16 @@ describe('selectRegistrationsView', () => {
       isWinnersOnly: false,
       shown: [marc],
     });
+  });
+});
+
+describe('selectRemovalQuestionKey', () => {
+  it('says the song stays only for who wished for one', () => {
+    expect(selectRemovalQuestionKey({ wishedSong: null })).toBe(
+      'sessions.registrationRemoveConfirm',
+    );
+    expect(selectRemovalQuestionKey({ wishedSong: { title: 'Helpless' } })).toBe(
+      'sessions.registrationWithSongRemoveConfirm',
+    );
   });
 });

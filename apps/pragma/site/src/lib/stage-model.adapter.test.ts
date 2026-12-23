@@ -6,12 +6,21 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
+  PerspectiveCamera,
   QuadraticBezierCurve3,
   Raycaster,
   TubeGeometry,
   Vector3,
 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  selectViewSight,
+  STAGE_FIELD_OF_VIEW,
+  type StageBox,
+  type StageSight,
+  type StageViewKey,
+  VIEW_SUBJECTS,
+} from './stage-geometry.core';
 import type { StageScenery } from './stage-interaction.core';
 import { buildStageModel, type StageModel } from './stage-model.adapter';
 
@@ -21,6 +30,7 @@ const SCENERY: StageScenery = {
   listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
+  isBriefVisit: false,
 };
 
 function aimAt(model: StageModel, name: string): Raycaster {
@@ -43,11 +53,39 @@ function readHalos(model: StageModel): Box3Helper[] {
     .filter((halo) => halo.visible);
 }
 
+function isWholeInFrame(box: StageBox, { eye, target }: StageSight, aspect: number): boolean {
+  const camera = new PerspectiveCamera(STAGE_FIELD_OF_VIEW, aspect);
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.lookAt(target.x, target.y, target.z);
+  camera.updateMatrixWorld();
+  return [box.min, box.max].every((side) =>
+    [box.min, box.max].every((level) =>
+      [box.min, box.max].every((depth) => {
+        const corner = new Vector3(side.x, level.y, depth.z).project(camera);
+        return Math.max(Math.abs(corner.x), Math.abs(corner.y)) < 1;
+      }),
+    ),
+  );
+}
+
 describe('buildStageModel', () => {
   let model: StageModel;
   beforeEach(() => {
     model = buildStageModel(vi.fn());
   });
+
+  it.each(['guitar', 'drums', 'piano', 'bass', 'console'] as const)(
+    'keeps the subject of the view named %s whole at any shape of the frame',
+    (view: StageViewKey) => {
+      const subject = model.listBoxes(VIEW_SUBJECTS[view]);
+      expect(subject).toHaveLength(VIEW_SUBJECTS[view].length);
+      expect(subject.length).toBeGreaterThan(0);
+      for (const aspect of [0.4, 0.56, 1, 1.55, 2.4]) {
+        const sight = selectViewSight(view, aspect, subject);
+        expect(subject.every((box) => isWholeInFrame(box, sight, aspect))).toBe(true);
+      }
+    },
+  );
 
   it('finds where to hang a name, on an object and on a cable', () => {
     expect(model.findAnchor('console')).toBeInstanceOf(Vector3);

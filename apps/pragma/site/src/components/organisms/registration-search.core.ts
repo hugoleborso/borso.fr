@@ -61,3 +61,16 @@ export function selectRegistrationsView<TRegistration extends DrawableRegistrati
     shown: filterRegistrations(isWinnersOnly ? winners : registrations, query),
   };
 }
+
+export type RemovalQuestionKey =
+  | 'sessions.registrationRemoveConfirm'
+  | 'sessions.registrationWithSongRemoveConfirm';
+
+// @FollowsBlueprint core-decision
+export function selectRemovalQuestionKey(registration: {
+  readonly wishedSong: object | null;
+}): RemovalQuestionKey {
+  return registration.wishedSong === null
+    ? 'sessions.registrationRemoveConfirm'
+    : 'sessions.registrationWithSongRemoveConfirm';
+}

@@ -1,6 +1,7 @@
 /** @Feature sessions */
 
 import { type JSX, useState } from 'react';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
@@ -10,6 +11,7 @@ import { PageHeader } from '../../components/molecules/PageHeader';
 import { GearChecklistSections } from '../../components/organisms/GearChecklistSections';
 import { type GearItemDraft, GearItemSheet } from '../../components/organisms/GearItemSheet';
 import { GearStageBoard } from '../../components/organisms/GearStageBoard';
+import { createMovableHost } from '../../lib/movable-host.adapter';
 import {
   type GearItemChange,
   type GearItemRecord,
@@ -57,6 +59,7 @@ export function SessionGearPage(): JSX.Element {
   const [editedItem, setEditedItem] = useState<GearItemRecord | null>(null);
   const [isWriteFailed, setIsWriteFailed] = useState(false);
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
+  const [sheetHost] = useState(createMovableHost);
 
   const session = sessionQuery.data?.session ?? null;
   const checklist = checklistQuery.data ?? null;
@@ -78,6 +81,7 @@ export function SessionGearPage(): JSX.Element {
   }
 
   const isStaged = isStagedGear(checklist.items);
+  const isSheetOverStage = isStaged && fullScreen.isFullScreen;
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
   const reportFailure = (): void => setIsWriteFailed(true);
 
@@ -152,7 +156,7 @@ export function SessionGearPage(): JSX.Element {
           pinnedArea={pinnedArea}
           fullScreen={fullScreen}
           writeFailure={writeFailure}
-          sheet={sheet}
+          settleSheetIn={sheetHost.settleIn}
           onChange={changeItem}
           onOpenSheet={openSheet}
         />
@@ -176,7 +180,8 @@ export function SessionGearPage(): JSX.Element {
           </BottomActions>
         </div>
       )}
-      {isStaged ? null : sheet}
+      {isSheetOverStage ? null : <div ref={sheetHost.settleIn} />}
+      <UNSAFE_PortalProvider getContainer={() => sheetHost.element}>{sheet}</UNSAFE_PortalProvider>
     </section>
   );
 }

@@ -168,7 +168,7 @@ export function selectStageScenery(
   items: readonly StageGearItem[],
   focus: StageFocus,
   layers: StageLayers,
-): StageScenery {
+): Omit<StageScenery, 'isBriefVisit'> {
   const litObjects = focus.selected === null ? focus.filtered : listLitCables(focus.selected);
   return {
     selected: focus.selected,

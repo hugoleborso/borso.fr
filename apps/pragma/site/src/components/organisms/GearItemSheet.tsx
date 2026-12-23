@@ -22,7 +22,6 @@ import {
   selectGearLabelRefusal,
 } from '../../routes/sessions/gear-page.core';
 import { Button } from '../atoms/Button';
-import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
@@ -51,6 +50,9 @@ export interface GearItemSheetProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const FIELDS_CLASS =
+  'flex flex-col gap-4.5 [@media(height<32rem)]:grid [@media(height<32rem)]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
+const FIELD_GROUP_CLASS = 'flex min-w-0 flex-col gap-2.5';
 const SAVE_FAILED_KEY: ParseKeys = 'gear.saveFailed';
 const REFUSAL_KEY: Readonly<Record<GearLabelRefusal, ParseKeys>> = {
   empty: 'gear.refusal.empty',
@@ -165,79 +167,87 @@ export function GearItemSheet({
         </>
       }
     >
-      <div className="flex flex-col gap-2.5">
-        <label className={LABEL_CLASS} htmlFor="gear-item-label">
-          {t('gear.item')}
-        </label>
-        <form.Field name="label">
-          {(field) => (
-            <Input
-              id="gear-item-label"
-              data-sheet-focus
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              maxLength={GEAR_ITEM_LABEL_MAX_LENGTH}
-            />
-          )}
-        </form.Field>
-        <form.Field name="holderChoice">
-          {(field) => (
-            <RadioGroup
-              aria-label={t('gear.holderLegend')}
-              value={field.state.value}
-              onChange={field.handleChange}
-              orientation="horizontal"
-              className="m-0 mt-2 flex flex-wrap items-center gap-1.5"
-            >
-              <HolderRadio value="to_find" label={t('gear.status.to_find')}>
-                <Icon name="pending" size="lg" />
-              </HolderRadio>
-              <HolderRadio value="asked_of_venue" label={t('gear.status.asked_of_venue')}>
-                <Icon name="venue" size="lg" />
-              </HolderRadio>
-              <span aria-hidden="true" className="mx-0.5 h-7 w-px bg-rule" />
-              {members.map((member) => (
-                <HolderRadio
-                  key={member.id}
-                  value={member.id}
-                  label={t('gear.memberHas', { name: member.firstName })}
-                >
-                  <MemberChip memberName={member.firstName} memberColor={member.color} size="md" />
+      <div className={FIELDS_CLASS}>
+        <div className={FIELD_GROUP_CLASS}>
+          <label className={LABEL_CLASS} htmlFor="gear-item-label">
+            {t('gear.item')}
+          </label>
+          <form.Field name="label">
+            {(field) => (
+              <Input
+                id="gear-item-label"
+                data-sheet-focus
+                type="text"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                maxLength={GEAR_ITEM_LABEL_MAX_LENGTH}
+              />
+            )}
+          </form.Field>
+          <form.Field name="holderChoice">
+            {(field) => (
+              <RadioGroup
+                aria-label={t('gear.holderLegend')}
+                value={field.state.value}
+                onChange={field.handleChange}
+                orientation="horizontal"
+                className="m-0 mt-2 flex flex-wrap items-center gap-1.5"
+              >
+                <HolderRadio value="to_find" label={t('gear.status.to_find')}>
+                  <Icon name="pending" size="lg" />
                 </HolderRadio>
-              ))}
-            </RadioGroup>
+                <HolderRadio value="asked_of_venue" label={t('gear.status.asked_of_venue')}>
+                  <Icon name="venue" size="lg" />
+                </HolderRadio>
+                <span aria-hidden="true" className="mx-0.5 h-7 w-px bg-rule" />
+                {members.map((member) => (
+                  <HolderRadio
+                    key={member.id}
+                    value={member.id}
+                    label={t('gear.memberHas', { name: member.firstName })}
+                  >
+                    <MemberChip
+                      memberName={member.firstName}
+                      memberColor={member.color}
+                      size="md"
+                    />
+                  </HolderRadio>
+                ))}
+              </RadioGroup>
+            )}
+          </form.Field>
+        </div>
+        <div className={FIELD_GROUP_CLASS}>
+          <label className={LABEL_CLASS} htmlFor="gear-item-channel">
+            {t('gear.channelField.label')}
+          </label>
+          <form.Field name="channelChoice">
+            {(field) => (
+              <Select
+                id="gear-item-channel"
+                value={field.state.value}
+                options={[
+                  { value: NO_CHANNEL_CHOICE, label: t('gear.channelField.none') },
+                  ...channels.map(({ source, channels: sourceChannels, sourceNameKey }) => ({
+                    value: source,
+                    label: formatChannelOption(
+                      sourceChannels,
+                      t(sourceNameKey, { channel: sourceChannels }),
+                    ),
+                  })),
+                ]}
+                onSelect={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
+          {messageKey === null ? null : (
+            <p className="m-0 text-meta text-danger" role="alert">
+              {t(messageKey)}
+            </p>
           )}
-        </form.Field>
-        <label className={composeClassName(LABEL_CLASS, 'mt-2')} htmlFor="gear-item-channel">
-          {t('gear.channelField.label')}
-        </label>
-        <form.Field name="channelChoice">
-          {(field) => (
-            <Select
-              id="gear-item-channel"
-              value={field.state.value}
-              options={[
-                { value: NO_CHANNEL_CHOICE, label: t('gear.channelField.none') },
-                ...channels.map(({ source, channels: sourceChannels, sourceNameKey }) => ({
-                  value: source,
-                  label: formatChannelOption(
-                    sourceChannels,
-                    t(sourceNameKey, { channel: sourceChannels }),
-                  ),
-                })),
-              ]}
-              onSelect={field.handleChange}
-              onBlur={field.handleBlur}
-            />
-          )}
-        </form.Field>
-        {messageKey === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(messageKey)}
-          </p>
-        )}
+        </div>
       </div>
     </Sheet>
   );

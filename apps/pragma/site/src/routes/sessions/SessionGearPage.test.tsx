@@ -308,6 +308,25 @@ describe('the gear page of a concert', () => {
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'Multiprise');
   });
 
+  it('keeps the sheet, its text and its message when the first item on a channel is refused', async () => {
+    const answer = deferred<Response>();
+    stubGearApi({ items: [], copySource: null, writeAnswers: [answer.promise] });
+    renderGearPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
+    fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'SM58' } });
+    fireEvent.change(readChannelField(sheet), { target: { value: 'lead-voice-mic' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(document.querySelector('[data-gear-stage]')).not.toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
+    answer.resolve(jsonResponse({ error: 'boom' }, 500));
+    expect(await within(sheet).findByText('The item could not be saved. Try again.')).toBeTruthy();
+    expect(document.querySelector('[data-gear-stage]')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
+    expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'SM58');
+    expect(readChannelField(sheet).value).toBe('lead-voice-mic');
+  });
+
   it('edits and deletes an item from a tap on its label', async () => {
     const writes = stubGearApi({ items: [AMPLI], copySource: null });
     renderGearPage();
@@ -435,17 +454,15 @@ describe('the gear page of a concert', () => {
       expect(readShownRows()).toHaveLength(3);
     });
 
-    it('gives up the height of the stage before the card of the item', async () => {
-      stubPhoneScreen();
+    it('keeps the card beside the stage on a wide page, its links the one list that scrolls', async () => {
       stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();
-      fireEvent.click(await screen.findByRole('tab', { name: 'Gear' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Show Micro voix' }));
-      const stage = screen.getByRole('region', { name: 'Stage in 3D' }).closest('.min-h-24');
-      expect(stage?.classList.contains('flex-1')).toBe(true);
-      expect(stage?.classList.contains('min-h-fit')).toBe(false);
-      const card = screen.getByRole('article', { name: 'Micro voix' });
-      expect(card.parentElement?.className).not.toContain('min-h-0');
+      fireEvent.click(await screen.findByRole('button', { name: 'Show Console' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const card = screen.getByRole('article', { name: 'Console' });
+      const scrolling = card.parentElement?.querySelectorAll('[class*="overflow-y-auto"]');
+      expect([...(scrolling ?? [])].map((list) => list.tagName)).toEqual(['UL']);
+      expect(card.parentElement?.className).toContain('max-h-');
     });
 
     it('writes from the card, and opens the edit sheet', async () => {
@@ -501,6 +518,20 @@ describe('the gear page of a concert', () => {
       fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes).toHaveLength(1));
       expect(writes[0]?.body).toMatchObject({ stageObject: null });
+    });
+
+    it('says in the sheet that the only item on a channel could not be deleted', async () => {
+      const answer = deferred<Response>();
+      stubGearApi({ items: [MIC], copySource: null, writeAnswers: [answer.promise] });
+      renderGearPage();
+      const sheet = await openEditSheet('Micro voix');
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(document.querySelector('[data-gear-stage]')).toBeNull());
+      answer.resolve(jsonResponse({ error: 'boom' }, 500));
+      expect(
+        await within(sheet).findByText('The item could not be saved. Try again.'),
+      ).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
     });
 
     it('lists the channels without the stage, each opening its item on the stage', async () => {
@@ -596,6 +627,7 @@ describe('the gear page of a concert', () => {
         'false',
       );
       expect(readShownRows()).toHaveLength(3);
+      expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
     });
   });
 });

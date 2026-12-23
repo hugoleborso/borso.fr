@@ -140,7 +140,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 14. **Concert edit form.** Venue and capacity share one row, and the friends expected per member sit in two columns. The session tabs are hidden while the form is open, and Save and Cancel are pinned at the bottom.
     *Video path:* `/sessions/CONCERT`. Tap Modifier, scroll, cancel.
 
-15. **Gear.** On the phone the three tabs are Scène, Matériel and Pistes. Scène holds the stage and its view buttons, which wrap. Matériel holds the holder tiles, pinned, and the list. When an item is selected its card shows whole and the stage takes the room left, at both sizes. The two rows of buttons on the stage never meet. A note over two lines is clamped and opens whole in the text viewer. On a wide screen the stage, the tiles and the tabs are pinned, and only the list scrolls.
+15. **Gear.** On the phone the three tabs are Scène, Matériel and Pistes. Scène holds the stage and its view buttons, which wrap. Matériel holds the holder tiles, pinned, and the list. On the phone, picking an item opens the full screen with its card (behaviour 49). On a wide screen the card shows beside the stage. The two rows of buttons on the stage never meet. A note over two lines is clamped and opens whole in the text viewer. On a wide screen the stage, the tiles and the tabs are pinned, and only the list scrolls.
     *Video path:* `/sessions/CONCERT/gear`. Scroll, tap Matériel, scroll, tap an item.
 
 16. **Audience vote panel**, for a concert and for a setlist. Three tabs: Vote (panel and open button), Classement (standings), Tours (history). In each, the list is the only thing that scrolls. "En ouvrir un donne trente secondes à la salle" goes, because the button says thirty seconds.
@@ -235,13 +235,19 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 45. **A closed select shows two lines at most.** The names it holds are whole in its open list, so this is the one place besides a text field where a name may lose its end.
 46. **A refused save says so in the sheet.** The message stands inside the open sheet, near its button, in words and in both languages. It never shows a method and a status such as "update 400". The behaviour covers a refusal that comes while the sheet of that save is open. Every other refusal belongs to the branch `claude/pensive-gates-gch1fz`, which builds one failure notice for every page: one that comes after the sheet closed or after another item opened, and the saves of the sketch page (a composition or a lane renamed, a lane added), whose sheet closes at once. Until both are merged, such a refusal may be missing, or stand in the sheet of the next item.
 
-47. **Two controls give way on a phone.** On the Info tab of a song, "Modifier" and "Ouvrir l'esquisse" show their icon alone and keep their name for a screen reader. On the stage, Câbles, Noms and Musiciens are hidden while the stage is under 138 px high. That takes the install banner, a gear item picked, a 667 px screen and every text at its limit.
+47. **Two buttons give way on a phone.** On the Info tab of a song, "Modifier" and "Ouvrir l'esquisse" show their icon alone and keep their name for a screen reader.
 
 48. **A song in many setlists.** The Info tab names the setlists of the song in one sentence while their names hold in 60 characters, commas included. A setlist without a name reads "Setlist sans titre". Beyond, it says how many, such as "Dans 5 setlists" or "Dans 1 setlist", and a tap opens a sheet that lists them all by name.
     *Video path:* `/catalog/SONG`, a song in two setlists of 60 characters. Tap the line, scroll, close. Then a song in two setlists with short names.
 
-49. **The stage in full screen.** An expand icon named "Plein écran" sits on the stage, at the top left. A tap makes the stage cover the whole screen, notch included, in portrait and in landscape. The header, the tabs, the list and the navigation leave. Câbles, Noms, Musiciens and the seven views stay. The view chosen is framed again for the new shape, and a stage turned by hand stays as it was left. A tap on an object shows its card under the stage in portrait and beside it in landscape, and the stage takes the room left. Its "Relié à" list is the one that scrolls. The edit sheet opens over the stage. The close icon at the top left, Escape and the back gesture all return to the Gear page, which keeps the layers, the view and the object chosen. The expand icon leaves with the three layer buttons when the stage is under 138 px high (behaviour 47), and it is absent where the 3D cannot be drawn. The behaviour also holds at 667 x 375.
-    *Video path:* `/sessions/CONCERT/gear`. Tap the expand icon, tap Batterie, tap Noms, tap an object, close its card, turn the phone, close. Then the same, closing with the back gesture.
+49. **The stage in full screen.** An expand icon named "Plein écran" sits on the stage, at the top left. A tap makes the stage cover the whole screen, notch included, in portrait and in landscape. The header, the tabs, the list and the navigation leave. Câbles, Noms, Musiciens and the seven views stay. The icon is absent where the 3D cannot be drawn.
+    - **Picking on a phone.** In portrait and in landscape, picking an object on the stage or in a list opens the full screen with its card, under the stage or beside it. The close icon of the stage, the close icon of the card, Escape and the back gesture all return to the page as it was. When the icon opened the full screen, closing the card stays there, and leaving keeps the layers, the view and the object chosen.
+    - **Picking on a wide screen.** The card stays beside the stage, on the page.
+    - **The card.** It never scrolls. Only its "Relié à" list does, and it keeps at least one whole row. On a low screen the note and the model stop at one line, and an eye opens the whole text. The edit sheet opens over the stage and fits without scrolling.
+    - **The views.** Each view keeps its subject whole at any shape of the frame. The camera backs off until it fits, so a view may show more floor and ceiling. A stage turned by hand stays as it was left.
+    - **The names.** The name of the object picked shows whole, on several lines if it must, inside the frame and never under a button. Any other name that would fall under a button is not drawn.
+
+    *Video path:* `/sessions/CONCERT/gear`. Tap the expand icon, tap Batterie, tap Noms, tap an object, close its card, turn the phone, close. Then tap Matériel, tap an item, close its card. Then the same, closing with the back gesture.
 
 ### Texts
 
@@ -262,7 +268,8 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 | `freeSlots.bandCalendar.steps.addAccount` | Dans Réglages, Calendrier, Comptes, ajoute le compte Google du groupe. |
 | `sessions.delete.confirm` | Supprimer cette session ? Ses setlists sont gardées. |
 | `sessions.noSetlists` | Pas encore de setlist sur cette session. |
-| `sessions.registrationRemoveConfirm` | Retirer {{name}} ({{email}}) du concert et du tirage ? Son morceau reste. |
+| `sessions.registrationRemoveConfirm` | Retirer {{name}} ({{email}}) du concert et du tirage ? |
+| `sessions.registrationWithSongRemoveConfirm` | Retirer {{name}} ({{email}}) du concert et du tirage ? Son morceau reste. |
 | `setlist.delete.confirm` | Supprimer « {{name}} » de toutes les sessions qui la jouent ? |
 | `setlist.failure.songDefaults` | Défauts du morceau non enregistrés. Vérifie la connexion et réessaie. |
 | `setlist.failure.attach` | Unchanged in French (78). In English, "Setlist not attached. Check the connection and try again." |

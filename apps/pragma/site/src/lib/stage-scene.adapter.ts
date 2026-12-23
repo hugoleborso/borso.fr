@@ -10,8 +10,18 @@ import {
   WebGLRenderer,
 } from 'three';
 import { openStageCamera } from './stage-camera.adapter';
-import { type StageViewKey, selectViewSight } from './stage-geometry.core';
-import { placeLabels, selectLabelFrame, toFramePoint } from './stage-label-placement.core';
+import {
+  type StageAim,
+  type StageViewKey,
+  selectViewSight,
+  VIEW_SUBJECTS,
+} from './stage-geometry.core';
+import {
+  type LabelBox,
+  placeLabels,
+  selectLabelFrame,
+  toFramePoint,
+} from './stage-label-placement.core';
 import {
   isHovering,
   isTap,
@@ -28,6 +38,7 @@ const EXPOSURE = 0.8;
 
 export const STAGE_LABEL_ATTRIBUTE = 'data-stage-label';
 export const STAGE_LABEL_PINNED_ATTRIBUTE = 'data-stage-label-pinned';
+export const STAGE_CONTROLS_ATTRIBUTE = 'data-stage-controls';
 
 export interface StageControl {
   readonly show: (scenery: StageScenery) => void;
@@ -45,6 +56,32 @@ function buildRenderer(): WebGLRenderer {
   return renderer;
 }
 
+function readControls(host: HTMLElement): readonly LabelBox[] {
+  const origin = host.getBoundingClientRect();
+  const controls = host.parentElement?.querySelectorAll(
+    `[${STAGE_CONTROLS_ATTRIBUTE}] :is(a, button)`,
+  );
+  return [...(controls ?? [])].map((control) => {
+    const { left, top, right, bottom } = control.getBoundingClientRect();
+    return {
+      left: left - origin.left,
+      top: top - origin.top,
+      right: right - origin.left,
+      bottom: bottom - origin.top,
+    };
+  });
+}
+
+function readSafeInsets(host: HTMLElement): LabelBox {
+  const { paddingLeft, paddingTop, paddingRight, paddingBottom } = getComputedStyle(host);
+  return {
+    left: Number.parseFloat(paddingLeft) || 0,
+    top: Number.parseFloat(paddingTop) || 0,
+    right: Number.parseFloat(paddingRight) || 0,
+    bottom: Number.parseFloat(paddingBottom) || 0,
+  };
+}
+
 function drawLabels(host: HTMLElement, model: StageModel, camera: PerspectiveCamera): void {
   const size = { width: host.clientWidth, height: host.clientHeight };
   const labels = [...host.querySelectorAll<HTMLElement>(`[${STAGE_LABEL_ATTRIBUTE}]`)];
@@ -58,7 +95,8 @@ function drawLabels(host: HTMLElement, model: StageModel, camera: PerspectiveCam
         height: label.offsetHeight,
       };
     }),
-    selectLabelFrame(size, Number.parseFloat(getComputedStyle(host).paddingTop) || 0),
+    selectLabelFrame(size, readSafeInsets(host)),
+    readControls(host),
   );
   for (const [index, labelElement] of labels.entries()) {
     const box = boxes[index] ?? null;
@@ -77,6 +115,7 @@ export function openStageScene(
   let pendingFrame: number | null = null;
   let pressedAt: ScreenPoint | null = null;
   let shownSelection: StageObject | null = null;
+  let aimBeforeVisit: StageAim | null = null;
 
   const requestRender = (): void => {
     pendingFrame ??= window.requestAnimationFrame(renderFrame);
@@ -97,8 +136,10 @@ export function openStageScene(
     raycaster.setFromCamera(new Vector2(x, y), stageCamera.camera);
     return model.pick(raycaster);
   };
-  const fly = (view: StageViewKey): void =>
-    stageCamera.flyTo((aspect) => selectViewSight(view, aspect));
+  const fly = (view: StageViewKey): void => {
+    const subject = model.listBoxes(VIEW_SUBJECTS[view]);
+    stageCamera.flyTo((aspect) => selectViewSight(view, aspect, subject));
+  };
   const fitHost = (): void => {
     const isHostShown = Math.min(host.clientWidth, host.clientHeight) > 0;
     if (!isHostShown) return;
@@ -132,7 +173,9 @@ export function openStageScene(
     show: (scenery) => {
       model.show(scenery);
       const visited = selectObjectToVisit(scenery.selected, shownSelection);
-      const aim = model.findAim(String(visited));
+      const objectAim = model.findAim(String(visited));
+      const aim = scenery.isBriefVisit ? objectAim : (aimBeforeVisit ?? objectAim);
+      aimBeforeVisit = scenery.isBriefVisit ? (aimBeforeVisit ?? stageCamera.readAim()) : null;
       if (aim !== null) stageCamera.flyTo(aim);
       shownSelection = scenery.selected;
       requestRender();

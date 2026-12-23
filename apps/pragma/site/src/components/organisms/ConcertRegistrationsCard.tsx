@@ -19,7 +19,11 @@ import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
-import { isWinner, selectRegistrationsView } from './registration-search.core';
+import {
+  isWinner,
+  selectRegistrationsView,
+  selectRemovalQuestionKey,
+} from './registration-search.core';
 
 export interface ConcertRegistrationsCardProps {
   readonly sessionId: string;
@@ -235,7 +239,7 @@ export function ConcertRegistrationsCard({
       ) : null}
       {registrationToRemove === null ? null : (
         <ConfirmDialog
-          question={t('sessions.registrationRemoveConfirm', {
+          question={t(selectRemovalQuestionKey(registrationToRemove), {
             name: registrationToRemove.firstName,
             email: allowEmailBreaks(registrationToRemove.email),
           })}

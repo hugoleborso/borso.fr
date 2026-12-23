@@ -8,6 +8,7 @@ export interface StageScenery {
   readonly listedObjects: readonly StageObject[];
   readonly areCablesShown: boolean;
   readonly areMusiciansShown: boolean;
+  readonly isBriefVisit: boolean;
 }
 
 export interface ScreenPoint {

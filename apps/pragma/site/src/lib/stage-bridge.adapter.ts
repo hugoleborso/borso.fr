@@ -5,14 +5,15 @@ import type { StageViewKey } from './stage-geometry.core';
 import type { StageScenery } from './stage-interaction.core';
 import type { openStageScene, StageControl } from './stage-scene.adapter';
 
+export type PickStageObject = (stageObject: StageObject) => void;
+
 export interface StageBridge {
   readonly attach: (host: HTMLElement | null) => (() => void) | undefined;
-  readonly show: (scenery: StageScenery) => void;
+  readonly show: (scenery: StageScenery, onPick: PickStageObject) => void;
   readonly fly: (view: StageViewKey) => void;
 }
 
 export interface StageBridgeEvents {
-  readonly onPick: (stageObject: StageObject) => void;
   readonly onReady: () => void;
   readonly onFailure: () => void;
 }
@@ -28,6 +29,7 @@ export function createStageBridge(
 ): StageBridge {
   let control: StageControl | null = null;
   let latestScenery: StageScenery | null = null;
+  let answerPick: PickStageObject | null = null;
   return {
     attach: (host) => {
       if (host === null) return undefined;
@@ -35,7 +37,7 @@ export function createStageBridge(
       void loadScene()
         .then((scene) => {
           if (isDetached) return;
-          control = scene.openStageScene(host, events.onPick);
+          control = scene.openStageScene(host, (stageObject) => answerPick?.(stageObject));
           if (latestScenery !== null) control.show(latestScenery);
           events.onReady();
         })
@@ -49,7 +51,8 @@ export function createStageBridge(
         control = null;
       };
     },
-    show: (scenery) => {
+    show: (scenery, onPick) => {
+      answerPick = onPick;
       latestScenery = scenery;
       control?.show(scenery);
     },
