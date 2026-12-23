@@ -39,11 +39,11 @@ const concertRegistrationsApi = api.api['concert-registrations'];
 
 const STALE_ON_EVERY_VISIT_MS = 0;
 const CHECKED_ONCE_PER_VISIT = Infinity;
-const CONCERT_REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
+export const CONCERT_REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
 
 type UpcomingConcertsResponse = InferResponseType<typeof concertRegistrationsApi.upcoming.$get>;
 export type UpcomingConcert = UpcomingConcertsResponse['concerts'][number];
-type RegistrationsResponse = InferResponseType<
+export type RegistrationsResponse = InferResponseType<
   (typeof concertRegistrationsApi.concerts)[':sessionId']['registrations']['$get'],
   200
 >;

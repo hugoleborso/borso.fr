@@ -7,16 +7,19 @@ import {
   useConcertRegistrations,
   useRemoveConcertRegistration,
 } from '../../lib/queries/concert-registrations.queries';
-import { pickDrawWinners } from '../../routes/concerts/concert-public-page.core';
+import { useDrawWinners } from '../../lib/queries/concert-draw.queries';
+import { isAlreadyDrawn, selectDrawErrorKey } from '../../lib/queries/draw-refusal.core';
+import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { Chip } from '../atoms/Chip';
 import { EmailAddress } from '../atoms/EmailAddress';
 import { Icon } from '../atoms/Icon';
 import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
-import { filterRegistrations } from './registration-search.core';
+import { isWinner, selectRegistrationsView } from './registration-search.core';
 
 export interface ConcertRegistrationsCardProps {
   readonly sessionId: string;
@@ -25,10 +28,15 @@ export interface ConcertRegistrationsCardProps {
 
 interface RegistrationRowProps {
   readonly registration: ConcertRegistrationEntry;
+  readonly isRemovable: boolean;
   readonly onRemove: (registration: ConcertRegistrationEntry) => void;
 }
 
-function RegistrationRow({ registration, onRemove }: RegistrationRowProps): JSX.Element {
+function RegistrationRow({
+  registration,
+  isRemovable,
+  onRemove,
+}: RegistrationRowProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <li className="flex items-start gap-2 border-t border-rule py-2 first:border-t-0">
@@ -39,6 +47,7 @@ function RegistrationRow({ registration, onRemove }: RegistrationRowProps): JSX.
         icon="trash"
         variant="quiet"
         className="shrink-0 text-danger"
+        disabled={!isRemovable}
         aria-label={t('sessions.registrationRemoveLabel', { name: registration.firstName })}
         onClick={() => onRemove(registration)}
       >
@@ -54,9 +63,17 @@ interface RegistrationDetailsProps {
 
 function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.Element {
   const { t } = useTranslation();
+  const hasWon = isWinner(registration);
   return (
     <>
-      <span className="font-medium text-ink">{registration.firstName}</span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium text-ink">
+        <span className="min-w-0 break-words">{registration.firstName}</span>
+        {hasWon ? (
+          <Badge tone="accent" size="md">
+            {t('sessions.winner')}
+          </Badge>
+        ) : null}
+      </span>
       <span className="break-words text-meta text-ink-soft">
         <EmailAddress address={registration.email} />
       </span>
@@ -88,43 +105,52 @@ export function ConcertRegistrationsCard({
   const [registrationToRemove, setRegistrationToRemove] = useState<ConcertRegistrationEntry | null>(
     null,
   );
-  const [winners, setWinners] = useState<readonly ConcertRegistrationEntry[]>([]);
+  const draw = useDrawWinners();
+  const [isRedrawAsked, setIsRedrawAsked] = useState(false);
+  const [isWinnersFilterOn, setIsWinnersFilterOn] = useState(false);
   const [query, setQuery] = useState('');
   const registeredPeople = registrations.data?.registrations ?? [];
-  const shownRegistrations = filterRegistrations(registeredPeople, query);
-  const listedIds = new Set(registeredPeople.map((registration) => registration.id));
-  const listedWinners = winners.filter((winner) => listedIds.has(winner.id));
+  const { shown, winnerCount, hasWinners, isWinnersOnly } = selectRegistrationsView(
+    registeredPeople,
+    query,
+    isWinnersFilterOn,
+  );
+  const drawErrorKey = selectDrawErrorKey(draw.error);
 
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     remove.mutate({ sessionId, registrationId: registration.id });
     setRegistrationToRemove(null);
   };
 
-  const draw = (): void => {
-    setWinners(pickDrawWinners(registeredPeople, Math.random));
+  const showWinnersAlone = (): void => {
+    setQuery('');
+    setIsWinnersFilterOn(true);
+  };
+
+  const showWinnersAlreadyDrawn = (error: unknown): void => {
+    const isDrawAlreadyMade = isAlreadyDrawn(error);
+    if (isDrawAlreadyMade) showWinnersAlone();
+  };
+
+  const drawWinners = (isRedraw: boolean): void => {
+    setIsRedrawAsked(false);
+    draw.mutate(
+      { sessionId, replacesWinners: isRedraw },
+      { onSuccess: showWinnersAlone, onError: showWinnersAlreadyDrawn },
+    );
+  };
+
+  const drawOrAskFirst = (): void => {
+    if (hasWinners) {
+      setIsRedrawAsked(true);
+      return;
+    }
+    drawWinners(false);
   };
 
   return (
     <>
       <PinnedControls area={pinnedArea}>
-        {listedWinners.length === 0 ? null : (
-          <p
-            className="m-0 break-words rounded-md bg-accent-soft px-2 py-2 sm:px-3 text-meta text-ink"
-            role="status"
-          >
-            <b className="font-semibold">{t('sessions.winnersTitle')}</b>{' '}
-            {listedWinners.map((winner, index) => (
-              <span key={winner.id}>
-                {index === 0 ? null : ', '}
-                {winner.firstName}
-                <span className="max-sm:sr-only">
-                  {' ('}
-                  <EmailAddress address={winner.email} />)
-                </span>
-              </span>
-            ))}
-          </p>
-        )}
         <div className="flex items-center gap-2">
           {registeredPeople.length === 0 ? null : (
             <div className="relative min-w-0 flex-auto">
@@ -137,20 +163,36 @@ export function ConcertRegistrationsCard({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('sessions.registrationsSearch')}
                 aria-label={t('sessions.registrationsSearch')}
-                className="pl-9"
+                className="pr-1 pl-9 text-ellipsis"
               />
             </div>
           )}
+          {hasWinners ? (
+            <Chip
+              pressed={isWinnersOnly}
+              onPress={() => setIsWinnersFilterOn(!isWinnersOnly)}
+              className="shrink-0"
+            >
+              <span>{t('sessions.winnersFilter')}</span>
+              <span className="tabular-nums">{winnerCount}</span>
+            </Chip>
+          ) : null}
           <Button
             icon="bolt"
             variant="secondary"
             labelDisplay="wide-only"
-            disabled={registeredPeople.length === 0}
-            onClick={draw}
+            className="shrink-0"
+            disabled={registeredPeople.length === 0 || draw.isPending}
+            onClick={drawOrAskFirst}
           >
             {t('sessions.drawWinners')}
           </Button>
         </div>
+        {drawErrorKey === null ? null : (
+          <p className="m-0 text-meta text-danger" role="alert">
+            {t(drawErrorKey)}
+          </p>
+        )}
       </PinnedControls>
       {remove.isError ? (
         <p className="m-0 text-meta text-danger" role="alert">
@@ -160,27 +202,37 @@ export function ConcertRegistrationsCard({
       {registeredPeople.length === 0 ? (
         <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
       ) : null}
-      {registeredPeople.length > 0 && shownRegistrations.length === 0 ? (
+      {registeredPeople.length > 0 && shown.length === 0 ? (
         <p className="m-0 text-meta text-ink-soft">
           {t('sessions.registrationsNoMatch', { query: query.trim() })}
         </p>
       ) : null}
-      {shownRegistrations.length === 0 ? null : (
+      {shown.length === 0 ? null : (
         <Card className="px-4 py-2">
           <ul
             aria-label={t('sessions.registrationsListLabel')}
             className="m-0 flex list-none flex-col p-0"
           >
-            {shownRegistrations.map((registration) => (
+            {shown.map((registration) => (
               <RegistrationRow
                 key={registration.id}
                 registration={registration}
+                isRemovable={!draw.isPending}
                 onRemove={setRegistrationToRemove}
               />
             ))}
           </ul>
         </Card>
       )}
+      {isRedrawAsked ? (
+        <ConfirmDialog
+          question={t('sessions.drawAgainConfirm')}
+          confirmLabel={t('sessions.drawAgain')}
+          confirmIcon="bolt"
+          onConfirm={() => drawWinners(true)}
+          onCancel={() => setIsRedrawAsked(false)}
+        />
+      ) : null}
       {registrationToRemove === null ? null : (
         <ConfirmDialog
           question={t('sessions.registrationRemoveConfirm', {

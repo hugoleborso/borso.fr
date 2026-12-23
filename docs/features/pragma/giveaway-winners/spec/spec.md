@@ -10,7 +10,7 @@ The smallest change that meets it: the draw is saved on the sign-ups, and the ta
 
 `concert_registration` gets one nullable column, `drawn_at` (timestamp with time zone). A sign-up with a value is a **winner**, drawn at that time. A null is not a winner, so the existing rows need no backfill.
 
-`POST /sessions/:sessionId/registrations/draw` with `{ "replacesWinners": boolean }` draws three sign-ups of the concert, or all of them when there are fewer, and answers with the list of sign-ups. The list of sign-ups the members read carries `drawnAt`. No public page and no fan-facing answer carries it.
+`POST /api/concert-registrations/concerts/:sessionId/registrations/draw` with `{ "replacesWinners": boolean }` draws three sign-ups of the concert, or all of them when there are fewer, and answers with the list of sign-ups. The list of sign-ups the members read carries `drawnAt`. No public page and no fan-facing answer carries it.
 
 ## Behaviours
 

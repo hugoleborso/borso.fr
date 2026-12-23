@@ -318,14 +318,18 @@ export async function mintPosterUpload(
 }
 
 // @FollowsBlueprint service-read-model
-export async function listRegistrations(sessionId: string): Promise<RegistrationListEntry[]> {
-  const [registrations, members, songs] = await Promise.all([
-    listRegistrationsOfConcert(sessionId),
-    listMemberNames(),
-    getSongs(),
-  ]);
-  addWideEventFields({ 'concert.id': sessionId, 'registration.listed': registrations.length });
+export async function describeRegistrations(
+  registrations: readonly ConcertRegistrationRow[],
+): Promise<RegistrationListEntry[]> {
+  const [members, songs] = await Promise.all([listMemberNames(), getSongs()]);
+  addWideEventFields({ 'registration.listed': registrations.length });
   return projectRegistrationList(registrations, members, songs);
+}
+
+// @FollowsBlueprint service-read-model
+export async function listRegistrations(sessionId: string): Promise<RegistrationListEntry[]> {
+  addWideEventFields({ 'concert.id': sessionId });
+  return await describeRegistrations(await listRegistrationsOfConcert(sessionId));
 }
 
 export async function listFanWishSongIds(): Promise<string[]> {

@@ -241,6 +241,17 @@ Invariants: `api/src/concert-registrations/INVARIANTS.md`
 
 Not to be confused with: a **ballot** token, which votes during a concert.
 
+## Giveaway winner
+
+A **concert registration** a member drew for the prize of its concert, tagged
+"Gagnant" on the sign-ups tab.
+
+Lives in: `api/src/concert-registrations/` (`concert_registration.drawn_at`)
+
+Invariants: `api/src/concert-registrations/INVARIANTS.md`
+
+Not to be confused with: the winner of a **voting round**, which is a song.
+
 ## Energy
 
 How much the room lifts during a song, on a scale of 1 to 10.

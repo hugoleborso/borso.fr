@@ -20,6 +20,7 @@ const LEA = {
   firstName: 'Léa',
   email: 'lea@example.com',
   registeredAt: '2026-11-20T18:00:00.000Z',
+  drawnAt: null,
   comingFor: null,
   wishedSong: null,
 };
@@ -30,6 +31,18 @@ const MAX = {
   email: 'max@example.com',
 };
 
+const ZOE = {
+  ...LEA,
+  id: 'eeeeeeee-5555-4555-8555-555555555555',
+  firstName: 'Zoé',
+  email: 'zoe@example.com',
+};
+const DRAWN_AT = '2026-12-17T21:00:00.000Z';
+
+function winning<Registration extends object>(registration: Registration) {
+  return { ...registration, drawnAt: DRAWN_AT };
+}
+
 function answerRemovalWith(status: number): (request: Request) => Promise<Response> {
   return () => Promise.resolve(new Response(null, { status }));
 }
@@ -38,9 +51,11 @@ function renderPanel(
   registrations: readonly unknown[] = [],
   answerRemoval = answerRemovalWith(204),
   pinnedArea: HTMLElement | null = null,
+  answerDraw: () => Response = () => jsonResponse({ registrations }),
 ): FetchStub {
   const fetchStub = stubFetch(async (request) => {
     if (request.method === 'DELETE') return await answerRemoval(request);
+    if (request.method === 'POST') return answerDraw();
     return jsonResponse({ registrations });
   });
   activeStubs.push(fetchStub);
@@ -50,6 +65,38 @@ function renderPanel(
     </QueryClientProvider>,
   );
   return fetchStub;
+}
+
+function renderDrawing(registrations: readonly unknown[], answerDraw: () => Response): FetchStub {
+  return renderPanel(registrations, undefined, null, answerDraw);
+}
+
+function drawAnswering(registrations: readonly unknown[]): () => Response {
+  return () => jsonResponse({ registrations });
+}
+
+function rowOf(email: string): HTMLElement {
+  const row = screen.getByText(email).closest('li');
+  if (row === null) throw new Error(`no row holds ${email}`);
+  return row;
+}
+
+async function clickDraw(): Promise<void> {
+  const button = await screen.findByRole('button', { name: 'Draw 3 winners' });
+  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+  fireEvent.click(button);
+}
+
+function listedEmails(): readonly string[] {
+  return screen.getAllByText(/@example\.com$/).map((address) => address.textContent);
+}
+
+async function sentDraws(stub: FetchStub): Promise<readonly unknown[]> {
+  return await Promise.all(
+    stub.calls
+      .filter(({ method }) => method === 'POST')
+      .map(async (request): Promise<unknown> => await request.clone().json()),
+  );
 }
 
 async function confirmRemovalOf(firstName: string): Promise<void> {
@@ -86,48 +133,125 @@ describe('the sign-ups tab of a concert', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  it('pins the search, the draw button and the winner in the area it is given, the list apart', async () => {
+  it('pins the search, the winners filter and the draw button in the area it is given, the list apart', async () => {
     const area = document.createElement('div');
     document.body.append(area);
-    renderPanel([LEA, MAX], undefined, area);
+    renderPanel([winning(LEA), MAX], undefined, area);
     await within(area).findByRole('searchbox');
-    fireEvent.click(within(area).getByRole('button', { name: 'Draw 3 winners' }));
-    expect(within(area).getByRole('status').textContent).toContain('Léa');
+    expect(within(area).getByRole('button', { name: 'Draw 3 winners' })).toBeTruthy();
+    expect(within(area).getByRole('button', { name: /^Winners/ })).toBeTruthy();
     expect(within(area).queryByRole('list', { name: 'Signed-up people' })).toBeNull();
     expect(screen.getByRole('list', { name: 'Signed-up people' })).toBeTruthy();
     area.remove();
   });
 
-  it('wraps the winner line instead of cutting a long first name', async () => {
-    const names = ['Maximilien', 'Anne-Charlotte', 'Jean-Baptiste'];
-    renderPanel(names.map((firstName, index) => ({ ...LEA, id: `winner-${index}`, firstName })));
-    await screen.findByText('Maximilien');
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    const winnerLine = screen.getByRole('status');
-    for (const name of names) expect(winnerLine.textContent).toContain(name);
-    for (const cuttingClass of ['truncate', 'text-ellipsis', 'whitespace-nowrap']) {
-      expect(winnerLine.classList.contains(cuttingClass)).toBe(false);
-    }
-    expect(winnerLine.classList.contains('break-words')).toBe(true);
-  });
-
-  it('breaks the address of a sign-up and of a winner at its signs alone', async () => {
-    renderPanel([LEA]);
-    const breakableAddress = 'lea<wbr>@example.<wbr>com<wbr>';
+  it('tags the winners a page opens on, beside their name, with their whole address', async () => {
+    renderPanel([winning(LEA), MAX]);
     const address = await screen.findByText('lea@example.com');
-    expect(address.innerHTML).toBe(breakableAddress);
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').innerHTML).toContain(breakableAddress);
+    expect(address.innerHTML).toBe('lea<wbr>@example.<wbr>com<wbr>');
+    expect(within(rowOf('lea@example.com')).getByText('Winner')).toBeTruthy();
+    expect(within(rowOf('max@example.com')).queryByText('Winner')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('draws among every sign-up, whatever the search shows', async () => {
+  it('offers no winners filter on a concert without a winner', async () => {
     renderPanel([LEA, MAX]);
-    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'max' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').textContent).toContain('Léa (lea@example.com)');
+    await screen.findByText('max@example.com');
+    expect(screen.queryByRole('button', { name: /^Winners/ })).toBeNull();
   });
 
-  it('removes a registration once confirmed, so it leaves the list and the draw', async () => {
+  it('filters the list on the winners, searches inside them, and shows everyone again', async () => {
+    renderPanel([winning(LEA), MAX, winning(ZOE)]);
+    const filter = await screen.findByRole('button', { name: /^Winners\s*2$/ });
+    expect(filter.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(filter);
+    expect(filter.getAttribute('aria-pressed')).toBe('true');
+    expect(listedEmails()).toEqual(['lea@example.com', 'zoe@example.com']);
+
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'zoe' } });
+    expect(listedEmails()).toEqual(['zoe@example.com']);
+    fireEvent.change(search, { target: { value: 'max' } });
+    expect(screen.getByText('Nobody matches “max”.')).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(filter);
+    expect(listedEmails()).toHaveLength(3);
+  });
+
+  it('draws on the server without asking, then shows the winners alone, whatever was searched', async () => {
+    const stub = renderDrawing([LEA, MAX, ZOE], drawAnswering([winning(LEA), MAX, winning(ZOE)]));
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'max' } });
+    await clickDraw();
+    const filter = await screen.findByRole('button', { name: /^Winners\s*2$/ });
+    await waitFor(() => expect(filter.getAttribute('aria-pressed')).toBe('true'));
+    expect(listedEmails()).toEqual(['lea@example.com', 'zoe@example.com']);
+    expect(await sentDraws(stub)).toEqual([{ replacesWinners: false }]);
+    expect(stub.calls.find(({ method }) => method === 'POST')?.url).toContain(
+      `/api/concert-registrations/concerts/${A_CONCERT}/registrations/draw`,
+    );
+  });
+
+  it('asks before a second draw, sends nothing when cancelled, and replaces the winners once confirmed', async () => {
+    const stub = renderDrawing([winning(LEA), MAX], drawAnswering([LEA, winning(MAX)]));
+    await screen.findByText('lea@example.com');
+    await clickDraw();
+    const question = 'The current winners lose their place. Continue?';
+    expect(within(screen.getByRole('alertdialog')).getByText(question)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await sentDraws(stub)).toEqual([]);
+
+    await clickDraw();
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
+    );
+    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await sentDraws(stub)).toEqual([{ replacesWinners: true }]);
+  });
+
+  it('shows the winners another member drew meanwhile, and says the draw was already made', async () => {
+    let stored: readonly unknown[] = [LEA, MAX];
+    const stub = stubFetch((request) => {
+      if (request.method !== 'POST') {
+        return Promise.resolve(jsonResponse({ registrations: stored }));
+      }
+      stored = [LEA, winning(MAX)];
+      return Promise.resolve(jsonResponse({ error: 'already-drawn' }, 409));
+    });
+    activeStubs.push(stub);
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('max@example.com');
+    await clickDraw();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The draw was already made. Here are the winners.',
+    );
+    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
+  });
+
+  it('says a failed draw was not made, and leaves the list as it was', async () => {
+    renderDrawing([winning(LEA), MAX], () => new Response(null, { status: 500 }));
+    await screen.findByText('max@example.com');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'max' } });
+    await clickDraw();
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The draw was not made. Check the connection and try again.',
+    );
+    expect(listedEmails()).toEqual(['max@example.com']);
+    expect(screen.getByRole('button', { name: /^Winners\s*1$/ }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
+  it('removes a registration once confirmed, so it leaves the list', async () => {
     const fetchStub = renderPanel([LEA, MAX]);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
     expect(
@@ -149,9 +273,6 @@ describe('the sign-ups tab of a concert', () => {
     expect(removal?.url).toContain(
       `/api/concert-registrations/concerts/${A_CONCERT}/registrations/${LEA.id}`,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').textContent).toContain('Max (max@example.com)');
-    expect(screen.getByRole('status').textContent).not.toContain('Léa');
   });
 
   it('puts a registration back and says so when the removal fails', async () => {
@@ -183,19 +304,14 @@ describe('the sign-ups tab of a concert', () => {
     expect(screen.getByText('lea@example.com')).toBeTruthy();
   });
 
-  it('takes a removed registration off the winners already drawn, and hides them once none is left', async () => {
-    renderPanel([LEA, MAX]);
-    await screen.findByText('max@example.com');
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').textContent).toContain('Léa (lea@example.com)');
+  it('takes a removed sign-up off the winners, and shows everyone again once none is left', async () => {
+    renderPanel([winning(LEA), winning(MAX), ZOE]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Winners\s*2$/ }));
     await confirmRemovalOf('Léa');
-    await waitFor(() => {
-      expect(screen.getByRole('status').textContent).not.toContain('Léa');
-    });
-    expect(screen.getByRole('status').textContent).toContain('Max (max@example.com)');
+    await screen.findByRole('button', { name: /^Winners\s*1$/ });
+    expect(listedEmails()).toEqual(['max@example.com']);
     await confirmRemovalOf('Max');
-    await waitFor(() => {
-      expect(screen.queryByRole('status')).toBeNull();
-    });
+    await waitFor(() => expect(listedEmails()).toEqual(['zoe@example.com']));
+    expect(screen.queryByRole('button', { name: /^Winners/ })).toBeNull();
   });
 });
