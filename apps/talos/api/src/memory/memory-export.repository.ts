@@ -16,6 +16,10 @@ export function listKeyFields(tableName: MemoryTableName): string[] {
   return listKeyColumns(tableName).map(([field]) => field);
 }
 
+export function listKeyColumnTypes(tableName: MemoryTableName): string[] {
+  return listKeyColumns(tableName).map(([, column]) => column.columnType);
+}
+
 function isAfterKey(columns: readonly PgColumn[], afterKey: ExportKey) {
   return or(
     ...afterKey.map((keyValue, position) =>

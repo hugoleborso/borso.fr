@@ -139,7 +139,9 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 - 500 operations max per call; the client splits larger batches. The service applies them in order, in transactions of at most 2,500 rows each; all-or-nothing **per call** when the call fits in one transaction, otherwise per chunk, and the response says which chunks applied.
 - Validation is Zod, before any write: one invalid operation rejects the whole call with 400 `{ error, operationIndex, issues }`.
 - Secret guard: any string field matching the secret patterns (`ghp_`, `github_pat_`, `\bsk-[A-Za-z0-9]{16,}` (so a word such as `Spendesk-…` passes), `xox[bap]-`, `AKIA[0-9A-Z]{16}`, `-----BEGIN`, a `password:` / `mot de passe:` followed by a value) rejects the call with 400.
-- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" \| "deleted" }[], chunks: { from, to, committed: boolean }[] }`.
+- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" \| "deleted" }[], chunks: { from, to, committed: boolean }[], error?: string }`.
+- `error` is there only when a later transaction of the call failed or the run stopped before its end. The operations of each chunk with `committed: true` are written, those of the others are not. The key is spent: sent again, it answers the same with `replayed: true` and writes nothing. Send the operations of the chunks not committed under a new key.
+- 429 `{ error }` when the key belongs to a call that may still be running (it started less than 30 s ago). Nothing is written by this answer. Send the same call again, with the same key, to read its result.
 
 Operations (`op` field; other fields camelCase):
 

@@ -8,6 +8,8 @@ import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { LONGEST_RUN_MILLISECONDS } from '../../api/src/memory/memory-changes-response.core.js';
 import { RESTORE_DRILL_FUNCTION_NAME, TalosRestoreDrill } from '../lib/constructs/restore-drill.js';
 import { buildTalosAppStack } from '../lib/stack.js';
 
@@ -132,6 +134,15 @@ describe('talos app stack', () => {
       'AWS::Lambda::Function',
       Match.objectLike({ FunctionName: Match.stringLikeRegexp('api'), Timeout: 29 }),
     );
+  });
+
+  it('takes a batch for running until after the api that ran it was stopped', () => {
+    const [timeoutSeconds] = Object.values(
+      synthAppStack().findResources('AWS::Lambda::Function', {
+        Properties: { FunctionName: 'talos-prod-api' },
+      }),
+    ).map((api) => z.object({ Timeout: z.number() }).parse(api.Properties).Timeout);
+    expect(LONGEST_RUN_MILLISECONDS).toBeGreaterThan((timeoutSeconds ?? Infinity) * 1_000);
   });
 
   it('lets the api connect to the talos cluster as its stage role, never as admin', () => {

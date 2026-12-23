@@ -17,6 +17,7 @@ import {
   type ExportCursor,
   type ExportPage,
   formatExportCursor,
+  isKeyOfColumns,
   isRowOverflowing,
   listCursorsFrom,
   readRowKey,
@@ -26,7 +27,7 @@ import { listMemoryIssues, type MemoryIssue } from './memory-lint.core';
 import { rankSearchHits, type SearchHit } from './memory-search.core';
 import { buildContainsPattern, measureBytes } from './memory-text.core';
 import { readContextRows } from './memory-context.repository';
-import { listKeyFields, listTableRowsAfter } from './memory-export.repository';
+import { listKeyColumnTypes, listKeyFields, listTableRowsAfter } from './memory-export.repository';
 import {
   countTableRows,
   listCommitments,
@@ -191,6 +192,8 @@ export async function lintMemory(now: Date): Promise<MemoryIssue[]> {
 }
 
 export async function readMemoryExportPage(start: ExportCursor, now: Date): Promise<ExportPage> {
+  const isCursorReadable = isKeyOfColumns(listKeyColumnTypes(start.tableName), start.afterKey);
+  if (!isCursorReadable) throw new TalosError('invalid-input');
   const exportedAt = now.toISOString();
   const tables: Record<string, Record<string, unknown>[]> = {};
   let pageBytes = 0;

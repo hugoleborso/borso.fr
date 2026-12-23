@@ -274,7 +274,7 @@ export async function listRecentEvents(
   return await getDatabase()
     .select()
     .from(memoryEventTable)
-    .orderBy(desc(memoryEventTable.occurredAt))
+    .orderBy(desc(memoryEventTable.occurredAt), desc(memoryEventTable.id))
     .limit(limit);
 }
 

@@ -44,3 +44,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 08:32] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-23 08:36] `technical-validator` console.log from a passing vitest e2e probe never reached the output, a probe had to append to a file to show its numbers (where: pnpm --filter @borso-app/talos run test:e2e)
 - [2026-12-23 08:36] `technical-validator` the branch diff holds 585 files over pragma, meta, lepin and talos, and the brief names the talos spec only (where: docs/features/talos/weekly-export-and-replays/spec/spec.md)
+- [2026-12-23 08:51] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/pensive-gates-gch1fz)

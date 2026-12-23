@@ -4,7 +4,8 @@ import {
   composeChangeResponse,
   composeUnfinishedResponse,
   describeFailure,
-  isBatchUnfinished,
+  isBatchRunning,
+  LONGEST_RUN_MILLISECONDS,
   readStoredResponse,
 } from './memory-changes-response.core';
 
@@ -83,13 +84,25 @@ describe('composeUnfinishedResponse', () => {
       ],
       error: 'lot interrompu avant la fin',
     });
-    expect(isBatchUnfinished(response)).toBe(true);
+  });
+});
+
+describe('isBatchRunning', () => {
+  const chunks = [{ from: 0, to: 1 }];
+  const startedAt = new Date('2026-12-07T12:00:00Z');
+  const after = (milliseconds: number) => new Date(startedAt.getTime() + milliseconds);
+
+  it('holds for an unfinished batch until no Lambda can still be running it', () => {
+    const unfinished = composeUnfinishedResponse([], chunks, []);
+    expect(isBatchRunning(unfinished, startedAt, after(0))).toBe(true);
+    expect(isBatchRunning(unfinished, startedAt, after(LONGEST_RUN_MILLISECONDS - 1))).toBe(true);
+    expect(isBatchRunning(unfinished, startedAt, after(LONGEST_RUN_MILLISECONDS))).toBe(false);
   });
 
-  it('is told from a finished batch and from one that failed', () => {
-    expect(isBatchUnfinished(composeChangeResponse([], chunks, [true, true], null))).toBe(false);
-    expect(
-      isBatchUnfinished(composeChangeResponse([], chunks, [true, false], new Error('boom'))),
-    ).toBe(false);
+  it('is false for a batch that finished or failed', () => {
+    const finished = composeChangeResponse([], chunks, [true], null);
+    const failed = composeChangeResponse([], chunks, [false], new Error('boom'));
+    expect(isBatchRunning(finished, startedAt, after(0))).toBe(false);
+    expect(isBatchRunning(failed, startedAt, after(0))).toBe(false);
   });
 });

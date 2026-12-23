@@ -58,6 +58,22 @@ function createLocalClient(config: LocalConfig): Sql {
   return postgres(config.databaseUrl, buildLocalClientOptions());
 }
 
+type ConnectionReader = Pick<Database, 'select'>;
+
+export async function readOnOneConnection<Rows>(
+  read: (reader: ConnectionReader) => Promise<Rows>,
+): Promise<Rows> {
+  const client = getDatabase().$client;
+  const connection = await client.reserve();
+  try {
+    const { options } = client;
+    const connectionClient = Object.assign(connection, { options });
+    return await read(drizzle(retryingConflictAbortsOf(connectionClient, waitFor), { schema }));
+  } finally {
+    connection.release();
+  }
+}
+
 // @FollowsBlueprint database-client
 export function getDatabase(): Database {
   if (cachedDatabase !== null) return cachedDatabase;

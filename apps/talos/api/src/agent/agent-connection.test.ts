@@ -49,8 +49,12 @@ function holdSecretReads(): () => void {
   };
 }
 
+async function requestContext(): Promise<Response> {
+  return await requestJson(createApp(), '/api/agent/context', { headers: HEADERS });
+}
+
 // @FollowsBlueprint test-back-e2e
-describe('the first agent request of a container (back-e2e)', () => {
+describe('the context read by a container (back-e2e)', () => {
   const slowDatabase = startSlowDatabase();
 
   beforeAll(async () => {
@@ -67,9 +71,9 @@ describe('the first agent request of a container (back-e2e)', () => {
     slowDatabase.close();
   });
 
-  it('opens its connection while the token is still being read, then waits three times for the context', async () => {
+  it('opens its connection while the token is still being read, then waits once for the context where it waited five times', async () => {
     const releaseSecrets = holdSecretReads();
-    const pending = requestJson(createApp(), '/api/agent/context', { headers: HEADERS });
+    const pending = requestContext();
     await vi.waitFor(() => {
       expect(traffic).toEqual({ connections: 1, waits: 2, isDatabaseNext: false });
     }, 5_000);
@@ -77,6 +81,15 @@ describe('the first agent request of a container (back-e2e)', () => {
 
     expect((await pending).status).toBe(200);
     expect(traffic.connections).toBe(1);
-    expect(traffic.waits).toBe(5);
+    expect(traffic.waits - 2).toBe(1);
+  });
+
+  it('waits once for the context on a container already connected, where it waited twice', async () => {
+    await requestContext();
+    const waitsBefore = traffic.waits;
+
+    expect((await requestContext()).status).toBe(200);
+    expect(traffic.connections).toBe(1);
+    expect(traffic.waits - waitsBefore).toBe(1);
   });
 });

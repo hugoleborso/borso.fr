@@ -5,6 +5,7 @@ import type { OperationChunk } from './memory-changes.core';
 const OPERATION_STATUSES = ['created', 'updated', 'unchanged', 'deleted'] as const;
 const UNEXPECTED_FAILURE = 'erreur inattendue';
 const INTERRUPTED_BATCH = 'lot interrompu avant la fin';
+export const LONGEST_RUN_MILLISECONDS = 30_000;
 
 const operationResultSchema = z.object({
   index: z.number(),
@@ -52,8 +53,9 @@ export function composeUnfinishedResponse(
   };
 }
 
-export function isBatchUnfinished(response: ChangeResponse): boolean {
-  return response.error === INTERRUPTED_BATCH;
+export function isBatchRunning(response: ChangeResponse, startedAt: Date, now: Date): boolean {
+  const isUnfinished = response.error === INTERRUPTED_BATCH;
+  return isUnfinished && now.getTime() - startedAt.getTime() < LONGEST_RUN_MILLISECONDS;
 }
 
 export function describeFailure(failure: unknown): string {

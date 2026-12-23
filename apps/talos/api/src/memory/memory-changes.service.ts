@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import {
@@ -35,10 +36,11 @@ import {
   type ChangeResponse,
   composeChangeResponse,
   composeUnfinishedResponse,
-  isBatchUnfinished,
+  isBatchRunning,
   type OperationResult,
   readStoredResponse,
 } from './memory-changes-response.core';
+import { composeEventId } from './memory-event-id.core';
 import { hasSecret } from './memory-guards.core';
 import {
   addTodoOperation,
@@ -150,6 +152,13 @@ function validateOperations(request: ChangeRequest): ChangeOperation[] {
   });
 }
 
+const writtenEvents = { count: 0 };
+
+function composeNextEventId(occurredAt: Date): string {
+  writtenEvents.count += 1;
+  return composeEventId(occurredAt, writtenEvents.count, randomUUID());
+}
+
 async function applyChunk(
   executor: MemoryExecutor,
   request: ChangeRequest,
@@ -167,6 +176,7 @@ async function applyChunk(
     const isRecorded = isEventRecorded(outcome);
     if (isRecorded)
       await insertEvent(executor, {
+        id: composeNextEventId(caller.now),
         occurredAt: caller.now,
         actor: request.actor,
         tokenName: caller.tokenName,
@@ -222,7 +232,9 @@ async function readAppliedBatch(
   const stored = await findChangeBatch(idempotencyKey);
   if (stored === null) return null;
   const response = readStoredResponse(stored.result);
-  if (remainingReads === 0 || !isBatchUnfinished(response)) return response;
+  const isRunning = isBatchRunning(response, stored.appliedAt, new Date());
+  if (!isRunning) return response;
+  if (remainingReads === 0) throw new TalosError('memory-batch-running');
   await new Promise((resolve) => setTimeout(resolve, BATCH_READ_INTERVAL_MILLISECONDS));
   return await readAppliedBatch(idempotencyKey, remainingReads - 1);
 }

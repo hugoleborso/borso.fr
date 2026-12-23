@@ -9,6 +9,8 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { getDatabase } from '../database/client';
+import { LONGEST_RUN_MILLISECONDS } from '../memory/memory-changes-response.core';
+import { listRecentEvents } from '../memory/memory.repository';
 import { didClaimChangeBatch } from '../memory/memory-write.repository';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
@@ -95,6 +97,23 @@ const SEED = [
   },
 ];
 
+async function claimBatchLeftUnfinished(appliedAt: Date) {
+  const unfinished = {
+    applied: 0,
+    replayed: false,
+    results: [],
+    chunks: [{ from: 0, to: SEED.length - 1, committed: false }],
+    error: 'lot interrompu avant la fin',
+  };
+  await didClaimChangeBatch(getDatabase(), {
+    idempotencyKey: 'nuit-1',
+    actor: 'routine:nuit',
+    appliedAt,
+    result: JSON.stringify(unfinished),
+  });
+  return unfinished;
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('/api/agent', () => {
   beforeEach(async () => {
@@ -180,24 +199,30 @@ describe('/api/agent', () => {
   });
 
   it('answers a batch whose run stopped half way with what it wrote, without writing again', async () => {
-    const interrupted = {
-      applied: 0,
-      replayed: false,
-      results: [],
-      chunks: [{ from: 0, to: SEED.length - 1, committed: false }],
-      error: 'lot interrompu avant la fin',
-    };
-    await didClaimChangeBatch(getDatabase(), {
-      idempotencyKey: 'nuit-1',
-      actor: 'routine:nuit',
-      appliedAt: new Date(),
-      result: JSON.stringify(interrupted),
-    });
+    const interrupted = await claimBatchLeftUnfinished(
+      new Date(Date.now() - LONGEST_RUN_MILLISECONDS),
+    );
     const answer = await postChanges(SEED, 'nuit-1');
     expect(answer.status).toBe(200);
     expect(await answer.json()).toEqual({ ...interrupted, replayed: true });
     expect(await getJson('/api/agent/status')).toMatchObject({ counts: { events: 0 } });
-  }, 15_000);
+  });
+
+  it('asks to send again a batch that may still be running, without calling it interrupted', async () => {
+    await claimBatchLeftUnfinished(new Date());
+    const answer = await postChanges(SEED, 'nuit-1');
+    expect(answer.status).toBe(429);
+    expect(await answer.json()).toEqual({ error: 'lot en cours : renvoie le même appel' });
+    expect(await getJson('/api/agent/status')).toMatchObject({ counts: { events: 0 } });
+  });
+
+  it('lists the events of one call in the order of its operations, latest first', async () => {
+    await postChanges(SEED, 'nuit-1');
+    const events = await listRecentEvents(SEED.length);
+    expect(events.map((event) => event.operation)).toEqual(
+      SEED.map((operation) => operation.op).toReversed(),
+    );
+  });
 
   it('keeps no batch of a call that was refused, so its key can be sent again', async () => {
     const refused = [{ op: 'fact.add', slug: ALICE, value: 'Lyon' }];
@@ -471,6 +496,17 @@ describe('/api/agent', () => {
     });
     expect(await arrays.json()).toMatchObject({
       rows: [[[ACME, ALICE], [1, null], [true], [{ a: 1 }]]],
+    });
+    const unusualArrays = await requestJson(app, '/api/agent/sql', {
+      method: 'POST',
+      headers: MAC,
+      body: {
+        query:
+          "select array['NaN'::float8, 'Infinity', 1.5], '[0:1]={1,2}'::int[], array[9007199254740993::int8]",
+      },
+    });
+    expect(await unusualArrays.json()).toMatchObject({
+      rows: [[[null, null, 1.5], [[1, 2]], ['9007199254740993']]],
     });
     const write = await requestJson(app, '/api/agent/sql', {
       method: 'POST',

@@ -22,6 +22,7 @@ export async function seedMemoryInDatabase(): Promise<void> {
 }
 
 interface StoredEvent {
+  readonly id: string;
   readonly actor: string;
   readonly operation: string;
   readonly occurredAt: string;
@@ -32,6 +33,6 @@ export async function readMemoryEvents(): Promise<StoredEvent[]> {
   const response = await requestJson(app, '/api/agent/export', { headers: AGENT_HEADERS });
   const exported: { tables: { memory_event: StoredEvent[] } } = await response.json();
   return exported.tables.memory_event.toSorted((left, right) =>
-    left.occurredAt.localeCompare(right.occurredAt),
+    `${left.occurredAt} ${left.id}`.localeCompare(`${right.occurredAt} ${right.id}`),
   );
 }

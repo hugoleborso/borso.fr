@@ -1,5 +1,10 @@
 import postgres from 'postgres';
-import { type ElementEncoder, parseArrayText } from './array-text.core';
+import {
+  type ElementEncoder,
+  encodeNumber,
+  encodeWholeNumber,
+  parseArrayText,
+} from './array-text.core';
 
 const DSQL_PORT = 5432;
 const DSQL_DATABASE = 'postgres';
@@ -7,8 +12,9 @@ const DSQL_DATABASE = 'postgres';
 const ARRAY_TYPES = {
   boolean: { bool: 1000 },
   json: { json: 199, jsonb: 3807 },
-  number: { int2: 1005, int4: 1007, int8: 1016, float4: 1021, float8: 1022 },
-  text: { text: 1009, varchar: 1015, uuid: 2951 },
+  number: { int2: 1005, int4: 1007, float4: 1021, float8: 1022, oid: 1028 },
+  text: { name: 1003, text: 1009, bpchar: 1014, varchar: 1015, uuid: 2951 },
+  wholeNumber: { int8: 1016 },
 };
 
 export interface DsqlConnection {
@@ -32,7 +38,8 @@ const SHARED_CLIENT_OPTIONS = {
   types: {
     bigint: postgres.BigInt,
     textArray: buildArrayType(ARRAY_TYPES.text, (element) => JSON.stringify(element)),
-    numberArray: buildArrayType(ARRAY_TYPES.number, (element) => element),
+    numberArray: buildArrayType(ARRAY_TYPES.number, encodeNumber),
+    wholeNumberArray: buildArrayType(ARRAY_TYPES.wholeNumber, encodeWholeNumber),
     booleanArray: buildArrayType(ARRAY_TYPES.boolean, (element) => String(element === 't')),
     jsonArray: buildArrayType(ARRAY_TYPES.json, (element) => element),
   },

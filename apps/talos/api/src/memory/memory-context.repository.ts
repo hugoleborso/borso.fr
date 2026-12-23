@@ -1,5 +1,5 @@
 import { asc, desc, inArray, like, sql } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { readOnOneConnection } from '../database/client';
 import {
   memoryCommitmentTable,
   memoryDocumentTable,
@@ -18,19 +18,19 @@ export interface ContextRowsWanted {
 
 // @FollowsBlueprint repository-query
 export async function readContextRows(wanted: ContextRowsWanted) {
-  return await getDatabase().transaction(async (transaction) => {
+  return await readOnOneConnection(async (reader) => {
     const [preferences, focus, todos, commitments, states, entities, events] = await Promise.all([
-      transaction
+      reader
         .select({ slug: memoryDocumentTable.slug, content: memoryDocumentTable.content })
         .from(memoryDocumentTable)
         .where(like(memoryDocumentTable.slug, `${wanted.documentPrefix}%`).inlineParams())
         .orderBy(asc(memoryDocumentTable.slug)),
-      transaction.select().from(memoryFocusItemTable).orderBy(asc(memoryFocusItemTable.rank)),
-      transaction
+      reader.select().from(memoryFocusItemTable).orderBy(asc(memoryFocusItemTable.rank)),
+      reader
         .select()
         .from(memoryTodoTable)
         .orderBy(asc(memoryTodoTable.list), asc(memoryTodoTable.position)),
-      transaction
+      reader
         .select({
           slug: memoryCommitmentTable.slug,
           status: memoryCommitmentTable.status,
@@ -39,11 +39,11 @@ export async function readContextRows(wanted: ContextRowsWanted) {
         })
         .from(memoryCommitmentTable)
         .orderBy(asc(memoryCommitmentTable.slug)),
-      transaction
+      reader
         .select({ key: memoryStateTable.key, value: memoryStateTable.value })
         .from(memoryStateTable)
         .where(inArray(memoryStateTable.key, [...wanted.stateKeys]).inlineParams()),
-      transaction
+      reader
         .select({
           slug: memoryEntityTable.slug,
           kind: memoryEntityTable.kind,
@@ -54,7 +54,7 @@ export async function readContextRows(wanted: ContextRowsWanted) {
         })
         .from(memoryEntityTable)
         .orderBy(asc(memoryEntityTable.slug)),
-      transaction
+      reader
         .select({
           occurredAt: memoryEventTable.occurredAt,
           actor: memoryEventTable.actor,
@@ -64,7 +64,8 @@ export async function readContextRows(wanted: ContextRowsWanted) {
         })
         .from(memoryEventTable)
         .orderBy(
-          sql`${desc(memoryEventTable.occurredAt)} limit ${wanted.eventCount}`.inlineParams(),
+          desc(memoryEventTable.occurredAt),
+          sql`${desc(memoryEventTable.id)} limit ${wanted.eventCount}`.inlineParams(),
         ),
     ]);
     return { preferences, focus, todos, commitments, states, events, entities };

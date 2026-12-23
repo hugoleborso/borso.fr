@@ -36,8 +36,9 @@ describe('the types both clients read', () => {
   });
 
   it.each([
-    [types.textArray, [1009, 1015, 2951], '{1,b}', ['1', 'b']],
-    [types.numberArray, [1005, 1007, 1016, 1021, 1022], '{1,2.5}', [1, 2.5]],
+    [types.textArray, [1003, 1009, 1014, 1015, 2951], '{1,b}', ['1', 'b']],
+    [types.numberArray, [1005, 1007, 1021, 1022, 1028], '{1,NaN}', [1, null]],
+    [types.wholeNumberArray, [1016], '{1,9007199254740993}', [1, '9007199254740993']],
     [types.booleanArray, [1000], '{t,f}', [true, false]],
     [types.jsonArray, [199, 3807], '{"{}",1}', [{}, 1]],
   ])('reads the arrays of %o', (type, oids, text, elements) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isKeyOfColumns,
   isRowOverflowing,
   formatExportCursor,
   listCursorsFrom,
@@ -84,5 +85,40 @@ describe('the key of a row', () => {
 
   it('refuses a row without its key rather than losing its place', () => {
     expect(() => readRowKey(['slug'], { body: 'b' })).toThrow();
+  });
+});
+
+describe('isKeyOfColumns', () => {
+  const UUID = '0b9a9b27-2774-7dba-8114-54497612e5f7';
+
+  it.each([
+    [['PgText'], ['a']],
+    [['PgText'], []],
+    [['PgInteger'], [3]],
+    [['PgUUID'], [UUID]],
+    [
+      ['PgText', 'PgText', 'PgText'],
+      ['a', 'alias', 'b'],
+    ],
+  ])('lets a key of its columns through: %j %j', (columnTypes, key) => {
+    expect(isKeyOfColumns(columnTypes, key)).toBe(true);
+  });
+
+  it.each([
+    [['PgText'], [3]],
+    [['PgText'], ['a\0b']],
+    [['PgInteger'], ['abc']],
+    [['PgInteger'], [1.5]],
+    [['PgInteger'], [3_000_000_000]],
+    [['PgUUID'], ['e1']],
+    [['PgText'], ['a', 'b']],
+    [['PgText', 'PgText'], ['a']],
+    [
+      ['PgText', 'PgInteger'],
+      ['a', 'b'],
+    ],
+    [['PgBytea'], ['a']],
+  ])('refuses a key its columns cannot hold: %j %j', (columnTypes, key) => {
+    expect(isKeyOfColumns(columnTypes, key)).toBe(false);
   });
 });

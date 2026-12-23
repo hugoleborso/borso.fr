@@ -7,6 +7,11 @@ const MAXIMUM_PAGE_MEBIBYTES = 2;
 export const MAXIMUM_PAGE_BYTES = MAXIMUM_PAGE_MEBIBYTES * MEBIBYTE;
 
 const keyValueSchema = z.union([z.string(), z.number()]);
+const KEY_SCHEMA_BY_COLUMN_TYPE: ReadonlyMap<string, z.ZodType> = new Map<string, z.ZodType>([
+  ['PgText', z.string().refine((text) => !text.includes('\0'))],
+  ['PgInteger', z.int32()],
+  ['PgUUID', z.guid()],
+]);
 const cursorSchema = z.tuple([z.custom<StoredTableName>(isStoredTableName)], keyValueSchema);
 
 export type ExportKey = readonly z.infer<typeof keyValueSchema>[];
@@ -60,6 +65,17 @@ export function readRowKey(
   row: Readonly<Record<string, unknown>>,
 ): ExportKey {
   return keyFields.map((field) => keyValueSchema.parse(row[field]));
+}
+
+export function isKeyOfColumns(columnTypes: readonly string[], key: ExportKey): boolean {
+  if (key.length === 0) return true;
+  return (
+    key.length === columnTypes.length &&
+    columnTypes.every(
+      (columnType, position) =>
+        KEY_SCHEMA_BY_COLUMN_TYPE.get(columnType)?.safeParse(key[position]).success === true,
+    )
+  );
 }
 
 export function isRowOverflowing(pageBytes: number, rowBytes: number): boolean {

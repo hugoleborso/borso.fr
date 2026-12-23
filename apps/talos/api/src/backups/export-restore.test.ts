@@ -164,11 +164,20 @@ describe('the weekly export (back-e2e)', () => {
     expect(response.headers.get('Content-Encoding')).toBe('gzip');
   });
 
-  it('refuses a cursor it did not write', async () => {
+  it.each([
+    '["passkey"]',
+    '["memory_event","e1"]',
+    '["memory_focus_item","abc"]',
+    '["memory_focus_item",3000000000]',
+    '["memory_alias","a"]',
+    String.raw`["memory_entity","\u0000"]`,
+  ])('refuses a cursor it did not write: %s', async (cursor) => {
     const { app } = buildTestContext();
-    const response = await requestJson(app, '/api/agent/export/page?after=["passkey"]', {
-      headers: AGENT_HEADERS,
-    });
+    const response = await requestJson(
+      app,
+      `/api/agent/export/page?${new URLSearchParams({ after: cursor }).toString()}`,
+      { headers: AGENT_HEADERS },
+    );
     expect(response.status).toBe(400);
   });
 });
