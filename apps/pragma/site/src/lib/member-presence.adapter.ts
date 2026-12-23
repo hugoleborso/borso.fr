@@ -1,4 +1,3 @@
-/** @DependsOnExternal browser-events */
 /** @Feature live-invalidation */
 
 import { debounce } from './debounce.utils';
