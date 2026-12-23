@@ -1,5 +1,3 @@
-/** @DependsOnExternal browser-document */
-
 export type Asker = 'page' | 'sheet';
 
 export interface ShownScreen {
