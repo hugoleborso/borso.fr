@@ -94,55 +94,10 @@ export function nameTimelineNode(
   return translate(EDGE_NAME_KEY_BY_KIND[node.kind]);
 }
 
-export type TimelineNameReach = 'every-screen' | 'wide-screens' | 'screen-readers';
-
 export interface NamedTimelineNode {
   readonly node: TimelineNode;
   readonly name: string;
-  readonly reach: TimelineNameReach;
-}
-
-const PHONE_LINE_CHARACTERS = 44;
-const WIDE_LINE_CHARACTERS = 74;
-const MAXIMUM_NAME_LINES = 4;
-const UNBREAKABLE_PART = /[^\s-]*[\s-]?/gu;
-
-function listUnbreakableParts(name: string): readonly string[] {
-  return [...name.matchAll(UNBREAKABLE_PART)].map(([part]) => part);
-}
-
-function measureLongestPart(name: string): number {
-  return Math.max(...listUnbreakableParts(name).map((part) => part.trimEnd().length));
-}
-
-function countWrappedLines(name: string, lineCharacters: number): number {
-  let lines = 1;
-  let used = 0;
-  for (const part of listUnbreakableParts(name)) {
-    if (used + part.trimEnd().length > lineCharacters) {
-      lines += 1;
-      used = 0;
-    }
-    used += part.length;
-  }
-  return lines;
-}
-
-function hasRoomForNames(names: readonly string[], lineCharacters: number): boolean {
-  const longestParts = names.map(measureLongestPart);
-  const spare = lineCharacters - longestParts.reduce((sum, length) => sum + length, 0);
-  if (spare < 0) return false;
-  return names.every(
-    (name) =>
-      countWrappedLines(name, measureLongestPart(name) + spare / names.length) <=
-      MAXIMUM_NAME_LINES,
-  );
-}
-
-function selectCommonReach(names: readonly string[]): TimelineNameReach {
-  if (hasRoomForNames(names, PHONE_LINE_CHARACTERS)) return 'every-screen';
-  if (hasRoomForNames(names, WIDE_LINE_CHARACTERS)) return 'wide-screens';
-  return 'screen-readers';
+  readonly isAroundRunner: boolean;
 }
 
 // @FollowsBlueprint core-view-projection
@@ -150,11 +105,59 @@ export function listNamedTimelineNodes(
   nodes: readonly TimelineNode[],
   translate: (key: TimelineEdgeNameKey) => string,
 ): readonly NamedTimelineNode[] {
-  const named = nodes.map((node) => ({ node, name: nameTimelineNode(node, translate) }));
-  const commonReach = selectCommonReach(named.map(({ name }) => name));
   const lastPassedIndex = nodes.findLastIndex((node) => node.passedAt !== null);
-  return named.map(({ node, name }, index) => {
-    const isAroundRunner = index === lastPassedIndex || index === lastPassedIndex + 1;
-    return { node, name, reach: isAroundRunner ? 'every-screen' : commonReach };
-  });
+  return nodes.map((node, index) => ({
+    node,
+    name: nameTimelineNode(node, translate),
+    isAroundRunner: index === lastPassedIndex || index === lastPassedIndex + 1,
+  }));
+}
+
+export interface MeasuredPoint {
+  readonly name: string;
+  readonly timeWidth: number;
+  readonly measure: (text: string) => number;
+}
+
+export interface TimelineLine {
+  readonly width: number;
+  readonly gap: number;
+}
+
+const MAXIMUM_NAME_LINES = 4;
+const UNBREAKABLE_PART = /[^\s-]*[\s-]?/gu;
+
+function listUnbreakableParts(name: string): readonly string[] {
+  return [...name.matchAll(UNBREAKABLE_PART)].map(([part]) => part);
+}
+
+function measureNarrowestColumn({ name, timeWidth, measure }: MeasuredPoint): number {
+  return Math.max(timeWidth, ...listUnbreakableParts(name).map((part) => measure(part.trimEnd())));
+}
+
+function countWrappedLines({ name, measure }: MeasuredPoint, columnWidth: number): number {
+  let lines = 1;
+  let line = '';
+  for (const part of listUnbreakableParts(name)) {
+    if (measure((line + part).trimEnd()) > columnWidth) {
+      lines += 1;
+      line = '';
+    }
+    line += part;
+  }
+  return lines;
+}
+
+// @FollowsBlueprint core-decision
+export function hasRoomForEveryName(
+  points: readonly MeasuredPoint[],
+  { width, gap }: TimelineLine,
+): boolean {
+  const columns = points.map((point) => ({ point, narrowest: measureNarrowestColumn(point) }));
+  const taken = columns.reduce((sum, { narrowest }) => sum + narrowest, gap * (points.length - 1));
+  if (taken > width) return false;
+  const share = (width - taken) / points.length;
+  return columns.every(
+    ({ point, narrowest }) => countWrappedLines(point, narrowest + share) <= MAXIMUM_NAME_LINES,
+  );
 }

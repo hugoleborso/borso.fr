@@ -25,6 +25,10 @@ vi.mock('./components/organisms/CourseMap', () => ({
     </button>
   ),
 }));
+vi.mock('./lib/text-room.adapter', () => ({
+  measureTextWidth: () => Infinity,
+  watchTextRoom: () => undefined,
+}));
 vi.mock('./observability/sentry', () => ({ recordAnalyticsEvent: () => undefined }));
 
 const { App } = await import('./App');

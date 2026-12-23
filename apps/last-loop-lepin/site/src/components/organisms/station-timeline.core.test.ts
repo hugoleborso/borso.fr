@@ -5,6 +5,8 @@ import {
   selectTimelineLoop,
   nameTimelineNode,
   listNamedTimelineNodes,
+  hasRoomForEveryName,
+  type MeasuredPoint,
   type StationTimelineInputs,
 } from './station-timeline.core';
 
@@ -113,81 +115,52 @@ describe('nameTimelineNode', () => {
   });
 });
 
-function reachOfThirdOfFour(name: string): string | undefined {
-  const nodes = buildStationTimeline(
-    inputs({
-      stations: [
-        { id: 's1', name: 'Pont', distanceMeters: 900 },
-        { id: 's2', name, distanceMeters: 1_900 },
+describe('listNamedTimelineNodes', () => {
+  it('names every point, and marks the one just passed and the next one', () => {
+    const nodes = buildStationTimeline(inputs({ passages: [passage('s1')] }));
+    const named = listNamedTimelineNodes(nodes, () => 'Bord');
+    expect(named.map(({ node, name, isAroundRunner }) => [node.key, name, isAroundRunner])).toEqual(
+      [
+        ['start', 'Bord', false],
+        ['s1', 'Les Granges', true],
+        ['s2', 'Le Pont', true],
+        ['finish', 'Bord', false],
       ],
-    }),
-  );
-  return listNamedTimelineNodes(nodes, () => 'Bord').find((named) => named.name === name)?.reach;
+    );
+  });
+});
+
+function point(name: string, timeWidth = 0): MeasuredPoint {
+  return { name, timeWidth, measure: (text) => text.length * 10 };
 }
 
-describe('listNamedTimelineNodes', () => {
-  it('names every point on every screen while the names have room', () => {
-    const named = listNamedTimelineNodes(buildStationTimeline(inputs()), () => 'Bord');
-    expect(named.map(({ name, reach }) => [name, reach])).toEqual([
-      ['Bord', 'every-screen'],
-      ['Les Granges', 'every-screen'],
-      ['Le Pont', 'every-screen'],
-      ['Bord', 'every-screen'],
-    ]);
-    expect(named.map(({ node }) => node.key)).toEqual(['start', 's1', 's2', 'finish']);
-  });
-
-  it('names the six points of a course of four stations on a phone', () => {
-    const stations = ['Chapelle Saint-Alban de Montbel', 'Les Granges', 'Le Pont', 'La Plage'].map(
-      (name, index) => ({ id: `s${index}`, name, distanceMeters: (index + 1) * 1_000 }),
-    );
-    const named = listNamedTimelineNodes(buildStationTimeline(inputs({ stations })), (key) =>
-      key === 'timeline.start' ? 'Départ' : 'Arrivée',
-    );
-    expect(named.map(({ reach }) => reach)).toEqual(Array(6).fill('every-screen'));
-  });
-
-  it('keeps whole the point just passed and the next one when the others have no room', () => {
-    const longName = 'x'.repeat(80);
-    const stations = ['s1', 's2', 's3', 's4'].map((id, index) => ({
-      id,
-      name: longName,
-      distanceMeters: (index + 1) * 1_000,
-    }));
-    const nodes = buildStationTimeline(
-      inputs({ stations, passages: [passage('s1'), passage('s2')] }),
-    );
-    const named = listNamedTimelineNodes(nodes, () => 'Bord');
-    expect(named.map(({ reach }) => reach)).toEqual([
-      'screen-readers',
-      'screen-readers',
-      'every-screen',
-      'every-screen',
-      'screen-readers',
-      'screen-readers',
-    ]);
-    expect(named[4]?.name).toBe(longName);
-  });
-
+describe('hasRoomForEveryName', () => {
   it.each([
-    ['a word that takes the room the short names leave', 'a'.repeat(32), 'every-screen'],
-    ['a word wider than that room on a phone', 'a'.repeat(33), 'wide-screens'],
-    ['a word as wide as that room on a desktop', 'a'.repeat(62), 'wide-screens'],
-    ['a word wider than that room on a desktop', 'a'.repeat(63), 'screen-readers'],
-    ['four full lines', Array(4).fill('a'.repeat(32)).join(' '), 'every-screen'],
-    ['five full lines', Array(5).fill('a'.repeat(62)).join(' '), 'screen-readers'],
+    ['words that fill the line with its gaps', [point('Pont'), point('Lac')], 74, true],
+    ['words one pixel too wide with the gaps', [point('Pont'), point('Lac')], 73, false],
+    ['the longest word of a name, alone on its line', [point('Col du Banchet')], 70, true],
+    ['a longest word that has no room', [point('Col du Banchet')], 69, false],
+    ['a time wider than the name', [point('Lac', 40)], 39, false],
+    ['a time that has its room', [point('Lac', 40)], 40, true],
+    ['a name on four lines', [point('aaaa bbbb cccc dddd')], 40, true],
+    ['a name that needs five lines', [point('aaaa bbbb cccc dddd eeee')], 40, false],
+    ['two words that share a line exactly', [point('aaaa bbbb cccc dddd eeee')], 90, true],
+    ['two words one pixel too wide to share it', [point('aaaa bbbb cccc dddd eeee')], 89, false],
+    ['a name that wraps after its hyphens', [point('aaaa-bbbb-cccc-dddd')], 50, true],
+    ['a hyphen that has no room', [point('aaaa-bbbb-cccc-dddd')], 49, false],
     [
-      'words that share a line with the spare room',
-      Array(8).fill('aaaaa').join(' '),
-      'every-screen',
+      'the room left, shared between the points',
+      [point('aaaa bbbb cccc dddd eeee'), point('aaaa')],
+      184,
+      true,
     ],
-    ['words that need five lines on a phone', Array(9).fill('aaaaa').join(' '), 'wide-screens'],
     [
-      'a name that wraps after its hyphens',
-      Array(4).fill('a'.repeat(31)).join('-'),
-      'every-screen',
+      'the room left, one pixel short once shared',
+      [point('aaaa bbbb cccc dddd eeee'), point('aaaa')],
+      183,
+      false,
     ],
-  ])('measures %s', (_case, name, reach) => {
-    expect(reachOfThirdOfFour(name)).toBe(reach);
+  ])('weighs %s', (_case, points, width, hasRoom) => {
+    expect(hasRoomForEveryName(points, { width, gap: 4 })).toBe(hasRoom);
   });
 });
