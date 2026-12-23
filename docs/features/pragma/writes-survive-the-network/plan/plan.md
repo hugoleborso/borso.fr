@@ -66,3 +66,8 @@ Each line names a cause and the direction that removes it. The reports hold the 
 6. The focus leaves the sheet after a refused save. The shared component keeps it.
 7. A result computed from a read that failed is not shown as whole. `one-missing-read.test.tsx` catches a page that drops a warning the whole page gives.
 8. `01-naming.md` and `06-data-fetching.md` agree on `findRow`.
+9. A sentence said inside a sheet is on the screen when it appears, never under the visible part.
+10. Every form whose refusal is a sentence of its own, such as improvement, lane rename and deleted inspiration, keeps the refused change and its words like any other. No form has a path of its own.
+11. A song removed by another member does not close the sheet over a note that was not saved, and the note is not lost.
+12. A save forgets only the text it sent. What is typed while it is on its way stays, the sheet does not close under the member, and the text comes back at the next opening like any draft.
+13. A row whose creation was refused is not said to "no longer exist". It never did.

@@ -108,3 +108,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 19:41] `technical-validator` it asks a find function for null rather than a sentinel, and docs/standards/06-data-fetching.md asks for findRow, which answers 'unread' or 'gone' (where: docs/standards/01-naming.md:342)
 - [2026-12-23 19:41] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 19:41] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-23 19:56] `visual-validator` page.goto timed out after 7 s in four scripts while the load average was 23 and two other worktrees ran node processes; the same scripts passed once the load fell to 3 (where: http://localhost:5174/account)
+- [2026-12-23 19:56] `visual-validator` exit verdict isRealTouch false, 'no click with pointerType touch reached the target', while the textarea had the focus afterwards (where: scripts/phone.sh touch '[role=dialog] textarea' on /setlists/:id)
