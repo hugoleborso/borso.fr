@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { selectMondayOfWeek, selectParisDay } from './paris-calendar.core';
+import {
+  listDaysThrough,
+  selectMondayOfWeek,
+  selectNextDay,
+  selectParisDay,
+} from './paris-calendar.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectParisDay', () => {
@@ -23,5 +28,28 @@ describe('selectMondayOfWeek', () => {
 
   it('crosses the end of the year', () => {
     expect(selectMondayOfWeek('2027-01-01')).toBe('2026-12-28');
+  });
+});
+
+describe('selectNextDay', () => {
+  it('crosses the end of the month, and the days the clocks change', () => {
+    expect(selectNextDay('2027-01-31')).toBe('2027-02-01');
+    expect(selectNextDay('2027-03-28')).toBe('2027-03-29');
+    expect(selectNextDay('2026-10-25')).toBe('2026-10-26');
+  });
+});
+
+describe('listDaysThrough', () => {
+  it('lists every day, the first and the last included', () => {
+    expect(listDaysThrough('2027-01-30', '2027-02-01')).toEqual([
+      '2027-01-30',
+      '2027-01-31',
+      '2027-02-01',
+    ]);
+    expect(listDaysThrough('2027-01-01', '2027-01-01')).toEqual(['2027-01-01']);
+  });
+
+  it('lists nothing when the last day comes before the first', () => {
+    expect(listDaysThrough('2027-01-01', '2026-12-31')).toEqual([]);
   });
 });

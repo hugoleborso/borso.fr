@@ -1,0 +1,27 @@
+import type { TaskReading } from '../tasks/task-view.core';
+import { listTasks } from '../tasks/tasks.service';
+import { type Race, traceRace } from './race.core';
+import { type RankedMember, rankMembers } from './ranking.core';
+import { selectRecords, type StandingsRecord } from './records.core';
+import { scoreSuccesses } from './scored-success.core';
+import { listValidSuccessRows } from './standings.repository';
+
+export { readRequestNow } from '../helpers/clock/request-clock.environment';
+
+export interface Standings {
+  readonly ranking: readonly RankedMember[];
+  readonly race: Race;
+  readonly records: readonly StandingsRecord[];
+}
+
+// @FollowsBlueprint service-read-model
+export async function getStandings(reading: TaskReading): Promise<Standings> {
+  const [rows, tasks] = await Promise.all([listValidSuccessRows(reading.now), listTasks(reading)]);
+  const successes = scoreSuccesses(rows, tasks);
+  const ranking = rankMembers(successes);
+  return {
+    ranking,
+    race: traceRace(successes, ranking, reading.now),
+    records: selectRecords(successes),
+  };
+}

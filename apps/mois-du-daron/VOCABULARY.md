@@ -156,6 +156,40 @@ Invariants: `api/src/successes/INVARIANTS.md`
 
 Often confused with **portrait**, the photo of a member.
 
+## Ranking
+
+The members with at least one valid success, by their points, each beside their
+own goal. « Classement » on screen. Ranking, race and records together are the
+standings, computed at each read.
+
+Lives in: `api/src/standings/`
+
+Invariants: `api/src/standings/INVARIANTS.md`
+
+- Code: `Standings`, `RankedMember`, `rankMembers`
+
+## Race
+
+The points each ranked member had at the end of each day of the month.
+« Course » on screen.
+
+Lives in: `api/src/standings/`
+
+Invariants: `api/src/standings/INVARIANTS.md`
+
+- Code: `Race`, `RaceLine`, `traceRace`
+
+## Record
+
+A best of the month held by one task or one member, such as the most done task
+or the longest streak of days. « Records » on screen.
+
+Lives in: `api/src/standings/`
+
+Invariants: `api/src/standings/INVARIANTS.md`
+
+- Code: `StandingsRecord`, `selectRecords`
+
 ## Photo
 
 A JPEG a member uploads, as a proof or as a portrait. The browser sends it

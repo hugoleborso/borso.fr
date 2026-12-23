@@ -46,6 +46,53 @@ const successSchema = z.strictObject({
 });
 const successAnswerSchema = z.strictObject({ success: successSchema });
 const successListSchema = z.strictObject({ successes: z.array(successSchema) });
+const calendarDaySchema = z.iso.date();
+const recordFacts = {
+  holder: z.strictObject({ id: z.string(), name: z.string() }),
+  value: z.number(),
+  sharedWith: z.number(),
+};
+const standingsSchema = z.strictObject({
+  ranking: z.array(
+    z.strictObject({
+      rank: z.number(),
+      memberId: z.string(),
+      pseudo: z.string(),
+      photoVersion: z.string().nullable(),
+      points: z.number(),
+      goalPoints: z.number(),
+    }),
+  ),
+  race: z.strictObject({
+    days: z.array(calendarDaySchema),
+    lines: z.array(
+      z.strictObject({
+        memberId: z.string(),
+        pseudo: z.string(),
+        cumulativePoints: z.array(z.number()),
+      }),
+    ),
+  }),
+  records: z.array(
+    z.union([
+      z.strictObject({
+        kind: z.enum([
+          'most-done-task',
+          'rarest-task',
+          'best-ratio-task',
+          'longest-streak',
+          'most-varied-member',
+        ]),
+        ...recordFacts,
+      }),
+      z.strictObject({
+        kind: z.literal('biggest-day'),
+        ...recordFacts,
+        day: calendarDaySchema,
+      }),
+    ]),
+  ),
+});
 const taskAnswerSchema = z.strictObject({ task: taskSchema });
 const taskListSchema = z.strictObject({ tasks: z.array(taskSchema) });
 
@@ -159,4 +206,10 @@ export async function askRefusal(
   reason: string,
 ): Promise<Response> {
   return await browser.request('POST', `/api/successes/${successId}/refusal`, { reason });
+}
+
+export async function readStandings(browser: Browser) {
+  const response = await browser.request('GET', '/api/standings');
+  const body: unknown = await response.json();
+  return standingsSchema.parse(body);
 }
