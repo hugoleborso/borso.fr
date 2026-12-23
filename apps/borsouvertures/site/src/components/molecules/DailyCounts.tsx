@@ -12,7 +12,7 @@ export function DailyCounts({ dueCount, newCount }: DailyCountsProps) {
   return (
     <div className="grid grid-cols-2 gap-4">
       <CountFigure label={t('today.due')} value={String(dueCount)} />
-      <CountFigure label={t('today.new')} value={String(newCount)} />
+      <CountFigure label={t('today.new', { count: newCount })} value={String(newCount)} />
     </div>
   );
 }

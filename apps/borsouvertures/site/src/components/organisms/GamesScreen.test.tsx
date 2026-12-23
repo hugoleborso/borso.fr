@@ -192,6 +192,12 @@ describe('a reader with 5,000 games', () => {
     expect(refreshRecentGames).toHaveBeenCalledOnce();
   });
 
+  it('cuts a long name before the rating, never the rating', async () => {
+    await showGames();
+    expect(screen.getByText('opponent-0').className).toBe('truncate');
+    expect(screen.getAllByText('(1290)')[0]?.className).toContain('shrink-0');
+  });
+
   it('opens a game, and finds the filter again on the way back', async () => {
     await showGames();
     await userEvent.selectOptions(screen.getByLabelText('Time control'), 'Bullet (2,500)');

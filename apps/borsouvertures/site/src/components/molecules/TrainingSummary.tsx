@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActionBar } from '@/components/atoms/ActionBar';
+import { ActionBar, type ActionBarPlace } from '@/components/atoms/ActionBar';
 import { Button } from '@/components/atoms/Button';
 import { BuildStep } from '@/components/atoms/BuildStep';
 import { Card } from '@/components/atoms/Card';
@@ -67,6 +67,9 @@ const FIGURES_CLASS_BY_MISSED: ValueByFlag<string> = {
   true: FIGURES_CLASS + ' short:gap-3 short:pt-3 short:pb-3',
   false: FIGURES_CLASS,
 };
+
+// @FollowsBlueprint component-lookup-table
+const ACTIONS_PLACE_BY_MISSED: ValueByFlag<ActionBarPlace> = { true: 'held', false: 'inline' };
 
 const ICON_BY_TIER: Record<SummaryTier, IconName> = {
   perfect: 'trophy',
@@ -182,24 +185,26 @@ export function TrainingSummary({
             tabId="missed"
             isSelected={shownSection === 'missed'}
           >
-            <Card>
-              <ul aria-label={t('training.summary.missed')} className="flex flex-col">
-                {snapshot.missedAnswers.map((missed) => (
-                  <TrainingMissedRow
-                    key={missed.card.cardId}
-                    missed={missed}
-                    boardStyle={boardStyle}
-                    readText={readText}
-                  />
-                ))}
-              </ul>
-            </Card>
+            <div className="pb-2">
+              <Card>
+                <ul aria-label={t('training.summary.missed')} className="flex flex-col">
+                  {snapshot.missedAnswers.map((missed) => (
+                    <TrainingMissedRow
+                      key={missed.card.cardId}
+                      missed={missed}
+                      boardStyle={boardStyle}
+                      readText={readText}
+                    />
+                  ))}
+                </ul>
+              </Card>
+            </div>
           </TabPanel>
         </>
       ) : (
         resultFigures
       )}
-      <ActionBar>
+      <ActionBar place={ACTIONS_PLACE_BY_MISSED[`${hasMissed}`]}>
         <Button label={t('training.summary.done')} onActivate={onDone} />
         <Button label={t('training.summary.again')} variant="primary" onActivate={onAgain} />
       </ActionBar>

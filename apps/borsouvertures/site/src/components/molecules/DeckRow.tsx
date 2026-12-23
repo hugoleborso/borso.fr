@@ -42,7 +42,7 @@ export function DeckRow({ deck, progress, retention, boardStyle, onOpen }: DeckR
         side: t(SIDE_KEY_BY_SIDE[deck.side]),
         cards: progress.cardCount,
         due: progress.dueCount,
-        new: progress.newCount,
+        count: progress.newCount,
       })}
       detail={retentionKey === null ? undefined : t(retentionKey, { percent: retention.percent })}
       board={

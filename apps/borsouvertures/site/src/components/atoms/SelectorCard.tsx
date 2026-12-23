@@ -11,7 +11,7 @@ export interface SelectorCardProps {
 }
 
 const CARD_BASE =
-  'flex w-full items-center gap-3 min-h-16 py-2 pr-1 border-b border-rule text-left ' +
+  'flex w-full items-center gap-3 min-h-16 py-2 pr-1 text-left ' +
   'transition-[background-color,box-shadow] duration-150 ease-out-quick ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 

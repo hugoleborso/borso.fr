@@ -91,13 +91,15 @@ describe('TopBar', () => {
     expect([countOptions('Board'), countOptions('Your coach')]).toEqual([6, 4]);
     expect(screen.getAllByRole('radio', { name: 'Campfire' })).toHaveLength(1);
     await userEvent.click(screen.getByRole('tab', { name: 'Pieces' }));
-    expect(countOptions('Pieces')).toBe(6);
+    const pieces = within(screen.getByRole('tabpanel', { name: 'Pieces' }));
+    expect(pieces.getAllByRole('radio')).toHaveLength(6);
+    expect(pieces.queryByText('Pieces')).toBeNull();
   });
 
   it('shows one section of the settings at a time, and signing in takes the place of the last one', async () => {
     renderWithSession(<TopBar />, false);
     await openSettings();
-    expect(screen.queryByRole('group', { name: 'Pieces' })).toBeNull();
+    expect(screen.queryByRole('tabpanel', { name: 'Pieces' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Credits' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'General' }));
     expect(screen.queryByRole('group', { name: 'Board' })).toBeNull();

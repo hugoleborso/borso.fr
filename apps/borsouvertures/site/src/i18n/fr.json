@@ -71,9 +71,9 @@
     "progress": "Progrès"
   },
   "today": {
-    "title": "Aujourd'hui",
     "due": "à revoir",
-    "new": "nouvelles",
+    "new_one": "nouvelle",
+    "new_other": "nouvelles",
     "start": "Commencer",
     "nothing-left": "Plus rien pour aujourd'hui. Ouvre un deck pour le revoir en avance."
   },
@@ -173,15 +173,20 @@
       "white": "Tu joues les Blancs",
       "black": "Tu joues les Noirs"
     },
-    "counts": "{{cards}} cartes · {{due}} à revoir · {{new}} nouvelles",
-    "row-counts": "{{side}} · {{cards}} cartes · {{due}} à revoir · {{new}} nouvelles",
+    "card-count_one": "{{count}} carte",
+    "card-count_other": "{{count}} cartes",
+    "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir",
+    "counts_one": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelle",
+    "counts_other": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelles",
+    "row-counts_zero": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir",
+    "row-counts_one": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelle",
+    "row-counts_other": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelles",
     "retention": {
       "measured": "Rétention {{percent}} %"
     },
     "review": "Revoir ce deck",
     "nothing-to-review": "Rien à revoir dans ce deck, et plus de nouvelle carte aujourd'hui.",
     "back": "Tous les decks d'ouvertures",
-    "lines": "Lignes",
     "new-cards-per-day": {
       "label": "Nouvelles cartes par jour"
     },
@@ -955,7 +960,6 @@
     "coach": "Ton coach",
     "board-veillee": "La Veillée",
     "board-lake": "Lac",
-    "pieces": "Pièces",
     "piece-set": {
       "veillee": "La Veillée",
       "tournament": "Tournoi",

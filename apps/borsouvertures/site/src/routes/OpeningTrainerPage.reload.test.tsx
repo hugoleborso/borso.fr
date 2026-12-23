@@ -41,7 +41,7 @@ describe('the opening trainer, loaded over reviews made on an earlier visit', ()
 
   it('finds the same progress after a reload', async () => {
     await selectDecksRow();
-    expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
+    expect(screen.getByRole('tabpanel', { name: 'Today' })).toBeTruthy();
     expect(readCount('due')).toBe('1');
     expect(readCount('new')).toBe('4');
     expect(screen.queryByRole('status')).toBeNull();

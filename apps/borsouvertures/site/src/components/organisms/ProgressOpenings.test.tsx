@@ -50,6 +50,7 @@ it('shows five openings, all of them on demand, and says when a search finds non
   });
   expect(listRowsUnderTheTotal()).toHaveLength(ROWS_SHOWN_FIRST);
   const showAll = screen.getByRole('button', { name: `Show all ${FIRST_MOVES.length}` });
+  expect(showAll.parentElement?.className).toContain('pt-3');
   await userEvent.type(screen.getByRole('searchbox'), 'no such opening');
   expect(listRowsUnderTheTotal()).toStrictEqual(['No opening with that name.']);
   expect(showAll.isConnected).toBe(false);
@@ -57,4 +58,26 @@ it('shows five openings, all of them on demand, and says when a search finds non
   await userEvent.click(screen.getByRole('button', { name: `Show all ${FIRST_MOVES.length}` }));
   expect(listRowsUnderTheTotal()).toHaveLength(FIRST_MOVES.length);
   expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
+});
+
+it('writes the caption beside the figures, so a search that finds nothing still fits', async () => {
+  await act(async () => {
+    render(<ProgressOpenings hasGames />);
+    await Promise.resolve();
+  });
+  const figures = screen.getByText(/^In games, \+50 means/).closest('.grid');
+  expect(figures?.textContent).toContain('Last 20 games');
+});
+
+it('gives the place of the invitation to the answer while a search finds nothing', async () => {
+  await act(async () => {
+    render(<ProgressOpenings hasGames={false} />);
+    await Promise.resolve();
+  });
+  screen.getByRole('button', { name: 'Add my games' });
+  await userEvent.type(screen.getByRole('searchbox'), 'no such opening');
+  screen.getByText('No opening with that name.');
+  expect(screen.queryByRole('button', { name: 'Add my games' })).toBeNull();
+  await userEvent.clear(screen.getByRole('searchbox'));
+  screen.getByRole('button', { name: 'Add my games' });
 });

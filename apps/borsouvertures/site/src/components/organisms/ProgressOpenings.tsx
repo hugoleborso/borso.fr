@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
+import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ProgressSearch } from '@/components/atoms/ProgressSearch';
 import { Select } from '@/components/atoms/Select';
 import { ProgressFigure } from '@/components/atoms/ProgressFigure';
@@ -62,21 +63,28 @@ function EdgeCaption() {
   return <p className="text-sm text-ink-muted">{t('progress.openings.edge-caption')}</p>;
 }
 
-const GAMES_NOTE_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
+const CAPTION_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
   true: EdgeCaption,
-  false: NoGames,
+  false: EmptySlot,
+};
+
+const INVITATION_BY_NEED: ComponentByFlag<Record<string, never>> = {
+  true: NoGames,
+  false: EmptySlot,
 };
 
 interface AllOpeningsRowProps {
   progress: OpeningProgress;
   hasGames: boolean;
+  isNothingFound: boolean;
 }
 
-function AllOpeningsRow({ progress, hasGames }: AllOpeningsRowProps) {
+function AllOpeningsRow({ progress, hasGames, isNothingFound }: AllOpeningsRowProps) {
   const { t } = useTranslation();
-  const GamesNote = GAMES_NOTE_BY_HAVING_GAMES[`${hasGames}`];
+  const Caption = CAPTION_BY_HAVING_GAMES[`${hasGames}`];
+  const Invitation = INVITATION_BY_NEED[`${!hasGames && !isNothingFound}`];
   return (
-    <li className="flex flex-col gap-2 py-3 border-b border-rule last:border-b-0">
+    <li className="flex flex-col gap-2 py-3 short:py-2 border-b border-rule last:border-b-0">
       <h3 className="font-heading font-heavy leading-tight">{t('progress.openings.all')}</h3>
       <div className="grid grid-cols-2 gap-x-3 gap-y-2">
         <ProgressFigure
@@ -93,8 +101,11 @@ function AllOpeningsRow({ progress, hasGames }: AllOpeningsRowProps) {
             reading={readPerformance(progress.recentGames)}
           />
         </div>
+        <div className="col-start-1 row-start-2">
+          <Caption />
+        </div>
       </div>
-      <GamesNote />
+      <Invitation />
     </li>
   );
 }
@@ -124,18 +135,22 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
       ) : null}
       <Card>
         <ul className="flex flex-col">
-          <AllOpeningsRow progress={progress} hasGames={hasGames} />
+          <AllOpeningsRow progress={progress} hasGames={hasGames} isNothingFound={isNothingFound} />
           {shownRows.map(({ row, name }) => (
             <ProgressOpeningRow key={row.openingId} name={name} row={row} />
           ))}
-          {isNothingFound ? <li className="py-3">{t('progress.openings.nothing-found')}</li> : null}
+          {isNothingFound ? (
+            <li className="py-3 short:py-2">{t('progress.openings.nothing-found')}</li>
+          ) : null}
         </ul>
       </Card>
       {canShowMore ? (
-        <Button
-          label={t('progress.openings.show-all', { count: rows.length })}
-          onActivate={() => setCountShown(rows.length)}
-        />
+        <div className="grid pt-3">
+          <Button
+            label={t('progress.openings.show-all', { count: rows.length })}
+            onActivate={() => setCountShown(rows.length)}
+          />
+        </div>
       ) : null}
     </>
   );

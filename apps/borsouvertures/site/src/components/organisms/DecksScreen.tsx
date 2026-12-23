@@ -38,7 +38,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
   const { newCardsPerDay, boardStyle } = useAppState();
   const [shownSection, setShownSection] = useState<DecksSection>('today');
   return (
-    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-4 pt-2 w-full max-w-xl mx-auto">
       <SectionTabs
         tabs={DECKS_SECTIONS.map((section) => ({
           id: section,
@@ -62,7 +62,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
                 const retention = statistics.recentRetention[index];
                 if (deckProgress === undefined || retention === undefined) return null;
                 return (
-                  <li key={deck.id}>
+                  <li key={deck.id} className="border-b border-rule last:border-b-0">
                     <DeckRow
                       deck={deck}
                       progress={deckProgress}

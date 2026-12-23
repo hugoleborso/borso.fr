@@ -39,14 +39,15 @@ export const GameRow = memo(function GameRow({
   return (
     <button
       type="button"
-      className="flex items-center gap-3 w-full h-full border-b border-rule text-left"
+      className="flex items-center gap-3 w-full h-full text-left"
       onClick={() => onOpen(game.id)}
     >
       <MiniBoard fen={opening.fen} boardStyleId={boardStyle} orientation={game.readerSide} />
       <span className="flex flex-col flex-auto min-w-0">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="font-bold truncate">
-            {t('games.row.opponent', { name: game.opponentName, rating: game.opponentRating })}
+          <span className="flex gap-1 min-w-0 font-bold">
+            <span className="truncate">{game.opponentName}</span>{' '}
+            <span className="shrink-0">({game.opponentRating})</span>
           </span>
           <span className="shrink-0 text-sm tabular-nums opacity-70">
             {formatRecentGameDate(game.endedAt, i18n.language, currentYear)}

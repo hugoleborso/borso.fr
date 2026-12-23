@@ -39,6 +39,10 @@ function showSummary(missedAnswers: readonly MissedAnswer[]): void {
   );
 }
 
+function readActionBarClass(): string | undefined {
+  return screen.getByRole('button', { name: 'Done' }).parentElement?.className;
+}
+
 // @FollowsBlueprint test-component-render
 describe('the summary of a training session', () => {
   it('has no tab when nothing was missed', () => {
@@ -46,6 +50,16 @@ describe('the summary of a training session', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     screen.getByText('The coach');
     screen.getByRole('button', { name: 'Again' });
+    expect(readActionBarClass()).toContain('roomy:static');
+  });
+
+  it('holds its actions in one place at every width, whichever tab is shown', async () => {
+    showSummary([buildMissed('fork')]);
+    const barOfTheResult = readActionBarClass();
+    expect(barOfTheResult).toMatch(/^fixed /);
+    expect(barOfTheResult).not.toContain('roomy:static');
+    await userEvent.click(screen.getByRole('tab', { name: 'To see again' }));
+    expect(readActionBarClass()).toBe(barOfTheResult);
   });
 
   it('opens on the result, and keeps the missed cards alone under a second tab', async () => {

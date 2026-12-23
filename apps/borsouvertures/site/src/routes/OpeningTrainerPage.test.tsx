@@ -67,7 +67,9 @@ describe('the opening trainer, one visit from the first load', () => {
 
   it('opens the decks on the daily review, alone, and lists the decks under the other tab', async () => {
     await selectDecksRow();
-    expect(await screen.findByRole('heading', { name: 'Today' })).toBeTruthy();
+    const today = await screen.findByRole('tabpanel', { name: 'Today' });
+    expect(within(today).queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('tablist').parentElement?.className).toContain('pt-2');
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', false);
@@ -75,6 +77,10 @@ describe('the opening trainer, one visit from the first load', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     const decks = within(screen.getByRole('tabpanel', { name: 'Decks' }));
     expect(decks.getByRole('list').children).toHaveLength(decks.getAllByRole('button').length);
+    for (const row of decks.getAllByRole('listitem')) {
+      expect(row.className).toBe('border-b border-rule last:border-b-0');
+      expect(row.firstElementChild?.className).not.toContain('border-b');
+    }
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
@@ -99,6 +105,7 @@ describe('the opening trainer, one visit from the first load', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
     const lines = within(screen.getByRole('tabpanel', { name: 'Lines' }));
+    expect(lines.queryByRole('heading')).toBeNull();
     expect(lines.getAllByRole('listitem')).toHaveLength(lines.getAllByRole('button').length);
     await userEvent.click(screen.getByRole('button', { name: 'Main line' }));
     expect(screen.queryByRole('heading', { name: 'Albin Countergambit' })).toBeNull();

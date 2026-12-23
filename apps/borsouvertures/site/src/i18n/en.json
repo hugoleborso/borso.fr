@@ -71,9 +71,9 @@
     "progress": "Progress"
   },
   "today": {
-    "title": "Today",
     "due": "due",
-    "new": "new",
+    "new_one": "new",
+    "new_other": "new",
     "start": "Start",
     "nothing-left": "Nothing left for today. Open a deck to review it ahead."
   },
@@ -173,15 +173,20 @@
       "white": "You play White",
       "black": "You play Black"
     },
-    "counts": "{{cards}} cards · {{due}} due · {{new}} new",
-    "row-counts": "{{side}} · {{cards}} cards · {{due}} due · {{new}} new",
+    "card-count_one": "{{count}} card",
+    "card-count_other": "{{count}} cards",
+    "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
+    "counts_one": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "counts_other": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "row-counts_zero": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
+    "row-counts_one": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "row-counts_other": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
     "retention": {
       "measured": "Retention {{percent}}%"
     },
     "review": "Review this deck",
     "nothing-to-review": "No card of this deck is due, and today's new cards are used up.",
     "back": "All opening decks",
-    "lines": "Lines",
     "new-cards-per-day": {
       "label": "New cards per day"
     },
@@ -955,7 +960,6 @@
     "coach": "Your coach",
     "board-veillee": "Campfire",
     "board-lake": "Lake",
-    "pieces": "Pieces",
     "piece-set": {
       "veillee": "Campfire",
       "tournament": "Tournament",
