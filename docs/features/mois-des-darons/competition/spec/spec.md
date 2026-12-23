@@ -36,9 +36,9 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 | --- | --- |
 | **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". Nothing else is asked there. |
 | **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against my goal, then a toggle `Classement` / `Jours` / `Course` / `Records`. `Jours` is the January calendar: each day shows the points the whole group scored, darker when higher, and a tap on a day names who scored what. Each ranked member shows their points against their own goal. After: "Palmarès", the same content with every action gone. |
-| **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points tape. A tap opens the detail, which names each vote once the vote is closed. A `+` proposes a task. |
-| **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", confirm. A task whose limit is reached is shown as done and cannot be picked. |
-| **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |
+| **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points, or a check once the member has used up the limit. A tap opens the detail, which names each vote once the vote is closed. A `+` proposes a task. |
+| **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", which appears with a photo, confirm. The points won show in large, with the way to the feed. A task whose limit is reached is shown as done and cannot be picked. |
+| **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. On a desktop the feed is a grid and enlarges the newest photo. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |
 | **Moi** | Photo (camera or files), pseudo, points, goal (set or changed here until 1 January), sign out. For admins, the switch for alerts on this phone, and a toggle to `Équipe`: name or remove an admin, give a member a new password. |
 | **Assistant** (inside Moi, one tap) | The address to paste in Claude, with a copy button, and the assistants already connected, each with a button to disconnect it. |
 | **Autoriser** | The consent page an assistant opens: who asks, for which account, allow or refuse. A signed-out visitor signs in first and comes back to it. |
@@ -196,7 +196,7 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 | `GET /api/standings` | → `{ ranking, race, days, records }`, `days` holding one `{ dayKey, points, successes: [{ memberId, pseudo, taskTitle, points }] }` per January day already begun in Paris, zero days included |
 | `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password` (admin) | none / `{ isAdmin }` / none |
 
-First display of what a person enters: the limit shows "Une seule fois", the goal, the points of a vote and the reason of a refusal show an empty field, "admins seulement" is off.
+First display of what a person enters: the limit shows "Une fois", the goal, the points of a vote and the reason of a refusal show an empty field, "admins seulement" is off.
 
 ### Database changes
 
