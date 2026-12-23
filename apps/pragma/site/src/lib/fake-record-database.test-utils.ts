@@ -11,6 +11,7 @@ export interface FakeRecordDatabase {
   readonly openings: string[];
   readonly fail: (failures: FakeFailures) => void;
   readonly goSilent: () => void;
+  readonly answerAgain: () => void;
   readonly open: (name: string, version: number) => FakeRequest<FakeConnection>;
 }
 
@@ -102,6 +103,9 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
     },
     goSilent: () => {
       isSilent = true;
+    },
+    answerAgain: () => {
+      isSilent = false;
     },
     open: (name, version) => {
       openings.push(`${name}@${version}`);

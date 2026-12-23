@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { KeptChange } from './outbox.core';
-import { hasLaterChange, selectNextChange } from './outbox-rows.core';
+import {
+  hasLaterChange,
+  selectNextChange,
+  selectWithdrawals,
+  toDeparture,
+} from './outbox-rows.core';
 import { buildKeptChange } from './outbox.test-utils';
 
 function selectNext(changes: readonly KeptChange[], root: string) {
@@ -94,7 +99,7 @@ describe('a change set aside', () => {
       ...aside,
     });
     const change = buildKeptChange({ sequence: 2, body: null, ...later });
-    return selectNextChange([refused, change], 'member-1', change.root).kind === 'none';
+    return selectNextChange([refused, change], 'member-1', change.root).kind === 'blocked';
   };
 
   it.each<[string, Partial<KeptChange>, Partial<KeptChange>]>([
@@ -202,7 +207,10 @@ describe('a change set aside', () => {
       body: `["${ONE}","${TWO}"]`,
     });
     const other = buildKeptChange({ key: 'c', path: `/api/tasks/${TWO}` });
-    expect(selectNextChange([aside, order, other], 'member-1', 'tasks').kind).toBe('none');
+    expect(selectNextChange([aside, order, other], 'member-1', 'tasks').kind).toBe('blocked');
+    const elsewhere = buildKeptChange({ key: 'd', root: 'songs' });
+    expect(selectNextChange([aside, order, elsewhere], 'member-1', 'tasks').kind).toBe('blocked');
+    expect(selectNextChange([aside, elsewhere], 'member-1', 'tasks').kind).toBe('none');
     expect(selectNextChange([order, aside, other], 'member-1', 'tasks')).toEqual({
       kind: 'next',
       change: order,
@@ -211,6 +219,60 @@ describe('a change set aside', () => {
     expect(selectNextChange([aside, refusedOrder, other], 'member-1', 'tasks')).toEqual({
       kind: 'next',
       change: other,
+    });
+  });
+});
+
+describe('selectWithdrawals', () => {
+  const NOW = 15 * 86_400_000;
+  const older = buildKeptChange({ path: `/api/tasks/${ONE}`, sequence: 1, madeAt: NOW });
+  const newer = buildKeptChange({ key: 'newer', path: `/api/tasks/${ONE}`, sequence: 2 });
+  const withdraw = (departure: Partial<KeptChange>) =>
+    selectWithdrawals([older], [toDeparture({ ...newer, ...departure })], NOW);
+
+  it('withdraws a change when a newer one of its row left, and lets the member send it again', () => {
+    expect(withdraw({})).toEqual([{ change: older, canSendAgain: true }]);
+  });
+
+  it.each<[string, Partial<KeptChange>]>([
+    ['another row', { path: `/api/tasks/${TWO}` }],
+    ['another root', { root: 'songs' }],
+    ['another member', { memberId: 'member-2' }],
+    ['an older change', { sequence: 0 }],
+  ])('keeps a change after the departure of %s', (_case, departure) => {
+    expect(withdraw(departure)).toEqual([]);
+  });
+
+  it('withdraws nothing when nothing left, and looks through all that left', () => {
+    expect(selectWithdrawals([older], [], NOW)).toEqual([]);
+    const elsewhere = toDeparture({ ...newer, path: `/api/tasks/${TWO}` });
+    expect(selectWithdrawals([older], [elsewhere, toDeparture(newer)], NOW)).toHaveLength(1);
+  });
+
+  it('never withdraws a change for its own departure', () => {
+    expect(selectWithdrawals([older], [toDeparture(older)], NOW)).toEqual([]);
+  });
+
+  it('withdraws for good a change older than fourteen days, whatever left', () => {
+    const expired = { ...older, madeAt: 0 };
+    expect(selectWithdrawals([expired], [toDeparture(newer)], NOW)).toEqual([
+      { change: expired, canSendAgain: false },
+    ]);
+  });
+});
+
+describe('toDeparture', () => {
+  it('keeps the identifiers of a change, and neither its words nor its headers', () => {
+    const creation = buildKeptChange({
+      method: 'POST',
+      path: '/api/tasks',
+      body: `{"id":"${ONE}","title":"secret","songId":"${TWO}"}`,
+    });
+    const departure = toDeparture(creation);
+    expect(departure).toEqual({
+      ...creation,
+      headers: {},
+      body: JSON.stringify({ id: ONE, named: [ONE, TWO] }),
     });
   });
 });

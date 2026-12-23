@@ -42,6 +42,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - **Waiting change, on the phone (IndexedDB).** `key` (UUID), `memberId`, `root`, `sequence`, `method`, `path`, `body`, the allowed headers, `madeAt`, `state`: `waiting` or `refused`.
 - **`Idempotency-Key` header.** The `key` above, sent with each attempt.
 - **Set-aside fields of a waiting change.** `serverErrors` holds the number of 500 answers and the time of the first, and `canSendAgain` says the member may send it again.
+- **Note of what left.** While the disk cannot be read, `localStorage` keeps, under `pragma.outbox-departures`, the path, the member and the identifiers of each change that left, never the typed words, for 14 days. It is how an older change found later is recognised.
 - **`idempotent_write` table.** `key` (primary key), `member_id`, `visitor_fingerprint`, `request_fingerprint` (method, path and body), `status`, `content_type`, `body`, `created_at`, `answered_at`. Rows older than 30 days go with the existing daily job. A change that waited more than 14 days is shown as refused and is not sent, in a tab left open too.
 - **Creates.** A create accepts the `id` the phone chose. A second create of the same `id` answers with the row that exists. A setlist entry also accepts the `index` it goes to.
 

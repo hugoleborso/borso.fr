@@ -73,6 +73,21 @@ describe('a database that never answers', () => {
     });
   });
 
+  it('is opened anew for the next read, because an opening without an answer stays without one', async () => {
+    const database = createFakeRecordDatabase('key');
+    database.goSilent();
+    const storage = openOutboxStorage(database);
+    const reading = storage.list();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await reading).toEqual({
+      kind: 'not-read',
+      error: new Error('indexeddb-did-not-answer'),
+    });
+
+    database.answerAgain();
+    expect(await storage.list()).toEqual({ kind: 'read', changes: [] });
+  });
+
   it('leaves no timer behind once the database answered', async () => {
     await openOutboxStorage(createFakeRecordDatabase('key')).save(CHANGE);
     expect(vi.getTimerCount()).toBe(0);

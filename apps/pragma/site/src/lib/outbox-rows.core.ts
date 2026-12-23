@@ -1,5 +1,6 @@
 import {
   compareChanges,
+  isExpired,
   type KeptChange,
   readCreatedId,
   readPathname,
@@ -71,6 +72,39 @@ function selectHeldKeys(
   return heldKeys;
 }
 
+// @FollowsBlueprint core-projection
+export function toDeparture(change: KeptChange): KeptChange {
+  const named = readIdentifiers(String(change.body));
+  return { ...change, headers: {}, body: JSON.stringify({ id: readCreatedId(change), named }) };
+}
+
+export function isOvertakenBy(change: KeptChange, departure: KeptChange): boolean {
+  return (
+    departure.memberId === change.memberId &&
+    departure.root === change.root &&
+    compareChanges(change, departure) < 0 &&
+    isWritingSameRow(change, departure)
+  );
+}
+
+export interface Withdrawal {
+  readonly change: KeptChange;
+  readonly canSendAgain: boolean;
+}
+
+// @FollowsBlueprint core-decision
+export function selectWithdrawals(
+  waiting: readonly KeptChange[],
+  departures: readonly KeptChange[],
+  now: number,
+): Withdrawal[] {
+  return waiting.flatMap((change): Withdrawal[] => {
+    if (isExpired(change, now)) return [{ change, canSendAgain: false }];
+    const isOvertaken = departures.some((departure) => isOvertakenBy(change, departure));
+    return isOvertaken ? [{ change, canSendAgain: true }] : [];
+  });
+}
+
 export function hasLaterChange(changes: readonly KeptChange[], change: KeptChange): boolean {
   return changes.some((other) => other.root === change.root && compareChanges(change, other) < 0);
 }
@@ -87,9 +121,12 @@ export function selectNextChange(
   root: string,
 ): NextChange {
   const heldKeys = selectHeldKeys(changes, memberId);
-  const free = selectWaitingChanges(changes, memberId).filter(({ key }) => !heldKeys.has(key));
+  const waiting = selectWaitingChanges(changes, memberId);
+  const free = waiting.filter(({ key }) => !heldKeys.has(key));
   const change = free.find((candidate) => candidate.root === root);
-  if (change === undefined) return { kind: 'none' };
+  if (change === undefined) {
+    return { kind: waiting.some((held) => held.root === root) ? 'blocked' : 'none' };
+  }
   const isWaitingForAnotherRow = free
     .slice(0, free.indexOf(change))
     .some((earlier) => isNamingCreatedRow(change, earlier));

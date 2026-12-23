@@ -3,6 +3,7 @@ import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { hc } from 'hono/client';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
+import { openDepartureLog } from './outbox-departures.adapter';
 import { isWriteInProgress, type KeptChange, toChangeRequest, toRequestInit } from './outbox.core';
 import { createOutbox, type OutboxAttempt } from './outbox.store';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
@@ -84,9 +85,15 @@ function endSession(): void {
   outbox.releaseCallers();
 }
 
+async function sendToServer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await readTransport.send(input, init);
+  outbox.noteServerAnswer();
+  return response;
+}
+
 async function sendKeptChange(change: KeptChange): Promise<OutboxAttempt> {
   try {
-    const response = await readTransport.send(`${API_BASE}${change.path}`, toRequestInit(change));
+    const response = await sendToServer(`${API_BASE}${change.path}`, toRequestInit(change));
     const isSessionEnded = await isSessionEndedBy(response);
     if (isSessionEnded) {
       endSession();
@@ -111,6 +118,7 @@ function waitInBrowser(milliseconds: number): Promise<void> {
 
 export const outbox = createOutbox({
   storage: readBrowserOutboxStorage(),
+  departures: openDepartureLog(),
   send: sendKeptChange,
   runExclusively: runInOneTab,
   readMemberId: readSessionMember,
@@ -130,7 +138,7 @@ export async function fetchWatchingSessionEnd(
   const request = toChangeRequest(input, signedInit, API_BASE);
   const kept = request === null ? null : outbox.leave(request);
   if (kept !== null) return await kept;
-  const response = await readTransport.send(input, signedInit);
+  const response = await sendToServer(input, signedInit);
   const isSessionEnded = await isSessionEndedBy(response);
   if (isSessionEnded) endSession();
   return response;

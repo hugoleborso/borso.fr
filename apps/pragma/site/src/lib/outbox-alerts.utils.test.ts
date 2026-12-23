@@ -5,40 +5,32 @@ import { buildKeptChange } from './outbox.test-utils';
 
 const DAY = 86_400_000;
 
-function createListenedAlerts(isOnline: boolean) {
-  const network = { isOnline };
+function createListenedAlerts() {
   const heard: OutboxAlert[] = [];
-  const alerts = createOutboxAlerts(() => network.isOnline);
+  const alerts = createOutboxAlerts();
   alerts.onAlert((alert) => heard.push(alert));
-  return { network, heard, alerts };
+  return { heard, alerts };
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('createOutboxAlerts', () => {
-  it('delivers at once with a network', () => {
-    const { heard, alerts } = createListenedAlerts(true);
+  it('keeps an alert until it can be delivered, then says it once', () => {
+    const { heard, alerts } = createListenedAlerts();
     alerts.raise({ kind: 'not-read', error: 'broken' });
+    expect(heard).toEqual([]);
+
+    alerts.deliver();
+    alerts.deliver();
     expect(heard).toEqual([{ kind: 'not-read', error: 'broken' }]);
   });
 
-  it('keeps an alert raised with no network until the network returns, then says it once', () => {
-    const { network, heard, alerts } = createListenedAlerts(false);
-    alerts.raise({ kind: 'not-read', error: 'broken' });
-    alerts.deliver();
-    expect(heard).toEqual([]);
-
-    network.isOnline = true;
-    alerts.deliver();
-    alerts.deliver();
-    expect(heard).toHaveLength(1);
-  });
-
   it('says once of each change that it is overdue, and nothing of a younger one', () => {
-    const { heard, alerts } = createListenedAlerts(true);
+    const { heard, alerts } = createListenedAlerts();
     const old = buildKeptChange({ key: 'old', madeAt: 0 });
     const young = buildKeptChange({ key: 'young', madeAt: DAY });
     alerts.raiseOverdue([old, young], DAY + 1);
     alerts.raiseOverdue([old, young], DAY + 1);
+    alerts.deliver();
     expect(heard).toEqual([{ kind: 'overdue', change: old }]);
   });
 });

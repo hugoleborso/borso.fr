@@ -36,13 +36,14 @@ function withinDeadline<Result>(operation: Promise<Result>): Promise<Result> {
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
 export function openOutboxStorage(factory: DatabaseFactoryLike): OutboxStorage {
-  const records = openRecordStore(factory, RECORDS);
+  let records = openRecordStore(factory, RECORDS);
   return {
     list: async () => {
       try {
         const changes = readStoredChanges(await withinDeadline(records.list()));
         return { kind: 'read', changes };
       } catch (error) {
+        records = openRecordStore(factory, RECORDS);
         return { kind: 'not-read', error };
       }
     },

@@ -9,18 +9,13 @@ export interface OutboxAlerts {
 }
 
 // @FollowsBlueprint external-store-module
-export function createOutboxAlerts(isOnline: () => boolean): OutboxAlerts {
+export function createOutboxAlerts(): OutboxAlerts {
   const listeners = createListeners<OutboxAlert>();
   const undelivered: OutboxAlert[] = [];
   const overdueKeys = new Set<string>();
 
-  const deliver = (): void => {
-    if (!isOnline()) return;
-    for (const alert of undelivered.splice(0)) listeners.emit(alert);
-  };
   const raise = (alert: OutboxAlert): void => {
     undelivered.push(alert);
-    deliver();
   };
 
   return {
@@ -33,7 +28,9 @@ export function createOutboxAlerts(isOnline: () => boolean): OutboxAlerts {
         raise({ kind: 'overdue', change });
       }
     },
-    deliver,
+    deliver: () => {
+      for (const alert of undelivered.splice(0)) listeners.emit(alert);
+    },
     onAlert: listeners.add,
   };
 }

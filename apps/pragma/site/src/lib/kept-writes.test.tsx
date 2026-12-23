@@ -142,6 +142,24 @@ describe('a change made on the tasks screen', () => {
     expect(database.rows.size).toBe(0);
   });
 
+  it('tells Sentry of a full disk once the server answers a read, though the write is still cut', async () => {
+    const app = await openApp(database, server);
+    const heard: string[] = [];
+    app.outbox.onAlert((alert) => heard.push(alert.kind));
+    database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+    server.isReachable = false;
+    server.stuckTitle = 'New title';
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    await settle(60_000);
+    expect(heard).toEqual([]);
+
+    server.isReachable = true;
+    const { api } = await import('./api.client');
+    void api.api.tasks.$get({ query: {} });
+    await settle(1_000);
+    expect(heard).toEqual(['not-kept']);
+  });
+
   it('survives the application being closed with three writes of one scope waiting', async () => {
     const closed = await openApp(database, server);
     setOnline(false);

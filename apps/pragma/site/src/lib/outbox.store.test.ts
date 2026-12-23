@@ -1,96 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
-import {
-  createFakeRecordDatabase,
-  type FakeRecordDatabase,
-} from './fake-record-database.test-utils';
 import { deferred } from './queries/queries.test-utils';
-import { openOutboxStorage } from './outbox.adapter';
-import type { ChangeRequest, KeptChange, OutboxAlert } from './outbox.core';
-import { createOutbox, type Outbox, type OutboxAttempt } from './outbox.store';
+import type { OutboxAttempt } from './outbox.store';
+import {
+  answer,
+  createPhone,
+  CUT,
+  OTHER_ROW,
+  type Phone,
+  request,
+  ROW,
+  settleNow,
+  watch,
+} from './outbox-phone.test-utils';
 
 const DAY = 86_400_000;
 const FIRST_RETRY = 1_000;
 const MINUTE = 60_000;
-const ROW = '/api/tasks/11111111-0000-4000-8000-000000000000';
-const OTHER_ROW = '/api/tasks/22222222-0000-4000-8000-000000000000';
-
-function request(title: string, overrides: Partial<ChangeRequest> = {}): ChangeRequest {
-  return {
-    root: 'tasks',
-    method: 'PUT',
-    path: '/api/tasks/1',
-    body: JSON.stringify({ title }),
-    headers: {},
-    ...overrides,
-  };
-}
-
-function answer(status = 200, body: unknown = {}): OutboxAttempt {
-  return { kind: 'answered', response: Response.json(body, { status }) };
-}
-
-const CUT: OutboxAttempt = { kind: 'dropped', error: new TypeError('Failed to fetch') };
-
-interface Phone {
-  readonly database: FakeRecordDatabase;
-  isOnline: boolean;
-  memberId: string | null;
-  readonly sent: KeptChange[];
-  readonly rowsAtSend: string[][];
-  readonly alerts: OutboxAlert[];
-  reply: (change: KeptChange) => OutboxAttempt | Promise<OutboxAttempt>;
-  readonly openApp: () => Outbox;
-  readonly titles: () => unknown[];
-}
-
-const titleSchema = z.object({ title: z.string() });
-
-function createPhone(): Phone {
-  const phone: Phone = {
-    database: createFakeRecordDatabase('key'),
-    isOnline: true,
-    memberId: 'member-1',
-    sent: [],
-    rowsAtSend: [],
-    alerts: [],
-    reply: () => answer(),
-    openApp: () => {
-      const outbox = createOutbox({
-        storage: openOutboxStorage(phone.database),
-        send: async (change) => {
-          phone.sent.push(change);
-          phone.rowsAtSend.push([...phone.database.rows.keys()]);
-          return await phone.reply(change);
-        },
-        runExclusively: (_name, task) => task(),
-        readMemberId: () => phone.memberId,
-        isOnline: () => phone.isOnline,
-        now: () => Date.now(),
-        wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-        createKey: () => crypto.randomUUID(),
-        buildSessionEndedResponse: () => new Response(null, { status: 401 }),
-      });
-      outbox.onAlert((alert) => phone.alerts.push(alert));
-      return outbox;
-    },
-    titles: () =>
-      phone.sent.map((change) => titleSchema.parse(JSON.parse(change.body ?? '{}')).title),
-  };
-  return phone;
-}
-
-function settleNow(milliseconds = 0): Promise<unknown> {
-  return vi.advanceTimersByTimeAsync(milliseconds);
-}
-
-function watch(promise: Promise<unknown> | null): { status: 'pending' | 'settled' } {
-  const watched: { status: 'pending' | 'settled' } = { status: 'pending' };
-  void promise?.finally(() => {
-    watched.status = 'settled';
-  });
-  return watched;
-}
 
 async function failForTenMinutes() {
   const phone = createPhone();
@@ -518,9 +443,9 @@ describe('the outbox', () => {
       expect(phone.titles()).toEqual(['A']);
     });
 
-    it('tells Sentry once when it keeps failing, lets new changes leave, and still reads later', async () => {
+    it('tells Sentry once when it keeps failing, lets new changes leave, and sends another row later', async () => {
       const { phone, outbox } = await openUnreadable();
-      const saving = watch(outbox.leave(request('B')));
+      const saving = watch(outbox.leave(request('B', { path: OTHER_ROW })));
       await settleNow(5 * MINUTE);
       expect(phone.alerts).toMatchObject([{ kind: 'not-read', error: { name: 'UnknownError' } }]);
       expect(phone.titles()).toEqual(['B']);
@@ -627,6 +552,7 @@ describe('the outbox', () => {
 
     it('is told to the member instead of sent after fourteen days', async () => {
       const { phone, outbox } = await reopenAfter(14 * DAY + 1);
+      outbox.noteServerAnswer();
       expect(phone.sent).toEqual([]);
       expect(outbox.read().refused).toHaveLength(1);
       expect(phone.alerts).toMatchObject([{ kind: 'overdue' }, { kind: 'refused', status: null }]);
@@ -645,6 +571,87 @@ describe('the outbox', () => {
       expect(phone.sent).toEqual([]);
       expect((await saving)?.status).toBe(408);
       expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [{ title: 'A' }] });
+    });
+  });
+
+  describe('an alert raised while every request is cut, though the browser says it is online', () => {
+    it('about a change that waits for a day leaves once the server answers', async () => {
+      const phone = createPhone();
+      phone.reply = () => CUT;
+      void phone.openApp().leave(request('A'));
+      await settleNow(DAY + 60 * MINUTE);
+      expect(phone.alerts).toEqual([]);
+
+      phone.reply = () => answer();
+      await settleNow(MINUTE);
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['overdue']);
+    });
+
+    it('about a full disk leaves once the server answers', async () => {
+      const phone = createPhone();
+      phone.reply = () => CUT;
+      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      void phone.openApp().leave(request('A'));
+      await settleNow(5 * MINUTE);
+      expect(phone.alerts).toEqual([]);
+
+      phone.reply = () => answer();
+      await settleNow(MINUTE);
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['not-kept']);
+    });
+
+    it('about an unreadable disk leaves once the server answers', async () => {
+      const { phone, outbox } = await openUnreadable();
+      phone.reply = () => CUT;
+      void outbox.leave(request('B'));
+      await settleNow(5 * MINUTE);
+      expect(phone.alerts).toEqual([]);
+
+      phone.reply = () => answer(503);
+      await settleNow(MINUTE);
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['not-read']);
+    });
+
+    it('leaves at the end of the session, which the server answered too', async () => {
+      const phone = createPhone();
+      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      phone.reply = () => ({ kind: 'session-ended' });
+      void phone.openApp().leave(request('A'));
+      await settleNow();
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['not-kept']);
+    });
+  });
+
+  describe('a change that waits behind one set aside, in a tab left open', () => {
+    it('is reported after a day, though nothing else runs', async () => {
+      const { phone, outbox } = await failForTenMinutes();
+      await settleNow(DAY - 12 * MINUTE);
+      outbox.noteServerAnswer();
+      expect(phone.alerts).toEqual([]);
+
+      await settleNow(2 * MINUTE);
+      outbox.noteServerAnswer();
+      expect(phone.alerts).toMatchObject([
+        { kind: 'overdue', change: { body: request('B').body } },
+      ]);
+    });
+
+    it('keeps the screens on the copy they hold until the member drops the first', async () => {
+      const { phone, outbox } = await failForTenMinutes();
+      const read = watch(outbox.whenNothingWaits(['tasks']));
+      await settleNow(3 * 60 * MINUTE);
+      expect(read.status).toBe('pending');
+
+      phone.closeEveryApp();
+      const reopened = phone.openApp();
+      void reopened.load();
+      const readAgain = watch(reopened.whenNothingWaits(['tasks']));
+      await settleNow(MINUTE);
+      expect(readAgain.status).toBe('pending');
+
+      await reopened.dismissRefusal(reopened.read().refused[0]?.key ?? '');
+      await settleNow();
+      expect(readAgain.status).toBe('settled');
     });
   });
 

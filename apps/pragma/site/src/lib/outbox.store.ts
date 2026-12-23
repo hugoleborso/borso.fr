@@ -3,7 +3,6 @@ import {
   type ChangeRequest,
   compareChanges,
   EMPTY_OUTBOX,
-  isExpired,
   isLate,
   judgeAttempt,
   judgeServerError,
@@ -19,10 +18,16 @@ import {
 import { whenHeard } from './listeners.utils';
 import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
+import type { DepartureLog } from './outbox-departures.adapter';
 import { createOutboxLanes, type LanePass, type LaneRun } from './outbox-lanes.store';
 import { createOutboxOpening } from './outbox-opening.store';
 import { createOutboxQueue } from './outbox-queue.store';
-import { hasLaterChange, selectNextChange } from './outbox-rows.core';
+import {
+  hasLaterChange,
+  selectNextChange,
+  selectWithdrawals,
+  type Withdrawal,
+} from './outbox-rows.core';
 
 export type OutboxAttempt =
   | { readonly kind: 'answered'; readonly response: Response }
@@ -31,6 +36,7 @@ export type OutboxAttempt =
 
 export interface OutboxSettings {
   readonly storage: OutboxStorage;
+  readonly departures: DepartureLog;
   readonly send: (change: KeptChange) => Promise<OutboxAttempt>;
   readonly runExclusively: RunExclusively;
   readonly readMemberId: () => string | null;
@@ -48,6 +54,7 @@ export interface Outbox {
   readonly load: () => Promise<void>;
   readonly leave: (request: ChangeRequest) => Promise<Response> | null;
   readonly resume: () => void;
+  readonly noteServerAnswer: () => void;
   readonly releaseCallers: () => void;
   readonly refresh: () => void;
   readonly dismissRefusal: (key: string) => Promise<void>;
@@ -65,13 +72,14 @@ interface SettledChange {
 }
 
 const LONGEST_ANSWER_WAIT_MS = 30_000;
+const WITHDRAWN = { error: 'withdrawn-before-sending' } as const;
 const REQUEST_TIMEOUT_STATUS = 408;
 
 // @FollowsBlueprint external-store-module
 export function createOutbox(settings: OutboxSettings): Outbox {
   const queue = createOutboxQueue(settings);
   const { ownChanges, publish } = queue;
-  const alerts = createOutboxAlerts(settings.isOnline);
+  const alerts = createOutboxAlerts();
   const outdatedRoots = createOutdatedRoots();
   const unsavedKeys = new Set<string>();
   let lastSequence = 0;
@@ -83,6 +91,8 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     canSendAgain = false,
   ): Promise<void> => {
     alerts.raise({ kind: 'refused', change, status });
+    const isAnswered = status !== null;
+    if (isAnswered) alerts.deliver();
     const refusal = queue.keepRefused(change, canSendAgain);
     outdatedRoots.add(change.root);
     await refusal;
@@ -132,15 +142,17 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     if (own !== undefined) ownChanges.set(key, { ...own, wasDelayed: true });
   };
 
-  const expire = async (change: KeptChange): Promise<void> => {
+  const withdraw = async ({ change, canSendAgain }: Withdrawal): Promise<void> => {
     const own = ownChanges.get(change.key);
     ownChanges.delete(change.key);
-    own?.resolve(Response.json({ error: 'waited-too-long' }, { status: REQUEST_TIMEOUT_STATUS }));
-    await refuseRestored(change, null);
+    own?.resolve(Response.json(WITHDRAWN, { status: REQUEST_TIMEOUT_STATUS }));
+    await refuseRestored(change, null, canSendAgain);
   };
 
   const sendNext = async (next: KeptChange): Promise<LanePass | 'answered'> => {
     const outcome = await attempt(next);
+    const isCut = outcome.kind === 'dropped';
+    if (!isCut) alerts.deliver();
     if (outcome.kind === 'session-ended') return 'finished';
     const isAnswered = outcome.kind === 'answered';
     if (isAnswered) {
@@ -163,22 +175,26 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   const emptyLane = async (root: string): Promise<LaneRun> => {
     let hasProgressed = false;
     for (;;) {
-      await queue.read();
+      const reading = await queue.read();
       const memberId = settings.readMemberId();
       const changes = queue.changes();
       const waiting = selectWaitingChanges(changes, memberId);
       alerts.raiseOverdue(waiting, settings.now());
       const isOnline = settings.isOnline();
-      const expired = waiting.filter(
-        (change) => isOnline && change.root === root && isExpired(change, settings.now()),
+      const withdrawals = selectWithdrawals(
+        waiting.filter((change) => isOnline && change.root === root),
+        settings.departures.list(),
+        settings.now(),
       );
-      for (const change of expired) await expire(change);
+      for (const withdrawal of withdrawals) await withdraw(withdrawal);
       const next = selectNextChange(queue.changes(), memberId, root);
       const isEmptied = next.kind === 'none';
       if (isEmptied) outdatedRoots.announce(root);
       if (!isOnline || next.kind === 'none') return { pass: 'finished', hasProgressed };
       if (next.kind === 'blocked') return { pass: 'blocked', hasProgressed };
       if (unsavedKeys.has(next.change.key)) return { pass: 'finished', hasProgressed };
+      const isLeavingWithoutTheDisk = reading.kind === 'not-read';
+      if (isLeavingWithoutTheDisk) settings.departures.add(next.change);
       const pass = await sendNext(next.change);
       if (pass !== 'answered') return { pass, hasProgressed };
       hasProgressed = true;
@@ -197,12 +213,15 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     for (const root of queue.snapshot().waitingRoots) lanes.start(root);
   };
 
-  const resume = (): void => {
-    publish();
-    alerts.deliver();
-    opening.retry();
+  const release = (): void => {
     lanes.wake();
     startLanes();
+  };
+
+  const resume = (): void => {
+    publish();
+    opening.retry();
+    release();
   };
 
   const opening = createOutboxOpening({
@@ -260,6 +279,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       return answer;
     },
     resume,
+    noteServerAnswer: alerts.deliver,
     releaseCallers: () => {
       const released = [...ownChanges.values()];
       ownChanges.clear();
@@ -270,12 +290,12 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       publish();
     },
     dismissRefusal: async (key) => {
-      await queue.forget(key);
-      startLanes();
+      await queue.dismiss(key);
+      release();
     },
     sendAgain: async (key) => {
       await queue.keepWaitingAgain(key);
-      startLanes();
+      release();
     },
     whenNothingWaits: async (roots) => {
       await opening.whenReadOnce();
