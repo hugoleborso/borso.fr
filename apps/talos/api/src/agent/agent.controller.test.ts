@@ -554,6 +554,44 @@ describe('/api/agent', () => {
     ).toBe(404);
   });
 
+  it('gathers each list of the memory in the context, in its own order', async () => {
+    const written = await postChanges([
+      { op: 'focus.replace', items: [{ title: 'Premier' }, { title: 'Second' }] },
+      { op: 'todo.add', list: 'personal', text: 'Arroser' },
+      { op: 'todo.add', list: 'work', text: 'Relire' },
+      { op: 'commitment.upsert', slug: 'engagements/devis', status: 'ouvert', action: 'Envoyer' },
+      { op: 'entity.upsert', slug: 'second-brain/personnes/zoe', kind: 'personne', title: 'Zoé' },
+      { op: 'entity.upsert', slug: 'second-brain/personnes/alix', kind: 'personne', title: 'Alix' },
+      { op: 'state.set', key: 'cursors', value: { gmail: '2026-10-15' } },
+    ]);
+    expect(written.status).toBe(200);
+    const { markdown } = z
+      .object({ markdown: z.string() })
+      .parse(await getJson('/api/agent/context?budget=100000'));
+    const positions = [
+      '## Focus',
+      'Premier',
+      'Second',
+      '## Todo',
+      'Arroser',
+      '## Todo taff',
+      'Relire',
+      '## Engagements ouverts',
+      'Envoyer',
+      '## État',
+      '2026-10-15',
+      '## Derniers événements',
+      'state.set',
+      '## Index',
+      'Alix',
+      'Zoé',
+    ].reduce<number[]>(
+      (found, text) => [...found, markdown.indexOf(text, (found.at(-1) ?? 0) + 1)],
+      [],
+    );
+    expect(positions).not.toContain(-1);
+  });
+
   it('switches the cutover flag through a state change', async () => {
     await postChanges([{ op: 'state.set', key: 'cutover', value: 'database' }]);
     expect(await getJson('/api/agent/status')).toMatchObject({ cutover: 'database' });
