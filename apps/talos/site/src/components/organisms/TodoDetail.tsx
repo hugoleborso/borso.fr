@@ -109,7 +109,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                   onToggle={() => updateTodo.mutate({ id: todo.id, done: !todo.done })}
                 />
                 <div className="min-w-0 flex-1 py-2.5 pr-2">
-                  <div className="flex flex-col max-h-36">
+                  <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-24rem),9rem)]">
                     <LongText
                       title={todo.text}
                       titleLine={

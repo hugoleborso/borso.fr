@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIPPED_ATTRIBUTE, trackClippedText } from './clipped-text.adapter';
+import { CLIPPED_ATTRIBUTE, TOO_WIDE_ATTRIBUTE, trackClippedText } from './clipped-text.adapter';
 
 function buildText(heights: { scroll: number; client: number }): HTMLElement {
   const element = document.createElement('div');
@@ -8,6 +8,15 @@ function buildText(heights: { scroll: number; client: number }): HTMLElement {
   Object.defineProperty(element, 'scrollHeight', { get: () => heights.scroll });
   Object.defineProperty(element, 'clientHeight', { get: () => heights.client });
   return element;
+}
+
+function mockLineRects(rects: Record<string, DOMRect[]>): void {
+  vi.spyOn(document, 'createRange').mockImplementation(() => {
+    const range = new Range();
+    return Object.assign(range, {
+      getClientRects: () => Object.assign(rects[range.toString()] ?? [], { item: () => null }),
+    });
+  });
 }
 
 const observed: Element[] = [];
@@ -59,18 +68,59 @@ describe('trackClippedText', () => {
     const element = buildText({ scroll: 400, client: 100 });
     element.replaceChildren('Un', document.createElement('br'), 'Deux');
     vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 300, 100));
-    const rects: Record<string, DOMRect[]> = {
+    mockLineRects({
       Un: [new DOMRect(0, 1004, 50, 20), new DOMRect(0, 1032, 50, 20)],
       Deux: [new DOMRect(0, 1088, 50, 20), new DOMRect(50, 1090, 50, 6)],
-    };
-    vi.spyOn(document, 'createRange').mockImplementation(() => {
-      const range = new Range();
-      return Object.assign(range, {
-        getClientRects: () => Object.assign(rects[range.toString()] ?? [], { item: () => null }),
-      });
     });
     trackClippedText(element);
     expect(element.style.clipPath).toBe('inset(0px 0px 48px)');
+  });
+
+  it('never ends on an empty line, nor on a line of spaces', () => {
+    const element = buildText({ scroll: 400, client: 100 });
+    element.replaceChildren('Un mot\n\n   \n  Deux\n');
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 300, 100));
+    mockLineRects({
+      'Un mot': [new DOMRect(0, 1004, 50, 20)],
+      Deux: [new DOMRect(0, 1088, 50, 20)],
+      'Un mot\n\n   \n  Deux\n': [new DOMRect(0, 1056, 30, 20)],
+      '   ': [new DOMRect(0, 1056, 30, 20)],
+    });
+    trackClippedText(element);
+    expect(element.style.clipPath).toBe('inset(0px 0px 76px)');
+  });
+
+  it.each(['blockquote', 'pre'])('shows a %s that fits down to the bottom of its box', (tag) => {
+    const element = buildText({ scroll: 400, client: 100 });
+    const box = document.createElement(tag);
+    box.append('Un');
+    element.replaceChildren(box, 'Deux');
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 300, 100));
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1004, 300, 44));
+    mockLineRects({
+      Un: [new DOMRect(0, 1016, 50, 20)],
+      Deux: [new DOMRect(0, 1088, 50, 20)],
+    });
+    trackClippedText(element);
+    expect(element.style.clipPath).toBe('inset(0px 0px 52px)');
+  });
+
+  it('marks a table while its whole words do not fit, so only that one breaks them', () => {
+    const element = buildText({ scroll: 100, client: 100 });
+    const table = document.createElement('table');
+    const widths = { scroll: 302 };
+    Object.defineProperty(table, 'scrollWidth', {
+      get: () => (table.hasAttribute(TOO_WIDE_ATTRIBUTE) ? 301 : widths.scroll),
+    });
+    Object.defineProperty(table, 'clientWidth', { value: 301 });
+    element.append(table);
+    trackClippedText(element);
+    expect(table.hasAttribute(TOO_WIDE_ATTRIBUTE)).toBe(true);
+    callbacks[0]?.();
+    expect(table.hasAttribute(TOO_WIDE_ATTRIBUTE)).toBe(true);
+    widths.scroll = 301;
+    callbacks[0]?.();
+    expect(table.hasAttribute(TOO_WIDE_ATTRIBUTE)).toBe(false);
   });
 
   it('counts the room its own hint takes, and drops the cut once the text fits', () => {

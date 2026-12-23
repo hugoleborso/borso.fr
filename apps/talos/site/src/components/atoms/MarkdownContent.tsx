@@ -22,10 +22,10 @@ const PROSE_CLASS =
   '[&_a]:text-patina [&_a]:underline [&_a]:underline-offset-3 ' +
   '[&_strong]:font-bold [&_strong]:text-ink [&_em]:italic ' +
   '[&_code]:font-mono [&_code]:text-mono-sm [&_code]:bg-sunk [&_code]:rounded-sm [&_code]:px-1 ' +
-  '[&_pre>code]:p-0 [&_pre]:bg-sunk [&_pre]:rounded-md [&_pre]:p-3 [&_pre]:overflow-x-auto ' +
+  '[&_pre>code]:p-0 [&_pre]:bg-sunk [&_pre]:rounded-md [&_pre]:p-3 [&_pre]:overflow-x-auto not-in-data-text-viewer:[&_pre]:whitespace-pre-wrap ' +
   '[&_blockquote]:my-4 [&_blockquote]:mx-0 [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-md [&_blockquote]:bg-patina-soft [&_blockquote]:text-ink [&_blockquote>:first-child]:mt-0 [&_blockquote>:last-child]:mb-0 ' +
   '[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line [&_hr]:my-7 ' +
-  '[&_table]:block [&_table]:wrap-break-word [&_table]:overflow-x-auto [&_table]:text-body-sm [&_table]:my-4 ' +
+  '[&_table]:block [&_table]:wrap-break-word [&_table[data-too-wide]]:wrap-anywhere [&_table]:overflow-x-auto [&_table]:text-body-sm [&_table]:my-4 ' +
   '[&_th]:text-left [&_th]:font-bold [&_th]:text-ink [&_th]:pl-0 [&_th]:pr-5 [&_th]:py-1.5 [&_th]:border-b [&_th]:border-line-strong ' +
   '[&_td]:pl-0 [&_td]:pr-5 [&_td]:py-1.5 [&_td]:border-b [&_td]:border-line [&_td]:align-top';
 

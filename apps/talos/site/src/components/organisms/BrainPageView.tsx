@@ -115,7 +115,17 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
-        <MarkdownHeading html={renderTitleToSafeHtml(title, pageTitles)} onClick={onLinkClick} />
+        <div className="flex flex-col min-w-0 flex-1 max-h-18">
+          <LongText
+            title={titleText}
+            titleLine={
+              <MarkdownHeading
+                html={renderTitleToSafeHtml(title, pageTitles)}
+                onClick={onLinkClick}
+              />
+            }
+          />
+        </div>
       </div>
       {isNotFound ? <EmptyState icon="search" label={t('brain.page.not-found')} /> : null}
       {page.data === undefined && !isNotFound ? (

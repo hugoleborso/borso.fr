@@ -10,7 +10,7 @@ export function MarkdownHeading({ html, onClick }: MarkdownHeadingProps): JSX.El
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the click only intercepts the anchors inside, which keep their own keyboard behaviour.
     <h1
-      className="m-0 min-w-0 flex-1 text-heading text-ink line-clamp-2 [&_a]:text-patina [&_a]:underline [&_a]:underline-offset-2"
+      className="m-0 text-heading in-data-text-viewer:text-reading text-ink wrap-anywhere [&_a]:text-patina [&_a]:underline [&_a]:underline-offset-2"
       onClick={onClick}
       dangerouslySetInnerHTML={{ __html: html }}
     />

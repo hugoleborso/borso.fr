@@ -183,6 +183,21 @@ describe('a page of the second brain', () => {
     expect(screen.getByRole('dialog', { name: 'Serre' }).textContent).toContain('Vitres à poser.');
   });
 
+  it('opens a title cut at two lines whole in the viewer, above a short text that fits', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(48);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function read(
+      this: HTMLElement,
+    ) {
+      return this.querySelector('h1') === null ? 48 : 96;
+    });
+    await readChips(PROJECT, 'Serre');
+    expect(document.querySelectorAll('[data-clipped]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('heading', { name: 'Serre' }));
+    const viewer = screen.getByRole('dialog', { name: 'Serre' });
+    expect(viewer.textContent).toBe('Serre');
+    expect(viewer.querySelector('[data-text-viewer]')?.textContent).toBe('Serre');
+  });
+
   it('names a linked page by its title in the chips, the text and both link lists', async () => {
     expect(await readChips(REVIEW, 'Revue')).toContain('quiBérénice de Castelnau');
     const readLinks = () => screen.getAllByRole('link').map((link) => link.textContent);

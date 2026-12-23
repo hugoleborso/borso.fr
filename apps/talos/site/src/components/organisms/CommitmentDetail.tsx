@@ -5,6 +5,7 @@ import { Icon } from '../atoms/Icon';
 import { MarkdownHeading } from '../atoms/MarkdownHeading';
 import { ScreenFrame } from '../atoms/ScreenFrame';
 import { composeClassName } from '../atoms/class-name.utils';
+import { LongText } from '../molecules/LongText';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useBackNavigation } from '../../lib/back-navigation.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
@@ -30,10 +31,11 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
   const onLinkClick = useInAppLinkClick();
   const title = page.data?.title ?? selectPageName(path);
   const pageTitles = page.data?.pageTitles;
+  const titleText = readTitleText(title, pageTitles);
   const press = usePressGesture({
     onLongPress: () => {
       openActionSheet({
-        title: readTitleText(title, pageTitles),
+        title: titleText,
         subject: { kind: 'commitment', path },
       });
     },
@@ -47,7 +49,17 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
-        <MarkdownHeading html={renderTitleToSafeHtml(title, pageTitles)} onClick={onLinkClick} />
+        <div className="flex flex-col min-w-0 flex-1 max-h-18">
+          <LongText
+            title={titleText}
+            titleLine={
+              <MarkdownHeading
+                html={renderTitleToSafeHtml(title, pageTitles)}
+                onClick={onLinkClick}
+              />
+            }
+          />
+        </div>
       </div>
       <CommitmentWithSources path={path} ownTitles={pageTitles} isTitleAbove />
       <div className="flex items-center gap-2 shrink-0 min-h-11 px-1">

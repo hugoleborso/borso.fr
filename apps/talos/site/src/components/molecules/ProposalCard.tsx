@@ -4,6 +4,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import type { ChipTone } from '../atoms/chip.variants';
 import { Icon } from '../atoms/Icon';
+import { LongText } from './LongText';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
 export interface ProposalCardProps {
@@ -45,7 +46,16 @@ export function ProposalCard({
               {dateLabel}
             </Chip>
           </div>
-          <h2 className="m-0 text-heading text-ink">{title}</h2>
+          <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-25.5rem),9rem)]">
+            <LongText
+              title={title}
+              titleLine={
+                <h2 className="m-0 text-heading in-data-text-viewer:text-reading text-ink wrap-anywhere">
+                  {title}
+                </h2>
+              }
+            />
+          </div>
         </div>
         {children}
       </article>

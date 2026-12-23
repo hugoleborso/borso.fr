@@ -146,6 +146,15 @@ describe('the page of a commitment', () => {
     );
   });
 
+  it('opens a title cut at two lines whole in the viewer when no text is under it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(96);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(48);
+    fetchStub = serveCommitment({}, { markdown: '# Le devis Acme\n' });
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    fireEvent.click(await screen.findByRole('heading', { name: 'Le devis Acme' }));
+    expect(screen.getByRole('dialog', { name: 'Le devis Acme' }).textContent).toBe('Le devis Acme');
+  });
+
   it('deletes the commitment once confirmed, goes back and says so', async () => {
     fetchStub = serveCommitment();
     renderDetail(['/liste', COMMITMENT_HREF]);

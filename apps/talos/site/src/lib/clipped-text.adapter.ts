@@ -1,8 +1,11 @@
 import { selectWholeLinesHeight, type TextLine } from './whole-lines.core';
 
 export const CLIPPED_ATTRIBUTE = 'data-clipped';
+export const TOO_WIDE_ATTRIBUTE = 'data-too-wide';
 
 const ROUNDING_TOLERANCE_PX = 1;
+const BOX_SELECTOR = 'blockquote, pre';
+const WRITTEN_LINE = /\S.*/g;
 
 function* readTextLines(element: HTMLElement): Generator<TextLine> {
   const { top } = element.getBoundingClientRect();
@@ -10,13 +13,33 @@ function* readTextLines(element: HTMLElement): Generator<TextLine> {
   const range = document.createRange();
   while (texts.nextNode() !== null) {
     range.selectNodeContents(texts.currentNode);
-    for (const line of range.getClientRects()) {
-      yield { top: line.top - top, bottom: line.bottom - top };
+    for (const written of range.toString().matchAll(WRITTEN_LINE)) {
+      range.setStart(texts.currentNode, written.index);
+      range.setEnd(texts.currentNode, written.index + written[0].length);
+      for (const line of range.getClientRects()) {
+        yield { top: line.top - top, bottom: line.bottom - top };
+      }
     }
   }
 }
 
+function readBoxBottoms(element: HTMLElement): number[] {
+  const { top } = element.getBoundingClientRect();
+  return Array.from(
+    element.querySelectorAll(BOX_SELECTOR),
+    (box) => box.getBoundingClientRect().bottom - top,
+  );
+}
+
+function markTooWideTables(element: HTMLElement): void {
+  for (const table of element.querySelectorAll('table')) {
+    table.removeAttribute(TOO_WIDE_ATTRIBUTE);
+    table.toggleAttribute(TOO_WIDE_ATTRIBUTE, table.scrollWidth > table.clientWidth);
+  }
+}
+
 function clipAtWholeLines(element: HTMLElement): void {
+  markTooWideTables(element);
   const hint = element.closest('[data-long-text]')?.querySelector<HTMLElement>('[data-read-all]');
   const roomWithoutHint = element.clientHeight + (hint?.offsetHeight ?? 0);
   const isClipped = element.scrollHeight > roomWithoutHint + ROUNDING_TOLERANCE_PX;
@@ -25,7 +48,11 @@ function clipAtWholeLines(element: HTMLElement): void {
     element.style.removeProperty('clip-path');
     return;
   }
-  const height = selectWholeLinesHeight([...readTextLines(element)], element.clientHeight);
+  const height = selectWholeLinesHeight(
+    [...readTextLines(element)],
+    readBoxBottoms(element),
+    element.clientHeight,
+  );
   element.style.setProperty(
     'clip-path',
     `inset(0px 0px ${String(element.clientHeight - height)}px)`,

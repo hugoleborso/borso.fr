@@ -213,3 +213,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 18:29] `visual-validator` the page was back at 1280 wide, so the typed screenshot was not the phone screen, and the hook had read the wrong size (where: agent-browser screenshot after a playwright connectOverCDP script)
 - [2026-12-23 18:29] `visual-validator` printed nothing while the page scrolled 758 in 667 with the view buttons over the title (where: screen-fits hook, /sessions/CONCERT/gear with an item picked, 375 x 667)
 - [2026-12-23 18:29] `visual-validator` navigator.userAgent was HeadlessChrome and the install banner did not show (where: agent-browser session opened with AGENT_BROWSER_USER_AGENT, then read through connectOverCDP)
+- [2026-12-23 18:32] `talos-fix` a sweep that starts on its first page reads the chevron as covered from 550 to 810 high, and the same page read second shows none (where: apps/talos site, first page load in a fresh browser)

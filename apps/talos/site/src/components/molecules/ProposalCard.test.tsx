@@ -42,6 +42,8 @@ describe('ProposalCard', () => {
     });
     expect(container.querySelector('h2')?.textContent).toBe('Déplacer le bloc Umbrella');
     expect(container.textContent).toContain('Priorité hauteActionExpire le lun. 5 oct.');
-    expect(container.querySelector('button')?.textContent).toBe('slot');
+    expect(container.textContent).toContain('slot');
+    const title = container.querySelector('h2')?.closest('[data-long-text]');
+    expect(title?.parentElement?.className).toContain('var(--screen-frame-height)');
   });
 });
