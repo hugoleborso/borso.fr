@@ -5,7 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -39,7 +39,7 @@ export function CreateSetlistDialog({
     validators: { onChange: createSetlistFormSchema },
     onSubmit: async ({ value }) => {
       const setlist = { id, name: value.name.trim(), sessionId };
-      await whenSaved(createSetlist.mutateAsync(setlist), () => {
+      await whenSaved(lockFormDuring(createSetlist.mutateAsync(setlist)), () => {
         onCreated(id);
         onClose();
       });

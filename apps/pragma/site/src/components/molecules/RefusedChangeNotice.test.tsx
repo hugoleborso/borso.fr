@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { RefusedChangeNotice } from './RefusedChangeNotice';
+import { RefusedChanges } from './RefusedChanges';
 
 const REFUSAL = {
   key: 'key-1',
@@ -53,5 +55,42 @@ describe('the notice of a refused change', () => {
       />,
     );
     expect(container.textContent).toContain('Tasks · Delete');
+  });
+
+  it.each([
+    [
+      'a Deezer track another song holds',
+      { error: 'deezer-track-taken', songId: 'song-2', songTitle: 'One More Time' },
+      'This Deezer track already belongs to another song in the catalog: One More Time',
+    ],
+    [
+      'an inspiration another member deleted',
+      { error: 'inspiration-not-found' },
+      'Another member deleted this inspiration.',
+    ],
+    [
+      'a lane another member removed',
+      { error: 'lane-not-found' },
+      'Another member changed this sketch. It was reloaded.',
+    ],
+    [
+      'an inspiration a sketch uses',
+      { error: 'inspiration-in-use', sketches: [{ compositionId: 'compo-1', title: 'Runaway' }] },
+      'Used by Runaway. Remove its clips there first.',
+    ],
+  ])('gives the reason of %s, folded or not', (_case, refusedWith, reason) => {
+    const change = { ...REFUSAL, typedTexts: ['a', 'b', 'c'], refusedWith };
+    render(
+      <MemoryRouter>
+        <RefusedChanges
+          refused={[change]}
+          onDismiss={() => undefined}
+          onSendAgain={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('alert').textContent).toContain(reason);
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.body.textContent.split(reason)).toHaveLength(2);
   });
 });

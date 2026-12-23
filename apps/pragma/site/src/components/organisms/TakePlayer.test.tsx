@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { deferred, flushTasks } from '../../lib/queries/queries.test-utils';
 import type { ListedTake } from '../../lib/queries/takes.queries';
 import { TakePlayer } from './TakePlayer';
 
@@ -109,6 +110,33 @@ describe('TakePlayer', () => {
 
     const momentToggle = screen.getByRole('checkbox', { name: 'At 0:12' });
     expect(momentToggle).toHaveProperty('checked', true);
+  });
+
+  it('keeps what is typed while a comment leaves, and sends it as a comment of its own', async () => {
+    renderPlayer([]);
+    const answers = [deferred<undefined>(), deferred<undefined>()];
+    const sent: { readonly id: string; readonly body: string }[] = [];
+    const send = vi.fn((next: (typeof sent)[number]) => {
+      sent.push(next);
+      return answers[sent.length - 1]?.promise;
+    });
+    takes.useCreateTakeComment.mockReturnValue({ ...IDLE_MUTATION, mutateAsync: send });
+    cleanup();
+    render(<TakePlayer take={TAKE} layout="panel" onClose={vi.fn()} />);
+    const field = screen.getByRole('textbox');
+    fireEvent.input(field, { target: { value: 'Late' } });
+    fireEvent.submit(field);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    fireEvent.input(field, { target: { value: 'Late, bar 3' } });
+    await act(async () => {
+      answers[0]?.resolve(undefined);
+      await flushTasks();
+    });
+    expect(field).toHaveProperty('value', 'Late, bar 3');
+    fireEvent.submit(field);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(sent.map(({ body }) => body)).toEqual(['Late', 'Late, bar 3']);
+    expect(sent[1]?.id).not.toBe(sent[0]?.id);
   });
 
   it('gives every other control of the player and its thread at least 44 by 44 px', () => {

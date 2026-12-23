@@ -162,6 +162,8 @@ const CONCERT_ANNOUNCED = {
   message: null,
   posterUrl: null,
   prize: null,
+  prizeLabel: null,
+  prizeIcon: 'gift',
 };
 
 const BODY_BY_PATH: Readonly<Record<string, object>> = {
@@ -191,6 +193,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
       contactUrl: null,
       notes: '',
       concertMood: null,
+      availableSupport: [],
       ownerMemberId: BOB,
     })),
   },
@@ -383,7 +386,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
       ],
       [
         `/api/concert-registrations/concerts/${session.id}/announcement`,
-        { announcement: { ...CONCERT_ANNOUNCED, sessionId: session.id } },
+        { ...CONCERT_ANNOUNCED, sessionId: session.id },
       ],
       [
         `/api/concert-registrations/concerts/${session.id}/registrations`,

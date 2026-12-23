@@ -2,7 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -12,6 +12,8 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { outbox } from '../../lib/api.client';
+import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { songKeys } from '../../lib/queries/songs.queries';
@@ -121,8 +123,8 @@ function renderSongPage(
 ): void {
   render(
     <QueryClientProvider client={client}>
-      <FailureNotice />
       <MemoryRouter initialEntries={[`/catalog/${SONG.id}${search}`]}>
+        <FailureNotice />
         <Routes>
           <Route path="/catalog/:songId" element={<SongDetailPage />} />
           <Route path="/catalog/:songId/edit" element={editPage} />
@@ -332,6 +334,11 @@ describe('song page', () => {
   });
 
   it('says once that an edited song took a track another song holds, on the page it lands on', async () => {
+    rememberSessionMember('member-1');
+    onTestFinished(async () => {
+      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
+      forgetSessionMember();
+    });
     const answer = deferred<Response>();
     stub?.restore();
     stub = stubFetch(async (request) =>
@@ -351,5 +358,6 @@ describe('song page', () => {
     watch.disconnect();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(shown.filter((text) => text.includes('could not be saved'))).toEqual([]);
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Lucky');
   });
 });

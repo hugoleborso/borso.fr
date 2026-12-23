@@ -8,6 +8,7 @@ import {
   selectTextSaveDisplay,
   selectLatestTextSaveStatus,
   selectUnsentText,
+  selectUntriedText,
 } from './latest-text-save.utils';
 
 function replay(
@@ -25,7 +26,7 @@ describe('buildLatestTextSaveState', () => {
       savedText: 'Finir sur le refrain',
       inFlightTexts: [],
       keptTexts: [],
-      hasFailed: false,
+      refusedText: null,
     });
     expect(selectLatestTextSaveStatus(state)).toBe('saved');
     expect(planNextSave(state)).toBeNull();
@@ -118,7 +119,20 @@ describe('a failed save', () => {
       { kind: 'saveFailed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
     ]);
-    expect(state.hasFailed).toBe(false);
+    expect(state.refusedText).toBeNull();
+  });
+});
+
+describe('selectUntriedText', () => {
+  const REFUSED: readonly LatestTextSaveEvent[] = [
+    { kind: 'typed', text: 'Fi' },
+    { kind: 'saveStarted', text: 'Fi' },
+    { kind: 'saveFailed', text: 'Fi' },
+  ];
+
+  it('is nothing for the text that was just refused, and the text typed since', () => {
+    expect(selectUntriedText(replay(REFUSED))).toBeNull();
+    expect(selectUntriedText(replay([...REFUSED, { kind: 'typed', text: 'Fin' }]))).toBe('Fin');
   });
 });
 

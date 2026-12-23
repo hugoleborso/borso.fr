@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-import { focusFirstField, openDialogOnAttach } from './modal-dialog.adapter';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { focusFirstField, keepFocusInside, openDialogOnAttach } from './modal-dialog.adapter';
 
 interface StubbedDialog {
   readonly dialog: HTMLDialogElement;
@@ -96,5 +96,98 @@ describe('focusFirstField', () => {
     expect(() => {
       focusFirstField(dialog);
     }).not.toThrow();
+  });
+});
+
+const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+function openSheet(): { readonly dialog: HTMLElement; readonly save: HTMLButtonElement } {
+  const dialog = sheetWith('<input id="title" /><button id="save">Save</button>');
+  dialog.tabIndex = -1;
+  const save = dialog.querySelector<HTMLButtonElement>('#save');
+  if (save === null) throw new Error('no button');
+  onTestFinished(() => dialog.remove());
+  return { dialog, save };
+}
+
+describe('keepFocusInside', () => {
+  it('starts in the first field', () => {
+    const { dialog } = openSheet();
+    keepFocusInside(dialog);
+    expect(document.activeElement?.id).toBe('title');
+  });
+
+  it('takes the focus back from a control that is disabled or removed, without scrolling', async () => {
+    const { dialog, save } = openSheet();
+    keepFocusInside(dialog);
+    const focus = vi.spyOn(dialog, 'focus');
+    save.focus();
+    save.disabled = true;
+    await nextTask();
+    expect(document.activeElement).toBe(dialog);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    save.disabled = false;
+    save.focus();
+    save.remove();
+    await nextTask();
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it('leaves the focus where it is when another control is disabled', async () => {
+    const { dialog, save } = openSheet();
+    keepFocusInside(dialog);
+    save.disabled = true;
+    await nextTask();
+    expect(document.activeElement?.id).toBe('title');
+  });
+
+  it('stops once the sheet is gone, and does nothing on the detach call React makes', async () => {
+    const { dialog, save } = openSheet();
+    const stop = keepFocusInside(dialog);
+    save.focus();
+    stop?.();
+    save.disabled = true;
+    await nextTask();
+    expect(document.activeElement).toBe(save);
+    expect(keepFocusInside(null)).toBeUndefined();
+  });
+
+  it('brings a sentence that appears in the sheet on the screen, and nothing else', async () => {
+    const shown: unknown[] = [];
+    Element.prototype.scrollIntoView = function noteScroll(options): void {
+      shown.push([this.textContent, options]);
+    };
+    const { dialog } = openSheet();
+    keepFocusInside(dialog);
+    dialog.append('text', document.createElement('p'));
+    await nextTask();
+    expect(shown).toEqual([]);
+    dialog.insertAdjacentHTML('beforeend', '<p role="alert">Refused</p><p>Beside</p>');
+    await nextTask();
+    dialog.insertAdjacentHTML('beforeend', '<div><p role="alert">Deeper</p></div>');
+    await nextTask();
+    expect(shown).toEqual([
+      ['Refused', { block: 'nearest' }],
+      ['Deeper', { block: 'nearest' }],
+    ]);
+  });
+
+  it('takes the focus back from a field locked while its row is created', async () => {
+    const { dialog } = openSheet();
+    keepFocusInside(dialog);
+    dialog.querySelector('[data-sheet-body]')?.setAttribute('inert', '');
+    await nextTask();
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it('takes the focus back when the document says nothing holds it', async () => {
+    const { dialog } = openSheet();
+    keepFocusInside(dialog);
+    const nothing = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
+    onTestFinished(() => nothing.mockRestore());
+    const focus = vi.spyOn(dialog, 'focus');
+    dialog.append('text');
+    await nextTask();
+    expect(focus).toHaveBeenCalledOnce();
   });
 });

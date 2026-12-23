@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
 import { Avatar } from '../../components/atoms/Avatar';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -104,7 +104,10 @@ export function MembersPage(): JSX.Element {
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
       create: (input) =>
-        followSaving(createMember.mutateAsync({ id: newMember.id, ...input }), followUp),
+        followSaving(
+          lockFormDuring(createMember.mutateAsync({ id: newMember.id, ...input })),
+          followUp,
+        ),
       update: (input) => followSaving(updateMember.mutateAsync(input), followUp),
     });
   };

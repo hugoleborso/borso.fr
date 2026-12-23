@@ -230,6 +230,22 @@ export function formatPracticeNextLine(next: PracticeNextView | null): string | 
   return parts.length === 0 ? null : parts.join(LINE_SEPARATOR);
 }
 
+interface PracticeSongTitle extends Pick<PracticeSong, 'entryId' | 'setlistName'> {
+  readonly title: string;
+}
+
+// @FollowsBlueprint core-view-projection
+export function listPracticeSongTitles(
+  songs: readonly PracticeSong[],
+  songsById: PracticeScreenInput['songsById'],
+): readonly PracticeSongTitle[] {
+  return songs.map(({ entryId, songId, setlistName }) => ({
+    entryId,
+    title: findKnown(songsById, songId)?.title ?? '',
+    setlistName,
+  }));
+}
+
 // @FollowsBlueprint core-view-projection-joining-two-lists
 export function buildPracticeScreen(input: PracticeScreenInput): PracticeScreen {
   const position = describePracticePosition(input.songs, input.index);

@@ -23,7 +23,7 @@ describe('listTypedTexts', () => {
     expect(listTypedTexts(song)).toEqual(['Naima', '[Cm]Ah']);
   });
 
-  it('never shows a password, a token, an identifier or a field it does not know', () => {
+  it('never shows a password, a token or an identifier', () => {
     const secrets = {
       password: 'a',
       newPassword: 'b',
@@ -33,6 +33,24 @@ describe('listTypedTexts', () => {
       s3Key: 'f',
     };
     expect(listTypedTexts(secrets)).toEqual([]);
+  });
+
+  it('shows every text of a song, its links and their comments included', () => {
+    const link = { url: 'https://x', provider: 'other', comment: 'live version' };
+    expect(listTypedTexts({ links: [link], tags: ['jazz'], tonalityStart: 'Cm' })).toEqual([
+      'https://x',
+      'live version',
+      'jazz',
+      'Cm',
+    ]);
+  });
+
+  it('shows the link of a pasted video, after the title', () => {
+    expect(listTypedTexts({ youtubeVideoId: 'dQw4w9WgXcQ', title: 'T' })).toEqual([
+      'T',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=0',
+    ]);
+    expect(listTypedTexts({ youtubeVideoId: null })).toEqual([]);
   });
 
   it.each([[null], [undefined], [3], [{ title: '  ' }], [[]]])('finds nothing in %j', (value) => {

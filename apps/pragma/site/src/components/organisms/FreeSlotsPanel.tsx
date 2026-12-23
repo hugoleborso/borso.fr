@@ -120,6 +120,7 @@ export function FreeSlotsPanel({ onBook }: FreeSlotsPanelProps): JSX.Element {
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
   const members = membersQuery.data?.members;
   const excludedMembers = freeSlotsQuery.data?.excludedMembers ?? [];
+  const reads = excludedMembers.length === 0 ? [freeSlotsQuery] : [freeSlotsQuery, membersQuery];
   const exclusions = nameExclusions(excludedMembers, members);
   const View =
     VIEW_COMPONENT[
@@ -133,7 +134,7 @@ export function FreeSlotsPanel({ onBook }: FreeSlotsPanelProps): JSX.Element {
 
   return (
     <div className="flex flex-col gap-2">
-      <ReadStatus outcome={selectReadOutcome([freeSlotsQuery])}>
+      <ReadStatus outcome={selectReadOutcome(reads)}>
         <View slots={slots} exclusions={exclusions} onBook={onBook} />
       </ReadStatus>
     </div>

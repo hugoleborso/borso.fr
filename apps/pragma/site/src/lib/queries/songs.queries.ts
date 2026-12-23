@@ -1,18 +1,10 @@
 /** @Feature songs */
 
-import {
-  queryOptions,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
-import { selectLastSongWriteError } from './song-write-failure.core';
-import { selectTakenTrack, type TakenDeezerTrack } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
 import type { Identified } from './repeated-creation.core';
 
@@ -220,14 +212,6 @@ export function useUpdateSong() {
       }
     },
   });
-}
-
-export function useTrackTakenByLastWrite(songId: string): TakenDeezerTrack | null {
-  const songWrites = useMutationState({
-    filters: { mutationKey: songKeys.all },
-    select: ({ state }) => ({ variables: state.variables, error: state.error }),
-  });
-  return selectTakenTrack(selectLastSongWriteError(songWrites, songId));
 }
 
 // @FollowsBlueprint query-optimistic-mutation

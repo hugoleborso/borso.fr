@@ -21,14 +21,18 @@ const inspirationRefusalBodySchema = z.discriminatedUnion('error', [
 ]);
 
 // @FollowsBlueprint core-failure-code-from-an-untrusted-body
-export function readInspirationRefusal(error: unknown): InspirationRefusal | null {
-  const body: unknown = error instanceof ApiError ? error.body : null;
+export function readInspirationRefusalBody(body: unknown): InspirationRefusal | null {
   const refusal = inspirationRefusalBodySchema.safeParse(body);
   if (!refusal.success) return null;
   if (refusal.data.error === 'inspiration-in-use') {
     return { kind: 'inspiration-in-use', sketches: refusal.data.sketches };
   }
   return { kind: 'inspiration-not-found' };
+}
+
+// @FollowsBlueprint core-failure-code-from-an-untrusted-body
+export function readInspirationRefusal(error: unknown): InspirationRefusal | null {
+  return readInspirationRefusalBody(error instanceof ApiError ? error.body : null);
 }
 
 export function isInspirationDeletedMeanwhile(error: unknown): boolean {

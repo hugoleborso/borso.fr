@@ -271,6 +271,31 @@ describe('the outbox', () => {
     expect(phone.alerts).toEqual([]);
   });
 
+  it('keeps what the server answered with the refusal, through a restart', async () => {
+    const phone = createPhone();
+    phone.reply = () => answer(409, { error: 'deezer-track-taken' });
+    void phone.openApp().leave(request('A'));
+    await settleNow();
+    phone.closeEveryApp();
+    const reopened = phone.openApp();
+    void reopened.load();
+    await settleNow();
+    expect(reopened.read().refused).toMatchObject([
+      { refusedWith: { error: 'deezer-track-taken' } },
+    ]);
+  });
+
+  it('counts a change sent again and refused again once, and other words apart', async () => {
+    const phone = createPhone();
+    phone.reply = () => answer(409);
+    const outbox = phone.openApp();
+    for (const title of ['A', 'A', 'B']) {
+      void outbox.leave(request(title));
+      await settleNow();
+    }
+    expect(outbox.read().refused.map(({ typedTexts }) => typedTexts)).toEqual([['A'], ['B']]);
+  });
+
   it('drops a refusal once the same change goes through', async () => {
     const phone = createPhone();
     phone.reply = () => answer(409);

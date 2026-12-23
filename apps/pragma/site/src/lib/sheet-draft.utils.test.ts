@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDraft, putDraft, takeDraft } from './sheet-draft.utils';
+import { clearDraft, putDraft, settleDraft, takeDraft } from './sheet-draft.utils';
 
 const KEY = 'new';
 
@@ -24,5 +24,13 @@ describe('sheet drafts', () => {
   it('answers the same map when there is nothing to clear', () => {
     const drafts = new Map<string, string>();
     expect(clearDraft(drafts, KEY)).toBe(drafts);
+  });
+
+  it('forgets only what was sent, and keeps what was typed since', () => {
+    const drafts = putDraft(new Map<string, string>(), KEY, 'sent');
+    expect(settleDraft(drafts, KEY, { sent: 'sent', latest: 'sent' }).size).toBe(0);
+    const later = settleDraft(drafts, KEY, { sent: 'sent', latest: 'sent, and more' });
+    expect(takeDraft(later, KEY)).toBe('sent, and more');
+    expect(settleDraft(later, KEY, { sent: 'sent', latest: 'sent' })).toBe(later);
   });
 });

@@ -3,6 +3,7 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { describe, expect, it } from 'vitest';
 import {
   buildSetAsideAnswer,
+  buildWaitingChange,
   type ChangeRequest,
   compareChanges,
   isSetAsideAnswer,
@@ -363,5 +364,28 @@ describe('the answer of a change the outbox set aside', () => {
     expect(isSetAsideAnswer(setAside)).toBe(true);
     expect(await setAside.json()).toEqual({ error: 'set-aside' });
     expect([200, 400, 404, 500].some((status) => isSetAsideAnswer({ status }))).toBe(false);
+  });
+});
+
+describe('buildWaitingChange', () => {
+  const request = { root: 'songs', method: 'POST', path: '/api/songs', body: '{}', headers: {} };
+  const made = { key: 'key-1', memberId: 'member-1', madeAt: 100 };
+
+  it('waits, never tried, dated by the clock', () => {
+    expect(buildWaitingChange(request, { ...made, known: [], lastSequence: 0 })).toEqual({
+      ...request,
+      ...made,
+      sequence: 100,
+      state: 'waiting',
+      canSendAgain: false,
+      serverErrors: null,
+      isOverdueReported: false,
+    });
+  });
+
+  it('comes after every known change and the last one made, though the clock went back', () => {
+    const known = [buildKeptChange({ sequence: 300 }), buildKeptChange({ sequence: 200 })];
+    expect(buildWaitingChange(request, { ...made, known, lastSequence: 0 }).sequence).toBe(301);
+    expect(buildWaitingChange(request, { ...made, known, lastSequence: 400 }).sequence).toBe(401);
   });
 });

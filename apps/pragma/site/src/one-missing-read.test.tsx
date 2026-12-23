@@ -42,6 +42,13 @@ const ABSENCES: ReadonlySet<string> = new Set(
   ).map((key) => i18next.t(key)),
 );
 
+const QUALIFIED_STATEMENTS = [
+  {
+    statement: i18next.t('freeSlots.book'),
+    warning: i18next.t('freeSlots.excluded.noCalendar', { name: 'Bo' }),
+  },
+];
+
 type ShownTexts = readonly string[];
 type ShownByView = ReadonlyMap<string, ShownTexts>;
 
@@ -75,10 +82,6 @@ function stubBrowserMissingFromJsdom(): void {
       this.setAttribute('open', '');
     },
   });
-  Object.defineProperty(Element.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: () => undefined,
-  });
 }
 
 function listShownTexts(): readonly string[] {
@@ -108,6 +111,16 @@ function listStatementsByView(shown: ShownByView): readonly string[] {
   return [...shown].flatMap(([view, texts]) =>
     listStatements(texts).map((statement) => `${view}: ${statement}`),
   );
+}
+
+function listLostWarnings(whole: ReadonlySet<string>, shown: ShownByView): readonly string[] {
+  const texts = new Set(listStatements([...shown.values()].flat()));
+  return QUALIFIED_STATEMENTS.filter(
+    ({ statement, warning }) =>
+      whole.has(warning) &&
+      !texts.has(warning) &&
+      [...texts].some((text) => text.startsWith(statement)),
+  ).map(({ warning }) => `lost: ${warning}`);
 }
 
 // @FollowsBlueprint test-component-render
@@ -197,7 +210,8 @@ describe('a page with one read missing, while the others answer', () => {
         const added = listStatementsByView(shown).filter(
           (statement) => !isTrue(statement.slice(statement.indexOf(': ') + 2)),
         );
-        if (added.length > 0) statements[read] = added;
+        const problems = [...added, ...listLostWarnings(trueHere ?? new Set(), shown)];
+        if (problems.length > 0) statements[read] = problems;
       }
       expect(statements).toEqual({});
     },

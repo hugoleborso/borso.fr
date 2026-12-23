@@ -213,7 +213,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                   <TextSaveStatus
                     display={notesSave.display}
                     error={notesSave.error}
-                    onRetry={notesSave.flush}
+                    onRetry={notesSave.retry}
                   />
                 </div>
               </>

@@ -5,7 +5,7 @@ export interface LatestTextSaveState {
   readonly savedText: string;
   readonly inFlightTexts: readonly string[];
   readonly keptTexts: readonly string[];
-  readonly hasFailed: boolean;
+  readonly refusedText: string | null;
 }
 
 export type LatestTextSaveEvent =
@@ -17,7 +17,7 @@ export type LatestTextSaveEvent =
 
 // @FollowsBlueprint utils-pure-module
 export function buildLatestTextSaveState(savedText: string): LatestTextSaveState {
-  return { latestText: savedText, savedText, inFlightTexts: [], keptTexts: [], hasFailed: false };
+  return { latestText: savedText, savedText, inFlightTexts: [], keptTexts: [], refusedText: null };
 }
 
 function withoutAnswered(texts: readonly string[], answered: string): readonly string[] {
@@ -36,7 +36,7 @@ export function reduceLatestTextSave(
       return {
         ...state,
         inFlightTexts: [...state.inFlightTexts, event.text],
-        hasFailed: false,
+        refusedText: null,
       };
     case 'saveKept':
       return {
@@ -50,14 +50,14 @@ export function reduceLatestTextSave(
         savedText: event.text,
         inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
         keptTexts: withoutAnswered(state.keptTexts, event.text),
-        hasFailed: false,
+        refusedText: null,
       };
     case 'saveFailed':
       return {
         ...state,
         inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
         keptTexts: withoutAnswered(state.keptTexts, event.text),
-        hasFailed: true,
+        refusedText: event.text,
       };
   }
 }
@@ -71,10 +71,14 @@ export function selectUnsentText(state: LatestTextSaveState): string | null {
   return state.latestText === lastSentText ? null : state.latestText;
 }
 
+export function selectUntriedText(state: LatestTextSaveState): string | null {
+  return state.latestText === state.refusedText ? null : selectUnsentText(state);
+}
+
 export function selectLatestTextSaveStatus(state: LatestTextSaveState): LatestTextSaveStatus {
   if (state.inFlightTexts.length > 0) return 'saving';
   if (state.keptTexts.length > 0) return 'kept';
-  if (state.hasFailed) return 'failed';
+  if (state.refusedText !== null) return 'failed';
   return state.latestText === state.savedText ? 'saved' : 'unsaved';
 }
 

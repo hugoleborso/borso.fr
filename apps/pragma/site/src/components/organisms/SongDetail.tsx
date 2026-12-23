@@ -7,12 +7,7 @@ import { isDeviceIos } from '../../lib/display-mode.adapter';
 import { selectSongListenLinks } from '../../lib/listen-links.utils';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
-import {
-  type SongRecord,
-  useTrackTakenByLastWrite,
-  useSongPreview,
-  useUpdateSong,
-} from '../../lib/queries/songs.queries';
+import { type SongRecord, useSongPreview, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useTakesOfSong } from '../../lib/queries/takes.queries';
 import { selectHeldInstrumentIds } from '../../routes/catalog/opening-chart.core';
 import { describeSetlistsOfSong } from '../../routes/catalog/song-page.core';
@@ -27,7 +22,6 @@ import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
-import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { LineupEditor, type LineupRecord } from '../molecules/LineupEditor';
 import { toLineupPayload } from '../molecules/lineup-editor.core';
 import { ListenRow } from '../molecules/ListenRow';
@@ -64,7 +58,6 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   const { song, members, instruments } = props;
   const { t } = useTranslation();
   const updateSong = useUpdateSong();
-  const takenTrack = useTrackTakenByLastWrite(song.id);
   const setlistsQuery = useSetlistsList();
   const previewQuery = useSongPreview(song.id, song.deezerTrackId !== null);
   const takesQuery = useTakesOfSong(song.id);
@@ -104,8 +97,6 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
         takeCount={takesQuery.data?.takes.length ?? null}
         onChange={props.onTabChange}
       />
-
-      {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
 
       <div role="tabpanel" className="flex flex-col gap-5">
         {

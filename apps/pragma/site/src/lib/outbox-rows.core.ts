@@ -2,11 +2,13 @@ import {
   compareChanges,
   isExpired,
   type KeptChange,
+  readBody,
   readCreatedId,
   readFieldNames,
   readPathname,
   selectWaitingChanges,
 } from './outbox.core';
+import { selectNamingFields } from './typed-texts.core';
 
 const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
@@ -19,6 +21,10 @@ export function readIdentifiers(text: string): readonly string[] {
 function readRow(change: KeptChange): readonly string[] {
   const path = [readPathname(change.path), readCreatedId(change)].join('/');
   return readIdentifiers(String(path.match(IDENTIFIERS_IN_A_ROW)?.at(-1)));
+}
+
+function readRowFields(change: KeptChange): Readonly<Record<string, unknown>> {
+  return change.method === 'POST' ? {} : selectNamingFields(readBody(change));
 }
 
 function isWithin(identifiers: readonly string[], others: readonly string[]): boolean {
@@ -34,7 +40,9 @@ function isWritingSameRow(earlier: KeptChange, later: KeptChange): boolean {
   const isNamedByPath = earlierRow.length > 0 || laterRow.length > 0;
   if (!isNamedByPath) {
     const isSameList = isWithin(earlierBody, laterBody) || isWithin(laterBody, earlierBody);
-    return earlier.path === later.path && isSameList;
+    const isSameName =
+      JSON.stringify(readRowFields(earlier)) === JSON.stringify(readRowFields(later));
+    return earlier.path === later.path && isSameName && isSameList;
   }
   return (
     earlierRow.join() === laterRow.join() ||
@@ -76,7 +84,12 @@ function selectHeldKeys(
 // @FollowsBlueprint core-projection
 export function toDeparture(change: KeptChange): KeptChange {
   const named = readIdentifiers(String(change.body)).toSorted();
-  return { ...change, headers: {}, body: JSON.stringify({ id: readCreatedId(change), named }) };
+  return {
+    ...change,
+    headers: {},
+    body: JSON.stringify({ id: readCreatedId(change), named, ...readRowFields(change) }),
+    refusedWith: undefined,
+  };
 }
 
 export function isOvertakenBy(change: KeptChange, departure: KeptChange): boolean {
@@ -108,6 +121,7 @@ function identifySending(change: KeptChange): string {
     change.method,
     readPathname(change.path),
     created,
+    readRowFields(change),
     readFieldNames(change),
   ]);
 }
@@ -123,6 +137,19 @@ export function selectReplacedRefusals(
       change.memberId === accepted.memberId &&
       compareChanges(change, accepted) < 0 &&
       identifySending(change) === identifySending(accepted),
+  );
+}
+
+// @FollowsBlueprint core-decision
+export function selectSentAgain(changes: readonly KeptChange[], sent: KeptChange): KeptChange[] {
+  return changes.filter(
+    (change) =>
+      change.state === 'refused' &&
+      !change.canSendAgain &&
+      change.memberId === sent.memberId &&
+      change.method === sent.method &&
+      change.path === sent.path &&
+      change.body === sent.body,
   );
 }
 

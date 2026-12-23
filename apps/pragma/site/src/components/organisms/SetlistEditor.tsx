@@ -18,7 +18,7 @@ import {
   useUpdateSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
 import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
-import { useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
+import { type SongRecord, useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useTransitionCommentsList } from '../../lib/queries/transitions.queries';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
@@ -58,7 +58,9 @@ interface TransitionPair {
 }
 
 interface OpenEntry {
-  readonly entryId: string;
+  readonly entry: MinimalSetlistEntry;
+  readonly song: SongRecord;
+  readonly position: number;
   readonly focus: EntrySheetFocus;
 }
 
@@ -198,11 +200,17 @@ export function SetlistEditor({
   if (outcome !== 'read') return <ReadStatus outcome={outcome} />;
 
   const offeredRemoval = removal.offered;
-  const openedIndex =
-    openEntry === null ? -1 : setlistEntries.findIndex((entry) => entry.id === openEntry.entryId);
-  const openedEntry = setlistEntries[openedIndex];
-  const openedSong =
-    openedEntry === undefined ? undefined : findKnown(songsById, openedEntry.songId);
+  const findEntry = (entryId: string): Omit<OpenEntry, 'focus'> | null => {
+    const index = setlistEntries.findIndex(({ id }) => id === entryId);
+    const entry = setlistEntries[index];
+    const song = entry === undefined ? undefined : findKnown(songsById, entry.songId);
+    return entry === undefined || song === undefined ? null : { entry, song, position: index + 1 };
+  };
+  const openSheet = (entryId: string, focus: EntrySheetFocus): void => {
+    const found = findEntry(entryId);
+    if (found !== null) setOpenEntry({ ...found, focus });
+  };
+  const opened = openEntry === null ? null : (findEntry(openEntry.entry.id) ?? openEntry);
 
   const entriesList = (
     <SetlistEntriesList
@@ -218,7 +226,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => setOpenEntry({ entryId, focus: 'info' })}
+      onOpen={(entryId) => openSheet(entryId, 'info')}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -235,7 +243,7 @@ export function SetlistEditor({
         shownMember={shownMemberId === null ? undefined : findKnown(membersById, shownMemberId)}
         lineupGrid={lineupGrid}
         lineupOutcome={selectReadOutcome([membersQuery, instrumentsQuery])}
-        onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
+        onOpenLineupCell={(entryId) => openSheet(entryId, 'lineup')}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -270,13 +278,13 @@ export function SetlistEditor({
           onClose={() => setTransitionEditing(null)}
         />
       )}
-      {openEntry === null || openedEntry === undefined || openedSong === undefined ? null : (
+      {openEntry === null || opened === null ? null : (
         <SetlistEntrySheet
-          key={openedEntry.id}
+          key={opened.entry.id}
           setlistId={setlistId}
-          entry={openedEntry}
-          song={toEntrySheetSong(openedSong)}
-          position={openedIndex + 1}
+          entry={opened.entry}
+          song={toEntrySheetSong(opened.song)}
+          position={opened.position}
           songCount={setlistEntries.length}
           members={members}
           instruments={instruments}
@@ -285,13 +293,13 @@ export function SetlistEditor({
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
           onSaveSongLineup={(lineup) =>
-            updateSong.mutate({ id: openedEntry.songId, defaultLineup: lineup })
+            updateSong.mutate({ id: opened.entry.songId, defaultLineup: lineup })
           }
           onRecordTake={() => {
             setOpenEntry(null);
             void recording.start({
-              songId: openedEntry.songId,
-              songTitle: openedSong.title,
+              songId: opened.entry.songId,
+              songTitle: opened.song.title,
               sessionId: null,
             });
           }}

@@ -10,6 +10,7 @@ const FIRST_FIELD_SELECTOR =
   '[data-sheet-body] input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [data-sheet-body] textarea, [data-sheet-body] select';
 const CLOSE_BUTTON_SELECTOR = '[data-sheet-close]';
 const CHOSEN_FOCUS_SELECTOR = '[data-sheet-focus]';
+const ALERT_SELECTOR = '[role=alert]';
 const FOCUS_WITHOUT_SCROLLING: FocusOptions = { preventScroll: true };
 
 export function focusFirstField(dialog: HTMLElement | null): void {
@@ -18,6 +19,32 @@ export function focusFirstField(dialog: HTMLElement | null): void {
     dialog?.querySelector<HTMLElement>(FIRST_FIELD_SELECTOR) ??
     dialog?.querySelector<HTMLElement>(CLOSE_BUTTON_SELECTOR);
   target?.focus(FOCUS_WITHOUT_SCROLLING);
+}
+
+// @FollowsBlueprint ref-callback-browser-api
+function showNewAlert(dialog: HTMLElement, changes: readonly MutationRecord[]): void {
+  const added = changes.flatMap(({ addedNodes }) => [...addedNodes]);
+  const alert = [...dialog.querySelectorAll(ALERT_SELECTOR)].find((sentence) =>
+    added.some((node) => node.contains(sentence)),
+  );
+  alert?.scrollIntoView({ block: 'nearest' });
+}
+
+export function keepFocusInside(dialog: HTMLElement | null): (() => void) | undefined {
+  if (dialog === null) return undefined;
+  focusFirstField(dialog);
+  const observer = new MutationObserver((changes) => {
+    showNewAlert(dialog, changes);
+    const focused = document.activeElement ?? document.body;
+    const isFocusLost = focused === document.body || focused.matches(':disabled, [inert] *');
+    if (isFocusLost) dialog.focus(FOCUS_WITHOUT_SCROLLING);
+  });
+  observer.observe(dialog, {
+    attributeFilter: ['disabled', 'inert'],
+    childList: true,
+    subtree: true,
+  });
+  return () => observer.disconnect();
 }
 
 export function openDialogOnAttach(dialog: HTMLDialogElement | null): void {

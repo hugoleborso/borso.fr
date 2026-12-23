@@ -1,6 +1,6 @@
 import { outbox } from './api.client';
 import { readSessionMember } from './session-marker.adapter';
-import { type Asker, isStillShown, readShownScreen } from './shown-screen.adapter';
+import { type Asker, isStillShown, lockForm, readShownScreen } from './shown-screen.adapter';
 
 interface SavingFollowUp {
   readonly onSaved: () => void;
@@ -10,6 +10,12 @@ interface SavingFollowUp {
 }
 
 export const whenAnsweredOrKept = outbox.whenAnsweredOrKept;
+
+export function lockFormDuring<Row>(creating: Promise<Row>): Promise<Row> {
+  const unlock = lockForm();
+  void outbox.whenAnsweredOrKept(creating).then(unlock, unlock);
+  return creating;
+}
 
 export async function whenSaved(saving: Promise<unknown>, moveOn: () => void): Promise<void> {
   const screen = readShownScreen('sheet');

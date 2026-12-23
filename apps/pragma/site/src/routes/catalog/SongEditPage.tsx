@@ -6,7 +6,7 @@ import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -100,7 +100,7 @@ export function SongEditPage(): JSX.Element {
     if (body === null) return;
     try {
       if (isNew) {
-        await whenSaved(createSong.mutateAsync({ id: newSongId, ...body }), () =>
+        await whenSaved(lockFormDuring(createSong.mutateAsync({ id: newSongId, ...body })), () =>
           navigateTo(`/catalog/${newSongId}`, { replace: true }),
         );
       } else {

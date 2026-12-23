@@ -157,6 +157,30 @@ describe('useLatestTextSave', () => {
     expect(result.current.status).toBe('saved');
   });
 
+  it('does not send a refused text again when flushed, and does when asked to retry', async () => {
+    const refusal = new Error('refused');
+    const save = vi.fn().mockResolvedValue({});
+    save.mockRejectedValueOnce(refusal).mockRejectedValueOnce(refusal);
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+    });
+    await act(async () => await vi.runAllTimersAsync());
+    act(() => result.current.flush());
+    expect(save).toHaveBeenCalledTimes(1);
+    act(() => result.current.retry());
+    await act(async () => await vi.runAllTimersAsync());
+    expect(save.mock.calls).toEqual([['Fi'], ['Fi']]);
+    act(() => {
+      result.current.type('Fi');
+      result.current.retry();
+    });
+    await act(async () => await vi.runAllTimersAsync());
+    expect(save.mock.calls).toEqual([['Fi'], ['Fi'], ['Fi']]);
+    expect(result.current.status).toBe('saved');
+  });
+
   it('says the text is saved before anything is typed', () => {
     const save = vi.fn(async () => ({}));
     const { result } = renderHook(() => useLatestTextSave({ savedText: 'same', save }));

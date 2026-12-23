@@ -1,6 +1,7 @@
 import type { OutboxStorage, RunExclusively } from './outbox.adapter';
 import {
   buildSetAsideAnswer,
+  buildWaitingChange,
   type ChangeRequest,
   EMPTY_OUTBOX,
   isLate,
@@ -21,7 +22,7 @@ import { whenHeard } from './listeners.utils';
 import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
 import type { DeviceNotes } from './device-notes.utils';
-import { type AttemptSettings, sendWithinDeadline } from './outbox-attempt.utils';
+import { type AttemptSettings, readAnswer, sendWithinDeadline } from './outbox-attempt.utils';
 import { createDepartureLog } from './outbox-departures.utils';
 import { createStallLog } from './outbox-stalls.utils';
 import { createOutboxLanes, type LanePass, type LaneRun } from './outbox-lanes.store';
@@ -31,6 +32,7 @@ import {
   hasLaterChange,
   selectNextChange,
   selectReplacedRefusals,
+  selectSentAgain,
   selectWithdrawals,
   type Withdrawal,
 } from './outbox-rows.core';
@@ -111,16 +113,21 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const settle = async (settled: SettledChange): Promise<void> => {
-    const { change, response, isSetAside } = settled;
+    const { response, isSetAside } = settled;
+    const isRefused = isSetAside || judgeAttempt(response.status) === 'refused';
+    const refusedWith = isRefused ? await readAnswer(response) : undefined;
+    const change = { ...settled.change, refusedWith };
     const own = ownChanges.get(change.key);
     ownChanges.delete(change.key);
     own?.resolve(isSetAside ? buildSetAsideAnswer() : response);
-    const isRefused = isSetAside || judgeAttempt(response.status) === 'refused';
     const isLateRefusal = isRefused && (isSetAside || isLate(change, settings.now()));
     const isBehind = own?.wasDelayed === true || hasLaterChange(queue.changes(), change);
     const isOutdated = isLateRefusal || isBehind;
     if (isOutdated) outdatedRoots.add(change.root);
-    await settleBy[selectSettlement({ isRefused, isRestored: own === undefined })](settled);
+    await settleBy[selectSettlement({ isRefused, isRestored: own === undefined })]({
+      ...settled,
+      change,
+    });
     const replaced = isRefused ? [] : selectReplacedRefusals(queue.changes(), change);
     for (const { key } of replaced) await queue.dismiss(key);
   };
@@ -197,7 +204,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const lanes = createOutboxLanes({
-    whenReady: () => load(),
+    whenReady: () => opening.whenDecided(),
     empty: emptyLane,
     runExclusively: settings.runExclusively,
     wait: settings.wait,
@@ -233,7 +240,6 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     },
     onUnreadable: (error) => alerts.raise({ kind: 'not-read', error }),
   });
-  const load = opening.whenDecided;
 
   const keep = async (own: OwnChange): Promise<void> => {
     const { change } = own;
@@ -245,6 +251,8 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     if (isAtRisk) alerts.raise({ kind: 'not-kept', change, error: outcome.error });
     lanes.start(change.root);
     publish();
+    const sentAgain = isAtRisk ? [] : selectSentAgain(queue.changes(), change);
+    for (const { key } of sentAgain) await queue.dismiss(key);
     await lookAgainOnceLate();
   };
 
@@ -259,26 +267,18 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     subscribe: queue.changed.add,
     read: queue.snapshot,
     readOnServer: () => EMPTY_OUTBOX,
-    load,
+    load: opening.whenDecided,
     leave: (request) => {
       const memberId = settings.readMemberId();
       if (memberId === null) return null;
-      const known = [...queue.changes(), ...departures.listLeft(request.root)];
-      lastSequence = Math.max(
-        settings.now(),
-        ...[lastSequence, ...known.map(({ sequence }) => sequence)].map((taken) => taken + 1),
-      );
-      const change: KeptChange = {
-        ...request,
+      const change = buildWaitingChange(request, {
         key: settings.createKey(),
         memberId,
-        sequence: lastSequence,
         madeAt: settings.now(),
-        state: 'waiting',
-        canSendAgain: false,
-        serverErrors: null,
-        isOverdueReported: false,
-      };
+        known: [...queue.changes(), ...departures.listLeft(request.root)],
+        lastSequence,
+      });
+      lastSequence = change.sequence;
       return new Promise((resolve) => {
         void keep({ change, resolve, wasDelayed: !settings.isOnline() });
       });

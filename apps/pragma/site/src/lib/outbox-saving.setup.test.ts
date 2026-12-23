@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAnswer, followSaving, whenSaved } from './outbox-saving.setup';
+import { followAnswer, followSaving, lockFormDuring, whenSaved } from './outbox-saving.setup';
 
 const LONGER_THAN_THE_WAIT_MS = 3_000;
 
@@ -42,6 +42,21 @@ describe('what follows a save the server has not answered', () => {
     expect(tidied).toHaveBeenCalledOnce();
     expect(ended).toHaveBeenCalledOnce();
     expect(movedTo).toEqual([]);
+  });
+
+  it('locks the form while its row is created, until the answer, a refusal or the keeping', async () => {
+    document.body.innerHTML = '<main></main>';
+    const isLocked = (): boolean => document.querySelector('[inert]') !== null;
+    const created = Promise.resolve('row');
+    expect(lockFormDuring(created)).toBe(created);
+    expect(isLocked()).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isLocked()).toBe(false);
+    lockFormDuring(Promise.reject(new Error('refused'))).catch(() => undefined);
+    expect(isLocked()).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isLocked()).toBe(false);
+    document.body.replaceChildren();
   });
 
   it('tells a refusal wherever the member is', async () => {

@@ -23,3 +23,11 @@ export async function sendWithinDeadline(
   }));
   return await Promise.race([send(change), noAnswer]);
 }
+
+export async function readAnswer(response: Response): Promise<unknown> {
+  const answer: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  return answer;
+}

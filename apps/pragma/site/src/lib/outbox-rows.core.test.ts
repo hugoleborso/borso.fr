@@ -4,6 +4,7 @@ import {
   hasLaterChange,
   selectNextChange,
   selectReplacedRefusals,
+  selectSentAgain,
   selectWithdrawals,
   toDeparture,
   withDeparture,
@@ -275,6 +276,57 @@ describe('toDeparture', () => {
       headers: {},
       body: JSON.stringify({ id: ONE, named: [ONE, TWO] }),
     });
+  });
+});
+
+const category = (name: string, over: Partial<KeptChange> = {}): KeptChange =>
+  buildKeptChange({
+    path: '/api/notifications/preferences',
+    body: JSON.stringify({ enabled: true, category: name }),
+    ...over,
+  });
+
+describe('toDeparture of a row named in the body', () => {
+  it('withdraws an older change of that row only, and never keeps the answer of the server', () => {
+    const left = toDeparture(category('takes', { key: 'left', sequence: 2, refusedWith: 'no' }));
+    expect(left.refusedWith).toBeUndefined();
+    expect(selectWithdrawals([category('takes')], [left], 0)).toHaveLength(1);
+    expect(selectWithdrawals([category('songs')], [left], 0)).toEqual([]);
+  });
+
+  it('knows the row whatever the order of its fields', () => {
+    const refused = buildKeptChange({
+      path: '/api/mastery/defaults',
+      body: JSON.stringify({ memberId: ONE, instrumentId: TWO, score: 3 }),
+      state: 'refused',
+    });
+    const accepted = buildKeptChange({
+      key: 'later',
+      sequence: 2,
+      path: '/api/mastery/defaults',
+      body: JSON.stringify({ score: 4, instrumentId: TWO, memberId: ONE }),
+    });
+    expect(selectReplacedRefusals([refused], accepted)).toEqual([refused]);
+  });
+});
+
+describe('selectSentAgain', () => {
+  const refused = buildKeptChange({ state: 'refused' });
+  const sent = buildKeptChange({ key: 'again', sequence: 2 });
+
+  it('names the refusal of the very same change', () => {
+    expect(selectSentAgain([refused, sent], sent)).toEqual([refused]);
+  });
+
+  it.each<[string, Partial<KeptChange>]>([
+    ['one that waits', { state: 'waiting' }],
+    ['one set aside, which the new one waits behind', { canSendAgain: true }],
+    ['another member', { memberId: 'member-2' }],
+    ['another method', { method: 'PATCH' }],
+    ['another row', { path: '/api/tasks/task-2' }],
+    ['other words', { body: '{"title":"Better"}' }],
+  ])('leaves %s', (_case, over) => {
+    expect(selectSentAgain([{ ...refused, ...over }], sent)).toEqual([]);
   });
 });
 

@@ -1,6 +1,5 @@
 /** @Feature improvements */
 
-import { ApiError } from '../../lib/api.client';
 import {
   DEFAULT_IMPROVEMENT_KIND,
   IMPROVEMENT_KINDS,
@@ -84,14 +83,4 @@ export function selectImprovementDeletionEffect(
   deletedImprovementId: string,
 ): DeletionEffect {
   return selectedImprovementId === deletedImprovementId ? 'clear-form' : 'keep-form';
-}
-
-const REFUSAL_KEY_BY_STATUS = new Map<number, ParseKeys>([
-  [400, 'improvements.errorRefused'],
-  [404, 'improvements.errorGone'],
-]);
-
-// @FollowsBlueprint core-label-key
-export function selectRefusalKey(error: unknown): ParseKeys | null {
-  return error instanceof ApiError ? (REFUSAL_KEY_BY_STATUS.get(error.status) ?? null) : null;
 }

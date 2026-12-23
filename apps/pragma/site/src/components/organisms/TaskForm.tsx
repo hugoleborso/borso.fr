@@ -3,7 +3,7 @@
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -63,16 +63,20 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
   const { songs, sessions } = props;
   const kept = useTaskDraft(props.draftKey);
+  const savedValues = useRef<TaskFormValues | null>(null);
   const form = useForm({
     defaultValues: kept.draft ?? props.values,
     onSubmit: async ({ value }) => {
+      kept.keep(value);
       await props.onSubmit(value);
-      kept.discard();
+      savedValues.current = value;
+      kept.settle(value, form.state.values);
     },
   });
 
   const closeKeepingDraft = (): void => {
-    if (form.state.isDirty && !form.state.isSubmitSuccessful) kept.keep(form.state.values);
+    const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
+    if (isUnsaved) kept.keep(form.state.values);
     props.onClose();
   };
 

@@ -20,3 +20,7 @@ class StillResizeObserver {
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = StillResizeObserver;
 }
+
+if (globalThis.Element !== undefined && globalThis.Element.prototype.scrollIntoView === undefined) {
+  globalThis.Element.prototype.scrollIntoView = () => {};
+}

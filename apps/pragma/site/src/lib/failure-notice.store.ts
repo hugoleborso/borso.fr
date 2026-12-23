@@ -16,6 +16,7 @@ import {
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
+  type SaidFailures,
   selectUntoldChange,
 } from './failure-notice.core';
 
@@ -32,7 +33,13 @@ interface WatchedChange {
 }
 
 const listeners = new Set<() => void>();
-const saidFailures = new WeakSet<object>();
+const saidChanges = new WeakSet<object>();
+const claims = new Set<readonly unknown[]>();
+const claimBySentence = new WeakMap<object, readonly object[]>();
+const NOTHING_SAID: SaidFailures = new Set();
+const claimed: SaidFailures = {
+  has: (error) => [...claims].some((errors) => errors.includes(error)),
+};
 let sceneNoticeCount = 0;
 const lastErrors = new WeakMap<object, unknown>();
 
@@ -62,14 +69,30 @@ export function subscribeFailures(listener: () => void): () => void {
   };
 }
 
-export function noteFailureSaid(errors: unknown): void {
-  const news = listUnsaid(errors, saidFailures);
-  for (const error of news) saidFailures.add(error);
-  for (const key of readKeptRefusals(news)) {
-    keepRefusalQuiet(key);
-    void outbox.dismissRefusal(key);
-  }
-  for (const listener of news.length === 0 ? [] : listeners) listener();
+function tellListenersNow(): void {
+  for (const listener of listeners) listener();
+}
+
+export function claimFailures(sentence: object, errors: unknown): () => void {
+  const news = listUnsaid(errors, NOTHING_SAID);
+  const claim = [...(news.length === 0 ? (claimBySentence.get(sentence) ?? []) : news)];
+  claimBySentence.set(sentence, claim);
+  claims.add(claim);
+  for (const error of claim) saidChanges.add(error);
+  for (const key of readKeptRefusals(claim)) keepRefusalQuiet(key);
+  tellListenersNow();
+  return () => {
+    claims.delete(claim);
+    for (const key of readKeptRefusals(listUnsaid(claim, claimed))) letRefusalBeTold(key);
+    tellListenersNow();
+  };
+}
+
+export function dropFailure(error: unknown): void {
+  const dropped = listUnsaid(error, NOTHING_SAID);
+  for (const failure of dropped) saidChanges.add(failure);
+  for (const key of readKeptRefusals(dropped)) void outbox.dismissRefusal(key);
+  tellListenersNow();
 }
 
 let toldRefusals: readonly RefusedChange[] = [];
@@ -85,7 +108,7 @@ export function readToldRefusals(): readonly RefusedChange[] {
 
 function isFailureToTell(query: Query): boolean {
   const read = { ...query.state, isShown: query.isActive() };
-  return isReadFailureToTell(read, query.state.error ?? lastErrors.get(query), saidFailures);
+  return isReadFailureToTell(read, query.state.error ?? lastErrors.get(query), claimed);
 }
 
 function noteRead({ query }: QueryCacheNotifyEvent): void {
@@ -100,8 +123,7 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   const noteOutcome = ({ mutationId, options, state }: WatchedChange): void => {
     const change = { mutationId, scopeId: options.scope?.id, variables: state.variables };
     failedChanges = recordOutcome(failedChanges, change, state);
-    for (const key of readKeptRefusals(listUnsaid(state.error, saidFailures)))
-      letRefusalBeTold(key);
+    for (const key of readKeptRefusals(listUnsaid(state.error, claimed))) letRefusalBeTold(key);
     tellListeners();
   };
 
@@ -115,7 +137,7 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
 
   return {
     hasFailedRead: () => client.getQueryCache().getAll().some(isFailureToTell),
-    readFailedChange: () => selectUntoldChange(failedChanges, saidFailures),
+    readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),
     dismissFailedChanges: () => {
       failedChanges = [];
       tellListeners();

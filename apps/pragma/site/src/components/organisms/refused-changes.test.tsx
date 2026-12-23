@@ -99,19 +99,24 @@ describe('the refusals of the outbox in the failure notice', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Strings');
   });
 
-  it('leaves a refusal to the form that says it, before and after it closes, with no flash', async () => {
+  it('leaves a refusal to the form that says it, with no flash, and tells its words once it closes', async () => {
     const shown: string[] = [];
     const watch = new MutationObserver(() => shown.push(document.body.textContent));
     const view = show(<RenameForm title="Strings" sentence="Not saved." />);
     watch.observe(document.body, { childList: true, subtree: true });
     press('Strings');
     await screen.findByText('Not saved.');
-    await waitFor(() => expect(outbox.read().refused).toEqual([]));
-    view.replaceBy(null);
+    await waitFor(() => expect(outbox.read().refused).toHaveLength(1));
     await flushTasks();
     watch.disconnect();
     expect(shown.some((text) => text.includes('Not saved.'))).toBe(true);
     expect(shown.filter((text) => text.includes(REFUSED))).toEqual([]);
+
+    view.replaceBy(null);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(REFUSED);
+    expect(alert.textContent).toContain('Strings');
+    expect(outbox.read().refused).toHaveLength(1);
   });
 
   it('drops the sentence once the same change goes through', async () => {

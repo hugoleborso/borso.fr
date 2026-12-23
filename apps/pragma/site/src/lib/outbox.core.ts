@@ -17,11 +17,34 @@ const storedChangeSchema = z.object({
   canSendAgain: z.boolean().default(false),
   serverErrors: z.object({ count: z.number(), since: z.number() }).nullable().default(null),
   isOverdueReported: z.boolean().default(false),
+  refusedWith: z.unknown().optional(),
 });
 
 export type KeptChange = Readonly<z.infer<typeof storedChangeSchema>>;
 
 export type ChangeRequest = Pick<KeptChange, 'root' | 'method' | 'path' | 'body' | 'headers'>;
+
+interface NewChange extends Pick<KeptChange, 'key' | 'memberId' | 'madeAt'> {
+  readonly known: readonly KeptChange[];
+  readonly lastSequence: number;
+}
+
+// @FollowsBlueprint core-decision
+export function buildWaitingChange(
+  request: ChangeRequest,
+  { known, lastSequence, ...made }: NewChange,
+): KeptChange {
+  const taken = [lastSequence, ...known.map(({ sequence }) => sequence)];
+  return {
+    ...request,
+    ...made,
+    sequence: Math.max(made.madeAt, ...taken.map((sequence) => sequence + 1)),
+    state: 'waiting',
+    canSendAgain: false,
+    serverErrors: null,
+    isOverdueReported: false,
+  };
+}
 
 const MINUTE_IN_MILLISECONDS = 60_000;
 const HOUR_IN_MILLISECONDS = 60 * MINUTE_IN_MILLISECONDS;
@@ -122,7 +145,7 @@ function toObject(value: unknown): object {
   return typeof value === 'object' && value !== null ? value : {};
 }
 
-function readBody(change: KeptChange): object {
+export function readBody(change: KeptChange): object {
   try {
     return toObject(JSON.parse(String(change.body)));
   } catch {
@@ -233,6 +256,7 @@ export interface RefusedChange {
   readonly root: string;
   readonly isDeletion: boolean;
   readonly typedTexts: readonly string[];
+  readonly refusedWith?: unknown;
   readonly canSendAgain: boolean;
 }
 
@@ -250,6 +274,7 @@ function describeRefusal(change: KeptChange): RefusedChange {
     root: change.root,
     isDeletion: change.method === DELETE_METHOD,
     typedTexts: listTypedTexts(readBody(change)),
+    refusedWith: change.refusedWith,
     canSendAgain: change.canSendAgain,
   };
 }

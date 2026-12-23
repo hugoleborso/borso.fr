@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
@@ -31,7 +31,9 @@ export function BandLinksSection(): JSX.Element {
   const [linkToDelete, setLinkToDelete] = useState<BandLinkRecord | null>(null);
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
-    await whenSaved(add.mutateAsync({ id: newLink.id, ...values }), () => setIsAdding(false));
+    await whenSaved(lockFormDuring(add.mutateAsync({ id: newLink.id, ...values })), () =>
+      setIsAdding(false),
+    );
   };
 
   return (

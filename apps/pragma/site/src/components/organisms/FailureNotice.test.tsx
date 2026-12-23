@@ -27,14 +27,16 @@ const SONGS_KEY = ['songs'];
 interface SongsScreenProps {
   readonly read: () => Promise<unknown>;
   readonly sentence?: string;
+  readonly isSentenceKept?: boolean;
 }
 
-function SongsScreen({ read, sentence }: SongsScreenProps): JSX.Element {
-  const songs = useQuery({ queryKey: SONGS_KEY, queryFn: read });
+function SongsScreen({ read, sentence, isSentenceKept }: SongsScreenProps): JSX.Element {
+  const songs = useQuery({ queryKey: SONGS_KEY, queryFn: read, retryOnMount: false });
+  const isFailing = songs.error !== null || (isSentenceKept === true && songs.errorUpdateCount > 0);
   return (
     <>
       <p>{songs.status}</p>
-      {songs.error === null || sentence === undefined ? null : (
+      {!isFailing || sentence === undefined ? null : (
         <FailureSentence error={songs.error}>{sentence}</FailureSentence>
       )}
     </>
@@ -122,7 +124,7 @@ describe('FailureNotice', () => {
     await waitFor(() => expect(readAlerts()).toEqual([]));
   });
 
-  it('is quiet about the read a screen says itself, through a retry too', async () => {
+  it('is quiet about the read a screen says itself, only while its sentence is there', async () => {
     const answers = [Promise.reject(new Error('songs 404'))];
     const read = (): Promise<unknown> => answers.shift() ?? new Promise(() => undefined);
     const view = render(around(client, <SongsScreen read={read} sentence="Songs are gone." />));
@@ -133,7 +135,35 @@ describe('FailureNotice', () => {
     await flushTasks();
     view.rerender(around(client, <SongsScreen read={read} />));
     await flushTasks();
-    expect(readAlerts()).toEqual([]);
+    expect(readAlerts()).toEqual([READ_FAILED]);
+  });
+
+  it('is quiet through a retry when the sentence of the screen stays', async () => {
+    const answers = [Promise.reject(new Error('songs 404'))];
+    const read = (): Promise<unknown> => answers.shift() ?? new Promise(() => undefined);
+    render(around(client, <SongsScreen read={read} sentence="Songs are gone." isSentenceKept />));
+    await screen.findByText('Songs are gone.');
+    act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
+    await screen.findByText('pending');
+    await flushTasks();
+    expect(readAlerts()).toEqual(['Songs are gone.']);
+  });
+
+  it('tells a failed read once the second of two sentences about it is gone', async () => {
+    const sentence = <SongsScreen read={refuseRead} sentence="Songs are gone." />;
+    const view = render(
+      around(
+        client,
+        <>
+          {sentence}
+          {sentence}
+        </>,
+      ),
+    );
+    await screen.findAllByText('Songs are gone.');
+    view.rerender(around(client, <>{sentence}</>));
+    await flushTasks();
+    expect(readAlerts()).toEqual(['Songs are gone.']);
   });
 
   it('never paints a failure a screen says in the same commit', async () => {

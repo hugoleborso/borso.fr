@@ -9,6 +9,7 @@ import { selectTextSaveDisplay, type TextSaveDisplay } from '../molecules/latest
 export interface EntryNoteSave {
   readonly type: (text: string) => void;
   readonly flush: () => void;
+  readonly retry: () => void;
   readonly display: TextSaveDisplay;
   readonly error: unknown;
 }
@@ -29,7 +30,7 @@ export function useEntryNoteSave({
 }: EntryNote): EntryNoteSave {
   const updateEntry = useUpdateSetlistEntry();
   const [hasTyped, setHasTyped] = useState(false);
-  const { type, flush, status } = useLatestTextSave({
+  const { type, flush, retry, status } = useLatestTextSave({
     savedText,
     onSaved,
     save: (text) =>
@@ -44,6 +45,7 @@ export function useEntryNoteSave({
       type(text);
     },
     flush,
+    retry,
     display: selectTextSaveDisplay(status, hasTyped),
     error: updateEntry.error,
   };

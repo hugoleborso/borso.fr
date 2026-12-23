@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
+import { RefusalReason } from './RefusalReason';
 import { isShortEnoughToShow } from './refused-change.core';
 import { RefusedChangeNotice, type RefusedChangeNoticeProps } from './RefusedChangeNotice';
 
@@ -18,14 +19,17 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
   const lines = refused.map((change) => (
     <RefusedChangeNotice key={change.key} change={change} {...controls} />
   ));
-  if (isShortEnoughToShow(refused)) {
+  const isShort = isShortEnoughToShow(refused);
+  if (isShort) {
     return refused.length === 0 ? null : <div role="alert">{lines}</div>;
   }
+  const isReasonShown = refused.length === 1 && !isUnfolded;
   return (
     <div>
       <div className="flex items-center gap-2 pr-1 pl-4">
         <p role="alert" className="m-0 min-w-0 flex-1 py-2">
           {t('common.changesRefused', { count: refused.length })}
+          {isReasonShown ? <RefusalReason answer={refused[0]?.refusedWith} /> : null}
         </p>
         <Button
           variant="quiet"

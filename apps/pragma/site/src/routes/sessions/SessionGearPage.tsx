@@ -5,7 +5,7 @@ import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -100,11 +100,13 @@ export function SessionGearPage(): JSX.Element {
     const written = { sessionId, label: draft.label, ...draft.holding };
     await whenSaved(
       editedItem === null
-        ? createItem.mutateAsync({
-            ...written,
-            stageObject: draft.stageObject,
-            id: newItem.id,
-          })
+        ? lockFormDuring(
+            createItem.mutateAsync({
+              ...written,
+              stageObject: draft.stageObject,
+              id: newItem.id,
+            }),
+          )
         : updateItem.mutateAsync({
             ...written,
             ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),

@@ -5,9 +5,8 @@ import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
-import { FailureSentence } from '../molecules/FailureSentence';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import {
   type ClipPosition,
   findLaneName,
@@ -24,7 +23,6 @@ import {
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { readSketchRefusal } from '../../lib/queries/sketch-refusal.core';
 import {
   type SketchRecord,
   useAddSketchLane,
@@ -96,9 +94,6 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const timeline = projectSketchTimeline(sketch, inspirations);
   const playedPassage = selectPlayedPassage(sketch, inspirations, playingClipId);
   const sheetLaneName = findLaneName(sketch, laneSheet?.laneId ?? null);
-  const refusals = [placeClip, moveClip, removeClip, renameLane, deleteLane, addLane]
-    .map(({ error }) => error)
-    .filter((error) => readSketchRefusal(error) !== null);
 
   const clipLabelOf = (clip: TimelineClip): string =>
     t('sketch.clipLabel', { title: clip.title, start: formatDuration(clip.offsetSeconds) });
@@ -142,11 +137,13 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
     const target = newInspirationTarget;
     if (target === null) return;
     await whenSaved(
-      createInspiration.mutateAsync({
-        id: newInspiration.id,
-        fields,
-        author: signedInMember.data ?? null,
-      }),
+      lockFormDuring(
+        createInspiration.mutateAsync({
+          id: newInspiration.id,
+          fields,
+          author: signedInMember.data ?? null,
+        }),
+      ),
       () => setNewInspirationTarget(null),
     );
     placeOnTarget(target, newInspiration.id);
@@ -165,9 +162,6 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
 
   return (
     <div className="flex flex-col gap-3">
-      {refusals.length === 0 ? null : (
-        <FailureSentence error={refusals}>{t('sketch.reloaded')}</FailureSentence>
-      )}
       {isTimelineKnown ? null : <ReadStatus outcome={libraryOutcome} />}
       {sketch.lanes.length > 0 ? null : <HintText tone="muted">{t('sketch.empty')}</HintText>}
       {isTimelineKnown ? (

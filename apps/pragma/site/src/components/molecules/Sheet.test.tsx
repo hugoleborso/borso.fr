@@ -314,4 +314,35 @@ describe('Sheet', () => {
     );
     expect(document.querySelector('[role=alertdialog]')?.getAttribute('aria-label')).toBe(TITLE);
   });
+
+  it('keeps the focus while its Save button is busy, so Escape still closes it after a refusal', async () => {
+    const onClose = vi.fn();
+    const show = (isSaving: boolean): void =>
+      renderSheet(
+        root,
+        <Sheet
+          title={TITLE}
+          label={TITLE}
+          onClose={onClose}
+          footer={
+            <Button icon="check" disabled={isSaving}>
+              Save
+            </Button>
+          }
+        >
+          <p>Body</p>
+        </Sheet>,
+      );
+    show(false);
+    document.querySelector<HTMLButtonElement>('footer button')?.focus();
+    show(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    show(false);
+    const focused = document.activeElement;
+    expect(focused?.getAttribute('role')).toBe('dialog');
+    act(() => {
+      fireEvent.keyDown(focused ?? document.body, { key: 'Escape' });
+    });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
+import { KeptRefusalError, outbox } from '../../lib/api.client';
 import { createIsolatedQueryClient, deferred } from '../../lib/queries/queries.test-utils';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
@@ -235,6 +236,20 @@ describe('the Add songs sheet', () => {
     } as const;
     render(<SetlistSongPicker {...props} songs={[...props.songs, created]} />);
     expect(checkbox('Psycho Chicken').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('drops the refusal of a track the catalogue holds, and ticks the song that holds it', async () => {
+    const dismiss = vi.spyOn(outbox, 'dismissRefusal').mockResolvedValue();
+    const taken = { error: 'deezer-track-taken', songId: 'jolene', songTitle: 'Jolene' };
+    songCreation.mutateAsync.mockRejectedValueOnce(new KeptRefusalError('key-1', 409, taken));
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    fireEvent.click(screen.getByRole('button', { name: /New song as an idea/ }));
+    await act(async () => await vi.advanceTimersByTimeAsync(0));
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith('key-1');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
+    dismiss.mockRestore();
   });
 
   it('picks the songs of ticked setlists, and adds only those left ticked', () => {

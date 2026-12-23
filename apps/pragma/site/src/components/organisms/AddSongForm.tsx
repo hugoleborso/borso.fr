@@ -3,7 +3,7 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { debounce } from '../../lib/debounce.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -61,7 +61,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
     setTakenTrack(null);
     try {
       const song = { id: newSongId, ...buildNewSongPayload(draft) };
-      await whenSaved(createSong.mutateAsync(song), () =>
+      await whenSaved(lockFormDuring(createSong.mutateAsync(song)), () =>
         navigateTo(`/catalog/${newSongId}`, { replace: true }),
       );
     } catch (error) {

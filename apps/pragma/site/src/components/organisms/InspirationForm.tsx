@@ -7,7 +7,6 @@ import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
-import { isInspirationDeletedMeanwhile } from '../../lib/queries/inspiration-refusal.core';
 import { useSongSearch } from '../../lib/queries/songs.queries';
 import type { PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -20,7 +19,6 @@ import { Input } from '../atoms/Input';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
-import { FailureSentence } from '../molecules/FailureSentence';
 import {
   applyPickedHit,
   changeTitle,
@@ -55,7 +53,6 @@ export function InspirationForm({
 }: InspirationFormProps): JSX.Element {
   const { t } = useTranslation();
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [goneError, setGoneError] = useState<unknown>(null);
   const [searchedTitle, setSearchedTitle] = useState('');
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
@@ -71,14 +68,9 @@ export function InspirationForm({
     onSubmit: async ({ value }) => {
       const valueRefusal = selectInspirationFormRefusal(value);
       setRefusal(valueRefusal);
-      setGoneError(null);
       const videoId = parseYoutubeVideoId(value.youtubeLink);
       if (valueRefusal !== null || videoId === null) return;
-      try {
-        await onSave(buildInspirationFields(value, videoId));
-      } catch (error) {
-        setGoneError(isInspirationDeletedMeanwhile(error) ? error : null);
-      }
+      await onSave(buildInspirationFields(value, videoId));
     },
   });
 
@@ -118,7 +110,7 @@ export function InspirationForm({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => state.isSubmitting}>
@@ -298,9 +290,6 @@ export function InspirationForm({
           <HintText tone="danger" role="alert">
             {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
           </HintText>
-        )}
-        {goneError === null ? null : (
-          <FailureSentence error={goneError}>{t('inspirations.refusal.notFound')}</FailureSentence>
         )}
       </div>
     </Sheet>

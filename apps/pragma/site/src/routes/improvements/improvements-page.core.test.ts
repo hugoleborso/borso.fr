@@ -1,4 +1,3 @@
-import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   IMPROVEMENT_KINDS,
@@ -6,7 +5,6 @@ import {
   DEFAULT_STATUS_FILTER,
   filterByStatus,
   readStatus,
-  selectRefusalKey,
   selectImprovementDeletionEffect,
   selectKindBadgeKey,
   selectKindLabelKey,
@@ -94,21 +92,4 @@ describe('readStatus', () => {
   it('falls back to an idea for a value the backlog does not know', () => {
     expect(readStatus('wontfix')).toBe('idea');
   });
-});
-
-describe('selectRefusalKey', () => {
-  it.each([
-    [400, 'improvements.errorRefused'],
-    [404, 'improvements.errorGone'],
-  ])('says what a %i means in the page', (status, key) => {
-    const refusal = new ApiError(status, 'improvement', null);
-    expect(selectRefusalKey(refusal)).toBe(key);
-  });
-
-  it.each([null, new Error('offline'), new ApiError(422, 'improvement 422', null)])(
-    'leaves %s to the notice',
-    (error) => {
-      expect(selectRefusalKey(error)).toBeNull();
-    },
-  );
 });

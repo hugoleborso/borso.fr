@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { RefusedChange } from '../../lib/outbox.core';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
+import { RefusalReason } from './RefusalReason';
 import { selectSectionLabelKey } from './refused-change.core';
 
 export interface RefusedChangeNoticeProps {
@@ -21,6 +22,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
       <div className="min-w-0 flex-1 py-2">
         <p className="m-0">
           {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
+          <RefusalReason answer={change.refusedWith} />
         </p>
         <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">
           {[named.join(' · '), ...change.typedTexts].join('\n')}

@@ -1,7 +1,7 @@
 /** @Feature setlists */
 
 import { indexRows } from '../../lib/found-row.utils';
-import { noteFailureSaid } from '../../lib/failure-notice.store';
+import { dropFailure } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
@@ -142,7 +142,7 @@ function SetlistSongPickerContent({
     } catch (error) {
       const takenTrack = selectTakenTrack(error);
       if (takenTrack === null) return;
-      noteFailureSaid(error);
+      dropFailure(error);
       draft.revise((picked) => addPick(picked, takenTrack.songId));
     } finally {
       setIsCreatingSong(false);

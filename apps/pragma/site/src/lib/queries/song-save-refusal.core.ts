@@ -3,9 +3,12 @@
 import { z } from 'zod';
 import { ApiError } from '../api.client';
 
-export interface TakenDeezerTrack {
+export interface TrackHolder {
   readonly songId: string;
   readonly songTitle: string;
+}
+
+export interface TakenDeezerTrack extends TrackHolder {
   readonly error: ApiError;
 }
 
@@ -16,9 +19,13 @@ const deezerTrackTakenBodySchema = z.object({
 });
 
 // @FollowsBlueprint core-failure-code-from-an-untrusted-body
+export function readTrackHolder(body: unknown): TrackHolder | null {
+  const taken = deezerTrackTakenBodySchema.safeParse(body);
+  return taken.success ? { songId: taken.data.songId, songTitle: taken.data.songTitle } : null;
+}
+
 export function selectTakenTrack(error: unknown): TakenDeezerTrack | null {
   if (!(error instanceof ApiError)) return null;
-  const taken = deezerTrackTakenBodySchema.safeParse(error.body);
-  if (!taken.success) return null;
-  return { songId: taken.data.songId, songTitle: taken.data.songTitle, error };
+  const holder = readTrackHolder(error.body);
+  return holder === null ? null : { ...holder, error };
 }

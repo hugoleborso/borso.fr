@@ -41,10 +41,12 @@ import { takeQueue } from '../../lib/take-queue.setup';
 import { buildSceneAddressFromPractice } from '../catalog/scene-view.core';
 import {
   buildPracticeScreen,
+  type PracticeCurrentView,
   buildPracticeSongs,
   describeStoredPosition,
   formatPracticeNextLine,
   isPracticeModeOffered,
+  listPracticeSongTitles,
   parseStoredPracticePosition,
   resolvePracticeIndex,
   selectPracticeAnchor,
@@ -92,7 +94,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const position = useStoredPracticePosition(sessionId);
   const recording = useRecordingSheet();
   const [isSongListOpen, setIsSongListOpen] = useState(false);
-  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const [openNote, setOpenNote] = useState<PracticeCurrentView | null>(null);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [arrival, setArrival] = useState<StoredPracticePosition | null>(null);
 
@@ -158,18 +160,31 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     now,
   });
   const current = screen.current;
+  const noteSheet =
+    openNote === null ? null : (
+      <PracticeNoteSheet
+        key={openNote.entry.id}
+        setlistId={openNote.setlistId}
+        entry={findKnown(entriesById, openNote.entry.id) ?? openNote.entry}
+        songTitle={openNote.title}
+        onClose={() => setOpenNote(null)}
+      />
+    );
   if (!isOffered || current === null || songsOutcome !== 'read') {
     return (
-      <section className="flex flex-col gap-4 px-4 py-4 sm:px-9 sm:py-7">
-        <PageHeader
-          back={{ to: sessionPath, label: sessionLabel }}
-          title={t('practice.title')}
-          className="mb-0 sm:mb-0"
-        />
-        <ReadStatus outcome={songsOutcome}>
-          <EmptyState icon="sessions">{t('practice.notOffered')}</EmptyState>
-        </ReadStatus>
-      </section>
+      <>
+        <section className="flex flex-col gap-4 px-4 py-4 sm:px-9 sm:py-7">
+          <PageHeader
+            back={{ to: sessionPath, label: sessionLabel }}
+            title={t('practice.title')}
+            className="mb-0 sm:mb-0"
+          />
+          <ReadStatus outcome={songsOutcome}>
+            <EmptyState icon="sessions">{t('practice.notOffered')}</EmptyState>
+          </ReadStatus>
+        </section>
+        {noteSheet}
+      </>
     );
   }
 
@@ -177,6 +192,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     const stored = serializePracticePosition(songs, nextIndex, now);
     if (stored !== null) position.save(stored);
     setSelectedTakeId(null);
+    setIsSongListOpen(false);
     scrollPageToTop();
   };
   const endPractice = (): void => {
@@ -199,111 +215,106 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const nextLine = formatPracticeNextLine(screen.next);
 
   return (
-    <section className="flex max-w-[720px] flex-col gap-4 px-4 pt-1 pb-4 sm:px-9 sm:py-7">
-      <PracticeHeader
-        sessionPath={sessionPath}
-        sessionLabel={sessionLabel}
-        number={screen.position.number}
-        count={screen.position.count}
-        setlistName={screen.position.currentSetlistName}
-        onEnd={endPractice}
-        onOpenSetlist={() => navigateTo(`/setlists/${current.setlistId}`)}
-        onOpenSongList={() => setIsSongListOpen(true)}
-      />
-
-      <PracticeCurrentSong
-        title={current.title}
-        artist={current.artist}
-        deezerAlbumId={current.deezerAlbumId}
-        keyLabel={current.keyLabel}
-        capo={current.entry.capo}
-        lineupColumn={buildLineupColumn({
-          // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
-          instruments: instrumentsQuery.data?.instruments ?? NO_ROWS,
-          lineup: current.lineup,
-          // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
-          members: membersQuery.data?.members ?? NO_ROWS,
-        })}
-        note={current.entry.notes}
-        transitionNote={current.transitionNote}
-        chordsTo={buildSceneAddressFromPractice(current.entry.songId, buildPracticePath(sessionId))}
-        onOpenNote={() => setIsNoteOpen(true)}
-      />
-
-      <section className="flex flex-col gap-1.5" aria-labelledby="practice-takes-title">
-        <h2
-          id="practice-takes-title"
-          className="m-0 text-label font-medium text-ink-soft uppercase"
-        >
-          {t('practice.takesTitle')}
-        </h2>
-        <TakeList
-          rows={takeRows}
-          sessions={sessionsQuery.data?.sessions}
-          selectedTakeId={selectedTakeId}
-          onSelect={setSelectedTakeId}
-          onRetry={(takeId) => void takeQueue.retry(takeId)}
-          outcome={selectReadOutcome([takesQuery])}
+    <>
+      <section className="flex max-w-[720px] flex-col gap-4 px-4 pt-1 pb-4 sm:px-9 sm:py-7">
+        <PracticeHeader
+          sessionPath={sessionPath}
+          sessionLabel={sessionLabel}
+          number={screen.position.number}
+          count={screen.position.count}
+          setlistName={screen.position.currentSetlistName}
+          onEnd={endPractice}
+          onOpenSetlist={() => navigateTo(`/setlists/${current.setlistId}`)}
+          onOpenSongList={() => setIsSongListOpen(true)}
         />
-        {selectedTake === null ? null : (
-          <TakePlayer
-            key={selectedTake.id}
-            take={selectedTake}
-            onClose={() => setSelectedTakeId(null)}
-          />
-        )}
-      </section>
 
-      {nextLine === null ? null : (
-        <p className="m-0 text-meta text-ink-soft">{t('practice.next', { song: nextLine })}</p>
-      )}
-
-      {isSongListOpen ? (
-        <PracticeSongListSheet
-          songs={songs.map((song) => ({
-            entryId: song.entryId,
-            title: findKnown(songsById, song.songId)?.title ?? '',
-            setlistName: song.setlistName,
-          }))}
-          currentIndex={index}
-          onPick={(pickedIndex) => {
-            moveTo(pickedIndex);
-            setIsSongListOpen(false);
-          }}
-          onClose={() => setIsSongListOpen(false)}
+        <PracticeCurrentSong
+          title={current.title}
+          artist={current.artist}
+          deezerAlbumId={current.deezerAlbumId}
+          keyLabel={current.keyLabel}
+          capo={current.entry.capo}
+          lineupColumn={buildLineupColumn({
+            // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
+            instruments: instrumentsQuery.data?.instruments ?? NO_ROWS,
+            lineup: current.lineup,
+            // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
+            members: membersQuery.data?.members ?? NO_ROWS,
+          })}
+          note={current.entry.notes}
+          transitionNote={current.transitionNote}
+          chordsTo={buildSceneAddressFromPractice(
+            current.entry.songId,
+            buildPracticePath(sessionId),
+          )}
+          onOpenNote={() => setOpenNote(current)}
         />
-      ) : null}
-      {isNoteOpen ? (
-        <PracticeNoteSheet
-          key={current.entry.id}
-          setlistId={current.setlistId}
-          entry={current.entry}
-          songTitle={current.title}
-          onClose={() => setIsNoteOpen(false)}
-        />
-      ) : null}
-      <RecordingSheetDialogs controller={recording} />
 
-      <BottomActions>
-        {screen.position.isLast ? (
-          <Button icon="check" variant="secondary" labelDisplay="wide-only" onClick={endPractice}>
-            {t('practice.end')}
-          </Button>
-        ) : (
-          <Button
-            icon="chevR"
-            variant="secondary"
-            labelDisplay="wide-only"
-            disabled={recording.view.isOpen}
-            onClick={() => moveTo(index + 1)}
+        <section className="flex flex-col gap-1.5" aria-labelledby="practice-takes-title">
+          <h2
+            id="practice-takes-title"
+            className="m-0 text-label font-medium text-ink-soft uppercase"
           >
-            {t('practice.nextSong')}
-          </Button>
+            {t('practice.takesTitle')}
+          </h2>
+          <TakeList
+            rows={takeRows}
+            sessions={sessionsQuery.data?.sessions}
+            selectedTakeId={selectedTakeId}
+            onSelect={setSelectedTakeId}
+            onRetry={(takeId) => void takeQueue.retry(takeId)}
+            outcome={selectReadOutcome([takesQuery])}
+          />
+          {selectedTake === null ? null : (
+            <TakePlayer
+              key={selectedTake.id}
+              take={selectedTake}
+              onClose={() => setSelectedTakeId(null)}
+            />
+          )}
+        </section>
+
+        {nextLine === null ? null : (
+          <p className="m-0 text-meta text-ink-soft">{t('practice.next', { song: nextLine })}</p>
         )}
-        <Button icon="mic" variant="primary" disabled={recording.view.isOpen} onClick={recordTake}>
-          {t('practice.recordTake')}
-        </Button>
-      </BottomActions>
-    </section>
+
+        {isSongListOpen ? (
+          <PracticeSongListSheet
+            songs={listPracticeSongTitles(songs, songsById)}
+            currentIndex={index}
+            onPick={moveTo}
+            onClose={() => setIsSongListOpen(false)}
+          />
+        ) : null}
+        <RecordingSheetDialogs controller={recording} />
+
+        <BottomActions>
+          {screen.position.isLast ? (
+            <Button icon="check" variant="secondary" labelDisplay="wide-only" onClick={endPractice}>
+              {t('practice.end')}
+            </Button>
+          ) : (
+            <Button
+              icon="chevR"
+              variant="secondary"
+              labelDisplay="wide-only"
+              disabled={recording.view.isOpen}
+              onClick={() => moveTo(index + 1)}
+            >
+              {t('practice.nextSong')}
+            </Button>
+          )}
+          <Button
+            icon="mic"
+            variant="primary"
+            disabled={recording.view.isOpen}
+            onClick={recordTake}
+          >
+            {t('practice.recordTake')}
+          </Button>
+        </BottomActions>
+      </section>
+      {noteSheet}
+    </>
   );
 }

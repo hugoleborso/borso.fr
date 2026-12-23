@@ -102,10 +102,10 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
         }),
         () => {
           formApi.reset();
-          newComment.renew();
           setMomentChoice(null);
         },
       );
+      newComment.renew();
     },
   });
 

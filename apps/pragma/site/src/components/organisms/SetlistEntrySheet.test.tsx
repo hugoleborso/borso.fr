@@ -243,6 +243,16 @@ describe('the entry sheet', () => {
     expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null });
   });
 
+  it('sends a refused key once, though the sheet closes after it', async () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn(async () => await Promise.reject(new Error('refused')));
+    renderSheet(buildProps({ onSave }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: 'Dm' } });
+    await act(async () => await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { keyOverride: 'Dm' });
+  });
+
   it('changes tonight’s lineup inline and resets it to the song’s lineup', () => {
     const onUpdate = vi.fn();
     renderSheet(

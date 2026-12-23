@@ -47,7 +47,7 @@ export function TransitionCommentModal({
     followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
       onSavedAnywhere: () => {
         recordProductEvent('transition_comment_saved');
-        kept.discard();
+        kept.forgetSent(draft);
       },
       onSaved: onClose,
       onError: () => undefined,

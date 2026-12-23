@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { Badge } from '../../components/atoms/Badge';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -14,7 +14,6 @@ import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
-import { FailureSentence } from '../../components/molecules/FailureSentence';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import {
   ImprovementFormSheet,
@@ -37,7 +36,6 @@ import {
   type StatusFilter,
   filterByStatus,
   readStatus,
-  selectRefusalKey,
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
 } from './improvements-page.core';
@@ -75,20 +73,7 @@ export function ImprovementsPage(): JSX.Element {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(DEFAULT_STATUS_FILTER);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
-  const writes = [create, update, remove, vote];
-  const refusals = writes
-    .map(({ error }) => error)
-    .filter((error) => selectRefusalKey(error) !== null);
-  const failureKey = selectRefusalKey(refusals[0]);
-  const refusal =
-    failureKey === null ? null : (
-      <FailureSentence error={refusals} className="mb-3 basis-full">
-        {t(failureKey)}
-      </FailureSentence>
-    );
-
   const openForm = (improvement: EditedImprovement): void => {
-    for (const write of writes.filter(({ isError }) => isError)) write.reset();
     newImprovement.renew();
     setEdited(improvement);
   };
@@ -97,7 +82,7 @@ export function ImprovementsPage(): JSX.Element {
     const improvementId = edited?.improvementId ?? null;
     await whenSaved(
       improvementId === null
-        ? create.mutateAsync({ id: newImprovement.id, ...values })
+        ? lockFormDuring(create.mutateAsync({ id: newImprovement.id, ...values }))
         : update.mutateAsync({ id: improvementId, ...values }),
       () => setEdited(null),
     );
@@ -163,7 +148,6 @@ export function ImprovementsPage(): JSX.Element {
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
         <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
       </PageHeader>
-      {edited === null ? refusal : null}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
         {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
@@ -220,7 +204,6 @@ export function ImprovementsPage(): JSX.Element {
           key={edited.improvementId ?? 'new'}
           isNew={edited.improvementId === null}
           initialValues={edited.values}
-          refusal={refusal}
           onSave={saveImprovement}
           onClose={() => setEdited(null)}
         />

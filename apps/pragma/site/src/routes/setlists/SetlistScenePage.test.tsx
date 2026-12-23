@@ -565,7 +565,7 @@ describe('SetlistScenePage with no setlist in hand', () => {
     renderScene({ data: undefined, isLoading: false, error: null });
 
     expect(container.querySelector('a[href="/setlists"]')).not.toBeNull();
-    expect(container.textContent).not.toContain('This setlist no longer exists.');
+    expect(container.textContent).not.toContain('This setlist cannot be found.');
   });
 
   it('says the setlist is gone when the API answered 404', () => {
@@ -575,6 +575,6 @@ describe('SetlistScenePage with no setlist in hand', () => {
       error: new ApiError(404, 'setlist 404', null),
     });
 
-    expect(container.textContent).toContain('This setlist no longer exists.');
+    expect(container.textContent).toContain('This setlist cannot be found.');
   });
 });

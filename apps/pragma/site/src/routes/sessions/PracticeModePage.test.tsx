@@ -194,6 +194,25 @@ describe('practice mode', () => {
     expect(await writes[1]?.json()).toStrictEqual({ notes: 'Slower intro' });
   });
 
+  it.each([
+    ['its song', () => ENTRIES.slice(1), 'Valerie'],
+    ['every song', () => [], /^Practice mode opens on/],
+  ])(
+    'keeps the note sheet open over its text when another member removes %s',
+    async (_case, left, shownBehind) => {
+      const client = createIsolatedQueryClient();
+      renderPracticeMode(client);
+      fireEvent.click(await screen.findByRole('button', { name: 'Note' }));
+      const sheet = await screen.findByRole('dialog', { name: /Superstition/ });
+      fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Slower' } });
+      answered.entries = left();
+      await act(async () => await client.refetchQueries());
+      expect(await screen.findByText(shownBehind, { selector: 'section *' })).toBeTruthy();
+      expect(sheet.isConnected).toBe(true);
+      expect(screen.getByLabelText('Notes')).toHaveProperty('value', 'Slower');
+    },
+  );
+
   it('resumes on the song it was on after a reload the same day', async () => {
     const stored = serializePracticePosition(
       [

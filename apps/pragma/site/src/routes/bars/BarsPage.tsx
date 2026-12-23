@@ -5,7 +5,7 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
@@ -155,7 +155,8 @@ export function BarsPage(): JSX.Element {
     };
     applyBarWriteIntent(selectBarWriteIntent(id, payload), {
       skip: (): void => undefined,
-      create: (input) => followSaving(createBar.mutateAsync({ id: newBar.id, ...input }), followUp),
+      create: (input) =>
+        followSaving(lockFormDuring(createBar.mutateAsync({ id: newBar.id, ...input })), followUp),
       update: (input) => followSaving(updateBar.mutateAsync(input), followUp),
     });
   };

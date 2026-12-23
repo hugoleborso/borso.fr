@@ -9,6 +9,7 @@ import {
   reduceLatestTextSave,
   selectLatestTextSaveStatus,
   selectUnsentText,
+  selectUntriedText,
 } from './latest-text-save.utils';
 
 export const TEXT_SAVE_PAUSE_MS = 600;
@@ -16,6 +17,7 @@ export const TEXT_SAVE_PAUSE_MS = 600;
 export interface LatestTextSave {
   readonly type: (text: string) => void;
   readonly flush: () => void;
+  readonly retry: () => void;
   readonly status: LatestTextSaveStatus;
 }
 
@@ -73,6 +75,10 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
       }, options.pauseMs ?? TEXT_SAVE_PAUSE_MS);
     },
     flush: () => {
+      clearPending();
+      send(selectUntriedText(state.current));
+    },
+    retry: () => {
       clearPending();
       send(selectUnsentText(state.current));
     },

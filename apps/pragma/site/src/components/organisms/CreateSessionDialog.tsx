@@ -5,7 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -88,7 +88,7 @@ export function CreateSessionDialog({
           value.capacity === '' ? 0 : Math.min(CONCERT_CAPACITY_MAX, Number(value.capacity)),
         friendsCountPerMember: {},
       };
-      await whenSaved(createSession.mutateAsync(session), finishCreating);
+      await whenSaved(lockFormDuring(createSession.mutateAsync(session)), finishCreating);
     },
   });
 
@@ -109,7 +109,7 @@ export function CreateSessionDialog({
         preparedConcertId: value.preparedConcertId,
         origin,
       };
-      await whenSaved(createSession.mutateAsync(session), finishCreating);
+      await whenSaved(lockFormDuring(createSession.mutateAsync(session)), finishCreating);
     },
   });
 
