@@ -61,10 +61,13 @@ describe('trackClippedText', () => {
     vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 300, 100));
     const rects: Record<string, DOMRect[]> = {
       Un: [new DOMRect(0, 1004, 50, 20), new DOMRect(0, 1032, 50, 20)],
-      Deux: [new DOMRect(0, 1088, 50, 20)],
+      Deux: [new DOMRect(0, 1088, 50, 20), new DOMRect(50, 1090, 50, 6)],
     };
-    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function read(this: Range) {
-      return Object.assign(rects[this.toString()] ?? [], { item: () => null });
+    vi.spyOn(document, 'createRange').mockImplementation(() => {
+      const range = new Range();
+      return Object.assign(range, {
+        getClientRects: () => Object.assign(rects[range.toString()] ?? [], { item: () => null }),
+      });
     });
     trackClippedText(element);
     expect(element.style.clipPath).toBe('inset(0px 0px 48px)');

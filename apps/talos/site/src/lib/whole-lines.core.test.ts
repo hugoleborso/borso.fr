@@ -19,7 +19,7 @@ describe('selectWholeLinesHeight', () => {
     const cells = [
       { top: 4, bottom: 24 },
       { top: 32, bottom: 60 },
-      { top: 32, bottom: 38 },
+      { top: 30, bottom: 38 },
     ];
     expect(selectWholeLinesHeight(cells, 40)).toBe(24);
   });
