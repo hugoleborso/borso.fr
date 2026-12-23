@@ -290,8 +290,7 @@ run_check_on_files migration-sql 'api/src/database/migrations/.*\.sql$' \
 # in a page. A second CSS file is how an application drifts back to global class
 # names; `borso/no-comments` is a lint rule and oxlint lints no `.css` and no
 # `.html` here.
-run_check single-stylesheet '\.css$' scripts/check-single-stylesheet.sh
-run_check stylesheet-contents '\.css$' scripts/check-stylesheet-contents.sh
+run_check stylesheet-contents '\.(css|tsx?)$' scripts/check-stylesheet-contents.sh
 run_check no-comments-in-styles-and-markup '\.(css|html)$' \
   scripts/check-no-comments-in-styles-and-markup.sh
 
