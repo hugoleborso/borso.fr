@@ -1,0 +1,151 @@
+diff --git a/apps/mois-du-daron/VOCABULARY.md b/apps/mois-du-daron/VOCABULARY.md
+index 3a3c27ae5..89ac1a952 100644
+--- a/apps/mois-du-daron/VOCABULARY.md
++++ b/apps/mois-du-daron/VOCABULARY.md
+@@ -78,6 +78,8 @@ often as they like.
+ 
+ Lives in: `domain/`
+ 
++Invariants: `domain/INVARIANTS.md`
++
+ - Code: `TaskLimit`, `selectPeriodKey`
+ 
+ ## Vote
+diff --git a/apps/mois-du-daron/domain/INVARIANTS.md b/apps/mois-du-daron/domain/INVARIANTS.md
+index 29061ee62..77fa10d04 100644
+--- a/apps/mois-du-daron/domain/INVARIANTS.md
++++ b/apps/mois-du-daron/domain/INVARIANTS.md
+@@ -12,6 +12,12 @@ Held by: `task-status.core.test.ts` › leaves a single refusal out of the mean
+ - A second refusal discards a task at once, whatever the points voted.
+ Held by: `task-status.core.test.ts` › discards the task at the second refusal, without waiting for the 24 hours
+ 
++## Limit
++
++- A week is a Paris calendar one that starts on Monday, not the seven days
++  after a success.
++Held by: `task-limit.core.test.ts` › opens a new weekly period on Monday at the Paris midnight
++
+ ## Vote
+ 
+ - A vote stays open for 24 hours after the proposal, even when every admin has
+diff --git a/apps/mois-du-daron/domain/paris-calendar.core.test.ts b/apps/mois-du-daron/domain/paris-calendar.core.test.ts
+new file mode 100644
+index 000000000..6fc017d7e
+--- /dev/null
++++ b/apps/mois-du-daron/domain/paris-calendar.core.test.ts
+@@ -0,0 +1,27 @@
++import { describe, expect, it } from 'vitest';
++import { selectMondayOfWeek, selectParisDay } from './paris-calendar.core';
++
++// @FollowsBlueprint test-pure-unit
++describe('selectParisDay', () => {
++  it('changes day at the Paris midnight in winter, one hour before the UTC one', () => {
++    expect(selectParisDay(new Date('2027-01-04T22:59:59.999Z'))).toBe('2027-01-04');
++    expect(selectParisDay(new Date('2027-01-04T23:00:00.000Z'))).toBe('2027-01-05');
++  });
++
++  it('changes day two hours before the UTC midnight in summer', () => {
++    expect(selectParisDay(new Date('2026-07-14T21:59:59.999Z'))).toBe('2026-07-14');
++    expect(selectParisDay(new Date('2026-07-14T22:00:00.000Z'))).toBe('2026-07-15');
++  });
++});
++
++describe('selectMondayOfWeek', () => {
++  it('keeps a Monday and brings the Sunday that ends the week back to it', () => {
++    expect(selectMondayOfWeek('2027-01-04')).toBe('2027-01-04');
++    expect(selectMondayOfWeek('2027-01-10')).toBe('2027-01-04');
++    expect(selectMondayOfWeek('2027-01-11')).toBe('2027-01-11');
++  });
++
++  it('crosses the end of the year', () => {
++    expect(selectMondayOfWeek('2027-01-01')).toBe('2026-12-28');
++  });
++});
+diff --git a/apps/mois-du-daron/domain/paris-calendar.core.ts b/apps/mois-du-daron/domain/paris-calendar.core.ts
+new file mode 100644
+index 000000000..5244cb91b
+--- /dev/null
++++ b/apps/mois-du-daron/domain/paris-calendar.core.ts
+@@ -0,0 +1,26 @@
++export type CalendarDay = string;
++
++const MILLISECONDS_PER_DAY = 86_400_000;
++const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
++const DAYS_PER_WEEK = 7;
++const DAYS_FROM_MONDAY_TO_SUNDAY = 6;
++
++const parisDayFormat = new Intl.DateTimeFormat('en-CA', {
++  timeZone: 'Europe/Paris',
++  year: 'numeric',
++  month: '2-digit',
++  day: '2-digit',
++});
++
++// @FollowsBlueprint helper-module
++export function selectParisDay(instant: Date): CalendarDay {
++  return parisDayFormat.format(instant);
++}
++
++export function selectMondayOfWeek(day: CalendarDay): CalendarDay {
++  const midnight = new Date(`${day}T00:00:00Z`);
++  const daysSinceMonday = (midnight.getUTCDay() + DAYS_FROM_MONDAY_TO_SUNDAY) % DAYS_PER_WEEK;
++  return new Date(midnight.getTime() - daysSinceMonday * MILLISECONDS_PER_DAY)
++    .toISOString()
++    .slice(0, ISO_DAY_LENGTH);
++}
+diff --git a/apps/mois-du-daron/domain/task-limit.core.test.ts b/apps/mois-du-daron/domain/task-limit.core.test.ts
+new file mode 100644
+index 000000000..0f6e335c7
+--- /dev/null
++++ b/apps/mois-du-daron/domain/task-limit.core.test.ts
+@@ -0,0 +1,28 @@
++import { describe, expect, it } from 'vitest';
++import { selectPeriodKey } from './task-limit.core';
++
++const LAST_INSTANT_OF_SUNDAY = new Date('2027-01-10T22:59:59.999Z');
++const FIRST_INSTANT_OF_MONDAY = new Date('2027-01-10T23:00:00.000Z');
++
++// @FollowsBlueprint test-pure-unit
++describe('selectPeriodKey', () => {
++  it('gives a once-only task one period for the whole competition', () => {
++    expect(selectPeriodKey('once', new Date('2027-01-01T08:00:00Z'))).toBe('competition');
++    expect(selectPeriodKey('once', new Date('2027-01-31T08:00:00Z'))).toBe('competition');
++  });
++
++  it('opens a new daily period at the Paris midnight', () => {
++    expect(selectPeriodKey('daily', LAST_INSTANT_OF_SUNDAY)).toBe('2027-01-10');
++    expect(selectPeriodKey('daily', FIRST_INSTANT_OF_MONDAY)).toBe('2027-01-11');
++  });
++
++  it('opens a new weekly period on Monday at the Paris midnight', () => {
++    expect(selectPeriodKey('weekly', new Date('2027-01-04T08:00:00Z'))).toBe('2027-01-04');
++    expect(selectPeriodKey('weekly', LAST_INSTANT_OF_SUNDAY)).toBe('2027-01-04');
++    expect(selectPeriodKey('weekly', FIRST_INSTANT_OF_MONDAY)).toBe('2027-01-11');
++  });
++
++  it('gives an unlimited task no period to count in', () => {
++    expect(selectPeriodKey('unlimited', new Date('2027-01-04T08:00:00Z'))).toBeNull();
++  });
++});
+diff --git a/apps/mois-du-daron/domain/task-limit.core.ts b/apps/mois-du-daron/domain/task-limit.core.ts
+new file mode 100644
+index 000000000..f8b91464c
+--- /dev/null
++++ b/apps/mois-du-daron/domain/task-limit.core.ts
+@@ -0,0 +1,16 @@
++import type { TaskLimit } from './competition.types';
++import { selectMondayOfWeek, selectParisDay } from './paris-calendar.core';
++
++const WHOLE_COMPETITION_KEY = 'competition';
++
++const PERIOD_KEY_BY_LIMIT = {
++  once: () => WHOLE_COMPETITION_KEY,
++  daily: selectParisDay,
++  weekly: (instant) => selectMondayOfWeek(selectParisDay(instant)),
++  unlimited: () => null,
++} as const satisfies Readonly<Record<TaskLimit, (instant: Date) => string | null>>;
++
++// @FollowsBlueprint core-decision
++export function selectPeriodKey(limit: TaskLimit, now: Date): string | null {
++  return PERIOD_KEY_BY_LIMIT[limit](now);
++}
