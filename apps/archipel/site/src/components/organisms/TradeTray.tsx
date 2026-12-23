@@ -32,10 +32,10 @@ export function TradeTray({
   sent,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
-  const givenCards = listTrayCards(given, false);
+  const givenCards = listTrayCards(given);
   const isEditable = onCycleReceived !== undefined;
   const rowWrap = isEditable ? '' : 'flex-wrap';
-  const receivedCards = listTrayCards(received, isEditable, offered);
+  const receivedCards = listTrayCards(received, offered);
   return (
     <div
       className="bg-parchment-light rounded-panel shadow-tile flex shrink-0 items-center gap-2 border-l-8 p-2"

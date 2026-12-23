@@ -1,0 +1,19 @@
+# Invariants of mois-des-darons, in `api/src/tasks`
+
+The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/mois-des-darons/`.
+
+## Vote
+
+- While a vote is open, no answer holds an amount, a refusal, a count or a
+  voter, and no log line an amount or a refusal. An admin reads their own vote
+  only.
+Held by: `votes.controller.test.ts` › shows no amount, refusal, count or voter in any answer but the own vote, and no log says how one voted
+- Once the vote is closed, everyone reads who voted what.
+Held by: `votes.controller.test.ts` › adopts the task on the mean of the points votes and names each vote to everyone
+- A closed vote never opens again, even for a vote sent at the instant of the
+  second refusal.
+Held by: `votes.controller.test.ts` › lets no vote reopen a task the second refusal has just discarded
+- An admin's vote on their own proposal counts like any other.
+Held by: `votes.controller.test.ts` › counts the first admin's vote on their own proposal, which sets the value alone

@@ -1,0 +1,353 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addOutboundCall,
+  addToWideEventCount,
+  buildHttpEndingFields,
+  buildOpeningFields,
+  buildReturnedFields,
+  buildServiceFields,
+  dropAbsentValues,
+  mergeWideEventFields,
+  selectLambdaRequestId,
+  selectRefusalReason,
+  selectRequestOutcome,
+  serializeWideEvent,
+} from './wide-event.core';
+
+const REQUEST_ID = '6f1c5b9e-0000-4000-8000-000000000001';
+const FRAME = '    at readRow (/var/task/index.mjs:12:3)';
+
+function buildNamedFailure(): Error {
+  const failure = new TypeError('cannot read the row');
+  failure.stack = `TypeError: cannot read the row\n${FRAME}`;
+  return failure;
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('selectRequestOutcome', () => {
+  it.each([
+    [200, 'success'],
+    [399, 'success'],
+    [400, 'refused'],
+    [499, 'refused'],
+    [500, 'failed'],
+    [503, 'failed'],
+  ])('answers status %i as %s', (status, outcome) => {
+    expect(selectRequestOutcome(status)).toBe(outcome);
+  });
+});
+
+describe('buildServiceFields', () => {
+  it('names the service, its stage and its version', () => {
+    expect(buildServiceFields({ stage: 'prod', version: '0123abcd' })).toStrictEqual({
+      'service.name': 'mois-des-darons-api',
+      'service.stage': 'prod',
+      'service.version': '0123abcd',
+    });
+  });
+
+  it('leaves out a stage and a version the environment does not set', () => {
+    expect(buildServiceFields({ stage: undefined, version: undefined })).toStrictEqual({
+      'service.name': 'mois-des-darons-api',
+    });
+  });
+});
+
+describe('buildOpeningFields', () => {
+  it('opens the first event of an instance with the service and the base fields', () => {
+    expect(
+      buildOpeningFields(
+        { service: { stage: 'prod', version: undefined }, isColdStart: true },
+        { 'event.kind': 'http', 'request.id': REQUEST_ID, 'lambda.request_id': undefined },
+      ),
+    ).toStrictEqual({
+      'service.name': 'mois-des-darons-api',
+      'service.stage': 'prod',
+      'lambda.cold_start': true,
+      'event.kind': 'http',
+      'request.id': REQUEST_ID,
+    });
+  });
+
+  it('marks a warm event as no cold start', () => {
+    expect(
+      buildOpeningFields(
+        { service: { stage: undefined, version: undefined }, isColdStart: false },
+        {},
+      ),
+    ).toStrictEqual({
+      'service.name': 'mois-des-darons-api',
+      'lambda.cold_start': false,
+    });
+  });
+});
+
+describe('buildHttpEndingFields', () => {
+  it('records the route, status and duration of a successful request', () => {
+    expect(
+      buildHttpEndingFields({
+        route: '/api/rows/:rowId',
+        status: 200,
+        durationMilliseconds: 12,
+        failure: undefined,
+        refusalBody: undefined,
+      }),
+    ).toStrictEqual({
+      'http.route': '/api/rows/:rowId',
+      'http.response.status_code': 200,
+      duration_ms: 12,
+      outcome: 'success',
+    });
+  });
+
+  it('records a refusal without the error that carried it', () => {
+    expect(
+      buildHttpEndingFields({
+        route: '/api/rows',
+        status: 404,
+        durationMilliseconds: 3,
+        failure: buildNamedFailure(),
+        refusalBody: undefined,
+      }),
+    ).toStrictEqual({
+      'http.route': '/api/rows',
+      'http.response.status_code': 404,
+      duration_ms: 3,
+      outcome: 'refused',
+    });
+  });
+
+  it('records the error that became a 500', () => {
+    expect(
+      buildHttpEndingFields({
+        route: '/api/rows',
+        status: 500,
+        durationMilliseconds: 7,
+        failure: buildNamedFailure(),
+        refusalBody: undefined,
+      }),
+    ).toStrictEqual({
+      'http.route': '/api/rows',
+      'http.response.status_code': 500,
+      duration_ms: 7,
+      outcome: 'failed',
+      'error.type': 'TypeError',
+      'error.stack': FRAME,
+    });
+  });
+
+  it('records a 500 that no thrown error explains as failed, with no error fields', () => {
+    expect(
+      buildHttpEndingFields({
+        route: '/api/rows',
+        status: 502,
+        durationMilliseconds: 7,
+        failure: undefined,
+        refusalBody: undefined,
+      }),
+    ).toStrictEqual({
+      'http.route': '/api/rows',
+      'http.response.status_code': 502,
+      duration_ms: 7,
+      outcome: 'failed',
+    });
+  });
+});
+
+describe('buildReturnedFields', () => {
+  it('keeps an outcome and a reason the work already set', () => {
+    expect(buildReturnedFields({ outcome: 'failed' })).toStrictEqual({});
+    expect(buildReturnedFields({ outcome: 'refused', 'refusal.reason': 'not-host' })).toStrictEqual(
+      {},
+    );
+  });
+
+  it('marks a refusal the work gave no reason for as unexplained', () => {
+    expect(buildReturnedFields({ outcome: 'refused' })).toStrictEqual({
+      'refusal.reason': 'unexplained',
+    });
+  });
+
+  it('marks work that returned with no outcome as a success', () => {
+    expect(buildReturnedFields({ 'event.kind': 'scheduled' })).toStrictEqual({
+      outcome: 'success',
+    });
+  });
+});
+
+describe('mergeWideEventFields', () => {
+  it('appends a repeated list fact to the list already held, so no failure is lost', () => {
+    expect(
+      mergeWideEventFields(
+        { 'parameter_store.failed_parameters': ['/a'], 'event.kind': 'http' },
+        { 'parameter_store.failed_parameters': ['/b'] },
+      ),
+    ).toStrictEqual({
+      'parameter_store.failed_parameters': ['/a', '/b'],
+      'event.kind': 'http',
+    });
+  });
+
+  it('replaces a single value with the newer one', () => {
+    expect(
+      mergeWideEventFields({ outcome: 'success' }, { outcome: 'failed', 'rows.count': 4 }),
+    ).toStrictEqual({ outcome: 'failed', 'rows.count': 4 });
+  });
+
+  it('replaces a single value with a list rather than spreading it', () => {
+    expect(mergeWideEventFields({ tags: 'one' }, { tags: ['two'] })).toStrictEqual({
+      tags: ['two'],
+    });
+  });
+
+  it('replaces a list with a single value rather than appending it', () => {
+    expect(mergeWideEventFields({ tags: ['one'] }, { tags: 'two' })).toStrictEqual({
+      tags: 'two',
+    });
+  });
+
+  it('leaves the held fields untouched', () => {
+    const held = { tags: ['one'] };
+
+    mergeWideEventFields(held, { tags: ['two'] });
+
+    expect(held).toStrictEqual({ tags: ['one'] });
+  });
+});
+
+describe('addToWideEventCount', () => {
+  it('starts a count missing from the event at the amount added', () => {
+    expect(addToWideEventCount({ outcome: 'success' }, 'conflict_retries', 2)).toStrictEqual({
+      outcome: 'success',
+      conflict_retries: 2,
+    });
+  });
+
+  it('adds the amount to the count the event already holds', () => {
+    expect(addToWideEventCount({ conflict_retries: 3 }, 'conflict_retries', 2)).toStrictEqual({
+      conflict_retries: 5,
+    });
+  });
+});
+
+describe('dropAbsentValues', () => {
+  it('keeps every fact that has a value, zero and false included, and drops the others', () => {
+    expect(
+      dropAbsentValues({ 'a.count': 0, 'a.done': false, 'a.gone': null, 'a.unset': undefined }),
+    ).toStrictEqual({ 'a.count': 0, 'a.done': false });
+  });
+});
+
+describe('selectRefusalReason', () => {
+  it('reads the code of the refusal, then the reason and the error the answer gives', () => {
+    const body = { error: 'not-found', reason: 'slug-taken' };
+    expect(selectRefusalReason({ code: 'not-host' }, body)).toBe('not-host');
+    expect(selectRefusalReason(undefined, body)).toBe('slug-taken');
+    expect(selectRefusalReason(null, { error: 'invalid_grant' })).toBe('invalid_grant');
+  });
+
+  it('names a body the input schema refused', () => {
+    expect(selectRefusalReason(undefined, { error: { name: 'ZodError', message: '[]' } })).toBe(
+      'invalid-input',
+    );
+    expect(selectRefusalReason(undefined, { error: { issues: [] } })).toBe('invalid-input');
+    expect(selectRefusalReason(undefined, { error: { name: 'Other' } })).toBeUndefined();
+    expect(selectRefusalReason(undefined, { error: { issues: 'none' } })).toBeUndefined();
+  });
+
+  it.each([
+    'c0ffee00-1111-4222-8333-444455556666',
+    'edition has already started; setup is locked',
+    'not found',
+    'row "ada" not found',
+    'ada@example.test',
+    'Unauthorized',
+    'not-Found',
+    '-not-found',
+    'not--found',
+  ])('answers nothing for %s, an id or a sentence rather than an enumerated word', (error) => {
+    expect(selectRefusalReason({ code: error }, { error, reason: error })).toBeUndefined();
+    expect(selectRefusalReason(undefined, error)).toBeUndefined();
+  });
+
+  it('answers nothing for a code that is no text', () => {
+    expect(selectRefusalReason({ code: true }, undefined)).toBeUndefined();
+  });
+});
+
+describe('buildHttpEndingFields, for a refusal', () => {
+  const ending = {
+    route: '/api/rows',
+    durationMilliseconds: 3,
+    failure: undefined,
+    refusalBody: { error: 'row-not-found' },
+  };
+
+  it('carries the reason of a refused request, and of no other', () => {
+    expect(buildHttpEndingFields({ ...ending, status: 404 })).toStrictEqual({
+      'http.route': '/api/rows',
+      'http.response.status_code': 404,
+      duration_ms: 3,
+      'refusal.reason': 'row-not-found',
+      outcome: 'refused',
+    });
+    expect(buildHttpEndingFields({ ...ending, status: 200 })).not.toHaveProperty([
+      'refusal.reason',
+    ]);
+  });
+});
+
+describe('addOutboundCall', () => {
+  it('adds up the calls, the time and the failures of one dependency', () => {
+    const answered = addOutboundCall(
+      { outcome: 'success' },
+      { dependency: 'database', durationMilliseconds: 12, hasFailed: false },
+    );
+    expect(answered).toStrictEqual({
+      outcome: 'success',
+      'database.calls': 1,
+      'database.duration_ms': 12,
+      'database.failures': 0,
+    });
+    expect(
+      addOutboundCall(answered, {
+        dependency: 'database',
+        durationMilliseconds: 5,
+        hasFailed: true,
+      }),
+    ).toStrictEqual({
+      outcome: 'success',
+      'database.calls': 2,
+      'database.duration_ms': 17,
+      'database.failures': 1,
+    });
+  });
+});
+
+describe('serializeWideEvent', () => {
+  it('writes the event as one JSON line', () => {
+    expect(serializeWideEvent({ outcome: 'success', tags: ['one'] })).toBe(
+      '{"outcome":"success","tags":["one"]}\n',
+    );
+  });
+});
+
+describe('selectLambdaRequestId', () => {
+  it('reads the request id the Lambda handler put on the context environment', () => {
+    expect(selectLambdaRequestId({ lambdaContext: { awsRequestId: 'aws-request-1' } })).toBe(
+      'aws-request-1',
+    );
+  });
+
+  it.each([
+    ['no environment', undefined],
+    ['a null environment', null],
+    ['an environment that is text', 'lambdaContext'],
+    ['a local server environment', { incoming: {}, outgoing: {} }],
+    ['a null Lambda context', { lambdaContext: null }],
+    ['a Lambda context with no request id', { lambdaContext: {} }],
+    ['a request id that is not text', { lambdaContext: { awsRequestId: 7 } }],
+  ])('answers undefined for %s', (_label, environment) => {
+    expect(selectLambdaRequestId(environment)).toBeUndefined();
+  });
+});

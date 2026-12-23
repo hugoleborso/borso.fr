@@ -1,0 +1,36 @@
+/** @Feature shell */
+
+import { useTranslation } from 'react-i18next';
+import { readDeviceDisplay } from '../../lib/display-mode.adapter';
+import { storeInstallDismissal, useIsInstallDismissed } from '../../lib/install-dismissal.store';
+import { Button } from '../atoms/Button';
+import { Icon } from '../atoms/Icon';
+import { InstallSteps } from '../molecules/InstallSteps';
+import { isInstallMissing } from './install-invitation.core';
+
+// @FollowsBlueprint organism-presentational
+export function InstallInvitation() {
+  const { t } = useTranslation();
+  const isDismissed = useIsInstallDismissed();
+  if (isDismissed || !isInstallMissing(readDeviceDisplay())) return null;
+  return (
+    <aside
+      aria-label={t('install.title')}
+      className="sticky bottom-[calc(env(safe-area-inset-bottom)+72px)] z-10 flex items-center gap-2 bg-ink py-2.5 pr-2 pl-5 text-butter lg:bottom-0"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="font-display text-lg leading-tight uppercase">{t('install.title')}</span>
+        <InstallSteps />
+      </span>
+      <Button
+        variant="strong"
+        size="icon"
+        aria-label={t('common.close')}
+        title={t('common.close')}
+        onClick={storeInstallDismissal}
+      >
+        <Icon name="close" />
+      </Button>
+    </aside>
+  );
+}

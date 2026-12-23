@@ -7,7 +7,6 @@ import { ResourceCard } from '@site/components/molecules/ResourceCard';
 import type { OfferParty } from '@site/components/organisms/GameDock';
 import { selectCardLabelKey } from '@site/lib/game-labels.core';
 import { listTrayCards } from '@site/lib/trade-draft.core';
-import { HAND_CARDS } from '@domain/rules/hand.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +23,7 @@ function OfferCards({ cards }: { readonly cards: HandCardCounts }) {
   const { t } = useTranslation('game');
   return (
     <>
-      {listTrayCards(cards, false, HAND_CARDS).map(({ card, count }) => (
+      {listTrayCards(cards).map(({ card, count }) => (
         <span key={card} className="w-8 shrink-0">
           <ResourceCard
             card={card}

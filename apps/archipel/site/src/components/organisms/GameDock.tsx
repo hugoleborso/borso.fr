@@ -7,6 +7,7 @@ import { IconButton } from '@site/components/molecules/IconButton';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
+import { DockButtons } from '@site/components/organisms/DockButtons';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
@@ -166,7 +167,6 @@ export function GameDock(props: GameDockProps) {
     );
   }
   const isRefusal = latest?.refusal != null;
-  const { skip, onCancelAim } = props;
   return (
     <div className="flex shrink-0 gap-1">
       <button
@@ -191,30 +191,12 @@ export function GameDock(props: GameDockProps) {
           />
         )}
       </button>
-      {skip === null ? null : (
-        <IconButton
-          concept="marker.refuse"
-          label={t('board.skip')}
-          tone="stop"
-          size="round"
-          isDisabled={props.isSending}
-          onPress={() => props.onSkip(skip)}
-        />
-      )}
-      {onCancelAim === null ? null : (
-        <IconButton
-          concept="marker.refuse"
-          label={t('cancel')}
-          tone="stop"
-          size="round"
-          onPress={onCancelAim}
-        />
-      )}
-      <IconButton
-        concept="marker.reaction"
-        label={t('reaction.open')}
-        size="round"
-        onPress={props.onOpenReactions}
+      <DockButtons
+        skip={props.skip}
+        isSending={props.isSending}
+        onSkip={props.onSkip}
+        onCancelAim={props.onCancelAim}
+        onOpenReactions={props.onOpenReactions}
       />
     </div>
   );

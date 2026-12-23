@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import {
+  composePlaceAddress,
+  isConsentQuery,
+  isOpenedInPlace,
+  openScreen,
+  parsePlace,
+  selectRailScreen,
+  selectRailScreens,
+  selectScreenTitleKey,
+} from './navigation.core';
+
+// @FollowsBlueprint test-pure-unit
+describe('parsePlace', () => {
+  it.each([
+    ['classement', 'standings'],
+    ['taches', 'tasks'],
+    ['cest-fait', 'declare'],
+    ['fil', 'feed'],
+    ['moi', 'me'],
+    ['assistant', 'assistant'],
+  ])('opens ?ecran=%s on the screen %s', (addressName, screen) => {
+    expect(parsePlace(`?ecran=${addressName}`)).toEqual({
+      screen,
+      view: null,
+      taskId: null,
+      successId: null,
+    });
+  });
+
+  it('reads the view, the task and the success an address names', () => {
+    expect(parsePlace('?ecran=taches&vue=au-vote&tache=t1&succes=s1')).toEqual({
+      screen: 'tasks',
+      view: 'au-vote',
+      taskId: 't1',
+      successId: 's1',
+    });
+  });
+
+  it('falls back to the ranking for an address that names no known screen', () => {
+    for (const search of ['', '?ecran=garage', '?ecran=toString']) {
+      expect(parsePlace(search).screen).toBe('standings');
+    }
+  });
+});
+
+describe('isConsentQuery', () => {
+  it('recognises the signed request an assistant opens the page with', () => {
+    expect(isConsentQuery('?client_id=c1&scope=openid&sig=abc')).toBe(true);
+  });
+
+  it.each(['', '?client_id=c1', '?sig=abc', '?ecran=moi'])(
+    'takes %j for a plain page',
+    (search) => {
+      expect(isConsentQuery(search)).toBe(false);
+    },
+  );
+});
+
+describe('composePlaceAddress', () => {
+  it('names the screen alone when nothing in it is open', () => {
+    expect(composePlaceAddress(openScreen('declare'))).toBe('/?ecran=cest-fait');
+  });
+
+  it('writes an address that reads back as the same place', () => {
+    const place = { screen: 'tasks', view: 'au-vote', taskId: 'a&b', successId: 's1' } as const;
+    const address = composePlaceAddress(place);
+    expect(address).toBe('/?ecran=taches&vue=au-vote&tache=a%26b&succes=s1');
+    expect(parsePlace(address.slice(1))).toEqual(place);
+  });
+});
+
+describe('selectScreenTitleKey', () => {
+  it.each([
+    ['standings', 'screen.standings'],
+    ['tasks', 'screen.tasks'],
+    ['declare', 'screen.declare'],
+    ['feed', 'screen.feed'],
+    ['me', 'screen.me'],
+    ['assistant', 'screen.assistant'],
+  ] as const)('titles %s with %s during the month', (screen, key) => {
+    expect(selectScreenTitleKey(screen, 'running')).toBe(key);
+  });
+
+  it('turns the ranking alone into the honours board once the month is over', () => {
+    expect(selectScreenTitleKey('standings', 'over')).toBe('screen.honours-board');
+    expect(selectScreenTitleKey('tasks', 'over')).toBe('screen.tasks');
+  });
+});
+
+describe('selectRailScreens', () => {
+  it.each(['before', 'running'] as const)(
+    'puts the declaration in the middle of the four places in the phase %s',
+    (phase) => {
+      expect(selectRailScreens(phase)).toEqual(['standings', 'tasks', 'declare', 'feed', 'me']);
+    },
+  );
+
+  it('takes the declaration away once the month is over', () => {
+    expect(selectRailScreens('over')).toEqual(['standings', 'tasks', 'feed', 'me']);
+  });
+});
+
+describe('selectRailScreen', () => {
+  it('keeps « Moi » lit on the assistant screen, which opens from it', () => {
+    expect(selectRailScreen('assistant')).toBe('me');
+    expect(selectRailScreen('feed')).toBe('feed');
+  });
+});
+
+describe('isOpenedInPlace', () => {
+  it('knows the history entry a tap in a list made', () => {
+    expect(isOpenedInPlace({ isOpenedInPlace: true })).toBe(true);
+    expect([null, undefined, 'x', {}].map(isOpenedInPlace)).toEqual([false, false, false, false]);
+  });
+});
