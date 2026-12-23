@@ -19,3 +19,13 @@ export function describeThrownValue(thrown: unknown): ThrownValueDescription {
   }
   return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined };
 }
+
+export function buildFailureFields(thrown: unknown): Readonly<Record<string, string>> {
+  const { type, message, stack } = describeThrownValue(thrown);
+  return {
+    outcome: 'failed',
+    'error.type': type,
+    'error.message': message,
+    ...(stack === undefined ? {} : { 'error.stack': stack }),
+  };
+}

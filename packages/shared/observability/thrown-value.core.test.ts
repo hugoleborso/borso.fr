@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { describeThrownValue } from './thrown-value.core';
+import { buildFailureFields, describeThrownValue } from './thrown-value.core';
 
 function buildNamedFailure(): Error {
   const failure = new TypeError('cannot read the row');
@@ -36,6 +36,25 @@ describe('describeThrownValue', () => {
       type: 'NonErrorThrown',
       message: 'plain refusal',
       stack: undefined,
+    });
+  });
+});
+
+describe('buildFailureFields', () => {
+  it('marks the event failed and carries the error type, message and stack', () => {
+    expect(buildFailureFields(buildNamedFailure())).toEqual({
+      outcome: 'failed',
+      'error.type': 'TypeError',
+      'error.message': 'cannot read the row',
+      'error.stack': 'TypeError: cannot read the row\n    at rows.service.ts:12',
+    });
+  });
+
+  it('leaves the stack out when the thrown value has none', () => {
+    expect(buildFailureFields(42)).toStrictEqual({
+      outcome: 'failed',
+      'error.type': 'NonErrorThrown',
+      'error.message': '42',
     });
   });
 });

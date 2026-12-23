@@ -1,4 +1,4 @@
-import { describeThrownValue } from '@borso/shared/observability/thrown-value';
+import { buildFailureFields } from '@borso/shared/observability/thrown-value';
 
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
@@ -42,16 +42,6 @@ export function selectRequestOutcome(status: number): RequestOutcome {
   if (status >= FIRST_FAILED_STATUS) return 'failed';
   if (status >= FIRST_REFUSED_STATUS) return 'refused';
   return 'success';
-}
-
-export function buildFailureFields(thrown: unknown): WideEventFields {
-  const description = describeThrownValue(thrown);
-  return dropAbsentValues({
-    [OUTCOME_FIELD]: 'failed',
-    'error.type': description.type,
-    'error.message': description.message,
-    'error.stack': description.stack,
-  });
 }
 
 export function buildServiceFields(stage: string | undefined): WideEventFields {

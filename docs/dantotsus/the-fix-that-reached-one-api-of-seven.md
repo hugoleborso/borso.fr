@@ -76,13 +76,13 @@ in the wide event, in Sentry's exception and in its database spans.
 **Type:** structural impossibility (level 1)
 
 **Reference:** the commit adding this file. The seven copies of
-`describeThrownValue` and the six of `redactDatabaseSpan` are deleted. One of
+`describeThrownValue` and of `buildFailureFields`, and the six of `redactDatabaseSpan`, are deleted. One of
 each is left in `packages/shared/observability/`, so a fix there reaches every
 API and no copy can miss it.
 
 ```diff
--export function describeThrownValue(thrown: unknown): ThrownValueDescription {
-+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
+-export function buildFailureFields(thrown: unknown): WideEventFields {
++import { buildFailureFields } from '@borso/shared/observability/thrown-value';
 ```
 
 **Proof it can fail:** without the call to `describeFailedQuery`, the shared test

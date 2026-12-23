@@ -1,8 +1,8 @@
+import { buildFailureFields } from '@borso/shared/observability/thrown-value';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { recordAttributesOnActiveSpan } from './error-reporting.adapter';
 import {
   addToWideEventCount,
-  buildFailureFields,
   buildOpeningFields,
   buildReturnedFields,
   mergeWideEventFields,

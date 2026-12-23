@@ -5,8 +5,8 @@ detected-at: local
 severity: low
 related-pr: '#521'
 fix-commits: [self]
-eradication-level: 2
-eradication-paths: [scripts/hooks/checks/worktree-agent-starts-on-branch.core.test.ts]
+eradication-level: 1
+eradication-paths: [scripts/hooks/checks/worktree-agent-starts-on-branch.core.ts]
 time-to-detect: 2 days
 tags: [hooks, validators, worktrees, agents, meta]
 zone: .claude/skills/technical-validation/template.md
@@ -35,7 +35,7 @@ Measured on this sweep, whose two briefs were refused.
 *Thought the sentence lived in the hook, actually two templates carry a copy the
 hook compares to the letter.*
 
-`worktree-agent-starts-on-branch.core.ts` reads `prompt.includes(line)`.
+`worktree-agent-starts-on-branch.core.ts` read `prompt.includes(line)`.
 
 ## Detection failure causes
 
@@ -48,13 +48,19 @@ Both templates end the line as the hook does.
 
 ## Eradication
 
-**Type:** DevX check (level 2)
+**Type:** structural impossibility (level 1)
 
-**Reference:** the commit adding this file. The hook's own test runs it on both
-templates.
+**Reference:** the commit adding this file. The hook looks for what the agent
+must run, the reset onto the branch and the advice on git commands, and no
+longer for its own sentence. The words around them can change on either side.
 
-**Proof it can fail:** with the longer sentence back in a template, `accepts the
-brief that the template of technical-validation gives to copy` fails.
+```diff
+-    const lines = wanted.filter((line) => !prompt.includes(line));
++      ...(isOnBranch && !prompt.includes(`\`${composeReset(branch)}\``)
+```
 
-**Similar instances:** `grep -rn "Your worktree starts on main" .claude scripts`
-finds the two templates, the hook and its test.
+**Proof it can fail:** with the comparison to the letter back, `accepts a brief
+that gives the reset and the guard advice in other words` fails.
+
+**Similar instances:** `grep -rn "prompt.includes\|\.includes(" scripts/hooks/checks --include=*.core.ts`
+lists the hooks that look for a text in a call.

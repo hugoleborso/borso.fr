@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildFailureFields,
   buildHttpEndingFields,
   buildOpeningFields,
   buildReturnedFields,
@@ -30,25 +29,6 @@ describe('selectRequestOutcome', () => {
     [503, 'failed'],
   ])('answers status %i as %s', (status, outcome) => {
     expect(selectRequestOutcome(status)).toBe(outcome);
-  });
-});
-
-describe('buildFailureFields', () => {
-  it('marks the event failed and carries the error type, message and stack', () => {
-    expect(buildFailureFields(buildNamedFailure())).toEqual({
-      outcome: 'failed',
-      'error.type': 'TypeError',
-      'error.message': 'cannot read the row',
-      'error.stack': 'TypeError: cannot read the row\n    at rows.service.ts:12',
-    });
-  });
-
-  it('leaves the stack out when the thrown value has none', () => {
-    expect(buildFailureFields(42)).toStrictEqual({
-      outcome: 'failed',
-      'error.type': 'NonErrorThrown',
-      'error.message': '42',
-    });
   });
 });
 

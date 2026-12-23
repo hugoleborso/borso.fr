@@ -17,7 +17,7 @@ Remove the causes [the inventory](../inventory.md) found, with the code each one
 5. An error that is no failed query is described as before, in every API.
 6. On Archipel's account screen, a sign-out stays a sign-out when a read of the account begun before it answers after it.
 7. `screens-shown` lets a push end when the only screens it removed were removed by `main`. It still blocks a screen the branch removed and `main` holds.
-8. The briefs that the templates of `/technical-validation` and `/visual-validation` give to copy pass `worktree-agent-starts-on-branch`.
+8. `worktree-agent-starts-on-branch` accepts a brief that carries the reset onto the session's branch and the advice on git commands, whatever the words around them. The briefs of the two validation templates pass. It still refuses a brief that lacks either one.
 
 ## Out of scope
 
