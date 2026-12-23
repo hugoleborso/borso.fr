@@ -65,6 +65,8 @@ points, or discarded.
 
 Lives in: `domain/`
 
+Invariants: `domain/INVARIANTS.md`
+
 - Code: `TaskStatus`, `decideTaskStatus`
 
 Often confused with **success**, one member having done the task once.
@@ -84,6 +86,8 @@ One admin's answer to a proposed task: a number of points, or a refusal of the
 task.
 
 Lives in: `domain/`
+
+Invariants: `domain/INVARIANTS.md`
 
 - Code: `Vote`, `RevealedVote`
 

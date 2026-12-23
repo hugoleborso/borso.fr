@@ -3,3 +3,17 @@
 The rules the terms of [the vocabulary](../VOCABULARY.md) hold in this folder,
 and the test that holds each one. A `Held by` file name sits in this folder, and a path
 is relative to `apps/mois-du-daron/`.
+
+## Task
+
+- A task is worth the mean of the points the admins voted, rounded half up, and
+  a single refusal does not enter it.
+Held by: `task-status.core.test.ts` › leaves a single refusal out of the mean
+- A second refusal discards a task at once, whatever the points voted.
+Held by: `task-status.core.test.ts` › discards the task at the second refusal, without waiting for the 24 hours
+
+## Vote
+
+- A vote stays open for 24 hours after the proposal, even when every admin has
+  voted, so an admin can still change their mind.
+Held by: `task-status.core.test.ts` › keeps the vote open until 24 hours after the proposal, then adopts the task
