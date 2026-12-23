@@ -261,6 +261,7 @@
 
   body {
     margin: 0;
+    overflow-wrap: anywhere;
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);

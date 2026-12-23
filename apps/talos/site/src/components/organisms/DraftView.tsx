@@ -71,12 +71,12 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
       {draft.subject === undefined ? null : (
         <div className="flex flex-col shrink-0 max-h-18">
           <LongText title={draft.subject}>
-            <h1 className="m-0 text-heading text-ink break-words">{draft.subject}</h1>
+            <h1 className="m-0 text-heading text-ink wrap-anywhere">{draft.subject}</h1>
           </LongText>
         </div>
       )}
       <LongText title={draft.subject ?? describeRecipients(draft.recipients)} frame="card">
-        <p className="m-0 whitespace-pre-wrap break-words text-body leading-[26px] text-ink">
+        <p className="m-0 whitespace-pre-wrap wrap-anywhere text-body leading-[26px] text-ink">
           {draft.body}
         </p>
       </LongText>

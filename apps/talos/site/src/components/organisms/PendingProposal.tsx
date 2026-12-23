@@ -61,7 +61,7 @@ export function PendingProposal({
     label: t('proposals.draft'),
     content: (
       <LongText title={t('proposals.draft')} frame="sunk">
-        <pre className="m-0 font-mono text-mono text-ink whitespace-pre-wrap break-words">
+        <pre className="m-0 font-mono text-mono text-ink whitespace-pre-wrap wrap-anywhere">
           {proposal.draft}
         </pre>
       </LongText>

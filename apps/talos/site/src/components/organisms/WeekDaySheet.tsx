@@ -42,7 +42,7 @@ export function WeekDaySheet({ day, onClose }: WeekDaySheetProps): JSX.Element {
         )}
         <li className={LINE_CLASS_NAME}>
           <WeatherDot fillClassName={NEUTRAL_DOT_CLASS_NAME} />
-          <span className="min-w-0 break-words">
+          <span className="min-w-0 wrap-anywhere">
             {day.evening === null
               ? t('today.week.day.evening-free')
               : t('today.week.day.evening', { evening: day.evening })}

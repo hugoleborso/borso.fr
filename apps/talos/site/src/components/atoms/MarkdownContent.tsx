@@ -6,7 +6,7 @@ export interface MarkdownContentProps {
 }
 
 const PROSE_CLASS =
-  'text-body leading-[26px] text-ink-soft break-words ' +
+  'text-body leading-[26px] text-ink-soft wrap-anywhere ' +
   '[&_h1]:font-display [&_h1]:text-display [&_h1]:text-ink [&_h1]:mt-1 [&_h1]:mb-3 ' +
   '[&_h2]:font-display [&_h2]:text-(length:--text-focus) [&_h2]:leading-(--text-focus--line-height) [&_h2]:font-medium [&_h2]:text-ink [&_h2]:mt-6 [&_h2]:mb-2 ' +
   '[&_h3]:font-display [&_h3]:text-prose-heading [&_h3]:text-ink [&_h3]:mt-5 [&_h3]:mb-1.5 ' +

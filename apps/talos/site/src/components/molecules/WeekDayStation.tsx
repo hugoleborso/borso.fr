@@ -67,7 +67,7 @@ export function WeekDayStation({
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body-sm">
               <span
                 className={composeClassName(
-                  'min-w-0 break-words',
+                  'min-w-0 wrap-anywhere',
                   isEveningFree ? 'text-ink-muted' : 'text-ink',
                 )}
               >

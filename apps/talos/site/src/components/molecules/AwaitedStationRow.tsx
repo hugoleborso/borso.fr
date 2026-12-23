@@ -41,7 +41,7 @@ export function AwaitedStationRow({
           />
         </span>
         <span className="min-w-0 flex-1 py-3 pr-2">
-          <span className="block text-body-sm break-words">
+          <span className="block text-body-sm wrap-anywhere">
             {lead === null ? null : (
               <>
                 <span className="font-semibold">{lead}</span>

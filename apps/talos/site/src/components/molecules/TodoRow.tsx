@@ -57,7 +57,7 @@ function ReadyLine({
 }): JSX.Element {
   return (
     <div className="flex items-center gap-1 -mt-2 pb-2 pr-2 text-caption text-ink-muted">
-      {recap === null ? null : <span className="min-w-0 break-words">{recap}</span>}
+      {recap === null ? null : <span className="min-w-0 wrap-anywhere">{recap}</span>}
       <a
         href={link.href}
         target="_blank"
@@ -141,7 +141,7 @@ export function TodoRow({
             onClick={onOpen}
             className="block w-full py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
           >
-            <p className="m-0 text-body-sm break-words">
+            <p className="m-0 text-body-sm wrap-anywhere">
               <span className={isDone ? 'text-ink-muted line-through' : 'text-ink'}>{text}</span>
               {tags.map((tag) => (
                 <Chip key={tag.label} tone={tag.tone} className="ml-1.5 h-5 align-[1px]">

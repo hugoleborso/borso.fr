@@ -113,7 +113,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                     <LongText title={todo.text}>
                       <h1
                         className={composeClassName(
-                          'm-0 text-heading break-words',
+                          'm-0 text-heading wrap-anywhere',
                           todo.done ? 'text-ink-muted line-through' : 'text-ink',
                         )}
                       >

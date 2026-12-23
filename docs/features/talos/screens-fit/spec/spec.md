@@ -154,5 +154,7 @@ On 2026-12-23: a long text may scroll when he opens it on purpose, in a viewer d
     - The header of a commitment shows its title in place of its path.
     - From the fourth recipient on, a draft shows two names and a « +n » chip, which opens a sheet with all of them.
     - The labels of the graph map wrap on several lines.
+    - A long name wraps inside its recipient chip, and a web address breaks at the end of the line, so no screen moves sideways.
+    - A todo linked to a commitment keeps the title of that commitment, even when both are worded the same, because it is the only sign of the link.
     - The summary day of a memory page is said once.
     - The excerpt of a search result leaves out the title written above it.

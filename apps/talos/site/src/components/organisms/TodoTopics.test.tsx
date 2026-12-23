@@ -87,7 +87,7 @@ describe('the todos grouped by topic', () => {
       { page: 'p/a', title, weather: null, reason: 'Attend un retour', commitmentPaths: [] },
     ]);
     const drawn = await screen.findByText(title);
-    expect(drawn.className).toContain('break-words');
+    expect(drawn.className).toContain('wrap-anywhere');
     expect(drawn.className).not.toContain('shrink-0');
     expect(drawn.parentElement?.className).toContain('flex-wrap');
     expect(drawn.parentElement?.className).toContain('min-w-0');

@@ -16,13 +16,22 @@ export interface DraftRecipientsProps {
   readonly recipients: readonly DraftRecipient[];
 }
 
-const CHIP_LINK_CLASS_NAME = 'inline-flex items-center min-w-0 min-h-11 no-underline';
+const CHIP_CLASS_NAME = 'h-auto min-h-6 min-w-0 max-w-full py-0.5 whitespace-normal';
+const CHIP_LINK_CLASS_NAME = 'inline-flex items-center min-w-0 max-w-full min-h-11 no-underline';
 
 function RecipientChip({ recipient }: { readonly recipient: DraftRecipient }): JSX.Element {
-  if (recipient.page === undefined) return <Chip tone="neutral">{recipient.name}</Chip>;
+  if (recipient.page === undefined) {
+    return (
+      <Chip tone="neutral" className={CHIP_CLASS_NAME}>
+        {recipient.name}
+      </Chip>
+    );
+  }
   return (
     <Link to={buildPageHref(recipient.page)} className={CHIP_LINK_CLASS_NAME}>
-      <Chip tone="bronze">{recipient.name}</Chip>
+      <Chip tone="bronze" className={CHIP_CLASS_NAME}>
+        {recipient.name}
+      </Chip>
     </Link>
   );
 }

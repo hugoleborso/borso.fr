@@ -56,7 +56,7 @@ export function CommitmentRow({
           {kindLabel === undefined ? null : (
             <span className="block text-caption text-patina">{kindLabel}</span>
           )}
-          <span className="block text-body-sm break-words">
+          <span className="block text-body-sm wrap-anywhere">
             {lead === null ? null : (
               <>
                 <span className="font-semibold">{lead}</span>
