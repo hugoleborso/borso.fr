@@ -1,8 +1,12 @@
+// @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useIsReducedMotion } from './use-reduced-motion.hook';
 
 type MediaQueryListener = (event: Event) => void;
+
+const listeners = new Set<MediaQueryListener>();
 
 function changeEvent(): Event {
   return new Event('change');
@@ -11,7 +15,7 @@ function changeEvent(): Event {
 // @FollowsBlueprint test-jsdom-gap-stub
 function installMatchMedia(isReducedMotionInitially: boolean): (isReducedMotion: boolean) => void {
   const state = { matches: isReducedMotionInitially };
-  const listeners = new Set<MediaQueryListener>();
+  listeners.clear();
 
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -63,5 +67,18 @@ describe('useIsReducedMotion', () => {
       announce(true);
     });
     expect(screen.getByRole('status').textContent).toBe('true');
+  });
+
+  it('stops listening once the reader leaves the page', () => {
+    installMatchMedia(false);
+    const { unmount } = render(<ReducedMotionReadout />);
+    expect(listeners.size).toBe(1);
+    unmount();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('answers no preference where no browser can say', () => {
+    installMatchMedia(true);
+    expect(renderToString(<ReducedMotionReadout />)).toContain('false');
   });
 });

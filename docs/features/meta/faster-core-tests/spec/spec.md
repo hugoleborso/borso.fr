@@ -17,7 +17,7 @@ This spec was written after the code, for the second half of the work. The first
    - On pragma, the note of a practised song saves after a pause in the typing, and the last text typed is the one saved.
    - On pragma, the lineup of a song lays itself out to the width it has, and follows a change of width.
    - On pragma, the scene shows its transition card when the card comes on screen.
-5. The audit of the shipped chess positions finds each of the 600 reflex positions identical, by reading the names of the moves. The reflex drill of borsouvertures shows the same questions and answers as before.
+5. The audit of the shipped chess puzzles replays every line, theme by theme, so no single test nears its time limit on a busy machine. It finds each of the 600 reflex positions identical, by reading the names of the moves. The reflex drill of borsouvertures shows the same questions and answers as before.
 
 ## Out of scope
 

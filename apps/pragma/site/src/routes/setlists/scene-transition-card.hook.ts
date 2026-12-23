@@ -7,7 +7,7 @@ export interface SceneTransitionCardView {
   readonly attachCard: (card: HTMLElement | null) => (() => void) | undefined;
 }
 
-function cardWatchedInto(
+function watchCardInto(
   setIsCardInView: Dispatch<SetStateAction<boolean>>,
 ): SceneTransitionCardView['attachCard'] {
   return (element) => {
@@ -26,6 +26,6 @@ function cardWatchedInto(
 // @FollowsBlueprint hook-stateful-helper
 export function useSceneTransitionCard(): SceneTransitionCardView {
   const [isCardInView, setIsCardInView] = useState(false);
-  const [attachCard] = useState(() => cardWatchedInto(setIsCardInView));
+  const [attachCard] = useState(() => watchCardInto(setIsCardInView));
   return { isCardInView, attachCard };
 }
