@@ -27,7 +27,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 1. **Kept before it leaves.** Every change a member makes is on the phone's disk before its request leaves, and stays there until the server answers.
 2. **A network cut undoes nothing.** The change stays on the screen, and it is sent again when the network returns. The same holds for a server that answers 408, 429, 500, 502, 503 or 504. One exception keeps a single bad change from holding back every other: a change answered 500 at least five times over at least ten minutes is set aside. It stays on the phone, the member is told, and can send it again or drop it. No other answer, and no network cut, ever sets a change aside.
 3. **Closing the app loses nothing.** At the next opening the waiting changes leave first, in the order they were made, and the screens then read fresh data.
-4. **Order is kept.** Changes under one API root, such as `/api/setlists`, reach the server one at a time in the order they were made. A change waiting under one root does not hold another root. While a change is set aside, the later changes of the same row wait behind it, so an older value never overwrites a newer one. The other rows go on.
+4. **Order is kept.** Changes under one API root, such as `/api/setlists`, reach the server one at a time in the order they were made. A change waiting under one root does not hold another root. While a change is set aside, the later changes of the same row wait behind it, so an older value never overwrites a newer one. The other rows go on. When the phone's disk cannot be read at the opening, three times in a row, new changes leave without it. An older change found on the disk afterwards is set aside, never sent by itself, if a newer change of its row already left.
 5. **Sent twice, applied once.** A change whose answer was lost and is sent again is applied once. The second send gets the first answer, even when somebody changed the same thing in between.
 6. **What was just added can be edited at once.** A row added with no network can be edited, moved or deleted before the server knows it, and everything arrives.
 7. **The member knows.** While a change waits, the banner says how many wait. With no network it no longer says the application is read only.
@@ -35,12 +35,13 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 9. **Nothing private lingers.** A password, a passkey answer or a token is never written to disk by this mechanism. A waiting change is sent only as the member who made it. It waits when that member signs out, and another member on the same phone neither sees nor sends it.
 10. **A new write is covered without anyone thinking of it.** A write is kept by default. The writes that are not are in one list, each with its reason, and a test fails when a route the API serves is in neither group or when the list names a route that does not exist.
 11. **Reads recover too.** A read that fails on the network keeps showing the saved copy when there is one, and is read again by itself when the network returns.
-12. **Sentry hears when data is at risk.** Reported: a change that could not be written to disk, a change refused after a restart, and a change still waiting after 24 hours. A network cut that lost nothing stays silent. An alert raised with no network leaves when the network returns.
+12. **Sentry hears when data is at risk.** Reported: a change that could not be written to disk, a change refused after a restart, and a change still waiting after 24 hours. A network cut that lost nothing stays silent. An alert raised with no network leaves once the server has answered a request again. The browser saying it is online is not enough. A disk that stays unreadable is reported too.
 
 ## Data shapes
 
 - **Waiting change, on the phone (IndexedDB).** `key` (UUID), `memberId`, `root`, `sequence`, `method`, `path`, `body`, the allowed headers, `madeAt`, `state`: `waiting` or `refused`.
 - **`Idempotency-Key` header.** The `key` above, sent with each attempt.
+- **Set-aside fields of a waiting change.** `serverErrors` holds the number of 500 answers and the time of the first, and `canSendAgain` says the member may send it again.
 - **`idempotent_write` table.** `key` (primary key), `member_id`, `visitor_fingerprint`, `request_fingerprint` (method, path and body), `status`, `content_type`, `body`, `created_at`, `answered_at`. Rows older than 30 days go with the existing daily job. A change that waited more than 14 days is shown as refused and is not sent, in a tab left open too.
 - **Creates.** A create accepts the `id` the phone chose. A second create of the same `id` answers with the row that exists. A setlist entry also accepts the `index` it goes to.
 
@@ -56,6 +57,7 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - Safari erases the storage of a site after 7 days of Safari use without a gesture on it. An application installed on the home screen is exempt ([WebKit](https://webkit.org/tracking-prevention/), read on 2026-12-23).
 - A change made by an assistant through MCP does not go through the phone, so it is out of scope.
 - Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.
+- While a later change waits behind one set aside, the screens reading the same data keep the copy they hold, so what the member typed stays visible. What others change there shows once the member sends or drops the change set aside.
 - A visitor with no account, who votes or changes a registration, needs the network. Nothing of theirs is kept, because their token must not reach the disk.
 
 ## Out of scope
