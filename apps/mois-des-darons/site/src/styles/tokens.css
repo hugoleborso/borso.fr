@@ -78,8 +78,10 @@
   background:
     linear-gradient(var(--color-paper) 40%, transparent) top / 100% 2.5rem local,
     linear-gradient(transparent, var(--color-paper) 60%) bottom / 100% 2.5rem local,
-    linear-gradient(rgb(51 32 43 / 0.28), transparent) top / 100% 0.875rem scroll,
-    linear-gradient(transparent, rgb(51 32 43 / 0.28)) bottom / 100% 0.875rem scroll;
+    linear-gradient(rgb(51 32 43 / 0.28), transparent) center top 1px / calc(100% - 2px) 0.875rem
+      scroll,
+    linear-gradient(transparent, rgb(51 32 43 / 0.28)) center bottom 1px / calc(100% - 2px) 0.875rem
+      scroll;
   background-repeat: no-repeat;
 }
 
