@@ -405,7 +405,7 @@ describe('AccountScreen', () => {
     });
   });
 
-  it('replaces the notice of a Google button that did not load by the refusal of the passkey', async () => {
+  it('replaces the notice of a Google button that did not load by the refusal of the way tried after it', async () => {
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
       return null;
     });
@@ -416,6 +416,7 @@ describe('AccountScreen', () => {
     serve({
       ...STRANGER,
       'GET /api/accounts/config': { status: 200, body: { googleClientId: 'archipel-client' } },
+      'POST /api/accounts/sign-in/password': { status: 400, body: { error: 'invalid-input' } },
       'POST /api/accounts/sign-in/passkey/options': {
         status: 429,
         body: { error: 'too-many-attempts' },
@@ -425,6 +426,14 @@ describe('AccountScreen', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       translate('signIn.googleUnavailable'),
     );
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signIn.submit') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.invalid-input'),
+      ]);
+    });
     await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
     await waitFor(() => {
       expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
@@ -466,7 +475,20 @@ describe('AccountScreen', () => {
     await waitFor(() => {
       expect(readRefusals()).toStrictEqual([translate('refusal.too-many-attempts')]);
     });
+    const answerAtOnce = globalThis.fetch;
+    let release: () => void = vi.fn();
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      await held;
+      return await answerAtOnce(input, init);
+    });
     tryGoogle();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([]);
+    });
+    release();
     await waitFor(() => {
       expect(readRefusals()).toStrictEqual([translate('refusal.invalid-input')]);
     });
