@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { i18next } from '../i18n/i18n';
 import { EDITION_2025 } from '../labours/labours-2025';
-import { deriveEditionScore, formatScore } from '../labours/labours.core';
+import {
+  countChallengesOfKind,
+  countUnfinishedChallenges,
+  deriveEditionScore,
+  formatScore,
+} from '../labours/labours.core';
 import { App } from './App';
 
 // @FollowsBlueprint test-component-render
@@ -46,9 +51,15 @@ describe('the twelve labours page', () => {
     expect(year).toContain(`${formatScore(score.completed)}/${score.total}`);
     expect(year).toContain(i18next.t(EDITION_2025.titleKey));
     expect(year).toContain(i18next.t('twelve-labours.project.description'));
-    expect(year).toContain(i18next.t('twelve-labours.stats.daily'));
-    expect(year).toContain(i18next.t('twelve-labours.stats.one-shot'));
-    expect(year).toContain(i18next.t('twelve-labours.stats.remaining'));
+    expect(year).toContain(
+      `${i18next.t('twelve-labours.stats.daily')}${countChallengesOfKind(EDITION_2025, 'daily')}`,
+    );
+    expect(year).toContain(
+      `${i18next.t('twelve-labours.stats.one-shot')}${countChallengesOfKind(EDITION_2025, 'oneshot')}`,
+    );
+    expect(year).toContain(
+      `${i18next.t('twelve-labours.stats.remaining')}${countUnfinishedChallenges(EDITION_2025)}`,
+    );
     expect(screen.getByText('Bilan en cours')).toBeDefined();
   });
 
