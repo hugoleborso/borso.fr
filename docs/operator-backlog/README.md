@@ -13,7 +13,7 @@ because it needed one of these:
   and let them through once the operator named the change (measured).
 - GitHub repository settings, environments, variables, secrets, tokens or app
   installs.
-- A dispatch only the operator makes, such as `shared-deploy`.
+- A dispatch only the operator makes, such as `architecture.yml`.
 - A third-party console or the operator's own account or devices.
 
 A code change, a product decision, a review or a merge is not a task here.
