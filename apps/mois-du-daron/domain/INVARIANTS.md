@@ -4,6 +4,12 @@ The rules the terms of [the vocabulary](../VOCABULARY.md) hold in this folder,
 and the test that holds each one. A `Held by` file name sits in this folder, and a path
 is relative to `apps/mois-du-daron/`.
 
+## Competition
+
+- The month opens and ends at midnight in Paris, whatever the time zone of the
+  phone or of the server.
+Held by: `competition-phase.core.test.ts` › starts running at the Paris midnight of 1 January 2027
+
 ## Task
 
 - A task is worth the mean of the points the admins voted, rounded half up, and

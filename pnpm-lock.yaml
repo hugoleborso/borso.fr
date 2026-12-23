@@ -995,6 +995,9 @@ importers:
 
   apps/mois-du-daron:
     dependencies:
+      '@aws-sdk/client-ssm':
+        specifier: 'catalog:'
+        version: 3.1188.0
       '@aws-sdk/dsql-signer':
         specifier: 'catalog:'
         version: 3.1188.0
@@ -1007,12 +1010,18 @@ importers:
       '@hono/aws-lambda':
         specifier: 'catalog:'
         version: 1.0.2(hono@4.13.24)
+      '@hono/zod-validator':
+        specifier: 'catalog:'
+        version: 0.9.1(hono@4.13.24)(zod@4.6.7)
       '@sentry/aws-serverless':
         specifier: 'catalog:'
         version: 11.26.0(rollup@4.60.2)
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@6.4.6(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      better-auth:
+        specifier: 'catalog:'
+        version: 1.7.31(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12)
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.9.1)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.9)
@@ -1034,6 +1043,9 @@ importers:
       react-i18next:
         specifier: 'catalog:'
         version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+      zod:
+        specifier: catalog:zod4
+        version: 4.6.7
     devDependencies:
       '@hono/node-server':
         specifier: 'catalog:'
@@ -1089,9 +1101,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@31.1.0(@napi-rs/canvas@1.0.13)(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      zod:
-        specifier: catalog:zod4
-        version: 4.6.7
 
   apps/pragma:
     dependencies:

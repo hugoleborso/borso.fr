@@ -1,11 +1,15 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { selectErrorResponse } from './helpers/errors/error-response.core';
+import { buildTestClockRouter } from './__test/test-clock.controller';
+import { buildAccountsRouter } from './accounts/accounts.controller';
+import { isTestClockAllowed } from './helpers/clock/request-clock.environment';
+import { selectErrorResponse, translateUnreadableBody } from './helpers/errors/error-response.core';
 import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
 import { readSiteOrigin } from './helpers/http/site-origin.environment';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { buildMeRouter } from './me/me.controller';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter() {
@@ -19,14 +23,20 @@ function buildAppRouter() {
         credentials: true,
       }),
     )
-    .onError((failure, context) => {
+    .onError((thrown, context) => {
+      const failure = translateUnreadableBody(thrown);
       reportUnexpectedFailure(failure);
       const answer = selectErrorResponse(failure);
       return context.json(answer.body, answer.status);
     })
-    .get('/api/health', (context) => context.json({ ok: true }));
+    .get('/api/health', (context) => context.json({ ok: true }))
+    .route('/api/accounts', buildAccountsRouter())
+    .route('/api/me', buildMeRouter());
 }
 
 export function createApp(): Hono {
-  return buildAppRouter();
+  const app = buildAppRouter();
+  const isTestClockMounted = isTestClockAllowed();
+  if (isTestClockMounted) app.route('/api/__test/clock', buildTestClockRouter());
+  return app;
 }

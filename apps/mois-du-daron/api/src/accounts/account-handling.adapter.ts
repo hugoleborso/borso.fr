@@ -1,0 +1,129 @@
+import { randomUUID } from 'node:crypto';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
+import {
+  type AccountHandling,
+  type AccountHandlingOptions,
+  buildUsernamePlugin,
+  createAccountHandling,
+  type UsernamePlugin,
+} from '@borso/shared/account-handling/account-handling';
+import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
+import { INPUT_BOUNDS } from '@domain/input-bounds.core';
+import { isCookieSecure, readAccountOrigins } from './accounts.environment';
+import { lendAccountHandlingDatabase } from './accounts.repository';
+import { authUserTable, type SignInInput, type SignUpInput } from './accounts.schema';
+import { isPseudoAllowed } from './pseudo.core';
+
+export const SESSION_COOKIE_NAME = 'mois_du_daron_session';
+const APPLICATION_NAME = 'Mois du daron';
+const PLACEHOLDER_EMAIL_DOMAIN = 'member.mois-du-daron.invalid';
+const SESSION_LIFETIME_DAYS = 90;
+const SECONDS_PER_DAY = 86_400;
+
+const MEMBER_FIELDS = {
+  goalPoints: { type: 'number', required: true },
+  isAdmin: { type: 'boolean', required: false, defaultValue: false, input: false },
+  photoKey: { type: 'string', required: false, input: false },
+} as const;
+
+type MoisDuDaronPlugins = [UsernamePlugin];
+type MoisDuDaronAccountHandling = AccountHandling<MoisDuDaronPlugins, typeof MEMBER_FIELDS>;
+
+export interface OpenedSession {
+  readonly memberId: string;
+  readonly cookies: readonly string[];
+}
+
+let loadInstance: (() => Promise<MoisDuDaronAccountHandling>) | null = null;
+
+function buildSettings(): AccountHandlingOptions<MoisDuDaronPlugins, typeof MEMBER_FIELDS> {
+  const { issuer, siteOrigin } = readAccountOrigins();
+  return {
+    appName: APPLICATION_NAME,
+    baseUrl: issuer,
+    trustedOrigins: [...new Set([siteOrigin, issuer])],
+    database: lendAccountHandlingDatabase(),
+    tables: { user: authUserTable, ...sharedAccountHandlingTables },
+    emailField: 'email',
+    session: {
+      cookieName: SESSION_COOKIE_NAME,
+      lifetimeSeconds: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
+      sameSite: 'strict',
+      secure: isCookieSecure(),
+    },
+    passwordHashing: {
+      hash: hashPassword,
+      verify: verifyPassword,
+      minLength: INPUT_BOUNDS.passwordLength.minimum,
+      maxLength: INPUT_BOUNDS.passwordLength.maximum,
+    },
+    allowsPasswordSignUp: true,
+    userAdditionalFields: MEMBER_FIELDS,
+    plugins: [
+      buildUsernamePlugin({
+        isValidUsername: isPseudoAllowed,
+        minLength: INPUT_BOUNDS.pseudoLength.minimum,
+        maxLength: INPUT_BOUNDS.pseudoLength.maximum,
+      }),
+    ],
+  };
+}
+
+async function loadAccountHandling(): Promise<MoisDuDaronAccountHandling> {
+  loadInstance ??= createAccountHandling(buildSettings());
+  return await loadInstance();
+}
+
+function openedSession(answer: {
+  readonly headers: Headers;
+  readonly response: { readonly user: { readonly id: string } };
+}): OpenedSession {
+  return { memberId: answer.response.user.id, cookies: answer.headers.getSetCookie() };
+}
+
+// @FollowsBlueprint adapter-external-service
+export async function signUpWithPseudo(
+  signUp: SignUpInput,
+  requestHeaders: Headers,
+): Promise<OpenedSession> {
+  const accountHandling = await loadAccountHandling();
+  const body = {
+    email: `${randomUUID()}@${PLACEHOLDER_EMAIL_DOMAIN}`,
+    name: signUp.pseudo,
+    username: signUp.pseudo,
+    password: signUp.password,
+    goalPoints: signUp.goalPoints,
+  };
+  return openedSession(
+    await accountHandling.api.signUpEmail({ body, headers: requestHeaders, returnHeaders: true }),
+  );
+}
+
+export async function signInWithPseudo(
+  signIn: SignInInput,
+  requestHeaders: Headers,
+): Promise<OpenedSession> {
+  const accountHandling = await loadAccountHandling();
+  return openedSession(
+    await accountHandling.api.signInUsername({
+      body: { username: signIn.pseudo, password: signIn.password, rememberMe: true },
+      headers: requestHeaders,
+      returnHeaders: true,
+    }),
+  );
+}
+
+export async function findSessionMemberId(requestHeaders: Headers): Promise<string | null> {
+  const accountHandling = await loadAccountHandling();
+  const session = await accountHandling.api.getSession({ headers: requestHeaders });
+  return session?.user.id ?? null;
+}
+
+export async function endSession(requestHeaders: Headers): Promise<readonly string[]> {
+  const accountHandling = await loadAccountHandling();
+  const answer = await accountHandling.api.signOut({
+    headers: requestHeaders,
+    returnHeaders: true,
+  });
+  return answer.headers.getSetCookie();
+}

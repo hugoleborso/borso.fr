@@ -21,6 +21,8 @@ calls the frozen result « Palmarès ».
 
 Lives in: `domain/`
 
+Invariants: `domain/INVARIANTS.md`
+
 - Code: `CompetitionPhase`, `selectPhase`
 
 ## Member
@@ -29,31 +31,65 @@ A person with an account, known to the others by a pseudo. The account belongs
 to the sign-in library; the member is what the application adds to it: a photo,
 a goal and the admin right.
 
-Lives in: `api/src/`
+Lives in: `api/src/members/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `MemberView`, `authUserTable`
 
 Often confused with **admin**, a member who may also vote and refuse.
+
+## Pseudo
+
+The name a member picks at sign-up and signs in with. The screen shows it as it
+was typed. Its key, in lower case, is what must be unique.
+
+Lives in: `api/src/accounts/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `normalizePseudo`, `buildPseudoKey`
+
+## Attempt budget
+
+How many times one client address may try to sign in, or to sign up, in a
+window of time.
+
+Lives in: `api/src/accounts/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `AttemptBudget`, `isOverBudget`
 
 ## Admin
 
 A member who sets the value of a task by voting, refuses a success and names
 other admins.
 
-Lives in: `api/src/`
+Lives in: `api/src/members/`
+
+Invariants: `api/src/members/INVARIANTS.md`
+
+- Code: `requireAdmin`, `isAdmin`
 
 ## First admin
 
 The admin whose pseudo the deployment names, before any admin can name one in
 the application.
 
-Lives in: `cdk/lib/stack.ts`
+Lives in: `api/src/members/`
 
-- Code: `FIRST_ADMIN_PARAMETER`, `FIRST_ADMIN_PSEUDO`
+Invariants: `api/src/members/INVARIANTS.md`
+
+- Code: `findFirstAdminKey`, `FIRST_ADMIN_PARAMETER`, `FIRST_ADMIN_PSEUDO`
 
 ## Goal
 
 The number of points a member aims for in the month. « Objectif » on screen.
 
-Lives in: `domain/`
+Lives in: `api/src/me/`
+
+Invariants: `api/src/me/INVARIANTS.md`
 
 - Code: `goalPoints`
 
@@ -125,6 +161,17 @@ Lives in: `api/src/helpers/errors/`
 A program, such as Claude, that acts for the member who connected it.
 
 Lives in: `api/src/`
+
+## Test clock
+
+The instant one browser asks the API to live at, so a tester sees January in
+December. It keeps running. It exists only where the test routes do.
+
+Lives in: `api/src/helpers/clock/`
+
+Invariants: `api/src/helpers/clock/INVARIANTS.md`
+
+- Code: `selectRequestNow`, `CLOCK_COOKIE_NAME`
 
 ## Words we do not use
 

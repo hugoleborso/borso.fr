@@ -1,0 +1,24 @@
+interface InputBounds {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+type BoundedInput =
+  | 'votePoints'
+  | 'goalPoints'
+  | 'pseudoLength'
+  | 'passwordLength'
+  | 'taskTitleLength'
+  | 'taskDetailLength'
+  | 'refusalReasonLength';
+
+// @FollowsBlueprint core-lookup-table
+export const INPUT_BOUNDS = {
+  votePoints: { minimum: 1, maximum: 100 },
+  goalPoints: { minimum: 1, maximum: 9_999 },
+  pseudoLength: { minimum: 2, maximum: 24 },
+  passwordLength: { minimum: 8, maximum: 128 },
+  taskTitleLength: { minimum: 1, maximum: 80 },
+  taskDetailLength: { minimum: 0, maximum: 500 },
+  refusalReasonLength: { minimum: 1, maximum: 280 },
+} as const satisfies Readonly<Record<BoundedInput, InputBounds>>;

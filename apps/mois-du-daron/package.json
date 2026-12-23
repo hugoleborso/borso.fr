@@ -27,19 +27,23 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "@aws-sdk/client-ssm": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@hono/aws-lambda": "catalog:",
+    "@hono/zod-validator": "catalog:",
     "@sentry/aws-serverless": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "i18next": "catalog:",
     "postgres": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-i18next": "catalog:"
+    "react-i18next": "catalog:",
+    "zod": "catalog:zod4"
   },
   "devDependencies": {
     "@hono/node-server": "catalog:",
@@ -59,7 +63,6 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "zod": "catalog:zod4"
+    "vitest": "catalog:"
   }
 }

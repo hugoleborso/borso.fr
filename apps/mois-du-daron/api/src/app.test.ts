@@ -14,6 +14,19 @@ describe('createApp', () => {
   });
 });
 
+describe('createApp, sent a body that is not JSON', () => {
+  it('refuses it as a bad request instead of failing', async () => {
+    const response = await createApp().request('/api/accounts/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"pseudo":',
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'value-out-of-range' });
+  });
+});
+
 describe('createApp, asked from a browser page', () => {
   it('lets the site of its stage read an answer with the session cookie', async () => {
     const response = await createApp().request('/api/health', { headers: { origin: SITE_ORIGIN } });
