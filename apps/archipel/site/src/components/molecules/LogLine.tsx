@@ -78,7 +78,9 @@ export function LogLine({
     <span
       className={clsx(
         'flex min-w-0 items-center gap-1.5',
-        isCompact ? 'flex-wrap gap-y-0.5 text-sm' : 'rounded-card px-2 py-1.5 text-base',
+        isCompact
+          ? 'flex-wrap gap-y-0.5 text-sm'
+          : 'rounded-card px-2 py-1.5 text-base lg:flex-wrap',
         { 'bg-no/15': isRefusal && !isCompact },
         { 'bg-paper-row/60': !isRefusal && !isCompact },
       )}

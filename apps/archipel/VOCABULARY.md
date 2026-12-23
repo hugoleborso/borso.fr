@@ -993,6 +993,16 @@ Invariants: `api/src/bots/INVARIANTS.md`
 
 - Code: `countMostPointsInATurn`, `canWinInATurn`, `canPartnerWinAfter`, `findFewestLinksToLength`, `measureLinksToVertices`
 
+## Wide table
+
+The running game on a window at least 1024 px wide, played or watched. The
+board, the hand and the build tiles are on the left, the opponents and the open
+log on the right. Below that width the screen keeps the phone order.
+
+Lives in: `site/src/components/organisms/`, `site/src/lib/`
+
+- Code: `useIsWideTable`, `TableSideColumn`, `LogView`
+
 ## Words we do not use
 
 Hameau, Bourg, Chemin, Almanach, La Brume, Vigie, Haute Mer and Remparts et

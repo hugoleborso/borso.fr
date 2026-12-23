@@ -7,6 +7,7 @@ import { readChoiceLabelKey } from '@site/lib/board/board-labels.core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { buildFixtureView } from './board-fixtures.core';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
@@ -52,7 +53,10 @@ function press(label: string): void {
   });
 }
 
+const PHONE_WIDTH = 375;
+
 beforeEach(() => {
+  stubWindowWidth(PHONE_WIDTH);
   const container = document.createElement('div');
   document.body.append(container);
   stage.container = container;

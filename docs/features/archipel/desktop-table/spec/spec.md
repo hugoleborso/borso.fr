@@ -40,16 +40,21 @@ The wide table is the running game, played or watched, on a window at least
 10. The page never scrolls, at 1024 x 768, 1280 x 720 and 1440 x 900, in a
     classic game, a cities game and a rush game.
 11. Below 1024 px nothing changes: same order, same sizes, same log strip.
+12. From 1024 px, a sheet that rises from the bottom (steal, discard, menu, log)
+    is centred and at most 512 px wide, instead of the whole window. The
+    sheet is shared, so the sheets of the lobby and the other screens follow.
 
 ## Decisions taken
 
 - The menu keeps its log button on the wide table. It opens the same sheet.
+- The reactions button is always in the row of the hand on the wide table, even
+  while a confirm bar or a trade tray hides it on the phone.
 - Every size keeps the same actions. The wide table adds no rule, no route and
   no visible text.
 
 ## Out of scope
 
 - Home, lobby, groups, history, settings, victory and replay screens, which
-  stay a centred column.
+  stay a centred column. Only the width of their sheets changes.
 - Keyboard shortcuts.
 - Phones held sideways, narrower than 1024 px.
