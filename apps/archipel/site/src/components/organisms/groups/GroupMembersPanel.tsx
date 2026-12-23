@@ -27,8 +27,10 @@ export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPane
         {members.map((member) => (
           <li key={member.playerId} className="flex min-h-10 items-center gap-2">
             <SeatDisc nickname={member.nickname} colour={member.colour} size="small" />
-            <span className="truncate">{member.nickname}</span>
-            {member.isYou ? <span className="text-ink-soft text-sm">{t('you')}</span> : null}
+            <span className="min-w-0 wrap-anywhere">{member.nickname}</span>
+            {member.isYou ? (
+              <span className="text-ink-soft shrink-0 text-sm">{t('you')}</span>
+            ) : null}
           </li>
         ))}
       </ul>
