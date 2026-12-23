@@ -134,8 +134,8 @@ function initializeGoogleIdentity(
   const client: InitializedClient = { scriptUrl, identity: initializing };
   initializedClientById.set(clientId, client);
   initializing.catch(() => {
-    const isUnreplaced = isStillTheClient();
-    if (isUnreplaced) initializedClientById.delete(clientId);
+    const isCurrent = isStillTheClient();
+    if (isCurrent) initializedClientById.delete(clientId);
   });
   return initializing;
 }

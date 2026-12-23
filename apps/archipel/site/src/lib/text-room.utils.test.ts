@@ -58,7 +58,11 @@ describe('countWrappedLines', () => {
     ['keeps two words that fit on one line to its end', 'M M', 2.35, 1],
     ['moves a word that does not fit to the next line', 'M MM M', 3.4, 2],
     ['cuts a word wider than a line, from a line of its own', 'M MMMMM', 2, 4],
+    ['cuts it from its first letter, not from the space before it', 'M MMMM', 2, 3],
     ['goes on after the end of a cut word', 'MMM M', 2.4, 2],
+    ['breaks after a hyphen, and leaves the rest of that line empty', 'M-MM', 2.5, 2],
+    ['breaks after a question mark too', 'M?MM', 2.6, 2],
+    ['keeps on one line two parts a hyphen joins', 'M-M', 2.45, 1],
   ])('%s', (_rule, text, roomEms, lines) => {
     expect(countWrappedLines(text, 'fraunces', roomEms)).toBe(lines);
   });

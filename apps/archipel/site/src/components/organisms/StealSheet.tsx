@@ -55,7 +55,7 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
                 cards: t('panel.cards', { count: victim.handCount }),
               })}
               onClick={() => onSteal(victim.seat)}
-              className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden border-t-4 p-2"
+              className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden border-t-4 px-1 py-2"
               style={{ borderTopColor: paint.body }}
             >
               <ColourDisc fill={paint.body} ink={paint.ink} size={52} />

@@ -22,6 +22,8 @@ describe('selectTitleFit', () => {
     ['M'.repeat(24), 'two-lines'],
     ['M'.repeat(25), 'three-lines'],
     ['W'.repeat(40), 'three-lines'],
+    ['DIMANCHE-MONTAGNARDS-GERMAIN', 'three-lines'],
+    ['WWWWWW-WWWWWW-WWWWWW', 'three-lines'],
     ['WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWWWW', 'four-lines'],
   ])('gives « %s », too wide for the size of its length, a smaller one: %s', (title, fit) => {
     expect(selectTitleFit(title, true)).toBe(fit);

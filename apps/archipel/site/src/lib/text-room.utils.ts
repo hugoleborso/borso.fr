@@ -35,7 +35,8 @@ const LETTER_WIDTHS: Readonly<Record<TypeFace, readonly LetterWidth[]>> = {
 };
 const WIDEST_LETTER_EMS = 1.15;
 const ACCENTS = /\p{M}/gu;
-const UNBREAKABLE_PARTS = /[^\s-]+-?/g;
+const UNBREAKABLE_PARTS = /[^\s?-]+[?-]?/g;
+const PARTS_WITH_THEIR_SPACE = /\s?[^\s?-]*[?-]?/g;
 
 function listLetterWidths(text: string, face: TypeFace): readonly number[] {
   return Array.from(
@@ -58,12 +59,11 @@ export function estimateLongestPartEms(text: string, face: TypeFace): number {
 }
 
 export function countWrappedLines(text: string, face: TypeFace, roomEms: number): number {
-  const space = estimateTextEms(' ', face);
-  return text.split(' ').reduce(
-    ({ lines, used }, word) => {
-      const usedWithWord = used + space + estimateTextEms(word, face);
-      if (usedWithWord <= roomEms) return { lines, used: usedWithWord };
-      return listLetterWidths(word, face).reduce(
+  return Array.from(text.matchAll(PARTS_WITH_THEIR_SPACE), ([part]) => part).reduce(
+    ({ lines, used }, part) => {
+      const usedWithPart = used + estimateTextEms(part, face);
+      if (usedWithPart <= roomEms) return { lines, used: usedWithPart };
+      return listLetterWidths(part.trimStart(), face).reduce(
         (spot, width) =>
           spot.used + width <= roomEms
             ? { lines: spot.lines, used: spot.used + width }

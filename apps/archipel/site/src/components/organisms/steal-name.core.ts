@@ -9,7 +9,7 @@ interface NameStep {
 
 const SHEET_ROOM_AT_375_PIXELS = 351;
 const GAP_PIXELS = 8;
-const CARD_PADDING_PIXELS = 16;
+const CARD_PADDING_PIXELS = 8;
 const NAME_STEPS: readonly NameStep[] = [
   { size: 'usual', letterPixels: 14 },
   { size: 'small', letterPixels: 13 },

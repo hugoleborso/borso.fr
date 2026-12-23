@@ -194,6 +194,10 @@ export function selectSetupStepState(index: number, current: number): SetupStepS
   return index === current ? 'current' : 'next';
 }
 
+export function isStackEmpty({ kind, count }: CardStack): boolean {
+  return kind === 'progress' && count === 0;
+}
+
 export function selectRemainingCount(count: number, lifted: number): number {
   return Math.max(0, count - lifted);
 }
