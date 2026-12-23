@@ -45,6 +45,9 @@ Held by: `socket.service.test.ts` › registers a connection when its phone ente
 - An entry sent twice registers one connection and pushes nothing more.
 Held by: `socket.service.test.ts` › enters once when the phone sends its entry twice
 
+- The same entry arriving several times at once registers one connection and pushes once.
+Held by: `socket.service.test.ts` › enters once when the same entry arrives several times at once
+
 - A malformed frame, or an entry to a game that does not exist, writes nothing.
 Held by: `socket.service.test.ts` › writes nothing for a malformed frame or an entry to a game that does not exist
 

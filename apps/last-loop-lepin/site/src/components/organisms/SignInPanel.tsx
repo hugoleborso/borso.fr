@@ -6,7 +6,7 @@ import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { GoogleSignInButton } from './GoogleSignInButton';
-import { PasswordSignInForm } from './PasswordSignInForm';
+import { PasswordAccess } from './PasswordAccess';
 import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
 import { TestSignInForm } from './TestSignInForm';
 
@@ -84,7 +84,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
         </ErrorText>
       ))}
       <Show when={textKeys.offersPassword}>
-        <PasswordSignInForm onSignedIn={onSignedIn} />
+        <PasswordAccess onSignedIn={onSignedIn} />
       </Show>
       <Show when={isTestSignInOpen}>
         <TestSignInForm

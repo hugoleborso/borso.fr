@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import {
   addGroupMember,
   Browser,
@@ -8,13 +9,11 @@ import {
   joinAs,
   listGroupMembers,
   listSeatPlayers,
-  readEmailDelivery,
-  readLinkToken,
   readMe,
   readPlaceholderEmail,
   readPlayer,
   readRefusal,
-  readSignedUp,
+  readResetToken,
   registerPasskey,
   signInWithPasskey,
 } from '../../../test/account-utils';
@@ -24,11 +23,17 @@ import {
   forgetRecordedAccountEmails,
   listRecordedAccountEmails,
   refuseNextAccountEmails,
-} from './recorded-account-email.adapter';
+} from '@borso/shared/account-handling/recorded-account-email';
 
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'staple battery horse';
 const SIGN_INS_AT_ONCE = 3;
+const SIGN_UPS_AT_ONCE = 3;
+
+const refusedEmailSchema = z.object({
+  'account.email_kind': z.string(),
+  'account.email_refused': z.string(),
+});
 
 function lastEmailText(): string {
   return listRecordedAccountEmails().at(-1)?.text ?? '';
@@ -40,6 +45,16 @@ async function signUp(browser: Browser, email: string, nickname = 'Ada') {
     password: PASSWORD,
     nickname,
   });
+}
+
+async function captureWideEvents(work: () => Promise<void>): Promise<string> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  try {
+    await work();
+    return write.mock.calls.map(([line]) => String(line)).join('');
+  } finally {
+    write.mockRestore();
+  }
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -178,41 +193,20 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     forgetRecordedAccountEmails();
   });
 
-  it('moves the guest seats to the new account, sends the verification and verifies it', async () => {
+  it('moves the guest seats to the new account at once, and sends no e-mail', async () => {
     const browser = new Browser();
     const seated = await hostAs(browser, 'Ada');
     const guest = await readMe(browser);
-    const signedUp = await readSignedUp(await signUp(browser, 'Ada@Example.org'));
-    expect(signedUp.emailDelivery).toBe('sent');
-    expect(signedUp.player).toMatchObject({
+    const signedUp = await readPlayer(await signUp(browser, 'Ada@Example.org'));
+    expect(signedUp).toMatchObject({
       isGuest: false,
       email: 'ada@example.org',
-      isEmailVerified: false,
       signInMethods: ['password'],
     });
-    expect(await listSeatPlayers(seated.code)).toEqual([signedUp.player.id]);
+    expect(await listSeatPlayers(seated.code)).toEqual([signedUp.id]);
     expect(await countUsers(guest?.id ?? '')).toBe(0);
-    expect(listRecordedAccountEmails().at(-1)?.to).toBe('ada@example.org');
-
-    const verified = await browser.request('POST', '/api/accounts/email-verification', {
-      token: readLinkToken(lastEmailText(), 'verify'),
-    });
-    expect(verified.status).toBe(200);
-    expect((await readMe(browser))?.isEmailVerified).toBe(true);
-  });
-
-  it('keeps the player a guest with their seats when the sign-up e-mail cannot be sent, and says so', async () => {
-    const phone = new Browser();
-    const seated = await hostAs(phone, 'Ada');
-    refuseNextAccountEmails();
-    const signedUp = await readSignedUp(await signUp(phone, 'ada@example.org'));
-    expect(signedUp.emailDelivery).toBe('refused');
-    expect(signedUp.player).toMatchObject({ isGuest: true, email: null, signInMethods: [] });
-    expect(await readMe(phone)).toMatchObject({ id: signedUp.player.id, isGuest: true });
-    expect((await listSeatPlayers(seated.code))[0]).toBe(signedUp.player.id);
-    forgetRecordedAccountEmails();
-    const retried = await readSignedUp(await signUp(phone, 'ada@example.org'));
-    expect(retried.player).toMatchObject({ isGuest: false, email: 'ada@example.org' });
+    expect(listRecordedAccountEmails()).toEqual([]);
+    expect(await readMe(browser)).toEqual(signedUp);
   });
 
   it('refuses a second account on the same address', async () => {
@@ -222,8 +216,28 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect(await readRefusal(response)).toBe('email-taken');
   });
 
+  it('opens one account when sign-ups for one address arrive at once, and refuses the others as taken', async () => {
+    const responses = await runWithWritesToTableHeld(
+      'auth_user',
+      SIGN_UPS_AT_ONCE,
+      async () =>
+        await Promise.all(
+          Array.from(
+            { length: SIGN_UPS_AT_ONCE },
+            async () => await signUp(new Browser(), 'ada@example.org'),
+          ),
+        ),
+    );
+    const refused = responses.filter((response) => response.status !== 201);
+    expect(refused.map((response) => response.status)).toStrictEqual([409, 409]);
+    expect(await Promise.all(refused.map(readRefusal))).toStrictEqual([
+      'email-taken',
+      'email-taken',
+    ]);
+  });
+
   it('signs in with the password, and refuses a wrong one', async () => {
-    const created = await readSignedUp(await signUp(new Browser(), 'ada@example.org'));
+    const created = await readPlayer(await signUp(new Browser(), 'ada@example.org'));
     const wrong = await new Browser().request('POST', '/api/accounts/sign-in/password', {
       email: 'ada@example.org',
       password: 'not the password',
@@ -236,7 +250,7 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
         password: PASSWORD,
       }),
     );
-    expect(right.id).toBe(created.player.id);
+    expect(right.id).toBe(created.id);
   });
 
   it('refuses sign-in from an address past its attempt budget, even with the right password, and still lets it sign up', async () => {
@@ -281,9 +295,9 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     const asked = await new Browser().request('POST', '/api/accounts/password-reset/request', {
       email: 'ada@example.org',
     });
-    expect(await readEmailDelivery(asked)).toBe('sent');
+    expect(asked.status).toBe(204);
     const reset = await new Browser().request('POST', '/api/accounts/password-reset', {
-      token: readLinkToken(lastEmailText(), 'reset'),
+      token: readResetToken(lastEmailText()),
       password: NEW_PASSWORD,
     });
     expect(reset.status).toBe(200);
@@ -294,41 +308,59 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect(signedIn.status).toBe(200);
   });
 
+  it('answers a reset whose e-mail is refused, logs the refusal, and leaves the old password working', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    refuseNextAccountEmails();
+    const write = vi.spyOn(process.stdout, 'write');
+    const asked = await new Browser().request('POST', '/api/accounts/password-reset/request', {
+      email: 'ada@example.org',
+    });
+    const refusals = write.mock.calls.flatMap(([line]) => {
+      const refusal = refusedEmailSchema.safeParse(JSON.parse(String(line)));
+      return refusal.success ? [refusal.data] : [];
+    });
+    write.mockRestore();
+    expect(asked.status).toBe(204);
+    expect(refusals).toStrictEqual([
+      { 'account.email_kind': 'password-reset', 'account.email_refused': 'MessageRejected' },
+    ]);
+    const signedIn = await new Browser().request('POST', '/api/accounts/sign-in/password', {
+      email: 'ada@example.org',
+      password: PASSWORD,
+    });
+    expect(signedIn.status).toBe(200);
+  });
+
+  it('records the kind and the message id of the reset e-mail it sends', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    const events = await captureWideEvents(async () => {
+      await new Browser().request('POST', '/api/accounts/password-reset/request', {
+        email: 'ada@example.org',
+      });
+    });
+    expect(events).toContain('"account.email_kind":"password-reset"');
+    expect(events).toContain('"account.email_message_id":"recorded-1"');
+  });
+
   it('answers the same to a reset asked for an unknown address, and sends nothing', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    const known = await new Browser().request('POST', '/api/accounts/password-reset/request', {
+      email: 'ada@example.org',
+    });
+    forgetRecordedAccountEmails();
     const asked = await new Browser().request('POST', '/api/accounts/password-reset/request', {
       email: 'nobody@example.org',
     });
-    expect(await readEmailDelivery(asked)).toBe('none');
+    expect([asked.status, await asked.text()]).toStrictEqual([known.status, await known.text()]);
     expect(listRecordedAccountEmails()).toEqual([]);
   });
 
-  it('refuses a reset or a verification link that is not one', async () => {
+  it('refuses a reset link that is not one', async () => {
     const reset = await new Browser().request('POST', '/api/accounts/password-reset', {
       token: 'forged',
       password: NEW_PASSWORD,
     });
     expect(await readRefusal(reset)).toBe('link-expired');
-    const verified = await new Browser().request('POST', '/api/accounts/email-verification', {
-      token: 'forged',
-    });
-    expect(await readRefusal(verified)).toBe('link-expired');
-  });
-
-  it('sends the verification again to a player who has not verified, and to nobody else', async () => {
-    const browser = new Browser();
-    await signUp(browser, 'ada@example.org');
-    expect(
-      await readEmailDelivery(
-        await browser.request('POST', '/api/accounts/email-verification/resend'),
-      ),
-    ).toBe('sent');
-    const guest = new Browser();
-    await guest.request('POST', '/api/accounts/guest', {});
-    expect(
-      await readEmailDelivery(
-        await guest.request('POST', '/api/accounts/email-verification/resend'),
-      ),
-    ).toBe('none');
   });
 });
 

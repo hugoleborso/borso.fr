@@ -151,6 +151,21 @@ describe('the push-only socket (back-e2e)', () => {
     expect(posted).toStrictEqual([]);
   });
 
+  it('enters once when the same entry arrives several times at once', async () => {
+    const hosted = await hostAGame();
+    const token = readSeatToken(hosted);
+    await shakeHands('host', hosted.code, token);
+    writableConnections.add('host');
+    const responses = await Promise.all(
+      Array.from({ length: 4 }, async () => await enterTable('host', hosted.code, token)),
+    );
+    expect(responses.map((response) => response.statusCode)).toStrictEqual([200, 200, 200, 200]);
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'host', seatIndex: 0, isClosed: false },
+    ]);
+    expect(messagesTo('host', 'presence')).toHaveLength(1);
+  });
+
   it('writes nothing for a malformed frame or an entry to a game that does not exist', async () => {
     const hosted = await hostAGame();
     expect(await sendFrame('host', 'not an entry')).toStrictEqual({ statusCode: 200 });

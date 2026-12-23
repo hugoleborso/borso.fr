@@ -20,7 +20,6 @@ import {
   projectPanels,
   rankSeats,
   readCornerAction,
-  selectActiveDeadline,
   selectActiveSeat,
   selectCornerAction,
   selectDiscardDecision,
@@ -352,38 +351,6 @@ describe('selectLastRoll', () => {
       { revision: 2, dice: [6, 1] as const, eventDie: null, roller: 1 },
     ];
     expect(selectLastRoll(makeFixtureView({ diceHistory }))).toEqual([6, 1]);
-  });
-});
-
-describe('selectActiveDeadline', () => {
-  it('reads the turn timer or the build window, not the others', () => {
-    expect(
-      selectActiveDeadline(
-        makeFixtureView({ deadlines: [{ kind: 'bot-due', seat: 2, at: MOMENT }] }),
-      ),
-    ).toBeNull();
-    expect(
-      selectActiveDeadline(
-        makeFixtureView({ deadlines: [{ kind: 'turn-timer', seat: 0, at: MOMENT }] }),
-      ),
-    ).toBe(MOMENT);
-    expect(
-      selectActiveDeadline(
-        makeFixtureView({ deadlines: [{ kind: 'build-window', seat: 0, at: MOMENT }] }),
-      ),
-    ).toBe(MOMENT);
-  });
-});
-
-describe('selectActiveDeadline in a rush', () => {
-  it('counts down to the roll, never to the delay of a seat that owes a decision', () => {
-    const delay = { kind: 'turn-timer', seat: 1, at: MOMENT } as const;
-    const roll = { kind: 'rush-roll', at: '2026-12-21T10:00:30.000Z' } as const;
-    expect(selectActiveDeadline(makeFixtureView({ rush: RUSH, deadlines: [delay, roll] }))).toBe(
-      roll.at,
-    );
-    expect(selectActiveDeadline(makeFixtureView({ rush: RUSH, deadlines: [delay] }))).toBeNull();
-    expect(selectActiveDeadline(makeFixtureView({ deadlines: [roll] }))).toBeNull();
   });
 });
 

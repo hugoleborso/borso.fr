@@ -1,6 +1,11 @@
 import type { Action } from '@domain/action.types';
-import type { Point } from '@site/lib/board/board-geometry.core';
-import type { BoardLayout, EdgeLayout, TileLayout } from '@site/lib/board/board-layout.core';
+import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import type {
+  BoardLayout,
+  EdgeLayout,
+  PortAnchor,
+  TileLayout,
+} from '@site/lib/board/board-layout.core';
 import {
   type BoardAddress,
   type BoardTarget,
@@ -9,6 +14,8 @@ import {
 import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
 import type { PlacedFigures } from './board-figures.core';
 import { requireEdgeLayout, requireTileLayout, requireVertexPoint } from './board-places.core';
+
+const RADII_A_CHOSEN_TILE_REACHES = 2;
 
 export type TileTreatment = 'brass' | 'lamp';
 
@@ -137,4 +144,22 @@ export function placeMarks(request: MarksRequest): BoardMarks {
     isDimmed: edges.length > 0 || tiles.some((mark) => mark.treatment === 'lamp'),
     chosenKey,
   };
+}
+
+// @FollowsBlueprint core-decision
+export function isPortCrossed(
+  { tile, sea }: Pick<PortAnchor, 'tile' | 'sea'>,
+  { tiles }: Pick<BoardMarks, 'tiles'>,
+  { blockers }: Pick<PlacedFigures, 'blockers'>,
+): boolean {
+  const key = keyOfAddress({ kind: 'tile', tile });
+  const isBlockerHere = blockers.some(({ address }) => keyOfAddress(address) === key);
+  return (
+    isBlockerHere ||
+    tiles.some(
+      ({ isChosen, tile: { centre } }) =>
+        isChosen &&
+        Math.hypot(centre.x - sea.x, centre.y - sea.y) < HEX_RADIUS * RADII_A_CHOSEN_TILE_REACHES,
+    )
+  );
 }

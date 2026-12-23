@@ -15,8 +15,6 @@ const api = {
   verifyPasskeyAuthentication: vi.fn(),
   requestPasswordReset: vi.fn(),
   resetPassword: vi.fn(),
-  verifyEmail: vi.fn(),
-  sendVerificationEmail: vi.fn(),
   getSession: vi.fn(),
   signOut: vi.fn(),
 };
@@ -258,19 +256,13 @@ describe('the Archipel account handling', () => {
     });
   });
 
-  it('asks a reset, resets, verifies and sends the verification again', async () => {
+  it('asks a reset, then resets', async () => {
     const adapter = await importAdapter();
     await adapter.askPasswordReset('ada@example.org');
     await adapter.resetPassword('reset-token', 'new-password');
-    await adapter.verifyEmail('verify-token');
-    await adapter.sendVerificationAgain('ada@example.org');
     expect(api.requestPasswordReset).toHaveBeenCalledWith({ body: { email: 'ada@example.org' } });
     expect(api.resetPassword).toHaveBeenCalledWith({
       body: { token: 'reset-token', newPassword: 'new-password' },
-    });
-    expect(api.verifyEmail).toHaveBeenCalledWith({ query: { token: 'verify-token' } });
-    expect(api.sendVerificationEmail).toHaveBeenCalledWith({
-      body: { email: 'ada@example.org' },
     });
   });
 

@@ -330,32 +330,43 @@ describe('SharedStack', () => {
     });
   });
 
-  describe('the Archipel mail identity', () => {
+  describe('the mail identities', () => {
     const tpl = synth();
 
-    it('declares archipel.borso.fr as an SES identity signed with Easy DKIM', () => {
-      tpl.hasResourceProperties('AWS::SES::EmailIdentity', {
-        EmailIdentity: `archipel.${HOSTED_ZONE_NAME}`,
-      });
-      tpl.resourceCountIs('AWS::SES::EmailIdentity', 1);
-    });
-
-    it('publishes the three DKIM records SES asks for in the borso.fr zone', () => {
-      const dkimRecords = Object.values(
-        tpl.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } }),
+    function readIdentityDomains(): readonly (readonly [string, unknown])[] {
+      return Object.entries(tpl.findResources('AWS::SES::EmailIdentity')).map(
+        ([logicalId, resource]) => [logicalId, resource.Properties.EmailIdentity] as const,
       );
-      expect(dkimRecords).toHaveLength(3);
+    }
+
+    it('declares one SES identity per application that sends mail', () => {
+      expect(readIdentityDomains().map(([, domain]) => domain)).toStrictEqual([
+        `archipel.${HOSTED_ZONE_NAME}`,
+        `last-loop-lepin.${HOSTED_ZONE_NAME}`,
+      ]);
     });
 
-    it('names each DKIM record with the full host name SES gives, never followed by the zone again', () => {
-      const identityId = Object.keys(tpl.findResources('AWS::SES::EmailIdentity'))[0];
+    it('keeps the logical ids of the Archipel identity and records, so CloudFormation replaces nothing', () => {
+      expect(Object.keys(tpl.toJSON().Resources)).toEqual(
+        expect.arrayContaining([
+          'ArchipelMailIdentity2FA0E5DC',
+          'ArchipelMailDkim063256EAA',
+          'ArchipelMailDkim1A53133C7',
+          'ArchipelMailDkim25277034E',
+        ]),
+      );
+    });
+
+    it('publishes the three DKIM records of each identity under the full host name SES gives, never followed by the zone again', () => {
       const names = Object.values(
         tpl.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } }),
       ).map((record): unknown => record.Properties.Name);
       expect(names).toStrictEqual(
-        [1, 2, 3].map((token) => ({
-          'Fn::Join': ['', [{ 'Fn::GetAtt': [identityId, `DkimDNSTokenName${token}`] }, '.']],
-        })),
+        readIdentityDomains().flatMap(([identityId]) =>
+          [1, 2, 3].map((token) => ({
+            'Fn::Join': ['', [{ 'Fn::GetAtt': [identityId, `DkimDNSTokenName${token}`] }, '.']],
+          })),
+        ),
       );
     });
 

@@ -47,6 +47,7 @@
     "apps/archipel": {
       "entry": [
         "api/src/main*.ts",
+        "api/scripts/*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "domain/**/*.types.test.ts",
@@ -61,7 +62,7 @@
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
         "site/src/**/*.css",
-        "api/src/**/*.ts",
+        "api/**/*.ts",
         "test/**/*.ts"
       ]
     },
@@ -204,10 +205,11 @@
       "entry": [
         "persistence/**/*.test.ts",
         "http/**/*.test.ts",
+        "observability/**/*.test.ts",
         "random/**/*.test.ts",
         "vitest.mutation.config.ts"
       ],
-      "project": ["persistence/**/*.ts", "http/**/*.ts", "random/**/*.ts"]
+      "project": ["persistence/**/*.ts", "http/**/*.ts", "observability/**/*.ts", "random/**/*.ts"]
     },
     "infra/shared": {
       "entry": ["test/unit/**/*.test.ts"],

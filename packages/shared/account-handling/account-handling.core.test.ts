@@ -103,9 +103,8 @@ describe('buildBetterAuthOptions', () => {
     });
   });
 
-  it('sends no account e-mail and asks for no verification unless the app gives a sender', () => {
+  it('sends no account e-mail unless the app gives a sender', () => {
     const options = buildBetterAuthOptions(pragmaSettings, assembly);
-    expect(options.emailVerification).toBeUndefined();
     expect(options.emailAndPassword?.sendResetPassword).toBeUndefined();
   });
 
@@ -122,7 +121,7 @@ describe('buildBetterAuthOptions', () => {
     expect(closed.emailAndPassword?.disableSignUp).toBe(true);
   });
 
-  it('hands the verification and the reset e-mails to the sender the app gives', async () => {
+  it('hands the reset e-mail to the sender the app gives, and asks nobody to verify an address', async () => {
     const sent: AccountEmail[] = [];
     const options = buildBetterAuthOptions(
       {
@@ -134,11 +133,11 @@ describe('buildBetterAuthOptions', () => {
       },
       assembly,
     );
-    const user = { email: 'ada@example.org', name: 'Ada' };
     await options.emailAndPassword?.sendResetPassword?.({
       user: {
-        ...user,
         id: 'u',
+        email: 'ada@example.org',
+        name: 'Ada',
         emailVerified: false,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -146,24 +145,11 @@ describe('buildBetterAuthOptions', () => {
       url: 'u',
       token: 'reset-token',
     });
-    await options.emailVerification?.sendVerificationEmail?.({
-      user: {
-        ...user,
-        id: 'u',
-        emailVerified: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      url: 'u',
-      token: 'verify-token',
-    });
     expect(sent).toEqual([
       { kind: 'password-reset', to: 'ada@example.org', name: 'Ada', token: 'reset-token' },
-      { kind: 'verification', to: 'ada@example.org', name: 'Ada', token: 'verify-token' },
     ]);
     expect(options.emailAndPassword?.revokeSessionsOnPasswordReset).toBe(true);
-    expect(options.emailVerification?.sendOnSignUp).toBe(true);
-    expect(options.emailVerification?.autoSignInAfterVerification).toBe(false);
+    expect(options.emailVerification).toBeUndefined();
   });
 
   it('turns password sign-in off for an app with no password', () => {

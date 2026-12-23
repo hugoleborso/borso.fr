@@ -8,7 +8,8 @@ import { editionSettingsKeys } from './edition-settings.queries';
 // @FollowsBlueprint query-module
 export const registrationKeys = {
   all: ['registration'] as const,
-  mine: (editionSlug: string) => [...registrationKeys.all, 'mine', editionSlug] as const,
+  everyMine: () => [...registrationKeys.all, 'mine'] as const,
+  mine: (editionSlug: string) => [...registrationKeys.everyMine(), editionSlug] as const,
   unclaimed: (editionSlug: string) => [...registrationKeys.all, 'unclaimed', editionSlug] as const,
   profile: () => [...registrationKeys.all, 'profile'] as const,
   waiver: () => [...registrationKeys.all, 'waiver'] as const,

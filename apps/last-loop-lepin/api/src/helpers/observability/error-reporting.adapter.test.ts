@@ -8,7 +8,8 @@ import {
   startErrorReporting,
   traceIncomingRequest,
 } from './error-reporting.adapter';
-import { redactDatabaseSpan } from './database-span.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 
 const requestSpan = vi.hoisted(() => ({
   setAttribute: vi.fn(),
@@ -49,7 +50,7 @@ describe('startErrorReporting', () => {
     expect(sentry.init).not.toHaveBeenCalled();
   });
 
-  it('starts the SDK tagged with the app in the shared project, with every personal data category off, no trace header sent outward and no SQL on a database span, and no span per middleware', () => {
+  it('starts the SDK tagged with the app in the shared project, with every personal data category off, no trace header sent outward, no parameter of a failed query, no SQL on a database span, and no span per middleware', () => {
     startErrorReporting({ dsn: DSN, environment: 'prod', tracesSampleRate: 1, release: 'abc123' });
 
     expect(sentry.init).toHaveBeenCalledWith({
@@ -71,6 +72,7 @@ describe('startErrorReporting', () => {
       enableRuntimeChannelInjection: false,
       ignoreSpans: [{ op: 'middleware' }],
       integrations: [{ name: 'PostgresJs' }],
+      beforeSend: redactFailedQuery,
       beforeSendSpan: redactDatabaseSpan,
     });
   });

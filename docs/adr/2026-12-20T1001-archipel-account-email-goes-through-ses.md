@@ -1,6 +1,6 @@
 # ADR-2026-12-20T1001: Archipel's account e-mails go through Amazon SES from archipel.borso.fr, with the identity and DKIM as code in infra/shared
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, infra, auth, email
@@ -34,6 +34,26 @@ This builds on ADR-2026-12-19T1234, `docs/adr/2026-12-19T1234-better-auth-carrie
 - `-` The SES price for this volume was not looked up in this session (unknown).
 - `~` Bounces and SES refusals are logged with the SES message id. A bounce feedback loop is not part of this decision.
 - `~` The shared account factory hard-codes `disableSignUp: true` and passes no `sendResetPassword` (plan, "Dependency on pull request #532"), so slice A1 extends it with a `sendAccountEmail` callback the app injects.
+
+## Amendment, 2026-12-23: only the password reset sends an e-mail
+
+Archipel no longer asks a player to confirm their address (operator, 2026-12-23;
+spec Q.O.D. "Does a player confirm their e-mail address?"). Signing up opens the
+account at once and sends nothing. The verification message, its link and its
+resend are removed, and the shared account factory no longer has a verification
+kind. The decision is unchanged for the password reset, which still goes through
+Amazon SES. AWS granted production access on 2026-12-23, so SES no longer limits
+delivery to verified addresses (measured, evidence in
+`docs/operator-backlog/ses-production-access-for-archipel.md`). A production
+reset arriving in a mailbox has not been observed yet. Every mention of a
+verification or of the wait for production access above and below describes the
+state before this date.
+
+What is given up is the cost Option B names: an address can be someone else's.
+A password reset gives its owner only part of the account back. The reset
+changes the password and ends the open sessions. A passkey added before it stays
+in place and still signs in, so whoever opened the account with that address can
+come back with one.
 
 ## Alternatives considered
 
@@ -96,5 +116,5 @@ This builds on ADR-2026-12-19T1234, `docs/adr/2026-12-19T1234-better-auth-carrie
 - Plan: `docs/features/archipel/core-game/plan/plan.md` (rows "Architectural choices, SES", "Q.O.D. identity", "Error case, e-mail not sent", "Production strategy, SES bounces", section "Dependency on pull request #532", risk register rows on the strict DMARC, the sandbox and the `infra/shared` coverage gate)
 - Operator backlog: `docs/operator-backlog/ses-production-access-for-archipel.md`
 - Commit: stamped by `/after-task-kaizen` on merge
-- Files: `infra/shared/lib/shared-stack.ts` (`createNoMailRecords`, the new `EmailIdentity`), `infra/shared/test/unit/shared-stack.test.ts`, `apps/archipel/api/src/accounts/account-email.adapter.ts`, `packages/shared/account-handling/account-handling.core.ts` (on `main` since #532)
+- Files: `infra/shared/lib/shared-stack.ts` (`createNoMailRecords`, the new `EmailIdentity`), `infra/shared/test/unit/shared-stack.test.ts`, `apps/archipel/api/src/accounts/account-email.setup.ts`, `packages/shared/account-handling/ses-account-email.adapter.ts`, `packages/shared/account-handling/account-handling.core.ts` (on `main` since #532)
 - Related ADRs: builds on ADR-2026-12-19T1234 (`docs/adr/2026-12-19T1234-better-auth-carries-every-app-account.md`, on `main`, not yet on this branch)

@@ -4,6 +4,7 @@ import type { HandCardCounts } from '@domain/board/board.types';
 import type { BotLevel, BotProfile, BotStyle } from '@domain/game-settings.types';
 import type { TradeAnswer, TradeOffer } from '@domain/game-state.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { projectAction } from './bot-position.core';
 import { chooseBeginnerMove } from './beginner-bot.core';
 import {
   chooseOptionByValue,
@@ -14,17 +15,16 @@ import {
 import {
   answerByCount,
   answerByValue,
-  isNearTarget,
+  canPartnerWinAfter,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
 } from './bot-trade.core';
 import { findOwnDecision, listOffersAwaitingOwnAnswer } from './bot-view.core';
 import { chooseCasualMove } from './casual-bot.core';
+import { projectExpertAction } from './expert-projection.core';
 import { chooseExpertMove } from './expert-search.core';
 import { chooseSolidMove } from './solid-bot.core';
-import { chooseSolidOption } from './solid-threat.core';
-import { answerAsSolid } from './solid-trade.core';
 
 export interface BotPolicy {
   readonly discard: (view: SeatView, count: number, draw: RandomDraw) => HandCardCounts;
@@ -48,7 +48,7 @@ const BEGINNER_POLICY: BotPolicy = {
 
 function createCasualPolicy(style: BotStyle): BotPolicy {
   return {
-    discard: (view, count) => discardByValue(view, count, style),
+    discard: (view, count) => discardByValue(view, count, style, projectAction),
     chooseOption: (view, options) => chooseOptionByValue(view, options, style),
     answerOffer: (view, offer) => answerByValue(view, offer, style),
     proposeOffer: proposeOneOffer,
@@ -58,17 +58,15 @@ function createCasualPolicy(style: BotStyle): BotPolicy {
 
 function createSolidPolicy(style: BotStyle): BotPolicy {
   return {
-    discard: (view, count) => discardByValue(view, count, style),
-    chooseOption: (view, options) => chooseSolidOption(view, options, style),
-    answerOffer: (view, offer) => answerAsSolid(view, offer, style),
-    proposeOffer: proposeOneOffer,
+    ...createCasualPolicy(style),
     chooseMove: (view, draw) => chooseSolidMove(view, style, draw),
   };
 }
 
 function createExpertPolicy(style: BotStyle): BotPolicy {
   return {
-    ...createSolidPolicy(style),
+    ...createCasualPolicy(style),
+    discard: (view, count) => discardByValue(view, count, style, projectExpertAction),
     chooseMove: (view, draw) => chooseExpertMove(view, style, draw),
   };
 }
@@ -93,7 +91,9 @@ function answerOwnDecision(view: SeatView, policy: BotPolicy, draw: RandomDraw):
 function answerAwaitingOffer(view: SeatView, policy: BotPolicy): Action | null {
   const offer = listOffersAwaitingOwnAnswer(view)[0];
   if (offer === undefined) return null;
-  const answer = isNearTarget(view, offer) ? 'refuse' : policy.answerOffer(view, offer);
+  const answer = canPartnerWinAfter(view, offer.from, offer)
+    ? 'refuse'
+    : policy.answerOffer(view, offer);
   return selectListedAnswer(view, offer, answer);
 }
 
@@ -107,7 +107,7 @@ export function decideBotAction(
   return (
     answerOwnDecision(view, policy, draw) ??
     answerAwaitingOffer(view, policy) ??
-    settleOwnOffers(view) ??
+    settleOwnOffers(view, profile.style) ??
     policy.proposeOffer(view) ??
     policy.chooseMove(view, draw)
   );

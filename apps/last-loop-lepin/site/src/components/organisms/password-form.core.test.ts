@@ -68,6 +68,7 @@ describe('describePasswordFormStep', () => {
       passwordMinimumLength: 1,
       asksDisplayName: false,
       asksNewPassword: false,
+      offersForgottenPassword: true,
     });
   });
 
@@ -78,6 +79,7 @@ describe('describePasswordFormStep', () => {
       passwordMinimumLength: 8,
       asksDisplayName: true,
       asksNewPassword: false,
+      offersForgottenPassword: false,
     });
   });
 
@@ -88,6 +90,7 @@ describe('describePasswordFormStep', () => {
       passwordMinimumLength: 1,
       asksDisplayName: false,
       asksNewPassword: true,
+      offersForgottenPassword: false,
     });
   });
 });

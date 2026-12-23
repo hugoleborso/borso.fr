@@ -21,6 +21,7 @@ import {
   accountsTable,
   authUserTable,
   passwordCredentialsTable,
+  passwordResetRequestsTable,
   passwordSignInFailuresTable,
 } from '../../api/src/auth/auth.schema';
 import {
@@ -59,6 +60,7 @@ const ACCOUNT_TABLE_NAMES = [
   accountSessionsTable,
   passwordCredentialsTable,
   passwordSignInFailuresTable,
+  passwordResetRequestsTable,
   authUserTable,
   authSessionTable,
   authAccountTable,
@@ -139,6 +141,16 @@ function readApiVariables(stage: 'prod' | 'preview'): Record<string, unknown> {
     logicalId.includes('AppApiFn'),
   )?.[1];
   return apiFunction === undefined ? {} : readEnvVars(apiFunction);
+}
+
+const policySchema = z.object({
+  Properties: z.object({ PolicyDocument: z.object({ Statement: z.array(z.unknown()) }) }),
+});
+
+function listPolicyStatements(template: Template): readonly unknown[] {
+  return Object.values(template.findResources('AWS::IAM::Policy')).flatMap(
+    (policy) => policySchema.parse(policy).Properties.PolicyDocument.Statement,
+  );
 }
 
 function readSchemaReaderBlocklist(template: Template): unknown {
@@ -298,6 +310,24 @@ describe('last-loop-lepin app stack', () => {
       return lambdaFunction === undefined ? {} : readEnvVars(lambdaFunction);
     })();
     expect(previewVars.ALLOWED_ORIGIN).toBe('https://last-loop-lepin-pr-1.preview.borso.fr');
+  });
+
+  it('names the sender of account e-mails and lets the API send from that identity only, on every stage', () => {
+    for (const stage of ['prod', 'preview'] as const) {
+      expect(readApiVariables(stage)).toMatchObject({
+        ACCOUNT_EMAIL_ADDRESS: 'compte@last-loop-lepin.borso.fr',
+      });
+      const emailStatements = listPolicyStatements(synthAppStack(stage)).filter((statement) =>
+        JSON.stringify(statement).includes('ses:'),
+      );
+      expect(emailStatements).toEqual([
+        {
+          Action: 'ses:SendEmail',
+          Effect: 'Allow',
+          Resource: 'arn:aws:ses:eu-west-3:123456789012:identity/last-loop-lepin.borso.fr',
+        },
+      ]);
+    }
   });
 
   it('uses the custom prod domain for the cloudfront distribution', () => {

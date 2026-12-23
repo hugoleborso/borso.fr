@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { ApiError, api, testSeedApi } from '../api';
+import { registrationKeys } from './registration.queries';
 
 // @FollowsBlueprint query-module
 export const authKeys = {
@@ -17,12 +18,14 @@ export interface TestSignInVariables {
 
 type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
 
-type SignedInAnswer = InferResponseType<typeof api.api.auth.google.$post, 200>;
-
-function writeTheSignedInAccount(queryClient: QueryClient, answer: SignedInAnswer): void {
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), {
-    account: answer.account,
-  });
+export async function writeTheSignedInAccount(
+  queryClient: QueryClient,
+  account: CachedSignedInAccount['account'],
+): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
+  queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
+  queryClient.removeQueries({ queryKey: registrationKeys.profile() });
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
 }
 
 export function useSignInConfiguration() {
@@ -61,8 +64,8 @@ export function useGoogleSignIn() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
     },
   });
 }
@@ -85,8 +88,8 @@ export function usePasswordSignIn() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
     },
   });
 }
@@ -101,8 +104,42 @@ export function usePasswordSignUp() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
+    },
+  });
+}
+
+type PasswordResetLinkVariables = InferRequestType<
+  (typeof api.api.auth.password)['reset-request']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordResetLinkRequest() {
+  return useMutation({
+    mutationFn: async (variables: PasswordResetLinkVariables) => {
+      const response = await api.api.auth.password['reset-request'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+  });
+}
+
+type NewPasswordVariables = InferRequestType<
+  (typeof api.api.auth.password)['reset']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useNewPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: NewPasswordVariables) => {
+      const response = await api.api.auth.password.reset.$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+    onSuccess: async () => {
+      await writeTheSignedInAccount(queryClient, null);
     },
   });
 }
@@ -146,8 +183,8 @@ export function useSignOut() {
       if (!response.ok)
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    onSuccess: async () => {
+      await writeTheSignedInAccount(queryClient, null);
     },
   });
 }

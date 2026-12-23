@@ -78,6 +78,65 @@ Held by: `auth.controller.test.ts` › refuses a reset by a runner with 403 and 
 - A reset reaches only a password account, so an organiser resetting a Google account gets 404.
 Held by: `auth.controller.test.ts` › answers 404 to an organiser resetting a Google account
 
+## Password reset link
+
+- No reset link leaves for a Google account, which is told it signs in with Google.
+Held by: `password-reset.service.test.ts` › sends nothing to a Google account and says it signs in with Google
+
+- An unknown email gets no link and the same answer as a known one.
+Held by: `auth.controller.test.ts` › mails a reset link, takes the new password once, then answers 410 reset-link-expired
+
+- No other flow sends an e-mail, a sign-up included.
+Held by: `password-reset.service.test.ts` › sends nothing at a sign-up, nor at a Google sign-in
+
+- More than 5 requests for one email within 60 minutes are refused, whether or not it has an account.
+Held by: `password-reset.service.test.ts` › refuses the sixth request within 60 minutes for an address %s, then takes it again
+
+- Requests sent at once are counted one by one, so no more than 5 links leave.
+Held by: `password-reset.service.test.ts` › lets at most 5 of 6 requests for one email sent at once leave
+
+- Requests for a link and sign-in attempts are counted apart, so neither blocks nor clears the other.
+Held by: `password-reset.service.test.ts` › counts requests apart from sign-ins, so neither blocks nor clears the other
+
+- A link works for one hour.
+Held by: `password-reset.service.test.ts` › takes a link for one hour, then refuses it and keeps the old password
+
+- A link works once, even when two resets arrive at once.
+Held by: `password-reset.service.test.ts` › changes the password once out of two resets sent at once with one link
+
+- A reset cancels the other unused links of the account, and of no other account.
+Held by: `password-reset.service.test.ts` › cancels the other unused links of the account, and no link of another account
+
+- Two different links of one account used at once change the password once.
+Held by: `password-reset.service.test.ts` › changes the password once out of two resets sent at once with two links of one account
+
+- A malformed link is refused like one that no longer works, whatever its length or characters.
+Held by: `auth.controller.test.ts` › answers 410 reset-link-expired to a link that is %s
+
+- A reset signs the browser out, whichever account was signed in on it.
+Held by: `auth.controller.test.ts` › signs out the browser that chose the password, even when another account was signed in on it
+
+- A reset ends every session of the account.
+Held by: `password-reset.service.test.ts` › stores the new password and ends every session of the account
+
+- A reset clears the failed sign-in attempts of the email.
+Held by: `password-reset.service.test.ts` › clears the failed sign-in attempts, so the new password works at once
+
+- A reset lifts the new password an organiser's reset asks for.
+Held by: `password-reset.service.test.ts` › lifts the step an organiser's reset left, so no second password is asked
+
+- A reset never gives a password to a Google account, even one taking the account over at that moment.
+Held by: `password-reset.service.test.ts` › gives no password to an account a Google sign-in is taking over at the same moment
+
+- A refused e-mail changes nothing in the answer, and neither the address nor the token reaches the wide event or the error report.
+Held by: `password-reset.service.test.ts` › answers the same when SES refuses, and reports the refusal with no address and no token
+
+- A request that fails in the database leaves no token, no address and no password hash in the wide event or in Sentry.
+Held by: `password-reset-failure.test.ts` › reports $failure with the statement and the driver code, and no value of the runner
+
+- Only the development server shows the e-mails it recorded.
+Held by: `auth.controller.test.ts` › serves the recorded e-mails nowhere but on the development server
+
 ## Account session
 
 - A session lasts 30 days and its cookie is httpOnly and SameSite=Lax.

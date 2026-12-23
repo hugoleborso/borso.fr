@@ -4,7 +4,7 @@
 
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { addWideEventFields } from '../observability/wide-event.adapter';
-import { describeThrownValue } from '../observability/wide-event.core';
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 
 const DEFAULT_REGION = 'eu-west-3';
 

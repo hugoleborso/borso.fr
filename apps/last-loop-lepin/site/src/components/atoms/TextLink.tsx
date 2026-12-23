@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { navigate } from '../../lib/navigation';
-
-const TEXT_LINK_CLASS =
-  'flex min-h-11 items-center font-mono text-[12px] uppercase text-ink underline underline-offset-4';
+import { TEXT_LINK_CLASS } from './text-link-styles';
 
 interface TextLinkProps {
   readonly href: string;

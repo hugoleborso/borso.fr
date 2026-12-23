@@ -22,10 +22,12 @@ describe('isShellPath', () => {
 });
 
 describe('isFingerprintedAssetPath', () => {
-  it('recognises the folders a build stamps a hash into', () => {
+  it('recognises the folder a build stamps a hash into', () => {
     expect(isFingerprintedAssetPath('/assets/index-a1b2c3.js')).toBe(true);
-    expect(isFingerprintedAssetPath('/icons/icon-192.png')).toBe(true);
-    expect(isFingerprintedAssetPath('/fonts/modern-antiqua.woff2')).toBe(true);
+  });
+
+  it('refuses an icon, whose name stays the same when its drawing changes', () => {
+    expect(isFingerprintedAssetPath('/icons/favicon-32.png')).toBe(false);
   });
 
   it('refuses anything else', () => {

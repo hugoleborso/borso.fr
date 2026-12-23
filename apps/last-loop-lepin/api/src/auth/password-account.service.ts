@@ -42,7 +42,7 @@ import {
 } from './auth.service';
 import { hashWithFreshSalt } from './password-hash.utils';
 
-function denyPasswordSignIn(reason: AuthDenialReason): AuthDeniedError {
+export function denyPasswordSignIn(reason: AuthDenialReason): AuthDeniedError {
   addWideEventFields({ 'auth.denial': reason });
   return new AuthDeniedError(reason);
 }

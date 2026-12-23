@@ -1,7 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import {
-  emailVerificationSchema,
   googleSignInSchema,
   guestSchema,
   passkeyRegistrationSchema,
@@ -16,13 +15,11 @@ import {
   askForPasswordReset,
   changeMe,
   chooseNewPassword,
-  confirmEmail,
   finishPasskeyCreation,
   finishPasskeyEntry,
   readAccountConfig,
   readMe,
   refuseInvalidInput,
-  resendVerification,
   signInGoogle,
   signInPassword,
   signOut,
@@ -42,6 +39,7 @@ import {
 } from './player-session.middleware';
 
 const CREATED = 201;
+const NO_CONTENT = 204;
 
 // @FollowsBlueprint controller-split-routers
 export function buildAccountsRouter() {
@@ -63,16 +61,9 @@ export function buildAccountsRouter() {
       limitSignUps,
       zValidator('json', signUpSchema, refuseInvalidInput),
       async (context) => {
-        const signedUp = await signUp(
-          context.req.valid('json'),
-          context.req.raw.headers,
-          new Date(),
-        );
+        const signedUp = await signUp(context.req.valid('json'), context.req.raw.headers);
         writeCookies(context, signedUp.cookies);
-        return context.json(
-          { player: signedUp.player, emailDelivery: signedUp.emailDelivery },
-          CREATED,
-        );
+        return context.json({ player: signedUp.player }, CREATED);
       },
     )
     .post(
@@ -141,8 +132,8 @@ export function buildAccountsRouter() {
       limitPasswordResetRequests,
       zValidator('json', passwordResetRequestSchema, refuseInvalidInput),
       async (context) => {
-        const emailDelivery = await askForPasswordReset(context.req.valid('json').email);
-        return context.json({ emailDelivery });
+        await askForPasswordReset(context.req.valid('json').email);
+        return context.body(null, NO_CONTENT);
       },
     )
     .post(
@@ -153,18 +144,6 @@ export function buildAccountsRouter() {
         return context.json({ isReset: true });
       },
     )
-    .post(
-      '/email-verification',
-      zValidator('json', emailVerificationSchema, refuseInvalidInput),
-      async (context) => {
-        await confirmEmail(context.req.valid('json').token);
-        return context.json({ isVerified: true });
-      },
-    )
-    .post('/email-verification/resend', async (context) => {
-      const emailDelivery = await resendVerification(requirePlayerId(context));
-      return context.json({ emailDelivery });
-    })
     .post('/sign-out', async (context) => {
       writeCookies(context, await signOut(context.req.raw.headers));
       return context.json({ player: null });

@@ -8,7 +8,7 @@ import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { PasswordField } from '@site/components/molecules/account/PasswordField';
 import { useSignUp } from '@site/lib/account/account.queries';
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
-import { isEmailRefused, readTextField } from './account-view.core';
+import { readTextField } from './account-view.core';
 
 interface SignUpFormProps {
   readonly nickname: string;
@@ -19,7 +19,6 @@ interface SignUpFormProps {
 export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
   const { t } = useTranslation('account');
   const signUp = useSignUp();
-  const isRefused = isEmailRefused(signUp.data?.emailDelivery);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,12 +29,7 @@ export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
         password: readTextField(form, 'password'),
         nickname: readTextField(form, 'nickname'),
       },
-      {
-        onSuccess: (answer) => {
-          const isKept = !isEmailRefused(answer.emailDelivery);
-          if (isKept) onSignedUp();
-        },
-      },
+      { onSuccess: onSignedUp },
     );
   }
 
@@ -60,7 +54,6 @@ export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
         minLength={MINIMUM_PASSWORD_LENGTH}
         hint={t('signUp.passwordHint')}
       />
-      {isRefused ? <AccountNotice tone="refusal">{t('signUp.notSent')}</AccountNotice> : null}
       {signUp.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(signUp.error))}</AccountNotice>
       )}

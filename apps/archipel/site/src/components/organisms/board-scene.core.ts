@@ -45,7 +45,6 @@ export interface BoardScene {
   readonly drawsSea: boolean;
   readonly paintedTiles: readonly PaintedTileLayout[];
   readonly hiddenTiles: readonly TileLayout[];
-  readonly seaTiles: readonly TileLayout[];
   readonly figures: PlacedFigures;
   readonly marks: BoardMarks;
   readonly merchant: PlacedMerchant | null;
@@ -137,7 +136,6 @@ export function composeBoardScene(
     drawsSea,
     paintedTiles: listPaintedTiles(layout.tiles),
     hiddenTiles: layout.tiles.filter((tile) => tile.look === 'hidden'),
-    seaTiles: drawsSea ? layout.tiles.filter((tile) => !tile.isLand) : [],
     figures,
     marks: placeMarks({
       layout,

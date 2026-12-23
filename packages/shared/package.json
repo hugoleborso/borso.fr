@@ -13,11 +13,17 @@
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
+    "./account-handling/account-email": "./account-handling/account-email.core.ts",
+    "./account-handling/ses-account-email": "./account-handling/ses-account-email.adapter.ts",
+    "./account-handling/recorded-account-email": "./account-handling/recorded-account-email.adapter.ts",
     "./account-handling/account-handling-schema": "./account-handling/account-handling.schema.ts",
     "./account-handling/login-identifier": "./account-handling/login-identifier.utils.ts",
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
     "./account-handling/google-identity": "./account-handling/browser/google-identity.adapter.ts",
+    "./observability/thrown-value": "./observability/thrown-value.core.ts",
+    "./observability/failed-query": "./observability/failed-query.core.ts",
+    "./observability/database-span": "./observability/database-span.core.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {
@@ -29,6 +35,7 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "catalog:",
     "@better-auth/passkey": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
@@ -37,6 +44,7 @@
     "zod": "catalog:zod4"
   },
   "devDependencies": {
+    "@sentry/aws-serverless": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",

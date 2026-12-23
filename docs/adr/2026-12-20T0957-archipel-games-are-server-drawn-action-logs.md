@@ -1,6 +1,6 @@
 # ADR-2026-12-20T0957: An Archipel game is a public map seed plus an append-only log of server-drawn actions, with a snapshot at the current revision
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, data, game-engine

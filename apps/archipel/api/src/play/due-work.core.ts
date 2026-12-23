@@ -1,6 +1,6 @@
 import type { ServerEvent } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import type { Deadline, GameState, SeatController } from '@domain/game-state.types';
+import type { Deadline, GameState, SeatController, TradeOffer } from '@domain/game-state.types';
 import { requireBuildWindow, requireSeat } from '@domain/rules/game-access.core';
 import { listTakeoverDeadlines } from '@domain/rules/deadline.core';
 import { isRushRunning } from '@domain/rush/rush-clock.core';
@@ -76,12 +76,37 @@ export function listOwingSeats(state: GameState): SeatIndex[] {
   return [...new Set(owing)];
 }
 
+function isWaitingForAPlayer(state: GameState, offer: TradeOffer): boolean {
+  return offer.recipients.some(
+    (recipient) =>
+      !isBotDriven(readController(state, recipient)) &&
+      !offer.answers.some((entry) => entry.seat === recipient),
+  );
+}
+
+function isHeldByItsOffer(state: GameState, seat: SeatIndex): boolean {
+  return state.trades.some(
+    (offer) => offer.from === seat && offer.expiresAt !== null && isWaitingForAPlayer(state, offer),
+  );
+}
+
+function computeBotMoment(state: GameState, seat: SeatIndex, thoughtAt: string): string {
+  const expiresAt = state.trades.find((offer) => offer.from === seat)?.expiresAt ?? null;
+  if (expiresAt === null) return thoughtAt;
+  if (isHeldByItsOffer(state, seat)) return expiresAt;
+  return new Date(Math.min(Date.parse(thoughtAt), Date.parse(expiresAt))).toISOString();
+}
+
 function listBotDeadlines(state: GameState, lastRecordAt: string | null): Deadline[] {
   if (lastRecordAt === null) return [];
-  const dueAt = later(lastRecordAt, BOT_THINK_MILLISECONDS);
+  const thoughtAt = later(lastRecordAt, BOT_THINK_MILLISECONDS);
   return listOwingSeats(state)
     .filter((seat) => isBotDriven(readController(state, seat)))
-    .map((seat): Deadline => ({ kind: 'bot-due', seat, at: dueAt }));
+    .map((seat): Deadline => ({
+      kind: 'bot-due',
+      seat,
+      at: computeBotMoment(state, seat, thoughtAt),
+    }));
 }
 
 function listOfferDeadlines(state: GameState): Deadline[] {
@@ -152,9 +177,10 @@ function listResumptions(state: GameState): DueWork[] {
     }));
 }
 
-function isDue(deadline: Deadline, context: DueContext): boolean {
-  if (deadline.kind === 'bot-due' && context.isChainingBots) return true;
-  return Date.parse(deadline.at) <= context.now.getTime();
+function isDue(state: GameState, deadline: Deadline, context: DueContext): boolean {
+  if (Date.parse(deadline.at) <= context.now.getTime()) return true;
+  if (deadline.kind !== 'bot-due' || !context.isChainingBots) return false;
+  return !isHeldByItsOffer(state, deadline.seat);
 }
 
 export function isFrozen(presence: Presence): boolean {
@@ -164,7 +190,7 @@ export function isFrozen(presence: Presence): boolean {
 export function selectDueWork(state: GameState, context: DueContext): DueWork[] {
   if (isFrozen(context.presence)) return [];
   const due = listScheduledDeadlines(state, context.presence.absences, context.lastRecordAt)
-    .filter((deadline) => isDue(deadline, context))
+    .filter((deadline) => isDue(state, deadline, context))
     .map((deadline) => readDeadlineWork(state, deadline));
   return [...listResumptions(state), ...due];
 }

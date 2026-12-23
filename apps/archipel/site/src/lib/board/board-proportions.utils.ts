@@ -19,17 +19,16 @@ export const MARK = {
     glyphOpacity: 0.42,
     glyphTone: -0.3,
   },
-  sand: { radius: 1.1, drop: 0.06, stroke: 0.18 },
-  sea: {
-    radius: 0.98,
-    stroke: 0.03,
-    strokeOpacity: 0.5,
-    waveSpan: 0.36,
-    waveRise: 0.14,
-    waveTop: -0.1,
-    waveBottom: 0.22,
-    waveStroke: 0.05,
-    waveOpacity: 0.7,
+  shore: {
+    radius: 1.1,
+    pointsPerSide: 6,
+    bend: 0.07,
+    swell: {
+      slow: { share: 0.55, along: 3.1, across: 2.3, twist: 1.3 },
+      fast: { share: 0.45, along: 1.7, across: 4.3, start: 2 },
+    },
+    drop: 0.06,
+    band: { far: 2.1, middle: 1.45, near: 0.9, foam: 0.42, sand: 0.18 },
   },
   hidden: { radius: 0.98, stroke: 0.04, dash: 0.12, gap: 0.08, glyph: 0.8 },
   token: {
@@ -85,6 +84,7 @@ export const MARK = {
     tagTextLift: 0.01,
   },
   blocker: { across: 0.43, up: 0.47 },
+  pirateBesidePort: { across: 0.1, above: 0.45, below: 0.65 },
   merchant: { shift: 0.57, coin: 0.23, sign: 0.32, stroke: 0.04 },
   foam: {
     drop: 0.08,
@@ -133,6 +133,7 @@ export const MARK = {
     rim: 0.93,
     rimStroke: 0.09,
   },
+  litSea: { radius: 0.88, rim: 0.17, brass: 0.12, faceOpacity: 0.3 },
   lampEdge: {
     half: 0.36,
     lift: 0.08,

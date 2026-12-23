@@ -23,7 +23,7 @@ export interface PasswordHashing {
   readonly maxLength: number;
 }
 
-export type AccountEmailKind = 'verification' | 'password-reset';
+export type AccountEmailKind = 'password-reset';
 
 export interface AccountEmail {
   readonly kind: AccountEmailKind;
@@ -101,19 +101,6 @@ function buildEmailAndPassword(
   };
 }
 
-function buildEmailVerification(
-  sendAccountEmail: SendAccountEmail | undefined,
-): Pick<BetterAuthOptions, 'emailVerification'> {
-  if (sendAccountEmail === undefined) return {};
-  return {
-    emailVerification: {
-      sendOnSignUp: true,
-      autoSignInAfterVerification: false,
-      sendVerificationEmail: sendingAccountEmail(sendAccountEmail, 'verification'),
-    },
-  };
-}
-
 function buildSocialProviders(
   socialProviders: AccountHandlingSettings<
     BetterAuthPlugin[],
@@ -140,7 +127,6 @@ export function buildBetterAuthOptions<
     database: assembly.database,
     trustedOrigins: [...settings.trustedOrigins],
     emailAndPassword: buildEmailAndPassword(settings),
-    ...buildEmailVerification(settings.sendAccountEmail),
     socialProviders: buildSocialProviders(settings.socialProviders),
     user: {
       fields: { email: settings.emailField },

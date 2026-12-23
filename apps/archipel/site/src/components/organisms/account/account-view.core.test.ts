@@ -1,30 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isEmailRefused,
   type AccountViewInput,
-  readAccountLink,
+  readResetToken,
   readTextField,
   selectAccountView,
   selectProfileChoices,
 } from './account-view.core';
 
 const SIGNED_OUT: AccountViewInput = {
-  link: null,
+  resetToken: null,
   readStatus: 'success',
   isGuest: null,
   panel: 'sign-in',
 };
 
 // @FollowsBlueprint test-pure-unit
-describe('readAccountLink', () => {
-  it('reads the verification and the reset token from the address', () => {
-    expect(readAccountLink('?verify=abc')).toEqual({ kind: 'verify', token: 'abc' });
-    expect(readAccountLink('?reset=xyz&other=1')).toEqual({ kind: 'reset', token: 'xyz' });
+describe('readResetToken', () => {
+  it('reads the reset token from the address', () => {
+    expect(readResetToken('?reset=xyz&other=1')).toBe('xyz');
   });
 
-  it('ignores an address with no token or an empty one', () => {
-    expect(readAccountLink('')).toBeNull();
-    expect(readAccountLink('?verify=')).toBeNull();
+  it('ignores an address with no reset token, an empty one, or an old confirmation link', () => {
+    expect(readResetToken('')).toBeNull();
+    expect(readResetToken('?reset=')).toBeNull();
+    expect(readResetToken('?verify=abc')).toBeNull();
   });
 });
 
@@ -34,12 +33,9 @@ describe('selectAccountView', () => {
       selectAccountView({
         ...SIGNED_OUT,
         readStatus: 'pending',
-        link: { kind: 'verify', token: 't' },
+        resetToken: 't',
       }),
-    ).toBe('confirm-email');
-    expect(selectAccountView({ ...SIGNED_OUT, link: { kind: 'reset', token: 't' } })).toBe(
-      'new-password',
-    );
+    ).toBe('new-password');
   });
 
   it('waits, then says when the account could not be read', () => {
@@ -66,7 +62,7 @@ describe('readTextField', () => {
 });
 
 describe('selectProfileChoices', () => {
-  const KEPT = { signInMethods: ['password'], email: 'ada@example.org', isEmailVerified: false };
+  const KEPT = { signInMethods: ['password'] };
 
   it('offers a passkey only when the browser can make one and the player has none', () => {
     expect(selectProfileChoices(KEPT, true).canAddPasskey).toBe(true);
@@ -74,21 +70,5 @@ describe('selectProfileChoices', () => {
     expect(selectProfileChoices({ ...KEPT, signInMethods: ['passkey'] }, true).canAddPasskey).toBe(
       false,
     );
-  });
-
-  it('asks to confirm an address that is known and not yet confirmed', () => {
-    expect(selectProfileChoices(KEPT, true).needsEmailConfirmation).toBe(true);
-    expect(
-      selectProfileChoices({ ...KEPT, isEmailVerified: true }, true).needsEmailConfirmation,
-    ).toBe(false);
-    expect(selectProfileChoices({ ...KEPT, email: null }, true).needsEmailConfirmation).toBe(false);
-  });
-});
-
-describe('isEmailRefused', () => {
-  it('reads a refused e-mail only, and no answer yet as not refused', () => {
-    expect(isEmailRefused('refused')).toBe(true);
-    expect(isEmailRefused('sent')).toBe(false);
-    expect(isEmailRefused(undefined)).toBe(false);
   });
 });
