@@ -50,6 +50,10 @@ otherwise.
    measure knows it. A long text among other content shows its first lines and
    opens the viewer on a tap.
 
+One screen is exempt from the second rule: the concert ticket of pragma's public
+landing, which scrolls under its large poster. The operator designed it that way
+and refused the version that fits (2026-12-23). Do not shrink the poster.
+
 Both rules serve the same reader, who opens the application to do one thing and
 should see it without reading or searching.
 

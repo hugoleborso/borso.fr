@@ -94,7 +94,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 ### Shared pieces
 
-1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7), and every free text drawn elsewhere (behaviours 33, 34 and 38). One component, `ReadableText`, clamps and opens, and keeps the line breaks the member typed, and a test refuses a clamp in any other file.
+1. **A text viewer.** A full sheet marked `data-text-viewer` holds one text and its close button, and nothing else. Its text is the only thing that scrolls. A long text elsewhere shows the lines that fit and opens this viewer on a tap. It serves song notes and chord charts (behaviours 3, 4, 6 and 7), and every free text drawn elsewhere (behaviours 33 and 34). One component, `ReadableText`, clamps and opens, and keeps the line breaks the member typed, and a test refuses a clamp in any other file.
    *Video path:* `/catalog/SONG?tab=notes`. Tap the notes, scroll, close.
 
 2. **Filters behind one button.** Catalog, Improvements and the Add songs sheet show one filter button that names the current filter. It opens the existing `Menu` with every filter, and Improvements keeps its counts there. No filter row scrolls sideways at either size. On a wide screen Catalog and Improvements keep their wrapped chips. At 1024 px and more the catalog lays its songs in as many columns as fit, each at least 22 rem wide.
@@ -179,8 +179,8 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 37. **Setlist order.** The energy curve, its button and the totals are pinned. Only the rows scroll.
     *Video path:* `/setlists/SETLIST/order`. Scroll.
 
-38. **Public landing.** The ticket fits the screen. A venue or a prize past 40 characters is written smaller, as a page title is. The message shows the lines that fit in the room left, two beside a poster, and opens whole in the viewer.
-    *Video path:* `/`, signed out. Tap the message, scroll, close.
+38. **The concert ticket of the public landing is an exception.** The operator designed it with care and keeps it as it was (2026-12-23). The poster stays large and the page may scroll under it. This change leaves the ticket, with and without a poster, as it is in production.
+    *Video path:* `/`, signed out, with a poster. Nothing changes.
 
 39. **Free slots.** One short line in the header counts the calendars that are missing. It opens a sheet with one list that says who and why. The slots are the only thing that scrolls.
     *Video path:* `/sessions/slots`. Scroll, tap the line, close.
@@ -231,11 +231,8 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 43. **A sheet with a text field never scrolls.** The field takes the room that is left and scrolls inside itself while one edits. Everything beside it keeps its height. The rule sits once in `styles/tokens.css`, for every sheet that holds a text field of several lines, the notes of a new task and the transition sheet at 1280 included.
     *Video path:* `/tasks`. Tap the add button, fill the notes with thirty lines, scroll them.
 
-44. **Long names.** Every screen fits, with the install banner too, when a song, an artist, a venue, a setlist, a bar, a gear item or a prize has a name of up to 60 characters, and a member or an agenda one of up to 24. In production the longest are 51 for a song title and 5 for a first name (read on 2026-12-23). The names of agendas were not read, because the reader is refused that table. A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
+44. **Long names.** Every screen but the concert ticket (behaviour 38) fits, with the install banner too, when a song, an artist, a venue, a setlist, a bar, a gear item or a prize has a name of up to 60 characters, and a member or an agenda one of up to 24. In production the longest are 51 for a song title and 5 for a first name (read on 2026-12-23). The names of agendas were not read, because the reader is refused that table. A longer name still shows whole, and the page may then scroll. The field limits do not change, because a shorter one would refuse what a member can type today.
 45. **A closed select shows two lines at most.** The names it holds are whole in its open list, so this is the one place besides a text field where a name may lose its end.
-46. **A poster takes the room left.** On a phone the poster of the public landing shrinks until the date, the venue, the message and the prize all stand above "Je serai là". A tap opens the poster alone on the full screen.
-    *Video path:* `/`, signed out, with a poster. Tap the poster, close it.
-
 ### Texts
 
 31. **Unneeded texts go.** Besides those named above: `catalog.chartInstrumentsHint`, replaced by a chip "Tous" that is pressed when no instrument is chosen, and `setlist.addSongsFooterHint`. `catalog.chordsTextLabel` becomes "Accords et paroles". `bars.outreachPlaceholdersHint` becomes one line that names the three placeholders and says they are filled in. That makes 15 texts, not counting the long ones below.

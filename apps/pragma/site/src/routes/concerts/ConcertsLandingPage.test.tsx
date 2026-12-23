@@ -1,9 +1,9 @@
 import { dehydrate, hydrate, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { i18next } from '../../i18n/i18n.setup';
+import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -11,8 +11,6 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { BREAKPOINT_BELOW_LG } from '../../components/molecules/media-query-matching.hook';
-import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { concertRegistrationKeys } from '../../lib/queries/concert-registrations.queries';
 import { isQueryPersisted } from '../../lib/queries/persisted-query.core';
 import { ConcertsLandingPage } from './ConcertsLandingPage';
@@ -91,29 +89,11 @@ async function signUp(email = 'lea@example.com'): Promise<void> {
   await fillAndConfirm('Léa', email);
 }
 
-const MATCHES_BELOW_LG = { phone: true, wide: false } as const;
-
-function stubScreenWidth(width: keyof typeof MATCHES_BELOW_LG): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === BREAKPOINT_BELOW_LG && MATCHES_BELOW_LG[width],
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
-}
-
-function selectMessagePart(message: HTMLElement): HTMLElement {
-  const part = message.parentElement?.parentElement;
-  if (part === null || part === undefined)
-    throw new Error('the message has no part of its own on the ticket');
-  return part;
-}
-
 // @FollowsBlueprint test-component-render
 describe('the public concert sign-up page', () => {
   beforeEach(() => {
     localStorage.clear();
-    stubScreenWidth('wide');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
   });
 
   afterEach(() => {
@@ -129,10 +109,8 @@ describe('the public concert sign-up page', () => {
       'https://www.google.com/maps/search/?api=1&query=Le+Pop-Up+du+Label',
     );
     expect(screen.queryByText('Le Grand Mix')).toBeNull();
-    expect(screen.getByText(/Entrée libre/).classList.contains('whitespace-pre-line')).toBe(true);
-    expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).not.toContain(
-      'order-last',
-    );
+    expect(screen.getByText(/Entrée libre/).className).toContain('whitespace-pre-line');
+    expect(screen.getByText(/Entrée libre/).className).not.toContain('order-last');
     expect(screen.getByText('3 beers to win')).toBeTruthy();
     expect(screen.getByText('28')).toBeTruthy();
     expect(screen.getByText('November')).toBeTruthy();
@@ -159,34 +137,6 @@ describe('the public concert sign-up page', () => {
     expect(file?.getAttribute('target')).toBeNull();
   });
 
-  it('writes a venue and a prize past 40 characters smaller, so the sign-up button stays on the ticket', async () => {
-    const venue = 'La Cave à Musique du Faubourg Saint-Antoine et ses Jardins';
-    const prize = 'Three beers, a poster and two tickets for the next concert';
-    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, venue, prize: { label: prize, icon: 'beer' } }],
-    });
-    const link = await screen.findByRole('link', { name: venue });
-    expect(link.classList.contains('ticket-split:text-ticket-venue-wide')).toBe(true);
-    expect(link.className).not.toContain('text-ticket-venue-giant');
-    expect(screen.getByText(prize).classList.contains('text-ticket-prize')).toBe(false);
-  });
-
-  it('shows the lines of a long message that fit, on a page that stays still, and opens it whole', async () => {
-    const restoreLayout = stubLayout({ clientHeight: 138, scrollHeight: 672 });
-    try {
-      renderPage(() => Promise.resolve(jsonResponse({}, 500)));
-      const message = await screen.findByText(/Entrée libre/);
-      expect(message.classList.contains('overflow-hidden')).toBe(true);
-      expect(message.closest('main')?.classList.contains('h-svh')).toBe(true);
-      expect(message.closest('article')?.classList.contains('max-h-full')).toBe(true);
-      fireEvent.click(screen.getByRole('button', { name: 'Read it all: A word from the band' }));
-      const viewer = screen.getByRole('dialog', { name: 'A word from the band' });
-      expect(within(viewer).getByText(/Entrée libre/)).toBeTruthy();
-    } finally {
-      restoreLayout();
-    }
-  });
-
   it("links to the band's Instagram in a new tab", async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)));
     const instagram = await screen.findByRole('link', { name: 'pragma on Instagram' });
@@ -194,68 +144,67 @@ describe('the public concert sign-up page', () => {
     expect(instagram.getAttribute('target')).toBe('_blank');
   });
 
-  it('moves the message after the prize coupon on a stacked ticket, on two lines, only when the concert has a poster', async () => {
+  it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
-    const message = await screen.findByText(/Entrée libre/);
-    expect(selectMessagePart(message).className).toContain('ticket-stacked:order-last');
-    expect(message.classList.contains('line-clamp-2')).toBe(true);
+    expect((await screen.findByText(/Entrée libre/)).className).toContain(
+      'ticket-stacked:order-last',
+    );
   });
 
-  it('gives a stacked poster the room left on the ticket and never more, and keeps every other part whole', async () => {
+  it('keeps an A4 frame while the poster loads, then sizes the poster part to the poster', async () => {
+    const posterUrl = 'https://cdn.example/poster.png';
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+      concerts: [{ ...NEXT_CONCERT, posterUrl }],
     });
     const poster = await screen.findByAltText(/Le Pop-Up du Label/);
     const ticket = poster.closest('article');
-    expect(ticket?.classList.contains('ticket-stacked:min-h-0')).toBe(true);
-    expect(ticket?.classList.contains('ticket-stacked:max-h-full')).toBe(true);
-    expect(poster.classList.contains('ticket-stacked:min-h-0')).toBe(true);
-    expect(poster.classList.contains('ticket-stacked:object-contain')).toBe(true);
-    expect(poster.parentElement?.classList.contains('overflow-hidden')).toBe(true);
-    expect(selectMessagePart(screen.getByText(/Entrée libre/)).className).not.toContain('min-h-0');
-  });
-
-  it('keeps the split poster as tall as its ticket, beside the details', async () => {
-    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
-    });
-    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
-    const ticket = poster.closest('article');
-    expect(ticket?.dataset.ticketSplit).toBe('lg');
-    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
+    expect(ticket?.className).toContain(
+      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
+    expect(ticket?.className).toContain(
+      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
+    expect(ticket?.className).not.toContain('ticket-stacked:w-fit');
     expect(poster.className).toContain('aspect-[auto_210/297]');
-    expect(poster.classList.contains('ticket-split:h-full')).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Enlarge the poster' })).toBeNull();
+    expect(poster.className).toContain('ticket-stacked:w-full');
+    fireEvent.load(poster);
+    expect(poster.className).not.toContain('object-contain');
+    expect(poster.className).toContain('ticket-stacked:w-auto');
+    expect(poster.className).toContain(
+      'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain(
+      'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain('ticket-split:h-full');
+    expect(ticket?.dataset.ticketSplit).toBe('lg');
+    expect(ticket?.className).toContain('ticket-stacked:w-fit');
+    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
   });
 
-  it.each([
-    { language: 'en', open: 'Enlarge the poster', name: /^Poster of the gig/, close: 'Close' },
-    { language: 'fr', open: "Agrandir l'affiche", name: /^Affiche du concert/, close: 'Fermer' },
-  ])(
-    'opens the poster alone on a tap and closes it again, in $language',
-    async ({ language, open, name, close }) => {
-      stubScreenWidth('phone');
-      await i18next.changeLanguage(language);
-      try {
-        const posterUrl = 'https://cdn.example/poster.png';
-        renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-          concerts: [{ ...NEXT_CONCERT, posterUrl }],
-        });
-        fireEvent.click(await screen.findByRole('button', { name: open }));
-        const viewer = screen.getByRole('dialog', { name });
-        expect(within(viewer).getByRole('img').getAttribute('src')).toBe(posterUrl);
-        expect(within(viewer).queryByText(/Entrée libre/)).toBeNull();
-        fireEvent.click(within(viewer).getByRole('button', { name: close }));
-        await waitFor(() => {
-          expect(screen.queryByRole('dialog')).toBeNull();
-        });
-      } finally {
-        await i18next.changeLanguage('en');
-      }
-    },
-  );
+  it('keeps the poster width when a refetch signs the poster URL again', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const upcoming = {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=1' }],
+    };
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), upcoming, 200, queryClient);
+    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
+    fireEvent.load(poster);
+    upcoming.concerts = [
+      { ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=2' },
+    ];
+    await queryClient.invalidateQueries();
+    await waitFor(() => {
+      expect(screen.getByAltText(/Le Pop-Up du Label/).getAttribute('src')).toContain(
+        'signature=2',
+      );
+    });
+    const refetchedPoster = screen.getByAltText(/Le Pop-Up du Label/);
+    expect(refetchedPoster.closest('article')?.className).toContain('ticket-stacked:w-fit');
+    expect(refetchedPoster.className).toContain('ticket-stacked:w-auto');
+  });
 
   it('keeps the side-by-side ticket from 768 px when the concert has no poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
