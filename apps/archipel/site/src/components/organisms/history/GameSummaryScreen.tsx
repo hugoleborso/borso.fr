@@ -1,5 +1,6 @@
 import { ActionRow } from '@site/components/atoms/ActionRow';
 import { PageShell } from '@site/components/atoms/PageShell';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { KeyMomentRow } from '@site/components/molecules/history/KeyMomentRow';
@@ -63,7 +64,7 @@ export function GameSummaryScreen({
     setShared(await shareLink({ title: t('summary.shareTitle'), url }));
   };
   return (
-    <PageShell isScrollable>
+    <PageShell>
       <ScreenHeader
         title={answer === undefined ? t('summary.title') : labelMoment(answer.finishedAt)}
         backLabel={t('back')}
@@ -76,7 +77,7 @@ export function GameSummaryScreen({
                 label={t('summary.makeGroup')}
                 tone="paper"
                 iconSize={20}
-                onPress={() => setIsGrouping(!isGrouping)}
+                onPress={() => setIsGrouping(true)}
               />
             ) : null}
             {canOpenGroup && keptGroupId !== null ? (
@@ -103,7 +104,6 @@ export function GameSummaryScreen({
           {t(SHARE_OUTCOME_KEY[shared])}
         </p>
       )}
-      {showsGroupForm ? <CreateGroupForm fromGame={code} onCreated={onOpenGroup} /> : null}
       {statistics.isError ? (
         <div
           role="alert"
@@ -135,7 +135,10 @@ export function GameSummaryScreen({
             </span>
           </p>
           <h2 className="text-ink-soft text-label">{t('summary.keyMoments')}</h2>
-          <ul className="flex flex-col gap-1.5">
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the summary, its key moments
+            className="relative flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto"
+          >
             {listMomentLines(answer.seats, answer.statistics.keyMoments).map((moment) => (
               <KeyMomentRow
                 key={`${moment.revision}-${moment.kind}`}
@@ -173,6 +176,15 @@ export function GameSummaryScreen({
           <span className="truncate">{t('summary.replay')}</span>
         </TableButton>
       </ActionRow>
+      {showsGroupForm ? (
+        <SheetPanel
+          dim="light"
+          label={t('summary.makeGroup')}
+          onDismiss={() => setIsGrouping(false)}
+        >
+          <CreateGroupForm fromGame={code} onCreated={onOpenGroup} />
+        </SheetPanel>
+      ) : null}
     </PageShell>
   );
 }

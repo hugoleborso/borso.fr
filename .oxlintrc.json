@@ -593,14 +593,6 @@
     {
       "files": [
         "apps/*/site/src/**/*.test.{ts,tsx}",
-        "apps/archipel/site/src/components/atoms/ScreenView.tsx",
-        "apps/archipel/site/src/components/atoms/SheetPanel.tsx",
-        "apps/archipel/site/src/components/organisms/CreateRulesScreen.tsx",
-        "apps/archipel/site/src/components/organisms/CreateSeatsScreen.tsx",
-        "apps/archipel/site/src/components/organisms/JoinScreen.tsx",
-        "apps/archipel/site/src/components/organisms/LobbyScreen.tsx",
-        "apps/archipel/site/src/components/organisms/LogSheet.tsx",
-        "apps/archipel/site/src/components/organisms/VictoryScreen.tsx",
         "apps/borso-fr/site/src/components/organisms/StudioRail.tsx",
         "apps/borsouvertures/site/src/components/atoms/Modal.tsx",
         "apps/last-loop-lepin/site/src/components/atoms/Card.tsx",

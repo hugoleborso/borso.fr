@@ -50,16 +50,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
     setArrival(next);
   };
 
-  const signInChoices = (
-    <>
-      <QuickSignIn onSignedIn={arriveAs('signed-in')} />
-      <p className="text-ink-soft text-label flex h-[22px] items-center gap-2">
-        <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
-        {t('signIn.or')}
-        <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
-      </p>
-    </>
-  );
+  const quickSignIn = <QuickSignIn onSignedIn={arriveAs('signed-in')} />;
 
   const VIEW_BODY = {
     loading: <p className="text-ink-soft text-sm">{t('loading')}</p>,
@@ -91,7 +82,12 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
       ),
     'sign-in': (
       <>
-        {signInChoices}
+        {quickSignIn}
+        <p className="text-ink-soft text-label flex h-[22px] items-center gap-2">
+          <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+          {t('signIn.or')}
+          <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+        </p>
         <PasswordSignInForm
           onForgot={choosePanel('forgot')}
           onSignUp={choosePanel('sign-up')}
@@ -101,8 +97,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
     ),
     'sign-up': (
       <>
-        <h2 className="font-display text-lg">{t('signUp.title')}</h2>
-        {signInChoices}
+        {quickSignIn}
         <SignUpForm nickname={nickname} onSignedUp={arriveAs('signed-up')} />
         <TableButton tone="link" size="line" onPress={choosePanel('sign-in')}>
           {t('signIn.toSignIn')}
@@ -121,7 +116,6 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
       }
     : { title: t('title'), backLabel: t('back'), onBack };
   const shownPlayer = isForgot ? null : player;
-  const isGuest = shownPlayer?.isGuest === true;
 
   return (
     <PageShell isScrollable>
@@ -133,9 +127,6 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
           isGuest={shownPlayer.isGuest}
         />
       )}
-      {isGuest ? (
-        <p className="text-ink-soft text-left text-sm text-pretty">{t('guest.explanation')}</p>
-      ) : null}
       <div className="flex flex-1 flex-col gap-[5px] text-left">{VIEW_BODY[view]}</div>
     </PageShell>
   );

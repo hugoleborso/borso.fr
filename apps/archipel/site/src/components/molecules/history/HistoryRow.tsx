@@ -49,7 +49,6 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           </span>
         </span>
         <SeatStack
-          isFitted
           seats={entry.seats.map((seat) => ({
             key: String(seat.seat),
             nickname: seat.nickname,

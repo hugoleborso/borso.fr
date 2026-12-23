@@ -5,8 +5,7 @@
   "unreachable": "Le compte ne répond pas. Vérifie la connexion.",
   "retry": "Réessayer",
   "guest": {
-    "label": "Invité sur ce téléphone",
-    "explanation": "Tes parties restent sur ce téléphone. Garde-les en te connectant."
+    "label": "Invité sur ce téléphone"
   },
   "signIn": {
     "google": "Continuer avec Google",
@@ -25,11 +24,10 @@
     "done": "Connexion réussie. Tes parties te suivent."
   },
   "signUp": {
-    "title": "Créer un compte",
     "passwordHint": "10 caractères au moins.",
     "submit": "Créer le compte",
     "sent": "Compte créé. Un lien de confirmation part vers ton e-mail.",
-    "notSent": "L’e-mail de confirmation n’a pas pu partir, donc le compte n’est pas créé. Tu continues à jouer en invité. Réessaie plus tard."
+    "notSent": "L’e-mail n’est pas parti. Tu restes invité. Réessaie plus tard."
   },
   "forgot": {
     "title": "Mot de passe oublié",

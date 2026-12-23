@@ -34,6 +34,7 @@
     "vibrations": "Vibrations",
     "rules": {
       "title": "Règles du jeu",
+      "close": "Fermer les règles",
       "goal": "Le premier joueur qui atteint le nombre de points de la partie gagne, 10 par défaut.",
       "setup": "Chacun pose deux colonies et deux routes, dans l’ordre des sièges puis à rebours.",
       "roll": "À ton tour, lance les dés. Chaque tuile qui porte ce nombre donne une ressource à chaque colonie et deux à chaque ville posées sur ses coins.",

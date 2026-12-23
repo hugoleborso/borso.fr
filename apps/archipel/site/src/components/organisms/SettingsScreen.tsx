@@ -6,10 +6,10 @@ import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { useDeviceLanguage } from '@site/lib/device-language.hook';
 import { LANGUAGE_NAME_KEY } from '@site/lib/device-profile.core';
 import { loadProfile, saveProfile } from '@site/lib/device-profile.store';
-import { clsx } from 'clsx';
 import { CircleHelp, Feather, Vibrate, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RulesViewer } from './RulesViewer';
 
 interface SettingsScreenProps {
   readonly onBack: () => void;
@@ -18,16 +18,6 @@ interface SettingsScreenProps {
 
 const GAME_ICONS_ADDRESS = 'https://game-icons.net/';
 const LUCIDE_ADDRESS = 'https://lucide.dev/';
-
-const RULE_KEYS = [
-  'settings.rules.goal',
-  'settings.rules.setup',
-  'settings.rules.roll',
-  'settings.rules.act',
-  'settings.rules.seven',
-  'settings.rules.points',
-  'settings.rules.rush',
-] as const;
 
 const ROW =
   'pressable bg-well rounded-panel text-row flex h-13 w-full items-center gap-2.5 px-2.5 text-left';
@@ -84,22 +74,13 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
         <button
           type="button"
           className={ROW}
-          aria-expanded={areRulesOpen}
-          onClick={() => setAreRulesOpen(!areRulesOpen)}
+          aria-haspopup="dialog"
+          onClick={() => setAreRulesOpen(true)}
         >
           <CircleHelp aria-hidden="true" className="size-[22px]" />
           <span className="font-display flex-1">{t('settings.rules.title')}</span>
-          <span className={clsx('transition-transform', { 'rotate-90': areRulesOpen })}>
-            <GameIcon concept="ui.more" size={18} />
-          </span>
+          <GameIcon concept="ui.more" size={18} />
         </button>
-        {areRulesOpen ? (
-          <ol className="flex list-decimal flex-col gap-1.5 py-1 pr-2 pl-8 text-sm text-pretty">
-            {RULE_KEYS.map((key) => (
-              <li key={key}>{t(key)}</li>
-            ))}
-          </ol>
-        ) : null}
       </TableCard>
       <h2 className="text-ink-soft text-label">{t('settings.credits')}</h2>
       <TableCard layout="list">
@@ -114,6 +95,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
           <GameIcon concept="ui.more" size={18} />
         </a>
       </TableCard>
+      {areRulesOpen ? <RulesViewer onClose={() => setAreRulesOpen(false)} /> : null}
     </PageShell>
   );
 }

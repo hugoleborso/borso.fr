@@ -105,6 +105,10 @@ function answerGroupRoutes(input: RequestInfo | URL): Response {
   return url.endsWith('/leaderboard') ? answer({ rows: [], games: [] }) : answer({ group: GROUP });
 }
 
+function listScrollers(): readonly Element[] {
+  return [...document.querySelectorAll('[class*=overflow-y-auto]')];
+}
+
 beforeEach(() => {
   const container = document.createElement('div');
   document.body.append(container);
@@ -162,6 +166,62 @@ describe('GroupScreen', () => {
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({ url: expect.stringContaining('ABCD') }),
     );
+  });
+
+  const RANKING = {
+    rows: [{ playerId: 'p1', nickname: 'Ada', colour: 'red', wins: 1, points: 10, gamesPlayed: 1 }],
+    games: [
+      {
+        code: 'KX7PQ',
+        finishedAt: '2026-12-20T21:52:00.000Z',
+        winner: { nickname: 'Ada', colour: 'red', isBot: false },
+      },
+    ],
+  };
+
+  function serveRanking(): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        return await Promise.resolve(
+          url.endsWith('/leaderboard') ? answer(RANKING) : answer({ group: GROUP }),
+        );
+      }),
+    );
+  }
+
+  it('shows the ranking alone on its tab and the games on theirs, each the one list that scrolls', async () => {
+    serveRanking();
+    mountGroupScreen();
+    await settle();
+    expect(listScrollers()).toHaveLength(1);
+    expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.leaderboard'));
+    expect(document.body.textContent).not.toContain(translate('games.all'));
+    act(() => {
+      document.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
+    });
+    expect(document.body.textContent).toContain(translate('games.all'));
+    expect(listScrollers().map((list) => list.tagName)).toStrictEqual(['UL']);
+    expect(listScrollers()[0]?.children).toHaveLength(1);
+  });
+
+  it('opens the members in a sheet whose one scrolling list is the members, and leaves the ranking under it', async () => {
+    serveRanking();
+    mountGroupScreen();
+    await settle();
+    expect(document.body.textContent).not.toContain(translate('members.title'));
+    act(() => {
+      getButton(translate('invite.open')).click();
+    });
+    const sheet = document.querySelector('[role=dialog]');
+    const lists = [...(sheet?.querySelectorAll('[class*=overflow-y-auto]') ?? [])];
+    expect(lists.map((list) => list.tagName)).toStrictEqual(['UL']);
+    expect(lists[0]?.textContent).toContain('Ada');
+    expect(getButton(translate('invite.share')).closest('[role=dialog]')).toBe(sheet);
+    expect(
+      document.querySelector(`[aria-label="${translate('group.leaderboard')}"]`),
+    ).not.toBeNull();
   });
 
   it.each([

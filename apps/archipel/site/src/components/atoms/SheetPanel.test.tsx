@@ -152,6 +152,9 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
     ['light', 'no artboard, the token scrim'],
   ],
   'organisms/VictoryScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/groups/GroupScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/groups/GroupsScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/history/GameSummaryScreen.tsx': [['light', 'no artboard, the token scrim']],
 };
 
 function listSheetOwners(directory = ''): readonly string[] {

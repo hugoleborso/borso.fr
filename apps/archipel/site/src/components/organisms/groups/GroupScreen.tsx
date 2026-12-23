@@ -1,5 +1,6 @@
 import { ActionRow } from '@site/components/atoms/ActionRow';
 import { PageShell } from '@site/components/atoms/PageShell';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
 import { GroupGameItem } from '@site/components/molecules/groups/GroupGameItem';
@@ -34,8 +35,6 @@ interface GroupScreenProps {
   readonly onLeft: () => void;
 }
 
-const RECENT_GAME_COUNT = 3;
-
 // @FollowsBlueprint organism-query-owning
 export function GroupScreen({
   groupId,
@@ -58,7 +57,6 @@ export function GroupScreen({
   const [isShowingMembers, setIsShowingMembers] = useState(false);
   const games = leaderboard.data?.games ?? [];
   const isLeaderboard = tab === 'leaderboard';
-  const shownGames = isLeaderboard ? games.slice(0, RECENT_GAME_COUNT) : games;
   const isLeaderboardEmpty = leaderboard.isSuccess && games.length === 0;
   const liveGame = group.data?.liveGame ?? null;
   const refusal = selectGroupRefusal(group.error) ?? selectGroupRefusal(leaderboard.error);
@@ -88,8 +86,15 @@ export function GroupScreen({
       </PageShell>
     );
   }
+  const members = group.data?.members;
+  const isMembersSheetOpen = isShowingMembers && members !== undefined;
+  const startFailure = start.isError ? (
+    <p role="alert" className="shrink-0 text-center text-sm">
+      {t('start.failed')}
+    </p>
+  ) : null;
   return (
-    <PageShell isScrollable>
+    <PageShell>
       <ScreenHeader
         title={group.data?.name ?? t('group.title')}
         backLabel={t('back')}
@@ -99,34 +104,12 @@ export function GroupScreen({
             tone="paper"
             size="square"
             label={t('invite.open')}
-            onPress={() => setIsShowingMembers(!isShowingMembers)}
+            onPress={() => setIsShowingMembers(true)}
           >
             <UserPlus aria-hidden="true" className="size-5" />
           </TableButton>
         }
       />
-      {isShowingMembers && group.data !== undefined ? (
-        <>
-          <TableButton
-            tone="primary"
-            size="action"
-            label={liveGame === null ? t('invite.start') : t('invite.share')}
-            isBusy={start.isPending}
-            onPress={() => void invite()}
-          >
-            <Send aria-hidden="true" className="size-[22px]" />
-            <span className="min-w-0 leading-5">
-              {liveGame === null ? t('invite.start') : t('invite.share')}
-            </span>
-          </TableButton>
-          {shared === null ? null : (
-            <p className="text-ink-soft text-center text-sm" role="status">
-              {translateLobby(selectShareOutcomeLabelKey(shared))}
-            </p>
-          )}
-          <GroupMembersPanel groupId={groupId} members={group.data.members} onLeft={onLeft} />
-        </>
-      ) : null}
       {group.isError || leaderboard.isError ? (
         <div
           role="alert"
@@ -174,11 +157,15 @@ export function GroupScreen({
         ]}
       />
       {isLeaderboard && leaderboard.data !== undefined ? (
-        <TableCard>
+        <TableCard isShrinkable>
           {leaderboard.data.rows.length === 0 ? (
             <p className="text-ink-soft py-4 text-center text-balance">{t('board.empty')}</p>
           ) : (
-            <ol className="flex flex-col gap-1" aria-label={t('group.leaderboard')}>
+            <ol
+              // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the ranking
+              className="relative flex min-h-0 flex-col gap-1 overflow-y-auto"
+              aria-label={t('group.leaderboard')}
+            >
               {leaderboard.data.rows.map((row) => (
                 <LeaderboardItem
                   key={row.playerId}
@@ -191,13 +178,14 @@ export function GroupScreen({
           )}
         </TableCard>
       ) : null}
-      {shownGames.length > 0 ? (
+      {!isLeaderboard && games.length > 0 ? (
         <>
-          <h2 className="text-ink-soft text-label">
-            {isLeaderboard ? t('games.recent') : t('games.all')}
-          </h2>
-          <ul className="flex flex-col gap-[5px]">
-            {shownGames.map((game) => (
+          <h2 className="text-ink-soft text-label">{t('games.all')}</h2>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the games of the group
+            className="relative flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
+          >
+            {games.map((game) => (
               <GroupGameItem
                 key={game.code}
                 game={game}
@@ -217,11 +205,7 @@ export function GroupScreen({
       {!isLeaderboard && isLeaderboardEmpty ? (
         <p className="text-ink-soft py-4 text-center text-balance">{t('games.empty')}</p>
       ) : null}
-      {start.isError ? (
-        <p role="alert" className="text-center text-sm">
-          {t('start.failed')}
-        </p>
-      ) : null}
+      {isMembersSheetOpen ? null : startFailure}
       <ActionRow>
         <TableButton
           tone="primary"
@@ -236,6 +220,34 @@ export function GroupScreen({
           {t('start.again')}
         </TableButton>
       </ActionRow>
+      {isMembersSheetOpen ? (
+        <SheetPanel
+          dim="light"
+          label={t('invite.open')}
+          onDismiss={() => setIsShowingMembers(false)}
+        >
+          <TableButton
+            tone="primary"
+            size="action"
+            className="shrink-0"
+            label={liveGame === null ? t('invite.start') : t('invite.share')}
+            isBusy={start.isPending}
+            onPress={() => void invite()}
+          >
+            <Send aria-hidden="true" className="size-[22px]" />
+            <span className="min-w-0 leading-5">
+              {liveGame === null ? t('invite.start') : t('invite.share')}
+            </span>
+          </TableButton>
+          {startFailure}
+          {shared === null ? null : (
+            <p className="text-ink-soft shrink-0 text-center text-sm" role="status">
+              {translateLobby(selectShareOutcomeLabelKey(shared))}
+            </p>
+          )}
+          <GroupMembersPanel groupId={groupId} members={members} onLeft={onLeft} />
+        </SheetPanel>
+      ) : null}
     </PageShell>
   );
 }

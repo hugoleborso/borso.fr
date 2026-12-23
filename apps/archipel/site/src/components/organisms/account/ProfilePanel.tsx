@@ -1,6 +1,6 @@
 import { PLAYER_COLOURS, type PlayerColour } from '@domain/game-settings.types';
 import { Fingerprint, LogOut, UserRound } from 'lucide-react';
-import type { SubmitEvent } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
@@ -29,6 +29,8 @@ interface ProfilePanelProps {
   readonly onSignedOut: () => void;
 }
 
+type RefusalKey = ReturnType<typeof selectRefusalKey>;
+
 const ARRIVAL_NOTICE_KEY = {
   'signed-in': 'signIn.done',
   'signed-up': 'signUp.sent',
@@ -39,6 +41,20 @@ const RESEND_NOTICE_KEY = {
   none: 'profile.resent',
   refused: 'profile.resendRefused',
 } as const;
+
+type ProfileNotice =
+  | { readonly tone: 'refusal'; readonly key: RefusalKey }
+  | {
+      readonly tone: 'success';
+      readonly key:
+        | (typeof ARRIVAL_NOTICE_KEY)[AccountArrival]
+        | (typeof RESEND_NOTICE_KEY)[keyof typeof RESEND_NOTICE_KEY]
+        | 'profile.saved'
+        | 'profile.passkeyAdded'
+        | 'profile.emailUnverified';
+    };
+
+const EMAIL_TO_CONFIRM: ProfileNotice = { tone: 'success', key: 'profile.emailUnverified' };
 
 function readChosenColour(form: FormData): PlayerColour | undefined {
   const chosen = readTextField(form, 'colour');
@@ -53,22 +69,44 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   const resend = useVerificationResend();
   const signOut = useSignOut();
   const choices = selectProfileChoices(player, isPasskeySupported());
-  const failure = profileChange.error ?? addPasskey.error ?? resend.error ?? signOut.error;
+  const [latest, setLatest] = useState<ProfileNotice | null>(null);
+  const welcome: ProfileNotice | null =
+    arrival === null ? null : { tone: 'success', key: ARRIVAL_NOTICE_KEY[arrival] };
+  const reminder = choices.needsEmailConfirmation ? EMAIL_TO_CONFIRM : null;
+  const notice = latest ?? welcome ?? reminder;
+
+  function refuse(error: Error) {
+    setLatest({ tone: 'refusal', key: selectRefusalKey(error) });
+  }
+
+  function addAccessKey() {
+    addPasskey.mutate(undefined, {
+      onSuccess: () => setLatest({ tone: 'success', key: 'profile.passkeyAdded' }),
+      onError: refuse,
+    });
+  }
+
+  function resendLink() {
+    resend.mutate(undefined, {
+      onSuccess: (delivery) => setLatest({ tone: 'success', key: RESEND_NOTICE_KEY[delivery] }),
+      onError: refuse,
+    });
+  }
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    profileChange.mutate({
-      nickname: readTextField(form, 'nickname'),
-      colour: readChosenColour(form),
-    });
+    profileChange.mutate(
+      { nickname: readTextField(form, 'nickname'), colour: readChosenColour(form) },
+      {
+        onSuccess: () => setLatest({ tone: 'success', key: 'profile.saved' }),
+        onError: refuse,
+      },
+    );
   }
 
   return (
-    <div className="flex flex-col gap-5 text-left">
-      {arrival === null ? null : (
-        <AccountNotice tone="success">{t(ARRIVAL_NOTICE_KEY[arrival])}</AccountNotice>
-      )}
+    <div className="flex flex-col gap-2 text-left">
       <form className="flex flex-col gap-[5px]" onSubmit={save}>
         <AccountField
           label={t('profile.nickname')}
@@ -77,13 +115,13 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           autoComplete="nickname"
           defaultValue={player.nickname}
         />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-muted mb-1 text-sm">{t('profile.colour')}</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <fieldset>
+          <legend className="text-muted text-sm">{t('profile.colour')}</legend>
+          <div className="grid grid-cols-6 gap-1">
             {PLAYER_COLOURS.map((colour) => (
               <label
                 key={colour}
-                className="rounded-card has-checked:border-ink flex min-h-11 flex-col items-center gap-1 border-2 border-transparent p-1 text-xs"
+                className="rounded-panel has-checked:border-gold has-checked:bg-parchment has-focus-visible:outline-sea relative flex h-12.5 items-center justify-center border-2 border-transparent has-focus-visible:outline-2"
               >
                 <input
                   className="sr-only"
@@ -92,75 +130,51 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
                   value={colour}
                   defaultChecked={player.colour === colour}
                 />
-                <ColourSwatch colour={colour} size="small" />
-                {t(COLOUR_LABEL_KEY[colour])}
+                <ColourSwatch colour={colour} size="profile" />
+                <span className="sr-only">{t(COLOUR_LABEL_KEY[colour])}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        {profileChange.isSuccess ? (
-          <AccountNotice tone="success">{t('profile.saved')}</AccountNotice>
-        ) : null}
         <TableButton tone="primary" size="action" type="submit" isBusy={profileChange.isPending}>
           {t('profile.save')}
         </TableButton>
       </form>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-1">
         <h2 className="font-display text-lg">{t('profile.methods')}</h2>
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-wrap gap-x-3 text-sm">
           {player.signInMethods.map((method) => (
             <li key={method}>{t(METHOD_LABEL_KEY[method])}</li>
           ))}
         </ul>
         {player.email === null ? null : (
           <p className="text-muted text-sm wrap-anywhere">
-            {player.email} ·{' '}
-            {player.isEmailVerified ? t('profile.emailVerified') : t('profile.emailUnverified')}
+            {player.isEmailVerified
+              ? `${player.email} · ${t('profile.emailVerified')}`
+              : player.email}
           </p>
         )}
+        {notice === null ? null : <AccountNotice tone={notice.tone}>{t(notice.key)}</AccountNotice>}
         {choices.needsEmailConfirmation ? (
-          <TableButton
-            tone="link"
-            size="line"
-            isBusy={resend.isPending}
-            onPress={() => {
-              resend.mutate();
-            }}
-          >
+          <TableButton tone="link" size="line" isBusy={resend.isPending} onPress={resendLink}>
             {t('profile.resend')}
           </TableButton>
         ) : null}
-        {resend.data === undefined ? null : (
-          <AccountNotice tone="success">{t(RESEND_NOTICE_KEY[resend.data])}</AccountNotice>
-        )}
         {choices.canAddPasskey ? (
-          <TableButton
-            tone="paper"
-            size="bar"
-            isBusy={addPasskey.isPending}
-            onPress={() => {
-              addPasskey.mutate();
-            }}
-          >
+          <TableButton tone="paper" size="bar" isBusy={addPasskey.isPending} onPress={addAccessKey}>
             <Fingerprint aria-hidden="true" className="size-5" />
             {t('profile.addPasskey')}
           </TableButton>
         ) : null}
-        {addPasskey.isSuccess ? (
-          <AccountNotice tone="success">{t('profile.passkeyAdded')}</AccountNotice>
-        ) : null}
       </section>
 
-      {failure === null ? null : (
-        <AccountNotice tone="refusal">{t(selectRefusalKey(failure))}</AccountNotice>
-      )}
       <TableButton
         tone="paper"
         size="bar"
         isBusy={signOut.isPending}
         onPress={() => {
-          signOut.mutate(undefined, { onSuccess: onSignedOut });
+          signOut.mutate(undefined, { onSuccess: onSignedOut, onError: refuse });
         }}
       >
         <LogOut aria-hidden="true" className="size-5" />

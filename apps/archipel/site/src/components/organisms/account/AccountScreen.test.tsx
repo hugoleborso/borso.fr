@@ -230,14 +230,13 @@ describe('AccountScreen', () => {
   it('shows the forgotten password as its own screen titled as its artboard, and its back arrow returns to the sign-in', async () => {
     serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } } });
     const { user, onBack } = showAccount();
-    expect(await screen.findByText(translate('guest.explanation'))).toBeDefined();
-    await user.click(screen.getByRole('button', { name: translate('signIn.forgot') }));
+    await user.click(await screen.findByRole('button', { name: translate('signIn.forgot') }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('forgot.title'));
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
-    expect(screen.queryByText(translate('guest.explanation'))).toBeNull();
+    expect(screen.queryByText(translate('guest.label'))).toBeNull();
     await user.click(screen.getByRole('button', { name: translate('forgot.backToSignIn') }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('title'));
-    expect(screen.getByText(translate('guest.explanation'))).toBeDefined();
+    expect(screen.getByText(translate('guest.label'))).toBeDefined();
     expect(onBack).not.toHaveBeenCalled();
   });
 
@@ -394,13 +393,66 @@ describe('AccountScreen', () => {
     await user.click(screen.getByRole('button', { name: translate('profile.save') }));
     expect(await screen.findByText(translate('profile.saved'))).toBeDefined();
     expect(findRequest(sent, 'PATCH /api/me')?.body).toEqual({ nickname: 'Ada', colour: 'blue' });
-    expect(
-      screen.getByText(`ada@example.org · ${translate('profile.emailUnverified')}`),
-    ).toBeDefined();
+    expect(screen.getByText('ada@example.org')).toBeDefined();
     await user.click(screen.getByRole('button', { name: translate('profile.resend') }));
     expect(await screen.findByText(translate('profile.resent'))).toBeDefined();
     await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
+  });
+
+  it('shows the unconfirmed address until something happens, then only the latest result, refusals included', async () => {
+    serve({
+      ...STRANGER,
+      'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } },
+      'PATCH /api/me': [
+        { status: 200, body: { player: KEPT_PLAYER } },
+        { status: 400, body: { error: 'invalid-input' } },
+      ],
+      'POST /api/accounts/email-verification/resend': {
+        status: 200,
+        body: { emailDelivery: 'sent' },
+      },
+    });
+    const { user } = showAccount();
+    const readNotices = () =>
+      [...screen.queryAllByRole('status'), ...screen.queryAllByRole('alert')].map(
+        (notice) => notice.textContent,
+      );
+    const save = await screen.findByRole('button', { name: translate('profile.save') });
+    expect(readNotices()).toStrictEqual([translate('profile.emailUnverified')]);
+    await user.click(save);
+    await waitFor(() => {
+      expect(readNotices()).toStrictEqual([translate('profile.saved')]);
+    });
+    await user.click(screen.getByRole('button', { name: translate('profile.resend') }));
+    await waitFor(() => {
+      expect(readNotices()).toStrictEqual([translate('profile.resent')]);
+    });
+    await user.click(save);
+    await waitFor(() => {
+      expect(readNotices()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+    expect(screen.getByRole('button', { name: translate('profile.resend') })).toBeDefined();
+  });
+
+  it('draws the six colours on one row of discs, their names kept for a screen reader', async () => {
+    serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } } });
+    showAccount();
+    const blue = await screen.findByRole('radio', { name: translate('colours.blue') });
+    expect(blue.closest('.grid')?.className.split(' ')).toContain('grid-cols-6');
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+    expect(screen.getByText(translate('colours.blue')).className).toBe('sr-only');
+  });
+
+  it('opens the sign-up on its fields, with no second title and no « ou » line, which the sign-in keeps', async () => {
+    serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } } });
+    const { user } = showAccount();
+    const toSignUp = await screen.findByRole('button', { name: translate('signIn.toSignUp') });
+    expect(screen.getByText(translate('signIn.or'))).toBeDefined();
+    await user.click(toSignUp);
+    expect(screen.getByRole('button', { name: translate('signUp.submit') })).toBeDefined();
+    expect(screen.queryByText(translate('signIn.or'))).toBeNull();
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   });
 
   it('offers to add a passkey when the browser can make one', async () => {

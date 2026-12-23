@@ -75,7 +75,10 @@ export function VictoryScreen({
             : t('victory.turns', { count: length.count })}
         </p>
       </div>
-      <ol className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the screen, the final scores
+        className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
+      >
         {ranked.map((panel, index) => (
           <ScoreRow
             key={panel.seat}

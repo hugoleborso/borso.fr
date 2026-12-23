@@ -21,7 +21,7 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
         aria-label={t('list.open', { name: group.name })}
         onClick={onOpen}
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display truncate text-base leading-[26px]">{group.name}</span>
           <span className="text-ink-soft flex items-center gap-1.5">
             <Swords aria-hidden="true" className="size-[15px] shrink-0" />
@@ -38,14 +38,16 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
             </span>
           )}
         </span>
-        <SeatStack
-          seats={group.members.map((member) => ({
-            key: member.playerId,
-            nickname: member.nickname,
-            colour: member.colour,
-            isBot: false,
-          }))}
-        />
+        <span className="flex min-w-12 flex-1">
+          <SeatStack
+            seats={group.members.map((member) => ({
+              key: member.playerId,
+              nickname: member.nickname,
+              colour: member.colour,
+              isBot: false,
+            }))}
+          />
+        </span>
         <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
       </button>
     </li>

@@ -64,6 +64,14 @@ describe('CreateRulesScreen', () => {
     resetDraft();
   });
 
+  it('holds no scrolling area of its own, so a short phone scrolls the page alone', () => {
+    mount(<CreateRulesScreen />);
+    expect(document.querySelectorAll('[class*=overflow-y-auto]')).toHaveLength(0);
+    expect(document.querySelector('[data-page-shell]')?.className.split(' ')).toContain(
+      'min-h-full',
+    );
+  });
+
   it('turns an expansion and the friendly robber on', () => {
     mount(<CreateRulesScreen />);
     expect(readSwitch(translate('expansion.sea'))).toBe('false');

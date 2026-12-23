@@ -4,7 +4,7 @@
   "loading": "Loading…",
   "failed": "Your games could not be loaded.",
   "retry": "Try again",
-  "empty": "No games yet. Your next game will show up here.",
+  "empty": "No games yet.",
   "more": "Show more games",
   "filter": {
     "label": "Filter by mode, now: {{mode}}",

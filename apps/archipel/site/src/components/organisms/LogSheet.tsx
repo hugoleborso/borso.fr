@@ -65,7 +65,10 @@ export function LogSheet({ entries, reactions, seatOf, sentenceOf, onDismiss }: 
         <span className="flex-1" />
         <IconButton concept="ui.close" label={t('close')} size="square" onPress={onDismiss} />
       </div>
-      <ol className="flex max-h-[60dvh] flex-col gap-1.5 overflow-y-auto">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the sheet, the lines of the log
+        className="relative flex max-h-[60dvh] flex-col gap-1.5 overflow-y-auto"
+      >
         {isReactionTab
           ? reactions.map((heard) => (
               <li key={heard.id}>

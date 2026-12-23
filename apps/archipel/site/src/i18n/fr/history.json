@@ -4,7 +4,7 @@
   "loading": "Chargement…",
   "failed": "Impossible de charger tes parties.",
   "retry": "Réessayer",
-  "empty": "Aucune partie pour l’instant. Ta prochaine partie apparaîtra ici.",
+  "empty": "Aucune partie.",
   "more": "Voir plus de parties",
   "filter": {
     "label": "Filtrer par mode, actuel : {{mode}}",

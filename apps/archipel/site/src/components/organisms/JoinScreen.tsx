@@ -53,7 +53,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
         backLabel={t('back')}
         onBack={() => goBack({ name: 'home' })}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
+      <div className="flex flex-1 flex-col gap-[5px]">
         <TableCard>
           <div className="flex items-center gap-2">
             <GameIcon concept="ui.host" size={22} className="text-gold-deep" />

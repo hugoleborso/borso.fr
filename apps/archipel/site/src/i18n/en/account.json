@@ -5,8 +5,7 @@
   "unreachable": "The account does not answer. Check your connection.",
   "retry": "Try again",
   "guest": {
-    "label": "Guest on this phone",
-    "explanation": "Your games stay on this phone. Sign in to keep them."
+    "label": "Guest on this phone"
   },
   "signIn": {
     "google": "Continue with Google",
@@ -25,11 +24,10 @@
     "done": "Signed in. Your games follow you."
   },
   "signUp": {
-    "title": "Create an account",
     "passwordHint": "At least 10 characters.",
     "submit": "Create the account",
     "sent": "Account created. A confirmation link is on its way to your e-mail.",
-    "notSent": "The confirmation e-mail could not leave, so the account was not created. You keep playing as a guest. Try again later."
+    "notSent": "The e-mail was not sent. You are still a guest. Try again later."
   },
   "forgot": {
     "title": "Forgot your password",

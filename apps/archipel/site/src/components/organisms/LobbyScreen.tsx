@@ -170,7 +170,10 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
       <h2 className="font-display text-ink-soft text-label">
         {t('players', { seated: countSeated(cache), total: settings.seatCount })}
       </h2>
-      <ul className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
+      <ul
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the lobby, its seats
+        className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
+      >
         {seats.map((seat) => (
           <LobbySeatRow
             key={seat.seat}

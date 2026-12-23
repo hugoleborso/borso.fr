@@ -90,6 +90,21 @@ function sentenceOf(entry: LogEntry): string {
 
 // @FollowsBlueprint test-component-render
 describe('LogSheet', () => {
+  it('holds the hidden sentences of its lines inside the list, so the sheet around it never scrolls', () => {
+    mount(
+      <LogSheet
+        entries={ENTRIES}
+        reactions={[]}
+        seatOf={seatOf}
+        sentenceOf={sentenceOf}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const hidden = document.querySelector('ol .sr-only');
+    expect(hidden).not.toBeNull();
+    expect(document.querySelector('ol')?.className.split(' ')).toContain('relative');
+  });
+
   it('lists every line, then only the dice once that filter is chosen', () => {
     mount(
       <LogSheet

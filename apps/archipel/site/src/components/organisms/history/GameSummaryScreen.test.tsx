@@ -132,6 +132,20 @@ describe('GameSummaryScreen', () => {
     },
   );
 
+  it('scrolls its key moments alone, so the board and the buttons stay in view', async () => {
+    const moment = { revision: 4, turn: 3, seat: 0, kind: 'longest-road' };
+    answerStatistics({
+      ...KEPT_GAME_STATISTICS,
+      statistics: { ...KEPT_GAME_STATISTICS.statistics, keyMoments: [moment] },
+    });
+    mountSummary();
+    await settle();
+    const scrollers = [...document.querySelectorAll('[class*=overflow-y-auto]')];
+    expect(scrollers.map((list) => list.tagName)).toStrictEqual(['UL']);
+    expect(scrollers[0]?.children).toHaveLength(1);
+    expect(scrollers[0]?.closest('[data-page-shell]')?.className.split(' ')).toContain('h-full');
+  });
+
   it('offers no group button while the statistics load', () => {
     vi.stubGlobal(
       'fetch',
@@ -167,7 +181,7 @@ describe('GameSummaryScreen', () => {
         .querySelector<HTMLButtonElement>(`button[aria-label="${translate('summary.makeGroup')}"]`)
         ?.click();
     });
-    const createGroup = document.querySelector('form button[type="submit"]');
+    const createGroup = document.querySelector('[role=dialog] form button[type="submit"]');
     expect(createGroup?.textContent).toBe(i18next.getFixedT(null, 'groups')('create.submit'));
     expect(createGroup?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     const button = document.querySelector<HTMLButtonElement>(

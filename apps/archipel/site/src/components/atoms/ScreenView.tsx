@@ -17,6 +17,7 @@ const ENTRANCE_CLASS: Readonly<Record<ScreenEntrance, string>> = {
 };
 
 const SURFACE_CLASS: Readonly<Record<ScreenViewProps['surface'], string>> = {
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- holds a phone shorter than 667 px, where a page that fits at 375 by 667 would lose its last button
   paper: 'bg-paper overflow-y-auto',
   table: 'bg-table overflow-hidden',
 };

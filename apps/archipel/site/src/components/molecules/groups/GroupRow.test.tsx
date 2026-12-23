@@ -38,6 +38,34 @@ describe('GroupRow', () => {
     expect(classesOf(games)).toEqual(expect.arrayContaining(['text-xs', 'leading-5']));
   });
 
+  it('gives the name its whole width first and counts the members the rest has no room for', () => {
+    const members = Array.from({ length: 12 }, (_, index) => ({
+      playerId: `p${index}`,
+      nickname: `Joueur ${index}`,
+      colour: null,
+      isYou: false,
+    }));
+    render(<GroupRow group={{ ...GROUP, members }} moment="Aujourd’hui" onOpen={vi.fn()} />);
+    expect(classesOf('Les Bâtisseurs')).toContain('truncate');
+    expect(screen.getByText('Les Bâtisseurs').parentElement?.className.split(' ')).not.toContain(
+      'flex-1',
+    );
+    const stack = screen.getByTestId('seat-stack');
+    expect(stack.parentElement?.className.split(' ')).toEqual(
+      expect.arrayContaining(['min-w-12', 'flex-1']),
+    );
+    const chips = [...stack.children].filter((part) => part.textContent.startsWith('+'));
+    expect(chips.map((chip) => chip.textContent)).toStrictEqual([
+      '+12',
+      '+11',
+      '+10',
+      '+9',
+      '+8',
+      '+7',
+    ]);
+    expect(stack.children).toHaveLength(5 + chips.length);
+  });
+
   const lettersOfTheFrenchLineMeasuredOnOneLine = frenchGroups.live.lobby.length;
   it.each([
     ['fr', frenchGroups],

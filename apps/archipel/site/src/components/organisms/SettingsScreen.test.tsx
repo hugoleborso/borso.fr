@@ -89,17 +89,37 @@ describe('SettingsScreen', () => {
     expect(loadProfile().isSoundOn).toBe(false);
   });
 
-  it('opens the game rules in place', () => {
+  it('opens the seven rules in a full-screen text viewer that holds nothing else, and closes it from its button or Escape', () => {
     mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
-    const rulesRow = [...document.querySelectorAll('button')].find(
-      (button) => button.textContent === i18next.t('common:settings.rules.title'),
-    );
-    expect(document.body.textContent).not.toContain(i18next.t('common:settings.rules.goal'));
+    const goal = i18next.t('common:settings.rules.goal');
+    const openRules = () => {
+      act(() => {
+        [...document.querySelectorAll('button')]
+          .find((button) => button.textContent === i18next.t('common:settings.rules.title'))
+          ?.click();
+      });
+    };
+    expect(document.body.textContent).not.toContain(goal);
+    openRules();
+    const viewer = document.querySelector('[role=dialog]');
+    expect(viewer?.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']));
+    expect(viewer?.querySelector('h1')?.textContent).toBe(i18next.t('common:settings.rules.title'));
+    const text = viewer?.querySelector('[data-text-viewer]');
+    expect(text?.querySelectorAll('li')).toHaveLength(7);
+    expect(text?.className).toContain('overflow-y-auto');
+    const buttons = [...(viewer?.querySelectorAll('button') ?? [])];
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toStrictEqual([
+      i18next.t('common:settings.rules.close'),
+    ]);
     act(() => {
-      rulesRow?.click();
+      buttons[0]?.click();
     });
-    expect(rulesRow?.getAttribute('aria-expanded')).toBe('true');
-    expect(document.body.textContent).toContain(i18next.t('common:settings.rules.goal'));
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    openRules();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 
   it('switches the language of the device from a row of the 6 px button radius, and keeps it in the profile', () => {
