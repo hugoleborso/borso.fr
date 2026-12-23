@@ -1,7 +1,12 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_SNAPSHOT,
+  FRONT_END_APPS,
+  FULL_STACK_APPS,
   RANGES,
+  SENTRY_APPS,
   SECONDS_PER_WEEK,
   bucketOf,
   buildBugReportIndicators,
@@ -109,6 +114,22 @@ function pragmaJob(seconds: number, conclusion = 'success'): CiJob {
 function pragmaRun(createdAt: string, seconds: number): CiRun {
   return { id: 9, createdAt, event: 'pull_request', jobs: [pragmaJob(seconds)] };
 }
+
+describe('the apps the board lists', () => {
+  const folders = readdirSync('apps', { withFileTypes: true })
+    .filter((entry) => existsSync(join('apps', entry.name, 'package.json')))
+    .map((entry) => entry.name);
+
+  it('counts every app that has an API folder as one with an API', () => {
+    const withApi = folders.filter((app) => existsSync(join('apps', app, 'api')));
+    expect(FULL_STACK_APPS.toSorted()).toEqual(withApi.toSorted());
+  });
+
+  it('shows every app of the repository, Sentry included', () => {
+    expect([...FULL_STACK_APPS, ...FRONT_END_APPS].toSorted()).toEqual(folders.toSorted());
+    expect(SENTRY_APPS.toSorted()).toEqual(folders.toSorted());
+  });
+});
 
 describe('listWeekStarts', () => {
   it('lists the eight Mondays ending with the current week, oldest first', () => {

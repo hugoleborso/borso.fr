@@ -122,6 +122,7 @@ export const FULL_STACK_APPS: readonly string[] = [
   'skull-king',
   'talos',
   'borsouvertures',
+  'archipel',
 ];
 export const FRONT_END_APPS: readonly string[] = ['borso-fr'];
 export const SENTRY_APPS: readonly string[] = [
@@ -132,6 +133,7 @@ export const SENTRY_APPS: readonly string[] = [
   'talos',
   'borso-fr',
   'borsouvertures',
+  'archipel',
 ];
 export const BUG_REPORT_APP = 'pragma';
 export const REPOSITORY_ROW = 'repository';
