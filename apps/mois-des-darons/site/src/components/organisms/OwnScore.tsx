@@ -35,7 +35,7 @@ export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
       </h1>
       <p
         className={clsx(
-          'flex text-[1.0625rem] leading-tight font-bold whitespace-pre',
+          'flex items-baseline text-[1.0625rem] leading-tight font-bold whitespace-pre',
           isOver ? 'pr-34' : null,
         )}
       >

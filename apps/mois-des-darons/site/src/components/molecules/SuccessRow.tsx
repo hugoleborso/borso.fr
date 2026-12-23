@@ -52,7 +52,7 @@ export function SuccessRow({
       className={clsx(
         'flex flex-col border-b border-line bg-paper lg:border-b-0',
         ROW_CLASS_BY_HEIGHT[height],
-        isLead ? 'lg:col-span-2 lg:col-start-2 lg:row-start-1' : null,
+        isLead ? 'lg:col-span-2 lg:row-start-1 xl:col-start-2' : null,
       )}
     >
       <div className="flex min-h-18 shrink-0 items-center gap-3 pl-5 lg:min-h-22 lg:pl-4">

@@ -80,7 +80,7 @@ export function FeedBoard({
   return (
     <PageBody>
       <PageHeader title={t('screen.feed')} />
-      <div className="flex flex-col lg:grid lg:auto-rows-[5.5rem] lg:grid-flow-dense lg:grid-cols-3 lg:gap-5">
+      <div className="flex flex-col lg:grid lg:auto-rows-[5.5rem] lg:grid-flow-dense lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
         {groupByDay(successes).map(({ day, successes: declared }) => (
           <section key={day} aria-labelledby={day} className="lg:contents">
             <h2

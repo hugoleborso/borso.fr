@@ -59,11 +59,11 @@ describe('fitName', () => {
     expect(name.style.fontSize).toBe('16px');
   });
 
-  it('fits the name again when its row changes width', () => {
+  it('fits the name again when its row or its own room changes width', () => {
     const name = drawName(125);
     giveRoom(name, 101);
     fitName(name);
-    expect(observe).toHaveBeenCalledWith(name.parentElement);
+    expect(observe.mock.calls).toEqual([[name.parentElement], [name]]);
     giveRoom(name, 125);
     for (const callback of resizeCallbacks) callback();
     expect(name.style.fontSize).toBe('');

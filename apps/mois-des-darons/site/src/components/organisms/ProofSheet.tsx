@@ -37,7 +37,7 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
           )}
         />
       ) : null}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-nowrap">
         <Portrait
           pseudo={pseudo}
           photoAddress={getPortraitAddress({ id: memberId, photoVersion })}
@@ -45,15 +45,17 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
         <FittedName className="flex-1 text-[1.0625rem] font-bold">{pseudo}</FittedName>
         <span className="font-display text-3xl">{points}</span>
         {canRefuse && !isRefusing ? (
-          <Button
-            variant="quiet"
-            onClick={() => {
-              onRefuse(id);
-            }}
-          >
-            <Icon name="refuse" className="size-5" />
-            {t('feed.refuse')}
-          </Button>
+          <span className="grid basis-full lg:basis-auto">
+            <Button
+              variant="quiet"
+              onClick={() => {
+                onRefuse(id);
+              }}
+            >
+              <Icon name="refuse" className="size-5" />
+              {t('feed.refuse')}
+            </Button>
+          </span>
         ) : null}
       </div>
       {canRefuse && isRefusing ? <RefuseSuccessForm successId={id} onRefused={onClose} /> : null}

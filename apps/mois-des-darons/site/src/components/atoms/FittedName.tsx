@@ -12,7 +12,7 @@ export function FittedName({ children, className }: FittedNameProps) {
     <span
       key={`${children} ${className ?? ''}`}
       ref={fitName}
-      className={clsx('min-w-0 truncate', className)}
+      className={clsx('min-w-0 overflow-hidden whitespace-nowrap', className)}
     >
       {children}
     </span>

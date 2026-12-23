@@ -18,6 +18,7 @@ export function fitName(name: HTMLElement | null): (() => void) | undefined {
   if (!canObserve) return undefined;
   const observer = new ResizeObserver(fit);
   observer.observe(row);
+  observer.observe(name);
   document.fonts.addEventListener('loadingdone', fit);
   return () => {
     observer.disconnect();
