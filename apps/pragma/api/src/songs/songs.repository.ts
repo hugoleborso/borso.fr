@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { compositionTable } from '../compositions/compositions.schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { resolveSongOrigin, type SongOrigin } from '@domain/song-origin.core';
 import { masteryOverrideTable } from '../mastery/mastery.schema';
 import { deleteScoreHistoryOfDeletedSong } from '../mastery/mastery.service';
@@ -47,9 +48,11 @@ interface SongDecodedColumns {
 
 export type SongRow = Omit<SongTableRow, keyof SongDecodedColumns | 'chart'> & SongDecodedColumns;
 
-export type SongInsertShape = Omit<SongRow, 'id' | 'createdAt'>;
+export type SongPersistedShape = Partial<Omit<SongRow, 'id' | 'createdAt'>>;
 
-export type SongPersistedShape = Partial<SongInsertShape>;
+export type SongInsertShape = Omit<SongRow, 'id' | 'createdAt'> & {
+  readonly id?: string | undefined;
+};
 
 // @FollowsBlueprint repository-projection
 const PROJECTION = {
@@ -129,6 +132,7 @@ type SongUpdateEncoded = Partial<SongInsertEncoded>;
 
 function encodeInsert(values: SongInsertShape): SongInsertEncoded {
   return {
+    id: values.id,
     title: values.title,
     artist: values.artist,
     status: values.status,
@@ -218,17 +222,32 @@ export async function findSongByDeezerTrackId(deezerTrackId: string): Promise<So
   return row === undefined ? null : rowToSong(row);
 }
 
-export async function insertSong(values: SongInsertShape): Promise<SongRow> {
-  return await insertSongWithin(getDatabase(), values);
+export async function insertSong(values: SongInsertShape): Promise<WrittenRow<SongRow>> {
+  return await insertSongOnceWithin(getDatabase(), values);
 }
 
 export async function insertSongWithin(
   executor: DatabaseExecutor,
   values: SongInsertShape,
 ): Promise<SongRow> {
-  const [row] = await executor.insert(songTable).values(encodeInsert(values)).returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return rowToSong(row);
+  const written = await insertSongOnceWithin(executor, values);
+  return written.row;
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+async function insertSongOnceWithin(
+  executor: DatabaseExecutor,
+  values: SongInsertShape,
+): Promise<WrittenRow<SongRow>> {
+  const [row] = await executor
+    .insert(songTable)
+    .values(encodeInsert(values))
+    .onConflictDoNothing({ target: songTable.id })
+    .returning(PROJECTION);
+  return await selectWrittenRow(
+    row === undefined ? undefined : rowToSong(row),
+    async () => await findSongByIdWithin(executor, values.id ?? ''),
+  );
 }
 
 function spotifyTrackOfTheStoredDeezerTrack(updates: SongPersistedShape): {

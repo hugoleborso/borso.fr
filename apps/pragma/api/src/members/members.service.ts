@@ -34,6 +34,7 @@ export async function createMember(input: MemberCreateInput): Promise<MemberRow>
     color = pickPaletteHex(existing.length);
   }
   return await insertMember({
+    id: input.id,
     firstName: input.firstName,
     color,
     avatarS3Key: input.avatarS3Key ?? null,

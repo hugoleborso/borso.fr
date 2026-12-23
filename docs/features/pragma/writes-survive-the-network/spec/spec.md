@@ -44,6 +44,12 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - **`idempotent_write` table.** `key` (primary key), `member_id`, `request_fingerprint` (method, path and body), `status`, `body`, `created_at`, `answered_at`. Rows older than 30 days go with the existing daily job. A change that waited more than 14 days is shown as refused and is not sent.
 - **Creates.** A create accepts the `id` the phone chose. A second create of the same `id` answers with the row that exists.
 
+### Records
+
+| Record | Its own record, or part of what | Created from | Operator's answer |
+| --- | --- | --- | --- |
+| idempotent_write | part of the change a member sent: the answer of the server, kept 30 days or until the member is deleted | every form of pragma that changes something, when its change reaches the server | no screen shows it, because such a screen would serve no purpose, 2026-12-23 |
+
 ## Limits
 
 - Two members who edit the same field while one is offline: the last one to arrive wins, as today.

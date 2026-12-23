@@ -12,6 +12,10 @@ const runStreakReminder = vi.fn((now: Date) => {
 
 vi.mock('@hono/aws-lambda', () => ({ handle: () => httpHandler }));
 vi.mock('./app', () => ({ createApp: () => ({}) }));
+const forgetOldWrites = vi.fn<(now: Date) => Promise<void>>(() => Promise.resolve());
+vi.mock('./idempotent-writes/idempotent-writes.service', () => ({
+  forgetOldWrites: (now: Date) => forgetOldWrites(now),
+}));
 vi.mock('./streaks/streak-reminder.service', () => ({
   runStreakReminder: (now: Date) => runStreakReminder(now),
 }));
@@ -88,6 +92,26 @@ describe('handler', () => {
     expect(reminderClocks.at(0)).toBeInstanceOf(Date);
     expect(httpHandler).not.toHaveBeenCalled();
     expect(flushErrorReports).toHaveBeenCalledOnce();
+  });
+
+  it('forgets old answers on the same daily event, whatever the hour the reminder accepts', async () => {
+    const handler = await loadHandler();
+
+    await handler(REMINDER_EVENT);
+
+    expect(forgetOldWrites).toHaveBeenCalledOnce();
+    expect(forgetOldWrites.mock.calls[0]?.[0]).toBe(reminderClocks.at(0));
+  });
+
+  it('still reminds the members when old answers cannot be forgotten, and reports it', async () => {
+    const failure = new Error('cleanup down');
+    forgetOldWrites.mockRejectedValueOnce(failure);
+    const handler = await loadHandler();
+
+    await handler(REMINDER_EVENT);
+
+    expect(runStreakReminder).toHaveBeenCalledOnce();
+    expect(reportUnhandledError).toHaveBeenCalledExactlyOnceWith(failure);
   });
 
   it('reports and rethrows a failing streak reminder, then flushes', async () => {

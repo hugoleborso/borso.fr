@@ -11,6 +11,7 @@ import {
 import { type InstrumentId, type Lineup, withoutInstrument } from '@domain/lineup.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { memberInstrumentTable, memberTable } from '../members/members.schema';
 import { lineupOverrideSchema, setlistEntryTable } from '../setlists/setlists.schema';
 import { dropInstrumentFromCharts } from '../songs/song-charts.core';
@@ -102,19 +103,35 @@ export async function listInstrumentIdsWithin(executor: DatabaseExecutor): Promi
   return rows.map((row) => row.id);
 }
 
-export async function insertInstrument(input: InstrumentCreateInput): Promise<InstrumentRow> {
+async function findInstrumentById(id: string): Promise<InstrumentRow | null> {
+  const [row] = await getDatabase()
+    .select(PROJECTION)
+    .from(instrumentTable)
+    .where(eq(instrumentTable.id, id))
+    .limit(1);
+  return row === undefined ? null : rowToInstrument(row);
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertInstrument(
+  input: InstrumentCreateInput,
+): Promise<WrittenRow<InstrumentRow>> {
   const database = getDatabase();
   const [row] = await database
     .insert(instrumentTable)
     .values({
+      id: input.id,
       name: input.name,
       ...encodeFamily(input.family),
       icon: input.icon ?? null,
       position: input.position ?? defaultPositionForFamily(input.family),
     })
+    .onConflictDoNothing({ target: instrumentTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return rowToInstrument(row);
+  return await selectWrittenRow(
+    row === undefined ? undefined : rowToInstrument(row),
+    async () => await findInstrumentById(input.id ?? ''),
+  );
 }
 
 export async function updateInstrument(

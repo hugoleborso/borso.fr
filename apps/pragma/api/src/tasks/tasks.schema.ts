@@ -27,6 +27,7 @@ const taskFieldShape = {
 };
 
 export const taskCreateSchema = z.object({
+  id: z.guid().optional(),
   ...taskFieldShape,
   notes: taskFieldShape.notes.default(''),
   status: taskFieldShape.status.default(DEFAULT_TASK_STATUS),
@@ -49,7 +50,11 @@ export const taskListToolInputSchema = z.object({
   status: z.enum(TASK_STATUSES).optional(),
   ...pageInputShape,
 });
-export const taskCreateFieldsSchema = taskCreateSchema.omit({ assigneeId: true, songId: true });
+export const taskCreateFieldsSchema = taskCreateSchema.omit({
+  id: true,
+  assigneeId: true,
+  songId: true,
+});
 export const taskSaveToolInputSchema = z
   .object({ task: referenceSchema.optional() })
   .extend(taskUpdateSchema.omit({ assigneeId: true, songId: true }).shape)

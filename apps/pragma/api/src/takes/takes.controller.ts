@@ -83,6 +83,7 @@ export function buildTakesRouter() {
           context.req.valid('json'),
           { memberId: readMemberId(context), now: readNow() },
         );
+        if (outcome.kind === 'id-taken') return context.json({ error: outcome.kind }, 409);
         if (outcome.kind === 'moment-past-end') {
           return context.json({ error: outcome.kind }, UNPROCESSABLE_STATUS);
         }

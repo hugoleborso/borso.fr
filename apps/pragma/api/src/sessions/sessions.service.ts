@@ -80,7 +80,8 @@ export async function createSession(
   input: SessionCreateInput,
   actor: WriteActor,
 ): Promise<SessionRow> {
-  const session = await insertSession(buildSessionInsertShape(input));
+  const { row: session, isNew } = await insertSession(buildSessionInsertShape(input), input.id);
+  if (!isNew) return session;
   await notifySessionWritten('session-created', session, actor);
   return session;
 }

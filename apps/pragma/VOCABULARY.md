@@ -498,6 +498,29 @@ Lives in: `domain/stale-scope.core.ts`, `api/src/realtime/stale-scope.core.ts`
 
 Invariants: `domain/INVARIANTS.md`
 
+## Idempotent write
+
+A write a tab sent with a key of its own in the `Idempotency-Key` header, and the
+answer the API keeps for it, so the same write sent again is not applied twice
+(ADR-2026-12-23T0102).
+
+Lives in: `api/src/idempotent-writes/` (`idempotent_write`)
+
+Invariants: `api/src/idempotent-writes/INVARIANTS.md`
+
+Not to be confused with: a **kept write**, which is the rule that says which
+requests may carry a key.
+
+## Kept write
+
+A write the site keeps on the phone until the API has answered it. The
+exceptions hold a secret, need the network at that moment, or have a queue of
+their own.
+
+Lives in: `domain/kept-write.core.ts`
+
+Invariants: `api/src/idempotent-writes/INVARIANTS.md`
+
 ## VAPID key pair
 
 The key pair a stage signs every push with, and whose public half a device

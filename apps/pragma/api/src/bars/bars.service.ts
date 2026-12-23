@@ -63,7 +63,7 @@ export async function getBarById(id: string): Promise<BarRow | null> {
 }
 
 export async function createBar(input: BarCreateInput): Promise<BarRow> {
-  return await insertBar(valuesFromCreate(input));
+  return await insertBar({ id: input.id, ...valuesFromCreate(input) });
 }
 
 /**

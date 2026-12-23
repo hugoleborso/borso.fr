@@ -3,6 +3,7 @@ import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { memberTable } from '../members/members.schema';
 import { takeCommentTable, takeTable } from './takes.schema';
 import type {
@@ -178,16 +179,32 @@ async function getWrittenCommentWithin(
   return comment;
 }
 
+async function findCommentWithin(
+  executor: DatabaseExecutor,
+  commentId: string,
+): Promise<TakeCommentView | null> {
+  const [comment] = await selectComments(executor)
+    .where(eq(takeCommentTable.id, commentId))
+    .limit(1);
+  return comment ?? null;
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
 export async function insertCommentWithin(
   executor: DatabaseExecutor,
   comment: TakeCommentInsert,
-): Promise<TakeCommentView> {
+): Promise<WrittenRow<TakeCommentView>> {
   const [inserted] = await executor
     .insert(takeCommentTable)
     .values(comment)
+    .onConflictDoNothing({ target: takeCommentTable.id })
     .returning({ id: takeCommentTable.id });
-  if (inserted === undefined) throw new Error('insert returned no row');
-  return await getWrittenCommentWithin(executor, comment.takeId, inserted.id);
+  return await selectWrittenRow(
+    inserted === undefined
+      ? undefined
+      : await getWrittenCommentWithin(executor, comment.takeId, inserted.id),
+    async () => await findCommentWithin(executor, comment.id ?? ''),
+  );
 }
 
 export async function updateComment(

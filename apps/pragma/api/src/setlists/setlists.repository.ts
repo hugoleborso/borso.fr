@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, max, ne, or, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { selectAudienceChoiceSetlistId, selectNextLinkPosition } from './setlists.core';
 import {
   AUDIENCE_CHOICE_SETLIST_KIND,
@@ -40,8 +41,14 @@ export async function listSetlists(): Promise<SetlistRow[]> {
 }
 
 export async function findSetlistById(setlistId: string): Promise<SetlistRow | null> {
-  const database = getDatabase();
-  const rows = await database
+  return await findSetlistByIdWithin(getDatabase(), setlistId);
+}
+
+async function findSetlistByIdWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+): Promise<SetlistRow | null> {
+  const rows = await executor
     .select(SETLIST_PROJECTION)
     .from(setlistTable)
     .where(eq(setlistTable.id, setlistId))
@@ -96,17 +103,24 @@ export async function listManualSetlistSongIdsOfSession(sessionId: string): Prom
   return rows.map((row) => row.songId);
 }
 
+// @FollowsBlueprint repository-idempotent-upsert
 export async function insertSetlistWithin(
   executor: DatabaseExecutor,
-  name: string,
-  kind: SetlistKind,
-): Promise<SetlistRow> {
-  const [row] = await executor
+  values: {
+    readonly id?: string | undefined;
+    readonly name: string;
+    readonly kind: SetlistKind;
+  },
+): Promise<WrittenRow<SetlistRow>> {
+  const [inserted] = await executor
     .insert(setlistTable)
-    .values({ name, kind })
+    .values(values)
+    .onConflictDoNothing({ target: setlistTable.id })
     .returning(SETLIST_PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return row;
+  return await selectWrittenRow(
+    inserted,
+    async () => await findSetlistByIdWithin(executor, values.id ?? ''),
+  );
 }
 
 export async function insertSessionLinkAtEndWithin(

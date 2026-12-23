@@ -49,6 +49,7 @@ const barFieldShape = {
 };
 
 export const barCreateSchema = z.object({
+  id: z.guid().optional(),
   ...barFieldShape,
   notes: barFieldShape.notes.default(''),
   city: barFieldShape.city.default(null),

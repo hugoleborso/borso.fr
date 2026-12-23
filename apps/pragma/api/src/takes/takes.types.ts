@@ -20,7 +20,7 @@ export type TakeInsert = Omit<typeof takeTable.$inferInsert, 'contentType'> & {
   readonly contentType: TakeContentType;
 };
 
-export type TakeCommentInsert = Omit<TakeCommentTableInsert, 'id'>;
+export type TakeCommentInsert = TakeCommentTableInsert;
 
 export type TakeCommentChanges = Partial<Pick<TakeCommentTableInsert, 'body' | 'atSeconds'>>;
 
@@ -43,7 +43,8 @@ export type TakeCommentWriteOutcome =
   | { readonly kind: 'ok'; readonly comment: TakeCommentView }
   | { readonly kind: 'take-not-found' }
   | { readonly kind: 'comment-not-found' }
-  | { readonly kind: 'moment-past-end' };
+  | { readonly kind: 'moment-past-end' }
+  | { readonly kind: 'id-taken' };
 
 export type TakeCommentsOutcome =
   | { readonly kind: 'ok'; readonly comments: TakeCommentView[] }

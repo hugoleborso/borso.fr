@@ -42,6 +42,7 @@ const SLICES_HOLDING_NO_BAND_DATA = new Set([
   'auth',
   'database',
   'helpers',
+  'idempotent-writes',
   'mcp',
   'notifications',
   'read-batch',

@@ -12,6 +12,7 @@ import { reportTaggedFailure } from './helpers/observability/error-reporting.ada
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { answerUnhandledError } from './helpers/observability/unhandled-error.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { buildIdempotentWriteGate } from './idempotent-writes/idempotent-writes.middleware';
 import { buildImprovementsRouter } from './improvements/improvements.controller';
 import { buildInspirationsRouter } from './inspirations/inspirations.controller';
 import { buildInstrumentsRouter } from './instruments/instruments.controller';
@@ -72,6 +73,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .use('*', traceRequests)
     .use('*', recordWideEvents)
     .use('*', cors())
+    .use('*', buildIdempotentWriteGate())
     .use('*', buildWrittenRootsAnnouncer(readStaleBroadcastSettings(options.realtime)))
     .onError(answerUnhandledError)
     .get('/api/health', (context) => context.json({ ok: true }))

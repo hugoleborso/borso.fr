@@ -63,6 +63,7 @@ interface SpotifyResolvable {
 
 function valuesFromCreate(input: SongCreateInput): SongInsertShape {
   return {
+    id: input.id,
     title: input.title,
     artist: input.artist,
     status: input.status,
@@ -119,13 +120,18 @@ async function refuseTakenDeezerTrack(
   return { kind: 'deezer-track-taken', holder };
 }
 
+type SongInsertOutcome =
+  | { readonly kind: 'ok'; readonly song: SongRow; readonly isNew: boolean }
+  | DeezerTrackTaken;
+
 export async function insertSongWithoutNotice(
   input: SongCreateInput,
   options: ResolveSpotifyOptions = {},
-): Promise<SongCreateOutcome> {
+): Promise<SongInsertOutcome> {
   const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
   try {
-    return { kind: 'ok', song: await insertSong(values) };
+    const { row: song, isNew } = await insertSong(values);
+    return { kind: 'ok', song, isNew };
   } catch (error) {
     return await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
   }
@@ -139,13 +145,15 @@ export async function createSong(
 ): Promise<SongCreateOutcome> {
   const outcome = await insertSongWithoutNotice(input, options);
   if (outcome.kind !== 'ok') return outcome;
+  const { song, isNew } = outcome;
+  if (!isNew) return { kind: 'ok', song };
   await notifyBand({
     kind: 'song-created',
     actorMemberId: actor.memberId,
-    songId: outcome.song.id,
-    songTitle: outcome.song.title,
+    songId: song.id,
+    songTitle: song.title,
   });
-  return outcome;
+  return { kind: 'ok', song };
 }
 
 const CATALOGUE_SONG_FIELDS = { status: 'idea', origin: 'original' } as const;
@@ -283,7 +291,7 @@ function suggestedSongInput(track: ExternalSongHit): SongCreateInput {
   };
 }
 
-async function insertSuggestedSong(track: ExternalSongHit): Promise<SongCreateOutcome> {
+async function insertSuggestedSong(track: ExternalSongHit): Promise<SongInsertOutcome> {
   return await insertSongWithoutNotice(suggestedSongInput(track));
 }
 

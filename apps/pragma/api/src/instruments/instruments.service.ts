@@ -37,7 +37,8 @@ export async function getInstrumentsSorted(): Promise<InstrumentWithPlayersRow[]
 export async function createInstrument(
   input: InstrumentCreateInput,
 ): Promise<InstrumentWithPlayersRow> {
-  return { ...(await insertInstrument(input)), players: [] };
+  const { row, isNew } = await insertInstrument(input);
+  return { ...row, players: isNew ? [] : await listPlayersOfInstrument(row.id) };
 }
 
 export type PatchInstrumentResult =

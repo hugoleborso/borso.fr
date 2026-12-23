@@ -29,6 +29,8 @@ Held by: `takes.controller.test.ts` › deleting the author keeps their takes an
 
 ## Take comment
 
+- A comment sent twice under one identifier is written once.
+Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › writes one comment under it, and refuses one that belongs to another take
 - A comment's moment is never past the end of its take.
 Held by: `takes.controller.test.ts` › accepts a moment at the very end and refuses one a second past it
 - Deleting a member keeps their comments, shown with no name.

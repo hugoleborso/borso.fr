@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import {
   BAR_STATUSES,
   type AvailableSupport,
@@ -107,11 +108,15 @@ export async function findBarById(id: string): Promise<BarRow | null> {
   return rows[0] === undefined ? null : toBarRow(rows[0]);
 }
 
-export async function insertBar(values: BarPersistedShape): Promise<BarRow> {
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertBar(
+  values: BarPersistedShape & { readonly id?: string | undefined },
+): Promise<BarRow> {
   const database = getDatabase();
   const [row] = await database
     .insert(barTable)
     .values({
+      id: values.id,
       name: values.name ?? '',
       status: values.status ?? 'lead',
       notes: values.notes ?? '',
@@ -124,9 +129,13 @@ export async function insertBar(values: BarPersistedShape): Promise<BarRow> {
       concertMood: values.concertMood ?? null,
       availableSupport: encodeAvailableSupportColumn(values.availableSupport ?? []),
     })
+    .onConflictDoNothing({ target: barTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return toBarRow(row);
+  const written = await selectWrittenRow(
+    row === undefined ? undefined : toBarRow(row),
+    async () => await findBarById(values.id ?? ''),
+  );
+  return written.row;
 }
 
 export async function updateBar(id: string, updates: BarPersistedShape): Promise<BarRow | null> {

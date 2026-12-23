@@ -50,6 +50,7 @@ const SECRET_TABLES_BLOCKED_ON_PREVIEW = [
   'auth_verification',
   'calendar_feed',
   'concert_registration',
+  'idempotent_write',
   'member_calendar_feed',
   'member_passkey',
   'push_subscription',

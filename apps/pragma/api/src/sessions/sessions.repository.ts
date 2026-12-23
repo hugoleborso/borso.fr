@@ -3,6 +3,7 @@ import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { concertRegistrationTable } from '../concert-registrations/concert-registrations.schema';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { deleteGearOfSessionBeingDeleted } from '../gear-items/gear-items-cascade.service';
 import { sessionSetlistTable } from '../setlists/setlists.schema';
 import { detachTakesOfDeletedSession } from '../takes/takes.service';
@@ -82,14 +83,21 @@ export async function findSessionById(id: string): Promise<SessionRow | null> {
   return row === undefined ? null : rowToSession(row);
 }
 
-export async function insertSession(values: SessionInsertShape): Promise<SessionRow> {
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertSession(
+  values: SessionInsertShape,
+  id: string | undefined,
+): Promise<WrittenRow<SessionRow>> {
   const database = getDatabase();
   const [row] = await database
     .insert(sessionTable)
-    .values(encodeSessionInsert(values))
+    .values({ id, ...encodeSessionInsert(values) })
+    .onConflictDoNothing({ target: sessionTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return rowToSession(row);
+  return await selectWrittenRow(
+    row === undefined ? undefined : rowToSession(row),
+    async () => await findSessionById(id ?? ''),
+  );
 }
 
 export async function updateSession(

@@ -38,6 +38,11 @@ Held by: `setlists.controller.test.ts` › keeps positions distinct when an appe
   nothing behind.
 Held by: `setlists.controller.test.ts` › refuses an entry for a setlist deleted while the entry was being written
 
+- Songs sent twice under the same identifiers join the setlist once.
+Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › adds a batch of songs once, under the identifiers it names
+- An entry or a break never answers for a setlist it does not belong to.
+Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › refuses an identifier that belongs to another setlist, and shows nothing of it
+
 ## Setlist break
 
 - Songs and breaks share one running order. Deleting either closes the gap.

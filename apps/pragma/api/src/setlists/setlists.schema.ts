@@ -18,6 +18,7 @@ import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm
 import { z } from 'zod';
 import { namedLineupSchema, referenceSchema } from '../mcp/tool-input.schema';
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
+import { hasNoDuplicate, isEveryEntryNamed } from './setlists.schema.utils';
 
 export const SETLIST_KINDS = ['manual', 'audience_choice'] as const;
 
@@ -80,6 +81,7 @@ export const setlistBreakTable = pgTable('setlist_break', {
 const setlistBreakLabelSchema = z.string().trim().max(SETLIST_BREAK_LABEL_MAX_LENGTH);
 
 export const setlistBreakCreateSchema = z.object({
+  id: z.guid().optional(),
   afterEntryId: z.guid(),
   label: setlistBreakLabelSchema.default(''),
 });
@@ -105,6 +107,8 @@ const setlistEntryFieldShape = {
 };
 
 export const setlistEntryCreateSchema = z.object({
+  id: z.guid().optional(),
+  index: z.number().int().min(0).optional(),
   ...setlistEntryFieldShape,
   energy: setlistEntryFieldShape.energy.default(null),
   lineupOverride: setlistEntryFieldShape.lineupOverride.default(null),
@@ -117,13 +121,12 @@ export const setlistEntryUpdateSchema = z.object(setlistEntryFieldShape).partial
 
 export const SETLIST_BATCH_ADD_MAX = 200;
 
-function hasNoDuplicate(songIds: readonly string[]): boolean {
-  return new Set(songIds).size === songIds.length;
-}
-
-export const setlistEntryBatchCreateSchema = z.object({
-  songIds: z.array(z.guid()).min(1).max(SETLIST_BATCH_ADD_MAX).refine(hasNoDuplicate),
-});
+export const setlistEntryBatchCreateSchema = z
+  .object({
+    songIds: z.array(z.guid()).min(1).max(SETLIST_BATCH_ADD_MAX).refine(hasNoDuplicate),
+    entryIds: z.array(z.guid()).refine(hasNoDuplicate).optional(),
+  })
+  .refine(isEveryEntryNamed);
 
 export type SetlistEntryPersistedUpdate = z.infer<typeof setlistEntryUpdateSchema>;
 
@@ -132,6 +135,7 @@ export const setlistReorderSchema = z.object({
 });
 
 export const setlistCreateSchema = z.object({
+  id: z.guid().optional(),
   name: z.string().trim().max(SETLIST_NAME_MAX_LENGTH).default(''),
   sessionId: z.guid().nullable().default(null),
 });

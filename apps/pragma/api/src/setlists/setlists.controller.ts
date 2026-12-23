@@ -206,6 +206,7 @@ export function buildSetlistsRouter() {
         const input = context.req.valid('json');
         const appended = await appendEntry(id, input, readActor(context));
         if (appended.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
+        if (appended.kind === 'id-taken') return context.json({ error: 'id-taken' }, 409);
         return context.json({ entry: appended.entry }, 201);
       },
     )
@@ -217,8 +218,8 @@ export function buildSetlistsRouter() {
         const { id } = context.req.valid('param');
         const input = context.req.valid('json');
         const added = await addEntries(id, input, readActor(context));
-        if (added.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
-        if (added.kind === 'song-not-found') return context.json({ error: 'song-not-found' }, 404);
+        if (added.kind === 'id-taken') return context.json({ error: added.kind }, 409);
+        if (added.kind !== 'ok') return context.json({ error: added.kind }, 404);
         return context.json({ entries: added.entries }, 201);
       },
     )
@@ -269,10 +270,8 @@ export function buildSetlistsRouter() {
       async (context) => {
         const { id } = context.req.valid('param');
         const inserted = await insertBreak(id, context.req.valid('json'), readActor(context));
-        if (inserted.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
-        if (inserted.kind === 'entry-not-found') {
-          return context.json({ error: 'entry-not-found' }, 404);
-        }
+        if (inserted.kind === 'id-taken') return context.json({ error: inserted.kind }, 409);
+        if (inserted.kind !== 'ok') return context.json({ error: inserted.kind }, 404);
         return context.json({ setlistBreak: inserted.setlistBreak, breaks: inserted.breaks }, 201);
       },
     )

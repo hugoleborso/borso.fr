@@ -23,6 +23,12 @@ Measured on 2026-12-22, in Sentry, CloudWatch and the Lambda logs.
 5. A warm read waits on fewer sequential steps than before, where a trace shows a needless one. The proof is a trace, a query count or a local measurement, stated beside the change. A gain in production is labelled inferred.
 6. The back control of a page leads to its parent page, and the browser's own back does not bounce between the two.
 
+### Records
+
+| Record | Its own record, or part of what | Created from | Operator's answer |
+| --- | --- | --- | --- |
+| idempotent_write | part of the change a member sent: the answer of the server, kept 30 days or until the member is deleted | every form of pragma that changes something, when its change reaches the server | no screen shows it, because such a screen would serve no purpose, 2026-12-23 |
+
 ## Out of scope
 
 - More memory, more concurrency, a warmer. The operator decides those.
