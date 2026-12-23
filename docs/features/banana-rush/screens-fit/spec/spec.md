@@ -4,7 +4,7 @@
 
 A player of Banana Rush reads only what helps them play. The rules are the *Product invariants* of `docs/standards/05-frontend-architecture.md`.
 
-Every screen already fits, so this spec deletes two texts and sizes the header for a thumb. It changes no other layout, no API, no data and no action.
+Every screen already fits, so this spec deletes two texts, sizes the header for a thumb and removes three controls that can only be refused. It changes no other layout, no API, no data and no action.
 
 ## Measured today
 
@@ -31,6 +31,15 @@ In each *Video path* the site is `http://localhost:5177`. `<finished>` is the co
 
 3. **The header is made for a thumb.** The « Banana Rush » link and each language button are at least 44 px high and wide. The page still does not scroll at either size.
    *Video path*: `/`, tap « EN », tap « FR ».
+
+4. **A spectator reads the end of the game.** A reader without a seat sees no « Rejouer », because it is always refused. « Récap » and « Accueil » stay.
+   *Video path*: `/partie/<finished>` in a browser that holds no seat, tap « Récap », tap « Retour aux scores ».
+
+5. **A spectator watches a round.** A reader without a seat sees no bid pad, because every bid is refused. They see the players and the state of the round.
+   *Video path*: `/partie/<second>` in a browser that holds no seat, try to scroll.
+
+6. **A full table says so at once.** When every seat is taken, the sentence that today answers the submit takes the place of the form, with the way home.
+   *Video path*: `/partie/<lobby>` in a browser that holds no seat, tap the way home.
 
 ## Product choices
 

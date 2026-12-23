@@ -27,3 +27,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 01:26] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/banana-rush/site/src/components/organisms/FinalScoreboard.tsx)
 - [2026-12-23 01:28] `technical-validator` a test log written there by the banana-rush validator held Skull King test results when read back, a rerun in a labelled folder held its own (where: /tmp/claude-0/s/548265915802/scratchpad/core.log)
+- [2026-12-23 01:38] `visual-validator` The video paths name http://localhost:5177 while the validation brief gave http://localhost:5175. (where: docs/features/banana-rush/screens-fit/spec/spec.md Behaviours)
+- [2026-12-23 01:39] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-23 01:40] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; python3 - <<'E' p='docs/features/banana-rush/screens-fit/spec/spec.md';s=ope … ssion: https://claude.ai/code/session_01K69KnCVrKSpA8xPhbGrrXi" 2>&1 | tail -4; git log --oneline -1)
