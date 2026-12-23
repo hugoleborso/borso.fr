@@ -7,7 +7,6 @@ import type { PanelState } from '@site/lib/game-screen.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { deriveStealNameRoom, selectStealNameSize, type StealNameSize } from './steal-name.core';
 
 interface StealSheetProps {
   readonly victims: readonly PanelState[];
@@ -19,17 +18,10 @@ const SHOWN_CARD_BACKS = 3;
 
 const MOST_VICTIMS_PER_ROW = 3;
 
-const NAME_CLASS_BY_SIZE: Readonly<Record<StealNameSize, string>> = {
-  usual: 'text-sm',
-  small: 'text-label',
-  smallest: 'text-xs',
-};
-
 // @FollowsBlueprint organism-presentational
 export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
   const { t } = useTranslation('game');
   const cardsPerRow = Math.min(victims.length, MOST_VICTIMS_PER_ROW);
-  const nameRoom = deriveStealNameRoom(cardsPerRow);
   return (
     <SheetPanel dim="medium" label={t('steal.title')}>
       <div className="flex items-center justify-center gap-2" aria-hidden="true">
@@ -62,7 +54,7 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
               <span
                 className={clsx(
                   'max-w-full wrap-anywhere',
-                  NAME_CLASS_BY_SIZE[selectStealNameSize(nameOf(victim.seat), nameRoom)],
+                  cardsPerRow === MOST_VICTIMS_PER_ROW ? 'text-xs' : 'text-sm',
                 )}
               >
                 {nameOf(victim.seat)}

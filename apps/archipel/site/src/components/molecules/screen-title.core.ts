@@ -22,8 +22,7 @@ export function selectTitleFit(title: string, hasAside: boolean): TitleFit {
   const step = TITLE_STEPS.find(
     ({ longest, lines, letterPixels }) =>
       title.length <= longest &&
-      countWrappedLines(title, 'fraunces', ROOM_BESIDE_AN_ASIDE_AT_375_PIXELS / letterPixels) <=
-        lines,
+      countWrappedLines(title, ROOM_BESIDE_AN_ASIDE_AT_375_PIXELS / letterPixels) <= lines,
   );
   return step?.fit ?? 'four-lines';
 }

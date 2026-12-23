@@ -59,14 +59,15 @@ function nameOf(seat: number): string {
 
 // @FollowsBlueprint test-component-render
 describe('StealSheet', () => {
-  it('writes a long word smaller rather than break it, and the other names as usual', () => {
-    const names = ['', 'Christophe1991', 'Hugo', 'MONTMORENCY'];
-    const victims = PANELS.filter((panel) => panel.seat !== 0);
-    mount(<StealSheet victims={victims} nameOf={(seat) => names[seat] ?? ''} onSteal={vi.fn()} />);
-    const sizes = [...document.querySelectorAll('section button span.wrap-anywhere')].map((name) =>
-      name.className.replace('max-w-full wrap-anywhere ', ''),
-    );
-    expect(sizes).toStrictEqual(['text-label', 'text-sm', 'text-xs']);
+  it.each([
+    [3, 'text-xs'],
+    [2, 'text-sm'],
+  ])('with %i cards in a row, writes every name in %s', (count, size) => {
+    const victims = PANELS.filter((panel) => panel.seat !== 0).slice(0, count);
+    mount(<StealSheet victims={victims} nameOf={nameOf} onSteal={vi.fn()} />);
+    const names = [...document.querySelectorAll('section button span.wrap-anywhere')];
+    expect(names).toHaveLength(count);
+    for (const name of names) expect(name.className.split(' ')).toContain(size);
   });
 
   it('offers one button per victim and steals from the tapped one', () => {
