@@ -189,3 +189,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 16:44] `pragma-visual-1631` it printed Done and the field read empty, but the form saved the former name; Control+a then Backspace emptied it for the page too (where: agent-browser fill '<input>' '')
 - [2026-12-23 16:58] `pragma-visual-1646` after a setlist or song name was changed with psql, reopening the page in the same browser session kept showing the old name; a new session showed the new one (where: http://localhost:5174/catalog/<id>?tab=info)
 - [2026-12-23 16:59] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-23 17:11] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; git push -u origin claude/serene-ptolemy-trx06m 2>&1 | tail -4; git status -sb | head -2; [ -z "$(git log origin/claude/serene-ptolemy-trx06m..HEAD)" ] && echo PUSHED)
