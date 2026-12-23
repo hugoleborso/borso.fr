@@ -39,6 +39,11 @@ function identifySource(source: string): string {
 
 export function mergeSources(own: string | undefined, others: readonly string[]): string[] {
   const sources = own === undefined ? others : [own, ...others];
-  const identities = sources.map(identifySource);
-  return sources.filter((_, index) => identities.indexOf(identities[index] ?? '') === index);
+  const seenIdentities = new Set<string>();
+  return sources.filter((source) => {
+    const identity = identifySource(source);
+    const isFirst = !seenIdentities.has(identity);
+    seenIdentities.add(identity);
+    return isFirst;
+  });
 }
