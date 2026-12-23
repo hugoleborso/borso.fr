@@ -15,7 +15,7 @@ export type StageAim = (aspect: number) => StageSight;
 export const STAGE_VIEWS = {
   audience: { eye: { x: 0.1, y: 2.2, z: 6.2 }, target: { x: 0.2, y: 0.62, z: -0.1 } },
   top: { eye: { x: 0.2, y: 9, z: 0.3 }, target: { x: 0.2, y: 0, z: 0.05 } },
-  guitar: { eye: { x: -3.4, y: 1.9, z: 3.2 }, target: { x: -1.95, y: 0.6, z: 0.1 } },
+  guitar: { eye: { x: -2.9, y: 1.9, z: 3.2 }, target: { x: -1.95, y: 0.6, z: 0.1 } },
   drums: { eye: { x: -1, y: 2.15, z: 1.75 }, target: { x: -0.42, y: 0.65, z: -0.75 } },
   piano: { eye: { x: 3.3, y: 2.1, z: 1.6 }, target: { x: 1.75, y: 1, z: -0.4 } },
   bass: { eye: { x: 1.9, y: 1.9, z: 3.3 }, target: { x: 1.6, y: 0.7, z: 0.7 } },

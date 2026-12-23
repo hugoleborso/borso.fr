@@ -1,6 +1,7 @@
 /** @Feature sessions */
 
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useRef } from 'react';
+import { type Location, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import {
   isOpenedByPicking,
@@ -27,20 +28,28 @@ export function useStageFullScreen(): StageFullScreen {
   const location = useLocation();
   const navigate = useNavigate();
   const navigateTo = useNavigateTo();
+  const movedFrom = useRef<Location | null>(null);
   const isPageBehind = isOpenedFromThePage(location.state);
+  const moveOnce = (move: () => void): void => {
+    const isAlreadyMoving = movedFrom.current === location;
+    if (isAlreadyMoving) return;
+    movedFrom.current = location;
+    move();
+  };
   const enterWith = (state: object): void =>
-    navigateTo({ search: selectStageSearch(search, true) }, { state });
+    moveOnce(() => navigateTo({ search: selectStageSearch(search, true) }, { state }));
+  const goBackToPage = (): void => {
+    if (isPageBehind) {
+      void navigate(ONE_ENTRY_BACK);
+      return;
+    }
+    navigateTo({ search: selectStageSearch(search, false) }, { replace: true });
+  };
   return {
     isFullScreen: isStageFullScreen(search),
     isPickVisit: isStageFullScreen(search) && isOpenedByPicking(location.state),
     enter: () => enterWith(OPENED_FROM_THE_PAGE),
     enterByPicking: () => enterWith(OPENED_BY_PICKING),
-    leave: () => {
-      if (isPageBehind) {
-        void navigate(ONE_ENTRY_BACK);
-        return;
-      }
-      navigateTo({ search: selectStageSearch(search, false) }, { replace: true });
-    },
+    leave: () => moveOnce(goBackToPage),
   };
 }

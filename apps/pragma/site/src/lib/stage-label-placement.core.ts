@@ -61,7 +61,11 @@ function keepBetween(value: number, lowest: number, highest: number): number {
   return Math.max(lowest, Math.min(value, highest));
 }
 
-function placePinnedLabel(box: LabelBox, frame: LabelBox, controls: readonly LabelBox[]): LabelBox {
+function placePinnedLabel(
+  box: LabelBox,
+  frame: LabelBox,
+  controls: readonly LabelBox[],
+): LabelBox | null {
   const width = box.right - box.left;
   const height = box.bottom - box.top;
   const left = keepBetween(box.left, frame.left, frame.right - width);
@@ -76,9 +80,7 @@ function placePinnedLabel(box: LabelBox, frame: LabelBox, controls: readonly Lab
     .flatMap((control) => [control.top - CONTROL_GAP - height, control.bottom + CONTROL_GAP])
     .toSorted((one, other) => Math.abs(one - top) - Math.abs(other - top));
   const places = [top, ...besideControls].map(placeAt);
-  return (
-    places.find((place) => isBoxWithin(place, frame) && isClearOf(place, controls)) ?? placeAt(top)
-  );
+  return places.find((place) => isBoxWithin(place, frame) && isClearOf(place, controls)) ?? null;
 }
 
 const CENTRE_OF_SIGHT = { x: 0, y: 0, z: Number.POSITIVE_INFINITY };
@@ -112,7 +114,7 @@ export function placeLabels(
     const isFree = isBoxWithin(box, frame) && isClearOf(box, taken);
     if (!candidate.isInFront || (!isFree && !candidate.isPinned)) return null;
     const placed = candidate.isPinned ? placePinnedLabel(box, frame, controls) : box;
-    taken.push(placed);
+    if (placed !== null) taken.push(placed);
     return placed;
   });
 }

@@ -58,6 +58,13 @@ const ROW_CLASS_BY_SIZE = {
   long: 'text-meta leading-tight',
   longest: 'text-meta leading-tight',
 } as const satisfies Readonly<Record<TitleSize, string>>;
+const CONNECTED_ROW_CLASS =
+  'relative isolate flex items-center gap-3 border-b border-rule ' +
+  '[@media(height<38rem)]:grid [@media(height<38rem)]:min-h-11 [@media(height<38rem)]:grid-cols-[minmax(0,1fr)_auto] [@media(height<38rem)]:content-center [@media(height<38rem)]:gap-y-0';
+const CONNECTED_DETAIL_CLASS =
+  'max-w-2/5 text-meta text-ink-soft [@media(height<38rem)]:row-start-2 [@media(height<38rem)]:leading-tight [@media(height<38rem)]:max-w-none';
+const CONNECTED_CHEVRON_CLASS =
+  'shrink-0 text-ink-faint [@media(height<38rem)]:col-start-2 [@media(height<38rem)]:row-span-2 [@media(height<38rem)]:row-start-1';
 const FIELD_LABEL_CLASS =
   'text-label whitespace-nowrap font-medium tracking-wider uppercase text-ink-soft';
 
@@ -184,15 +191,12 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
             className="m-0 min-h-0 list-none overflow-y-auto p-0"
           >
             {props.connectedItems.map((connected) => (
-              <li
-                key={connected.id}
-                className="relative isolate flex items-center gap-3 border-b border-rule"
-              >
+              <li key={connected.id} className={CONNECTED_ROW_CLASS}>
                 <ListRow
                   isChevronShown={false}
                   isCoveringItsRow
                   onClick={() => props.onSelect(connected.id)}
-                  className="min-w-0 flex-1"
+                  className="min-w-0 flex-1 [@media(height<38rem)]:min-h-0"
                 >
                   <span
                     className={composeClassName(
@@ -207,9 +211,9 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
                   name={connected.label}
                   text={formatItemDetail(connected)}
                   fit="one-line-when-short"
-                  className="max-w-2/5 text-meta text-ink-soft"
+                  className={CONNECTED_DETAIL_CLASS}
                 />
-                <Icon name="chevR" className="shrink-0 text-ink-faint" />
+                <Icon name="chevR" className={CONNECTED_CHEVRON_CLASS} />
               </li>
             ))}
           </ul>

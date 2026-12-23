@@ -68,6 +68,26 @@ function isWholeInFrame(box: StageBox, { eye, target }: StageSight, aspect: numb
   );
 }
 
+function listCornersOf({ min, max }: StageBox): Vector3[] {
+  return [min, max].flatMap((side) =>
+    [min, max].flatMap((level) => [min, max].map(({ z }) => new Vector3(side.x, level.y, z))),
+  );
+}
+
+function listNamesInFront(model: StageModel, box: StageBox, sight: StageSight): string[] {
+  const eye = new Vector3(sight.eye.x, sight.eye.y, sight.eye.z);
+  const obstacles = model.root.children.filter(
+    ({ name }) => name !== 'guitar' && name !== 'guitar-stand',
+  );
+  return listCornersOf(box).flatMap((corner) => {
+    const reach = corner.clone().sub(eye);
+    const raycaster = new Raycaster(eye, reach.clone().normalize(), 0, reach.length());
+    return obstacles
+      .filter((node) => raycaster.intersectObjects(readMeshes(node), false).length > 0)
+      .map((node) => node.name);
+  });
+}
+
 describe('buildStageModel', () => {
   let model: StageModel;
   beforeEach(() => {
@@ -86,6 +106,20 @@ describe('buildStageModel', () => {
       }
     },
   );
+
+  it.each([
+    ['360 x 740', 360 / 740],
+    ['375 x 812', 375 / 812],
+    ['390 x 844', 390 / 844],
+    ['430 x 932', 430 / 932],
+    ['the narrowest frame', 0.4],
+    ['a wide screen', 2.2],
+  ])('lets nothing stand between the eye and the guitar at %s', (_size, aspect) => {
+    const sight = selectViewSight('guitar', aspect, model.listBoxes(VIEW_SUBJECTS.guitar));
+    const [guitar] = model.listBoxes(['guitar']);
+    if (guitar === undefined) throw new Error('no guitar on the stage');
+    expect(listNamesInFront(model, guitar, sight)).toEqual([]);
+  });
 
   it('finds where to hang a name, on an object and on a cable', () => {
     expect(model.findAnchor('console')).toBeInstanceOf(Vector3);

@@ -246,6 +246,25 @@ describe('the stage of the gear page in full screen', () => {
     expect(await within(dialog).findByRole('dialog', { name: 'Edit the item' })).toBeTruthy();
   });
 
+  it('gives Escape to the sheet while a save runs, never to the full screen under it', async () => {
+    stubGearApi(STAGED, () => deferred<Response>().promise);
+    renderAt(GEAR_PATH);
+    const dialog = await enterFullScreen();
+    await waitFor(() => expect(scene.open).toHaveBeenCalled());
+    pickMicOnStage();
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Edit' }));
+    const sheet = await within(dialog).findByRole('dialog', { name: 'Edit the item' });
+    const save = within(sheet).getByRole('button', { name: 'Save' });
+    save.focus();
+    fireEvent.click(save);
+    await waitFor(() => expect(save).toHaveProperty('disabled', true));
+    await waitFor(() => expect(document.activeElement).toBe(sheet));
+    const isLeftToTheBrowser = fireEvent.keyDown(sheet, { key: 'Escape' });
+    expect(isLeftToTheBrowser).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit the item' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Stage in 3D' })).toBeTruthy();
+  });
+
   it('keeps what was typed in the sheet, and says there that the only item was not deleted', async () => {
     const answer = deferred<Response>();
     stubGearApi(STAGED.slice(0, 1), () => answer.promise);

@@ -1,7 +1,7 @@
 import type { JSX, ReactNode, SyntheticEvent } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { focusFirstField } from '../../lib/modal-dialog.adapter';
+import { holdFocusOnAttach } from '../../lib/modal-dialog.adapter';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
@@ -95,7 +95,7 @@ export function Sheet({
     >
       <Modal data-sheet className={sheetVariants({ size })}>
         <Dialog
-          ref={focusFirstField}
+          ref={holdFocusOnAttach}
           role={role}
           aria-label={label}
           className="flex min-h-0 flex-auto flex-col outline-none"

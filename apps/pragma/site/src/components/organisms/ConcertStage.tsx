@@ -133,7 +133,7 @@ export function ConcertStage({
         role="group"
         aria-label={t('gear.stage.layersLabel')}
         data-stage-controls
-        className="relative z-30 flex justify-end gap-1.5 px-2 pt-2"
+        className="relative z-30 flex flex-wrap justify-end gap-1.5 px-2 pt-2"
       >
         {isToggleShown ? (
           <IconButton

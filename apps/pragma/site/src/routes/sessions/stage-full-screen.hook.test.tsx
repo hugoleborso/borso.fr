@@ -39,6 +39,14 @@ function press(name: string): void {
   act(() => screen.getByRole('button', { name }).click());
 }
 
+function pressTwiceBeforeTheScreenMoves(name: string): void {
+  act(() => {
+    const button = screen.getByRole('button', { name });
+    button.click();
+    button.click();
+  });
+}
+
 function readAddress(): string | null {
   return screen.getByRole('status', { name: '' }).textContent;
 }
@@ -71,6 +79,21 @@ describe('useStageFullScreen', () => {
     press('leave');
     expect(readAddress()).toBe(`false POP ${GEAR}`);
     expect(readVisit()).toBe('false');
+  });
+
+  it.each(['enter', 'pick'])('adds one entry for two quick touches on %s', (name) => {
+    renderAt(GEAR);
+    pressTwiceBeforeTheScreenMoves(name);
+    expect(readAddress()).toBe(`true PUSH ${GEAR}?stage=full`);
+    press('leave');
+    expect(readAddress()).toBe(`false POP ${GEAR}`);
+  });
+
+  it('goes back once for two quick touches on leave', () => {
+    renderAt(GEAR);
+    press('enter');
+    pressTwiceBeforeTheScreenMoves('leave');
+    expect(readAddress()).toBe(`false POP ${GEAR}`);
   });
 
   it('stays on the concert when the full screen was opened from its address', () => {

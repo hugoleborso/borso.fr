@@ -76,9 +76,11 @@ const COLUMN_CLASS =
   'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
 const CARD_COLUMN_CLASS =
   'sticky top-[calc(var(--page-header-height,0px)+1rem)] flex max-h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] min-w-0 flex-col self-start';
+const FULL_SCREEN_STAGE_CLASS =
+  'flex min-h-0 min-w-0 flex-1 flex-col portrait:min-h-[calc(11.875rem+env(safe-area-inset-top))]';
 const FULL_SCREEN_CARD_CLASS =
-  'flex max-h-3/5 shrink-0 flex-col bg-paper px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-ink ' +
-  'landscape:max-h-none landscape:w-[calc(20rem+env(safe-area-inset-right))] landscape:pt-[calc(0.5rem+env(safe-area-inset-top))] landscape:pr-[calc(1rem+env(safe-area-inset-right))] landscape:lg:w-96';
+  'flex max-h-3/5 min-h-0 flex-col bg-paper px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-ink ' +
+  'landscape:max-h-none landscape:shrink-0 landscape:w-[calc(20rem+env(safe-area-inset-right))] landscape:pt-[calc(0.5rem+env(safe-area-inset-top))] landscape:pr-[calc(1rem+env(safe-area-inset-right))] landscape:lg:w-96';
 const PINNED_COLUMN_TOP_CLASS =
   'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--page-header-height,0px) stage-landscape:top-0';
 const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
@@ -157,27 +159,24 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
       </div>
     </>
   );
-  const gearList = (
-    <>
-      {rows.length === 0 ? (
-        <EmptyState icon="clipboard">{t('gear.stage.nothing')}</EmptyState>
-      ) : (
-        <ul className="m-0 list-none p-0">
-          {rows.map((item) => (
-            <StageGearRow
-              key={item.id}
-              item={item}
-              members={members}
-              venueName={venueName}
-              onSelect={() => selection.pick(item.id)}
-              onHoldingChange={(holding) => onChange({ id: item.id, ...holding })}
-              onInstalledChange={(isInstalled) => onChange({ id: item.id, isInstalled })}
-            />
-          ))}
-        </ul>
-      )}
-    </>
-  );
+  const gearList =
+    rows.length === 0 ? (
+      <EmptyState icon="clipboard">{t('gear.stage.nothing')}</EmptyState>
+    ) : (
+      <ul className="m-0 list-none p-0">
+        {rows.map((item) => (
+          <StageGearRow
+            key={item.id}
+            item={item}
+            members={members}
+            venueName={venueName}
+            onSelect={() => selection.pick(item.id)}
+            onHoldingChange={(holding) => onChange({ id: item.id, ...holding })}
+            onInstalledChange={(isInstalled) => onChange({ id: item.id, isInstalled })}
+          />
+        ))}
+      </ul>
+    );
   const channelRows = listChannelRows(items);
   const consoleNote = findConsoleNote(items);
   const copyChannels = (): void =>
@@ -269,7 +268,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
       {isFullScreen ? (
         <SceneStage label={t('gear.stage.title')} onClose={fullScreen.leave}>
           <div className="group/full-screen flex min-h-0 flex-1 flex-col landscape:flex-row">
-            <div ref={stageHost.settleIn} className="flex min-h-0 min-w-0 flex-1 flex-col" />
+            <div ref={stageHost.settleIn} className={FULL_SCREEN_STAGE_CLASS} />
             {card === null ? null : (
               <div className={FULL_SCREEN_CARD_CLASS}>
                 <div className="empty:hidden *:p-0">{props.writeFailure}</div>

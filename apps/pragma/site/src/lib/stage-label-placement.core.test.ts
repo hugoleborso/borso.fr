@@ -111,9 +111,15 @@ describe('placeLabels', () => {
     ]);
   });
 
-  it('keeps a pinned label on a stage its buttons fill', () => {
-    const everywhere = { left: 0, top: 0, right: 200, bottom: 100 };
-    expect(placeLabels([{ ...LABEL, isPinned: true }], FRAME, [everywhere])).toEqual([BOX]);
+  it('draws no pinned label under the buttons of a stage they fill, and gives its place to no one', () => {
+    const upper = { left: 0, top: 0, right: 200, bottom: 42 };
+    const lower = { left: 0, top: 58, right: 200, bottom: 100 };
+    const pinned = { ...LABEL, isPinned: true };
+    const lowName = { ...LABEL, height: 4, y: 61 };
+    expect(placeLabels([pinned, lowName], FRAME, [upper, lower])).toEqual([
+      null,
+      { ...BOX, top: 48, bottom: 52 },
+    ]);
   });
 
   it.each([

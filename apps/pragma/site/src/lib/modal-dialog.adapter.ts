@@ -10,6 +10,7 @@ const FIRST_FIELD_SELECTOR =
   '[data-sheet-body] input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [data-sheet-body] textarea, [data-sheet-body] select';
 const CLOSE_BUTTON_SELECTOR = '[data-sheet-close]';
 const CHOSEN_FOCUS_SELECTOR = '[data-sheet-focus]';
+const DISABLED_FOCUS_SELECTOR = ':disabled:focus';
 const FOCUS_WITHOUT_SCROLLING: FocusOptions = { preventScroll: true };
 
 export function focusFirstField(dialog: HTMLElement | null): void {
@@ -18,6 +19,20 @@ export function focusFirstField(dialog: HTMLElement | null): void {
     dialog?.querySelector<HTMLElement>(FIRST_FIELD_SELECTOR) ??
     dialog?.querySelector<HTMLElement>(CLOSE_BUTTON_SELECTOR);
   target?.focus(FOCUS_WITHOUT_SCROLLING);
+}
+
+function keepFocusOffDisabledControls(sheet: HTMLElement): void {
+  const watching = new MutationObserver(() => {
+    const isFocusAboutToDrop = sheet.querySelector(DISABLED_FOCUS_SELECTOR) !== null;
+    if (isFocusAboutToDrop) sheet.focus(FOCUS_WITHOUT_SCROLLING);
+  });
+  watching.observe(sheet, { attributeFilter: ['disabled'], subtree: true });
+}
+
+export function holdFocusOnAttach(sheet: HTMLElement | null): void {
+  if (sheet === null) return;
+  focusFirstField(sheet);
+  keepFocusOffDisabledControls(sheet);
 }
 
 export function openDialogOnAttach(dialog: HTMLDialogElement | null): void {
