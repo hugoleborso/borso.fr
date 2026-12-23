@@ -25,11 +25,11 @@ import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
 import { TileFace } from '@site/components/molecules/TileFace';
 import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
 import type { PortLayout } from '@site/lib/board/port-placing.core';
-import { type BoardTarget, keyOfAddress } from '@site/lib/board/board-targets.core';
+import type { BoardTarget } from '@site/lib/board/board-targets.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';
 import { locateSpot } from './board-places.core';
-import { listCrossedKeys, type TileMark } from './board-marks.core';
+import { isPortCrossed, type TileMark } from './board-marks.core';
 import type { BoardScene } from './board-scene.core';
 import { memo } from 'react';
 
@@ -74,9 +74,7 @@ export const BoardDrawing = memo(function BoardDrawing({
   const upright = listUpright(figures);
   const brassTiles = marks.tiles.filter((mark) => mark.treatment === 'brass');
   const lampTiles = marks.tiles.filter((mark) => mark.treatment === 'lamp');
-  const crossedKeys = listCrossedKeys(marks, figures);
-  const isCrossed = ({ tile }: PortLayout) =>
-    crossedKeys.includes(keyOfAddress({ kind: 'tile', tile }));
+  const isCrossed = (port: PortLayout) => isPortCrossed(port, marks, figures);
   const clearPorts = ports.filter((port) => !isCrossed(port));
   const crossedPorts = ports.filter(isCrossed);
   const refusedAt = locateSpot(scene.layout, refusal?.spot ?? null);

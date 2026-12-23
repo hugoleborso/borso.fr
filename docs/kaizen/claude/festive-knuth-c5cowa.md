@@ -352,3 +352,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 02:02] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 02:37] `visual-validator` A game parked on a pending robber move had moved on by the next visit, after the browser had been closed for a minute. (where: http://localhost:5181/<code>, seat owing a decision)
 - [2026-12-23 02:37] `visual-validator` Seven Node scripts polling the dev server in parallel: five died within seconds with an undici AssertionError (!this.paused). (where: node fetch to http://localhost:5181/api/games)
+- [2026-12-23 03:46] `visual-validator` a game whose snapshot was edited with psql then opened answers 500 Record 12 was refused: not-your-turn, and the screen says the game no longer exists (where: GET http://localhost:5181/api/games/:code)
+- [2026-12-23 03:46] `visual-validator` the first page load of a session sometimes had ports but no lit hex, so three measuring runs pressed nothing (where: http://localhost:5181/<code> with six browser sessions at once)
+- [2026-12-23 03:47] `bot-ladder` The rules list about 600 moves for the card swap-number-tokens, and one Expert decision took 2.4 to 5.7 s on this machine, 4.7 s of CPU with the code before this work. (where: apps/archipel/api/src/bots, a hand holding swap-number-tokens)
+- [2026-12-23 03:47] `bot-ladder` The first timing runs of 20 and 40 games held no such hand and printed a worst case under one second. (where: decision-time run of 30 games)
