@@ -45,9 +45,12 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf']) {
   if (part.kind === 'gain') {
     return (
       <span
-        className={clsx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap', {
-          'border-parchment-edge ml-1 border-l pl-2': part.seat !== null,
-        })}
+        className={clsx(
+          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap lg:shrink lg:flex-wrap',
+          {
+            'border-parchment-edge ml-1 border-l pl-2': part.seat !== null,
+          },
+        )}
         data-testid="log-gain"
       >
         {part.seat === null ? null : renderSeatName(seatOf(part.seat), true)}
@@ -78,7 +81,9 @@ export function LogLine({
     <span
       className={clsx(
         'flex min-w-0 items-center gap-1.5',
-        isCompact ? 'flex-wrap gap-y-0.5 text-sm' : 'rounded-card px-2 py-1.5 text-base',
+        isCompact
+          ? 'flex-wrap gap-y-0.5 text-sm'
+          : 'rounded-card px-2 py-1.5 text-base lg:flex-wrap',
         { 'bg-no/15': isRefusal && !isCompact },
         { 'bg-paper-row/60': !isRefusal && !isCompact },
       )}

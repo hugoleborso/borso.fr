@@ -14,6 +14,7 @@ interface OpponentStripProps {
   readonly openSeat: SeatIndex | null;
   readonly onToggle: (seat: SeatIndex) => void;
   readonly isSpectating: boolean;
+  readonly isStacked?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -23,10 +24,11 @@ export function OpponentStrip({
   openSeat,
   onToggle,
   isSpectating,
+  isStacked = false,
 }: OpponentStripProps) {
   const { t } = useTranslation('game');
   const withAwards = useSpokenAwards();
-  const perRow = selectPanelsPerRow(panels.length, isSpectating);
+  const perRow = isStacked ? 1 : selectPanelsPerRow(panels.length, isSpectating);
   const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
   return (
     <div className={clsx('relative shrink-0', { 'z-30': opened !== null })}>
@@ -53,6 +55,7 @@ export function OpponentStrip({
               listHeldAwards(panel),
             )}
             isOpen={panel.seat === openSeat}
+            isNameWhole={isStacked}
             onPress={() => onToggle(panel.seat)}
           />
         ))}
