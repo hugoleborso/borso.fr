@@ -111,6 +111,25 @@ describe('a create that names the identifier of its row', () => {
     },
   );
 
+  it.each(BAND_CREATES)(
+    'writes one $name when two creates of one identifier arrive together',
+    async ({ path, name, body, notices }) => {
+      const id = randomUUID();
+      const other = await buildAuthenticatedApp('Other');
+      const answers = await Promise.all([
+        post(path, { ...body, id }),
+        post(path, { ...body, id }, other),
+      ]);
+
+      expect(answers.map((answer) => answer.status)).toStrictEqual([201, 201]);
+      for (const answer of answers) {
+        const written = await readJson(answer, createdSchema);
+        expect(rowSchema.parse(written[name]).id).toBe(id);
+      }
+      expect(notifyBand).toHaveBeenCalledTimes(notices);
+    },
+  );
+
   it('still refuses a song whose Deezer track another song holds', async () => {
     const song = { title: 'Heroes', status: 'idea', deezerTrackId: '3' };
     await post('/api/songs', song);
