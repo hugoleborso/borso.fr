@@ -133,6 +133,17 @@ describe('the detail of a todo', () => {
     const title = mounted.container.querySelector('h1')?.closest('[data-long-text]');
     expect(title?.textContent).toBe('Envoyer le devis');
     expect(title?.parentElement?.className).toContain('var(--screen-frame-height)');
+    expect(title?.parentElement?.className).toContain(',9rem)');
+  });
+
+  it('gives a long title the free room of the screen when no commitment is under it', async () => {
+    const { commitment: _commitment, source: _source, ...alone } = TODO;
+    stub = stubFetch(async () => await Promise.resolve(jsonResponse({ items: [alone] })));
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => mounted.container.querySelector('h1') !== null);
+    const room = mounted.container.querySelector('h1')?.closest('[data-long-text]')?.parentElement;
+    expect(room?.className).toContain('max-h-[max(3rem,calc(var(--screen-frame-height)-');
   });
 
   it('draws no tab when the todo has a source and no commitment', async () => {

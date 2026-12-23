@@ -73,6 +73,18 @@ describe('LongText', () => {
     expect(document.querySelector('[data-text-viewer]')?.textContent).toBe('Un long titre');
   });
 
+  it('cannot scroll a cut text, so the focus on a link leaves its first line in place', () => {
+    renderText(500);
+    for (
+      let box = document.querySelector('[data-clipped]');
+      box !== null && box !== document.body;
+      box = box.parentElement
+    ) {
+      expect(box.className).not.toMatch(/overflow-(hidden|auto|scroll)/);
+    }
+    expect(document.querySelector('[data-clipped]')?.className).toContain('overflow-clip');
+  });
+
   it('opens the viewer from its button, for a keyboard', () => {
     renderText(500);
     fireEvent.click(screen.getByRole('button', { name: 'Lire tout le texte' }));

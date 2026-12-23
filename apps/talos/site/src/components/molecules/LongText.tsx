@@ -50,7 +50,7 @@ export function LongText({
       <div
         data-long-text=""
         className={composeClassName(
-          'group flex flex-col min-h-0 overflow-hidden has-data-clipped:cursor-pointer',
+          'group flex flex-col min-h-0 overflow-clip has-data-clipped:cursor-pointer',
           FRAME_CLASS_NAME[frame],
         )}
         onClick={(event) => {
@@ -60,7 +60,7 @@ export function LongText({
         }}
       >
         <div className={composeClassName('flex flex-col min-h-0', TEXT_BOX_CLASS_NAME[frame])}>
-          <div ref={trackClippedText} className="min-h-0 overflow-hidden">
+          <div ref={trackClippedText} data-cut-text="" className="min-h-0 overflow-clip">
             <div>
               {titleLine}
               {children}

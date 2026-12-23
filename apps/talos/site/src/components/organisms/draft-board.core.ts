@@ -107,12 +107,32 @@ export function selectDraftSheetIntents(draft: {
 
 const RECIPIENTS_IN_VIEW_LIMIT = 3;
 
-export function splitRecipients<Recipient>(recipients: readonly Recipient[]): {
+export function splitRecipients<Recipient>(
+  recipients: readonly Recipient[],
+  droppedCount: number,
+): {
   readonly shown: readonly Recipient[];
   readonly hiddenCount: number | null;
 } {
-  if (recipients.length <= RECIPIENTS_IN_VIEW_LIMIT)
-    return { shown: recipients, hiddenCount: null };
-  const shown = recipients.slice(0, RECIPIENTS_IN_VIEW_LIMIT - 1);
-  return { shown, hiddenCount: recipients.length - shown.length };
+  const roomyCount =
+    recipients.length <= RECIPIENTS_IN_VIEW_LIMIT
+      ? recipients.length
+      : RECIPIENTS_IN_VIEW_LIMIT - 1;
+  const shown = recipients.slice(0, Math.max(0, roomyCount - droppedCount));
+  const hiddenCount = recipients.length - shown.length;
+  return { shown, hiddenCount: hiddenCount === 0 ? null : hiddenCount };
+}
+
+const CARD_EDGES_PX = 38;
+const CARD_WITH_ONE_CUT_LINE_PX = 104;
+
+export function selectDroppedCount(
+  droppedCount: number,
+  cardHeight: number,
+  textHeight: number,
+): number {
+  if (textHeight === 0) return droppedCount;
+  const leastHeight = Math.min(textHeight + CARD_EDGES_PX, CARD_WITH_ONE_CUT_LINE_PX);
+  const nextCount = cardHeight < leastHeight ? droppedCount + 1 : droppedCount;
+  return Math.min(nextCount, RECIPIENTS_IN_VIEW_LIMIT);
 }

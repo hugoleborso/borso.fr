@@ -15,6 +15,10 @@ if (globalThis.Range !== undefined && globalThis.Range.prototype.getClientRects 
   globalThis.Range.prototype.getClientRects = () => [];
 }
 
+if (globalThis.Document !== undefined && !('fonts' in globalThis.Document.prototype)) {
+  globalThis.Document.prototype.fonts = new EventTarget();
+}
+
 class StillResizeObserver {
   observe() {}
   unobserve() {}

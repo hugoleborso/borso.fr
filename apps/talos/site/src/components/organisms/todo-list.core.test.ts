@@ -6,6 +6,7 @@ import {
   selectDueIcon,
   selectDueStatus,
   selectDueTone,
+  selectTitleNeighbour,
 } from './todo-list.core';
 
 const TODAY = '2026-10-05';
@@ -136,5 +137,13 @@ describe('projectTodoRowDetails', () => {
   it('shows the prepared step on a detailed row only when there is one', () => {
     expect(projectTodoRowDetails({ list: 'main', ready: step }, 'none', true).ready).toBe(step);
     expect(projectTodoRowDetails({ list: 'main' }, 'none', true).ready).toBeNull();
+  });
+});
+
+describe('selectTitleNeighbour', () => {
+  it('names what shares the screen with the title, the commitment before the source', () => {
+    expect(selectTitleNeighbour({ commitment: 'engagements/a', source: 's' })).toBe('commitment');
+    expect(selectTitleNeighbour({ source: 's' })).toBe('source');
+    expect(selectTitleNeighbour({})).toBe('none');
   });
 });

@@ -27,7 +27,7 @@ describe('the recipients of a draft', () => {
     }));
     render(
       <MemoryRouter>
-        <DraftRecipients recipients={recipients} />
+        <DraftRecipients recipients={recipients} droppedCount={0} />
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByText('+2'));

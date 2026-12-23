@@ -27,7 +27,19 @@ import { buildTodoHref, buildTodoListHref } from '../../lib/wikilinks.core';
 import { CommitmentWithSources } from './CommitmentWithSources';
 import { SourceList } from './SourceList';
 import { TodoEditForm } from './TodoEditForm';
-import { describeDue, selectDueIcon, selectDueStatus, selectDueTone } from './todo-list.core';
+import {
+  describeDue,
+  selectDueIcon,
+  selectDueStatus,
+  selectDueTone,
+  selectTitleNeighbour,
+} from './todo-list.core';
+
+const TITLE_ROOM_CLASS_NAME = {
+  commitment: 'max-h-[clamp(3rem,calc(var(--screen-frame-height)-24rem),9rem)]',
+  source: 'max-h-[max(3rem,calc(var(--screen-frame-height)-17rem))]',
+  none: 'max-h-[max(3rem,calc(var(--screen-frame-height)-12.5rem))]',
+} as const;
 
 export interface TodoDetailProps {
   readonly id: string;
@@ -109,7 +121,12 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                   onToggle={() => updateTodo.mutate({ id: todo.id, done: !todo.done })}
                 />
                 <div className="min-w-0 flex-1 py-2.5 pr-2">
-                  <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-24rem),9rem)]">
+                  <div
+                    className={composeClassName(
+                      'flex flex-col',
+                      TITLE_ROOM_CLASS_NAME[selectTitleNeighbour(todo)],
+                    )}
+                  >
                     <LongText
                       title={todo.text}
                       titleLine={

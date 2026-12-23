@@ -14,6 +14,7 @@ export interface DraftRecipient {
 
 export interface DraftRecipientsProps {
   readonly recipients: readonly DraftRecipient[];
+  readonly droppedCount: number;
 }
 
 const CHIP_CLASS_NAME = 'h-auto min-h-6 min-w-0 max-w-full py-0.5 whitespace-normal';
@@ -37,10 +38,10 @@ function RecipientChip({ recipient }: { readonly recipient: DraftRecipient }): J
 }
 
 // @FollowsBlueprint organism-presentational
-export function DraftRecipients({ recipients }: DraftRecipientsProps): JSX.Element {
+export function DraftRecipients({ recipients, droppedCount }: DraftRecipientsProps): JSX.Element {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const { shown, hiddenCount } = splitRecipients(recipients);
+  const { shown, hiddenCount } = splitRecipients(recipients, droppedCount);
   const label = t('drafts.recipients', { count: recipients.length });
   return (
     <>

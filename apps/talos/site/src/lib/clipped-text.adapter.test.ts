@@ -27,6 +27,7 @@ beforeEach(() => {
   observed.length = 0;
   callbacks.length = 0;
   disconnect.mockClear();
+  Object.defineProperty(document, 'fonts', { value: new EventTarget(), configurable: true });
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -42,6 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Reflect.deleteProperty(document, 'fonts');
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -149,5 +151,47 @@ describe('trackClippedText', () => {
     expect(element.hasAttribute(CLIPPED_ATTRIBUTE)).toBe(false);
     stop?.();
     expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('measures again once the fonts have loaded, until it is detached', () => {
+    const heights = { scroll: 300, client: 300 };
+    const element = buildText(heights);
+    mockLineRects({});
+    const stop = trackClippedText(element);
+    heights.scroll = 400;
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    expect(element.hasAttribute(CLIPPED_ATTRIBUTE)).toBe(true);
+    stop?.();
+    heights.scroll = 300;
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    expect(element.hasAttribute(CLIPPED_ATTRIBUTE)).toBe(true);
+  });
+
+  it('takes the focus away from the links the cut hides, and gives it back with the room', () => {
+    const heights = { scroll: 400, client: 100 };
+    const element = buildText(heights);
+    const [shown, hidden, undrawn] = [1072, 1073, null].map((bottom) => {
+      const link = document.createElement('a');
+      if (bottom !== null) {
+        const rects = [new DOMRect(0, bottom - 20, 50, 20), new DOMRect(0, bottom + 8, 50, 20)];
+        vi.spyOn(link, 'getClientRects').mockReturnValue(
+          Object.assign(rects, { item: () => null }),
+        );
+      }
+      return link;
+    });
+    element.replaceChildren('Un', ...[shown, hidden, undrawn].flatMap((link) => link ?? []));
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 300, 100));
+    mockLineRects({ Un: [new DOMRect(0, 1052, 50, 20), new DOMRect(0, 1088, 50, 20)] });
+    trackClippedText(element);
+    expect(element.style.clipPath).toBe('inset(0px 0px 28px)');
+    expect([shown, hidden, undrawn].map((link) => link?.hasAttribute('inert'))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    heights.client = 400;
+    callbacks[0]?.();
+    expect(hidden?.hasAttribute('inert')).toBe(false);
   });
 });

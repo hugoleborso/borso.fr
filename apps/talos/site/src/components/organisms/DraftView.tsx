@@ -22,6 +22,7 @@ import {
   selectDraftStatusAppearance,
 } from './draft-board.core';
 import { DraftRecipients } from './DraftRecipients';
+import { useMessageRoom } from './message-room.hook';
 
 const DRAFTS_PATH = '/drafts';
 
@@ -35,6 +36,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
   const navigate = useNavigate();
   const drafts = useDrafts();
   const actions = useDraftActions();
+  const room = useMessageRoom();
   const draft = findDraft(drafts.data?.items ?? [], slug);
   if (drafts.data === undefined) {
     return (
@@ -58,28 +60,34 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
   return (
     <ScreenFrame className="gap-3 pb-3">
       <BackLink to={DRAFTS_PATH} label={t('common.back')} />
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div ref={room.trackFrame} className="flex flex-wrap items-center gap-1.5">
         <Chip tone="patina">
           <Icon name={channel.icon} size={13} />
           {t(channel.labelKey)}
         </Chip>
-        <DraftRecipients recipients={draft.recipients} />
+        <DraftRecipients recipients={draft.recipients} droppedCount={room.droppedCount} />
         <Chip tone={status.tone}>
           {t(status.labelKey)}
           {draft.sentOn === undefined ? null : ` · ${formatShortDay(draft.sentOn, DISPLAY_LOCALE)}`}
         </Chip>
       </div>
       {draft.subject === undefined ? null : (
-        <div className="flex flex-col shrink-0 max-h-18">
+        <div className="flex flex-col shrink-0 max-h-[clamp(3rem,calc(var(--screen-frame-height)-29rem),4.5rem)]">
           <LongText
             title={draft.subject}
-            titleLine={<h1 className="m-0 text-heading text-ink wrap-anywhere">{draft.subject}</h1>}
+            titleLine={
+              <h1 className="m-0 text-heading in-data-text-viewer:text-reading text-ink wrap-anywhere">
+                {draft.subject}
+              </h1>
+            }
           />
         </div>
       )}
-      <LongText title={draft.subject ?? describeRecipients(draft.recipients)} frame="card">
-        <MessageText>{draft.body}</MessageText>
-      </LongText>
+      <div ref={room.measureMessage} className="flex flex-col min-h-0">
+        <LongText title={draft.subject ?? describeRecipients(draft.recipients)} frame="card">
+          <MessageText>{draft.body}</MessageText>
+        </LongText>
+      </div>
       <div className="grid grid-cols-2 gap-2 shrink-0">
         <Button variant="primary" onClick={() => actions.copy(draft.body)}>
           <Icon name="copy" size={18} />

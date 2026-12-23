@@ -38,6 +38,15 @@ function markTooWideTables(element: HTMLElement): void {
   }
 }
 
+function skipHiddenLinks(element: HTMLElement, shownHeight: number): void {
+  const { top } = element.getBoundingClientRect();
+  for (const link of element.querySelectorAll('a')) {
+    const firstLine = link.getClientRects()[0];
+    const isHidden = firstLine !== undefined && firstLine.bottom - top > shownHeight;
+    link.toggleAttribute('inert', isHidden);
+  }
+}
+
 function clipAtWholeLines(element: HTMLElement): void {
   markTooWideTables(element);
   const hint = element.closest('[data-long-text]')?.querySelector<HTMLElement>('[data-read-all]');
@@ -46,6 +55,7 @@ function clipAtWholeLines(element: HTMLElement): void {
   element.toggleAttribute(CLIPPED_ATTRIBUTE, isClipped);
   if (!isClipped) {
     element.style.removeProperty('clip-path');
+    skipHiddenLinks(element, Infinity);
     return;
   }
   const height = selectWholeLinesHeight(
@@ -57,14 +67,23 @@ function clipAtWholeLines(element: HTMLElement): void {
     'clip-path',
     `inset(0px 0px ${String(element.clientHeight - height)}px)`,
   );
+  skipHiddenLinks(element, height);
+}
+
+// @FollowsBlueprint ref-callback-browser-api
+export function watchLayout(elements: Iterable<Element>, onChange: () => void): () => void {
+  const observer = new ResizeObserver(onChange);
+  for (const element of elements) observer.observe(element);
+  document.fonts.addEventListener('loadingdone', onChange);
+  return () => {
+    observer.disconnect();
+    document.fonts.removeEventListener('loadingdone', onChange);
+  };
 }
 
 // @FollowsBlueprint ref-callback-browser-api
 export function trackClippedText(element: HTMLElement | null): (() => void) | undefined {
   if (element === null) return undefined;
   clipAtWholeLines(element);
-  const observer = new ResizeObserver(() => clipAtWholeLines(element));
-  observer.observe(element);
-  for (const child of element.children) observer.observe(child);
-  return () => observer.disconnect();
+  return watchLayout([element, ...element.children], () => clipAtWholeLines(element));
 }

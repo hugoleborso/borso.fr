@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import {
@@ -80,6 +80,8 @@ describe('settling a draft', () => {
       dismissToast();
     });
     fetchStub?.restore();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('marks a draft sent, goes back to the list, and puts it back from the toast', async () => {
@@ -154,6 +156,68 @@ describe('settling a draft', () => {
       tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
     });
     expect(tree.container.querySelector('dialog')).toBeNull();
+    tree.unmount();
+  });
+
+  it('drops names until the message shows a line, and takes them back with the room', async () => {
+    const resizes: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resizes.push(callback);
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const screenRoom = { height: 160 };
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      () => screenRoom.height - 50 * document.querySelectorAll('a[href^="/brain/page"]').length,
+    );
+    fetchStub = serveDrafts([
+      {
+        slug: SLUG,
+        channel: 'gmail',
+        recipients: ['Alice', 'Bruno', 'Carole'].map((name) => ({ name, page: `p/${name}` })),
+        subject: 'Un café ?',
+        status: 'pret',
+        createdOn: '2026-10-08',
+        body: 'Bonjour à tous,',
+      },
+    ]);
+    const tree = mountDraft();
+    await flushUntil(() => findButton(tree, '+2') !== undefined);
+    expect(tree.container.textContent).toContain('Alice');
+    expect(tree.container.textContent).not.toContain('Bruno');
+    screenRoom.height = 600;
+    act(() => {
+      for (const resize of resizes) resize();
+    });
+    expect(tree.container.textContent).toContain('AliceBrunoCarole');
+    tree.unmount();
+  });
+
+  it('caps the subject by the height of the screen, and reads it in the viewer as a text', async () => {
+    fetchStub = serveDrafts([
+      {
+        slug: SLUG,
+        channel: 'gmail',
+        recipients: [{ name: 'Alice' }],
+        subject: 'Un café ?',
+        status: 'pret',
+        createdOn: '2026-10-08',
+        body: 'Bonjour Alice,',
+      },
+    ]);
+    const tree = mountDraft();
+    await flushUntil(() => tree.container.querySelector('h1') !== null);
+    const subject = tree.container.querySelector('h1');
+    expect(subject?.className).toContain('in-data-text-viewer:text-reading');
+    expect(subject?.closest('[data-long-text]')?.parentElement?.className).toContain(
+      'var(--screen-frame-height)',
+    );
     tree.unmount();
   });
 

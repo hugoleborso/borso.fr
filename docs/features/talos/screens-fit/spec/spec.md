@@ -142,7 +142,8 @@ These screens conform and do not change, apart from the texts of behaviour 18.
 On 2026-12-23: a long text may scroll when he opens it on purpose, in a viewer dedicated to that text.
 
 19. **A long text opens in one text viewer.** A past brief and a weekly review open straight into it, because the text is the whole screen. Everywhere else (a memory page, the message of a draft, the text of a commitment, the reason and the draft of a proposal), the screen shows the lines that fit, without scrolling. When the text is longer, it stops at the end of a whole line, a row with a chevron under it says it goes on, and a tap opens the viewer. The viewer holds one row with the whole title of the text and the close button, then the text, and only the text scrolls.
-    - The cut never ends on an empty line. A quote or a code block that fits is shown with its whole box. A cut card shows at least one line, from 550 px high, so a long title above it takes fewer lines on a small screen.
+    - The cut never ends on an empty line. A quote or a code block that fits is shown with its whole box. A cut card shows at least one line, from 550 px high, so a long title above it takes fewer lines on a small screen. When that is not enough, a draft shows fewer recipients and « +n » opens them all. A long todo without a commitment takes the free room of the screen.
+    - A cut text never scrolls, with the keyboard either. A link the cut hides takes no focus, and the chevron opens the whole text.
     - A title the page cuts at two lines has the same chevron and opens whole in the viewer.
     - In a card, code wraps its lines and a table too wide breaks its words, so nothing moves sideways.
     - The title is said once. When the text is nothing but its title, such as a long todo, the row holds the close button alone.
