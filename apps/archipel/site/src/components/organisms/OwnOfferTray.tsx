@@ -17,7 +17,7 @@ export function OwnOfferTray({ offer }: OwnOfferTrayProps) {
   if (!isCountered) return <TradeTray received={offer.receive} given={offer.give} />;
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-panel flex shrink-0 px-2 py-1.5"
+      className="bg-parchment-light rounded-panel shadow-tile flex shrink-0 px-2 py-1.5"
       data-testid="own-terms"
     >
       <TermsLine terms={offer} label={t('trade.ownOffer', spokenTerms(offer))} />

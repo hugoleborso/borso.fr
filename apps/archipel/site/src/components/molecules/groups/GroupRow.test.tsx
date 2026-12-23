@@ -26,13 +26,13 @@ describe('GroupRow', () => {
     cleanup();
   });
 
-  it('draws the row of C-groupes: 76 px high, the name at 16 px and its games at 12 px', () => {
+  it('draws the row of C-groupes: 76 px high, the name at 17 px and its games at 12 px', () => {
     render(<GroupRow group={GROUP} moment="Aujourd’hui" onOpen={vi.fn()} />);
     expect(screen.getByRole('button').className.split(' ')).toEqual(
-      expect.arrayContaining(['min-h-19', 'gap-2.5', 'px-3']),
+      expect.arrayContaining(['min-h-19', 'gap-2.5', 'px-3.5']),
     );
     expect(classesOf('Les Bâtisseurs')).toEqual(
-      expect.arrayContaining(['text-base', 'leading-[26px]']),
+      expect.arrayContaining(['text-[1.0625rem]', 'leading-[26px]']),
     );
     const games = i18next.t('groups:list.gamesAndMoment', { count: 14, moment: 'Aujourd’hui' });
     expect(classesOf(games)).toEqual(expect.arrayContaining(['text-xs', 'leading-5']));
@@ -71,7 +71,7 @@ describe('GroupRow', () => {
     ['fr', frenchGroups],
     ['en', englishGroups],
   ] as const)(
-    'keeps the %s third line within the letters of « Une partie attend des joueurs », measured 175 px in 12 px Modern Antiqua, in the 185 px a 375 px row leaves beside four discs',
+    'keeps the %s third line within the letters of « Une partie attend des joueurs », measured 159 px in 12 px Figtree, in the 184 px a 375 px row leaves beside four discs',
     (_language, catalogue) => {
       for (const line of [catalogue.live.lobby, catalogue.live.live]) {
         expect(line.length).toBeLessThanOrEqual(lettersOfTheFrenchLineMeasuredOnOneLine);

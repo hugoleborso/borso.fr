@@ -38,7 +38,7 @@ export function TradeTray({
   const receivedCards = listTrayCards(received, isEditable, offered);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-panel flex shrink-0 items-center gap-2 border-l-8 p-2"
+      className="bg-parchment-light rounded-panel shadow-tile flex shrink-0 items-center gap-2 border-l-8 p-2"
       style={{ borderLeftColor: accent ?? 'var(--color-parchment-edge)' }}
       data-testid="trade-tray"
     >

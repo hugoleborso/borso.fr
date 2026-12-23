@@ -32,7 +32,7 @@ export function TableCard({
         'bg-parchment rounded-panel shadow-panel flex flex-col',
         GAP_BY_LAYOUT[layout],
         { 'min-h-0': isShrinkable },
-        isHighlighted ? 'border-gold border-2 p-2.5' : 'border-parchment-edge border-[1.5px] p-1.5',
+        isHighlighted ? 'border-gold border-2 p-2.5' : 'px-2.5 py-[7.5px]',
       )}
     >
       {children}

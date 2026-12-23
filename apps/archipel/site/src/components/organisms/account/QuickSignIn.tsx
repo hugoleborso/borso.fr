@@ -29,7 +29,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
   const canUsePasskey = isPasskeySupported();
 
   return (
-    <div className="flex flex-col gap-[5px]">
+    <div className="mt-0.5 mb-1 flex flex-col gap-[9px]">
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
@@ -44,7 +44,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
       {canUsePasskey ? (
         <TableButton
           tone="paper"
-          size="bar"
+          size="quick"
           isBusy={passkey.isPending}
           onPress={() => {
             onTry();

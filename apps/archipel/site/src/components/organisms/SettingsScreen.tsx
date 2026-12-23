@@ -20,7 +20,7 @@ const GAME_ICONS_ADDRESS = 'https://game-icons.net/';
 const LUCIDE_ADDRESS = 'https://lucide.dev/';
 
 const ROW =
-  'pressable bg-well rounded-panel text-row flex h-13 w-full items-center gap-2.5 px-2.5 text-left';
+  'pressable focus-ring bg-well rounded-tile text-row flex h-13 w-full items-center gap-2.5 px-3 text-left';
 const CREDIT_ROW = 'text-sm flex h-11 w-full items-center gap-2.5 px-2.5 text-left';
 
 // @FollowsBlueprint organism-presentational
@@ -44,20 +44,18 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
       <TableCard layout="list">
         <button type="button" className={ROW} onClick={switchLanguage}>
           <GameIcon concept="ui.language" size={22} />
-          <span className="font-display flex-1">{t('settings.language')}</span>
-          <span className="font-display text-ink-soft text-sm">
-            {t(LANGUAGE_NAME_KEY[language])}
-          </span>
+          <span className="flex-1">{t('settings.language')}</span>
+          <span className="text-ink-soft text-sm">{t(LANGUAGE_NAME_KEY[language])}</span>
           <GameIcon concept="ui.more" size={18} />
         </button>
         <div className={ROW}>
           <Volume2 aria-hidden="true" className="size-[22px]" />
-          <span className="font-display flex-1">{t('settings.sound')}</span>
+          <span className="flex-1">{t('settings.sound')}</span>
           <SwitchTrack isOn={isSoundOn} label={t('settings.sound')} onToggle={toggleSound} />
         </div>
         <div className={ROW}>
           <Vibrate aria-hidden="true" className="size-[22px]" />
-          <span className="font-display flex-1">{t('settings.vibrations')}</span>
+          <span className="flex-1">{t('settings.vibrations')}</span>
           <SwitchTrack
             isOn={isVibrating}
             label={t('settings.vibrations')}
@@ -68,7 +66,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
       <TableCard layout="list">
         <button type="button" className={ROW} onClick={onOpenAccount}>
           <GameIcon concept="ui.account" size={22} />
-          <span className="font-display flex-1">{t('settings.account')}</span>
+          <span className="flex-1">{t('settings.account')}</span>
           <GameIcon concept="ui.more" size={18} />
         </button>
         <button
@@ -78,7 +76,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
           onClick={() => setAreRulesOpen(true)}
         >
           <CircleHelp aria-hidden="true" className="size-[22px]" />
-          <span className="font-display flex-1">{t('settings.rules.title')}</span>
+          <span className="flex-1">{t('settings.rules.title')}</span>
           <GameIcon concept="ui.more" size={18} />
         </button>
       </TableCard>
@@ -86,12 +84,12 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
       <TableCard layout="list">
         <a className={CREDIT_ROW} href={GAME_ICONS_ADDRESS} target="_blank" rel="noreferrer">
           <GameIcon concept="marker.island-bonus" size={22} />
-          <span className="font-display flex-1">{t('settings.gameIcons')}</span>
+          <span className="flex-1">{t('settings.gameIcons')}</span>
           <GameIcon concept="ui.more" size={18} />
         </a>
         <a className={CREDIT_ROW} href={LUCIDE_ADDRESS} target="_blank" rel="noreferrer">
           <Feather aria-hidden="true" className="size-[22px]" />
-          <span className="font-display flex-1">{t('settings.lucide')}</span>
+          <span className="flex-1">{t('settings.lucide')}</span>
           <GameIcon concept="ui.more" size={18} />
         </a>
       </TableCard>

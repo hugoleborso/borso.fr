@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
-import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
+import { ColourBead } from '@site/components/atoms/ColourBead';
 import {
   type PlayerView,
   useAddPasskey,
@@ -101,7 +101,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
             {PLAYER_COLOURS.map((colour) => (
               <label
                 key={colour}
-                className="rounded-panel has-checked:border-gold has-checked:bg-parchment has-focus-visible:outline-sea relative flex h-12.5 items-center justify-center border-2 border-transparent has-focus-visible:outline-2"
+                className="has-focus-visible:outline-sea-deep relative flex h-12.5 items-center justify-center rounded-full has-focus-visible:outline-3"
               >
                 <input
                   className="sr-only"
@@ -110,7 +110,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
                   value={colour}
                   defaultChecked={player.colour === colour}
                 />
-                <ColourSwatch colour={colour} size="profile" />
+                <ColourBead colour={colour} />
                 <span className="sr-only">{t(COLOUR_LABEL_KEY[colour])}</span>
               </label>
             ))}
@@ -122,7 +122,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
       </form>
 
       <section className="flex flex-col gap-1">
-        <h2 className="font-display text-lg">{t('profile.methods')}</h2>
+        <h2 className="text-base font-semibold">{t('profile.methods')}</h2>
         <ul className="flex flex-wrap gap-x-3 text-sm">
           {player.signInMethods.map((method) => (
             <li key={method}>{t(METHOD_LABEL_KEY[method])}</li>

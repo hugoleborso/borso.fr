@@ -30,7 +30,7 @@ export function Stepper({
         onPress={onDecrease}
         isDisabled={!canDecrease}
       />
-      <span className="font-display min-w-6 text-center text-lg" aria-live="polite">
+      <span className="font-display min-w-6 text-center text-lg font-semibold" aria-live="polite">
         {value}
       </span>
       <IconButton

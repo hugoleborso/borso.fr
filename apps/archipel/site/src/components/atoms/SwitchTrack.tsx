@@ -14,12 +14,12 @@ export function SwitchTrack({ isOn, label, onToggle }: SwitchTrackProps) {
       aria-checked={isOn}
       aria-label={label}
       onClick={onToggle}
-      className="pressable flex h-11 w-14 shrink-0 items-center justify-center"
+      className="pressable focus-ring rounded-full flex h-11 w-14 shrink-0 items-center justify-center"
     >
       <span
         className={clsx(
-          'rounded-panel relative h-[30px] w-[50px] border-[1.5px] transition-colors',
-          isOn ? 'bg-yes border-yes-edge' : 'bg-field border-parchment-edge',
+          'rounded-full relative h-[30px] w-[50px] border-[1.5px] transition-colors',
+          isOn ? 'bg-yes border-yes-edge' : 'bg-track shadow-track border-parchment-edge',
         )}
       >
         <span

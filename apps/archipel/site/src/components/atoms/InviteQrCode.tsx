@@ -24,7 +24,7 @@ export function InviteQrCode({ link, label, caption }: InviteQrCodeProps) {
         aria-label={label}
         className="rounded-panel block h-auto w-full max-w-64"
       />
-      <figcaption className="font-display text-center text-2xl tracking-wider">
+      <figcaption className="font-display text-center text-2xl font-semibold tracking-wider">
         {caption}
       </figcaption>
     </figure>

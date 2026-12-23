@@ -34,7 +34,7 @@ export function AccountField({
       <label htmlFor={inputId} className="text-ink-soft text-label">
         {label}
       </label>
-      <span className="rounded-panel border-parchment-edge bg-field focus-within:outline-sea flex h-[50px] items-center gap-2 border-[1.5px] pr-0.5 pl-3 focus-within:outline-2">
+      <span className="field-well focus-within:outline-sea flex h-[50px] items-center gap-2 pr-0.5 pl-4 focus-within:outline-2">
         <Icon aria-hidden="true" className="text-ink size-5 shrink-0" />
         <input
           id={inputId}

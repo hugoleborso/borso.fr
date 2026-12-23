@@ -31,10 +31,8 @@ export function BottomNavigation({ current, onOpen }: BottomNavigationProps) {
                 aria-current={isCurrent ? 'page' : undefined}
                 onClick={() => onOpen(entry.screen)}
                 className={clsx(
-                  'pressable rounded-panel text-nav flex h-15 w-full flex-col items-center justify-center',
-                  isCurrent
-                    ? 'bg-parchment border-gold text-ink border-2'
-                    : 'bg-parchment-sunk border-parchment-edge text-ink-soft border-[1.5px]',
+                  'pressable focus-ring text-nav flex h-15 w-full flex-col items-center justify-center rounded-[22px]',
+                  isCurrent ? 'brass-fill' : 'text-ink-chip',
                 )}
               >
                 <GameIcon concept={entry.concept} size={22} className="text-ink" />

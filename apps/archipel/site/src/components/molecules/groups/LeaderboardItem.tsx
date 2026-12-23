@@ -17,20 +17,17 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
   return (
     <li
       className={cx(
-        'rounded-panel text-row flex min-h-[50px] py-1 shrink-0 items-center gap-1 px-2',
+        'rounded-tile text-row flex min-h-[50px] py-1 shrink-0 items-center gap-1 px-2',
         row.rank === 1 ? 'bg-highlight' : 'bg-well',
       )}
     >
       <span
-        className={cx(
-          'font-display w-6 shrink-0 text-center',
-          row.rank === 1 ? 'text-link' : 'text-ink-soft',
-        )}
+        className={cx('w-6 shrink-0 text-center', row.rank === 1 ? 'text-link' : 'text-ink-soft')}
       >
         {row.rank}
       </span>
       <SeatDisc nickname={row.nickname} colour={row.colour} />
-      <span className="font-display flex min-w-0 flex-1 items-center gap-1 leading-5">
+      <span className="flex min-w-0 flex-1 items-center gap-1 leading-5">
         <span className="min-w-0 wrap-anywhere">{row.nickname}</span>
         {row.isYou ? <span className="text-ink-soft shrink-0">{t('you')}</span> : null}
         <span className="sr-only">
@@ -38,14 +35,14 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
         </span>
       </span>
       <span
-        className="font-display flex shrink-0 items-center gap-1 text-sm"
+        className="flex shrink-0 items-center gap-1 text-sm"
         aria-label={t('board.wins', { count: row.wins })}
       >
         <Crown aria-hidden="true" className="text-gold-deep size-4" />
         {row.wins}
       </span>
       <span
-        className="font-display flex w-11 shrink-0 items-center justify-end gap-1 text-sm"
+        className="flex w-11 shrink-0 items-center justify-end gap-1 text-sm"
         aria-label={t('board.points', { count: row.totalPoints })}
       >
         <GameIcon concept="marker.victory-point" size={16} />

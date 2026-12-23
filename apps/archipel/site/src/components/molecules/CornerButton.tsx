@@ -36,21 +36,23 @@ export function CornerButton({
         className={clsx(
           'pressable border-gold flex h-16 w-16 items-center justify-center rounded-full border-4',
           tone === 'go'
-            ? 'bg-yes text-on-dark shadow-button-go'
+            ? 'bg-go-raised text-go-ink shadow-button-go'
             : 'bg-parchment-light text-ink shadow-panel',
         )}
       >
         <span className="flex flex-col items-center leading-none">
           <GameIcon concept={concept} size={tally === null ? ICON_SIZE : TALLY_ICON_SIZE} />
           {tally === null ? null : (
-            <span className="font-display text-sm" data-testid="corner-tally">
+            <span className="text-sm font-semibold" data-testid="corner-tally">
               {tally}
             </span>
           )}
         </span>
       </button>
       {clock === null ? null : (
-        <span className="bg-gold text-gold-ink rounded-chip px-1.5 text-sm leading-5">{clock}</span>
+        <span className="bg-gold text-gold-ink rounded-chip px-1.5 text-sm leading-5 font-semibold">
+          {clock}
+        </span>
       )}
     </span>
   );

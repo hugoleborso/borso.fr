@@ -5,8 +5,8 @@ import { selectTitleFit, type TitleFit } from './screen-title.core';
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TitleFit, string>> = {
   'one-line': 'text-title truncate leading-8',
-  'two-lines': 'line-clamp-2 text-base leading-6 wrap-anywhere',
-  'three-lines': 'line-clamp-3 text-sm leading-4 wrap-anywhere',
+  'two-lines': 'line-clamp-2 text-xl font-semibold leading-6 wrap-anywhere',
+  'three-lines': 'line-clamp-3 text-sm font-semibold leading-4 wrap-anywhere',
 };
 
 interface ScreenHeaderProps {

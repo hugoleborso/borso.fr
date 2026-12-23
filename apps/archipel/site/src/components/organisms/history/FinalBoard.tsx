@@ -26,7 +26,7 @@ export function FinalBoard({ code, seatColours }: FinalBoardProps) {
     [source.data],
   );
   return (
-    <div className="bg-table rounded-panel border-parchment-edge h-[230px] w-full shrink-0 overflow-hidden border-[3px]">
+    <div className="h-[230px] w-full shrink-0">
       {view === null ? null : (
         <Board view={view} onAction={IGNORE_ACTION} seatColours={seatColours} />
       )}

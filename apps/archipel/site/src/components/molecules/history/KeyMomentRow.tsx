@@ -17,7 +17,7 @@ export function KeyMomentRow({ turn, kind, name, colour }: KeyMomentRowProps) {
   const paint = paintPlayerColour(colour);
   return (
     <li className="bg-well rounded-panel flex min-h-10 shrink-0 items-center gap-1.5 px-2 py-1 text-sm">
-      <span className="font-display text-ink-soft text-caption shrink-0 leading-5">
+      <span className="text-ink-soft text-caption shrink-0 leading-5">
         {t('summary.turn', { turn })}
       </span>
       <span
@@ -26,7 +26,7 @@ export function KeyMomentRow({ turn, kind, name, colour }: KeyMomentRowProps) {
         style={{ backgroundColor: paint.fill, borderColor: paint.edge }}
       />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
-        <span className="font-display max-w-full wrap-anywhere">{name}</span>
+        <span className="max-w-full wrap-anywhere">{name}</span>
         <span className="text-ink-soft flex items-center gap-1.5">
           <GameIcon
             concept={kind === 'victory' ? 'marker.victory-point' : `award.${kind}`}

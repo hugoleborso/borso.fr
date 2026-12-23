@@ -50,7 +50,7 @@ interface GameBottomRowProps {
 
 const SETUP_STEP_CLASS = {
   done: 'bg-parchment/60 opacity-40',
-  current: 'bg-parchment-light border-gold border-2',
+  current: 'brass-fill',
   next: 'bg-parchment/60',
 } as const;
 
@@ -176,7 +176,7 @@ export function GameBottomRow(props: GameBottomRowProps) {
           <span
             key={index}
             className={clsx(
-              'rounded-panel flex flex-1 items-center justify-center',
+              'rounded-tile flex flex-1 items-center justify-center',
               SETUP_STEP_CLASS[selectSetupStepState(index, props.setupStep)],
             )}
           >
@@ -200,7 +200,7 @@ export function GameBottomRow(props: GameBottomRowProps) {
           ownAwards,
         )}
         className={clsx(
-          'pressable bg-parchment-light rounded-panel shadow-button flex shrink-0 flex-col items-center justify-center border-b-4',
+          'pressable focus-ring bg-parchment-light rounded-tile shadow-button flex shrink-0 flex-col items-center justify-center border-b-4',
           ownAwards.length === 0 ? 'gap-0.5' : 'pt-0.5',
           props.buildTiles.length > CLASSIC_TILE_COUNT ? 'w-12' : 'w-16',
         )}

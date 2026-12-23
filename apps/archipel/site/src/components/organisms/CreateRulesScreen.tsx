@@ -44,7 +44,7 @@ export function CreateRulesScreen() {
         aside={<StepDots count={2} current={0} />}
       />
       <div className="flex flex-1 flex-col gap-[5px]">
-        <h2 className="font-display text-ink-soft text-label">{t('rules.mode')}</h2>
+        <h2 className="text-ink-soft text-label">{t('rules.mode')}</h2>
         <SegmentedChoice
           label={t('rules.mode')}
           chosen={settings.mode}
@@ -54,7 +54,7 @@ export function CreateRulesScreen() {
             { value: 'rush', label: t('mode.rush'), concept: 'ui.mode-rush' },
           ]}
         />
-        <h2 className="font-display text-ink-soft text-label">{t('rules.expansions')}</h2>
+        <h2 className="text-ink-soft text-label">{t('rules.expansions')}</h2>
         <TableCard layout="rows">
           <SettingRow concept="ui.expansion-sea" label={t('expansion.sea')}>
             <SwitchTrack

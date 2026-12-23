@@ -167,7 +167,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           </p>
         )}
       </TableCard>
-      <h2 className="font-display text-ink-soft text-label">
+      <h2 className="text-ink-soft text-label">
         {t('players', { seated: countSeated(cache), total: settings.seatCount })}
       </h2>
       <ul

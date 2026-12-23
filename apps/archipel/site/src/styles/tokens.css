@@ -1,6 +1,8 @@
 @import 'tailwindcss';
-@import '@fontsource/modern-antiqua/latin-400.css';
-@import '@fontsource/modern-antiqua/latin-ext-400.css';
+@import '@fontsource/fraunces/600.css';
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/500.css';
+@import '@fontsource/figtree/600.css';
 
 @theme static {
   --color-oak: #a5703e;
@@ -11,10 +13,9 @@
   --color-parchment: #f6ebd0;
   --color-parchment-light: #fcf4df;
   --color-parchment-deep: #f2e5c4;
-  --color-parchment-off: #e3d4b1;
-  --color-parchment-sunk-light: #e9dcbc;
-  --color-parchment-sunk: #ddcda6;
   --color-field: #fffbf0;
+  --color-ivory: #fffaf0;
+  --color-track: #d9c69c;
   --color-chip-light: #faf0d6;
   --color-chip: #f0e1bc;
   --color-well: rgb(122 85 48 / 0.13);
@@ -23,7 +24,8 @@
   --color-scrim-strong: rgb(40 20 4 / 0.5);
   --color-scrim-deep: rgb(40 20 4 / 0.55);
   --color-highlight: rgb(255 210 63 / 0.16);
-  --color-parchment-edge: #7a5530;
+  --color-parchment-edge: #8f7040;
+  --color-parchment-lift: #cdb084;
   --color-parchment-drop: #5a3a1c;
   --color-card-stock: #f8eed6;
   --color-ink: #33210f;
@@ -38,10 +40,20 @@
   --color-yes: #3e8a2a;
   --color-yes-edge: #22501a;
   --color-yes-ink: #2e6b1f;
-  --color-go-light: #86c766;
-  --color-go: #57a23b;
-  --color-go-edge: #2f4a1a;
-  --color-go-ink: #13290a;
+  --color-go-light: #388026;
+  --color-go: #2f6c1c;
+  --color-go-rim: #1f4a15;
+  --color-go-ink: #fffbe9;
+  --color-stop-light: #c03f33;
+  --color-stop: #a52b21;
+  --color-brass-high: #fbe6a4;
+  --color-brass-mid: #e3b03c;
+  --color-brass-low: #b98518;
+  --color-brass-rim: #8a6210;
+  --color-brass-lift: #a0740f;
+  --color-brass-fill: #fbe09a;
+  --color-off: #e6d9b9;
+  --color-off-ink: #6d5233;
   --color-link: #7a4e00;
   --color-done-light: #e4f0d2;
   --color-done: #d6e8be;
@@ -114,42 +126,50 @@
   --color-player-black-edge: #eadfc6;
   --color-player-black-body: #3a3a48;
 
-  --font-display: 'Modern Antiqua', 'Georgia', serif;
-  --font-sans: 'Modern Antiqua', 'Georgia', serif;
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-sans: 'Figtree', 'system-ui', sans-serif;
 
-  --radius-panel: 6px;
-  --radius-card: 4px;
-  --radius-chip: 3px;
+  --radius-field: 26px;
+  --radius-panel: 18px;
+  --radius-tile: 14px;
+  --radius-card: 6px;
+  --radius-chip: 4px;
 
   --text-nav: 0.75rem;
   --text-nav--line-height: 1.125rem;
+  --text-nav--font-weight: 600;
   --text-label: 0.8125rem;
   --text-label--line-height: 1.3125rem;
   --text-row: 0.9375rem;
   --text-row--line-height: 1.5rem;
+  --text-row--font-weight: 500;
   --text-action: 1.0625rem;
   --text-action--line-height: 1.75rem;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1.4;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.4;
-  --text-title: 1.25rem;
+  --text-title: 1.4375rem;
   --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.005em;
+  --text-title--font-weight: 600;
   --text-headline: 1.625rem;
   --text-headline--line-height: 2.625rem;
+  --text-headline--font-weight: 600;
   --text-code: 2.5rem;
   --text-code--line-height: 4rem;
+  --text-code--font-weight: 600;
   --text-display: 2.25rem;
   --text-display--line-height: 1.15;
 
   --shadow-panel:
-    inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 0 var(--color-parchment-drop),
-    0 4px 8px rgb(40 20 4 / 0.35);
-  --shadow-chip: 0 4px 12px rgb(0 0 0 / 0.45);
+    inset 0 1px 0 white, 0 2px 0 var(--color-parchment-lift), 0 5px 10px -2px rgb(40 20 4 / 0.25);
+  --shadow-tile: 0 2px 0 var(--color-parchment-drop), 0 4px 7px rgb(40 20 4 / 0.3);
+  --shadow-field: inset 0 2px 3px rgb(90 58 28 / 0.13);
+  --shadow-track: inset 0 2px 4px rgb(60 36 14 / 0.25);
   --shadow-frame: 0 3px 0 #3e2410, 0 6px 14px rgb(40 20 4 / 0.45);
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 3px 0 var(--color-parchment-drop);
   --shadow-button-go: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 var(--color-yes-edge);
-  --shadow-button-stop: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 3px 0 var(--color-no-edge);
   --shadow-card: 0 2px 0 rgb(60 36 14 / 0.55);
   --shadow-sheet: 0 -6px 18px rgb(40 20 4 / 0.35);
 
@@ -259,15 +279,6 @@
     radial-gradient(120% 80% at 50% 30%, var(--color-paper-light) 0%, var(--color-paper-deep) 100%);
 }
 
-@utility bg-parchment-sunk {
-  background-color: var(--color-parchment-off);
-  background-image: linear-gradient(
-    180deg,
-    var(--color-parchment-sunk-light) 0%,
-    var(--color-parchment-sunk) 100%
-  );
-}
-
 @utility bg-chip {
   background-color: var(--color-chip);
   background-image: linear-gradient(180deg, var(--color-chip-light) 0%, var(--color-chip) 100%);
@@ -287,13 +298,126 @@
   background-image: linear-gradient(180deg, var(--color-done-light) 0%, var(--color-done) 100%);
 }
 
-@utility bg-go-raised-idle {
-  background-color: color-mix(in srgb, var(--color-go) 45%, var(--color-parchment));
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-go-light) 45%, var(--color-parchment)) 0%,
-    color-mix(in srgb, var(--color-go) 45%, var(--color-parchment)) 100%
-  );
+@utility brass-button {
+  border: 2.5px solid transparent;
+  background-color: transparent;
+  background-image:
+    linear-gradient(180deg, var(--face-top), var(--face-foot)),
+    linear-gradient(
+      180deg,
+      var(--color-brass-high) 0%,
+      var(--color-brass-mid) 45%,
+      var(--color-brass-low) 100%
+    );
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  color: var(--face-ink);
+  box-shadow:
+    inset 0 0 0 var(--face-rim-width, 1px) var(--face-rim),
+    0 3px 0 var(--color-brass-rim),
+    0 6px 9px -2px rgb(40 20 4 / 0.38);
+  transition: transform 80ms ease-out;
+  &:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 0 0 var(--face-rim-width, 1px) var(--face-rim),
+      inset 0 2px 5px rgb(40 20 4 / 0.28);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--color-sea-deep);
+    outline-offset: 2.5px;
+    box-shadow:
+      inset 0 0 0 var(--face-rim-width, 1px) var(--face-rim),
+      0 0 0 2.5px var(--color-on-dark),
+      0 3px 0 2.5px var(--color-brass-rim);
+  }
+  &:disabled {
+    background: var(--color-off);
+    color: var(--color-off-ink);
+    box-shadow: inset 0 0 0 1.5px rgb(122 85 48 / 0.27);
+  }
+}
+
+@utility face-paper {
+  --face-top: var(--color-ivory);
+  --face-foot: var(--color-parchment);
+  --face-ink: var(--color-ink);
+  --face-rim: rgb(138 98 16 / 0.27);
+}
+
+@utility face-go {
+  --face-top: var(--color-go-light);
+  --face-foot: var(--color-go);
+  --face-ink: var(--color-go-ink);
+  --face-rim: var(--color-go-rim);
+}
+
+@utility face-stop {
+  --face-top: var(--color-stop-light);
+  --face-foot: var(--color-stop);
+  --face-ink: var(--color-on-dark);
+  --face-rim: var(--color-no-edge);
+}
+
+@utility face-brass {
+  --face-top: var(--color-brass-fill);
+  --face-foot: var(--color-gold);
+  --face-ink: var(--color-gold-ink);
+  --face-rim: var(--color-brass-rim);
+  --face-rim-width: 1.5px;
+}
+
+@utility brass-fill {
+  background-color: var(--color-gold);
+  background-image: linear-gradient(180deg, var(--color-brass-fill), var(--color-gold));
+  color: var(--color-gold-ink);
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-brass-rim),
+    0 2px 0 var(--color-brass-lift),
+    0 3px 5px rgb(40 20 4 / 0.25);
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--color-sea-deep);
+    outline-offset: 2px;
+  }
+}
+
+@utility field-well {
+  border: 1.5px solid var(--color-parchment-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-field);
+  box-shadow: var(--shadow-field);
+}
+
+@utility colour-bead {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.33),
+    inset 0 -3px 0 rgb(0 0 0 / 0.2),
+    0 2px 3px rgb(40 20 4 / 0.4);
+  & > svg {
+    visibility: hidden;
+  }
+  :is(label:has(:checked), [aria-checked='true']) > & {
+    width: 36px;
+    height: 36px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.33),
+      inset 0 -2px 0 rgb(0 0 0 / 0.2),
+      0 0 0 3px var(--color-parchment),
+      0 0 0 6px var(--color-link);
+    & > svg {
+      visibility: visible;
+    }
+  }
 }
 
 @utility pressable {
@@ -365,7 +489,8 @@
 
   body {
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: lining-nums tabular-nums;
     font-synthesis: none;
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;

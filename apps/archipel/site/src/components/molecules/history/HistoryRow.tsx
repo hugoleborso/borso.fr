@@ -37,12 +37,12 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
     <li>
       <button
         type="button"
-        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-1 border-[1.5px] px-2.5 py-1 text-left"
+        className="focus-ring bg-parchment rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-1 px-3 py-1 text-left"
         aria-label={t('row.label', { name, players, state })}
         onClick={onOpen}
       >
         <span className="flex shrink-0 flex-col">
-          <span className="font-display text-sm leading-5 whitespace-nowrap">{moment}</span>
+          <span className="text-sm leading-5 font-medium whitespace-nowrap">{moment}</span>
           <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
             {t(selectRowStatusKey(entry.status, entry.mode))}
@@ -68,7 +68,7 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           </span>
         )}
         {ownWinningPoints === null ? null : (
-          <span className="bg-gold text-gold-ink font-display flex size-[26px] shrink-0 items-center justify-center rounded-full text-sm">
+          <span className="bg-gold text-gold-ink flex size-[26px] shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold">
             {ownWinningPoints}
           </span>
         )}

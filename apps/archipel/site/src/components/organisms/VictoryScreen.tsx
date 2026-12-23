@@ -66,7 +66,7 @@ export function VictoryScreen({
         <h1 className="font-display text-headline text-center">
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
-        <p className="font-display text-ink-soft text-label flex items-center gap-1">
+        <p className="text-ink-soft text-label flex items-center gap-1">
           <GameIcon concept={isRush ? 'ui.mode-rush' : 'ui.mode-classic'} size={16} />
           {t('victory.minutes', { count: minutes })}
           <span aria-hidden="true">·</span>

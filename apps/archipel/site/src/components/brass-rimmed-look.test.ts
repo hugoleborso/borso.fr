@@ -1,0 +1,84 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  TABLE_BUTTON_CLASS_BY_SIZE,
+  TABLE_BUTTON_CLASS_BY_TONE,
+} from './atoms/table-button.variants';
+
+const COMPONENTS_DIR = dirname(fileURLToPath(import.meta.url));
+const TOKENS = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
+const ROUND_ENOUGH = /\brounded-(?:full|field|panel|tile|3xl|\[22px\])(?![\w-])/;
+const DRAWN_SURFACE =
+  /(?<![\w-])(?:brass-button|brass-fill|bg-(?!transparent|clip|origin)[\w-]+|border-(?:2|4|\[)|shadow-(?!none)[\w-]+)/;
+const TITLE_AND_BIG_NUMBER_OWNERS = [
+  'atoms/InviteQrCode.tsx',
+  'atoms/NumberTokenMark.tsx',
+  'atoms/PointsCoin.tsx',
+  'molecules/ScreenHeader.tsx',
+  'molecules/Stepper.tsx',
+  'molecules/history/HistoryRow.tsx',
+  'organisms/HomeScreen.tsx',
+  'organisms/LobbyScreen.tsx',
+  'organisms/RulesViewer.tsx',
+  'organisms/VictoryScreen.tsx',
+  'organisms/account/NewPasswordForm.tsx',
+];
+
+const components = readdirSync(COMPONENTS_DIR, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+  .map((file) => ({ file, source: readFileSync(join(COMPONENTS_DIR, file), 'utf8') }));
+
+function listTags(source: string, tag: string): readonly string[] {
+  return source
+    .split(new RegExp(`<${tag}\\b`))
+    .slice(1)
+    .map((rest) => rest.slice(0, rest.search(/\n\s*>|[^=]>/) + 1));
+}
+
+// @FollowsBlueprint test-source-invariant
+describe('every button is a brass-rimmed round or pill, and every text is readable', () => {
+  it('rounds every size of the shared button that draws a face', () => {
+    const square = Object.entries(TABLE_BUTTON_CLASS_BY_SIZE).filter(
+      ([size, classes]) => !['line', 'text'].includes(size) && !ROUND_ENOUGH.test(classes),
+    );
+    expect(square).toStrictEqual([]);
+    expect(TABLE_BUTTON_CLASS_BY_TONE.link).toContain('rounded-full');
+  });
+
+  it('rounds every button and field a component draws by itself', () => {
+    const square = components.flatMap(({ file, source }) =>
+      ['button', 'input']
+        .flatMap((tag) => listTags(source, tag))
+        .filter((tag) => DRAWN_SURFACE.test(tag) && !ROUND_ENOUGH.test(tag))
+        .map((tag) => `${file}: ${tag.trim()}`),
+    );
+    expect(square).toStrictEqual([]);
+    expect(TOKENS).toMatch(/@utility field-well \{[^}]*border-radius: var\(--radius-field\);/);
+  });
+
+  it('writes the titles and the big numbers in Fraunces and everything else in Figtree', () => {
+    expect(TOKENS).toMatch(/--font-display: 'Fraunces'/);
+    expect(TOKENS).toMatch(/--font-sans: 'Figtree'/);
+    expect(TOKENS).toMatch(/body \{[^}]*font-family: var\(--font-sans\);[^}]*tabular-nums;/);
+    expect(
+      components
+        .filter(({ source }) => /\bfont-display\b/.test(source))
+        .map(({ file }) => file)
+        .toSorted(),
+    ).toStrictEqual(TITLE_AND_BIG_NUMBER_OWNERS.toSorted());
+  });
+
+  it('loads the two fonts and no other, from the files that hold the range of letters of each subset', () => {
+    const imports = [...TOKENS.matchAll(/@import '@fontsource\/([^']+)';/g)].map(
+      ([, path]) => path,
+    );
+    expect(imports).toStrictEqual([
+      'fraunces/600.css',
+      'figtree/400.css',
+      'figtree/500.css',
+      'figtree/600.css',
+    ]);
+  });
+});

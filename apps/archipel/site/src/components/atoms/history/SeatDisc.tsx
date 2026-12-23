@@ -3,18 +3,15 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { cva } from 'class-variance-authority';
 
-const disc = cva(
-  'font-display flex shrink-0 items-center justify-center rounded-full border-2 leading-none',
-  {
-    variants: {
-      size: {
-        small: 'size-7 text-sm',
-        medium: 'size-9 text-base',
-        large: 'size-11 text-xl',
-      },
+const disc = cva('flex shrink-0 items-center justify-center rounded-full border-2 leading-none', {
+  variants: {
+    size: {
+      small: 'size-7 text-sm',
+      medium: 'size-9 text-base',
+      large: 'size-11 text-xl',
     },
   },
-);
+});
 
 const ICON_SIZE = { small: 16, medium: 20, large: 26 } as const;
 

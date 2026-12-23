@@ -96,7 +96,7 @@ export const PortCoin = memo(function PortCoin({ port }: PortCoinProps) {
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={tagRadius * proportions.tagFont}
-        className="font-display"
+
         style={{ fill: 'var(--color-ink)' }}
       >
         {t('board.portRate', { rate })}

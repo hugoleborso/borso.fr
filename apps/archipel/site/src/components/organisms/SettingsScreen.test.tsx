@@ -149,12 +149,12 @@ describe('SettingsScreen', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
-  it('switches the language of the device from a row of the 6 px button radius, and keeps it in the profile', () => {
+  it('switches the language of the device from a row with the radius of a tile, and keeps it in the profile', () => {
     mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
     const languageRow = [...document.querySelectorAll('button')].find((button) =>
       button.textContent.startsWith(i18next.t('common:settings.language')),
     );
-    expect(languageRow?.className.split(' ')).toContain('rounded-panel');
+    expect(languageRow?.className.split(' ')).toContain('rounded-tile');
     act(() => {
       languageRow?.click();
     });

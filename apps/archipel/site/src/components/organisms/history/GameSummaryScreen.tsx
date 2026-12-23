@@ -121,19 +121,19 @@ export function GameSummaryScreen({
           <p className="flex min-h-11 items-center gap-2">
             <Crown aria-hidden="true" className="text-gold-deep size-5 shrink-0" />
             {winner === null ? (
-              <span className="font-display flex-1">{t('summary.noWinner')}</span>
+              <span className="flex-1">{t('summary.noWinner')}</span>
             ) : (
               <>
                 <SeatDisc nickname={winner.nickname} colour={winner.colour} isBot={winner.isBot} />
-                <span className="font-display min-w-0 flex-1 text-base leading-5 wrap-anywhere">
+                <span className="min-w-0 flex-1 text-base leading-5 wrap-anywhere">
                   {nameSeat(winner)}
                 </span>
-                <span className="font-display shrink-0">
+                <span className="shrink-0">
                   {t('summary.winnerPoints', { count: winner.points })}
                 </span>
               </>
             )}
-            <span className="font-display text-ink-soft shrink-0 text-sm">
+            <span className="text-ink-soft shrink-0 text-sm">
               {t('stats.minutes', { count: countMinutes(answer.statistics.durationSeconds) })}
             </span>
           </p>

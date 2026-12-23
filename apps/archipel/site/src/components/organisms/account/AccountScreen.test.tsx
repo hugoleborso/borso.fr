@@ -222,7 +222,7 @@ describe('AccountScreen', () => {
     serve(STRANGER);
     showAccount();
     const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
-    expect(submit.className).toContain('bg-go-raised');
+    expect(submit.className).toContain('face-go');
     expect(submit.className).toContain('h-14');
     expect(submit.className).not.toContain('bg-sea');
     const forgot = screen.getByRole('button', { name: translate('signIn.forgot') });
@@ -231,7 +231,7 @@ describe('AccountScreen', () => {
     expect(toSignUp.className).toContain('text-link');
   });
 
-  it('puts the artboard icon before « Se connecter » and draws « Clé d’accès » as its raised secondary button', async () => {
+  it('puts the artboard icon before « Se connecter » and draws « Clé d’accès » as an ivory pill of the height, the width and the centre of Google’s', async () => {
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
       return null;
     });
@@ -242,8 +242,9 @@ describe('AccountScreen', () => {
     expect(submit.firstElementChild?.getAttribute('class')).toContain('lucide-log-in');
     const passkey = screen.getByRole('button', { name: translate('signIn.passkey') });
     expect(passkey.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
-    expect(passkey.className.split(' ')).toEqual(expect.arrayContaining(['h-13', 'rounded-panel']));
-    expect(passkey.className).not.toContain('rounded-card');
+    expect(passkey.className.split(' ')).toEqual(
+      expect.arrayContaining(['h-10', 'w-full', 'max-w-100', 'mx-auto', 'rounded-full']),
+    );
     expect(passkey.firstElementChild?.getAttribute('class')).toContain('lucide-fingerprint');
   });
 
@@ -262,7 +263,7 @@ describe('AccountScreen', () => {
     expect(notice.textContent).toBe(translate('forgot.sent'));
     expect(submit.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(notice.className.split(' ')).toEqual(
-      expect.arrayContaining(['bg-done-raised', 'border-done-edge', 'rounded-panel']),
+      expect.arrayContaining(['bg-done-raised', 'rounded-panel']),
     );
     expect(notice.firstElementChild?.getAttribute('class')).toContain('lucide-mail-check');
   });
@@ -592,7 +593,7 @@ describe('AccountScreen', () => {
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
   });
 
-  it('renders the Google button when a client is configured and hands its credential on', async () => {
+  it('renders Google’s white pill in the language of the app when a client is configured and hands its credential on', async () => {
     const renderButton = vi.fn();
     const initialize = vi.fn();
     window.google = { accounts: { id: { initialize, renderButton } } };
@@ -606,7 +607,12 @@ describe('AccountScreen', () => {
       expect(renderButton).toHaveBeenCalledOnce();
     });
     expect(renderButton.mock.calls[0]?.[1]).toEqual(
-      expect.objectContaining({ theme: 'filled_black' }),
+      expect.objectContaining({
+        theme: 'outline',
+        shape: 'pill',
+        logo_alignment: 'center',
+        locale: 'fr',
+      }),
     );
     initialize.mock.calls[0]?.[0].callback({ credential: 'google-id-token' });
     expect(await screen.findByRole('button', { name: translate('profile.signOut') })).toBeDefined();

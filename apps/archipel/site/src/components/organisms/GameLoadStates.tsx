@@ -24,7 +24,7 @@ export function GameMissing() {
     <PageShell>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2">
         <GameIcon concept="refusal.spot-not-legal" size={48} className="text-ink-soft" />
-        <p className="font-display text-ink text-center text-lg text-balance">{t('missing')}</p>
+        <p className="text-ink text-center text-lg font-medium text-balance">{t('missing')}</p>
       </div>
       <TableButton tone="primary" size="action" onPress={() => navigateTo({ name: 'home' })}>
         <GameIcon concept="ui.home" size={22} />

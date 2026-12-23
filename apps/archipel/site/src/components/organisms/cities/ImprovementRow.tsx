@@ -44,7 +44,7 @@ export function ImprovementRow({ tracks, onImprove }: ImprovementRowProps) {
             })}
             data-track={track.track}
             className={clsx(
-              'pressable bg-parchment-light rounded-panel shadow-button flex h-9 min-w-0 flex-1 items-center gap-1 border px-1.5 disabled:shadow-none',
+              'pressable focus-ring bg-parchment-light rounded-full shadow-button flex h-9 min-w-0 flex-1 items-center gap-1 border px-2 disabled:shadow-none',
               improve === null ? 'border-parchment-edge/40' : 'border-gold border-2',
             )}
           >

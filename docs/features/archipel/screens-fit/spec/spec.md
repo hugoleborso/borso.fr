@@ -95,6 +95,9 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 `card-help.test.ts`, `DevelopmentCardSheet.test.tsx`, `ProgressCardSheet.test.tsx` and `GroupsScreen.test.tsx` read the others through their keys.
     *Video path*: `/groups` as a guest, then `/SSALL`, open « Cartes progrès », read a card.
 
+14. **Every button is round or pill-shaped inside a brass rim, and every text is readable.** An icon sits in a round ivory button and a label in an ivory pill. The main action is green and a destructive one is red. A chosen option is filled with brass. A field, a panel and a tile are rounded too, and no button keeps a square corner. The titles, the codes, the points and the number tokens are in Fraunces, and every other text is in Figtree, whose figures share one width. A label reads at 4.5 to 1 or more on its button, enabled or disabled, and the rim of a chosen option at 3 to 1 or more. A chosen colour shows a ring and a check. « Continuer avec Google » is Google's white pill, in the language of the app, with « Clé d’accès » at the same height, width and centre. A change of language in « Réglages » changes that button the next time « Compte » opens. No screen gains a scroll or a cut title, in French and in English. `CREDITS.md` names the two fonts, and « Réglages » does not, because their licence asks for no line in the app. `brass-rimmed-look.test.ts`, `raised-button.variants.test.ts`, `AccountScreen.test.tsx` and `google-identity.adapter.test.ts` hold it.
+    *Video path*: `/account` as a guest, `/settings`, tap « Langue », open « Compte », back, tap « Langue » again. Then `/account` signed in, tap a colour. Then `/new`, tap « Rush », tap « Sièges », tap a robot level. Then `/JE88L`, open « Journal », tap a filter, close.
+
 ## Product choices
 
 - **The rules open on their own screen.** You read them in one go and come back with one tap. Rejected: shortening them until they fit under the settings. Seven rules in 188 px would no longer explain the game.
@@ -104,6 +107,8 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 - **One notice at a time on the profile.** After « Enregistrer » you see « Profil enregistré » where the welcome was. Rejected: stacking them, which pushes the buttons out of the screen.
 - **« Tes parties restent sur ce téléphone… » disappears.** A guest no longer reads why to sign in. The buttons still offer it. Rejected: keeping it on sign-in only, where it is as unnecessary.
 - **The card texts drop their exceptions.** You no longer read « s’il en a » or « si tu peux ». The game applies them. Rejected: a viewer for a card text of two lines.
+
+- **The buttons are ivory with a brass rim, in Fraunces and Figtree.** You see round and pill-shaped buttons on every screen, and Google's white pill beside them. Rejected: « Jetons de bois », brown wooden buttons that weigh as much as the main green one, beside a black Google button. Rejected: « Galets », soft rectangles without a rim, whose shape is not Google's pill.
 
 ## Out of scope
 
@@ -118,7 +123,7 @@ The title of a group beside its button takes one line up to 13 characters, two s
 
 Three states were not reached. The two sheets that choose a progress card to discard or to take did not open on the edited games. They use the component of the reward sheet, which measures 208 of 567. The real Google button was replaced by its placeholder. A profile with a passkey needs a device.
 
-Some targets are under 44 px and were not asked for: the robot disc of the lobby (40 x 40), the text fields (40 high), the Cities track buttons (36 high), the hand in Cities (cards 37 wide) and the turn button of the replay (36 high).
+Some targets are under 44 px and were not asked for: the robot disc of the lobby (40 x 40), the text fields (40 high), the Cities track buttons (36 high), and the hand in Cities (cards 37 wide).
 
 ## Questions
 

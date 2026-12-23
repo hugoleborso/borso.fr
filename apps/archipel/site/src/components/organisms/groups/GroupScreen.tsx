@@ -74,7 +74,7 @@ export function GroupScreen({
       <PageShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2" role="alert">
           <RefusalIcon aria-hidden="true" className="text-ink-soft size-12" />
-          <p className="font-display text-ink text-center text-lg text-balance">
+          <p className="text-ink text-center text-lg font-medium text-balance">
             {t(REFUSAL_MESSAGE_KEY[refusal])}
           </p>
           <p className="text-ink-soft text-center text-balance">{t('refused.howToJoin')}</p>
@@ -131,12 +131,12 @@ export function GroupScreen({
       {liveGame === null ? null : (
         <button
           type="button"
-          className="bg-gold-light border-gold-deep rounded-panel flex min-h-12 items-center gap-2 border-[1.5px] px-3 text-left"
+          className="focus-ring bg-gold-light border-gold-deep flex min-h-12 items-center gap-2 rounded-full border-[1.5px] px-4 text-left"
           onClick={() => onOpenGame(liveGame.code)}
         >
           <Radio aria-hidden="true" className="text-yes size-5 shrink-0" />
-          <span className="font-display text-row flex-1">{t(LIVE_GAME_KEY[liveGame.status])}</span>
-          <span className="font-display text-yes-ink">{t('live.join')}</span>
+          <span className="text-row flex-1">{t(LIVE_GAME_KEY[liveGame.status])}</span>
+          <span className="text-yes-ink font-semibold">{t('live.join')}</span>
         </button>
       )}
       <SegmentedTabs

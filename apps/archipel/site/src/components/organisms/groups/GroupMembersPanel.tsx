@@ -19,7 +19,7 @@ export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPane
   const [isConfirming, setIsConfirming] = useState(false);
   return (
     <TableCard label={t('members.title')} isShrinkable>
-      <h2 className="font-display text-row shrink-0">{t('members.title')}</h2>
+      <h2 className="text-row shrink-0">{t('members.title')}</h2>
       <ul
         // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the sheet, the members of the group
         className="relative flex min-h-0 flex-col gap-1 overflow-y-auto"

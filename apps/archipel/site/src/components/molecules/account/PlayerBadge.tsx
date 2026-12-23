@@ -19,7 +19,7 @@ export function PlayerBadge({ nickname, colour, isGuest }: PlayerBadgeProps) {
         <UserRound aria-hidden="true" className="text-ink size-7" />
       </ColourSwatch>
       <span className="flex min-w-0 flex-col">
-        <span className="font-display text-lg wrap-anywhere">{nickname}</span>
+        <span className="text-lg wrap-anywhere">{nickname}</span>
         {isGuest ? (
           <span className="text-ink-soft text-label flex items-center gap-1">
             <Smartphone aria-hidden="true" className="size-4" />

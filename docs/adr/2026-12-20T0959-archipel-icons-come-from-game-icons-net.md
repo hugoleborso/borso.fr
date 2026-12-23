@@ -104,4 +104,4 @@ The operator set two rules for Archipel's screens: no words in the game interfac
 - Plan: `docs/features/archipel/core-game/plan/plan.md` (rows "Q.O.D. icons" and "Q.O.D. visual direction", slice U1 icon registry and fonts, pattern coherence pass on dependencies)
 - Commit: stamped by `/after-task-kaizen` on merge
 - Files: `apps/archipel/site/src/components/atoms/GameIcon.tsx`, `apps/archipel/site/src/components/atoms/{Settlement,City,Road,Ship,Tile,PortCoin}.tsx`, `apps/archipel/CREDITS.md`, `apps/skull-king/CREDITS.md` (precedent), `pnpm-workspace.yaml` (`lucide-react`)
-- Related ADRs: none
+- Related ADRs: ADR-2026-12-23T1815 (replaces the display font, the rest stands)

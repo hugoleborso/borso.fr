@@ -24,7 +24,7 @@ export function SeatDetail({ panel, name }: SeatDetailProps) {
       data-seat-detail={panel.seat}
     >
       <div
-        className="flex min-h-9 items-center gap-2 px-3 text-lg"
+        className="flex min-h-9 items-center gap-2 px-3 text-lg font-semibold"
         style={{ backgroundColor: paint.body, color: paint.ink }}
       >
         <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>

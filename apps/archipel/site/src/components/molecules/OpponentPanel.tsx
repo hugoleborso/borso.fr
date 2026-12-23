@@ -28,14 +28,14 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
       aria-expanded={isOpen}
       data-seat={panel.seat}
       className={clsx(
-        'pressable rounded-panel shadow-panel bg-parchment flex min-w-0 flex-1 flex-col overflow-hidden text-left',
+        'pressable rounded-tile shadow-tile bg-parchment flex min-w-0 flex-1 flex-col overflow-hidden text-left',
         { 'outline-gold outline-2': panel.isActive },
         { 'ring-gold ring-2': isOpen },
       )}
     >
       <span
         className={clsx(
-          'flex h-6 items-center gap-0.5 px-1 leading-6',
+          'flex h-6 items-center gap-0.5 px-1.5 leading-6 font-semibold',
           panel.botLevel === null ? 'text-sm' : 'text-xs',
         )}
         style={{ backgroundColor: paint.body, color: paint.ink }}

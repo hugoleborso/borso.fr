@@ -44,7 +44,7 @@ export function BotSeatRow({
   const paint = paintPlayerColour(colour);
   return (
     <li
-      className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden border-[1.5px] py-1.5 pr-2"
+      className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2"
       style={{ borderLeft: `5px solid ${paint.body}` }}
     >
       <button
@@ -64,9 +64,7 @@ export function BotSeatRow({
         )}
       </button>
       {level === null ? (
-        <span className="font-display text-row text-ink-soft min-w-0 flex-1 truncate">
-          {openLabel}
-        </span>
+        <span className="text-row text-ink-soft min-w-0 flex-1 truncate">{openLabel}</span>
       ) : (
         <span className="flex min-w-0 flex-1 gap-1">
           {BOT_LEVELS.map((candidate) => (

@@ -2,6 +2,8 @@
  * @DependsOnExternal google-identity
  */
 
+import { canReuseLoadedScript, composeGoogleScriptUrl } from './google-script.core';
+
 interface GoogleCredentialResponse {
   readonly credential: string;
 }
@@ -12,15 +14,16 @@ export interface GoogleIdentityConfiguration {
   readonly ux_mode: 'popup';
 }
 
-export type GoogleButtonTheme = 'outline' | 'filled_black';
+export type GoogleButtonShape = 'rectangular' | 'pill';
+export type GoogleLogoAlignment = 'left' | 'center';
 
 interface GoogleButtonOptions {
   readonly type: 'standard';
-  readonly theme: GoogleButtonTheme;
+  readonly theme: 'outline';
   readonly size: 'large';
   readonly text: 'continue_with';
-  readonly shape: 'rectangular';
-  readonly logo_alignment: 'left';
+  readonly shape: GoogleButtonShape;
+  readonly logo_alignment: GoogleLogoAlignment;
   readonly locale: string;
   readonly width: number;
 }
@@ -36,27 +39,29 @@ declare global {
   }
 }
 
-const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const WIDEST_BUTTON_PIXELS = 400;
 
 export interface GoogleSignInButtonMount {
   readonly clientId: string;
   readonly locale: string;
   readonly onCredential: (credential: string) => void;
-  readonly theme?: GoogleButtonTheme;
+  readonly shape?: GoogleButtonShape;
+  readonly logoAlignment?: GoogleLogoAlignment;
+  readonly scriptLanguage?: string;
   readonly width?: number;
 }
 
 const pendingScriptByUrl = new Map<string, Promise<GoogleAccountsId>>();
+const loadedScript: { url: string | null } = { url: null };
 
 function readLoadedGoogleIdentity(): GoogleAccountsId | null {
   return globalThis.window.google?.accounts.id ?? null;
 }
 
-function appendGoogleIdentityScript(): Promise<GoogleAccountsId> {
+function appendGoogleIdentityScript(scriptUrl: string): Promise<GoogleAccountsId> {
   return new Promise((resolve, reject) => {
     const script = globalThis.document.createElement('script');
-    script.src = GOOGLE_IDENTITY_SCRIPT_URL;
+    script.src = scriptUrl;
     script.async = true;
     script.addEventListener('load', () => {
       const loaded = readLoadedGoogleIdentity();
@@ -64,27 +69,28 @@ function appendGoogleIdentityScript(): Promise<GoogleAccountsId> {
         reject(new Error('Google Identity Services loaded without google.accounts.id'));
         return;
       }
+      loadedScript.url = scriptUrl;
       resolve(loaded);
     });
     script.addEventListener('error', () => {
-      reject(
-        new Error(`Google Identity Services failed to load from ${GOOGLE_IDENTITY_SCRIPT_URL}`),
-      );
+      reject(new Error(`Google Identity Services failed to load from ${scriptUrl}`));
     });
     globalThis.document.head.append(script);
   });
 }
 
 // @FollowsBlueprint adapter-external-service
-export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
+export function loadGoogleIdentity(language?: string): Promise<GoogleAccountsId> {
+  const scriptUrl = composeGoogleScriptUrl(language);
   const loaded = readLoadedGoogleIdentity();
-  if (loaded !== null) return Promise.resolve(loaded);
-  const pending = pendingScriptByUrl.get(GOOGLE_IDENTITY_SCRIPT_URL);
+  const isReusable = canReuseLoadedScript(scriptUrl, loadedScript.url);
+  if (loaded !== null && isReusable) return Promise.resolve(loaded);
+  const pending = pendingScriptByUrl.get(scriptUrl);
   if (pending !== undefined) return pending;
-  const loading = appendGoogleIdentityScript().finally(() => {
-    pendingScriptByUrl.delete(GOOGLE_IDENTITY_SCRIPT_URL);
+  const loading = appendGoogleIdentityScript(scriptUrl).finally(() => {
+    pendingScriptByUrl.delete(scriptUrl);
   });
-  pendingScriptByUrl.set(GOOGLE_IDENTITY_SCRIPT_URL, loading);
+  pendingScriptByUrl.set(scriptUrl, loading);
   return loading;
 }
 
@@ -97,15 +103,22 @@ interface InitializedGoogleIdentity {
   readonly credentialTarget: CredentialTarget;
 }
 
-const initializedIdentityByClientId = new Map<string, Promise<InitializedGoogleIdentity>>();
+interface InitializedClient {
+  readonly scriptUrl: string;
+  readonly identity: Promise<InitializedGoogleIdentity>;
+}
+
+const initializedClientById = new Map<string, InitializedClient>();
 
 function initializeGoogleIdentity(
   clientId: string,
   onCredential: (credential: string) => void,
+  scriptLanguage: string | undefined,
 ): Promise<InitializedGoogleIdentity> {
-  const initialized = initializedIdentityByClientId.get(clientId);
-  if (initialized !== undefined) return initialized;
-  const initializing = loadGoogleIdentity().then((googleIdentity) => {
+  const scriptUrl = composeGoogleScriptUrl(scriptLanguage);
+  const initialized = initializedClientById.get(clientId);
+  if (initialized?.scriptUrl === scriptUrl) return initialized.identity;
+  const initializing = loadGoogleIdentity(scriptLanguage).then((googleIdentity) => {
     const credentialTarget: CredentialTarget = { handle: onCredential };
     googleIdentity.initialize({
       client_id: clientId,
@@ -116,9 +129,11 @@ function initializeGoogleIdentity(
     });
     return { googleIdentity, credentialTarget };
   });
-  initializedIdentityByClientId.set(clientId, initializing);
+  const client: InitializedClient = { scriptUrl, identity: initializing };
+  initializedClientById.set(clientId, client);
   initializing.catch(() => {
-    initializedIdentityByClientId.delete(clientId);
+    const isStillTheClient = initializedClientById.get(clientId) === client;
+    if (isStillTheClient) initializedClientById.delete(clientId);
   });
   return initializing;
 }
@@ -131,16 +146,17 @@ export async function mountGoogleSignInButton(
   const { googleIdentity, credentialTarget } = await initializeGoogleIdentity(
     mount.clientId,
     mount.onCredential,
+    mount.scriptLanguage,
   );
   if (signal.aborted) return;
   credentialTarget.handle = mount.onCredential;
   googleIdentity.renderButton(container, {
     type: 'standard',
-    theme: mount.theme ?? 'outline',
+    theme: 'outline',
     size: 'large',
     text: 'continue_with',
-    shape: 'rectangular',
-    logo_alignment: 'left',
+    shape: mount.shape ?? 'rectangular',
+    logo_alignment: mount.logoAlignment ?? 'left',
     locale: mount.locale,
     width: Math.min(mount.width ?? WIDEST_BUTTON_PIXELS, WIDEST_BUTTON_PIXELS),
   });

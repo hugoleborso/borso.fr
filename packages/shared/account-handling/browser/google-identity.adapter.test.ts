@@ -8,8 +8,8 @@ import {
 const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 
 function listGoogleScripts(): HTMLScriptElement[] {
-  return [...document.head.querySelectorAll('script')].filter(
-    (script) => script.src === GOOGLE_IDENTITY_SCRIPT_URL,
+  return [...document.head.querySelectorAll('script')].filter((script) =>
+    script.src.startsWith(GOOGLE_IDENTITY_SCRIPT_URL),
   );
 }
 
@@ -28,6 +28,18 @@ function finishLoading(script: HTMLScriptElement | undefined, outcome: 'load' | 
 
 function liveSignal(): AbortSignal {
   return new AbortController().signal;
+}
+
+function mountInLanguage(
+  clientId: string,
+  language: string,
+  onCredential: (credential: string) => void,
+): Promise<void> {
+  return mountGoogleSignInButton(
+    document.createElement('div'),
+    { clientId, locale: language, onCredential, scriptLanguage: language },
+    liveSignal(),
+  );
 }
 
 // @FollowsBlueprint test-node-adapter
@@ -172,7 +184,7 @@ describe('google-identity.adapter', () => {
     expect(googleIdentity.renderButton).not.toHaveBeenCalled();
   });
 
-  it('renders the dark button at the width the app asks, never wider than Google allows', async () => {
+  it('renders the button at the width the app asks, never wider than Google allows', async () => {
     const googleIdentity = installGoogleIdentity();
     const container = document.createElement('div');
     await mountGoogleSignInButton(
@@ -181,7 +193,6 @@ describe('google-identity.adapter', () => {
         clientId: 'client-6',
         locale: 'fr',
         onCredential: vi.fn(),
-        theme: 'filled_black',
         width: 295,
       },
       liveSignal(),
@@ -194,13 +205,77 @@ describe('google-identity.adapter', () => {
     expect(googleIdentity.renderButton).toHaveBeenNthCalledWith(
       1,
       container,
-      expect.objectContaining({ theme: 'filled_black', width: 295 }),
+      expect.objectContaining({ width: 295 }),
     );
     expect(googleIdentity.renderButton).toHaveBeenNthCalledWith(
       2,
       container,
-      expect.objectContaining({ theme: 'outline', width: 400 }),
+      expect.objectContaining({ width: 400 }),
     );
+  });
+
+  it('renders the pill with a centred logo from a script in the language the app asks', async () => {
+    const container = document.createElement('div');
+    const mounting = mountGoogleSignInButton(
+      container,
+      {
+        clientId: 'client-7',
+        locale: 'fr',
+        onCredential: vi.fn(),
+        shape: 'pill',
+        logoAlignment: 'center',
+        scriptLanguage: 'fr',
+      },
+      liveSignal(),
+    );
+    expect(listGoogleScripts().map(({ src }) => src)).toStrictEqual([
+      `${GOOGLE_IDENTITY_SCRIPT_URL}?hl=fr`,
+    ]);
+    const googleIdentity = installGoogleIdentity();
+    finishLoading(listGoogleScripts()[0], 'load');
+    await mounting;
+    expect(googleIdentity.renderButton).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ shape: 'pill', logo_alignment: 'center', locale: 'fr' }),
+    );
+  });
+
+  it('loads the script and initialises the client again only when the language changes', async () => {
+    const onCredential = vi.fn();
+    const mountIn = (language: string) => mountInLanguage('client-8', language, onCredential);
+    const english = mountIn('en-GB');
+    const googleIdentity = installGoogleIdentity();
+    finishLoading(listGoogleScripts().at(-1), 'load');
+    await english;
+    await mountIn('en-GB');
+    expect(listGoogleScripts()).toHaveLength(1);
+    expect(googleIdentity.initialize).toHaveBeenCalledTimes(1);
+    const french = mountIn('fr');
+    finishLoading(listGoogleScripts().at(-1), 'load');
+    await french;
+    expect(listGoogleScripts().map(({ src }) => src)).toStrictEqual([
+      `${GOOGLE_IDENTITY_SCRIPT_URL}?hl=en-GB`,
+      `${GOOGLE_IDENTITY_SCRIPT_URL}?hl=fr`,
+    ]);
+    expect(googleIdentity.initialize).toHaveBeenCalledTimes(2);
+    googleIdentity.initialize.mock.calls[1]?.[0].callback({ credential: 'signed-jwt' });
+    expect(onCredential).toHaveBeenCalledWith('signed-jwt');
+  });
+
+  it('keeps the language asked last when the script of the one before fails late', async () => {
+    const italian = mountInLanguage('client-9', 'it', vi.fn());
+    const spanish = mountInLanguage('client-9', 'es', vi.fn());
+    const googleIdentity = installGoogleIdentity();
+    const [italianScript, spanishScript] = listGoogleScripts();
+    finishLoading(spanishScript, 'load');
+    await spanish;
+    finishLoading(italianScript, 'error');
+    await expect(italian).rejects.toThrow(
+      'failed to load from https://accounts.google.com/gsi/client?hl=it',
+    );
+    await mountInLanguage('client-9', 'es', vi.fn());
+    expect(googleIdentity.initialize).toHaveBeenCalledTimes(1);
+    expect(listGoogleScripts()).toHaveLength(2);
   });
 
   it('initialises again on the next mount after the library failed to load', async () => {

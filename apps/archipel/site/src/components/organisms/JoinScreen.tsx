@@ -58,11 +58,11 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           <div className="flex items-center gap-2">
             <GameIcon concept="ui.host" size={22} className="text-gold-deep" />
             <div className="min-w-0 flex-1">
-              <p className="font-display flex flex-wrap gap-x-1 text-base">
+              <p className="flex flex-wrap gap-x-1 text-base">
                 <span className="max-w-full wrap-anywhere">{selectHostNickname(cache)}</span>
                 <span>{t('join.invites')}</span>
               </p>
-              <p className="font-display text-ink-soft text-label">
+              <p className="text-ink-soft text-label">
                 {t('join.seats', { seated: countSeated(cache), total: settings.seatCount })}
               </p>
             </div>
@@ -85,7 +85,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
               })}
             </span>
           </div>
-          <div className="font-display text-ink-soft flex items-center gap-3 text-sm">
+          <div className="text-ink-soft flex items-center gap-3 text-sm">
             <span className="flex items-center gap-1">
               <GameIcon concept="ui.point-target" size={16} className="text-gold-deep" />
               {settings.pointTarget}
@@ -102,7 +102,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
             ) : null}
           </div>
         </TableCard>
-        <h2 className="font-display text-ink-soft text-label">{t('seats.nickname')}</h2>
+        <h2 className="text-ink-soft text-label">{t('seats.nickname')}</h2>
         <TextField
           value={nickname}
           label={t('seats.nickname')}
@@ -110,7 +110,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           onChange={setNickname}
           maxLength={MAXIMUM_NICKNAME_LENGTH}
         />
-        <h2 className="font-display text-ink-soft text-label">{t('join.colour')}</h2>
+        <h2 className="text-ink-soft text-label">{t('join.colour')}</h2>
         <ColourChoice
           chosen={colour}
           taken={taken}

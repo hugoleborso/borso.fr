@@ -13,7 +13,7 @@ export function BarbarianTrack({ barbarians }: BarbarianTrackProps) {
   const steps = Array.from({ length: barbarians.length }, (_, step) => step);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-panel flex h-8 shrink-0 items-center gap-1.5 px-2"
+      className="bg-parchment-light rounded-full shadow-tile flex h-8 shrink-0 items-center gap-1.5 px-3"
       role="img"
       aria-label={t('barbarians.label', {
         position: barbarians.position,
@@ -45,12 +45,12 @@ export function BarbarianTrack({ barbarians }: BarbarianTrackProps) {
         })}
         <GameIcon concept="refusal.city-required" size={18} className="text-no ml-0.5" />
       </span>
-      <span className="font-display flex items-center gap-0.5 text-sm">
+      <span className="flex items-center gap-0.5 text-sm">
         <GameIcon concept="marker.barbarians" size={16} className="text-no" />
         {barbarians.strength}
       </span>
       <span className="text-ink-soft">·</span>
-      <span className="font-display flex items-center gap-0.5 text-sm">
+      <span className="flex items-center gap-0.5 text-sm">
         <GameIcon concept="marker.defender" size={16} className="text-yes" />
         {barbarians.defense}
       </span>

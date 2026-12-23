@@ -75,7 +75,7 @@ export function PointsOverTimeChart({ lines, pointTarget }: PointsOverTimeChartP
               }}
             />
             {line.name}
-            <span className="font-display">{line.points.at(-1) ?? 0}</span>
+            <span>{line.points.at(-1) ?? 0}</span>
           </span>
         ))}
       </figcaption>

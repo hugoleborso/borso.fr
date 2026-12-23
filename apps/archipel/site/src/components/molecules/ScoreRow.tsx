@@ -33,7 +33,7 @@ export function ScoreRow({
   return (
     <li
       className={clsx(
-        'rounded-panel font-display flex min-h-[54px] shrink-0 py-1 items-center gap-2 px-2',
+        'rounded-panel flex min-h-[54px] shrink-0 py-1 items-center gap-2 px-2',
         isWinner ? 'bg-highlight' : 'bg-well',
       )}
     >

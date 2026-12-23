@@ -61,7 +61,7 @@ export function SeatStack({ seats }: SeatStackProps) {
           aria-hidden="true"
           className={clsx(
             visibility,
-            'font-display bg-parchment-deep border-parchment-edge text-ink size-7 shrink-0 items-center justify-center rounded-full border-2 text-sm leading-none',
+            'bg-parchment-deep border-parchment-edge text-ink size-7 shrink-0 items-center justify-center rounded-full border-2 text-sm leading-none',
           )}
         >
           {`+${seats.length - shown}`}

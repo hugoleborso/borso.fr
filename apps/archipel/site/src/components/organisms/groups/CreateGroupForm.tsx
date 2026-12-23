@@ -29,7 +29,7 @@ export function CreateGroupForm({ fromGame, onCreated }: CreateGroupFormProps) {
   return (
     <TableCard>
       <form className="flex flex-col gap-2" onSubmit={submit}>
-        <label className="font-display text-ink-soft text-label flex flex-col gap-1">
+        <label className="text-ink-soft text-label flex flex-col gap-1">
           {fromGame === undefined ? t('create.label') : t('create.fromTable')}
           <input
             name="name"
@@ -37,7 +37,7 @@ export function CreateGroupForm({ fromGame, onCreated }: CreateGroupFormProps) {
             maxLength={MAXIMUM_GROUP_NAME_LENGTH}
             autoComplete="off"
             placeholder={t('create.placeholder')}
-            className="bg-field border-parchment-edge rounded-panel text-ink h-13 border-[1.5px] px-3 font-sans text-base"
+            className="field-well text-ink h-13 px-[17px] text-base"
           />
         </label>
         {creation.isError ? (
