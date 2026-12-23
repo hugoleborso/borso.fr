@@ -55,6 +55,18 @@ describe('PirateSheet', () => {
     ]);
   });
 
+  it('gives the pirate the skin tone tapped under Couleurs', async () => {
+    const onChange = vi.fn();
+    showSheet(onChange);
+    await press('Couleurs');
+    const tone = getNamed('[role="group"]', 'Teint').querySelector('button[aria-pressed="false"]');
+    if (tone === null) throw new Error('every tone is already chosen');
+    await press(tone.getAttribute('aria-label') ?? '');
+    const [player] = makeFixturePlayers();
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.lastCall?.[0].avatar.skin).not.toBe(player?.avatar.skin);
+  });
+
   it('draws the name of a part between its two arrows, and an arrow changes the part', async () => {
     const onChange = vi.fn();
     showSheet(onChange);

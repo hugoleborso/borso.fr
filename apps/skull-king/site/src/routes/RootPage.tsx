@@ -47,7 +47,7 @@ export function RootPage() {
   const game = gameQuery.data;
   if (game === undefined) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4">
+      <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-4 px-4">
         {gameQuery.isPending ? (
           <p className="text-center text-muted">{t('common.loading')}</p>
         ) : (
