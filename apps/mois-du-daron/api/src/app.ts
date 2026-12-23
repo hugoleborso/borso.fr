@@ -10,6 +10,7 @@ import { reportUnexpectedFailure } from './helpers/observability/error-reporting
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
 import { buildMeRouter } from './me/me.controller';
+import { buildPhotosRouter, buildPortraitsRouter } from './photos/photos.controller';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter() {
@@ -31,7 +32,9 @@ function buildAppRouter() {
     })
     .get('/api/health', (context) => context.json({ ok: true }))
     .route('/api/accounts', buildAccountsRouter())
-    .route('/api/me', buildMeRouter());
+    .route('/api/me', buildMeRouter())
+    .route('/api/photos', buildPhotosRouter())
+    .route('/api/members', buildPortraitsRouter());
 }
 
 export function createApp(): Hono {

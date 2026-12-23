@@ -1,3 +1,6 @@
+const BYTES_PER_MEBIBYTE = 1_048_576;
+const LARGEST_PHOTO_MEBIBYTES = 5;
+
 interface InputBounds {
   readonly minimum: number;
   readonly maximum: number;
@@ -10,7 +13,8 @@ type BoundedInput =
   | 'passwordLength'
   | 'taskTitleLength'
   | 'taskDetailLength'
-  | 'refusalReasonLength';
+  | 'refusalReasonLength'
+  | 'photoBytes';
 
 // @FollowsBlueprint core-lookup-table
 export const INPUT_BOUNDS = {
@@ -21,4 +25,5 @@ export const INPUT_BOUNDS = {
   taskTitleLength: { minimum: 1, maximum: 80 },
   taskDetailLength: { minimum: 0, maximum: 500 },
   refusalReasonLength: { minimum: 1, maximum: 280 },
+  photoBytes: { minimum: 1, maximum: LARGEST_PHOTO_MEBIBYTES * BYTES_PER_MEBIBYTE },
 } as const satisfies Readonly<Record<BoundedInput, InputBounds>>;

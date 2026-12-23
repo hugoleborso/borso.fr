@@ -7,6 +7,7 @@ const MEMBER: StoredMember = {
   username: 'papa poule',
   goalPoints: 300,
   isAdmin: false,
+  photoKey: null,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -17,7 +18,15 @@ describe('projectMember', () => {
       pseudo: 'Papa Poule',
       goalPoints: 300,
       isAdmin: false,
+      photoVersion: null,
     });
+  });
+
+  it('names the version of the photo and never where it is stored', () => {
+    const photoKey = 'portraits/member-1/0b9a3c52-6f0e-4d3e-9a57-0c1d2e3f4a5b.jpg';
+    const view = projectMember({ ...MEMBER, photoKey }, null);
+    expect(view.photoVersion).toBe('0b9a3c52-6f0e-4d3e-9a57-0c1d2e3f4a5b');
+    expect(JSON.stringify(view)).not.toContain('portraits/');
   });
 
   it('makes an admin of a member another admin named', () => {

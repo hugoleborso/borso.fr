@@ -6,8 +6,14 @@ import {
   readOptionalSession,
   requireMember,
 } from '../accounts/member-session.middleware';
-import { goalChangeSchema } from './me.schema';
-import { changeGoal, readMe, readRequestNow, refuseInvalidInput } from './me.service';
+import { goalChangeSchema, portraitChangeSchema } from './me.schema';
+import {
+  changeGoal,
+  changePortrait,
+  readMe,
+  readRequestNow,
+  refuseInvalidInput,
+} from './me.service';
 
 // @FollowsBlueprint controller-guarded-router
 export function buildMeRouter() {
@@ -23,5 +29,17 @@ export function buildMeRouter() {
         readRequestNow(context),
       );
       return context.json({ member });
-    });
+    })
+    .put(
+      '/photo',
+      zValidator('json', portraitChangeSchema, refuseInvalidInput),
+      async (context) => {
+        const member = await changePortrait(
+          getMemberId(context),
+          context.req.valid('json').objectKey,
+          readRequestNow(context),
+        );
+        return context.json({ member });
+      },
+    );
 }

@@ -995,10 +995,16 @@ importers:
 
   apps/mois-du-daron:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 'catalog:'
+        version: 3.1188.0
       '@aws-sdk/client-ssm':
         specifier: 'catalog:'
         version: 3.1188.0
       '@aws-sdk/dsql-signer':
+        specifier: 'catalog:'
+        version: 3.1188.0
+      '@aws-sdk/s3-request-presigner':
         specifier: 'catalog:'
         version: 3.1188.0
       '@borso/infra':

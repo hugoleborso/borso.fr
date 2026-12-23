@@ -18,4 +18,8 @@ describe('INPUT_BOUNDS', () => {
     expect(INPUT_BOUNDS.pseudoLength).toEqual({ minimum: 2, maximum: 24 });
     expect(INPUT_BOUNDS.passwordLength).toEqual({ minimum: 8, maximum: 128 });
   });
+
+  it('takes a photo of 5 MiB at most, and never an empty one', () => {
+    expect(INPUT_BOUNDS.photoBytes).toEqual({ minimum: 1, maximum: 5_242_880 });
+  });
 });

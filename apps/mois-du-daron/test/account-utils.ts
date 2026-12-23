@@ -19,6 +19,7 @@ const memberSchema = z.strictObject({
   pseudo: z.string(),
   goalPoints: z.number(),
   isAdmin: z.boolean(),
+  photoVersion: z.string().nullable(),
 });
 const memberAnswerSchema = z.strictObject({ member: memberSchema });
 const meAnswerSchema = z.strictObject({

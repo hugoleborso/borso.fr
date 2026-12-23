@@ -1,5 +1,9 @@
-import { assertGoalIsUnlocked } from '../helpers/competition/competition-gate.core';
-import { getMember, type MemberView, saveGoal } from '../members/members.service';
+import {
+  assertCompetitionIsOpen,
+  assertGoalIsUnlocked,
+} from '../helpers/competition/competition-gate.core';
+import { getMember, type MemberView, saveGoal, savePortrait } from '../members/members.service';
+import { assertPhotoCanBeUsed } from '../photos/photos.service';
 import { type CompetitionView, projectCompetition } from './competition-view.core';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
@@ -25,4 +29,14 @@ export async function changeGoal(
 ): Promise<MemberView> {
   assertGoalIsUnlocked(now);
   return await saveGoal(memberId, goalPoints, now);
+}
+
+export async function changePortrait(
+  memberId: string,
+  objectKey: string,
+  now: Date,
+): Promise<MemberView> {
+  assertCompetitionIsOpen(now);
+  await assertPhotoCanBeUsed({ objectKey, purpose: 'portrait', memberId });
+  return await savePortrait(memberId, objectKey, now);
 }

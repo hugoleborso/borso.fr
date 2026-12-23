@@ -147,6 +147,27 @@ Lives in: `domain/`
 
 Often confused with **portrait**, the photo of a member.
 
+## Photo
+
+A JPEG a member uploads, as a proof or as a portrait. The browser sends it
+straight to the store and reads it back at an address that lasts five minutes.
+
+Lives in: `api/src/photos/`
+
+Invariants: `api/src/photos/INVARIANTS.md`
+
+- Code: `PhotoStore`, `PhotoPurpose`, `photoVersion`
+
+## Portrait
+
+The photo a member shows beside their pseudo. Every member sees it.
+
+Lives in: `api/src/photos/`
+
+Invariants: `api/src/photos/INVARIANTS.md`
+
+- Code: `getPortraitKey`, `buildPortraitsRouter`
+
 ## Refusal
 
 The application's named answer to a request its rules do not allow, such as a
