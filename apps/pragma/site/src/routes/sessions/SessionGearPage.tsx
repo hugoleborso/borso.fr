@@ -26,6 +26,7 @@ import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
 import { selectMissingSessionMessageKey } from './missing-session.core';
+import { useStageFullScreen } from './stage-full-screen.hook';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
 
@@ -51,6 +52,7 @@ export function SessionGearPage(): JSX.Element {
   const updateItem = useUpdateGearItem();
   const deleteItem = useDeleteGearItem();
   const copyItems = useCopyGearItems();
+  const fullScreen = useStageFullScreen();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editedItem, setEditedItem] = useState<GearItemRecord | null>(null);
   const [isWriteFailed, setIsWriteFailed] = useState(false);
@@ -115,6 +117,22 @@ export function SessionGearPage(): JSX.Element {
           setIsSheetOpen(false);
         };
 
+  const writeFailure = isWriteFailed ? (
+    <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
+      {t('gear.writeFailed')}
+    </p>
+  ) : null;
+  const sheet = isSheetOpen ? (
+    <GearItemSheet
+      members={members}
+      channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
+      initial={editedItem === null ? null : toDraft(editedItem)}
+      onSave={saveDraft}
+      onDelete={removeEditedItem}
+      onClose={() => setIsSheetOpen(false)}
+    />
+  ) : null;
+
   return (
     <section className="has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-1 has-[[data-fills-screen]]:flex-col lg:px-9 lg:py-7">
       <PageHeader
@@ -124,11 +142,7 @@ export function SessionGearPage(): JSX.Element {
       >
         {isStaged ? <div ref={setPinnedArea} /> : undefined}
       </PageHeader>
-      {isWriteFailed ? (
-        <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
-          {t('gear.writeFailed')}
-        </p>
-      ) : null}
+      {writeFailure}
       {isStaged ? (
         <GearStageBoard
           items={checklist.items}
@@ -136,6 +150,9 @@ export function SessionGearPage(): JSX.Element {
           venueName={session.venue}
           back={back}
           pinnedArea={pinnedArea}
+          fullScreen={fullScreen}
+          writeFailure={writeFailure}
+          sheet={sheet}
           onChange={changeItem}
           onOpenSheet={openSheet}
         />
@@ -159,16 +176,7 @@ export function SessionGearPage(): JSX.Element {
           </BottomActions>
         </div>
       )}
-      {isSheetOpen ? (
-        <GearItemSheet
-          members={members}
-          channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
-          initial={editedItem === null ? null : toDraft(editedItem)}
-          onSave={saveDraft}
-          onDelete={removeEditedItem}
-          onClose={() => setIsSheetOpen(false)}
-        />
-      ) : null}
+      {isStaged ? null : sheet}
     </section>
   );
 }

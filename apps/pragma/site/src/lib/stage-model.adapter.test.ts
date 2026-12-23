@@ -56,9 +56,9 @@ describe('buildStageModel', () => {
   });
 
   it('finds where to stand to look at an object and at a cable', () => {
-    const object = model.findSight('console', 1);
-    const cable = model.findSight('cable-3', 1);
-    expect(model.findSight('nothing', 1)).toBeNull();
+    const object = model.findAim('console')?.(1);
+    const cable = model.findAim('cable-3')?.(1);
+    expect(model.findAim('nothing')).toBeNull();
     expect(object?.target.x).toBeGreaterThan(2);
     expect(cable?.eye.y).toBeGreaterThanOrEqual(4);
   });

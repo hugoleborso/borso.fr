@@ -24,7 +24,9 @@ describe('ConcertStage', () => {
           labels={[]}
           layers={{ cables: true, names: true, musicians: true }}
           back={{ to: '/sessions', label: 'Sessions' }}
+          isFullScreen={false}
           onLayerToggle={vi.fn()}
+          onFullScreenToggle={vi.fn()}
         />
       </MemoryRouter>,
     );

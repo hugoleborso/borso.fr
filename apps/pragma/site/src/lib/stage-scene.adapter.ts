@@ -58,7 +58,7 @@ function drawLabels(host: HTMLElement, model: StageModel, camera: PerspectiveCam
         height: label.offsetHeight,
       };
     }),
-    selectLabelFrame(size),
+    selectLabelFrame(size, Number.parseFloat(getComputedStyle(host).paddingTop) || 0),
   );
   for (const [index, labelElement] of labels.entries()) {
     const box = boxes[index] ?? null;
@@ -98,7 +98,7 @@ export function openStageScene(
     return model.pick(raycaster);
   };
   const fly = (view: StageViewKey): void =>
-    stageCamera.flyTo(selectViewSight(view, stageCamera.camera.aspect));
+    stageCamera.flyTo((aspect) => selectViewSight(view, aspect));
   const fitHost = (): void => {
     const isHostShown = Math.min(host.clientWidth, host.clientHeight) > 0;
     if (!isHostShown) return;
@@ -132,8 +132,8 @@ export function openStageScene(
     show: (scenery) => {
       model.show(scenery);
       const visited = selectObjectToVisit(scenery.selected, shownSelection);
-      const sight = model.findSight(String(visited), stageCamera.camera.aspect);
-      if (sight !== null) stageCamera.flyTo(sight);
+      const aim = model.findAim(String(visited));
+      if (aim !== null) stageCamera.flyTo(aim);
       shownSelection = scenery.selected;
       requestRender();
     },

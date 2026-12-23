@@ -1,4 +1,5 @@
 import { STAGE_OBJECTS } from '@domain/stage-plot.core';
+import type { PerspectiveCamera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageScenery } from './stage-interaction.core';
 import {
@@ -11,9 +12,7 @@ import {
 const renderer = vi.hoisted(() => ({
   open: vi.fn(),
   shadowMap: { enabled: false },
-  render: vi.fn((_scene: unknown, camera: { updateMatrixWorld: () => void }) =>
-    camera.updateMatrixWorld(),
-  ),
+  render: vi.fn((_scene: unknown, camera: PerspectiveCamera) => camera.updateMatrixWorld()),
   dispose: vi.fn(),
   forceContextLoss: vi.fn(),
   setSize: vi.fn(),
@@ -136,6 +135,25 @@ describe('openStageScene', () => {
     expect(renderer.setSize).toHaveBeenLastCalledWith(400, 200);
   });
 
+  it('frames the object and the view it shows again when its host changes shape', () => {
+    stage.show({ ...SCENERY, selected: 'guitar-amp' });
+    drawFrames();
+    const readEyeHeight = (): number | undefined => {
+      drawFrames();
+      return renderer.render.mock.lastCall?.[1].position.y;
+    };
+    const objectEyeHeight = readEyeHeight();
+    hostSize = { width: HEIGHT / 2, height: HEIGHT };
+    refit();
+    expect(readEyeHeight()).toBeGreaterThan(Number(objectEyeHeight));
+    stage.fly('top');
+    drawFrames();
+    expect(readEyeHeight()).toBeCloseTo((9 * 1.55) / 0.5);
+    hostSize = { width: WIDTH, height: HEIGHT };
+    refit();
+    expect(readEyeHeight()).toBeCloseTo(9);
+  });
+
   it('puts each name over its object, and hides a name with no object', () => {
     const consoleLabel = addLabel(host, 'console');
     const unknown = addLabel(host, 'nothing');
@@ -144,6 +162,18 @@ describe('openStageScene', () => {
     expect(consoleLabel.style.visibility).toBe('visible');
     expect(consoleLabel.style.transform).toMatch(/^translate\(/);
     expect(unknown.style.visibility).toBe('hidden');
+  });
+
+  it('hides under the notch no name but the pinned one, which goes down', () => {
+    const plain = addLabel(host, 'console');
+    const pinned = addLabel(host, 'console', true);
+    host.style.paddingTop = `${String(HEIGHT)}px`;
+    document.body.append(host);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(plain.style.visibility).toBe('hidden');
+    expect(pinned.style.transform).toMatch(new RegExp(` ${String(HEIGHT + 56)}px\\)$`));
+    host.remove();
   });
 
   it('keeps the pinned name even when another holds its place', () => {

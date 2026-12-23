@@ -762,6 +762,7 @@ The 3D drawing of a concert's stage on the **gear page**, seen from a chosen
 view or walked through with the arrow keys. It draws fixed furniture,
 **stage objects** and the cables between them. `domain/stage-plot.core.ts`
 names the objects of the one stage drawn today.
+It covers the whole screen at `/sessions/:id/gear?stage=full`.
 
 Lives in: `site/src/lib/` (`stage-*`), drawn from `site/src/assets/stage-*.json`
 

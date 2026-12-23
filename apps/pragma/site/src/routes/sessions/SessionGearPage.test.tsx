@@ -441,8 +441,7 @@ describe('the gear page of a concert', () => {
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Gear' }));
       fireEvent.click(screen.getByRole('button', { name: 'Show Micro voix' }));
-      const stage = screen.getByRole('region', { name: 'Stage in 3D' }).parentElement;
-      expect(stage?.classList.contains('min-h-24')).toBe(true);
+      const stage = screen.getByRole('region', { name: 'Stage in 3D' }).closest('.min-h-24');
       expect(stage?.classList.contains('flex-1')).toBe(true);
       expect(stage?.classList.contains('min-h-fit')).toBe(false);
       const card = screen.getByRole('article', { name: 'Micro voix' });

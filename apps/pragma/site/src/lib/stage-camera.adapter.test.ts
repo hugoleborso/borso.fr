@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openStageCamera, type StageCamera } from './stage-camera.adapter';
 
 const SIGHT = { eye: { x: 1, y: 2, z: 3 }, target: { x: 1, y: 1, z: 0 } };
+const lookFromAspect = (aspect: number): typeof SIGHT => ({
+  ...SIGHT,
+  eye: { ...SIGHT.eye, z: 3 * aspect },
+});
 
 function press(key: string, options: KeyboardEventInit = {}, target: EventTarget = window): void {
   target.dispatchEvent(
@@ -28,7 +32,7 @@ describe('openStageCamera', () => {
   });
 
   it('flies to a sight and lands on it', () => {
-    stage.flyTo(SIGHT);
+    stage.flyTo(lookFromAspect);
     expect(requestRender).toHaveBeenCalled();
     stage.advance(1000);
     expect(stage.camera.position.z).not.toBeCloseTo(3);
@@ -44,7 +48,7 @@ describe('openStageCamera', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query === '(prefers-reduced-motion: reduce)',
     }));
-    stage.flyTo(SIGHT);
+    stage.flyTo(lookFromAspect);
     stage.advance(1000);
     expect(stage.camera.position.toArray()).toEqual([1, 2, 3]);
   });
@@ -52,7 +56,7 @@ describe('openStageCamera', () => {
   it('gives up the flight when a hand takes the stage', () => {
     const before = stage.camera.position.toArray();
     canvas.setPointerCapture = vi.fn();
-    stage.flyTo(SIGHT);
+    stage.flyTo(lookFromAspect);
     canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, button: 0 }));
     stage.advance(1000);
     stage.advance(3000);
@@ -98,6 +102,42 @@ describe('openStageCamera', () => {
   it('fits the frame', () => {
     stage.resize(2);
     expect(stage.camera.aspect).toBe(2);
+  });
+
+  it('frames what it flew to again when the frame changes', () => {
+    stage.flyTo(lookFromAspect);
+    stage.advance(1000);
+    stage.advance(3000);
+    stage.resize(2);
+    expect(stage.camera.position.z).toBeCloseTo(6);
+    stage.resize(1);
+    expect(stage.camera.position.z).toBeCloseTo(3);
+  });
+
+  it('lands where the new frame asks when it changes during the flight', () => {
+    stage.flyTo(lookFromAspect);
+    stage.advance(1000);
+    const before = stage.camera.position.toArray();
+    stage.resize(2);
+    expect(stage.camera.position.toArray()).toEqual(before);
+    stage.advance(3000);
+    expect(stage.camera.position.z).toBeCloseTo(6);
+  });
+
+  it('stays where a hand or the arrows left it when the frame changes', () => {
+    stage.flyTo(lookFromAspect);
+    stage.advance(1000);
+    stage.advance(3000);
+    canvas.setPointerCapture = vi.fn();
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, button: 0 }));
+    stage.resize(2);
+    expect(stage.camera.position.toArray()).toEqual([1, 2, 3]);
+    stage.flyTo(lookFromAspect);
+    stage.advance(4000);
+    stage.advance(6000);
+    press('ArrowUp');
+    stage.resize(1);
+    expect(stage.camera.position.z).toBeCloseTo(6);
   });
 
   it('leaves the arrows to a tab, and takes them from a plain button', () => {

@@ -9,6 +9,8 @@ export interface StageSight {
   readonly target: StagePoint;
 }
 
+export type StageAim = (aspect: number) => StageSight;
+
 export const STAGE_VIEWS = {
   audience: { eye: { x: 0.1, y: 2.2, z: 6.2 }, target: { x: 0.2, y: 0.62, z: -0.1 } },
   top: { eye: { x: 0.2, y: 9, z: 0.3 }, target: { x: 0.2, y: 0, z: 0.05 } },
