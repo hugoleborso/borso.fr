@@ -12,7 +12,6 @@ import {
   countPasswordResetRequest,
   findPasswordCredential,
   forgetSignInAttempts,
-  purgeEndedPasswordResetWindows,
   replacePasswordOfAccount,
   spendPasswordResetToken,
 } from './password-account.repository';
@@ -21,7 +20,6 @@ import { hashWithFreshSalt } from './password-hash.utils';
 
 async function consumeResetRequest(email: string, now: Date): Promise<void> {
   const windowFloor = windowFloorFor(now, PASSWORD_RESET_BUDGET);
-  await purgeEndedPasswordResetWindows(windowFloor);
   const requests = await countPasswordResetRequest(email, now, windowFloor);
   if (isOverBudget(requests, PASSWORD_RESET_BUDGET)) throw denyPasswordSignIn('too-many-attempts');
 }

@@ -99,15 +99,17 @@ screen to choose the new password, and the SES identity of the sender.
   ADR-2026-12-20T1001. SES production access holds for the whole account in
   `eu-west-3`, so no second request is needed.
 - The request count has its own table, `password_reset_requests`. The sign-in
-  table is purged on a 15-minute window, which would forget a 60-minute one. It
-  joins the secret tables hidden from the production reader and from preview
-  clones.
+  table is purged on a 15-minute window, which would forget a 60-minute one.
+  Nothing purges the new table. The count starts again at 1 once its hour is
+  over, so the table keeps one row per address asked, with or without an
+  account (operator, 2026-12-23). It joins the secret tables hidden from the
+  production reader and from preview clones.
 
 ### Records
 
 | Record | Its own record, or part of what | Created from | Operator's answer |
 | --- | --- | --- | --- |
-| password_reset_requests | part of the sign-in protection, one short-lived counter per e-mail, shown on no screen | "Envoyer le lien" on the forgotten password form | its own counter, apart from the sign-in attempts, 2026-12-23 |
+| password_reset_requests | part of the sign-in protection, one counter per e-mail, never purged, shown on no screen | "Envoyer le lien" on the forgotten password form | its own counter, apart from the sign-in attempts, filtered by hour and not emptied, 2026-12-23 |
 
 ## Out of scope
 

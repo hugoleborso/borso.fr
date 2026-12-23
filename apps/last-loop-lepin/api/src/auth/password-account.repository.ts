@@ -232,14 +232,8 @@ export async function forgetSignInAttempts(
     .where(eq(passwordSignInFailuresTable.email, normalisedEmail));
 }
 
-async function purgeEndedWindows(table: AttemptWindowTable, windowFloor: Date): Promise<void> {
-  await getDatabase().delete(table).where(lte(table.windowStartedAt, windowFloor));
-}
-
 export async function purgeEndedSignInWindows(windowFloor: Date): Promise<void> {
-  await purgeEndedWindows(passwordSignInFailuresTable, windowFloor);
-}
-
-export async function purgeEndedPasswordResetWindows(windowFloor: Date): Promise<void> {
-  await purgeEndedWindows(passwordResetRequestsTable, windowFloor);
+  await getDatabase()
+    .delete(passwordSignInFailuresTable)
+    .where(lte(passwordSignInFailuresTable.windowStartedAt, windowFloor));
 }
