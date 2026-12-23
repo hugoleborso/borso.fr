@@ -189,6 +189,13 @@ const JSON_COLUMNS_BY_TABLE = {
 
 export type StoredTableName = keyof typeof JSON_COLUMNS_BY_TABLE;
 
+export function isStoredTableName(name: unknown): name is StoredTableName {
+  return typeof name === 'string' && Object.hasOwn(JSON_COLUMNS_BY_TABLE, name);
+}
+
+export const STORED_TABLE_NAMES: readonly StoredTableName[] =
+  Object.keys(JSON_COLUMNS_BY_TABLE).filter(isStoredTableName);
+
 const storedRowSchema = z.record(z.string(), z.unknown());
 const storedJsonTextSchema = z.string().nullable();
 

@@ -4,6 +4,7 @@ import type { OperationChunk } from './memory-changes.core';
 
 const OPERATION_STATUSES = ['created', 'updated', 'unchanged', 'deleted'] as const;
 const UNEXPECTED_FAILURE = 'erreur inattendue';
+const INTERRUPTED_BATCH = 'lot interrompu avant la fin';
 
 const operationResultSchema = z.object({
   index: z.number(),
@@ -38,6 +39,21 @@ export function composeChangeResponse(
     chunks: chunks.map((chunk, index) => ({ ...chunk, committed: committed[index] ?? false })),
     ...(failure === null ? {} : { error: describeFailure(failure) }),
   };
+}
+
+export function composeUnfinishedResponse(
+  results: readonly OperationResult[],
+  chunks: readonly OperationChunk[],
+  committed: readonly boolean[],
+): ChangeResponse {
+  return {
+    ...composeChangeResponse(results, chunks, committed, null),
+    error: INTERRUPTED_BATCH,
+  };
+}
+
+export function isBatchUnfinished(response: ChangeResponse): boolean {
+  return response.error === INTERRUPTED_BATCH;
 }
 
 export function describeFailure(failure: unknown): string {

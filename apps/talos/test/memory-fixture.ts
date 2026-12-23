@@ -21,10 +21,17 @@ export async function seedMemoryInDatabase(): Promise<void> {
   await writeMemory(MEMORY_SEED, 'seed');
 }
 
-export async function readMemoryEvents(): Promise<{ actor: string; operation: string }[]> {
+interface StoredEvent {
+  readonly actor: string;
+  readonly operation: string;
+  readonly occurredAt: string;
+}
+
+export async function readMemoryEvents(): Promise<StoredEvent[]> {
   const { app } = buildTestContext();
   const response = await requestJson(app, '/api/agent/export', { headers: AGENT_HEADERS });
-  const exported: { tables: { memory_event: { actor: string; operation: string }[] } } =
-    await response.json();
-  return exported.tables.memory_event;
+  const exported: { tables: { memory_event: StoredEvent[] } } = await response.json();
+  return exported.tables.memory_event.toSorted((left, right) =>
+    left.occurredAt.localeCompare(right.occurredAt),
+  );
 }

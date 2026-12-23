@@ -247,16 +247,6 @@ export async function findDocument(
   return rows[0] ?? null;
 }
 
-export async function listDocumentsUnder(
-  prefix: string,
-): Promise<(typeof memoryDocumentTable.$inferSelect)[]> {
-  return await getDatabase()
-    .select()
-    .from(memoryDocumentTable)
-    .where(like(memoryDocumentTable.slug, `${prefix}%`))
-    .orderBy(asc(memoryDocumentTable.slug));
-}
-
 export async function findState(
   executor: MemoryExecutor,
   key: string,
@@ -302,10 +292,6 @@ export async function findChangeBatch(
 export async function countTableRows(tableName: MemoryTableName): Promise<number> {
   const rows = await getDatabase().select({ total: count() }).from(MEMORY_TABLES[tableName]);
   return rows[0]?.total ?? 0;
-}
-
-export async function listTableRows(tableName: MemoryTableName): Promise<unknown[]> {
-  return await getDatabase().select().from(MEMORY_TABLES[tableName]);
 }
 
 export async function listSlugsLinkingTo(slug: string): Promise<string[]> {

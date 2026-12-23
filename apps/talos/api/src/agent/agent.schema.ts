@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { rejectInvalidInput } from '../helpers/validation/invalid-input.hook';
 import { changeRequestSchema } from '../memory/memory-changes.schema';
 import { DEFAULT_CONTEXT_BUDGET_BYTES } from '../memory/memory-context.core';
+import {
+  type ExportCursor,
+  parseExportCursor,
+  START_OF_EXPORT,
+} from '../memory/memory-export.core';
 
 const MAXIMUM_SEARCH_RESULTS = 50;
 const DEFAULT_SEARCH_RESULTS = 20;
@@ -44,6 +49,14 @@ export const pathQuerySchema = z.object({
 
 export const sqlBodySchema = z.object({ query: z.string().min(1).max(MAXIMUM_QUERY_LENGTH) });
 
+export const exportPageQuerySchema = z.object({
+  after: z
+    .string()
+    .transform(parseExportCursor)
+    .pipe(z.custom<ExportCursor>((cursor) => cursor !== null))
+    .default(START_OF_EXPORT),
+});
+
 export const stateQuerySchema = z.object({ key: z.string().min(1).max(500) });
 
 export const contextQueryValidator = zValidator('query', contextQuerySchema, rejectInvalidInput);
@@ -56,5 +69,10 @@ export const neighboursQueryValidator = zValidator(
 );
 export const pathQueryValidator = zValidator('query', pathQuerySchema, rejectInvalidInput);
 export const sqlBodyValidator = zValidator('json', sqlBodySchema, rejectInvalidInput);
+export const exportPageQueryValidator = zValidator(
+  'query',
+  exportPageQuerySchema,
+  rejectInvalidInput,
+);
 export const stateQueryValidator = zValidator('query', stateQuerySchema, rejectInvalidInput);
 export const changeRequestValidator = zValidator('json', changeRequestSchema, rejectInvalidInput);

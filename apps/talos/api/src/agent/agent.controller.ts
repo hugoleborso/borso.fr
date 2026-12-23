@@ -4,6 +4,7 @@ import { type AgentEnvironment, requireAgentToken } from './agent.middleware';
 import {
   changeRequestValidator,
   contextQueryValidator,
+  exportPageQueryValidator,
   neighboursQueryValidator,
   pathQueryValidator,
   searchQueryValidator,
@@ -15,6 +16,7 @@ import {
   exportAgentMemory,
   lintAgentMemory,
   readAgentContext,
+  readAgentExportPage,
   readAgentNeighbours,
   readAgentPath,
   readMemoryDocument,
@@ -59,6 +61,9 @@ export function buildAgentRouter() {
     )
     .get('/lint', async (context) => context.json(await lintAgentMemory()))
     .get('/export', compress(), async (context) => context.json(await exportAgentMemory()))
+    .get('/export/page', compress(), exportPageQueryValidator, async (context) =>
+      context.json(await readAgentExportPage(context.req.valid('query').after)),
+    )
     .get('/document', slugQueryValidator, async (context) =>
       context.json(await readMemoryDocument(context.req.valid('query').slug)),
     )

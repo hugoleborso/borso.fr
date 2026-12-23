@@ -204,7 +204,7 @@ describe('talos app stack', () => {
     });
   });
 
-  it('runs the export every Sunday at 02:00 UTC against the production api', () => {
+  it('runs the export every Sunday at 02:00 UTC against the production api, its failures reported to Sentry', () => {
     const template = synthAppStack();
     template.hasResourceProperties('AWS::Events::Rule', {
       ScheduleExpression: 'cron(0 2 ? * SUN *)',
@@ -214,8 +214,10 @@ describe('talos app stack', () => {
       Match.objectLike({
         Environment: {
           Variables: Match.objectLike({
-            EXPORT_URL: 'https://talos.borso.fr/api/agent/export',
+            EXPORT_URL: 'https://talos.borso.fr/api/agent/export/page',
             AGENT_TOKEN_PARAMETER: '/talos/agent-token-build',
+            SENTRY_DSN: ERROR_REPORTING_DSN,
+            SENTRY_RELEASE: RELEASE,
           }),
         },
       }),

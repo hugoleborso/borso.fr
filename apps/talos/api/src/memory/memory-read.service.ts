@@ -13,22 +13,28 @@ import {
   describeDatabaseFailure,
   selectReturnedRows,
 } from './memory-guards.core';
+import {
+  type ExportCursor,
+  type ExportPage,
+  formatExportCursor,
+  isRowOverflowing,
+  listCursorsFrom,
+  readRowKey,
+  START_OF_EXPORT,
+} from './memory-export.core';
 import { listMemoryIssues, type MemoryIssue } from './memory-lint.core';
 import { rankSearchHits, type SearchHit } from './memory-search.core';
-import { buildContainsPattern } from './memory-text.core';
+import { buildContainsPattern, measureBytes } from './memory-text.core';
+import { readContextRows } from './memory-context.repository';
+import { listKeyFields, listTableRowsAfter } from './memory-export.repository';
 import {
   countTableRows,
   listCommitments,
-  listDocumentsUnder,
   listEntities,
-  listFocusItems,
   listRecentEvents,
   listRelations,
-  listStates,
-  listTableRows,
   listTodos,
   listVerbs,
-  MEMORY_TABLES,
   type MemoryTableName,
 } from './memory.repository';
 import {
@@ -45,7 +51,11 @@ import {
 } from './memory-search.repository';
 import { runReadOnlyQuery } from './memory-sql.repository';
 
+export { openMemoryConnection } from './memory-connection.repository';
+
 const RECENT_EVENT_COUNT = 30;
+const EXPORT_ROWS_PER_READ = 100;
+const EXPORT_TOO_LARGE = 'export trop grand pour une seule réponse : lis /api/agent/export/page';
 const SQL_TIMEOUT_MILLISECONDS = 10_000;
 const CUTOVER_STATE_KEY = 'cutover';
 const DATABASE_CUTOVER = 'database';
@@ -96,27 +106,18 @@ export async function readMemoryStatus(tokenName: string | null): Promise<Memory
 }
 
 export async function composeMemoryContext(budgetBytes: number, now: Date): Promise<string> {
-  const [preferences, focus, todos, commitments, states, events, entities] = await Promise.all([
-    listDocumentsUnder(PREFERENCE_SLUG_PREFIX),
-    listFocusItems(),
-    listTodos(),
-    listCommitments(),
-    listStates([CURSORS_STATE_KEY, LAST_SCAN_STATE_KEY]),
-    listRecentEvents(RECENT_EVENT_COUNT),
-    listEntities(),
-  ]);
+  const { states, ...rows } = await readContextRows({
+    documentPrefix: PREFERENCE_SLUG_PREFIX,
+    stateKeys: [CURSORS_STATE_KEY, LAST_SCAN_STATE_KEY],
+    eventCount: RECENT_EVENT_COUNT,
+  });
   const stateValue = (key: string) =>
     decodeJsonText(states.find((state) => state.key === key)?.value ?? null);
   return composeContext(
     {
-      preferences,
-      focus,
-      todos,
-      commitments,
+      ...rows,
       cursors: stateValue(CURSORS_STATE_KEY),
       lastScan: stateValue(LAST_SCAN_STATE_KEY),
-      events,
-      entities,
     },
     now,
     budgetBytes,
@@ -189,17 +190,40 @@ export async function lintMemory(now: Date): Promise<MemoryIssue[]> {
   );
 }
 
+export async function readMemoryExportPage(start: ExportCursor, now: Date): Promise<ExportPage> {
+  const exportedAt = now.toISOString();
+  const tables: Record<string, Record<string, unknown>[]> = {};
+  let pageBytes = 0;
+  for (const { tableName, afterKey } of listCursorsFrom(start)) {
+    const pageRows: Record<string, unknown>[] = [];
+    tables[tableName] = pageRows;
+    const readLastKey = () => {
+      const lastRow = pageRows.at(-1);
+      return lastRow === undefined ? afterKey : readRowKey(listKeyFields(tableName), lastRow);
+    };
+    let rows: unknown[];
+    do {
+      rows = await listTableRowsAfter(tableName, readLastKey(), EXPORT_ROWS_PER_READ);
+      for (const row of rows) {
+        const exportedRow = decodeJsonColumns(tableName, row);
+        const rowBytes = measureBytes(JSON.stringify(exportedRow));
+        const isPageFull = isRowOverflowing(pageBytes, rowBytes);
+        if (isPageFull) {
+          const next = formatExportCursor({ tableName, afterKey: readLastKey() });
+          return { exportedAt, tables, next };
+        }
+        pageRows.push(exportedRow);
+        pageBytes += rowBytes;
+      }
+    } while (rows.length === EXPORT_ROWS_PER_READ);
+  }
+  return { exportedAt, tables, next: null };
+}
+
 export async function exportMemory(now: Date) {
-  const tableNames = Object.keys(MEMORY_TABLES).filter(
-    (name): name is MemoryTableName => name in MEMORY_TABLES,
-  );
-  const tables = await Promise.all(
-    tableNames.map(async (name): Promise<[string, Record<string, unknown>[]]> => [
-      name,
-      (await listTableRows(name)).map((row) => decodeJsonColumns(name, row)),
-    ]),
-  );
-  return { exportedAt: now.toISOString(), tables: Object.fromEntries(tables) };
+  const { next, ...exported } = await readMemoryExportPage(START_OF_EXPORT, now);
+  if (next !== null) throw new TalosError('memory-refused', { message: EXPORT_TOO_LARGE });
+  return exported;
 }
 
 export async function readMemoryDocument(slug: string) {

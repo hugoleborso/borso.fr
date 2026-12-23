@@ -8,6 +8,8 @@ import {
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { getDatabase } from '../database/client';
+import { didClaimChangeBatch } from '../memory/memory-write.repository';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const ALICE = 'second-brain/personnes/alice-martin';
@@ -27,6 +29,12 @@ async function postChanges(operations: unknown[], idempotencyKey = `cle-${String
       operations,
     },
   });
+}
+
+const changeAnswerSchema = z.looseObject({ replayed: z.boolean() });
+
+async function readChangeAnswer(answer: Response): Promise<z.infer<typeof changeAnswerSchema>> {
+  return changeAnswerSchema.parse(await answer.json());
 }
 
 async function getJson(path: string): Promise<unknown> {
@@ -127,6 +135,74 @@ describe('/api/agent', () => {
         events: SEED.length,
       },
     });
+  });
+
+  it('applies a batch once when two sends of it land at once, the later answering as a replay', async () => {
+    const answers = await runWithWritesToTableHeld(
+      'memory_change_batch',
+      2,
+      async () => await Promise.all([postChanges(SEED, 'nuit-1'), postChanges(SEED, 'nuit-1')]),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    const bodies = await Promise.all(answers.map(readChangeAnswer));
+    const [first, later] = bodies.toSorted(
+      (left, right) => Number(left.replayed) - Number(right.replayed),
+    );
+    expect(first).toMatchObject({ applied: SEED.length, replayed: false });
+    expect(later).toEqual({ ...first, replayed: true });
+    expect(await getJson('/api/agent/status')).toMatchObject({
+      counts: { facts: 1, relations: 2, events: SEED.length },
+    });
+  });
+
+  it('applies a batch of several transactions once when two sends of it land at once', async () => {
+    const operations = Array.from({ length: 300 }, (_unused, index) => ({
+      op: 'focus.replace',
+      items: [{ title: `Sujet ${String(index)}` }],
+    }));
+    const answers = await runWithWritesToTableHeld(
+      'memory_change_batch',
+      2,
+      async () =>
+        await Promise.all([postChanges(operations, 'focus'), postChanges(operations, 'focus')]),
+    );
+    const bodies = await Promise.all(answers.map(readChangeAnswer));
+    const [first, later] = bodies.toSorted(
+      (left, right) => Number(left.replayed) - Number(right.replayed),
+    );
+    expect(first).toMatchObject({
+      applied: 300,
+      replayed: false,
+      chunks: [{ committed: true }, { committed: true }],
+    });
+    expect(later).toEqual({ ...first, replayed: true });
+    expect(await getJson('/api/agent/status')).toMatchObject({ counts: { events: 300 } });
+  });
+
+  it('answers a batch whose run stopped half way with what it wrote, without writing again', async () => {
+    const interrupted = {
+      applied: 0,
+      replayed: false,
+      results: [],
+      chunks: [{ from: 0, to: SEED.length - 1, committed: false }],
+      error: 'lot interrompu avant la fin',
+    };
+    await didClaimChangeBatch(getDatabase(), {
+      idempotencyKey: 'nuit-1',
+      actor: 'routine:nuit',
+      appliedAt: new Date(),
+      result: JSON.stringify(interrupted),
+    });
+    const answer = await postChanges(SEED, 'nuit-1');
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ ...interrupted, replayed: true });
+    expect(await getJson('/api/agent/status')).toMatchObject({ counts: { events: 0 } });
+  }, 15_000);
+
+  it('keeps no batch of a call that was refused, so its key can be sent again', async () => {
+    const refused = [{ op: 'fact.add', slug: ALICE, value: 'Lyon' }];
+    expect((await postChanges(refused, 'nuit-1')).status).toBe(404);
+    expect(await (await postChanges(SEED, 'nuit-1')).json()).toMatchObject({ replayed: false });
   });
 
   it('rejects the whole call on one invalid operation, naming it', async () => {
@@ -384,6 +460,17 @@ describe('/api/agent', () => {
       columns: ['slug'],
       rows: [[ACME], [ALICE]],
       truncated: false,
+    });
+    const arrays = await requestJson(app, '/api/agent/sql', {
+      method: 'POST',
+      headers: MAC,
+      body: {
+        query:
+          'select array_agg(slug order by slug), array[1, null], array[true], array[\'{"a":1}\'::jsonb] from memory_entity',
+      },
+    });
+    expect(await arrays.json()).toMatchObject({
+      rows: [[[ACME, ALICE], [1, null], [true], [{ a: 1 }]]],
     });
     const write = await requestJson(app, '/api/agent/sql', {
       method: 'POST',

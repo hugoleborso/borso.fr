@@ -34,6 +34,8 @@ import {
 import {
   type ChangeResponse,
   composeChangeResponse,
+  composeUnfinishedResponse,
+  isBatchUnfinished,
   type OperationResult,
   readStoredResponse,
 } from './memory-changes-response.core';
@@ -60,7 +62,15 @@ import {
   upsertDraftOperation,
 } from './memory-draft-operations.service';
 import { findChangeBatch, type MemoryExecutor } from './memory.repository';
-import { insertChangeBatch, insertEvent, runInMemoryTransaction } from './memory-write.repository';
+import {
+  didClaimChangeBatch,
+  insertEvent,
+  runInMemoryTransaction,
+  updateChangeBatchResult,
+} from './memory-write.repository';
+
+const MAXIMUM_BATCH_READS = 20;
+const BATCH_READ_INTERVAL_MILLISECONDS = 250;
 
 type OperationName = ChangeOperation['op'];
 type OperationOf<Name extends OperationName> = Extract<ChangeOperation, { op: Name }>;
@@ -178,10 +188,10 @@ async function applyChunk(
   return appliedResults;
 }
 
-async function applyChunkWithRetry(
-  work: () => Promise<OperationResult[]>,
+async function applyChunkWithRetry<Outcome>(
+  work: () => Promise<Outcome>,
   attempt = 1,
-): Promise<OperationResult[]> {
+): Promise<Outcome> {
   try {
     return await work();
   } catch (error) {
@@ -190,19 +200,37 @@ async function applyChunkWithRetry(
   }
 }
 
-async function recordBatch(
+async function didClaimBatch(
   executor: MemoryExecutor,
   request: ChangeRequest,
   caller: ChangeCaller,
-  response: ChangeResponse,
-): Promise<void> {
-  await insertChangeBatch(executor, {
+  chunks: readonly OperationChunk[],
+): Promise<boolean> {
+  return await didClaimChangeBatch(executor, {
     idempotencyKey: request.idempotencyKey,
     runId: request.runId ?? null,
     actor: request.actor,
     appliedAt: caller.now,
-    result: JSON.stringify(response),
+    result: JSON.stringify(composeUnfinishedResponse([], chunks, [])),
   });
+}
+
+async function readAppliedBatch(
+  idempotencyKey: string,
+  remainingReads = MAXIMUM_BATCH_READS,
+): Promise<ChangeResponse | null> {
+  const stored = await findChangeBatch(idempotencyKey);
+  if (stored === null) return null;
+  const response = readStoredResponse(stored.result);
+  if (remainingReads === 0 || !isBatchUnfinished(response)) return response;
+  await new Promise((resolve) => setTimeout(resolve, BATCH_READ_INTERVAL_MILLISECONDS));
+  return await readAppliedBatch(idempotencyKey, remainingReads - 1);
+}
+
+async function replayBatchAppliedMeanwhile(idempotencyKey: string): Promise<ChangeResponse> {
+  const applied = await readAppliedBatch(idempotencyKey);
+  if (applied === null) throw new TalosError('memory-conflict');
+  return applied;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -210,36 +238,38 @@ export async function applyChanges(
   request: ChangeRequest,
   caller: ChangeCaller,
 ): Promise<ChangeResponse> {
-  const stored = await findChangeBatch(request.idempotencyKey);
-  if (stored !== null) return readStoredResponse(stored.result);
+  const alreadyApplied = await readAppliedBatch(request.idempotencyKey);
+  if (alreadyApplied !== null) return alreadyApplied;
   const operations = validateOperations(request);
   const chunks = chunkOperations(operations);
   const appliedResults: OperationResult[] = [];
   const committed = chunks.map(() => false);
   for (const [chunkIndex, chunk] of chunks.entries()) {
     const isLastChunk = chunkIndex === chunks.length - 1;
+    const committedAfterChunk = chunks.map((_chunk, index) => index <= chunkIndex);
     try {
       const applied = await applyChunkWithRetry(() =>
         runInMemoryTransaction(async (executor) => {
+          const isOwnBatch =
+            chunkIndex > 0 || (await didClaimBatch(executor, request, caller, chunks));
+          if (!isOwnBatch) return null;
           const chunkResults = await applyChunk(executor, request, operations, chunk, caller);
-          const finalCommitted = chunks.map(() => true);
-          const response = composeChangeResponse(
-            [...appliedResults, ...chunkResults],
-            chunks,
-            finalCommitted,
-            null,
-          );
-          if (isLastChunk) await recordBatch(executor, request, caller, response);
+          const appliedSoFar = [...appliedResults, ...chunkResults];
+          const response = isLastChunk
+            ? composeChangeResponse(appliedSoFar, chunks, committedAfterChunk, null)
+            : composeUnfinishedResponse(appliedSoFar, chunks, committedAfterChunk);
+          await updateChangeBatchResult(executor, request.idempotencyKey, JSON.stringify(response));
           return chunkResults;
         }),
       );
+      if (applied === null) return await replayBatchAppliedMeanwhile(request.idempotencyKey);
       appliedResults.push(...applied);
       committed[chunkIndex] = true;
     } catch (error) {
       if (chunkIndex === 0) throw error;
       const partial = composeChangeResponse(appliedResults, chunks, committed, error);
       await runInMemoryTransaction(async (executor) => {
-        await recordBatch(executor, request, caller, partial);
+        await updateChangeBatchResult(executor, request.idempotencyKey, JSON.stringify(partial));
       });
       return partial;
     }
