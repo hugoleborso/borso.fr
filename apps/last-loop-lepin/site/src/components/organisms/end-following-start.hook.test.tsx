@@ -88,6 +88,15 @@ describe('useEndFollowingStart', () => {
     expect(readField('End')).toBe('20/05/2027 00:00');
   });
 
+  it('keeps an end typed by hand through each digit of a new start year', async () => {
+    render(<ScheduleProbe startsAt="2027-05-21T08:00" endsAt="2027-05-21T20:00" />);
+    await typeInSegment('End', 'day', '20');
+    await typeInSegment('End', 'hour', '0000');
+    await typeInSegment('Start', 'year', '2028');
+    expect(readField('Start')).toBe('21/05/2028 08:00');
+    expect(readField('End')).toBe('20/05/2027 00:00');
+  });
+
   it('follows the start again once the start field is left', async () => {
     render(<ScheduleProbe startsAt="2027-05-21T08:00" endsAt="2027-05-20T00:00" />);
     await typeInSegment('Start', 'day', '19');

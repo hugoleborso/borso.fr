@@ -2,7 +2,12 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { requireAccount } from '../auth/auth.middleware';
 import { selfPunchInputSchema } from './punch.schema';
-import { answerInvalidInput, PunchConflictError, PunchRejectedError } from './punch.service';
+import {
+  answerInvalidInput,
+  EditionNotFoundError,
+  PunchConflictError,
+  PunchRejectedError,
+} from './punch.service';
 import { registerAccountSelfPunch, SelfPunchRefusedError } from './self-punch.service';
 
 const USER_AGENT_HEADER = 'user-agent';
@@ -30,6 +35,9 @@ const selfPunchRouter = new Hono()
         }
         if (error instanceof PunchConflictError) {
           return context.json({ error: 'already-punched-this-loop', punch: error.existing }, 409);
+        }
+        if (error instanceof EditionNotFoundError) {
+          return context.json({ error: error.message }, 404);
         }
         if (error instanceof PunchRejectedError) {
           return context.json({ error: error.reason }, 400);

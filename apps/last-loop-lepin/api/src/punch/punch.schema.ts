@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { editionSlugSchema } from '../edition/edition.schema';
+import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
 import { runnerSlugSchema } from '../runner/runner.schema';
 
 /**
@@ -68,7 +69,7 @@ export const createPunchInputSchema = z.object({
 export const punchIdParamSchema = z.object({ id: z.uuid() });
 
 export const correctPunchInputSchema = z.object({
-  finishedAt: z.iso.datetime({ offset: true }),
+  finishedAt: storedInstantSchema,
 });
 
 const MAX_LATITUDE_DEGREES = 90;
