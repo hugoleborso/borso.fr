@@ -144,11 +144,9 @@ and `lg:` for wider screens. See
   text, radius and shadow utility found under `site/src` through Tailwind: a
   class naming a token the stylesheet does not define generates nothing, and the
   test names the file. That is how `bg-surface` shipped unnoticed.
-- `script:scripts/check-single-stylesheet.sh` fails an application that ships
-  more than one `.css` file under its site directory. It reads the git index
-  rather than walking the filesystem, because `coverage/` and `.stryker-tmp/`
-  are gitignored and both contain CSS.
-- `script:scripts/check-stylesheet-contents.sh` reads that one file and rejects
+- `script:scripts/check-stylesheet-contents.sh` fails an application that ships
+  more than one `.css` file under its site directory, or whose site reads a
+  `--name` nothing declares. It reads that one file and rejects
   a class selector, an id selector other than `#root`, and an element rule
   written outside `@layer`. The last one matters because unlayered CSS outranks
   every utility Tailwind emits, so a top-level `body { … }` silently beats the

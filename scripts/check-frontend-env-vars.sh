@@ -25,7 +25,7 @@ readonly VARIABLE_PATTERN='VITE_[A-Z0-9_]*'
 
 list_read_pairs() {
   # The git index rather than a filesystem walk, for the same reason
-  # check-single-stylesheet.sh reads it: `coverage/` and `.stryker-tmp/` are
+  # check-stylesheet-contents.sh reads it: `coverage/` and `.stryker-tmp/` are
   # gitignored and full of copies that would each match. Listing the files
   # first also keeps this correct across both site layouts — `site/src/` in
   # pragma and last-loop-lepin, `site/` directly in borso-fr and
