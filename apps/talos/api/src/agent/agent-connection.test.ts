@@ -8,14 +8,34 @@ import { useSecretReader } from '../helpers/secrets/secrets.setup';
 
 const HEADERS = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const DELAY_MILLISECONDS = 40;
+const ANSWER_MILLISECONDS = 5_000;
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '');
-const traffic = { connections: 0, waits: 0, isDatabaseNext: false };
+
+interface RelayedConnection {
+  readonly client: Socket;
+  waits: number;
+  isDatabaseNext: boolean;
+}
+
+const relay: { connections: RelayedConnection[]; isCutAtNextRead: boolean } = {
+  connections: [],
+  isCutAtNextRead: false,
+};
+const escapedErrors: unknown[] = [];
+const recordEscapedError = (error: unknown) => {
+  escapedErrors.push(error);
+};
+
+function cutEveryConnection(): void {
+  relay.isCutAtNextRead = false;
+  for (const { client } of relay.connections) client.destroy();
+}
 
 function relayLate(source: Socket, target: Socket, onArrival: () => void): void {
   source.on('data', (bytes) => {
     setTimeout(() => {
       onArrival();
-      target.write(bytes);
+      if (target.writable) target.write(bytes);
     }, DELAY_MILLISECONDS);
   });
   source.on('close', () => target.destroy());
@@ -24,17 +44,25 @@ function relayLate(source: Socket, target: Socket, onArrival: () => void): void 
 
 function startSlowDatabase(): Server {
   return createServer((client) => {
-    traffic.connections += 1;
+    const connection = { client, waits: 0, isDatabaseNext: false };
+    relay.connections.push(connection);
     const database = connect(Number(databaseUrl.port), databaseUrl.hostname);
     client.on('data', () => {
-      if (!traffic.isDatabaseNext) traffic.waits += 1;
-      traffic.isDatabaseNext = true;
+      if (!connection.isDatabaseNext) connection.waits += 1;
+      connection.isDatabaseNext = true;
+      if (relay.isCutAtNextRead) cutEveryConnection();
     });
     relayLate(client, database, () => undefined);
     relayLate(database, client, () => {
-      traffic.isDatabaseNext = false;
+      connection.isDatabaseNext = false;
     });
   });
+}
+
+function countLongestWaits(waitsBefore: readonly number[]): number {
+  return Math.max(
+    ...relay.connections.map(({ waits }, index) => waits - (waitsBefore[index] ?? 0)),
+  );
 }
 
 function holdSecretReads(): () => void {
@@ -53,11 +81,31 @@ async function requestContext(): Promise<Response> {
   return await requestJson(createApp(), '/api/agent/context', { headers: HEADERS });
 }
 
+async function readStatusInTime(): Promise<number | 'no answer'> {
+  return await Promise.race([
+    requestContext().then((response) => response.status),
+    new Promise<'no answer'>((resolve) => {
+      setTimeout(() => {
+        resolve('no answer');
+      }, ANSWER_MILLISECONDS);
+    }),
+  ]);
+}
+
+async function readStatusesInTime(count: number): Promise<(number | 'no answer')[]> {
+  const statuses: (number | 'no answer')[] = [];
+  for (let index = 0; index < count; index += 1) statuses.push(await readStatusInTime());
+  return statuses;
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('the context read by a container (back-e2e)', () => {
   const slowDatabase = startSlowDatabase();
 
   beforeAll(async () => {
+    useSecretReader(async (name) => await Promise.resolve(TEST_SECRETS[name]));
+    process.on('uncaughtException', recordEscapedError);
+    process.on('unhandledRejection', recordEscapedError);
     slowDatabase.listen(0, '127.0.0.1');
     await once(slowDatabase, 'listening');
     const { port } = z.object({ port: z.number() }).parse(slowDatabase.address());
@@ -67,29 +115,50 @@ describe('the context read by a container (back-e2e)', () => {
   });
 
   afterAll(() => {
+    process.off('uncaughtException', recordEscapedError);
+    process.off('unhandledRejection', recordEscapedError);
     vi.unstubAllEnvs();
     slowDatabase.close();
   });
 
-  it('opens its connection while the token is still being read, then waits once for the context where it waited five times', async () => {
+  it('opens a connection while the token is still being read, then waits once for the context where it waited five times', async () => {
     const releaseSecrets = holdSecretReads();
     const pending = requestContext();
     await vi.waitFor(() => {
-      expect(traffic).toEqual({ connections: 1, waits: 2, isDatabaseNext: false });
+      expect(relay.connections).toMatchObject([{ waits: 2, isDatabaseNext: false }]);
     }, 5_000);
     releaseSecrets();
 
     expect((await pending).status).toBe(200);
-    expect(traffic.connections).toBe(1);
-    expect(traffic.waits - 2).toBe(1);
+    expect(relay.connections).toHaveLength(1);
+    expect(countLongestWaits([2])).toBe(1);
   });
 
   it('waits once for the context on a container already connected, where it waited twice', async () => {
     await requestContext();
-    const waitsBefore = traffic.waits;
+    const waitsBefore = relay.connections.map(({ waits }) => waits);
 
     expect((await requestContext()).status).toBe(200);
-    expect(traffic.connections).toBe(1);
-    expect(traffic.waits - waitsBefore).toBe(1);
+    expect(relay.connections).toHaveLength(waitsBefore.length);
+    expect(countLongestWaits(waitsBefore)).toBe(1);
   });
+
+  it('answers again after the database closed its connections between two requests', async () => {
+    await requestContext();
+    cutEveryConnection();
+
+    const statuses = await readStatusesInTime(5);
+    expect(statuses.slice(1)).toEqual([200, 200, 200, 200]);
+    expect(escapedErrors).toEqual([]);
+  }, 60_000);
+
+  it('answers again after the database closed its connections during a read', async () => {
+    await requestContext();
+    relay.isCutAtNextRead = true;
+
+    const statuses = await readStatusesInTime(5);
+    expect(statuses[0]).toBe(500);
+    expect(statuses.slice(1)).toEqual([200, 200, 200, 200]);
+    expect(escapedErrors).toEqual([]);
+  }, 60_000);
 });
