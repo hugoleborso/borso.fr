@@ -9,6 +9,8 @@ import {
 } from '@borso/shared/account-handling/account-handling';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
+import { answerOAuthRequestWith } from '../oauth/oauth-request.adapter';
+import { buildOAuthServerPlugin, type OAuthServerPlugin } from '../oauth/oauth-server.adapter';
 import { isCookieSecure, readAccountOrigins } from './accounts.environment';
 import { lendAccountHandlingDatabase } from './accounts.repository';
 import { authUserTable, type SignInInput, type SignUpInput } from './accounts.schema';
@@ -19,6 +21,8 @@ const APPLICATION_NAME = 'Mois du daron';
 const PLACEHOLDER_EMAIL_DOMAIN = 'member.mois-du-daron.invalid';
 const SESSION_LIFETIME_DAYS = 90;
 const SECONDS_PER_DAY = 86_400;
+const CONSENT_PATH = '/';
+const JSON_MEDIA_TYPE = 'application/json';
 
 const MEMBER_FIELDS = {
   goalPoints: { type: 'number', required: true },
@@ -26,12 +30,17 @@ const MEMBER_FIELDS = {
   photoKey: { type: 'string', required: false, input: false },
 } as const;
 
-type MoisDuDaronPlugins = [UsernamePlugin];
+type MoisDuDaronPlugins = [UsernamePlugin, OAuthServerPlugin];
 type MoisDuDaronAccountHandling = AccountHandling<MoisDuDaronPlugins, typeof MEMBER_FIELDS>;
 
 export interface OpenedSession {
   readonly memberId: string;
   readonly cookies: readonly string[];
+}
+
+export interface AssistantConsent {
+  readonly isAccepted: boolean;
+  readonly oauthQuery: string;
 }
 
 let loadInstance: (() => Promise<MoisDuDaronAccountHandling>) | null = null;
@@ -65,6 +74,7 @@ function buildSettings(): AccountHandlingOptions<MoisDuDaronPlugins, typeof MEMB
         minLength: INPUT_BOUNDS.pseudoLength.minimum,
         maxLength: INPUT_BOUNDS.pseudoLength.maximum,
       }),
+      buildOAuthServerPlugin(`${siteOrigin}${CONSENT_PATH}`),
     ],
   };
 }
@@ -126,6 +136,24 @@ export async function endSession(requestHeaders: Headers): Promise<readonly stri
     returnHeaders: true,
   });
   return answer.headers.getSetCookie();
+}
+
+export async function answerOAuthRequest(request: Request): Promise<Response> {
+  return await answerOAuthRequestWith(await loadAccountHandling(), request);
+}
+
+export async function decideAssistantConsent(
+  consent: AssistantConsent,
+  requestHeaders: Headers,
+): Promise<string> {
+  const accountHandling = await loadAccountHandling();
+  const headers = new Headers(requestHeaders);
+  headers.set('accept', JSON_MEDIA_TYPE);
+  const answer = await accountHandling.api.oauth2Consent({
+    body: { accept: consent.isAccepted, oauth_query: consent.oauthQuery },
+    headers,
+  });
+  return answer.url;
 }
 
 export async function hashNewPassword(password: string): Promise<string> {

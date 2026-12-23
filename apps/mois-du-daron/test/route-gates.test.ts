@@ -64,6 +64,17 @@ const GATES: Readonly<Record<string, RouteGate>> = {
     frozenWrite: { body: { reason: 'Photo floue' } },
   },
   'GET /api/standings': { audience: 'member' },
+  'GET /api/oauth/consent': { audience: 'member' },
+  'POST /api/oauth/consent': { audience: 'member' },
+  'GET /api/assistant-grants': { audience: 'member' },
+  'DELETE /api/assistant-grants/:id': { audience: 'member' },
+  'GET /oauth/authorize': { audience: 'anyone' },
+  'POST /oauth/register': { audience: 'anyone' },
+  'POST /oauth/token': { audience: 'anyone' },
+  'POST /oauth/revoke': { audience: 'anyone' },
+  'GET /.well-known/oauth-authorization-server': { audience: 'anyone' },
+  'GET /.well-known/oauth-protected-resource': { audience: 'anyone' },
+  'GET /.well-known/oauth-protected-resource/mcp': { audience: 'anyone' },
 };
 
 async function askEachRoute(

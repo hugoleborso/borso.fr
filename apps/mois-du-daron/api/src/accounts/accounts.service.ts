@@ -23,6 +23,7 @@ import type { SignInInput, SignUpInput } from './accounts.schema';
 import { hasCookieNamed } from './session-cookie.core';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { answerOAuthRequest, decideAssistantConsent } from './account-handling.adapter';
 
 const COOKIE_HEADER = 'cookie';
 

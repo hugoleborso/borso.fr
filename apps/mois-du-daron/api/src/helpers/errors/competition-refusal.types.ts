@@ -20,6 +20,7 @@ export const COMPETITION_REFUSAL_CODES = [
   'member-not-found',
   'own-admin-rights',
   'first-admin-protected',
+  'authorization-request-invalid',
   'assistant-grant-not-found',
 ] as const;
 
@@ -49,6 +50,7 @@ const STATUS_BY_CODE: Readonly<Record<CompetitionRefusalCode, CompetitionRefusal
   'member-not-found': 404,
   'own-admin-rights': 409,
   'first-admin-protected': 409,
+  'authorization-request-invalid': 400,
   'assistant-grant-not-found': 404,
 };
 

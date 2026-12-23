@@ -10,7 +10,9 @@ const api = {
   signInUsername: vi.fn(),
   getSession: vi.fn(),
   signOut: vi.fn(),
+  oauth2Consent: vi.fn(),
 };
+const oauthRequests: unknown[] = [];
 
 const builds: unknown[] = [];
 const usernameSettings: unknown[] = [];
@@ -28,6 +30,17 @@ vi.mock('@borso/shared/account-handling/account-handling', () => ({
   buildUsernamePlugin: (settings: unknown) => {
     usernameSettings.push(settings);
     return { id: 'username' };
+  },
+}));
+
+vi.mock('../oauth/oauth-server.adapter', () => ({
+  buildOAuthServerPlugin: (consentPage: string) => ({ id: 'oauth-provider', consentPage }),
+}));
+
+vi.mock('../oauth/oauth-request.adapter', () => ({
+  answerOAuthRequestWith: async (...call: readonly unknown[]) => {
+    oauthRequests.push(call);
+    return await Promise.resolve(new Response('answered'));
   },
 }));
 
@@ -84,7 +97,7 @@ describe('the account handling of Mois du daron', () => {
         secure: true,
       },
       passwordHashing: { minLength: 8, maxLength: 128 },
-      plugins: [{ id: 'username' }],
+      plugins: [{ id: 'username' }, { id: 'oauth-provider', consentPage: `${SITE_ORIGIN}/` }],
     });
     expect(builds[0]).toHaveProperty('tables.user');
     expect(builds[0]).toHaveProperty('tables.session');
@@ -166,6 +179,31 @@ describe('the account handling of Mois du daron', () => {
     });
     expect(await adapter.endSession(HEADERS)).toEqual([SET_COOKIE]);
     expect(api.signOut).toHaveBeenCalledWith({ headers: HEADERS, returnHeaders: true });
+  });
+
+  it('hands an OAuth request to the same instance, that signs members in', async () => {
+    const adapter = await importAdapter();
+    const request = new Request(`${ISSUER}/oauth/authorize`);
+    const response = await adapter.answerOAuthRequest(request);
+    expect(await response.text()).toBe('answered');
+    expect(oauthRequests).toEqual([[{ api }, request]]);
+    expect(builds).toHaveLength(1);
+  });
+
+  it('decides a consent as the signed-in member, and asks for the address as JSON', async () => {
+    const adapter = await importAdapter();
+    const url = 'https://assistant.example/callback?code=c';
+    api.oauth2Consent.mockResolvedValue({ url });
+    const consent = { isAccepted: true, oauthQuery: 'client_id=a&sig=s' };
+    expect(await adapter.decideAssistantConsent(consent, HEADERS)).toBe(url);
+    expect(api.oauth2Consent).toHaveBeenCalledWith({
+      body: { accept: true, oauth_query: 'client_id=a&sig=s' },
+      headers: new Headers({
+        cookie: 'mois_du_daron_session=t.s',
+        accept: 'application/json',
+      }),
+    });
+    expect(HEADERS.has('accept')).toBe(false);
   });
 
   it('hashes a new password the way a sign-in checks it', async () => {

@@ -266,7 +266,25 @@ Invariants: `api/src/notifications/INVARIANTS.md`
 
 A program, such as Claude, that acts for the member who connected it.
 
-Lives in: `api/src/`
+Lives in: `api/src/oauth/`
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+- Code: `registerAssistant`, `findAssistantName`
+
+## Assistant grant
+
+One member's permission for one assistant to act as them. It lasts until the
+member disconnects the assistant or an admin gives them a new password.
+
+Lives in: `api/src/oauth/`
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+- Code: `AssistantGrantView`, `listAssistantGrants`, `disconnectAssistant`
+
+Often confused with a **session**, the cookie of a browser. Signing out ends the
+session and leaves the grants.
 
 ## Test clock
 

@@ -1,6 +1,13 @@
 // @FollowsBlueprint database-schema-barrel
 export {
   authAccountTable,
+  authOAuthAccessTokenTable,
+  authOAuthClientAssertionTable,
+  authOAuthClientResourceTable,
+  authOAuthClientTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authOAuthResourceTable,
   authPasskeyTable,
   authSessionTable,
   authSigningSecretTable,

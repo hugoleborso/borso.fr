@@ -1,9 +1,21 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { type Database, getDatabase } from '../database/client';
-import { authAccountTable, authSessionTable } from '../database/schema';
+import {
+  authAccountTable,
+  authOAuthAccessTokenTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authSessionTable,
+} from '../database/schema';
 import { accountAttemptTable } from './accounts.schema';
 
 const PASSWORD_PROVIDER_ID = 'credential';
+const TABLES_OPENING_AN_ACCOUNT = [
+  authSessionTable,
+  authOAuthConsentTable,
+  authOAuthAccessTokenTable,
+  authOAuthRefreshTokenTable,
+];
 
 export function lendAccountHandlingDatabase(): Database {
   return getDatabase();
@@ -48,7 +60,9 @@ export async function didReplacePassword(
         ),
       )
       .returning({ id: authAccountTable.id });
-    await executor.delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
+    for (const table of TABLES_OPENING_AN_ACCOUNT) {
+      await executor.delete(table).where(eq(table.userId, memberId));
+    }
     return replaced.length > 0;
   });
 }

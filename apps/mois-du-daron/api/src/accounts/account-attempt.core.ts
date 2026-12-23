@@ -6,6 +6,8 @@ const SIGN_IN_WINDOW_MINUTES = 15;
 const SIGN_IN_MAX_ATTEMPTS = 10;
 const SIGN_UP_WINDOW_MINUTES = 60;
 const SIGN_UP_MAX_ATTEMPTS = 20;
+const ASSISTANT_REGISTRATION_WINDOW_MINUTES = 60;
+const ASSISTANT_REGISTRATION_MAX_ATTEMPTS = 20;
 
 export interface AttemptBudget {
   readonly scope: string;
@@ -23,6 +25,12 @@ export const SIGN_UP_BUDGET: AttemptBudget = {
   scope: 'sign-up',
   maxAttempts: SIGN_UP_MAX_ATTEMPTS,
   windowMs: SIGN_UP_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE,
+};
+
+export const ASSISTANT_REGISTRATION_BUDGET: AttemptBudget = {
+  scope: 'assistant-registration',
+  maxAttempts: ASSISTANT_REGISTRATION_MAX_ATTEMPTS,
+  windowMs: ASSISTANT_REGISTRATION_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE,
 };
 
 export function buildAttemptBucketKey(budget: AttemptBudget, clientAddress: string): string {

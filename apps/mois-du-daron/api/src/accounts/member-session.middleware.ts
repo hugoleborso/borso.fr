@@ -2,7 +2,12 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { readClientAddress } from '@borso/shared/http/client-address';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { type AttemptBudget, SIGN_IN_BUDGET, SIGN_UP_BUDGET } from './account-attempt.core';
+import {
+  ASSISTANT_REGISTRATION_BUDGET,
+  type AttemptBudget,
+  SIGN_IN_BUDGET,
+  SIGN_UP_BUDGET,
+} from './account-attempt.core';
 import { findSignedInMemberId, spendAccountAttempt } from './accounts.service';
 
 const MEMBER_ID_KEY = 'memberId';
@@ -19,10 +24,14 @@ export function getMemberId(context: Context): string {
   return memberId;
 }
 
+export function rememberMemberId(context: Context, memberId: string): void {
+  context.set(MEMBER_ID_KEY, memberId);
+  addWideEventFields({ 'member.id': memberId });
+}
+
 export const readOptionalSession: MiddlewareHandler = async (context, next) => {
   const memberId = await findSignedInMemberId(context.req.raw.headers);
-  context.set(MEMBER_ID_KEY, memberId);
-  if (memberId !== null) addWideEventFields({ 'member.id': memberId });
+  if (memberId !== null) rememberMemberId(context, memberId);
   await next();
 };
 
@@ -47,3 +56,4 @@ function limitAttempts(budget: AttemptBudget): MiddlewareHandler {
 
 export const limitSignIns = limitAttempts(SIGN_IN_BUDGET);
 export const limitSignUps = limitAttempts(SIGN_UP_BUDGET);
+export const limitAssistantRegistrations = limitAttempts(ASSISTANT_REGISTRATION_BUDGET);

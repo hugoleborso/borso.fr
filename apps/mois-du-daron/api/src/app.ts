@@ -12,6 +12,7 @@ import { recordWideEvents } from './helpers/observability/wide-event.middleware'
 import { buildMeRouter } from './me/me.controller';
 import { buildMembersRouter } from './members/members.controller';
 import { buildNotificationRouters } from './notifications/notifications.controller';
+import { buildOAuthRouters } from './oauth/oauth.controller';
 import { buildPhotosRouter, buildPortraitsRouter } from './photos/photos.controller';
 import { buildStandingsRouter } from './standings/standings.controller';
 import { buildSuccessRouters } from './successes/successes.controller';
@@ -22,6 +23,7 @@ import { buildTaskAdminRouter } from './tasks/votes.controller';
 function buildAppRouter() {
   const successRouters = buildSuccessRouters();
   const notificationRouters = buildNotificationRouters();
+  const oauthRouters = buildOAuthRouters();
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
@@ -50,7 +52,11 @@ function buildAppRouter() {
     .route('/api/tasks', buildTaskAdminRouter())
     .route('/api/successes', successRouters.adminRouter)
     .route('/api/successes', successRouters.memberRouter)
-    .route('/api/standings', buildStandingsRouter());
+    .route('/api/standings', buildStandingsRouter())
+    .route('/api/oauth', oauthRouters.consentRouter)
+    .route('/api/assistant-grants', oauthRouters.grantsRouter)
+    .route('/oauth', oauthRouters.authorizationRouter)
+    .route('/.well-known', oauthRouters.discoveryRouter);
 }
 
 export function createApp(): Hono {

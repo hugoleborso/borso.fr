@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASSISTANT_REGISTRATION_BUDGET,
   buildAttemptBucketKey,
   deriveWindowFloor,
   isOverBudget,
@@ -14,13 +15,17 @@ describe('the attempt budget of an account route', () => {
     expect(isOverBudget(11, SIGN_IN_BUDGET)).toBe(true);
     expect(isOverBudget(20, SIGN_UP_BUDGET)).toBe(false);
     expect(isOverBudget(21, SIGN_UP_BUDGET)).toBe(true);
+    expect(isOverBudget(20, ASSISTANT_REGISTRATION_BUDGET)).toBe(false);
+    expect(isOverBudget(21, ASSISTANT_REGISTRATION_BUDGET)).toBe(true);
   });
 
   it('keeps one bucket per route and per address, and never stores the address itself', () => {
     const signIn = buildAttemptBucketKey(SIGN_IN_BUDGET, '203.0.113.7');
     expect(signIn).toMatch(/^[0-9a-f]{64}$/u);
     expect(buildAttemptBucketKey(SIGN_IN_BUDGET, '203.0.113.7')).toBe(signIn);
-    expect(buildAttemptBucketKey(SIGN_UP_BUDGET, '203.0.113.7')).not.toBe(signIn);
+    const signUp = buildAttemptBucketKey(SIGN_UP_BUDGET, '203.0.113.7');
+    const registration = buildAttemptBucketKey(ASSISTANT_REGISTRATION_BUDGET, '203.0.113.7');
+    expect(new Set([signIn, signUp, registration]).size).toBe(3);
     expect(buildAttemptBucketKey(SIGN_IN_BUDGET, '203.0.113.8')).not.toBe(signIn);
   });
 
@@ -35,5 +40,8 @@ describe('the attempt budget of an account route', () => {
     const now = new Date('2026-12-21T10:00:00.000Z');
     expect(deriveWindowFloor(now, SIGN_IN_BUDGET).toISOString()).toBe('2026-12-21T09:45:00.000Z');
     expect(deriveWindowFloor(now, SIGN_UP_BUDGET).toISOString()).toBe('2026-12-21T09:00:00.000Z');
+    expect(deriveWindowFloor(now, ASSISTANT_REGISTRATION_BUDGET).toISOString()).toBe(
+      '2026-12-21T09:00:00.000Z',
+    );
   });
 });
