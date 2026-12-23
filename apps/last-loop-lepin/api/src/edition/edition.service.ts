@@ -107,8 +107,8 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
 
 export async function getEdition(slug: string): Promise<RaceEdition> {
   const edition = await findEditionBySlug(slug);
-  addWideEventFields({ 'edition.slug': slug, 'edition.status': edition?.status });
   if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  addWideEventFields({ 'edition.slug': edition.slug, 'edition.status': edition.status });
   return edition;
 }
 

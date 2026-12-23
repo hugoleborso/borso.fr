@@ -260,7 +260,9 @@ Send ids, figures and enumerated words only. A name, an email, a phone number,
 an address, free text, a password, a token, a session id, a code that grants
 access and a URL with its query string stay out, and so does a slug built from
 a name. A text the client typed stays out until it matched a known value. An
-error message can quote any of them, so log the class and the code instead. The
+error message can quote any of them, so log the class and the code instead. A
+handler that rethrows still has its message printed by the Lambda runtime, beside
+the event, so a message thrown out of a scheduled run must hold no personal data. The
 apps that carry no identity are listed in
 [ADR-2026-11-11T1318](../adr/2026-11-11T1318-pragma-api-emits-one-wide-event-per-request.md).
 

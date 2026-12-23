@@ -127,13 +127,13 @@ export async function unsubscribeDevice(deviceId: string): Promise<void> {
 // @FollowsBlueprint service-orchestration
 export async function followRunner(target: FollowTarget, now: Date): Promise<readonly string[]> {
   await saveFollow({ ...target, createdAt: now });
-  addWideEventFields({ 'push.event': 'follow_saved', 'edition.slug': target.editionSlug });
+  addWideEventFields({ 'push.event': 'follow_saved' });
   return listFollowedRunnerSlugs(target.editionSlug, target.deviceId);
 }
 
 export async function unfollowRunner(target: FollowTarget): Promise<readonly string[]> {
   await deleteFollow(target);
-  addWideEventFields({ 'push.event': 'follow_deleted', 'edition.slug': target.editionSlug });
+  addWideEventFields({ 'push.event': 'follow_deleted' });
   return listFollowedRunnerSlugs(target.editionSlug, target.deviceId);
 }
 

@@ -28,6 +28,8 @@ const ROUTER_CLASS = 'Hono';
 
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'route', 'mount']);
 
+const METHOD_LIST_ROUTE = 'on';
+
 const FUNCTION_TYPES = new Set([
   'FunctionDeclaration',
   'FunctionExpression',
@@ -80,6 +82,7 @@ function isEveryRouteMount(node, middlewareName) {
 }
 
 function isRouteRegistration(node) {
+  if (node.callee.property.name === METHOD_LIST_ROUTE) return true;
   return ROUTE_METHODS.has(node.callee.property.name) && isRoutePath(node.arguments[0]);
 }
 

@@ -10,6 +10,7 @@ import {
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
 import { withdrawRequest } from './registration-facts.service';
 import type * as RegistrationRepository from './registration.repository';
 import { updateShotgunRequest } from './registration.repository';
@@ -60,5 +61,28 @@ describe('settleRequestInOneTransaction', () => {
     expect(JSON.parse(String(write.mock.calls[0]?.[0]))).toMatchObject({
       'registration.changed': ['withdrawnAt', 'runnerSlug'],
     });
+  });
+});
+
+describe('acceptWaiver', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps an edition the client typed out of the event when it matches none', async () => {
+    await truncateAllTables();
+    const app = createApp();
+    const cookie = await signInRunner(app, 'camille');
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    const answer = await postJson(app, '/api/me/waiver', cookie, {
+      editionSlug: 'ada-lovelace',
+      textVersion: CURRENT_WAIVER_VERSION,
+    });
+
+    expect(answer.status).toBe(404);
+    const events = write.mock.calls.map(([line]) => String(line)).join('');
+    expect(events).toContain('/api/me/waiver');
+    expect(events).not.toContain('ada-lovelace');
   });
 });

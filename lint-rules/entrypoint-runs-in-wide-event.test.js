@@ -52,6 +52,7 @@ createRuleTester(lambda, { jsx: false }).run('entrypoint-runs-in-wide-event', ru
     ].map((code) => ({ code, errors: [{ messageId: 'handlerOutsideWideEvent' }] })),
     ...[
       "new Hono().get('/api/health', answer).use('*', recordWideEvents);",
+      "new Hono().on('GET', '/api/health', answer).use('*', recordWideEvents);",
       "new Hono().route('/api', router).use('*', recordWideEvents).get('/', answer);",
       "const app = new Hono(); app.post('/api', answer); app.use('*', recordWideEvents);",
     ].map((code) => ({

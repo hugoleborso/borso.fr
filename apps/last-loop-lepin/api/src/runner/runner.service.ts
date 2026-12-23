@@ -60,7 +60,7 @@ export async function createRunnerAsDto(input: CreateRunnerInput): Promise<Runne
 
 // @FollowsBlueprint service-orchestration
 export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
-  addWideEventFields({ 'edition.slug': input.editionSlug, 'runner.has_bib': input.bib != null });
+  addWideEventFields({ 'runner.has_bib': input.bib != null });
   const runner: Runner = {
     editionSlug: input.editionSlug,
     slug: input.slug,
@@ -76,6 +76,7 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     }
     await claimBibUnlessTaken(executor, runner);
   });
+  addWideEventFields({ 'edition.slug': runner.editionSlug });
   return runner;
 }
 
