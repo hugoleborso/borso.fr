@@ -164,6 +164,7 @@ describe('TodoRow', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     expect(link.closest('button')).toBeNull();
+    expect(link.className).not.toContain('-ml-2.5');
     expect(screen.getByText('Formulaire pré-rempli').closest('button')).toBeNull();
     link.addEventListener('click', (event) => event.preventDefault());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -182,5 +183,12 @@ describe('TodoRow', () => {
     renderRow({ readyLink: { href: 'https://example.com/salle', label: 'Ouvrir la démarche' } });
     const link = screen.getByRole('link', { name: 'Ouvrir la démarche' });
     expect(link.parentElement?.textContent).toBe('');
+    expect(link.className).toContain('-ml-2.5');
+  });
+
+  it('takes the colour of the sheet that holds it, since it covers its swipe layers', () => {
+    renderRow({});
+    const surface = screen.getByText('Envoyer le CV').closest('[style]');
+    expect(surface?.className).toContain('bg-surface in-[dialog]:bg-surface-raised');
   });
 });

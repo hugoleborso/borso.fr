@@ -64,7 +64,10 @@ function ReadyLine({
         rel="noopener noreferrer"
         aria-label={link.label}
         onPointerDown={(event) => event.stopPropagation()}
-        className="inline-flex items-center justify-center shrink-0 size-9 -my-2 rounded-md text-patina"
+        className={composeClassName(
+          'inline-flex items-center justify-center shrink-0 size-9 -my-2 rounded-md text-patina',
+          recap === null ? '-ml-2.5' : '',
+        )}
       >
         <Icon name="external" size={16} />
       </a>
@@ -122,7 +125,7 @@ export function TodoRow({
         {...press.handlers}
         style={{ transform: `translateX(${String(press.swipeOffset)}px)` }}
         className={composeClassName(
-          'relative flex items-start gap-1 min-h-13 bg-surface touch-pan-y',
+          'relative flex items-start gap-1 min-h-13 bg-surface in-[dialog]:bg-surface-raised touch-pan-y',
           isSwipingRight || isSwipingLeft ? '' : 'transition-transform duration-150',
           PRESSABLE_CLASS_NAME,
         )}
