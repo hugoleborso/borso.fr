@@ -257,7 +257,7 @@
     "loadFailed": "Impossible de charger cette page. Vérifie la connexion, puis réessaie.",
     "loading": "Chargement…",
     "changeRefused": "Le serveur a refusé une modification.",
-    "offlineHint": "Vos modifications sont gardées et partiront au retour du réseau.",
+    "offlineHint": "Tes modifications sont gardées et partiront au retour du réseau.",
     "offlineTitle": "Hors ligne",
     "save": "Enregistrer",
     "search": "Chercher",

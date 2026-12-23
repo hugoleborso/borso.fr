@@ -2,28 +2,27 @@ import type { KeepOutcome, OutboxStorage, RunExclusively } from './outbox.adapte
 import {
   type ChangeRequest,
   compareChanges,
-  countServerFailures,
   EMPTY_OUTBOX,
-  hasLaterChange,
   isExpired,
   isLate,
-  isOverdue,
   judgeAttempt,
+  judgeServerError,
   type KeptChange,
   LATE_CHECK_AFTER_MS,
-  mergeChanges,
   type OutboxAlert,
   type OutboxSnapshot,
   readFinalAnswer,
-  selectNextChange,
   selectSettlement,
   selectWaitingChanges,
   type Settlement,
-  summariseOutbox,
 } from './outbox.core';
-import { createListeners, whenHeard } from './listeners.utils';
+import { whenHeard } from './listeners.utils';
+import { createOutboxAlerts } from './outbox-alerts.utils';
 import { createOutdatedRoots } from './outdated-roots.utils';
 import { createOutboxLanes, type LanePass, type LaneRun } from './outbox-lanes.store';
+import { createOutboxOpening } from './outbox-opening.store';
+import { createOutboxQueue } from './outbox-queue.store';
+import { hasLaterChange, selectNextChange } from './outbox-rows.core';
 
 export type OutboxAttempt =
   | { readonly kind: 'answered'; readonly response: Response }
@@ -59,111 +58,63 @@ export interface Outbox {
   readonly onRootOutdated: (listener: (root: string) => void) => () => void;
 }
 
-interface OwnChange {
-  readonly change: KeptChange;
-  readonly resolve: (response: Response) => void;
-  readonly wasDelayed: boolean;
-}
-
 interface SettledChange {
   readonly change: KeptChange;
   readonly response: Response;
-  readonly hasGivenUp: boolean;
+  readonly isSetAside: boolean;
 }
 
 const LONGEST_ANSWER_WAIT_MS = 30_000;
+const REQUEST_TIMEOUT_STATUS = 408;
 
 // @FollowsBlueprint external-store-module
 export function createOutbox(settings: OutboxSettings): Outbox {
-  const changed = createListeners<null>();
-  const alerts = createListeners<OutboxAlert>();
+  const queue = createOutboxQueue(settings);
+  const { ownChanges, publish } = queue;
+  const alerts = createOutboxAlerts(settings.isOnline);
   const outdatedRoots = createOutdatedRoots();
-  const ownChanges = new Map<string, OwnChange>();
-  const refusedChanges = new Map<string, KeptChange>();
   const unsavedKeys = new Set<string>();
-  const answeredKeys = new Set<string>();
-  const serverFailures = new Map<string, number>();
-  const overdueKeys = new Set<string>();
-  let changes: readonly KeptChange[] = [];
-  let snapshot = EMPTY_OUTBOX;
   let lastSequence = 0;
   let lastSavedSequence = 0;
-  let loading: Promise<void> | null = null;
-
-  const publish = (next: readonly KeptChange[] = changes): void => {
-    changes = next;
-    snapshot = summariseOutbox({
-      changes,
-      memberId: settings.readMemberId(),
-      isOnline: settings.isOnline(),
-      now: settings.now(),
-    });
-    changed.emit(null);
-  };
-
-  const readQueue = async (): Promise<readonly KeptChange[]> => {
-    const stored = await settings.storage.list();
-    const own = [
-      ...refusedChanges.values(),
-      ...[...ownChanges.values()].map((entry) => entry.change),
-    ];
-    publish(mergeChanges(stored, own).filter((change) => !answeredKeys.has(change.key)));
-    return changes;
-  };
-
-  const forget = async (key: string): Promise<void> => {
-    answeredKeys.add(key);
-    refusedChanges.delete(key);
-    publish(changes.filter((change) => change.key !== key));
-    await settings.storage.remove(key);
-  };
-
-  const keepRefused = async (change: KeptChange, canSendAgain = false): Promise<void> => {
-    const refused: KeptChange = { ...change, state: 'refused', canSendAgain };
-    refusedChanges.set(change.key, refused);
-    publish(changes.map((current) => (current.key === change.key ? refused : current)));
-    await settings.storage.save(refused);
-  };
 
   const refuseRestored = async (
     change: KeptChange,
     status: number | null,
     canSendAgain = false,
   ): Promise<void> => {
-    alerts.emit({ kind: 'refused', change, status });
-    const refusal = keepRefused(change, canSendAgain);
+    alerts.raise({ kind: 'refused', change, status });
+    const refusal = queue.keepRefused(change, canSendAgain);
     outdatedRoots.add(change.root);
     await refusal;
   };
 
   const settleBy: Record<Settlement, (settled: SettledChange) => Promise<void>> = {
-    forget: async ({ change }) => await forget(change.key),
-    'keep-refusal': async ({ change, hasGivenUp }) => {
-      const refusal = keepRefused(change, hasGivenUp);
+    forget: async ({ change }) => await queue.forget(change.key),
+    'keep-refusal': async ({ change, isSetAside }) => {
+      const refusal = queue.keepRefused(change, isSetAside);
       outdatedRoots.add(change.root);
       await refusal;
     },
-    'refuse-restored': async ({ change, response, hasGivenUp }) =>
-      await refuseRestored(change, response.status, hasGivenUp),
+    'refuse-restored': async ({ change, response, isSetAside }) =>
+      await refuseRestored(change, response.status, isSetAside),
     'forget-restored': async ({ change }) => {
-      const forgotten = forget(change.key);
+      const forgotten = queue.forget(change.key);
       outdatedRoots.add(change.root);
       await forgotten;
     },
   };
 
   const settle = async (settled: SettledChange): Promise<void> => {
-    const { change, response, hasGivenUp } = settled;
+    const { change, response, isSetAside } = settled;
     const own = ownChanges.get(change.key);
     ownChanges.delete(change.key);
-    serverFailures.delete(change.key);
     own?.resolve(response);
-    const isOutdated = own?.wasDelayed === true || hasLaterChange(changes, change);
+    const isOutdated = own?.wasDelayed === true || hasLaterChange(queue.changes(), change);
     if (isOutdated) outdatedRoots.add(change.root);
     const settlement = selectSettlement({
-      isRefused: hasGivenUp || judgeAttempt(response.status) === 'refused',
+      isRefused: isSetAside || judgeAttempt(response.status) === 'refused',
       isRestored: own === undefined,
-      hasScreenMovedOn: hasGivenUp || own?.wasDelayed === true || isLate(change, settings.now()),
+      hasScreenMovedOn: isSetAside || own?.wasDelayed === true || isLate(change, settings.now()),
     });
     await settleBy[settlement](settled);
   };
@@ -181,32 +132,30 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     if (own !== undefined) ownChanges.set(key, { ...own, wasDelayed: true });
   };
 
-  const reportOverdue = (change: KeptChange): void => {
-    if (overdueKeys.has(change.key) || !isOverdue(change, settings.now())) return;
-    overdueKeys.add(change.key);
-    alerts.emit({ kind: 'overdue', change });
+  const expire = async (change: KeptChange): Promise<void> => {
+    const own = ownChanges.get(change.key);
+    ownChanges.delete(change.key);
+    own?.resolve(Response.json({ error: 'waited-too-long' }, { status: REQUEST_TIMEOUT_STATUS }));
+    await refuseRestored(change, null);
   };
 
-  const sendNext = async (change: KeptChange): Promise<LanePass | 'answered'> => {
-    const isAbandoned = isExpired(change, settings.now()) && !ownChanges.has(change.key);
-    if (isAbandoned) {
-      await refuseRestored(change, null);
-      return 'answered';
-    }
-    const outcome = await attempt(change);
+  const sendNext = async (next: KeptChange): Promise<LanePass | 'answered'> => {
+    const outcome = await attempt(next);
     if (outcome.kind === 'session-ended') return 'finished';
     const isAnswered = outcome.kind === 'answered';
     if (isAnswered) {
-      const isResent = ownChanges.get(change.key)?.wasDelayed ?? true;
-      const response = readFinalAnswer(change, outcome.response, isResent);
-      const judged = countServerFailures(response.status, serverFailures.get(change.key) ?? 0);
-      serverFailures.set(change.key, judged.failures);
-      if (judged.isSettled) {
-        await settle({ change, response, hasGivenUp: judged.hasGivenUp });
+      const isResent = ownChanges.get(next.key)?.wasDelayed ?? true;
+      const response = readFinalAnswer(next, outcome.response, isResent);
+      const { change, isSetAside } = judgeServerError(next, response.status, settings.now());
+      const isSettled = isSetAside || judgeAttempt(response.status) !== 'retry';
+      if (isSettled) {
+        await settle({ change, response, isSetAside });
         return 'answered';
       }
+      const isCounted = change !== next;
+      if (isCounted) await queue.rewrite(change);
     }
-    markDelayed(change.key);
+    markDelayed(next.key);
     publish();
     return 'stalled';
   };
@@ -214,12 +163,20 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   const emptyLane = async (root: string): Promise<LaneRun> => {
     let hasProgressed = false;
     for (;;) {
-      const waiting = selectWaitingChanges(await readQueue(), settings.readMemberId());
-      waiting.forEach(reportOverdue);
-      const next = selectNextChange(waiting, root);
+      await queue.read();
+      const memberId = settings.readMemberId();
+      const changes = queue.changes();
+      const waiting = selectWaitingChanges(changes, memberId);
+      alerts.raiseOverdue(waiting, settings.now());
+      const isOnline = settings.isOnline();
+      const expired = waiting.filter(
+        (change) => isOnline && change.root === root && isExpired(change, settings.now()),
+      );
+      for (const change of expired) await expire(change);
+      const next = selectNextChange(queue.changes(), memberId, root);
       const isEmptied = next.kind === 'none';
       if (isEmptied) outdatedRoots.announce(root);
-      if (!settings.isOnline() || next.kind === 'none') return { pass: 'finished', hasProgressed };
+      if (!isOnline || next.kind === 'none') return { pass: 'finished', hasProgressed };
       if (next.kind === 'blocked') return { pass: 'blocked', hasProgressed };
       if (unsavedKeys.has(next.change.key)) return { pass: 'finished', hasProgressed };
       const pass = await sendNext(next.change);
@@ -230,16 +187,31 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   };
 
   const lanes = createOutboxLanes({
+    whenReady: () => load(),
     empty: emptyLane,
     runExclusively: settings.runExclusively,
     wait: settings.wait,
   });
 
+  const startLanes = (): void => {
+    for (const root of queue.snapshot().waitingRoots) lanes.start(root);
+  };
+
   const resume = (): void => {
     publish();
+    alerts.deliver();
+    opening.retry();
     lanes.wake();
-    for (const root of snapshot.waitingRoots) lanes.start(root);
+    startLanes();
   };
+
+  const opening = createOutboxOpening({
+    read: queue.read,
+    wait: settings.wait,
+    onRead: resume,
+    onUnreadable: (error) => alerts.raise({ kind: 'not-read', error }),
+  });
+  const load = opening.whenDecided;
 
   const keep = async (change: KeptChange): Promise<void> => {
     unsavedKeys.add(change.key);
@@ -247,28 +219,23 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     unsavedKeys.delete(change.key);
     lastSavedSequence = Math.max(lastSavedSequence, change.sequence);
     const isAtRisk = outcome.kind === 'not-kept';
-    if (isAtRisk) alerts.emit({ kind: 'not-kept', change, error: outcome.error });
+    if (isAtRisk) alerts.raise({ kind: 'not-kept', change, error: outcome.error });
     lanes.start(change.root);
     publish();
     await settings.wait(LATE_CHECK_AFTER_MS);
     publish();
   };
 
-  const load = (): Promise<void> => {
-    loading ??= readQueue().then(resume);
-    return loading;
-  };
-
   const whenSavedAfter = async (sequence: number): Promise<void> => {
     const isStillUnsaved = lastSavedSequence <= sequence;
-    if (isStillUnsaved) await whenHeard(changed, () => lastSavedSequence > sequence);
+    if (isStillUnsaved) await whenHeard(queue.changed, () => lastSavedSequence > sequence);
     const canStillBeAnswered = settings.isOnline();
     if (canStillBeAnswered) await settings.wait(LATE_CHECK_AFTER_MS);
   };
 
   return {
-    subscribe: changed.add,
-    read: () => snapshot,
+    subscribe: queue.changed.add,
+    read: queue.snapshot,
     readOnServer: () => EMPTY_OUTBOX,
     load,
     leave: (request) => {
@@ -283,11 +250,12 @@ export function createOutbox(settings: OutboxSettings): Outbox {
         madeAt: settings.now(),
         state: 'waiting',
         canSendAgain: false,
+        serverErrors: null,
       };
       const answer = new Promise<Response>((resolve) => {
         ownChanges.set(change.key, { change, resolve, wasDelayed: !settings.isOnline() });
       });
-      publish([...changes, change].toSorted(compareChanges));
+      publish([...queue.changes(), change].toSorted(compareChanges));
       void keep(change);
       return answer;
     },
@@ -301,26 +269,25 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     refresh: () => {
       publish();
     },
-    dismissRefusal: forget,
+    dismissRefusal: async (key) => {
+      await queue.forget(key);
+      startLanes();
+    },
     sendAgain: async (key) => {
-      const refused = changes.find((change) => change.key === key && change.canSendAgain);
-      if (refused === undefined) return;
-      const waiting: KeptChange = { ...refused, state: 'waiting', canSendAgain: false };
-      refusedChanges.delete(key);
-      publish(changes.map((change) => (change.key === key ? waiting : change)));
-      await settings.storage.save(waiting);
-      lanes.start(waiting.root);
+      await queue.keepWaitingAgain(key);
+      startLanes();
     },
     whenNothingWaits: async (roots) => {
-      await load();
-      const isClear = (): boolean => !snapshot.waitingRoots.some((root) => roots.includes(root));
+      await opening.whenReadOnce();
+      const isClear = (): boolean =>
+        !queue.snapshot().waitingRoots.some((root) => roots.includes(root));
       const isHeldUp = !isClear();
-      if (isHeldUp) await whenHeard(changed, isClear);
+      if (isHeldUp) await whenHeard(queue.changed, isClear);
     },
     whenAnsweredOrKept: async (saving) => {
       await Promise.race([saving, whenSavedAfter(lastSequence)]);
     },
-    onAlert: alerts.add,
+    onAlert: alerts.onAlert,
     onRootOutdated: outdatedRoots.onAnnounced,
   };
 }

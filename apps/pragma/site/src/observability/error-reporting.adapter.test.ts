@@ -270,6 +270,7 @@ describe('reportKeptChangeAtRisk', () => {
     madeAt: 1,
     state: 'waiting',
     canSendAgain: false,
+    serverErrors: null,
   } as const;
 
   beforeEach(() => sentry.captureMessage.mockClear());
@@ -300,4 +301,18 @@ describe('reportKeptChangeAtRisk', () => {
       expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
     },
   );
+
+  it('reports that the kept changes could not be read', () => {
+    reportKeptChangeAtRisk({ kind: 'not-read', error: new DOMException('secret', 'UnknownError') });
+
+    expect(sentry.captureMessage).toHaveBeenCalledWith('KeptChangesNotRead', {
+      level: 'error',
+      tags: {
+        'outbox.root': 'none',
+        'outbox.method': 'none',
+        'outbox.status': 'none',
+        'outbox.error': 'UnknownError',
+      },
+    });
+  });
 });

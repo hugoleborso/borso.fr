@@ -15,6 +15,7 @@ const CHANGE: KeptChange = {
   madeAt: 1,
   state: 'waiting',
   canSendAgain: false,
+  serverErrors: null,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -26,10 +27,10 @@ describe('openOutboxStorage', () => {
     expect(await storage.save(CHANGE)).toEqual({ kind: 'kept' });
     expect(database.openings).toEqual(['pragma-outbox@1']);
     expect(database.createdStores).toEqual(['changes:key']);
-    expect(await openOutboxStorage(database).list()).toEqual([CHANGE]);
+    expect(await openOutboxStorage(database).list()).toEqual({ kind: 'read', changes: [CHANGE] });
 
     await storage.remove(CHANGE.key);
-    expect(await storage.list()).toEqual([]);
+    expect(await storage.list()).toEqual({ kind: 'read', changes: [] });
   });
 
   it('answers that a change was not kept, with the reason, when the disk is full', async () => {
@@ -42,10 +43,13 @@ describe('openOutboxStorage', () => {
     await expect(storage.remove(CHANGE.key)).resolves.toBeUndefined();
   });
 
-  it('reads nothing when the database cannot be read', async () => {
+  it('says that the database could not be read, instead of answering an empty queue', async () => {
     const database = createFakeRecordDatabase('key');
     database.fail({ read: 'unnamed' });
-    expect(await openOutboxStorage(database).list()).toEqual([]);
+    expect(await openOutboxStorage(database).list()).toEqual({
+      kind: 'not-read',
+      error: new Error('indexeddb-read-failed'),
+    });
   });
 });
 
@@ -93,7 +97,7 @@ describe('readBrowserOutboxStorage', () => {
       kind: 'not-kept',
       error: new Error('indexeddb-absent'),
     });
-    expect(await storage.list()).toEqual([]);
+    expect(await storage.list()).toEqual({ kind: 'read', changes: [] });
     await expect(storage.remove('key-1')).resolves.toBeUndefined();
   });
 });

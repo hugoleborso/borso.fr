@@ -10,6 +10,7 @@ export interface LaneRun {
 }
 
 export interface LaneSettings {
+  readonly whenReady: () => Promise<void>;
   readonly empty: (root: string) => Promise<LaneRun>;
   readonly runExclusively: RunExclusively;
   readonly wait: (milliseconds: number) => Promise<void>;
@@ -42,6 +43,7 @@ export function createOutboxLanes(settings: LaneSettings): OutboxLanes {
   const runLane = async (root: string): Promise<void> => {
     let failedAttempts = 0;
     for (;;) {
+      await settings.whenReady();
       asked.delete(root);
       const progressElsewhere = whenHeard(progressed);
       const { pass, hasProgressed } = await settings.runExclusively(root, () =>

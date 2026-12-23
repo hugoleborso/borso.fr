@@ -13,6 +13,7 @@ export function buildKeptChange(overrides: Partial<KeptChange> = {}): KeptChange
     madeAt: 0,
     state: 'waiting',
     canSendAgain: false,
+    serverErrors: null,
     ...overrides,
   };
 }

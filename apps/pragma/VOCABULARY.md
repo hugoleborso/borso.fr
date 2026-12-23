@@ -513,9 +513,10 @@ requests may carry a key.
 
 ## Kept write
 
-A write the site keeps on the phone until the API has answered it. The
-exceptions hold a secret, need the network at that moment, or have a queue of
-their own.
+A write of a signed-in member that the site keeps on the phone until the API
+has answered it. The exceptions hold a secret, need the network at that moment,
+or have a queue of their own. A visitor's vote or registration change is never
+kept: it carries a token that must not reach the disk, so it needs the network.
 
 Lives in: `domain/kept-write.core.ts`
 

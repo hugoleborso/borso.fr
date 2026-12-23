@@ -14,13 +14,15 @@ const storedChangeSchema = z.object({
   madeAt: z.number(),
   state: z.enum(['waiting', 'refused']),
   canSendAgain: z.boolean().default(false),
+  serverErrors: z.object({ count: z.number(), since: z.number() }).nullable().default(null),
 });
 
 export type KeptChange = Readonly<z.infer<typeof storedChangeSchema>>;
 
 export type ChangeRequest = Pick<KeptChange, 'root' | 'method' | 'path' | 'body' | 'headers'>;
 
-const HOUR_IN_MILLISECONDS = 3_600_000;
+const MINUTE_IN_MILLISECONDS = 60_000;
+const HOUR_IN_MILLISECONDS = 60 * MINUTE_IN_MILLISECONDS;
 const DAY_IN_MILLISECONDS = 24 * HOUR_IN_MILLISECONDS;
 const LONGEST_WAIT_IN_DAYS = 14;
 const LONGEST_WAIT_MS = LONGEST_WAIT_IN_DAYS * DAY_IN_MILLISECONDS;
@@ -40,9 +42,10 @@ const STORABLE_HEADERS: ReadonlySet<string> = new Set([
   'content-type',
   PRAGMA_REQUEST_HEADERS.realtimeClient,
 ]);
-const FIRST_SERVER_ERROR_STATUS = 500;
 const FIRST_REFUSED_STATUS = 400;
-const MOST_SERVER_FAILURES = 5;
+const FEWEST_ERRORS_BEFORE_SETTING_ASIDE = 5;
+const SHORTEST_ERROR_SPELL_IN_MINUTES = 10;
+const SHORTEST_ERROR_SPELL_MS = SHORTEST_ERROR_SPELL_IN_MINUTES * MINUTE_IN_MILLISECONDS;
 const TRANSIENT_STATUS = {
   requestTimeout: 408,
   tooManyRequests: 429,
@@ -53,7 +56,7 @@ const TRANSIENT_STATUS = {
 } as const;
 const TRANSIENT_STATUSES: ReadonlySet<number> = new Set(Object.values(TRANSIENT_STATUS));
 
-function readPathname(path: string): string {
+export function readPathname(path: string): string {
   return String(path.split(QUERY_START)[0]);
 }
 
@@ -121,10 +124,6 @@ export function selectWaitingChanges(
   return changes.filter((change) => change.state === 'waiting' && change.memberId === memberId);
 }
 
-export function hasLaterChange(changes: readonly KeptChange[], change: KeptChange): boolean {
-  return changes.some((other) => other.root === change.root && compareChanges(change, other) < 0);
-}
-
 function toObject(value: unknown): object {
   return typeof value === 'object' && value !== null ? value : {};
 }
@@ -142,28 +141,8 @@ function readTextField(body: object, field: string): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
-function readCreatedId(change: KeptChange): string | null {
+export function readCreatedId(change: KeptChange): string | null {
   return change.method === CREATE_METHOD ? readTextField(readBody(change), 'id') : null;
-}
-
-function isNaming(change: KeptChange, id: string): boolean {
-  return [change.path, change.body].some((text) => text?.includes(id) === true);
-}
-
-export type NextChange =
-  | { readonly kind: 'none' }
-  | { readonly kind: 'blocked' }
-  | { readonly kind: 'next'; readonly change: KeptChange };
-
-// @FollowsBlueprint core-decision
-export function selectNextChange(waiting: readonly KeptChange[], root: string): NextChange {
-  const change = waiting.find((candidate) => candidate.root === root);
-  if (change === undefined) return { kind: 'none' };
-  const isWaitingForAnotherRow = waiting.slice(0, waiting.indexOf(change)).some((earlier) => {
-    const createdId = readCreatedId(earlier);
-    return createdId !== null && isNaming(change, createdId);
-  });
-  return isWaitingForAnotherRow ? { kind: 'blocked' } : { kind: 'next', change };
 }
 
 const WRITE_IN_PROGRESS_ERROR = 'write-in-progress';
@@ -195,18 +174,20 @@ export function judgeAttempt(status: number): AttemptVerdict {
   return status < FIRST_REFUSED_STATUS ? 'accepted' : 'refused';
 }
 
-export interface JudgedAnswer {
-  readonly failures: number;
-  readonly hasGivenUp: boolean;
-  readonly isSettled: boolean;
+export interface JudgedAttempt {
+  readonly change: KeptChange;
+  readonly isSetAside: boolean;
 }
 
 // @FollowsBlueprint core-decision
-export function countServerFailures(status: number, earlierFailures: number): JudgedAnswer {
-  const failures = earlierFailures + (status >= FIRST_SERVER_ERROR_STATUS ? 1 : 0);
-  const isTransient = judgeAttempt(status) === 'retry';
-  const hasGivenUp = isTransient && failures >= MOST_SERVER_FAILURES;
-  return { failures, hasGivenUp, isSettled: hasGivenUp || !isTransient };
+export function judgeServerError(change: KeptChange, status: number, now: number): JudgedAttempt {
+  if (status !== TRANSIENT_STATUS.serverError) return { change, isSetAside: false };
+  const { count, since } = change.serverErrors ?? { count: 0, since: now };
+  return {
+    change: { ...change, serverErrors: { count: count + 1, since } },
+    isSetAside:
+      count + 1 >= FEWEST_ERRORS_BEFORE_SETTING_ASIDE && now - since >= SHORTEST_ERROR_SPELL_MS,
+  };
 }
 
 export type Settlement = 'forget' | 'forget-restored' | 'keep-refusal' | 'refuse-restored';
@@ -290,15 +271,21 @@ function selectErrorName(error: unknown): string | null {
 export type OutboxAlert =
   | { readonly kind: 'not-kept'; readonly change: KeptChange; readonly error: unknown }
   | { readonly kind: 'refused'; readonly change: KeptChange; readonly status: number | null }
-  | { readonly kind: 'overdue'; readonly change: KeptChange };
+  | { readonly kind: 'overdue'; readonly change: KeptChange }
+  | { readonly kind: 'not-read'; readonly error: unknown };
 
 export interface AlertDescription {
+  readonly root: string | null;
+  readonly method: string | null;
   readonly status: number | null;
   readonly errorName: string | null;
 }
 
 export function describeAlert(alert: OutboxAlert): AlertDescription {
+  const change = 'change' in alert ? alert.change : { root: null, method: null };
   return {
+    root: change.root,
+    method: change.method,
     status: alert.kind === 'refused' ? alert.status : null,
     errorName: selectErrorName(Reflect.get(alert, 'error')),
   };

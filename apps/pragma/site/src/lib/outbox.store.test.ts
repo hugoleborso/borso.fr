@@ -11,6 +11,9 @@ import { createOutbox, type Outbox, type OutboxAttempt } from './outbox.store';
 
 const DAY = 86_400_000;
 const FIRST_RETRY = 1_000;
+const MINUTE = 60_000;
+const ROW = '/api/tasks/11111111-0000-4000-8000-000000000000';
+const OTHER_ROW = '/api/tasks/22222222-0000-4000-8000-000000000000';
 
 function request(title: string, overrides: Partial<ChangeRequest> = {}): ChangeRequest {
   return {
@@ -89,14 +92,33 @@ function watch(promise: Promise<unknown> | null): { status: 'pending' | 'settled
   return watched;
 }
 
-async function failFiveTimes() {
+async function failForTenMinutes() {
   const phone = createPhone();
   phone.reply = (change) => answer((change.body ?? '').includes('A') ? 500 : 200);
   const outbox = phone.openApp();
-  const saving = watch(outbox.leave(request('A')));
-  void outbox.leave(request('B'));
-  await settleNow(3 * 60_000);
+  const saving = watch(outbox.leave(request('A', { path: ROW })));
+  void outbox.leave(request('B', { path: ROW }));
+  void outbox.leave(request('C', { path: OTHER_ROW }));
+  await settleNow(11 * MINUTE);
   return { phone, outbox, saving };
+}
+
+function sentAfterTheFailures(phone: Phone): unknown[] {
+  const titles = phone.titles();
+  return titles.slice(titles.indexOf('C'));
+}
+
+async function openUnreadable() {
+  const phone = createPhone();
+  phone.isOnline = false;
+  void phone.openApp().leave(request('A'));
+  await settleNow(1);
+  phone.isOnline = true;
+  phone.database.fail({ read: new DOMException('broken', 'UnknownError') });
+  const outbox = phone.openApp();
+  void outbox.load();
+  await settleNow();
+  return { phone, outbox };
 }
 
 async function reopenAfter(milliseconds: number) {
@@ -368,40 +390,169 @@ describe('the outbox', () => {
     });
   });
 
-  describe('when the server keeps failing', () => {
-    it('gives up after five answers and lets the next change go', async () => {
-      const { phone, outbox, saving } = await failFiveTimes();
+  describe('when the server keeps answering 500', () => {
+    it('sets the change aside after ten minutes, holds its row and lets the others go', async () => {
+      const { phone, outbox, saving } = await failForTenMinutes();
 
-      expect(phone.titles()).toEqual(['A', 'A', 'A', 'A', 'A', 'B']);
+      expect(sentAfterTheFailures(phone)).toEqual(['C']);
       expect(saving.status).toBe('settled');
-      expect(outbox.read().refused).toMatchObject([{ title: 'A', canSendAgain: true }]);
-      expect(phone.database.rows.size).toBe(1);
+      expect(outbox.read()).toMatchObject({
+        waitingCount: 1,
+        refused: [{ title: 'A', canSendAgain: true }],
+      });
+      expect(phone.database.rows.size).toBe(2);
     });
 
-    it('sends the change again when the member asks', async () => {
-      const { phone, outbox } = await failFiveTimes();
+    it('still waits after nine minutes, however many answers came', async () => {
+      const phone = createPhone();
+      phone.reply = () => answer(500);
+      const outbox = phone.openApp();
+      void outbox.leave(request('A'));
+      await settleNow(9 * MINUTE);
+      expect(phone.sent.length).toBeGreaterThan(5);
+      expect(outbox.read()).toMatchObject({ waitingCount: 1, refused: [] });
+    });
+
+    it('sends the change again before the later one of its row when the member asks', async () => {
+      const { phone, outbox } = await failForTenMinutes();
       phone.reply = () => answer();
 
       await outbox.sendAgain(outbox.read().refused[0]?.key ?? '');
       await settleNow();
 
-      expect(phone.titles().at(-1)).toBe('A');
-      expect(outbox.read().refused).toEqual([]);
+      expect(sentAfterTheFailures(phone)).toEqual(['C', 'A', 'B']);
+      expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [] });
       expect(phone.database.rows.size).toBe(0);
     });
 
-    it('never counts a network cut toward the five', async () => {
-      const phone = createPhone();
-      const replies = [...Array.from({ length: 4 }, () => answer(503)), CUT, CUT, CUT, CUT];
-      phone.reply = () => replies.shift() ?? answer();
-      const outbox = phone.openApp();
-      const saving = outbox.leave(request('A'));
-      await settleNow(10 * 60_000);
-
-      expect(phone.sent).toHaveLength(9);
-      expect((await saving)?.status).toBe(200);
-      expect(outbox.read().refused).toEqual([]);
+    it('gives a change sent again its ten minutes anew', async () => {
+      const { outbox } = await failForTenMinutes();
+      await outbox.sendAgain(outbox.read().refused[0]?.key ?? '');
+      await settleNow(9 * MINUTE);
+      expect(outbox.read()).toMatchObject({ waitingCount: 2, refused: [] });
     });
+
+    it('sends the later change of the row when the member drops the first', async () => {
+      const { phone, outbox } = await failForTenMinutes();
+      await outbox.dismissRefusal(outbox.read().refused[0]?.key ?? '');
+      await settleNow();
+
+      expect(sentAfterTheFailures(phone)).toEqual(['C', 'B']);
+      expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [] });
+    });
+
+    it('still holds the row after a restart', async () => {
+      const { phone } = await failForTenMinutes();
+      const reopened = phone.openApp();
+      void reopened.load();
+      await settleNow(5 * MINUTE);
+
+      expect(sentAfterTheFailures(phone)).toEqual(['C']);
+      expect(reopened.read()).toMatchObject({ waitingCount: 1, refused: [{ title: 'A' }] });
+    });
+
+    it('goes on counting after a restart', async () => {
+      const phone = createPhone();
+      phone.reply = () => answer(500);
+      void phone.openApp().leave(request('A'));
+      await settleNow(1_000);
+      const sentBefore = phone.sent.length;
+      const [closed] = phone.database.rows.values();
+      expect(closed).toMatchObject({
+        serverErrors: { count: sentBefore, since: 1_000_000 },
+      });
+
+      const later = createPhone();
+      later.database.rows.set('kept', { ...Object(closed), key: 'kept' });
+      later.reply = () => answer(500);
+      vi.setSystemTime(1_000_000 + 11 * MINUTE);
+      const reopened = later.openApp();
+      void reopened.load();
+      await settleNow(5_000);
+
+      expect([sentBefore, later.sent.length]).toEqual([2, 3]);
+      expect(reopened.read().refused).toMatchObject([{ title: 'A', canSendAgain: true }]);
+    });
+  });
+
+  it.each([408, 429, 502, 503, 504])('waits as long as the server answers %i', async (status) => {
+    const phone = createPhone();
+    phone.reply = () => answer(status);
+    const outbox = phone.openApp();
+    const saving = outbox.leave(request('A'));
+    await settleNow(60 * MINUTE);
+    expect(outbox.read()).toMatchObject({ waitingCount: 1, refused: [] });
+
+    phone.reply = () => answer();
+    await settleNow(MINUTE);
+    expect((await saving)?.status).toBe(200);
+  });
+
+  it('waits as long as the network is cut', async () => {
+    const phone = createPhone();
+    phone.reply = () => CUT;
+    const outbox = phone.openApp();
+    void outbox.leave(request('A'));
+    await settleNow(60 * MINUTE);
+    expect(outbox.read()).toMatchObject({ waitingCount: 1, refused: [] });
+  });
+
+  describe('when the disk cannot be read at the opening', () => {
+    it('reads it again by itself, and sends what it held before a newer change', async () => {
+      const { phone, outbox } = await openUnreadable();
+      void outbox.leave(request('B'));
+      await settleNow();
+      expect(phone.sent).toEqual([]);
+
+      phone.database.fail({});
+      await settleNow(FIRST_RETRY);
+      expect(phone.titles()).toEqual(['A', 'B']);
+      expect(phone.alerts).toEqual([]);
+    });
+
+    it('reads it again at once when the network returns', async () => {
+      const { phone, outbox } = await openUnreadable();
+      phone.database.fail({});
+      outbox.resume();
+      await settleNow();
+      expect(phone.titles()).toEqual(['A']);
+    });
+
+    it('tells Sentry once when it keeps failing, lets new changes leave, and still reads later', async () => {
+      const { phone, outbox } = await openUnreadable();
+      const saving = watch(outbox.leave(request('B')));
+      await settleNow(5 * MINUTE);
+      expect(phone.alerts).toMatchObject([{ kind: 'not-read', error: { name: 'UnknownError' } }]);
+      expect(phone.titles()).toEqual(['B']);
+      expect(saving.status).toBe('settled');
+
+      phone.database.fail({});
+      await settleNow(MINUTE);
+      expect(phone.titles()).toEqual(['B', 'A']);
+      expect(phone.alerts).toHaveLength(1);
+    });
+
+    it('does not hold the reads of the screens', async () => {
+      const { outbox } = await openUnreadable();
+      const read = watch(outbox.whenNothingWaits(['tasks']));
+      await settleNow();
+      expect(read.status).toBe('settled');
+    });
+  });
+
+  it('keeps sending what it knows when the disk stops answering later', async () => {
+    const phone = createPhone();
+    phone.isOnline = false;
+    void phone.openApp().leave(request('A'));
+    await settleNow();
+    const outbox = phone.openApp();
+    void outbox.load();
+    await settleNow();
+    phone.database.fail({ read: new DOMException('broken', 'UnknownError') });
+    phone.isOnline = true;
+    outbox.resume();
+    await settleNow();
+    expect(phone.titles()).toEqual(['A']);
   });
 
   it('ignores a request to send again a change the server refused', async () => {
@@ -479,6 +630,55 @@ describe('the outbox', () => {
       expect(phone.sent).toEqual([]);
       expect(outbox.read().refused).toHaveLength(1);
       expect(phone.alerts).toMatchObject([{ kind: 'overdue' }, { kind: 'refused', status: null }]);
+    });
+
+    it('is told instead of sent after fourteen days in a tab left open too', async () => {
+      const phone = createPhone();
+      phone.isOnline = false;
+      const outbox = phone.openApp();
+      const saving = outbox.leave(request('A'));
+      await settleNow(14 * DAY + 1);
+      phone.isOnline = true;
+      outbox.resume();
+      await settleNow();
+
+      expect(phone.sent).toEqual([]);
+      expect((await saving)?.status).toBe(408);
+      expect(outbox.read()).toMatchObject({ waitingCount: 0, refused: [{ title: 'A' }] });
+    });
+  });
+
+  describe('an alert raised with no network', () => {
+    it('is delivered when the network returns in the same opening', async () => {
+      const phone = createPhone();
+      phone.isOnline = false;
+      phone.database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+      const outbox = phone.openApp();
+      void outbox.leave(request('A'));
+      await settleNow(DAY + 1);
+      outbox.resume();
+      await settleNow();
+      expect(phone.alerts).toEqual([]);
+
+      phone.isOnline = true;
+      outbox.resume();
+      await settleNow();
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['not-kept', 'overdue']);
+    });
+
+    it('is delivered by a later opening when the application closed in between', async () => {
+      const phone = createPhone();
+      phone.isOnline = false;
+      void phone.openApp().leave(request('A'));
+      await settleNow(DAY + 1);
+      void phone.openApp().load();
+      await settleNow();
+      expect(phone.alerts).toEqual([]);
+
+      phone.isOnline = true;
+      void phone.openApp().load();
+      await settleNow();
+      expect(phone.alerts.map((alert) => alert.kind)).toEqual(['overdue']);
     });
   });
 

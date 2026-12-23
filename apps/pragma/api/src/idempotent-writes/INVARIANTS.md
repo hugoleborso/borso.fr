@@ -36,6 +36,9 @@ Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwo
 
 - A write that holds a secret is never stored.
 Held by: `idempotent-writes.middleware.test.ts` › stores nothing of a request that is not kept, even with the header
-- Every write route is either kept by the site until sent, or an exception
-  with a reason.
+- Every write route is in one of two groups: the ones the site keeps for a
+  signed-in member until sent, and the exceptions, each with a reason.
 Held by: `kept-write-coverage.test.ts` › puts every write route in one group, so a new slice cannot ship without choosing
+- What a visitor sends with their token, such as a vote or a registration
+  change, is never kept on the phone.
+Held by: `site/src/lib/outbox.core.test.ts` › keeps nothing of a visitor, whose token must not reach the disk

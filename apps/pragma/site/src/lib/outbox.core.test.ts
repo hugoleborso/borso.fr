@@ -1,21 +1,20 @@
+import { BALLOT_TOKEN_HEADER } from '@domain/ballot-token.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { describe, expect, it } from 'vitest';
 import {
   type ChangeRequest,
   compareChanges,
-  hasLaterChange,
   isWriteInProgress,
-  countServerFailures,
   describeAlert,
   isExpired,
   isLate,
   isOverdue,
   judgeAttempt,
+  judgeServerError,
   mergeChanges,
   readFinalAnswer,
   readApiRoot,
   readStoredChanges,
-  selectNextChange,
   selectSettlement,
   selectWaitingChanges,
   summariseOutbox,
@@ -47,9 +46,9 @@ describe('readStoredChanges', () => {
     expect(readStoredChanges([{ ...buildKeptChange(), [field]: '' }])).toEqual([]);
   });
 
-  it('reads a record written before a change could be sent again', () => {
-    const { canSendAgain, ...older } = buildKeptChange({ canSendAgain: true });
-    expect(canSendAgain).toBe(true);
+  it('reads a record written before a change could be sent again or counted its errors', () => {
+    const { canSendAgain, serverErrors, ...older } = buildKeptChange({ canSendAgain: true });
+    expect([canSendAgain, serverErrors]).toEqual([true, null]);
     expect(readStoredChanges([older])).toEqual([buildKeptChange()]);
   });
 });
@@ -101,6 +100,22 @@ describe('toChangeRequest', () => {
     expect(toChangeRequest(url, init, '')).toBeNull();
   });
 
+  it('keeps nothing of a visitor, whose token must not reach the disk', () => {
+    const vote = {
+      method: 'POST',
+      body: '{}',
+      headers: { ...JSON_HEADERS, [BALLOT_TOKEN_HEADER]: 'secret' },
+    };
+    const registration = {
+      method: 'PATCH',
+      body: '{}',
+      headers: { ...JSON_HEADERS, [PRAGMA_REQUEST_HEADERS.registrationToken]: 'secret' },
+    };
+    expect(toChangeRequest('/api/audience/rounds/1/votes', vote, '')).toBeNull();
+    const path = '/api/concert-registrations/registrations/1';
+    expect(toChangeRequest(path, registration, '')).toBeNull();
+  });
+
   it('keeps nothing of a request that names no method, or goes to another site', () => {
     expect(toChangeRequest('/api/tasks', { headers: JSON_HEADERS }, '')).toBeNull();
     const init = { method: 'POST', body: '{}' };
@@ -149,81 +164,6 @@ describe('selectWaitingChanges', () => {
   });
 });
 
-describe('hasLaterChange', () => {
-  it('finds a change made after this one under the same root', () => {
-    const change = buildKeptChange({ sequence: 2 });
-    const later = buildKeptChange({ key: 'b', sequence: 3 });
-    expect(hasLaterChange([change, later], change)).toBe(true);
-    expect(hasLaterChange([change, { ...later, root: 'songs' }], change)).toBe(false);
-    expect(hasLaterChange([change, { ...later, sequence: 1 }], change)).toBe(false);
-  });
-});
-
-describe('selectNextChange', () => {
-  const creation = buildKeptChange({
-    key: 'song',
-    root: 'songs',
-    method: 'POST',
-    path: '/api/songs',
-    body: '{"id":"song-9","title":"New"}',
-    sequence: 1,
-  });
-  const append = buildKeptChange({
-    key: 'append',
-    root: 'setlists',
-    method: 'POST',
-    path: '/api/setlists/a/entries/batch',
-    body: '{"songIds":["song-9"]}',
-    sequence: 2,
-  });
-
-  it('answers the oldest change of the root', () => {
-    expect(selectNextChange([creation, append], 'songs')).toEqual({
-      kind: 'next',
-      change: creation,
-    });
-    expect(selectNextChange([creation], 'tasks')).toEqual({ kind: 'none' });
-  });
-
-  it('holds a change that names a row another root has not created yet', () => {
-    expect(selectNextChange([creation, append], 'setlists')).toEqual({ kind: 'blocked' });
-    const byPath = { ...append, path: '/api/setlists/song-9', body: null };
-    expect(selectNextChange([creation, byPath], 'setlists')).toEqual({ kind: 'blocked' });
-  });
-
-  it('holds nothing when the other change is later, creates no row or names another one', () => {
-    const next = { kind: 'next', change: append };
-    expect(selectNextChange([append, { ...creation, sequence: 3 }], 'setlists')).toEqual(next);
-    expect(selectNextChange([{ ...creation, method: 'PUT' }, append], 'setlists')).toEqual(next);
-    const clearing = { ...append, body: '{"note":null}' };
-    expect(selectNextChange([{ ...creation, method: 'PUT' }, clearing], 'setlists')).toEqual({
-      kind: 'next',
-      change: clearing,
-    });
-    const other = { ...creation, body: '{"id":"song-1"}' };
-    expect(selectNextChange([other, append], 'setlists')).toEqual(next);
-    expect(selectNextChange([{ ...creation, body: 'no json' }, append], 'setlists')).toEqual(next);
-    expect(selectNextChange([{ ...creation, body: null }, append], 'setlists')).toEqual(next);
-    const emptied = { ...append, method: 'DELETE', body: null };
-    expect(selectNextChange([creation, emptied], 'setlists')).toEqual({
-      kind: 'next',
-      change: emptied,
-    });
-    expect(selectNextChange([{ ...creation, body: '{"id":" "}' }, append], 'setlists')).toEqual(
-      next,
-    );
-  });
-
-  it('never holds a change behind the creation that leaves in the same lane', () => {
-    const edit = { ...append, root: 'songs' };
-    expect(selectNextChange([edit, creation], 'songs')).toEqual({ kind: 'next', change: edit });
-    expect(selectNextChange([creation, edit], 'songs')).toEqual({
-      kind: 'next',
-      change: creation,
-    });
-  });
-});
-
 describe('judgeAttempt', () => {
   it.each([408, 429, 500, 502, 503, 504])('sends again after a %i', (status) => {
     expect(judgeAttempt(status)).toBe('retry');
@@ -261,33 +201,36 @@ describe('readFinalAnswer', () => {
   });
 });
 
-describe('countServerFailures', () => {
-  it('gives up at the fifth answered server failure', () => {
-    expect(countServerFailures(500, 3)).toEqual({
-      failures: 4,
-      hasGivenUp: false,
-      isSettled: false,
-    });
-    expect(countServerFailures(503, 4)).toEqual({
-      failures: 5,
-      hasGivenUp: true,
-      isSettled: true,
+describe('judgeServerError', () => {
+  const MINUTE = 60_000;
+  const failing = (count: number) =>
+    buildKeptChange({ serverErrors: { count, since: 5 * MINUTE } });
+
+  it('starts counting at the first 500, from the moment it came', () => {
+    expect(judgeServerError(buildKeptChange(), 500, 5 * MINUTE)).toEqual({
+      change: failing(1),
+      isSetAside: false,
     });
   });
 
-  it('never counts a request to slow down', () => {
-    expect(countServerFailures(429, 4)).toEqual({
-      failures: 4,
-      hasGivenUp: false,
-      isSettled: false,
+  it('sets a change aside at the fifth 500, once ten minutes have passed since the first', () => {
+    expect(judgeServerError(failing(4), 500, 15 * MINUTE)).toEqual({
+      change: failing(5),
+      isSetAside: true,
     });
+    expect(judgeServerError(failing(4), 500, 15 * MINUTE - 1).isSetAside).toBe(false);
+    expect(judgeServerError(failing(3), 500, 60 * MINUTE).isSetAside).toBe(false);
   });
 
-  it('settles on an answer, whatever failed before', () => {
-    const settled = { failures: 4, hasGivenUp: false, isSettled: true };
-    expect(countServerFailures(200, 4)).toEqual(settled);
-    expect(countServerFailures(422, 4)).toEqual(settled);
-  });
+  it.each([200, 408, 409, 429, 501, 502, 503, 504])(
+    'neither counts a %i nor sets anything aside on it',
+    (status) => {
+      const change = failing(20);
+      const judged = judgeServerError(change, status, 60 * MINUTE);
+      expect(judged.isSetAside).toBe(false);
+      expect(judged.change).toBe(change);
+    },
+  );
 });
 
 describe('selectSettlement', () => {
@@ -363,14 +306,22 @@ describe('summariseOutbox', () => {
 
 describe('describeAlert', () => {
   const change = buildKeptChange();
-  it('tells the status of a refusal and the name of a storage error, nothing else', () => {
+  const written = { root: 'tasks', method: 'PUT' };
+
+  it('tells where the change goes, the status of a refusal and the name of a storage error', () => {
     expect(describeAlert({ kind: 'refused', change, status: 409 })).toEqual({
+      ...written,
       status: 409,
       errorName: null,
     });
-    expect(describeAlert({ kind: 'overdue', change })).toEqual({ status: null, errorName: null });
+    expect(describeAlert({ kind: 'overdue', change })).toEqual({
+      ...written,
+      status: null,
+      errorName: null,
+    });
     const error = new DOMException('full', 'QuotaExceededError');
     expect(describeAlert({ kind: 'not-kept', change, error })).toEqual({
+      ...written,
       status: null,
       errorName: 'QuotaExceededError',
     });
@@ -378,5 +329,14 @@ describe('describeAlert', () => {
     expect(describeAlert({ kind: 'not-kept', change, error: new TypeError('x') }).errorName).toBe(
       'TypeError',
     );
+  });
+
+  it('names no change when the disk could not be read', () => {
+    expect(describeAlert({ kind: 'not-read', error: new TypeError('x') })).toEqual({
+      root: null,
+      method: null,
+      status: null,
+      errorName: 'TypeError',
+    });
   });
 });

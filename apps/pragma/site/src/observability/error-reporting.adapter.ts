@@ -135,15 +135,16 @@ const KEPT_CHANGE_AT_RISK = {
   'not-kept': 'KeptChangeNotWritten',
   refused: 'KeptChangeRefusedAfterRestart',
   overdue: 'KeptChangeStillWaiting',
+  'not-read': 'KeptChangesNotRead',
 } as const satisfies Record<OutboxAlert['kind'], string>;
 
 export function reportKeptChangeAtRisk(alert: OutboxAlert): void {
-  const { status, errorName } = describeAlert(alert);
+  const { root, method, status, errorName } = describeAlert(alert);
   Sentry.captureMessage(KEPT_CHANGE_AT_RISK[alert.kind], {
     level: 'error',
     tags: {
-      'outbox.root': alert.change.root,
-      'outbox.method': alert.change.method,
+      'outbox.root': root ?? NO_STATUS,
+      'outbox.method': method ?? NO_STATUS,
       'outbox.status': String(status ?? NO_STATUS),
       'outbox.error': errorName ?? NO_STATUS,
     },

@@ -1,0 +1,97 @@
+import {
+  compareChanges,
+  type KeptChange,
+  readCreatedId,
+  readPathname,
+  selectWaitingChanges,
+} from './outbox.core';
+
+const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
+const IDENTIFIERS_IN_A_ROW = new RegExp(`(?:/${IDENTIFIER})+`, 'giu');
+
+function readIdentifiers(text: string): readonly string[] {
+  return text.match(ANY_IDENTIFIER) ?? [];
+}
+
+function readRow(change: KeptChange): readonly string[] {
+  const path = [readPathname(change.path), readCreatedId(change)].join('/');
+  return readIdentifiers(String(path.match(IDENTIFIERS_IN_A_ROW)?.at(-1)));
+}
+
+function isWithin(identifiers: readonly string[], others: readonly string[]): boolean {
+  return identifiers.every((identifier) => others.includes(identifier));
+}
+
+function isWritingSameRow(earlier: KeptChange, later: KeptChange): boolean {
+  const [earlierRow, laterRow] = [readRow(earlier), readRow(later)];
+  const [earlierBody, laterBody] = [
+    readIdentifiers(String(earlier.body)),
+    readIdentifiers(String(later.body)),
+  ];
+  const isNamedByPath = earlierRow.length > 0 || laterRow.length > 0;
+  if (!isNamedByPath) {
+    const isSameList = isWithin(earlierBody, laterBody) || isWithin(laterBody, earlierBody);
+    return earlier.path === later.path && isSameList;
+  }
+  return (
+    earlierRow.join() === laterRow.join() ||
+    (earlierRow.length > 0 && isWithin(earlierRow, laterBody)) ||
+    (laterRow.length > 0 && isWithin(laterRow, earlierBody))
+  );
+}
+
+function isNamingCreatedRow(change: KeptChange, creation: KeptChange): boolean {
+  const createdId = readCreatedId(creation);
+  return (
+    createdId !== null &&
+    [change.path, change.body].some((text) => text?.includes(createdId) === true)
+  );
+}
+
+function isHeldBehind(change: KeptChange, earlier: KeptChange): boolean {
+  const isSameRow = earlier.root === change.root && isWritingSameRow(earlier, change);
+  return isSameRow || isNamingCreatedRow(change, earlier);
+}
+
+function selectHeldKeys(
+  changes: readonly KeptChange[],
+  memberId: string | null,
+): ReadonlySet<string> {
+  const heldKeys = new Set<string>();
+  const own = changes.filter((change) => change.memberId === memberId);
+  for (const change of own) {
+    const isWaiting = change.state === 'waiting';
+    const isHeld = own
+      .slice(0, own.indexOf(change))
+      .filter((earlier) => earlier.canSendAgain || heldKeys.has(earlier.key))
+      .some((earlier) => isHeldBehind(change, earlier));
+    if (isWaiting && isHeld) heldKeys.add(change.key);
+  }
+  return heldKeys;
+}
+
+export function hasLaterChange(changes: readonly KeptChange[], change: KeptChange): boolean {
+  return changes.some((other) => other.root === change.root && compareChanges(change, other) < 0);
+}
+
+export type NextChange =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'blocked' }
+  | { readonly kind: 'next'; readonly change: KeptChange };
+
+// @FollowsBlueprint core-decision
+export function selectNextChange(
+  changes: readonly KeptChange[],
+  memberId: string | null,
+  root: string,
+): NextChange {
+  const heldKeys = selectHeldKeys(changes, memberId);
+  const free = selectWaitingChanges(changes, memberId).filter(({ key }) => !heldKeys.has(key));
+  const change = free.find((candidate) => candidate.root === root);
+  if (change === undefined) return { kind: 'none' };
+  const isWaitingForAnotherRow = free
+    .slice(0, free.indexOf(change))
+    .some((earlier) => isNamingCreatedRow(change, earlier));
+  return isWaitingForAnotherRow ? { kind: 'blocked' } : { kind: 'next', change };
+}

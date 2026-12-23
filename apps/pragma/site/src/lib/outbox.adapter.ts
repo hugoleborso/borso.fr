@@ -10,8 +10,12 @@ export type KeepOutcome =
   | { readonly kind: 'kept' }
   | { readonly kind: 'not-kept'; readonly error: unknown };
 
+export type StoredChanges =
+  | { readonly kind: 'read'; readonly changes: readonly KeptChange[] }
+  | { readonly kind: 'not-read'; readonly error: unknown };
+
 export interface OutboxStorage {
-  readonly list: () => Promise<KeptChange[]>;
+  readonly list: () => Promise<StoredChanges>;
   readonly save: (change: KeptChange) => Promise<KeepOutcome>;
   readonly remove: (key: string) => Promise<void>;
 }
@@ -36,9 +40,10 @@ export function openOutboxStorage(factory: DatabaseFactoryLike): OutboxStorage {
   return {
     list: async () => {
       try {
-        return readStoredChanges(await withinDeadline(records.list()));
-      } catch {
-        return [];
+        const changes = readStoredChanges(await withinDeadline(records.list()));
+        return { kind: 'read', changes };
+      } catch (error) {
+        return { kind: 'not-read', error };
       }
     },
     save: async (change) => {
@@ -57,7 +62,7 @@ export function openOutboxStorage(factory: DatabaseFactoryLike): OutboxStorage {
 
 function createAbsentStorage(): OutboxStorage {
   return {
-    list: () => Promise.resolve([]),
+    list: () => Promise.resolve({ kind: 'read', changes: [] }),
     save: () => Promise.resolve({ kind: 'not-kept', error: new Error('indexeddb-absent') }),
     remove: () => Promise.resolve(),
   };

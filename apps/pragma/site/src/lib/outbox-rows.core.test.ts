@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import type { KeptChange } from './outbox.core';
+import { hasLaterChange, selectNextChange } from './outbox-rows.core';
+import { buildKeptChange } from './outbox.test-utils';
+
+function selectNext(changes: readonly KeptChange[], root: string) {
+  return selectNextChange(changes, 'member-1', root);
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('hasLaterChange', () => {
+  it('finds a change made after this one under the same root', () => {
+    const change = buildKeptChange({ sequence: 2 });
+    const later = buildKeptChange({ key: 'b', sequence: 3 });
+    expect(hasLaterChange([change, later], change)).toBe(true);
+    expect(hasLaterChange([change, { ...later, root: 'songs' }], change)).toBe(false);
+    expect(hasLaterChange([change, { ...later, sequence: 1 }], change)).toBe(false);
+  });
+});
+
+describe('selectNextChange', () => {
+  const creation = buildKeptChange({
+    key: 'song',
+    root: 'songs',
+    method: 'POST',
+    path: '/api/songs',
+    body: '{"id":"song-9","title":"New"}',
+    sequence: 1,
+  });
+  const append = buildKeptChange({
+    key: 'append',
+    root: 'setlists',
+    method: 'POST',
+    path: '/api/setlists/a/entries/batch',
+    body: '{"songIds":["song-9"]}',
+    sequence: 2,
+  });
+
+  it('answers the oldest change of the root', () => {
+    expect(selectNext([creation, append], 'songs')).toEqual({
+      kind: 'next',
+      change: creation,
+    });
+    expect(selectNext([creation], 'tasks')).toEqual({ kind: 'none' });
+  });
+
+  it('holds a change that names a row another root has not created yet', () => {
+    expect(selectNext([creation, append], 'setlists')).toEqual({ kind: 'blocked' });
+    const byPath = { ...append, path: '/api/setlists/song-9', body: null };
+    expect(selectNext([creation, byPath], 'setlists')).toEqual({ kind: 'blocked' });
+  });
+
+  it('holds nothing when the other change is later, creates no row or names another one', () => {
+    const next = { kind: 'next', change: append };
+    expect(selectNext([append, { ...creation, sequence: 3 }], 'setlists')).toEqual(next);
+    expect(selectNext([{ ...creation, method: 'PUT' }, append], 'setlists')).toEqual(next);
+    const clearing = { ...append, body: '{"note":null}' };
+    expect(selectNext([{ ...creation, method: 'PUT' }, clearing], 'setlists')).toEqual({
+      kind: 'next',
+      change: clearing,
+    });
+    const other = { ...creation, body: '{"id":"song-1"}' };
+    expect(selectNext([other, append], 'setlists')).toEqual(next);
+    expect(selectNext([{ ...creation, body: 'no json' }, append], 'setlists')).toEqual(next);
+    expect(selectNext([{ ...creation, body: null }, append], 'setlists')).toEqual(next);
+    const emptied = { ...append, method: 'DELETE', body: null };
+    expect(selectNext([creation, emptied], 'setlists')).toEqual({
+      kind: 'next',
+      change: emptied,
+    });
+    expect(selectNext([{ ...creation, body: '{"id":" "}' }, append], 'setlists')).toEqual(next);
+  });
+
+  it('never holds a change behind the creation that leaves in the same lane', () => {
+    const edit = { ...append, root: 'songs' };
+    expect(selectNext([edit, creation], 'songs')).toEqual({ kind: 'next', change: edit });
+    expect(selectNext([creation, edit], 'songs')).toEqual({
+      kind: 'next',
+      change: creation,
+    });
+  });
+});
+
+const readId = (digit: number): string => `${String(digit).repeat(8)}-0000-4000-8000-000000000000`;
+const [ONE, TWO, THREE] = [readId(1), readId(2), readId(3)];
+
+describe('a change set aside', () => {
+  const isHolding = (aside: Partial<KeptChange>, later: Partial<KeptChange>): boolean => {
+    const refused = buildKeptChange({
+      key: 'aside',
+      body: null,
+      state: 'refused',
+      canSendAgain: true,
+      ...aside,
+    });
+    const change = buildKeptChange({ sequence: 2, body: null, ...later });
+    return selectNextChange([refused, change], 'member-1', change.root).kind === 'none';
+  };
+
+  it.each<[string, Partial<KeptChange>, Partial<KeptChange>]>([
+    ['the same row', { path: `/api/tasks/${ONE}` }, { path: `/api/tasks/${ONE}?from=list` }],
+    [
+      'a row reached by another path',
+      { root: 'setlists', path: `/api/setlists/${ONE}/vote-status` },
+      { root: 'setlists', path: `/api/setlists/${ONE}` },
+    ],
+    [
+      'the row it creates',
+      { root: 'songs', method: 'POST', path: '/api/songs', body: `{"id":"${ONE}"}` },
+      { root: 'songs', path: `/api/songs/${ONE}` },
+    ],
+    [
+      'a change of another root that names the row it creates',
+      { root: 'songs', method: 'POST', path: '/api/songs', body: `{"id":"${ONE}"}` },
+      { root: 'setlists', path: `/api/setlists/${TWO}/entries/batch`, body: `["${ONE}"]` },
+    ],
+    [
+      'an order that lists its row',
+      { root: 'setlists', path: `/api/setlists/${TWO}/entries/${ONE}` },
+      { root: 'setlists', path: `/api/setlists/${TWO}/reorder`, body: `["${THREE}","${ONE}"]` },
+    ],
+    [
+      'a row its own order lists',
+      { root: 'setlists', path: `/api/setlists/${TWO}/reorder`, body: `["${THREE}","${ONE}"]` },
+      { root: 'setlists', path: `/api/setlists/${TWO}/entries/${ONE}` },
+    ],
+    ['the same pair', { path: `/api/tasks/${ONE}/${TWO}` }, { path: `/api/tasks/${ONE}/${TWO}` }],
+    ['the one row of a path', { path: '/api/me/contact' }, { path: '/api/me/contact' }],
+    [
+      'the row a body names, with an identifier more',
+      { path: '/api/tasks/order', body: `["${ONE}","${TWO}"]` },
+      { path: '/api/tasks/order', body: `["${TWO}","${THREE}","${ONE}"]` },
+    ],
+    [
+      'the row a body names, with an identifier less',
+      { path: '/api/tasks/order', body: `["${ONE}","${TWO}"]` },
+      { path: '/api/tasks/order', body: `["${TWO}"]` },
+    ],
+  ])('holds back %s', (_case, aside, later) => {
+    expect(isHolding(aside, later)).toBe(true);
+  });
+
+  it.each<[string, Partial<KeptChange>, Partial<KeptChange>]>([
+    ['another row', { path: `/api/tasks/${ONE}` }, { path: `/api/tasks/${TWO}` }],
+    [
+      'the same row under another root',
+      { path: `/api/tasks/${ONE}` },
+      { root: 'songs', path: `/api/songs/${ONE}` },
+    ],
+    [
+      'a row below its own',
+      { root: 'setlists', path: `/api/setlists/${ONE}`, body: '{"name":"Gala"}' },
+      { root: 'setlists', path: `/api/setlists/${ONE}/entries/${TWO}`, body: '{"energy":3}' },
+    ],
+    [
+      'the row it adds another one to',
+      {
+        root: 'setlists',
+        method: 'POST',
+        path: `/api/setlists/${ONE}/entries`,
+        body: `{"id":"${TWO}"}`,
+      },
+      { root: 'setlists', path: `/api/setlists/${ONE}`, body: '{"name":"Gala"}' },
+    ],
+    [
+      'another pair that shares one half',
+      { path: `/api/tasks/${ONE}/${TWO}` },
+      { path: `/api/tasks/${THREE}/${TWO}` },
+    ],
+    [
+      'another row a body names',
+      { path: '/api/tasks/defaults', body: `["${ONE}","${TWO}"]` },
+      { path: '/api/tasks/defaults', body: `["${ONE}","${THREE}"]` },
+    ],
+    ['another path without a row', { path: '/api/me/contact' }, { path: '/api/me/colour' }],
+    [
+      'a row, when its own path and body name none',
+      { path: '/api/tasks/order' },
+      { path: `/api/tasks/${ONE}` },
+    ],
+    [
+      'a path without a row, when its own row is not in the body',
+      { path: `/api/tasks/${ONE}` },
+      { path: '/api/tasks/order' },
+    ],
+  ])('lets %s go on', (_case, aside, later) => {
+    expect(isHolding(aside, later)).toBe(false);
+  });
+
+  it('holds nothing when the server refused it for good, or for another member', () => {
+    const path = `/api/tasks/${ONE}`;
+    expect(isHolding({ path, canSendAgain: false }, { path })).toBe(false);
+    expect(isHolding({ path, memberId: 'member-2' }, { path })).toBe(false);
+  });
+
+  it('holds what depends on a change that waits behind it, and nothing made before it', () => {
+    const path = `/api/tasks/${ONE}`;
+    const aside = buildKeptChange({ key: 'a', path, state: 'refused', canSendAgain: true });
+    const order = buildKeptChange({
+      key: 'b',
+      path: '/api/tasks/order',
+      body: `["${ONE}","${TWO}"]`,
+    });
+    const other = buildKeptChange({ key: 'c', path: `/api/tasks/${TWO}` });
+    expect(selectNextChange([aside, order, other], 'member-1', 'tasks').kind).toBe('none');
+    expect(selectNextChange([order, aside, other], 'member-1', 'tasks')).toEqual({
+      kind: 'next',
+      change: order,
+    });
+    const refusedOrder = { ...order, state: 'refused' as const };
+    expect(selectNextChange([aside, refusedOrder, other], 'member-1', 'tasks')).toEqual({
+      kind: 'next',
+      change: other,
+    });
+  });
+});
