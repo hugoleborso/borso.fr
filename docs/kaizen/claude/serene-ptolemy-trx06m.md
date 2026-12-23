@@ -214,3 +214,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 18:29] `visual-validator` printed nothing while the page scrolled 758 in 667 with the view buttons over the title (where: screen-fits hook, /sessions/CONCERT/gear with an item picked, 375 x 667)
 - [2026-12-23 18:29] `visual-validator` navigator.userAgent was HeadlessChrome and the install banner did not show (where: agent-browser session opened with AGENT_BROWSER_USER_AGENT, then read through connectOverCDP)
 - [2026-12-23 18:32] `talos-fix` a sweep that starts on its first page reads the chevron as covered from 550 to 810 high, and the same page read second shows none (where: apps/talos site, first page load in a fresh browser)
+- [2026-12-23 18:40] `talos-review` a draft to three seeded recipients drew a message card with no line of text in it (where: apps/talos/site/src/components/organisms/DraftView.tsx:72, 375 x 568)
+- [2026-12-23 18:40] `talos-review` a screenshot taken 500 ms after load showed the coin splash and not the screen (where: agent-browser/playwright screenshot of a fresh context on talos)
