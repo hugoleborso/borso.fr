@@ -246,6 +246,13 @@ describe('GameBottomRow', () => {
     expect(stack !== null).toBe(isStacked);
     const sides = [...document.querySelectorAll('[data-testid=mini-cards]')];
     expect(sides.map((side) => side.querySelectorAll('[data-card]').length)).toEqual([1, kinds]);
+    const arrows = sides.map((side) => side.previousElementSibling);
+    expect(arrows.map((arrow) => arrow?.getAttribute('data-icon'))).toEqual([
+      'action.take-cards',
+      'action.give-cards',
+    ]);
+    expect(arrows[0]?.classList).toContain('text-yes');
+    expect(arrows[1]?.classList).toContain('text-no');
   });
 
   it.each([
