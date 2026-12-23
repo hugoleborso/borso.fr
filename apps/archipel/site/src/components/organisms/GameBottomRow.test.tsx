@@ -244,7 +244,8 @@ describe('GameBottomRow', () => {
     );
     const stack = document.querySelector('[data-testid=long-counter]');
     expect(stack !== null).toBe(isStacked);
-    expect(document.querySelectorAll('[data-card]')).toHaveLength(kinds + 1);
+    const sides = [...document.querySelectorAll('[data-testid=mini-cards]')];
+    expect(sides.map((side) => side.querySelectorAll('[data-card]').length)).toEqual([kinds, 1]);
   });
 
   it.each([
