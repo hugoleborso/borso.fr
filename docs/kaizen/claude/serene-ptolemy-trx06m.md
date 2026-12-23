@@ -48,3 +48,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:56] `impl-logging` it matches the literal text drizzle(retryingConflictAbortsOf( so a client that wrapped the retried client in a second decorator was reported as not retrying (where: scripts/check-app-registration.sh:77)
 - [2026-12-23 01:58] `impl-archipel` The film file is 0 bytes and the command prints 'Recording encoder fell more than 500 ms behind capture' while the machine load is above 30. Lowering --fps gave a file. (where: agent-browser record stop, 1280x720)
 - [2026-12-23 01:58] `impl-archipel` After the container restarted, the local database came back with no games and no groups, and the audit data had to be generated again. (where: scripts/dev-server.sh start archipel)
+- [2026-12-23 03:07] `technical-validator` the archipel core test log written there held talos test files and an EXIT 0 line this agent never wrote; two agents share one scratchpad path (where: /tmp/claude-0/s/548265915802/scratchpad/core.log)
+- [2026-12-23 03:07] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
