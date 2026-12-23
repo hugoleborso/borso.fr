@@ -1,11 +1,11 @@
 # A group of friends scores its January 2027 "mois du daron"
 
-> The operator answered the product questions on 2026-12-22 in a written brief, then delegated every open point with one instruction: take the simplest reversible choice and list it in the pull request. He has not read this text. Rows marked **delegated** are choices made in his place.
+> The operator answered the product questions in a written brief on 2026-12-22 and settled seven more points on 2026-12-23, relayed by the session that briefed this one. He delegated every other open point with one instruction: take the simplest reversible choice and list it in the pull request. He has not read this text. Rows marked **delegated** are choices made in his place.
 
 ## Perspectives confronted
 
 - [x] **Client / business** — brief of 2026-12-22: one competition, January 2027 only, then a frozen honours board. No editions, no other monthly challenge.
-- [x] **Product** — brief of 2026-12-22: open sign-up, admins alone set points by voting within one day, limits per task, successes valid until an admin refuses them.
+- [x] **Product** — brief of 2026-12-22: open sign-up, admins alone set points by voting within one day, limits per task, successes valid until an admin refuses them. Answers of 2026-12-23: personal goals, hidden votes, a push to the admins, a reason with every refusal.
 - [x] **Tech-lead** — brief of 2026-12-22: no paid service, an authentication already in the repository, no new secret if possible, first admin configured outside the public repository.
 - [x] **Developer** — brief of 2026-12-22: proof privacy is enforced by the API down to the image. The rest is delegated.
 - [x] **Designer** — brief of 2026-12-22: 375 px first, a screen fits without scrolling except a list of like items, detail behind toggles or a tap, and it has to be beautiful. The direction is delegated, so no mockup was chosen by the operator.
@@ -15,12 +15,12 @@
 Seven friends give themselves one challenge a month. In January 2027 every responsible-adult action (paperwork, health, money, home) earns points. Without the app, somebody keeps a spreadsheet and argues over what a dentist appointment is worth.
 
 - **Output metric:** the group still declares successes in the last week of January.
-- **Input metrics:** a visitor signs up and proposes a task; an admin votes; a member declares a success with a photo from a phone; the leaderboard shows it at the next read.
+- **Input metrics:** a visitor signs up with a goal and proposes a task; an admin is alerted and votes; a member declares a success with a photo from a phone; the leaderboard shows it at the next read.
 - **Field observation:** the operator's message to his friends, which describes a points goal for each and a healthy, productive competition. Examples he gave: going to bed early, groceries, the dentist, managing money.
 
 ## Result
 
-A French single-page app at `mois-du-daron.borso.fr`, installable on a phone. Anyone with the link can create an account. Nothing but the sign-in screen is readable without one. Audience: the friends, on their phones.
+A French single-page app at `mois-du-daron.borso.fr`, installable on a phone as a PWA. Anyone with the link can create an account. Nothing but the sign-in screen is readable without one. Audience: the friends, on their phones.
 
 ### Visual direction, "l'atelier du daron"
 
@@ -32,12 +32,13 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 
 | Screen | What it holds |
 | --- | --- |
-| **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". |
-| **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against the goal, then a toggle `Classement` / `Course` / `Records`. After: "Palmarès", the same content with every action gone. |
-| **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points tape. A tap opens the detail. A `+` proposes a task. |
+| **Entrée** (signed out) | Pseudo, password, one toggle between "Créer mon compte" and "Se connecter". Creating an account also asks for the points goal. |
+| **Classement** | Before 1 January: days left and how many tasks are ready. During: my points against my goal, then a toggle `Classement` / `Course` / `Records`. Each ranked member shows their points against their own goal. After: "Palmarès", the same content with every action gone. |
+| **Tâches** | A toggle `À faire` / `Au vote` / `Écartées`. A row shows title, limit and its points tape. A tap opens the detail, which names each vote once the vote is closed. A `+` proposes a task. |
 | **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", confirm. A task whose limit is reached is shown as done and cannot be picked. |
-| **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there. |
-| **Moi** | Photo (camera or files), pseudo, points, sign out. For admins, a toggle to `Équipe`: name or remove an admin, set the goal, give a member a new password. |
+| **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |
+| **Moi** | Photo (camera or files), pseudo, points, goal (editable until 1 January), sign out. For admins, the switch for alerts on this phone, and a toggle to `Équipe`: name or remove an admin, give a member a new password. |
+| **Invite** | On an iPhone, outside the installed app, a dismissible invitation to add the app to the home screen, showing the share icon and the entry to pick. An admin who turns alerts on there gets the same invitation, since iOS sends push only to an installed app. |
 
 ## Use cases / edge cases
 
@@ -52,22 +53,27 @@ stateDiagram-v2
 
 ### Happy path
 
-1. A visitor chooses a pseudo and a password and is signed in.
+1. A visitor chooses a pseudo, a password and a points goal, and is signed in. Everyone can see each member's goal. Its owner can change it until 1 January 2027 00:00 Paris time, when it locks.
 2. They add a profile photo, taken with the camera or picked from their files.
-3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote` with the time left.
-4. An admin votes a number of points from 1 to 100, or refuses. They can change their vote while the vote is open. Everyone sees how many votes and refusals there are. Only admins see who voted what.
-5. 24 hours after the proposal the task moves to `À faire` with its points, or to `Écartées`.
+3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote` with the time left. Every admin who turned alerts on receives a push, which opens the vote.
+4. An admin votes a number of points from 1 to 100, or refuses. They can change their vote while the vote is open. Until it closes, amounts and refusals are hidden from everyone, API answers included. An admin sees only their own vote.
+5. 24 hours after the proposal the task moves to `À faire` with its points, or to `Écartées`. Everyone then sees who voted what.
 6. From 1 January 2027 00:00 Paris time a member declares a success, with a photo or without. It counts at once.
 7. The feed shows it. The leaderboard and the records include it.
-8. An admin refuses a success after a confirmation. Its points leave the leaderboard and the feed marks it "Refusée".
+8. One admin refuses a success and must give a reason. Its points leave the leaderboard at once and the feed marks it "Refusée". The author reads the reason and can declare again with a better proof.
 9. From 1 February 2027 00:00 Paris time every screen is read-only and the ranking is final.
 
 ### Edge cases
 
 - One refusal and at least one points vote: adopted, the refusal does not enter the mean. One refusal alone: discarded. No vote: discarded.
+- A second refusal closes the vote before 24 h, so it also reveals the votes at once.
+- An admin alone to vote sets the value. An admin's vote on their own proposal counts like any other.
+- An account created after 1 January picks its goal at sign-up, and it is locked at once.
 - Two declarations of a once-only task sent at the same instant: one is written, the other is answered "already done".
 - A day and a week are Paris calendar ones, the week starting on Monday. A success counts for the day it is declared.
-- A refused success frees its limit, so the member can declare again.
+- A refused success does not use up its limit, so the member can declare again. The new declaration counts for the day it is made.
+- The reason of a refusal is sent to its author and to the admins only. Others see "Refusée".
+- An admin alert reaches only devices whose owner is an admin when the task is proposed. Signing out removes the device. A push that fails never fails the proposal, and a device its push service calls expired is forgotten.
 - An admin changes a limit: past successes stay, the new limit applies to the next declaration and counts the valid ones already there.
 - Members with equal points share a rank.
 - An admins-only proof: its author and the admins see the photo. Everyone else sees that a private proof exists, and the API answers 403 for the image.
@@ -79,6 +85,8 @@ stateDiagram-v2
 
 - Pseudo already taken, whatever its case. Wrong pseudo or password, with one answer for both. Too many attempts from one address.
 - Proposing, voting, declaring, refusing or changing a setting after the end: refused, "le mois est terminé". Declaring before the start: refused.
+- Changing a goal from 1 January on: refused. A refusal with an empty reason: refused.
+- Notifications blocked on the phone: the switch stays off and says so.
 - Voting on a closed vote: refused. A non-admin calling an admin route: 403.
 - A photo that cannot be read, or an upload that fails: the form keeps its content and offers to try again. The success is not declared.
 - A success naming a photo uploaded by somebody else: refused, otherwise a member could read a private proof by attaching it to their own success.
@@ -90,13 +98,22 @@ stateDiagram-v2
 | Editions | One month / several | One, January 2027, then frozen (operator, 2026-12-22) |
 | Limits | Per task / none | Once, daily, weekly, unlimited. The proposer picks, an admin corrects. Full points each time (operator, 2026-12-22) |
 | Who sees a proof | Everyone / admins / choice | Every member, with an "admins seulement" box, enforced by the API (operator, 2026-12-22) |
+| Admins at the start | One / several | The operator alone, configured outside the repository. An admin then names the next ones in the app (operator, 2026-12-23) |
+| Points goal | Personal / shared | Each member picks theirs at sign-up. Visible to all, locked on 1 January 2027 Paris time (operator, 2026-12-23) |
+| Admin voting on their own proposal | Allow / forbid | Allowed, and it counts like the others. Alone to vote, they set the value (operator, 2026-12-23) |
+| Alerting admins | Nothing / push | A push to every admin at each proposal, an installable PWA and an invitation to install it on iPhone (operator, 2026-12-23) |
+| Votes while open | Visible / hidden | Amounts and refusals hidden, API included, then revealed to all with who voted what (operator, 2026-12-23) |
+| Vote scale | — | 1 to 100 points (operator, 2026-12-23) |
+| Refusing a success | One admin / several | One is enough, with a mandatory reason. The points leave at once, the author sees the reason and can declare again, and the limit is not used up (operator, 2026-12-23) |
 | How a vote closes | Scheduled job / derived at read | Derived from the votes, the submission time and the clock, so nothing runs on a schedule (delegated, 2026-12-23) |
 | One refusal among points votes | Adopt / discard | Adopt on the mean of the points votes (delegated, 2026-12-23) |
 | All admins voted before 24 h | Close early / wait | Wait, so a vote can still change (delegated, 2026-12-23) |
-| Admin voting on their own proposal | Allow / forbid | Allow. With few admins, forbidding would discard proposals for want of votes (delegated, 2026-12-23) |
-| Rounding and scale | Decimals / whole | Votes from 1 to 100, the mean rounded to the nearest whole, half up (delegated, 2026-12-23) |
-| Points goal | Personal / shared | One goal for everybody, set by an admin. No gauge until it is set (delegated, 2026-12-23) |
-| Next admins | Parameter / in the app | Any admin names or removes another, never themselves, never the first admin (delegated, 2026-12-23) |
+| How many voted, while open | Show / hide | Hide, only one's own vote is shown (delegated, 2026-12-23) |
+| Who reads a refusal's reason | All / author and admins | Author and admins (delegated, 2026-12-23) |
+| Goal of a late sign-up | Free / locked / none | Picked at sign-up, then locked at once (delegated, 2026-12-23) |
+| Rounding | Decimals / whole | The mean is rounded to the nearest whole, half up (delegated, 2026-12-23) |
+| Goal bounds | — | A whole number from 1 to 9,999 (delegated, 2026-12-23) |
+| Removing an admin | — | Any admin can remove another, never themselves, never the first admin (delegated, 2026-12-23) |
 | First admin | Secret code / GitHub variable / SSM parameter | An SSM parameter holding the pseudo of an account that already exists, read at run time: no secret, no deploy, no name in public logs (delegated, 2026-12-23) |
 | Sign-in | Google / passkey / pseudo and password | Pseudo and password through the shared Better Auth factory: no new secret, no console (delegated, 2026-12-23) |
 | Lost password | Nothing / e-mail / an admin | An admin gives a new password, shown once, except for the first admin. No e-mail is collected (delegated, 2026-12-23) |
@@ -107,11 +124,11 @@ stateDiagram-v2
 
 **Records shown:** most done task; rarest task (fewest valid successes, at least one); best ratio (points divided by the number of distinct members who did it); and, added: longest streak of consecutive days, most varied member (distinct tasks), biggest day of one member. A tie names the first in alphabetical order and how many others share it.
 
-**Out of scope:** comments and reactions, push notifications, e-mail, undoing a refusal, editing or deleting a task, deleting an account, other languages, other months.
+**Out of scope:** comments and reactions, any push other than the admin alert at a proposal, e-mail, undoing a refusal, editing or deleting a task, deleting an account, other languages, other months.
 
 ## Architectural choices
 
-No decision of this feature needs an ADR. It adds no dependency new to the repository and no secret. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
+No decision of this feature needs an ADR. It adds no dependency new to the repository and no secret. Push reuses `@borso/shared/notifications` as last-loop-lepin does, and each stage makes its own key pair on first use, so the operator has no key to create. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
 
 ## Changes
 
@@ -125,6 +142,7 @@ type TaskStatus =
   | { kind: 'adopted'; points: number }
   | { kind: 'discarded'; reason: 'refused' | 'no-points-vote' };
 type CompetitionPhase = 'before' | 'running' | 'over';
+type RevealedVote = { adminId: string; vote: Vote };   // in an answer only once the vote is closed
 type ProofAccess = 'none' | 'visible' | 'admins-only';
 
 // domain/: decideTaskStatus(votes, submittedAt, now), selectPhase(now), selectPeriodKey(limit, now)
@@ -132,29 +150,33 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 
 | Route | Body → answer |
 | --- | --- |
-| `POST /api/accounts/sign-up`, `/sign-in`, `/sign-out` | `{ pseudo, password }` → `{ member }` |
-| `GET /api/me` | → `{ member \| null, competition: { phase, now, startsAt, endsAt, goalPoints \| null } }` |
+| `POST /api/accounts/sign-up` | `{ pseudo, password, goalPoints }` → `{ member }` |
+| `POST /api/accounts/sign-in`, `/sign-out` | `{ pseudo, password }` / none → `{ member }` |
+| `GET /api/me` | → `{ member \| null, competition: { phase, now, startsAt, endsAt } }`, `member` carrying `goalPoints` |
+| `PUT /api/me/goal` | `{ goalPoints }` → `{ member }` |
 | `PUT /api/me/photo` | `{ objectKey }` → `{ member }` |
 | `POST /api/photos/sign` | `{ purpose: 'proof' \| 'portrait', contentLength }` → `{ uploadUrl, objectKey }` |
 | `GET /api/members/:id/photo`, `GET /api/successes/:id/proof` | → 302 to a short-lived signed URL, `Cache-Control: private` |
 | `GET /api/tasks`, `POST /api/tasks` | `{ title, detail?, limit }` → `{ task }` |
+| `GET /api/notifications/public-key`, `PUT` and `DELETE /api/notifications/subscription` (admin) | the browser's push subscription → 204 |
 | `PUT /api/tasks/:id/vote`, `PATCH /api/tasks/:id/limit` (admin) | `Vote` / `{ limit }` → `{ task }` |
 | `GET /api/successes`, `POST /api/successes` | `{ taskId, proofKey?, isProofAdminsOnly }` → `{ success }` |
-| `POST /api/successes/:id/refusal` (admin) | → `{ success }` |
+| `POST /api/successes/:id/refusal` (admin) | `{ reason }` → `{ success }` |
 | `GET /api/standings` | → `{ ranking, race, records }` |
-| `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password`, `PUT /api/goal` (admin) | `{ isAdmin }` / none / `{ points }` |
+| `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password` (admin) | none / `{ isAdmin }` / none |
 
-First display of what a person enters: the limit shows "Une seule fois", points show an empty field, "admins seulement" is off.
+First display of what a person enters: the limit shows "Une seule fois", the goal, the points of a vote and the reason of a refusal show an empty field, "admins seulement" is off.
 
 ### Database changes
 
 ```sql
--- Tables of the Better Auth factory, plus photo_key and is_admin on auth_user, and:
+-- Tables of the Better Auth factory, plus photo_key, is_admin and goal_points on auth_user, and:
 CREATE TABLE task (id, title, detail, limit_kind, proposed_by, submitted_at);
 CREATE TABLE task_vote (task_id, admin_id, kind, points, cast_at, PRIMARY KEY (task_id, admin_id));
-CREATE TABLE success (id, task_id, member_id, declared_at, proof_key, is_proof_admins_only, refused_at, refused_by);
+CREATE TABLE success (id, task_id, member_id, declared_at, proof_key, is_proof_admins_only, refused_at, refused_by, refusal_reason);
 CREATE TABLE member_task (task_id, member_id, touched_at, PRIMARY KEY (task_id, member_id));
-CREATE TABLE competition_goal (id, points, set_by, set_at);
+CREATE TABLE push_subscription (endpoint PRIMARY KEY, member_id, p256dh, auth, created_at);
+CREATE TABLE vapid_key_pair (id PRIMARY KEY, public_key, private_key);
 CREATE TABLE account_attempt (bucket_key PRIMARY KEY, count, window_started_at);
 ```
 
@@ -168,7 +190,8 @@ CREATE TABLE account_attempt (bucket_key PRIMARY KEY, count, window_started_at);
 | task_vote | part of task | Tâches, detail of a task at the vote | "Seuls les admins fixent la valeur, en votant", 2026-12-22 |
 | success | own record | C'est fait | "On déclare avoir réussi une tâche", with an optional photo, 2026-12-22 |
 | member_task | part of success | no screen, written with a success | not asked, delegated by the brief of 2026-12-22 |
-| competition_goal | own record, a single row | Moi, Équipe | "Un objectif de points pour chacun", who sets it delegated by the brief of 2026-12-22 |
+| push_subscription | part of the member, one per device | Moi, the alerts switch | "Chaque admin reçoit une notification push", 2026-12-23 |
+| vapid_key_pair | own record, a single row | no screen, made on first use | not asked, follows the precedent he named on 2026-12-23 |
 | account_attempt | part of the sign-in | no screen | not asked, delegated by the brief of 2026-12-22 |
 | auth_user | library: better-auth | Entrée | library, 2026-12-23 |
 | auth_session | library: better-auth | Entrée | library, 2026-12-23 |
@@ -190,8 +213,8 @@ docs/operator-backlog/mois-du-daron-first-admin.md                              
 ### Test strategy
 
 - **Unit tests** at 100% on `domain/` and every `.core.ts`: vote outcomes, rounding, phases at the Paris midnight on both edges, period keys, records, ranking ties.
-- **Back-end tests on Postgres**: two simultaneous declarations of one limit, limit change, refusal then new declaration, every admin route called by a member, private proof read by a stranger, by its author, by an admin and by a former admin, a proof key of somebody else, every write after the end, the test routes absent in production.
-- **`/visual-validation`** walks every numbered step and each edge and error case at 375 × 812 px, moving the clock through the test route. It checks that no screen but a list scrolls. It drives input metrics only, so a green run says nothing of the output metric.
+- **Back-end tests on Postgres**: two simultaneous declarations of one limit, limit change, refusal then new declaration, every admin route called by a member, no amount, refusal or voter in any answer while a vote is open, the push sent to admins only and not to a former one, a goal change refused at the Paris midnight, the reason of a refusal hidden from strangers, private proof read by a stranger, by its author, by an admin and by a former admin, a proof key of somebody else, every write after the end, the test routes absent in production.
+- **`/visual-validation`** walks every numbered step and each edge and error case at 375 × 812 px, moving the clock through the test route. It checks that no screen but a list scrolls. It drives input metrics only, so a green run says nothing of the output metric. Headless Chromium has no push service, so the delivery of a push to a real phone stays unverified and the pull request says so.
 - **`/technical-validation`** reviews the diff.
 - **Seeds** use invented French pseudos and tasks, never a real person's data. The repository is public.
 
