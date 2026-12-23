@@ -10,6 +10,7 @@ function describeNamed(names: readonly string[]) {
   return describeSetlistsOfSong(
     names.map((name) => ({ id: name, name, songIds: ['song-1'] })),
     'song-1',
+    'Untitled setlist',
   );
 }
 

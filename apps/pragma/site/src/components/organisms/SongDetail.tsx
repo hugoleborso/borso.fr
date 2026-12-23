@@ -96,7 +96,11 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   const isUploadOffered = isTakesTab(props.tab);
   const isFillingScreen = isTabFillingScreen(props.tab);
   const listenLinks = useMemo(() => selectSongListenLinks(song, { isIos: isDeviceIos() }), [song]);
-  const setlistsLine = describeSetlistsOfSong(setlistsQuery.data?.setlists ?? NO_SETLISTS, song.id);
+  const setlistsLine = describeSetlistsOfSong(
+    setlistsQuery.data?.setlists ?? NO_SETLISTS,
+    song.id,
+    t('setlist.untitled'),
+  );
 
   const saveSongLineup = (lineup: LineupRecord | null): void => {
     updateSong.mutate({ id: song.id, defaultLineup: toLineupPayload(lineup) });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { describeSetlistsOfSong, selectSetlistsOfSong } from './song-page.core';
 
+const UNTITLED = 'Untitled setlist';
+
 function buildTwoSetlists(secondNameLength: number) {
   return [
     { id: 'a', name: 'a'.repeat(29), songIds: ['song-1'] },
@@ -31,6 +33,7 @@ describe('describeSetlistsOfSong', () => {
           { id: 'b', name: 'Practice', songIds: ['song-1'] },
         ],
         'song-1',
+        UNTITLED,
       ),
     ).toEqual({
       kind: 'written',
@@ -40,17 +43,41 @@ describe('describeSetlistsOfSong', () => {
   });
 
   it('names the setlists up to 60 characters in all, and lists them apart beyond', () => {
-    expect(describeSetlistsOfSong(buildTwoSetlists(29), 'song-1')).toEqual({
+    expect(describeSetlistsOfSong(buildTwoSetlists(29), 'song-1', UNTITLED)).toEqual({
       kind: 'written',
       messageKey: 'catalog.inSetlists',
       names: `${'a'.repeat(29)}, ${'b'.repeat(29)}`,
     });
     const setlists = buildTwoSetlists(30);
-    expect(describeSetlistsOfSong(setlists, 'song-1')).toEqual({ kind: 'counted', setlists });
+    expect(describeSetlistsOfSong(setlists, 'song-1', UNTITLED)).toEqual({
+      kind: 'counted',
+      setlists,
+    });
+  });
+
+  it('names a lone setlist however long its name', () => {
+    const name = 'a'.repeat(61);
+    expect(
+      describeSetlistsOfSong([{ id: 'a', name, songIds: ['song-1'] }], 'song-1', UNTITLED),
+    ).toEqual({
+      kind: 'written',
+      messageKey: 'catalog.inSetlists',
+      names: name,
+    });
+  });
+
+  it('gives a setlist without a name its stand-in', () => {
+    const setlists = [
+      { id: 'a', name: 'Concert', songIds: ['song-1'] },
+      { id: 'b', name: '', songIds: ['song-1'] },
+    ];
+    expect(describeSetlistsOfSong(setlists, 'song-1', UNTITLED)).toMatchObject({
+      names: 'Concert, Untitled setlist',
+    });
   });
 
   it('says when the song is in no setlist', () => {
-    expect(describeSetlistsOfSong([], 'song-1')).toEqual({
+    expect(describeSetlistsOfSong([], 'song-1', UNTITLED)).toEqual({
       kind: 'written',
       messageKey: 'catalog.inNoSetlist',
       names: '',

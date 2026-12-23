@@ -1,5 +1,7 @@
 /** @Feature songs */
 
+import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+
 export interface SetlistOfSong {
   readonly id: string;
   readonly name: string;
@@ -28,13 +30,17 @@ const LONGEST_NAMES_WRITTEN_ON_THE_PAGE = 60;
 export function describeSetlistsOfSong(
   setlists: readonly SetlistOfSong[],
   songId: string,
+  untitledName: string,
 ): SetlistsLine {
-  const holding = selectSetlistsOfSong(setlists, songId);
+  const holding = selectSetlistsOfSong(setlists, songId).map((setlist) => ({
+    ...setlist,
+    name: selectSetlistDisplayName(setlist.name, untitledName),
+  }));
   if (holding.length === 0) {
     return { kind: 'written', messageKey: 'catalog.inNoSetlist', names: '' };
   }
   const names = holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR);
-  return names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
+  return holding.length > 1 && names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
     ? { kind: 'counted', setlists: holding }
     : { kind: 'written', messageKey: 'catalog.inSetlists', names };
 }
