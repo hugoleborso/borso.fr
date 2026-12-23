@@ -46,7 +46,7 @@ otherwise.
 
    One other thing may scroll: a long text the reader opens on purpose, in a
    viewer dedicated to that text (operator, 2026-12-23). The viewer holds the
-   text and the way out, nothing else, and carries `data-text-viewer` so the
+   text, the controls that act on it and the way out, nothing else, and carries `data-text-viewer` so the
    measure knows it. A long text among other content shows its first lines and
    opens the viewer on a tap.
 
