@@ -306,13 +306,21 @@ describe('what Better Auth logs and throws', () => {
   );
 
   it.each([[null], [undefined], ['a word'], [{ provider: 'google' }], [{ error: 'a word' }]])(
-    'records nothing for the detail %j, which is no failure',
+    'records where an error was logged as texts, beside the detail %j, and none of the texts',
     (detail) => {
       const { recordFailure, printWarning, options } = buildReporting();
 
-      options.logger?.log?.('error', 'Provider not found', detail);
+      options.logger?.log?.('error', 'Refused ada@example.test', detail);
 
-      expect(recordFailure).not.toHaveBeenCalled();
+      expect(recordFailure).toHaveBeenCalledExactlyOnceWith({
+        'account_handling.failure_types': ['FailureLoggedAsText'],
+        'account_handling.failure_codes': [],
+        'account_handling.failed_queries': [],
+        'account_handling.failure_stacks': [
+          expect.stringContaining('account-handling.core.test.ts'),
+        ],
+      });
+      expect(JSON.stringify(recordFailure.mock.calls)).not.toMatch(/ada@example|a word|google/u);
       expect(printWarning).not.toHaveBeenCalled();
     },
   );
@@ -326,17 +334,12 @@ describe('what Better Auth logs and throws', () => {
     expect(printWarning).toHaveBeenCalledExactlyOnceWith('Could not update user info');
   });
 
-  it.each([
-    ['an error that names no status', REFUSED_INSERT, 1],
-    ['an answer of 500', Object.assign(new Error('broken'), { statusCode: 500 }), 1],
-    ['a status that is no number', Object.assign(new Error('odd'), { statusCode: '400' }), 1],
-    ['a refusal', Object.assign(new Error('refused'), { statusCode: 499 }), 0],
-    ['a value that is no error', 'boom', 0],
-  ])('records what its router threw, for %s', async (_case, thrown, recorded) => {
-    const { recordFailure, options } = buildReporting();
+  it('prints a warning logged as texts and records no failure', () => {
+    const { recordFailure, printWarning, options } = buildReporting();
 
-    await Reflect.apply(Object(options.onAPIError?.onError), undefined, [thrown]);
+    options.logger?.log?.('warn', 'Invalid password', { login: 'ada' });
 
-    expect(recordFailure).toHaveBeenCalledTimes(recorded);
+    expect(recordFailure).not.toHaveBeenCalled();
+    expect(printWarning).toHaveBeenCalledExactlyOnceWith('Invalid password');
   });
 });

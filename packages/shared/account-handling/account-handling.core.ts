@@ -6,7 +6,7 @@ import { describeThrownValue, listKnownTexts } from '../observability/thrown-val
 
 export const ACCOUNT_HANDLING_BASE_PATH = '/';
 
-const FIRST_FAILED_STATUS = 500;
+const TEXT_FAILURE_TYPE = 'FailureLoggedAsText';
 
 export type UserAdditionalFields = Record<string, DBFieldAttribute>;
 
@@ -137,34 +137,31 @@ function selectLoggedError(logged: unknown): unknown {
     : undefined;
 }
 
-function isRefusal(error: Error): boolean {
-  return (
-    'statusCode' in error &&
-    typeof error.statusCode === 'number' &&
-    error.statusCode < FIRST_FAILED_STATUS
-  );
+function buildTextFailure(): Error {
+  const failure = new Error(TEXT_FAILURE_TYPE);
+  failure.name = TEXT_FAILURE_TYPE;
+  return failure;
+}
+
+function listLoggedFailures(level: string, logged: readonly unknown[]): readonly Error[] {
+  const errors = logged.map(selectLoggedError).filter((error) => error instanceof Error);
+  return errors.length === 0 && level === 'error' ? [buildTextFailure()] : errors;
 }
 
 function buildFailureReporting(
   recordFailure: RecordAccountHandlingFailure,
   printWarning: BetterAuthAssembly['printWarning'],
 ): Required<Pick<BetterAuthOptions, 'logger' | 'onAPIError'>> {
-  const recordLogged = (logged: unknown): void => {
-    const error = selectLoggedError(logged);
-    if (error instanceof Error) recordFailure(buildFailureFields(error));
-  };
   return {
     logger: {
       log: (level, message, ...details: readonly unknown[]) => {
-        for (const logged of [message, ...details]) recordLogged(logged);
+        for (const failure of listLoggedFailures(level, [message, ...details])) {
+          recordFailure(buildFailureFields(failure));
+        }
         if (level === 'warn') printWarning(message);
       },
     },
-    onAPIError: {
-      onError: (error) => {
-        if (error instanceof Error && !isRefusal(error)) recordFailure(buildFailureFields(error));
-      },
-    },
+    onAPIError: { throw: true },
   };
 }
 

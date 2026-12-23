@@ -145,6 +145,59 @@ describe('what Better Auth logs', () => {
   });
 });
 
+async function signInThroughTheRouter(body: string): Promise<Response> {
+  const refusal = Object.assign(new Error('refused ada'), { code: '42P01' });
+  const { database } = recordingPostgres([refusal]);
+  const getAccountHandling = createAccountHandling(
+    {
+      ...buildPragmaShapedOptions(database),
+      passwordHashing: {
+        hash: async (password) => await Promise.resolve(password),
+        verify: async () => await Promise.resolve(false),
+        minLength: 8,
+        maxLength: 256,
+      },
+    },
+    async () => await Promise.resolve('claimed-secret'),
+  );
+  return await (
+    await getAccountHandling()
+  ).handler(
+    new Request('https://pragma.example/sign-in/username', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://pragma.example' },
+      body,
+    }),
+  );
+}
+
+describe('what the router of Better Auth throws', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('hands a refused query to the app and prints nothing of it', async () => {
+    const printError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      signInThroughTheRouter(JSON.stringify({ username: 'ada', password: 'a-long-password' })),
+    ).rejects.toHaveProperty('cause.code', '42P01');
+
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  it('still answers the refusal its router threw', async () => {
+    const refused = await signInThroughTheRouter('{');
+
+    expect(refused.status).toBe(400);
+    expect([...refused.headers]).toEqual([['content-type', 'application/json']]);
+    expect(await refused.json()).toEqual({
+      message: 'Invalid JSON in request body',
+      code: 'BAD_REQUEST',
+    });
+  });
+});
+
 describe('the database Better Auth writes through', () => {
   it('reaches the auth_ tables and hands list fields to jsonText as values, never as strings', async () => {
     const recording = recordingPostgres([]);

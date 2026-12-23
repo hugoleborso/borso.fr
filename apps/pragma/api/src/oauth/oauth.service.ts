@@ -47,6 +47,7 @@ const UNKNOWN_CLIENT = 'unknown';
 const JSON_CONTENT_TYPE = 'application/json';
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
 const POST_METHOD = 'POST';
+const FIRST_FAILED_STATUS = 500;
 
 // @FollowsBlueprint service-facade-reexport
 export { readClientAddress } from '@borso/shared/http/client-address';
@@ -149,14 +150,12 @@ function toFormBody(form: Readonly<Record<string, string | undefined>>): string 
 }
 
 export async function exchangeToken(params: ExchangeTokenParams): Promise<Response> {
+  addWideEventFields({ 'oauth.grant_type': nameGrantType(params.form.grant_type) });
   const response = await answerOAuthRequest(
     buildForwardedRequest(params.request, FORM_CONTENT_TYPE, toFormBody(params.form)),
   );
   const refusal = response.ok ? null : await readRefusalOf(response);
-  addWideEventFields({
-    'oauth.grant_type': nameGrantType(params.form.grant_type),
-    'oauth.refusal': refusal,
-  });
+  addWideEventFields({ 'oauth.refusal': refusal });
   const answer = classifyTokenAnswer(response.ok, params.form.grant_type, refusal);
   const isGrantCreated = answer === 'grant-created';
   const isGrantRefused = answer === 'grant-refused';
@@ -170,14 +169,18 @@ export async function exchangeToken(params: ExchangeTokenParams): Promise<Respon
   return response;
 }
 
+export type TokenRevocationOutcome = { kind: 'done' } | { kind: 'failed'; response: Response };
+
 export async function revokeToken(
   request: Request,
   form: Readonly<Record<string, string | undefined>>,
-): Promise<void> {
+): Promise<TokenRevocationOutcome> {
   const response = await answerOAuthRequest(
     buildForwardedRequest(request, FORM_CONTENT_TYPE, toFormBody(form)),
   );
+  if (response.status >= FIRST_FAILED_STATUS) return { kind: 'failed', response };
   if (response.ok) recordProductEvent({ event: 'assistant_grant_revoked', via: 'client' });
+  return { kind: 'done' };
 }
 
 export type ConsentDescription =

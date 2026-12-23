@@ -236,7 +236,8 @@ an enumerated word such as `song-not-found`. A refusal that gives none reads
 its message. `error.failed_query` holds the statement of a failed query and the
 driver's facts, never a parameter. A failure Better Auth catches itself prints no
 line: `account_handling.failure_types`, `.failure_codes`, `.failed_queries` and
-`.failure_stacks` hold the same facts. Three functions of
+`.failure_stacks` hold the same facts. One it logs as texts leaves only the type
+`FailureLoggedAsText` and the frames of its log call. Three functions of
 `helpers/observability/wide-event.adapter.ts` add the business context:
 
 - `addWideEventFields` merges facts, and appends when both values are lists.
