@@ -34,7 +34,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
-      <header className="flex flex-col gap-3.5 px-4 pt-4 pb-2.5">
+      <header className="flex flex-col gap-3.5 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5">
         <ScreenHeader title={t('common.round', { number: roundNumber })}>
           <Button variant="surface" aria-label={t('common.scores')} onClick={onScores}>
             <Glyph name="chart" className="size-5" />

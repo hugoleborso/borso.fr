@@ -41,7 +41,7 @@ In each *Video path* the site is `http://localhost:5178`. The codes are those th
 2. **« Mes parties » opens in a sheet.** The strip that slides sideways leaves home. When signed in, a button named « Mes parties » takes the place of the key button beside the code field, which only a signed-out player sees. It opens a sheet with the same cards in two columns, newest first, and only the cards scroll. The button is not drawn without a game.
    *Video path*: `/` signed in, tap « Mes parties », scroll, tap a game (before: slide the strip).
 
-3. **« Mon pirate » is two tabs.** « Couleurs » holds the eight colours and the skin tones. « Traits » holds the ten parts, each on one line with its name between its two arrows, 44 px wide each. The portrait, the name, the bin and « Terminé » stay in place on both. « Traits » measures 517 of 599 before the row of tabs (prototype), and about 577 with it. The names `pirate.previous` and `pirate.next` stay for a screen reader.
+3. **« Mon pirate » is two tabs.** « Couleurs » holds the eight colours and the skin tones. « Traits » holds the ten parts, each on one line with its name between its two arrows, 44 px wide each. « Couleur des cheveux » becomes « Teinte », beside « Cheveux », and « Boucle d’oreille » becomes « Boucle », because the longer names took two and three lines at 375 px. The portrait, the name, the bin and « Terminé » stay in place on both. « Traits » measures 517 of 599 before the row of tabs (prototype), and about 577 with it. The names `pirate.previous` and `pirate.next` stay for a screen reader.
    *Video path*: `/?game=<bidding>&view=invite`, tap a player, try to scroll, change the hat, tap « Couleurs », change the colour.
 
 4. **Eight bids fit on the phone.** The gap between two players goes from 14 px to 8, and the page measures 667 of 667 (prototype). The rows become a list. An error shows in the footer, as in « Scores », and the list then scrolls under it instead of the page.
@@ -59,7 +59,13 @@ In each *Video path* the site is `http://localhost:5178`. The codes are those th
 8. **The sheets are readable.** `Sheet` sets the text colour of the app, so « Manche 1 » and the counts of the correction sheet show in cream.
    *Video path*: `/?game=<finished>`, tap « Manches » (before: scroll down to the table), tap a score.
 
-No test reads these screens: the site has no component test and no e2e file. The names `common.scores`, `common.done`, `account.openGame` and `scores.cell` do not change.
+9. **A player just named shows in the list.** Home's list scrolls to them and the focus lands on them, even when more known players than fit are below.
+   *Video path*: `/` with sixteen known players, tap « + », type a name, confirm.
+
+10. **The header stays under the status bar of an installed iPhone app.** The bids, the results, « Scores » and the invitation keep their 16 px, or the height of the status bar when it is larger.
+   *Video path*: `/?game=<bidding>` at 375 x 812 with safe area insets of 50 and 34 px.
+
+The names `common.scores`, `common.done`, `account.openGame` and `scores.cell` do not change.
 
 ## Product choices
 

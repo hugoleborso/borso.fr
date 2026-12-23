@@ -61,7 +61,9 @@ export function HomeScreen() {
   const nameForm = useForm({
     defaultValues: { name: '' },
     onSubmit: ({ value, formApi }) => {
-      setTable(seatPlayer(table, selectTypedSeat(value.name, regulars, lastPirate, seated)));
+      const typed = selectTypedSeat(value.name, regulars, lastPirate, seated);
+      setTable(seatPlayer(table, typed));
+      focusWhenPainted(`[aria-label="${CSS.escape(t('home.editPlayer', { name: typed.name }))}"]`);
       formApi.reset();
       setIsNaming(false);
     },

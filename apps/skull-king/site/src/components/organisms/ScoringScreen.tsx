@@ -61,7 +61,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
-      <header className="px-4 pt-4 pb-3">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <ScreenHeader title={t('common.round', { number: roundNumber })}>
           <div className="flex gap-2">
             <Button

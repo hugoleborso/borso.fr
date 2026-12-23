@@ -9,7 +9,8 @@ import {
   press,
 } from '@site/lib/screen-stage.test-utils';
 import { saveRegulars } from '@site/lib/roster.store';
-import { describe, expect, it } from 'vitest';
+import { act } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from './HomeScreen';
 
 const stage = prepareStage();
@@ -63,5 +64,24 @@ describe('HomeScreen', () => {
     stage.show(<HomeScreen />);
     expect(findNamed('button', 'Mes parties')).toBeNull();
     expect(findNamed('button', 'Compte')).not.toBeNull();
+  });
+
+  it('focuses the player just named, so the list scrolls to them', async () => {
+    saveRegulars(makeFixturePlayers().slice(1));
+    stage.show(<HomeScreen />);
+    await press('Ajouter un joueur');
+    const nameField = document.querySelector<HTMLInputElement>('input[placeholder="Nom"]');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        nameField,
+        'Nouvelle',
+      );
+      nameField?.dispatchEvent(new Event('input', { bubbles: true }));
+      nameField?.form?.requestSubmit();
+    });
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(getNamed('button', 'Modifier Nouvelle'));
+    });
   });
 });

@@ -135,13 +135,13 @@
     "parts": {
       "skin": "Teint",
       "hair": "Cheveux",
-      "hairColor": "Couleur des cheveux",
+      "hairColor": "Teinte",
       "facialHair": "Barbe",
       "expression": "Visage",
       "headwear": "Chapeau",
       "eyepatch": "Cache-œil",
       "scar": "Cicatrice",
-      "earring": "Boucle d’oreille",
+      "earring": "Boucle",
       "mouthpiece": "Bouche",
       "companion": "Perroquet"
     }

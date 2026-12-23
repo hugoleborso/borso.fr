@@ -58,7 +58,7 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
-      <header className="px-4 pt-4 pb-3">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <ScreenHeader title={t('common.scores')}>
           <ShareButton joinCode={game.joinCode} variant="surface" />
         </ScreenHeader>
