@@ -35,7 +35,11 @@ export function LiveTicker({
       <TickerFigure
         tone="forest"
         size={size}
-        label={t(isRaceOver ? 'live.ticker.finishers' : 'live.ticker.in-race')}
+        label={
+          isRaceOver
+            ? t('live.ticker.finishers', { count: runnersInRace })
+            : t('live.ticker.in-race')
+        }
         value={runnersInRace}
       />
     </dl>

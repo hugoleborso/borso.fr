@@ -137,6 +137,16 @@ describe('listNamedTimelineNodes', () => {
     expect(named.map(({ node }) => node.key)).toEqual(['start', 's1', 's2', 'finish']);
   });
 
+  it('names the six points of a course of four stations on a phone', () => {
+    const stations = ['Chapelle Saint-Alban de Montbel', 'Les Granges', 'Le Pont', 'La Plage'].map(
+      (name, index) => ({ id: `s${index}`, name, distanceMeters: (index + 1) * 1_000 }),
+    );
+    const named = listNamedTimelineNodes(buildStationTimeline(inputs({ stations })), (key) =>
+      key === 'timeline.start' ? 'Départ' : 'Arrivée',
+    );
+    expect(named.map(({ reach }) => reach)).toEqual(Array(6).fill('every-screen'));
+  });
+
   it('keeps whole the point just passed and the next one when the others have no room', () => {
     const longName = 'x'.repeat(80);
     const stations = ['s1', 's2', 's3', 's4'].map((id, index) => ({
@@ -160,15 +170,23 @@ describe('listNamedTimelineNodes', () => {
   });
 
   it.each([
-    ['a word as wide as its column', 'a'.repeat(11), 'every-screen'],
-    ['a word wider than its column on a phone', 'a'.repeat(12), 'wide-screens'],
-    ['a word as wide as its column on a desktop', 'a'.repeat(18), 'wide-screens'],
-    ['a word wider than its column on a desktop', 'a'.repeat(19), 'screen-readers'],
-    ['two words that fill one line', Array(4).fill('aaaaa bbbbb').join(' '), 'every-screen'],
-    ['four full lines', Array(4).fill('a'.repeat(11)).join(' '), 'every-screen'],
-    ['five full lines', Array(5).fill('a'.repeat(18)).join(' '), 'screen-readers'],
-    ['short words after a full line', `${'a'.repeat(11)} b c d e f`, 'every-screen'],
-    ['a name that wraps after its hyphens', 'aaaaaaaaaa-bbbbbbbbbb-cc', 'every-screen'],
+    ['a word that takes the room the short names leave', 'a'.repeat(32), 'every-screen'],
+    ['a word wider than that room on a phone', 'a'.repeat(33), 'wide-screens'],
+    ['a word as wide as that room on a desktop', 'a'.repeat(62), 'wide-screens'],
+    ['a word wider than that room on a desktop', 'a'.repeat(63), 'screen-readers'],
+    ['four full lines', Array(4).fill('a'.repeat(32)).join(' '), 'every-screen'],
+    ['five full lines', Array(5).fill('a'.repeat(62)).join(' '), 'screen-readers'],
+    [
+      'words that share a line with the spare room',
+      Array(8).fill('aaaaa').join(' '),
+      'every-screen',
+    ],
+    ['words that need five lines on a phone', Array(9).fill('aaaaa').join(' '), 'wide-screens'],
+    [
+      'a name that wraps after its hyphens',
+      Array(4).fill('a'.repeat(31)).join('-'),
+      'every-screen',
+    ],
   ])('measures %s', (_case, name, reach) => {
     expect(reachOfThirdOfFour(name)).toBe(reach);
   });

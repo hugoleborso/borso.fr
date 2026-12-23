@@ -726,6 +726,12 @@ describe('screens-fit', () => {
     expect(loop?.parentElement?.className).toContain('max-lg:flex-row');
   });
 
+  it('6. counts one finisher in the singular', async () => {
+    open('/', { edition: { ...LIVE_EDITION, status: 'finished' }, ranked: [FINISHER] });
+    expect(await screen.findByText('Finisher')).toBeDefined();
+    expect(screen.queryByText('Finishers')).toBeNull();
+  });
+
   it('6. writes the caption of a long name smaller', async () => {
     const out = { ...LATE_RUNNER, status: { kind: 'dnf', outAtLoop: 0, reason: 'late' } } as const;
     const readCaptionClass = async (displayName: string) => {

@@ -107,13 +107,19 @@ const WIDE_LINE_CHARACTERS = 74;
 const MAXIMUM_NAME_LINES = 4;
 const UNBREAKABLE_PART = /[^\s-]*[\s-]?/gu;
 
+function listUnbreakableParts(name: string): readonly string[] {
+  return [...name.matchAll(UNBREAKABLE_PART)].map(([part]) => part);
+}
+
+function measureLongestPart(name: string): number {
+  return Math.max(...listUnbreakableParts(name).map((part) => part.trimEnd().length));
+}
+
 function countWrappedLines(name: string, lineCharacters: number): number {
   let lines = 1;
   let used = 0;
-  for (const [part] of name.matchAll(UNBREAKABLE_PART)) {
-    const drawn = part.trimEnd().length;
-    if (drawn > lineCharacters) return Number.POSITIVE_INFINITY;
-    if (used + drawn > lineCharacters) {
+  for (const part of listUnbreakableParts(name)) {
+    if (used + part.trimEnd().length > lineCharacters) {
       lines += 1;
       used = 0;
     }
@@ -123,8 +129,14 @@ function countWrappedLines(name: string, lineCharacters: number): number {
 }
 
 function hasRoomForNames(names: readonly string[], lineCharacters: number): boolean {
-  const columnCharacters = lineCharacters / names.length;
-  return names.every((name) => countWrappedLines(name, columnCharacters) <= MAXIMUM_NAME_LINES);
+  const longestParts = names.map(measureLongestPart);
+  const spare = lineCharacters - longestParts.reduce((sum, length) => sum + length, 0);
+  if (spare < 0) return false;
+  return names.every(
+    (name) =>
+      countWrappedLines(name, measureLongestPart(name) + spare / names.length) <=
+      MAXIMUM_NAME_LINES,
+  );
 }
 
 function selectCommonReach(names: readonly string[]): TimelineNameReach {

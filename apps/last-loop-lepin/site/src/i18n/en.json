@@ -696,7 +696,8 @@
       "loop": "Loop",
       "top-in": "Next top in",
       "in-race": "Still running",
-      "finishers": "Finishers"
+      "finishers_one": "Finisher",
+      "finishers_other": "Finishers"
     },
     "followed": "Following",
     "followed-pick": "Show {{name}} on the map",

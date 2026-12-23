@@ -696,7 +696,8 @@
       "loop": "Boucle",
       "top-in": "Top dans",
       "in-race": "En course",
-      "finishers": "Finishers"
+      "finishers_one": "Finisher",
+      "finishers_other": "Finishers"
     },
     "followed": "Suivis",
     "followed-pick": "Voir {{name}} sur la carte",
