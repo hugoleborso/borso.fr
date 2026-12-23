@@ -15,6 +15,13 @@ import { HomeScreen } from './HomeScreen';
 
 const stage = prepareStage();
 
+function readUnderWindow() {
+  return {
+    refusal: document.querySelector('[role="alert"]') !== null,
+    nameField: document.querySelector('input[placeholder="Nom"]') !== null,
+  };
+}
+
 describe('HomeScreen', () => {
   it('scrolls the players alone, and keeps the name field, Jouer and the code out of them', async () => {
     saveRegulars(makeFixturePlayers());
@@ -60,6 +67,23 @@ describe('HomeScreen', () => {
     expect(opening?.className).toContain('overflow-hidden');
     expect(glass?.className).toContain('ship-window-glass');
     expect(glass?.className).toContain('pointer-events-none');
+  });
+
+  it('gives the room under the window to the refusal or to the name field, never to both', async () => {
+    saveRegulars(makeFixturePlayers());
+    stage.show(<HomeScreen />);
+    await press('Ajouter Anne');
+    await press('Ajouter Bart');
+    await press('Ajouter Cleo');
+    await press('Ajouter un joueur');
+
+    await press('Jouer');
+    await vi.waitFor(() => {
+      expect(readUnderWindow()).toEqual({ refusal: true, nameField: false });
+    });
+
+    await press('Ajouter un joueur');
+    expect(readUnderWindow()).toEqual({ refusal: false, nameField: true });
   });
 
   it('opens the account games in a sheet, newest first, from a button beside the code field', async () => {

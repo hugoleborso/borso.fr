@@ -57,6 +57,7 @@ export function HomeScreen() {
   const absentRegulars = selectAbsentRegulars(regulars, seated);
   const canAdd = canSeatAnother(seated);
   const recentGames = sortNewestFirst(myGames.data ?? []);
+  const shownRejection = isNaming ? null : readRejectionCode(createGame.error);
   const edited = editedSeat === null ? undefined : table[editedSeat];
 
   const nameForm = useForm({
@@ -86,6 +87,9 @@ export function HomeScreen() {
           saveRegulars(seated);
           void navigate(buildGameSearch(game.joinCode, 'invite'));
         },
+        onError: () => {
+          setIsNaming(false);
+        },
       },
     );
   };
@@ -96,9 +100,9 @@ export function HomeScreen() {
         {t('appName')}
       </h1>
 
-      <div className="flex min-h-35 flex-1 flex-col px-1.5">
+      <div className="flex min-h-35 flex-1 flex-col px-1.25">
         <ShipWindow>
-          <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1 py-3">
+          <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
             {accountSeat === null ? null : (
               <RosterMark
                 player={accountSeat}
@@ -184,7 +188,7 @@ export function HomeScreen() {
       ) : null}
 
       <div className="flex flex-col gap-4 px-4">
-        <ErrorNote code={readRejectionCode(createGame.error)} selectKey={selectCreateErrorKey} />
+        <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
         <Button
           variant="primary"
           disabled={!canStartGame(seated) || createGame.isPending}
