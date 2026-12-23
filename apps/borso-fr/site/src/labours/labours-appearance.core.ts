@@ -4,7 +4,6 @@ import {
   ABANDONED_BAR_ON_LIGHT,
   ACCENT,
   ACTIVE_INNER_RULE,
-  DASH_RULE,
   FAILURE_BAR,
   FAILURE_INK,
   INK,
@@ -132,7 +131,6 @@ export function selectProofIcon(type: ProofType): string {
 export interface FilmstripCardColors {
   background: string;
   color: string;
-  innerRuleColor: string;
   secondaryOpacity: number;
 }
 
@@ -140,13 +138,11 @@ const FILMSTRIP_CARD_COLORS: Readonly<Record<`${boolean}`, FilmstripCardColors>>
   true: {
     background: INK,
     color: PAPER,
-    innerRuleColor: ACTIVE_INNER_RULE,
     secondaryOpacity: 0.7,
   },
   false: {
     background: TRANSPARENT,
     color: INK,
-    innerRuleColor: DASH_RULE,
     secondaryOpacity: 0.55,
   },
 };

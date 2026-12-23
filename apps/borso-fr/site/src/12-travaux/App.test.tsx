@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { i18next } from '../i18n/i18n';
+import { EDITION_2025 } from '../labours/labours-2025';
+import { deriveEditionScore, formatScore } from '../labours/labours.core';
 import { App } from './App';
 
 // @FollowsBlueprint test-component-render
@@ -41,6 +43,14 @@ describe('the twelve labours page', () => {
     expect(screen.queryByRole('article')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: '2025' }));
     expect(screen.getByRole('heading', { level: 2, name: '2025' })).toBeDefined();
+    const year = screen.getByRole('tabpanel').textContent;
+    const score = deriveEditionScore(EDITION_2025);
+    expect(year).toContain(`${formatScore(score.completed)}/${score.total}`);
+    expect(year).toContain(i18next.t(EDITION_2025.titleKey));
+    expect(year).toContain(i18next.t('twelve-labours.project.description'));
+    expect(year).toContain(i18next.t('twelve-labours.stats.daily'));
+    expect(year).toContain(i18next.t('twelve-labours.stats.one-shot'));
+    expect(year).toContain(i18next.t('twelve-labours.stats.remaining'));
     expect(screen.getByText('Bilan en cours')).toBeDefined();
   });
 
@@ -49,6 +59,22 @@ describe('the twelve labours page', () => {
     await userEvent.click(screen.getByRole('button', { name: /Avril/ }));
     const [cover] = [...screen.getByRole('article').querySelectorAll('ol > li img')];
     expect(cover?.getAttribute('src')).toBe('/media/12-travaux/avril-2026-carte.jpg');
+  });
+
+  it('gives each challenge its note, its photos, its links and its figures', async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    await userEvent.click(screen.getByRole('button', { name: /Février/ }));
+    expect(screen.getByRole('article').textContent).toContain('Barjavel, Gogol, Benzine');
+    expect(screen.getByRole('article').textContent).toContain('7 / 14');
+    await userEvent.click(screen.getByRole('button', { name: /Mars/ }));
+    const march = screen.getByRole('article');
+    expect(
+      march.querySelector('img[src="/media/12-travaux/mars-2025-fleche-or-pin.jpg"]'),
+    ).not.toBeNull();
+    expect(within(march).getByRole('link').getAttribute('href')).toBe(
+      'https://technique.esf.net/index.php?page=resultat&code=102154',
+    );
   });
 
   it('offers one button per edition', () => {

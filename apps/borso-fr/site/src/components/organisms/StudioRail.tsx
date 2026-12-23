@@ -25,7 +25,7 @@ const BALANCE_STEP = 0.01;
 const SINGLE_STEP = 1;
 
 const RAIL_CLASS_NAME =
-  'fixed top-0 right-0 left-0 z-20 flex h-auto flex-col gap-5 border-b border-atelier-rule-strong bg-atelier-paper bg-[image:var(--sheen-atelier)] px-[22px] pt-6 pb-6 shadow-atelier transition-[translate] duration-[360ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] atelier-roomy:px-[clamp(24px,2.4vw,38px)] atelier-roomy:pt-[clamp(28px,4vw,44px)] atelier-roomy:pb-8 atelier-desk:sticky atelier-desk:top-0 atelier-desk:right-auto atelier-desk:left-auto atelier-desk:z-auto atelier-desk:h-[100dvh] atelier-desk:translate-y-0 atelier-desk:border-r atelier-desk:border-b-0 atelier-desk:border-atelier-rule atelier-desk:shadow-none atelier-desk:transition-none';
+  'fixed top-0 right-0 left-0 z-20 flex h-auto flex-col gap-5 border-b border-atelier-rule-strong bg-atelier-paper bg-[image:var(--sheen-atelier)] px-[22px] pt-6 pb-6 shadow-atelier transition-[translate] duration-[360ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] atelier-roomy:px-[clamp(24px,2.4vw,38px)] atelier-roomy:pt-[clamp(28px,4vw,44px)] atelier-roomy:pb-8 atelier-desk:sticky atelier-desk:top-0 atelier-desk:right-auto atelier-desk:left-auto atelier-desk:z-auto atelier-desk:h-svh atelier-desk:translate-y-0 atelier-desk:border-r atelier-desk:border-b-0 atelier-desk:border-atelier-rule atelier-desk:shadow-none atelier-desk:transition-none';
 
 const SECTION_CLASS_NAME = 'min-h-[228px]';
 

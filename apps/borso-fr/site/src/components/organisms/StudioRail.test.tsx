@@ -63,6 +63,13 @@ describe('StudioRail', () => {
     expect(spies.onAnimationModeChange).toHaveBeenCalledWith('cascade');
   });
 
+  it('names the studio in its one heading', () => {
+    renderRail();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
+      i18next.t('mondrian.title'),
+    );
+  });
+
   it('marks the palette in use as pressed', async () => {
     renderRail();
     await openTab('Palette');
