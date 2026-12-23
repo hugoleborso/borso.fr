@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import { type FocusItem, isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
@@ -12,7 +13,12 @@ import { Spinner } from '../atoms/Spinner';
 import { FocusCandidateCard } from '../molecules/FocusCandidateCard';
 import { QueryState } from '../molecules/QueryState';
 import { DISPLAY_LOCALE, formatDayAndMonth } from '../../lib/calendar-day.utils';
-import { useFocus, useFocusCandidates, useReplaceFocus } from '../../lib/queries/focus.queries';
+import { readTitleText } from '../../lib/plain-text.core';
+import {
+  useFocusCandidates,
+  useReplaceFocus,
+  useStoredFocus,
+} from '../../lib/queries/focus.queries';
 import {
   addOwnCandidate,
   buildChoiceList,
@@ -36,7 +42,7 @@ const TODAY_PATH = '/';
 // @FollowsBlueprint organism-mutation-panel
 export function FocusChoice(): JSX.Element {
   const { t } = useTranslation();
-  const focus = useFocus();
+  const focus = useStoredFocus();
   const candidates = useFocusCandidates();
   const readsPhase = selectReadsPhase([focus, candidates]);
   if (readsPhase === 'first-load') {
@@ -54,6 +60,7 @@ export function FocusChoice(): JSX.Element {
     <FocusChoiceForm
       currentItems={focus.data?.items ?? []}
       candidates={candidates.data?.candidates ?? []}
+      pageTitles={{ ...focus.data?.pageTitles, ...candidates.data?.pageTitles }}
       generatedAt={candidates.data?.generatedAt ?? null}
       isCurrentFocusUnknown={focus.data === undefined}
       isRetrying={readsPhase === 'retrying'}
@@ -72,6 +79,7 @@ export function FocusChoice(): JSX.Element {
 interface FocusChoiceFormProps {
   readonly currentItems: readonly FocusItem[];
   readonly candidates: readonly FocusCandidateShape[];
+  readonly pageTitles: PageTitles;
   readonly generatedAt: string | null;
   readonly isCurrentFocusUnknown: boolean;
   readonly isRetrying: boolean;
@@ -81,6 +89,7 @@ interface FocusChoiceFormProps {
 function FocusChoiceForm({
   currentItems,
   candidates,
+  pageTitles,
   generatedAt,
   isCurrentFocusUnknown,
   isRetrying,
@@ -137,8 +146,8 @@ function FocusChoiceForm({
         {list.map((candidate) => (
           <FocusCandidateCard
             key={candidate.title}
-            title={candidate.title}
-            why={candidate.why}
+            title={readTitleText(candidate.title, pageTitles)}
+            why={candidate.why === null ? null : readTitleText(candidate.why, pageTitles)}
             rank={selectRank(kept, candidate.title)}
             horizon={readHorizon(candidate, editedHorizons)}
             horizonLabel={t('focus.choice.horizon')}

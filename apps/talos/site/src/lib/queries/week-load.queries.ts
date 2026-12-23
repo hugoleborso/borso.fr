@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
+import { nameWeekLoad } from './named-texts.core';
 
 export const weekLoadKeys = {
   all: ['week-load'] as const,
@@ -15,6 +16,7 @@ export type WeekEveningKind = NonNullable<ListedWeekDay['eveningKind']>;
 export function useWeekLoad() {
   return useQuery({
     queryKey: weekLoadKeys.week(),
+    select: nameWeekLoad,
     queryFn: async () => {
       const response = await api.api['week-load'].$get();
       if (!response.ok) {

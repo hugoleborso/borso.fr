@@ -82,7 +82,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
             {isEditing ? (
               <ul className="m-0 p-0 list-none">
                 <TodoEditForm
-                  text={todo.text}
+                  text={todo.storedText}
                   dueDate={todo.dueDate}
                   onCancel={() => setIsEditing(false)}
                   onSave={(patch) => {

@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
+import {
+  buildTestContext,
+  requestJson,
+  signIn,
+  TEST_SECRETS,
+  useTestSecrets,
+} from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { writeMemory } from '../../../test/memory-fixture';
+import { listPageHeads } from './page-titles.repository';
+
+vi.mock('./page-titles.repository', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./page-titles.repository')>();
+  return { listPageHeads: vi.fn(original.listPageHeads) };
+});
 
 const PERSON = 'second-brain/personnes/berenice-castelnau';
 const MEETING = 'second-brain/reunions/point';
@@ -99,16 +111,17 @@ async function readAsOwner<Answer>(path: string, init: object = {}): Promise<Ans
   return answer;
 }
 
-async function readWideEvent(path: string): Promise<Record<string, unknown>> {
+async function readWideEvent(path: string, init: object = {}): Promise<Record<string, unknown>> {
   const { app } = buildTestContext();
   const cookie = await signIn();
   const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-  await requestJson(app, path, { cookie });
+  await requestJson(app, path, { cookie, ...init });
   const event: Record<string, unknown> = JSON.parse(String(write.mock.calls[0]?.[0]));
   write.mockRestore();
   return event;
 }
 
+const LINK = `Voir [[${PERSON}]]`;
 const NAMED_PERSON = { pageTitles: { [PERSON]: PERSON_TITLE } };
 
 beforeEach(async () => {
@@ -187,7 +200,10 @@ describe('the titles sent beside the paths', () => {
   });
 
   it('name the recipients of a draft and stay after it is sent', async () => {
-    const named = { recipients: [{ name: PERSON_TITLE, page: PERSON }] };
+    const named = {
+      recipients: [{ name: PERSON_TITLE, page: PERSON }],
+      ...NAMED_PERSON,
+    };
     expect(await readAsOwner('/api/drafts')).toMatchObject({ items: [named] });
     const change = { method: 'PATCH', body: { status: 'envoye' } };
     expect(await readAsOwner('/api/drafts/cafe', change)).toMatchObject(named);
@@ -196,6 +212,98 @@ describe('the titles sent beside the paths', () => {
   it('give the graph the same name', async () => {
     const graph = await readAsOwner<{ nodes: { id: string; title: string }[] }>('/api/graph');
     expect(graph.nodes.find((node) => node.id === PERSON)?.title).toBe(PERSON_TITLE);
+  });
+
+  it('name the pages linked from a title, a subject, a draft or the text of a todo', async () => {
+    await writeMemory(
+      [
+        {
+          op: 'proposal.upsert',
+          slug: 'etat/propositions/titre',
+          category: 'action',
+          status: 'proposee',
+          title: LINK,
+          priority: 'haute',
+          createdOn: '2026-10-05',
+          attributes: {},
+          body: '## Pourquoi\nRien.\n',
+        },
+        {
+          op: 'draft.upsert',
+          slug: 'etat/brouillons/sujet',
+          channel: 'gmail',
+          recipients: 'Bruno',
+          status: 'pret',
+          createdOn: '2026-10-05',
+          attributes: Object.fromEntries([
+            ['type', 'brouillon'],
+            ['statut', 'pret'],
+            ['destinataire', 'Bruno'],
+          ]),
+          body: LINK,
+        },
+        { op: 'todo.add', list: 'work', text: LINK },
+      ],
+      'linked-texts',
+    );
+    expect(await readAsOwner('/api/proposals')).toMatchObject([NAMED_PERSON, NAMED_PERSON]);
+    expect(await readAsOwner('/api/drafts')).toMatchObject({
+      items: [{ body: LINK, ...NAMED_PERSON }, NAMED_PERSON],
+    });
+    expect(await readAsOwner('/api/work-todos')).toMatchObject({
+      items: [{ text: LINK, ...NAMED_PERSON }],
+    });
+  });
+
+  it.each([
+    [
+      '/api/topics',
+      'sujets',
+      {
+        sujets: [
+          Object.fromEntries([
+            ['page', 'a'],
+            ['titre', 'Devis'],
+            ['raison', LINK],
+          ]),
+        ],
+      },
+    ],
+    ['/api/focus/candidates', 'focus_candidats', { candidats: [{ title: LINK }] }],
+    [
+      '/api/recurring-tasks',
+      'recurring',
+      {
+        taches: [
+          Object.fromEntries([
+            ['id', 'a'],
+            ['titre', 'A'],
+            ['cadence', 'x'],
+            ['routine', 'x'],
+            ['quoi', LINK],
+            ['prochain', '2026-10-05'],
+            ['due', true],
+          ]),
+        ],
+      },
+    ],
+  ])('come with the state %s serves', async (path, key, value) => {
+    await writeMemory([{ op: 'state.set', key, value: { genere: '2026-10-05', ...value } }], key);
+    expect(await readAsOwner(path)).toMatchObject(NAMED_PERSON);
+  });
+
+  it('come with the focus, and with the one just saved', async () => {
+    const focus = { method: 'PUT', body: { items: [{ title: LINK }] } };
+    expect(await readAsOwner('/api/focus', focus)).toMatchObject(NAMED_PERSON);
+    expect(await readAsOwner('/api/focus')).toMatchObject(NAMED_PERSON);
+  });
+
+  it('count as found each title read, those named inside a title included', async () => {
+    await writeMemory([entity('second-brain/projets/lien', 'L', `# L\n\n[[${MEETING}]]\n`)], 'l');
+    expect(await readWideEvent('/api/pages/second-brain/projets/lien')).toMatchObject({
+      'memory.titles_asked': 3,
+      'memory.titles_found': 3,
+    });
   });
 
   it('cost one query, whether a page has one link or two hundred', async () => {
@@ -232,5 +340,76 @@ describe('the titles sent beside the paths', () => {
         },
       ],
     });
+  });
+});
+
+describe('a title read that fails', () => {
+  beforeEach(() => {
+    vi.mocked(listPageHeads).mockRejectedValue(new Error('connection lost'));
+  });
+
+  afterEach(async () => {
+    const original = await vi.importActual<typeof import('./page-titles.repository')>(
+      './page-titles.repository',
+    );
+    vi.mocked(listPageHeads).mockReset().mockImplementation(original.listPageHeads);
+  });
+
+  it.each([
+    ['GET', '/api/todos', undefined],
+    ['GET', '/api/proposals', undefined],
+    ['GET', '/api/commitments', undefined],
+    ['GET', '/api/drafts', undefined],
+    ['GET', '/api/search?q=achats', undefined],
+    ['GET', '/api/history/briefs/2026-10-05', undefined],
+    ['GET', '/api/history/reviews/2026-S40', undefined],
+    ['GET', `/api/pages/${REVIEW}`, undefined],
+    ['PATCH', '/api/todos/a1b2c3d4e5', { done: true }],
+    ['PATCH', '/api/drafts/cafe', { status: 'envoye' }],
+    ['PUT', '/api/focus', { items: [{ title: LINK }] }],
+  ])('leaves %s %s answered without titles, and the event says so', async (method, path, body) => {
+    const init = { method, ...(body === undefined ? {} : { body }) };
+    const event = await readWideEvent(path, init);
+    expect(event).toMatchObject({
+      'http.response.status_code': 200,
+      'memory.is_titles_read_failed': true,
+    });
+    expect(event).not.toHaveProperty(['memory.titles_found']);
+  });
+
+  it('names a recipient by the end of its path and a page by its own title', async () => {
+    expect(await readAsOwner('/api/drafts')).toMatchObject({
+      items: [{ recipients: [{ name: 'berenice-castelnau', page: PERSON }] }],
+    });
+    expect(await readAsOwner(`/api/pages/${MEETING}`)).toMatchObject({
+      title: `Point avec [[${PERSON}]]`,
+    });
+  });
+
+  it('fires the run of an accepted proposal before it reads any title', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        await Promise.resolve(
+          Response.json({ claude_code_session_url: 'https://claude.ai/code/session_01Exemple' }),
+        ),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    vi.mocked(listPageHeads).mockClear();
+    const { app } = buildTestContext();
+    useTestSecrets({
+      'fire-url': 'https://api.anthropic.com/v1/routines/r1/fire',
+      'fire-token': 'jeton',
+      'secret-phrase': 'phrase',
+    });
+    const answer = await requestJson(app, '/api/proposals/relance/decision', {
+      method: 'POST',
+      body: { decision: 'acceptee' },
+      cookie: await signIn(),
+    });
+    vi.unstubAllGlobals();
+    expect(answer.status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(listPageHeads).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledBefore(vi.mocked(listPageHeads));
   });
 });

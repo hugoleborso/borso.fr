@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
-import { truncateAllTables } from '../../../test/database-utils';
+import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
 import { readMemoryEvents, seedMemoryInDatabase } from '../../../test/memory-fixture';
 
 const DRAFT_SLUG = '2026-10-04-cafe';
@@ -37,6 +37,7 @@ describe('the draft routes', () => {
         status: 'pret',
         createdOn: '2026-10-04',
         body: 'Bonjour Alice, un café la semaine prochaine ?',
+        pageTitles: { 'second-brain/personnes/alice-martin': 'Alice Martin' },
       },
     ]);
     const sent = await requestJson(app, '/api/drafts/2026-10-04-cafe', {
@@ -59,6 +60,26 @@ describe('the draft routes', () => {
     const ready: { status: string; sentOn?: string } = await undone.json();
     expect(ready.status).toBe('pret');
     expect(ready.sentOn).toBeUndefined();
+  });
+
+  it('lets one of two status changes sent together win, and refuses the other', async () => {
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const change = async (status: string) =>
+      await requestJson(app, `/api/drafts/${DRAFT_SLUG}`, {
+        method: 'PATCH',
+        body: { status },
+        cookie,
+      });
+    const answers = await runWithWritesToTableHeld('memory_draft', 2, () =>
+      Promise.all([change('envoye'), change('abandonne')]),
+    );
+    const statuses = answers.map((answer) => answer.status);
+    expect(statuses.toSorted((left, right) => left - right)).toStrictEqual([200, 409]);
+    const refused = answers.find((answer) => answer.status === 409);
+    expect(await refused?.json()).toStrictEqual({ error: 'Ce brouillon a déjà changé de statut.' });
+    const events = (await readMemoryEvents()).filter((event) => event.actor === 'pwa');
+    expect(events).toHaveLength(1);
   });
 
   it('answers 404 for a draft the memory does not hold', async () => {

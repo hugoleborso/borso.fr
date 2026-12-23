@@ -1,8 +1,4 @@
-import {
-  listWikilinkTargets,
-  type NamedPages,
-  stripMarkdownExtension,
-} from '@domain/markdown-page.core';
+import { type NamedPages, stripMarkdownExtension } from '@domain/markdown-page.core';
 import {
   formatCancellationLine,
   formatDecisionLine,
@@ -39,10 +35,6 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 const PROPOSALS_DIRECTORY = 'etat/propositions';
 
 type NamedProposal = Proposal & NamedPages;
-
-function listPathsInReason(proposal: Proposal): string[] {
-  return listWikilinkTargets(proposal.why);
-}
 
 function readDecidedProposal(outcome: DecisionOutcome): Proposal {
   if (outcome.kind === 'not-found') throw new TalosError('proposal-not-found');
@@ -101,7 +93,7 @@ export async function listProposals(status: string | undefined): Promise<Proposa
 }
 
 export async function listNamedProposals(status: string | undefined): Promise<NamedProposal[]> {
-  return await attachPageTitles(await listProposals(status), listPathsInReason);
+  return await attachPageTitles(await listProposals(status));
 }
 
 export async function decideProposal(params: {
@@ -127,14 +119,16 @@ export async function decideProposal(params: {
     now: params.now,
   });
   addWideEventFields({ 'proposal.outcome': outcome.kind });
-  const proposal = await attachPageTitlesToOne(readDecidedProposal(outcome), listPathsInReason);
-  if (!isDecisionActionable(params.decision)) return proposal;
-  await launchProposalRun(
-    stripMarkdownExtension(buildProposalPath(params.slug)),
-    params.now,
-    params.option,
-  );
-  return proposal;
+  const proposal = readDecidedProposal(outcome);
+  const isActionable = isDecisionActionable(params.decision);
+  if (isActionable) {
+    await launchProposalRun(
+      stripMarkdownExtension(buildProposalPath(params.slug)),
+      params.now,
+      params.option,
+    );
+  }
+  return await attachPageTitlesToOne(proposal);
 }
 
 export async function cancelProposalDecision(params: {
@@ -152,5 +146,5 @@ export async function cancelProposalDecision(params: {
     now: params.now,
   });
   addWideEventFields({ 'proposal.outcome': outcome.kind });
-  return await attachPageTitlesToOne(readReopenedProposal(outcome), listPathsInReason);
+  return await attachPageTitlesToOne(readReopenedProposal(outcome));
 }

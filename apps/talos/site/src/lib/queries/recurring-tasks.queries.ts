@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
+import { nameRecurringTasks } from './named-texts.core';
 
 export const recurringTaskKeys = {
   all: ['recurring-tasks'] as const,
@@ -10,6 +11,7 @@ export const recurringTaskKeys = {
 export function useRecurringTasks() {
   return useQuery({
     queryKey: recurringTaskKeys.list(),
+    select: nameRecurringTasks,
     queryFn: async () => {
       const response = await api.api['recurring-tasks'].$get();
       if (!response.ok) {

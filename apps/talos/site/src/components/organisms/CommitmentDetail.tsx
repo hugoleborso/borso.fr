@@ -49,7 +49,7 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
         </Button>
         <MarkdownHeading html={renderTitleToSafeHtml(title, pageTitles)} onClick={onLinkClick} />
       </div>
-      <CommitmentWithSources path={path} isTitleAbove />
+      <CommitmentWithSources path={path} ownTitles={pageTitles} isTitleAbove />
       <div className="flex items-center gap-2 shrink-0 min-h-11 px-1">
         {isConfirming ? (
           <>

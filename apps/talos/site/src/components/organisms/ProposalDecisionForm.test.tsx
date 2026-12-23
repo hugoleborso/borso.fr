@@ -38,6 +38,7 @@ describe('ProposalDecisionForm', () => {
           slug="2026-11-15-course"
           tabs={[{ value: 'why', label: 'Pourquoi', content: <p>La raison</p> }]}
           options={options}
+          pageTitles={{ 'p/berenice': 'Bérénice Castelnau' }}
           isPending={false}
           startsCommenting={false}
           onDecided={(payload) => decided.push(payload)}
@@ -98,6 +99,13 @@ describe('ProposalDecisionForm', () => {
     clickButton('Choix');
     clickButton('jeudi');
     expect(decided).toEqual([{ decision: 'acceptee', option: 'jeudi', comment: 'le soir' }]);
+  });
+
+  it('names the page an option links to, and sends the option as it is stored', () => {
+    renderForm(['Écrire à [[p/berenice]]', 'Attendre']);
+    clickButton('Choix');
+    clickButton('Écrire à Bérénice Castelnau');
+    expect(decided).toEqual([{ decision: 'acceptee', option: 'Écrire à [[p/berenice]]' }]);
   });
 
   it('refuses without an option', () => {

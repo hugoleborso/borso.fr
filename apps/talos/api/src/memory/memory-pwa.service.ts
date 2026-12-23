@@ -93,7 +93,7 @@ export async function searchMemoryForReading(query: string, limit: number): Prom
 }
 
 export async function listMemoryTodos(list: MemoryTodoListName): Promise<MemoryTodoRow[]> {
-  return await listTodosOf(list);
+  return await listTodosOf(readExecutor(), list);
 }
 
 export async function findMemoryTodo(id: string): Promise<MemoryTodoRow | null> {
@@ -112,18 +112,12 @@ export async function readMemoryFocus(): Promise<MemoryFocus> {
   };
 }
 
-function renderStoredRecord(
-  row: { readonly attributes: string; readonly body: string } | null,
-): string | null {
-  return row === null ? null : renderRecordPage(decodeAttributes(row.attributes), row.body);
-}
-
-export interface StoredMemoryProposal {
+export interface StoredMemoryRecord {
   readonly markdown: string;
   readonly status: string;
 }
 
-export async function readMemoryProposal(slug: string): Promise<StoredMemoryProposal | null> {
+export async function readMemoryProposal(slug: string): Promise<StoredMemoryRecord | null> {
   const row = await findProposal(readExecutor(), slug);
   if (row === null) return null;
   return {
@@ -139,9 +133,13 @@ export async function hasMemoryCommitment(slug: string): Promise<boolean> {
   return (await findCommitment(readExecutor(), slug)) !== null;
 }
 
-export async function renderMemoryDraft(slug: string): Promise<string | null> {
+export async function readMemoryDraft(slug: string): Promise<StoredMemoryRecord | null> {
   const draft = await findDraft(readExecutor(), slug);
-  return renderStoredRecord(draft !== null && isDraftVisible(draft) ? draft : null);
+  if (draft === null || !isDraftVisible(draft)) return null;
+  return {
+    markdown: renderRecordPage(decodeAttributes(draft.attributes), draft.body),
+    status: draft.status,
+  };
 }
 
 export async function readMemoryGraphSource(): Promise<MemoryGraphSource> {

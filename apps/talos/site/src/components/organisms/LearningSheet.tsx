@@ -120,6 +120,7 @@ export function LearningSheet({
             slug={learning.slug}
             tabs={tabs}
             options={NO_OPTIONS}
+            pageTitles={learning.pageTitles}
             isPending={isWriting}
             startsCommenting={false}
             onDecided={onDecide}

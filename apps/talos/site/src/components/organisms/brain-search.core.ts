@@ -48,7 +48,7 @@ function joinExcerptLines(lines: readonly ExcerptLine[]): string {
 export function selectExcerptText(
   excerpt: string,
   title: string,
-  pageTitles?: PageTitles,
+  pageTitles: PageTitles | undefined,
 ): string | null {
   const foldedTitle = foldForSearch(readTitleText(title, pageTitles));
   const isInTitle = ({ text }: ExcerptLine): boolean =>

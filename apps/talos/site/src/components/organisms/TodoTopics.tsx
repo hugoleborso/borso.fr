@@ -1,4 +1,3 @@
-import type { Todo } from '@domain/todo.core';
 import { Fragment, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +10,7 @@ import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useOpenCommitments } from '../../lib/queries/commitments.queries';
+import type { NamedTodo } from '../../lib/queries/todos.queries';
 import type { ListedTopic } from '../../lib/queries/topics.queries';
 import { buildPageNamer } from '../../lib/plain-text.core';
 import { buildCommitmentHref } from '../../lib/wikilinks.core';
@@ -23,7 +23,7 @@ import { groupTodosByTopic, selectAwaitedCommitments } from './todo-topics.core'
 import { selectWeatherFillClass } from './weather-words.core';
 
 export interface TodoViewProps {
-  readonly todos: readonly ListedTodo<Todo>[];
+  readonly todos: readonly ListedTodo<NamedTodo>[];
   readonly topics: readonly ListedTopic[];
   readonly isSorted: boolean;
   readonly today: string;

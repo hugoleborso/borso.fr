@@ -20,7 +20,7 @@ const NOT_FOUND_STATUS = 404;
 export interface CommitmentWithSourcesProps {
   readonly path: string;
   readonly ownSource?: string;
-  readonly ownTitles?: PageTitles;
+  readonly ownTitles: PageTitles | undefined;
   readonly isTitleAbove?: boolean;
 }
 

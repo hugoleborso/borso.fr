@@ -1,3 +1,4 @@
+import { TalosError } from '../helpers/errors/talos-error.types';
 import type { ChangeOperation } from './memory-changes.schema';
 import { findDraft, findDraftForUpdate } from './memory-drafts.repository';
 import type { OperationContext, OperationOutcome } from './memory-entity-operations.service';
@@ -61,6 +62,11 @@ export async function changeDraftStatusOperation(
   operation: OperationOf<'draft.status'>,
 ): Promise<OperationOutcome> {
   const before = await getVisibleDraft(context.executor, operation.slug);
+  if (operation.expectedStatus !== undefined && operation.expectedStatus !== before.status) {
+    throw new TalosError('memory-conflict', {
+      message: `statut attendu périmé : ${operation.slug}`,
+    });
+  }
   const after = {
     ...before,
     ...planDraftStatus(before, operation.status, operation.sentOn),

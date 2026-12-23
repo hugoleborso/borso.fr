@@ -17,7 +17,6 @@ import {
   describeTodoRemoval,
   describeTodoRestoration,
   formatStoredTodoLine,
-  isTaskTaken,
   matchRestoredTodo,
   projectStoredTodo,
   readStoredExtra,
@@ -64,9 +63,7 @@ export async function listTodos(list: TodoList): Promise<NamedTodo[]> {
 
 export async function addTodo(list: TodoList, newTodo: NewTodo, now: Date): Promise<NamedTodo> {
   const today = formatParisDate(now);
-  if (isTaskTaken(await listVisibleTodos(list), newTodo.text, today)) {
-    throw new TalosError('todo-duplicate');
-  }
+  addWideEventFields({ 'todo.list': list.memoryList });
   const response = await recordPwaChanges(
     describeTodoAddition(list, newTodo.text),
     [
@@ -75,6 +72,7 @@ export async function addTodo(list: TodoList, newTodo: NewTodo, now: Date): Prom
         list: list.memoryList,
         text: newTodo.text,
         addedOn: today,
+        isUniqueInList: true,
         ...(newTodo.dueDate === undefined ? {} : { dueDate: newTodo.dueDate }),
       },
     ],
@@ -90,18 +88,14 @@ export async function changeTodo(
   now: Date,
 ): Promise<NamedTodo> {
   addWideEventFields({ 'todo.id': id, 'todo.changed': Object.keys(changes) });
-  const visible = await listVisibleTodos(list);
-  const stored = getVisibleTodo(visible, id);
-  const text = changes.text ?? stored.text;
-  if (isTaskTaken(visible, text, stored.addedOn ?? undefined, id)) {
-    throw new TalosError('todo-duplicate');
-  }
+  const stored = getVisibleTodo(await listVisibleTodos(list), id);
   await recordPwaChanges(
-    describeTodoChange(list, changes, text),
+    describeTodoChange(list, changes, changes.text ?? stored.text),
     [
       {
         op: 'todo.update',
         id,
+        isUniqueInList: true,
         ...(changes.text === undefined ? {} : { text: changes.text }),
         ...(changes.done === undefined ? {} : { done: changes.done }),
         ...(changes.dueDate === undefined ? {} : { dueDate: changes.dueDate }),
@@ -133,6 +127,7 @@ function planRestoredTodo(
   if (stored === null) {
     return {
       op: 'todo.add' as const,
+      isUniqueInList: true,
       ...(freeId === null ? {} : { id: freeId }),
       list: list.memoryList,
       text: restored.text,
@@ -146,6 +141,7 @@ function planRestoredTodo(
   }
   return {
     op: 'todo.add' as const,
+    isUniqueInList: true,
     id: stored.id,
     list: list.memoryList,
     position: stored.position,

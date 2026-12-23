@@ -24,7 +24,10 @@ function formatItem(item: string, pageTitles: PageTitles | undefined): string {
 }
 
 // @FollowsBlueprint core-view-projection
-export function formatFrontMatterValue(rawValue: string, pageTitles?: PageTitles): string {
+export function formatFrontMatterValue(
+  rawValue: string,
+  pageTitles: PageTitles | undefined,
+): string {
   return rawValue
     .split(LIST_SEPARATOR)
     .map((item) => formatItem(item, pageTitles))
@@ -40,7 +43,7 @@ function nameCloseness(value: string, kind: string, translate: (key: ParseKeys) 
 export function selectFrontMatterEntries(
   frontMatter: Readonly<Record<string, string>>,
   translate: (key: ParseKeys) => string,
-  pageTitles?: PageTitles,
+  pageTitles: PageTitles | undefined,
 ): [string, string][] {
   const filledEntries = Object.entries(frontMatter)
     .map(([key, rawValue]): [string, string] => [key, formatFrontMatterValue(rawValue, pageTitles)])

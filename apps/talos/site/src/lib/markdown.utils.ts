@@ -8,7 +8,10 @@ import { convertWikilinksToMarkdown } from './wikilinks.core';
 const MARKED_OPTIONS = { async: false, breaks: true } as const;
 
 // @FollowsBlueprint utils-pure-module
-export function renderMarkdownToSafeHtml(markdown: string, pageTitles?: PageTitles): string {
+export function renderMarkdownToSafeHtml(
+  markdown: string,
+  pageTitles: PageTitles | undefined,
+): string {
   const html = marked.parse(
     convertWikilinksToMarkdown(splitFrontMatter(markdown).body, buildPageNamer(pageTitles)),
     MARKED_OPTIONS,
@@ -16,7 +19,7 @@ export function renderMarkdownToSafeHtml(markdown: string, pageTitles?: PageTitl
   return DOMPurify.sanitize(html);
 }
 
-export function renderTitleToSafeHtml(title: string, pageTitles?: PageTitles): string {
+export function renderTitleToSafeHtml(title: string, pageTitles: PageTitles | undefined): string {
   return DOMPurify.sanitize(
     marked.parseInline(
       convertWikilinksToMarkdown(title, buildPageNamer(pageTitles)),

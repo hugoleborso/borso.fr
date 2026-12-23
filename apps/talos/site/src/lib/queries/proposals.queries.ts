@@ -7,6 +7,7 @@ import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-u
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
 import { todayKeys } from './today.queries';
+import { nameProposal, nameProposals } from './named-texts.core';
 
 const PROPOSALS_WRITE_SCOPE = { id: 'proposals-writes' } as const;
 
@@ -23,6 +24,7 @@ type DecisionBody = Parameters<(typeof api.api.proposals)[':slug']['decision']['
 export function useProposals() {
   return useQuery({
     queryKey: proposalKeys.list(),
+    select: nameProposals,
     queryFn: async () => {
       const response = await api.api.proposals.$get({ query: {} });
       if (!response.ok) throw new ApiError(response.status, `proposals ${response.status}`, null);
@@ -106,7 +108,7 @@ export function useDecideProposal() {
         pendingCountDelta: -1,
       }),
     onSuccess: (savedProposal, variables) => {
-      toasts.confirm(selectDecisionToast(variables.decision, savedProposal.title), {
+      toasts.confirm(selectDecisionToast(variables.decision, nameProposal(savedProposal).title), {
         labelKey: 'toast.undo',
         onAction: () => cancelDecision.mutate({ slug: variables.slug }),
       });

@@ -1,4 +1,3 @@
-import type { Todo } from '@domain/todo.core';
 import type { ParseKeys } from 'i18next';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,7 @@ import type { MeanderRailProps } from '../atoms/MeanderRail';
 import { TodoRow, type TodoRowNote, type TodoRowTag } from '../molecules/TodoRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { addDaysToIsoDay, DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
-import { useDeleteTodo, useUpdateTodo } from '../../lib/queries/todos.queries';
+import { type NamedTodo, useDeleteTodo, useUpdateTodo } from '../../lib/queries/todos.queries';
 import { buildTodoHref } from '../../lib/wikilinks.core';
 import { selectTodoEmphasis } from './today-agenda.core';
 import { TodoEditForm } from './TodoEditForm';
@@ -23,7 +22,7 @@ import {
 } from './todo-list.core';
 
 export interface ListedTodoRowProps {
-  readonly todo: ListedTodo<Todo>;
+  readonly todo: ListedTodo<NamedTodo>;
   readonly today: string;
   readonly isDetailed: boolean;
   readonly rail?: MeanderRailProps;
@@ -68,7 +67,7 @@ export function ListedTodoRow({
   if (isEditing) {
     return (
       <TodoEditForm
-        text={todo.text}
+        text={todo.storedText}
         dueDate={todo.dueDate}
         onCancel={() => setIsEditing(false)}
         onSave={(patch) => {

@@ -88,7 +88,10 @@ function nameRecipient(recipient: DraftRecipient, pageTitles: PageTitles): Draft
   return { name: pageTitles[page] ?? name, page };
 }
 
-export function nameRecipients(draft: Draft, pageTitles: PageTitles): Draft {
+export function nameRecipients<NamedDraft extends Draft>(
+  draft: NamedDraft,
+  pageTitles: PageTitles,
+): NamedDraft {
   return {
     ...draft,
     recipients: draft.recipients.map((recipient) => nameRecipient(recipient, pageTitles)),

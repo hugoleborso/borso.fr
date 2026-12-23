@@ -23,6 +23,15 @@ export function projectStoredTitles(pages: readonly PageHead[]): StoredTitles {
   return new Map(pages.map((page) => [page.slug, readStoredTitle(page)]));
 }
 
+function listTextsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  return Object.values(value ?? {}).flatMap(listTextsIn);
+}
+
+export function listPathsInTexts(value: unknown): string[] {
+  return [...new Set(listTextsIn(value).flatMap(listWikilinkTargets))];
+}
+
 export function listPathsInTitles(titles: StoredTitles): string[] {
   return [...new Set([...titles.values()].flatMap(listWikilinkTargets))];
 }

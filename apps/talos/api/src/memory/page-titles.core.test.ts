@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listPathsInTitles, projectStoredTitles, selectPageTitles } from './page-titles.core';
+import {
+  listPathsInTexts,
+  listPathsInTitles,
+  projectStoredTitles,
+  selectPageTitles,
+} from './page-titles.core';
 
 describe('projectStoredTitles', () => {
   it('reads the title line, then the stored title, then the end of the path', () => {
@@ -15,6 +20,21 @@ describe('projectStoredTitles', () => {
       ['s/appel', 'appel'],
       ['journal/2026-10-05', '2026-10-05'],
     ]);
+  });
+});
+
+describe('listPathsInTexts', () => {
+  it('lists once each page linked from a text, however deep the text sits', () => {
+    expect(
+      listPathsInTexts({
+        title: 'Voir [[a]]',
+        days: [{ advice: 'Avec [[b|elle]] et [[a]]' }, { advice: null, score: 3 }],
+      }),
+    ).toStrictEqual(['a', 'b']);
+  });
+
+  it('never joins two texts into one link', () => {
+    expect(listPathsInTexts(['coupé [[a', 'Voir [[b]]'])).toStrictEqual(['b']);
   });
 });
 

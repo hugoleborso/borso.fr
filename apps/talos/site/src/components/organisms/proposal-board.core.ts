@@ -172,7 +172,7 @@ const LEARNING_SLUG_PATTERN = /^\d{4}-\d{2}-\d{2}-appris-/;
 const LINE_MARK_PATTERN = /^\s*(?:#+|>|[-+])\s+/gm;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
 
-export function selectReasonText(why: string, pageTitles?: PageTitles): string {
+export function selectReasonText(why: string, pageTitles: PageTitles | undefined): string {
   return readTitleText(why, pageTitles)
     .replaceAll(LINE_MARK_PATTERN, '')
     .replaceAll(WHITESPACE_RUN_PATTERN, ' ')

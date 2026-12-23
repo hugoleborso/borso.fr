@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import { Icon } from '../atoms/Icon';
 import { ScrollingList } from '../atoms/ScrollingList';
 import { Textarea } from '../atoms/Textarea';
 import { type ContentTab, ContentTabs } from '../molecules/ContentTabs';
+import { nameLinkedPages } from '../../lib/plain-text.core';
 import {
   buildDecisionPayload,
   type DecisionChoice,
@@ -17,6 +19,7 @@ export interface ProposalDecisionFormProps {
   readonly slug: string;
   readonly tabs: readonly ContentTab[];
   readonly options: readonly string[];
+  readonly pageTitles: PageTitles | undefined;
   readonly isPending: boolean;
   readonly startsCommenting: boolean;
   readonly onDecided: (payload: DecisionPayload) => void;
@@ -27,6 +30,7 @@ export function ProposalDecisionForm({
   slug,
   tabs,
   options,
+  pageTitles,
   isPending,
   startsCommenting,
   onDecided,
@@ -52,7 +56,7 @@ export function ProposalDecisionForm({
               disabled={isPending}
               onClick={() => decide({ decision: 'acceptee', option })}
             >
-              {option}
+              {nameLinkedPages(option, pageTitles)}
             </Button>
           </li>
         ))}

@@ -41,3 +41,8 @@ Held by: `api/src/agent/agent.controller.test.ts` › keeps both pairs when two 
 - Deleting a draft flags it removed and deletes nothing. A status change and a
   removal sent at once both stick.
 Held by: `api/src/agent/agent.controller.test.ts` › keeps both a status change and a removal sent at once on one draft
+- A failed read of the page titles never fails a request, and the wide event
+  says that it failed.
+Held by: `page-titles.service.test.ts` › leaves %s %s answered without titles, and the event says so
+- The run of an accepted proposal is launched before the proposal is named.
+Held by: `page-titles.service.test.ts` › fires the run of an accepted proposal before it reads any title

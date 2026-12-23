@@ -96,6 +96,7 @@ export function PendingProposal({
         slug={proposal.slug}
         tabs={tabs}
         options={proposal.options}
+        pageTitles={proposal.pageTitles}
         isPending={isWriting}
         startsCommenting={startsCommenting}
         onDecided={onDecide}
