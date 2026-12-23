@@ -10,7 +10,7 @@ const BUCKET = 'mois-des-darons-test-photos';
 const OBJECT_KEY = 'proofs/member-1/0b9a3c52-6f0e-4d3e-9a57-0c1d2e3f4a5b.jpg';
 const EXPIRES_IN_SECONDS = 120;
 
-function stubHeadAnswer(answer: () => Promise<unknown>) {
+function stubAnswer(answer: () => Promise<unknown>) {
   // eslint-disable-next-line @typescript-eslint/no-misused-promises -- S3Client.send is overloaded and its last signature, the callback form, returns void; the adapter calls the promise form, which is what this stub answers
   return vi.spyOn(S3Client.prototype, 'send').mockImplementationOnce(answer);
 }
@@ -70,8 +70,19 @@ describe('openS3PhotoStore', () => {
     expect((await signRead()).host).toBe(`${BUCKET}.s3.eu-west-3.amazonaws.com`);
   });
 
+  it('saves a photo as a JPEG', async () => {
+    const send = stubAnswer(() => Promise.resolve({}));
+    const bytes = new Uint8Array([1, 2, 3]);
+    await openS3PhotoStore(BUCKET).save(OBJECT_KEY, bytes);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: { Bucket: BUCKET, Key: OBJECT_KEY, Body: bytes, ContentType: 'image/jpeg' },
+      }),
+    );
+  });
+
   it('finds a photo the bucket holds', async () => {
-    const send = stubHeadAnswer(() => Promise.resolve({}));
+    const send = stubAnswer(() => Promise.resolve({}));
     expect(await openS3PhotoStore(BUCKET).isStored(OBJECT_KEY)).toBe(true);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ input: { Bucket: BUCKET, Key: OBJECT_KEY } }),
@@ -79,13 +90,13 @@ describe('openS3PhotoStore', () => {
   });
 
   it('answers false for a photo nobody uploaded', async () => {
-    stubHeadAnswer(() => Promise.reject(new NotFound({ message: 'Not Found', $metadata: {} })));
+    stubAnswer(() => Promise.reject(new NotFound({ message: 'Not Found', $metadata: {} })));
     expect(await openS3PhotoStore(BUCKET).isStored(OBJECT_KEY)).toBe(false);
   });
 
   it('passes a refused read on, so it is not mistaken for a missing photo', async () => {
     const refusal = new Error('Access Denied');
-    stubHeadAnswer(() => Promise.reject(refusal));
+    stubAnswer(() => Promise.reject(refusal));
     await expect(openS3PhotoStore(BUCKET).isStored(OBJECT_KEY)).rejects.toBe(refusal);
   });
 });

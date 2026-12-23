@@ -13,7 +13,7 @@ const MEMBER: StoredMember = {
 // @FollowsBlueprint test-pure-unit
 describe('projectMember', () => {
   it('shows the pseudo as typed, the goal and no admin right', () => {
-    expect(projectMember(MEMBER, 'chef atelier')).toEqual({
+    expect(projectMember(MEMBER, 'grand daron')).toEqual({
       id: 'member-1',
       pseudo: 'Papa Poule',
       goalPoints: 300,
@@ -58,13 +58,13 @@ describe('projectTeam', () => {
   it('tells the first admin from an admin another one named', () => {
     const team = projectTeam(
       [
-        { ...MEMBER, name: 'Chef Atelier', username: 'chef atelier' },
+        { ...MEMBER, name: 'Grand Daron', username: 'grand daron' },
         { ...MEMBER, isAdmin: true },
       ],
-      'chef atelier',
+      'grand daron',
     );
     expect(team).toMatchObject([
-      { pseudo: 'Chef Atelier', isAdmin: true, isFirstAdmin: true },
+      { pseudo: 'Grand Daron', isAdmin: true, isFirstAdmin: true },
       { pseudo: 'Papa Poule', isAdmin: true, isFirstAdmin: false },
     ]);
   });

@@ -128,8 +128,22 @@ describe('projectTasksForTool', () => {
   it('keeps every task, or those of one status', () => {
     const tasks = [OPEN, ADOPTED, DISCARDED];
     expect(projectTasksForTool(tasks, [], undefined, READING)).toHaveLength(3);
-    expect(projectTasksForTool(tasks, [], 'discarded', READING)).toEqual([
-      projectTaskForTool(DISCARDED),
+    expect(projectTasksForTool(tasks, [], 'discarded', READING)).toMatchObject([
+      { status: DISCARDED.status },
+    ]);
+  });
+
+  it('gives an identifier only to tasks that share a title, since the title names the others', () => {
+    const namesake = { ...DISCARDED, id: 'task-2', title: 'TRIER LE GARAGE' };
+    const other = { ...DISCARDED, id: 'task-3', title: 'Trier ses papiers' };
+    const views = projectTasksForTool([OPEN, namesake, other], [], undefined, READING);
+    expect(views.map((view) => ('id' in view ? view.id : null))).toEqual([
+      'task-1',
+      'task-2',
+      null,
+    ]);
+    expect(projectTasksForTool([OPEN, namesake], [], 'voting', READING)).toMatchObject([
+      { id: 'task-1' },
     ]);
   });
 

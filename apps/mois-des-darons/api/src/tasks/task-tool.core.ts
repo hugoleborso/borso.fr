@@ -66,6 +66,10 @@ function isDoneForNow(
   return isLimitReached(task.limit, declarations, now);
 }
 
+function hasNamesake(task: TaskView, tasks: readonly TaskView[]): boolean {
+  return tasks.some((other) => other.id !== task.id && isTitled(other.title, task.title));
+}
+
 export function projectTasksForTool(
   tasks: readonly TaskView[],
   successes: readonly SuccessView[],
@@ -75,7 +79,8 @@ export function projectTasksForTool(
   return tasks
     .filter((task) => status === undefined || task.status.kind === status)
     .map((task) => {
-      const view = projectTaskForTool(task);
+      const { id, ...facts } = projectTaskForTool(task);
+      const view = hasNamesake(task, tasks) ? { id, ...facts } : facts;
       if (task.status.kind !== 'adopted') return view;
       return { ...view, isDoneForNow: isDoneForNow(task, successes, reading) };
     });

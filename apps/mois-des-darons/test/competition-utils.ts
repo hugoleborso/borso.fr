@@ -73,6 +73,20 @@ const standingsSchema = z.strictObject({
       }),
     ),
   }),
+  days: z.array(
+    z.strictObject({
+      dayKey: calendarDaySchema,
+      points: z.number(),
+      successes: z.array(
+        z.strictObject({
+          memberId: z.string(),
+          pseudo: z.string(),
+          taskTitle: z.string(),
+          points: z.number(),
+        }),
+      ),
+    }),
+  ),
   records: z.array(
     z.union([
       z.strictObject({

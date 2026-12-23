@@ -4,3 +4,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 
 - [2026-12-23 10:31] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash cd /home/user/borso.fr; grep -rl insertMissingGoal apps/mois-des-darons/api | xargs sed -i 's/insert …  $d; echo e2e $? tail -15 $O/tc.log; tail -25 $O/lint.log; tail -40 $O/core.log; tail -40 $O/e2e.log)
 - [2026-12-23 10:35] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; O=/tmp/claude-0/s/251304117503/scratchpad sed -i '130,150s/\bme\b\( =\|)\)/r … uoSQe7G EOF git commit -q -F $O/msg 2>&1 | tail -20; git log --oneline -2; git status --short | head)
+- [2026-12-23 13:35] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; git push origin HEAD 2>&1 | tail -3; cp -r /tmp/claude-0/s/251304117503/scra … ks with real results, screenshots' paths, choices you made for the operator, what is unverified. EOF)
+- [2026-12-23 13:36] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 13:36] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 13:54] `site-foundation` the path was an empty directory when the agent started, and a readable file later (where: /tmp/claude-0/s/251304117503/scratchpad/BRIEF.md)
+- [2026-12-23 13:55] `api-days-seed` On the seeded month of 12 adopted tasks, list_tasks adopted answered 2,993 characters against the 2,500 the plan allows; the test's own month of 8 tasks had hidden it (where: apps/mois-des-darons/api/src/mcp/tool-budget.test.ts)

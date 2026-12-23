@@ -9,7 +9,7 @@ const MIGRATIONS_DIR = join(WORKSPACE_ROOT, 'api', 'src', 'database', 'migration
 
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const LOCAL_SITE_ORIGIN = 'http://localhost:5182';
-const FIRST_ADMIN_PSEUDO = 'Chef Atelier';
+const FIRST_ADMIN_PSEUDO = 'Grand Daron';
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
 function readMigrationStatements(): readonly string[] {

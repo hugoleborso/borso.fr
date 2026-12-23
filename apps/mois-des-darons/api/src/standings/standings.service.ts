@@ -1,5 +1,6 @@
 import type { TaskReading } from '../tasks/task-view.core';
 import { listTasks } from '../tasks/tasks.service';
+import { buildCalendar, type ScoredDay } from './calendar.core';
 import { type Race, traceRace } from './race.core';
 import { type RankedMember, rankMembers } from './ranking.core';
 import { selectRecords, type StandingsRecord } from './records.core';
@@ -13,6 +14,7 @@ export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export interface Standings {
   readonly ranking: readonly RankedMember[];
   readonly race: Race;
+  readonly days: readonly ScoredDay[];
   readonly records: readonly StandingsRecord[];
 }
 
@@ -24,6 +26,7 @@ export async function getStandings(reading: TaskReading): Promise<Standings> {
   return {
     ranking,
     race: traceRace(successes, ranking, reading.now),
+    days: buildCalendar(successes, reading.now),
     records: selectRecords(successes),
   };
 }

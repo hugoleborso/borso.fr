@@ -24,6 +24,7 @@ export interface ReadAddressRequest {
 export interface PhotoStore {
   readonly presignUpload: (request: UploadAddressRequest) => Promise<string>;
   readonly presignRead: (request: ReadAddressRequest) => Promise<string>;
+  readonly save: (objectKey: string, bytes: Uint8Array) => Promise<void>;
   readonly isStored: (objectKey: string) => Promise<boolean>;
 }
 

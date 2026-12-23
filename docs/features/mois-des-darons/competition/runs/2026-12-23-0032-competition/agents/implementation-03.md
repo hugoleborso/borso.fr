@@ -19,7 +19,7 @@ artifacts:
 - `requireMember` and `getMemberId` are in `accounts/member-session.middleware.ts`, `requireAdmin` is in `members/admin.middleware.ts`. A tool calls `assertIsAdmin(memberId)` from `members.service.ts`.
 - `members.service.ts` exists since this slice, because sign-in, the member's page and the admin gate read one member the same way. Slice 8 adds to it.
 - `MemberView` holds `id`, `pseudo`, `goalPoints` and `isAdmin`. Slice 4 adds the photo. The strict schema of `test/account-utils.ts` changes with it.
-- `test/account-utils.ts` gives `Browser`, `signUpAs`, `moveClock` and `giveAdminRight`. The back-end tests run with the test clock on and `Chef Atelier` as first admin.
+- `test/account-utils.ts` gives `Browser`, `signUpAs`, `moveClock` and `giveAdminRight`. The back-end tests run with the test clock on and `Grand Daron` as first admin.
 - `PUT /api/__test/clock` takes `{ "now": "2027-01-10T12:00:00+01:00" }`, `DELETE` gives the real clock back. The moved clock keeps running.
 
 ## Choices, for the pull request

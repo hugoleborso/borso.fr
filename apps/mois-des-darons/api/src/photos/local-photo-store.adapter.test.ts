@@ -47,6 +47,12 @@ describe('openLocalPhotoStore', () => {
     expect(await store.read(OBJECT_KEY)).toEqual(new Uint8Array([1, 2, 3]));
   });
 
+  it('saves a photo the API holds itself', async () => {
+    const store = openLocalPhotoStore(await createFolder());
+    await store.save(OBJECT_KEY, new Uint8Array([4, 5]));
+    expect(await store.read(OBJECT_KEY)).toEqual(new Uint8Array([4, 5]));
+  });
+
   it('refuses another size or another type than the signed ones, as S3 does', async () => {
     const store = openLocalPhotoStore(await createFolder());
     expect(await store.write({ ...UPLOAD, signedLength: 4 })).toBe('refused');

@@ -208,7 +208,7 @@ describe('mois-des-darons app stack', () => {
     expect(production.FIRST_ADMIN_PARAMETER).toBe('/mois-des-darons/first-admin-pseudo');
     expect(production).not.toHaveProperty('FIRST_ADMIN_PSEUDO');
     const preview = readApiVariables('preview');
-    expect(preview.FIRST_ADMIN_PSEUDO).toBe('Chef Atelier');
+    expect(preview.FIRST_ADMIN_PSEUDO).toBe('Grand Daron');
     expect(preview).not.toHaveProperty('FIRST_ADMIN_PARAMETER');
   });
 

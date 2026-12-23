@@ -21,7 +21,7 @@ export const TASK_TOOLS = [
     name: 'list_tasks',
     audience: 'member',
     description:
-      'List the tasks, newest first, optionally of one `status`. `adopted` tasks have their points, the votes by pseudo, and `isDoneForNow` when the member reached the limit. `voting` tasks show only the own vote of the member.',
+      'List the tasks, newest first, optionally of one `status`. `adopted` tasks have their points, the votes by pseudo, and `isDoneForNow` when the member reached the limit. `voting` tasks show only the own vote of the member. Only tasks sharing a title have an `id`.',
     route: 'GET /api/tasks',
     inputSchema: taskListToolInputSchema,
     run: async ({ status }, actor) => await listTasksForTool(status, actor),

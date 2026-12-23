@@ -4,7 +4,7 @@ import { buildPseudoKey, isPseudoAllowed, normalizePseudo } from './pseudo.core'
 // @FollowsBlueprint test-pure-unit
 describe('normalizePseudo', () => {
   it('keeps the case a member typed and drops the spaces nobody can see', () => {
-    expect(normalizePseudo('  Chef \u00a0  Atelier ')).toBe('Chef Atelier');
+    expect(normalizePseudo('  Grand \u00a0  Daron ')).toBe('Grand Daron');
   });
 
   it('writes an accent typed as two characters the way a keyboard types it', () => {
@@ -23,7 +23,7 @@ describe('buildPseudoKey', () => {
 });
 
 describe('isPseudoAllowed', () => {
-  it.each(['Jo', 'Chef Atelier', 'Élise-Anne', 'papa_poule.42', '1234', 'x'.repeat(24)])(
+  it.each(['Jo', 'Grand Daron', 'Élise-Anne', 'papa_poule.42', '1234', 'x'.repeat(24)])(
     'accepts %s',
     (pseudo) => {
       expect(isPseudoAllowed(pseudo)).toBe(true);

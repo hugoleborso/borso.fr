@@ -17,6 +17,20 @@ const STANDINGS = {
     days: DAYS,
     lines: [{ memberId: 'member-1', pseudo: 'Papa Poule', cumulativePoints: [10, 45] }],
   },
+  days: [
+    {
+      dayKey: '2027-01-01',
+      points: 45,
+      successes: [
+        {
+          memberId: 'member-1',
+          pseudo: 'Papa Poule',
+          taskTitle: 'Trier le garage',
+          points: 45,
+        },
+      ],
+    },
+  ],
   records: [
     {
       kind: 'biggest-day',
@@ -30,7 +44,7 @@ const STANDINGS = {
 
 // @FollowsBlueprint test-pure-unit
 describe('projectStandingsForTool', () => {
-  it('names the members and the holders, without identifiers nor photos', () => {
+  it('names the members and the holders, without identifiers, photos nor calendar', () => {
     expect(projectStandingsForTool(STANDINGS, false)).toEqual({
       ranking: [{ rank: 1, pseudo: 'Papa Poule', points: 45, goalPoints: 300 }],
       records: [

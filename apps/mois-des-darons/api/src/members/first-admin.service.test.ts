@@ -26,9 +26,9 @@ describe('findFirstAdminKey', () => {
   });
 
   it('reads the invented pseudo of a preview without calling the parameter store', async () => {
-    vi.stubEnv('FIRST_ADMIN_PSEUDO', 'Chef Atelier');
+    vi.stubEnv('FIRST_ADMIN_PSEUDO', 'Grand Daron');
     const service = await importService();
-    expect(await service.findFirstAdminKey()).toBe('chef atelier');
+    expect(await service.findFirstAdminKey()).toBe('grand daron');
     expect(findParameter).not.toHaveBeenCalled();
   });
 

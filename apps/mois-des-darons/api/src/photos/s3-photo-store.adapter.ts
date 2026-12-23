@@ -44,6 +44,16 @@ export function openS3PhotoStore(bucket: string): PhotoStore {
         }),
         { expiresIn: expiresInSeconds },
       ),
+    save: async (objectKey, bytes) => {
+      await client.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: objectKey,
+          Body: bytes,
+          ContentType: PHOTO_CONTENT_TYPE,
+        }),
+      );
+    },
     isStored: async (objectKey) => {
       try {
         await client.send(new HeadObjectCommand({ Bucket: bucket, Key: objectKey }));

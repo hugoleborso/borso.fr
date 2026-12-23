@@ -23,6 +23,7 @@ const GATES: Readonly<Record<string, RouteGate>> = {
   'GET /api/health': { audience: 'anyone' },
   'PUT /api/__test/clock': { audience: 'anyone' },
   'DELETE /api/__test/clock': { audience: 'anyone' },
+  'POST /api/__test/seed': { audience: 'anyone' },
   'POST /api/accounts/sign-up': { audience: 'anyone' },
   'POST /api/accounts/sign-in': { audience: 'anyone' },
   'POST /api/accounts/sign-out': { audience: 'anyone' },

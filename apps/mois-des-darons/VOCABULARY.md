@@ -170,8 +170,8 @@ Often confused with **portrait**, the photo of a member.
 ## Ranking
 
 The members with at least one valid success, by their points, each beside their
-own goal. « Classement » on screen. Ranking, race and records together are the
-standings, computed at each read.
+own goal. « Classement » on screen. Ranking, race, calendar and records together
+are the standings, computed at each read.
 
 Lives in: `api/src/standings/`
 
@@ -189,6 +189,20 @@ Lives in: `api/src/standings/`
 Invariants: `api/src/standings/INVARIANTS.md`
 
 - Code: `Race`, `RaceLine`, `traceRace`
+
+## Calendar
+
+The points the whole group scored on each day of January already begun, and who
+scored what that day. « Jours » on screen.
+
+Lives in: `api/src/standings/`
+
+Invariants: `api/src/standings/INVARIANTS.md`
+
+- Code: `ScoredDay`, `buildCalendar`
+
+Often confused with the **race**, which adds up each member's points day after
+day.
 
 ## Record
 
@@ -311,6 +325,16 @@ Lives in: `api/src/helpers/clock/`
 Invariants: `api/src/helpers/clock/INVARIANTS.md`
 
 - Code: `selectRequestNow`, `CLOCK_COOKIE_NAME`
+
+## Seeded month
+
+The invented members, tasks and successes a tester loads around one instant, so
+every screen has something to show. Loading it erases what the stage held. It
+exists only where the test routes do.
+
+Lives in: `api/src/__test/`
+
+- Code: `SeedMonth`, `planSeedMonth`, `seedMonth`
 
 ## Words we do not use
 

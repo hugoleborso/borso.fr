@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { buildTestClockRouter } from './__test/test-clock.controller';
+import { buildTestSeedRouter } from './__test/test-seed.controller';
 import { buildAccountsRouter } from './accounts/accounts.controller';
 import { isTestClockAllowed } from './helpers/clock/request-clock.environment';
 import { selectErrorResponse, translateUnreadableBody } from './helpers/errors/error-response.core';
@@ -65,7 +66,10 @@ export type AppRouter = ReturnType<typeof buildAppRouter>;
 
 export function createApp(readAssistantNow: () => Date = () => new Date()): Hono {
   const app = buildAppRouter(readAssistantNow);
-  const isTestClockMounted = isTestClockAllowed();
-  if (isTestClockMounted) app.route('/api/__test/clock', buildTestClockRouter());
+  const hasTestRoutes = isTestClockAllowed();
+  if (hasTestRoutes) {
+    app.route('/api/__test/clock', buildTestClockRouter());
+    app.route('/api/__test/seed', buildTestSeedRouter());
+  }
   return app;
 }

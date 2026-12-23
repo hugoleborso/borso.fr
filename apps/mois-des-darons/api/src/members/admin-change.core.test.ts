@@ -6,7 +6,7 @@ import {
 } from './admin-change.core';
 
 const MEMBER = { id: 'papa-poule', isFirstAdmin: false };
-const FIRST_ADMIN = { id: 'chef-atelier', isFirstAdmin: true };
+const FIRST_ADMIN = { id: 'grand-daron', isFirstAdmin: true };
 
 function decide(actorId: string, target: AdminChange['target'], isAdmin: boolean) {
   return () => {
@@ -39,13 +39,13 @@ describe('assertAdminChangeIsAllowed', () => {
 describe('assertPasswordCanBeReplaced', () => {
   it('lets the password of any other member be replaced', () => {
     expect(() => {
-      assertPasswordCanBeReplaced('papa poule', 'chef atelier');
+      assertPasswordCanBeReplaced('papa poule', 'grand daron');
     }).not.toThrow();
   });
 
   it('keeps the password of the first admin', () => {
     expect(() => {
-      assertPasswordCanBeReplaced('chef atelier', 'chef atelier');
+      assertPasswordCanBeReplaced('grand daron', 'grand daron');
     }).toThrow('first-admin-protected');
   });
 

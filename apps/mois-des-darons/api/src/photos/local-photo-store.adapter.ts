@@ -1,10 +1,12 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { isUploadAsSigned } from './local-upload.core';
 import { isPhotoKey } from './photo-key.core';
 import type { LocalPhotoStore } from './photo.types';
 
 export const LOCAL_PHOTOS_PATH = '/api/__local-photos';
+export const DEVELOPMENT_PHOTOS_FOLDER = join(tmpdir(), 'mois-des-darons-photos');
 
 async function isReadable(path: string): Promise<boolean> {
   try {
@@ -19,8 +21,14 @@ async function isReadable(path: string): Promise<boolean> {
 export function openLocalPhotoStore(folder: string): LocalPhotoStore {
   const isStored = async (objectKey: string): Promise<boolean> =>
     isPhotoKey(objectKey) && (await isReadable(join(folder, objectKey)));
+  const save = async (objectKey: string, bytes: Uint8Array): Promise<void> => {
+    const path = join(folder, objectKey);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+  };
   return {
     isStored,
+    save,
     presignUpload: async ({ objectKey, contentLength }) =>
       await Promise.resolve(`${LOCAL_PHOTOS_PATH}/${objectKey}?length=${contentLength}`),
     presignRead: async ({ objectKey }) =>
@@ -28,9 +36,7 @@ export function openLocalPhotoStore(folder: string): LocalPhotoStore {
     write: async (upload) => {
       const isAccepted = isUploadAsSigned(upload);
       if (!isAccepted) return 'refused';
-      const path = join(folder, upload.objectKey);
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, upload.bytes);
+      await save(upload.objectKey, upload.bytes);
       return 'stored';
     },
     read: async (objectKey) => {

@@ -29,6 +29,10 @@ async function setUpMembers() {
   return { papa, cousin, admin, garage, kettle };
 }
 
+function sumOfPoints(rows: readonly { readonly points: number }[]): number {
+  return rows.reduce((sum, row) => sum + row.points, 0);
+}
+
 beforeEach(async () => {
   await truncateAllTables();
 });
@@ -91,6 +95,38 @@ describe('reading the standings', () => {
     expect(JSON.stringify(standings.records)).not.toContain('Papa Poule');
   });
 
+  it('counts on the calendar what the ranking counts, day by day and without a refused success', async () => {
+    const { papa, cousin, admin, garage, kettle } = await setUpMembers();
+    const refused = await declareSuccess(papa.browser, kettle.id);
+    await declareSuccess(papa.browser, garage.id);
+    await declareSuccess(cousin.browser, kettle.id);
+    await askRefusal(admin.browser, refused.id, 'La photo montre une autre bouilloire');
+    await papa.browser.moveClock(TUESDAY_AFTER_MIDNIGHT);
+    await declareSuccess(papa.browser, garage.id);
+
+    const { ranking, days } = await readStandings(papa.browser);
+    const papaInGarage = {
+      memberId: papa.member.id,
+      pseudo: 'Papa Poule',
+      taskTitle: 'Trier le garage',
+      points: 30,
+    };
+    const cousinAtKettle = {
+      memberId: cousin.member.id,
+      pseudo: 'Cousin Tournevis',
+      taskTitle: 'Détartrer la bouilloire',
+      points: 12,
+    };
+    expect(days).toEqual([
+      { dayKey: '2027-01-01', points: 0, successes: [] },
+      { dayKey: '2027-01-02', points: 0, successes: [] },
+      { dayKey: '2027-01-03', points: 0, successes: [] },
+      { dayKey: '2027-01-04', points: 42, successes: [papaInGarage, cousinAtKettle] },
+      { dayKey: '2027-01-05', points: 30, successes: [papaInGarage] },
+    ]);
+    expect(sumOfPoints(days)).toBe(sumOfPoints(ranking));
+  });
+
   it('names the portrait of a member by its version, and never by its key', async () => {
     const { papa, kettle } = await setUpMembers();
     const objectKey = await uploadPhoto(app, papa.browser, 'portrait');
@@ -113,6 +149,7 @@ describe('reading the standings', () => {
     expect(await readStandings(admin.browser)).toEqual({
       ranking: [],
       race: { days: [], lines: [] },
+      days: [],
       records: [],
     });
   });
@@ -121,9 +158,10 @@ describe('reading the standings', () => {
     const { papa, kettle } = await setUpMembers();
     await declareSuccess(papa.browser, kettle.id);
     await papa.browser.moveClock(FEBRUARY);
-    const { ranking, race } = await readStandings(papa.browser);
+    const { ranking, race, days } = await readStandings(papa.browser);
     expect(ranking[0]?.points).toBe(12);
     expect(race.days).toHaveLength(31);
+    expect(days).toHaveLength(31);
   });
 
   it('answers nothing to a visitor', async () => {

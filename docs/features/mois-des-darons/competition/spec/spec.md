@@ -193,7 +193,7 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 | `POST /api/successes/:id/refusal` (admin) | `{ reason }` → `{ success }` |
 | `POST /mcp`, `/oauth/*`, `/.well-known/oauth-*` | as in pragma |
 | `GET /api/assistant-grants`, `DELETE /api/assistant-grants/:id` | → the caller's connected assistants / 204 |
-| `GET /api/standings` | → `{ ranking, race, records }` |
+| `GET /api/standings` | → `{ ranking, race, days, records }`, `days` holding one `{ dayKey, points, successes: [{ memberId, pseudo, taskTitle, points }] }` per January day already begun in Paris, zero days included |
 | `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password` (admin) | none / `{ isAdmin }` / none |
 
 First display of what a person enters: the limit shows "Une seule fois", the goal, the points of a vote and the reason of a refusal show an empty field, "admins seulement" is off.

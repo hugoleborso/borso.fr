@@ -8,7 +8,7 @@ import { authUserTable } from '@api/database/schema';
 const SITE_ORIGIN = 'http://localhost:5182';
 const COOKIE_SEPARATOR = '; ';
 
-export const FIRST_ADMIN_PSEUDO = 'Chef Atelier';
+export const FIRST_ADMIN_PSEUDO = 'Grand Daron';
 export const PASSWORD = 'tournevis cruciforme';
 
 const defaultApp = createApp();

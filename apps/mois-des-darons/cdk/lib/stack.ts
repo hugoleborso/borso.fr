@@ -19,7 +19,7 @@ import type { Construct } from 'constructs';
 
 const APP_SLUG = 'mois-des-darons';
 const FIRST_ADMIN_PARAMETER = `/${APP_SLUG}/first-admin-pseudo`;
-const PREVIEW_FIRST_ADMIN_PSEUDO = 'Chef Atelier';
+const PREVIEW_FIRST_ADMIN_PSEUDO = 'Grand Daron';
 
 const ASSISTANT_PATH_PATTERNS = [
   '/mcp',

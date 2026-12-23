@@ -56,7 +56,7 @@ Governing decisions: [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragm
 | Votes of a former admin | They stay counted. The spec does not say, and removing them would move a revealed value |
 | `DELETE /api/notifications/subscription` | Open to any signed-in member for their own device, so a former admin who signs out still removes it |
 | Proof answers | `Cache-Control: private, no-store`. With `private` alone a browser could reuse a redirect after admin rights are lost |
-| Preview admin | Invented pseudo `Chef Atelier`, set by the stack outside production |
+| Preview admin | Invented pseudo `Grand Daron`, set by the stack outside production |
 | Test clock and assistants | An assistant sends no cookie, so on a preview it lives at the real date. Tests inject the clock |
 | First-admin read | Cached 60 seconds per Lambda instance. A failed read is not cached |
 
@@ -309,7 +309,9 @@ The service worker handles push only and caches nothing. Signing out removes the
 
 | New file | Blueprint |
 |---|---|
-| `api/src/__test/test-seed-fixture.core.ts` (invented pseudos and tasks) | `test-fixtures-object-mother` |
+| `api/src/__test/test-seed-fixture.core.ts` (invented pseudos and tasks), `test-seed-habits.core.ts` (who does what on which days), `test-seed-photos.core.ts` | `core-lookup-table` |
+| `api/src/__test/test-seed.core.ts` (the rows of the month around one instant) | `test-fixtures-object-mother` |
+| `api/src/__test/test-seed.repository.ts` | `repository-query` |
 | `api/src/__test/test-seed.schema.ts`, `test-seed.service.ts`, `test-seed.controller.ts` | `schema-input-only`, `service-orchestration`, `controller-public-router` |
 | `test/competition-month.test.ts` (proposal to honours board, with an assistant) | `test-scenario-e2e` |
 

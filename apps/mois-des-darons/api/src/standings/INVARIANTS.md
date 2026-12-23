@@ -8,14 +8,23 @@ is relative to `apps/mois-des-darons/`.
 
 - Members with equal points share a rank, and the next rank stays empty.
 Held by: `ranking.core.test.ts` › gives equal points one rank, in French alphabetical order, and leaves the next one empty
-- A refused success leaves the ranking, the race and the records at the next
-  read, and a member without a valid success is not ranked.
+- A refused success leaves the ranking, the race, the calendar and the records at
+  the next read, and a member without a valid success is not ranked.
 Held by: `standings.controller.test.ts` › drops the points of a refused success at once, and its author with their last one
 
 ## Race
 
 - The race runs from 1 January to today, and stops on 31 January, Paris time.
 Held by: `race.core.test.ts` › stops on 31 January, however late it is read
+
+## Calendar
+
+- The points of the days add up to the points of the ranking, and a refused
+  success is in neither.
+Held by: `standings.controller.test.ts` › counts on the calendar what the ranking counts, day by day and without a refused success
+- Every January day already begun in Paris is there, a day without a success
+  included.
+Held by: `calendar.core.test.ts` › keeps in its place a day nobody scored on
 
 ## Record
 
