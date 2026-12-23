@@ -18,6 +18,7 @@ import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MasteryMatrix } from '../../components/organisms/MasteryMatrix';
 import { selectChangeFailure } from '../../lib/change-failure.setup';
 import { forgetFailures } from '../../lib/change-failure.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import {
   useAssignMemberInstruments,
@@ -120,6 +121,8 @@ export function MembersPage(): JSX.Element {
     assignInstruments.mutate({ memberId, instrumentIds: [...instrumentIds] });
   };
 
+  const outcome = selectReadOutcome([membersQuery, instrumentsQuery]);
+  const isUnreadSaidByMatrix = view === 'mastery' && outcome === 'unread';
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {
     members: (
       <ul className="flex max-w-[640px] flex-col gap-1.5" aria-label={t('members.title')}>
@@ -161,7 +164,9 @@ export function MembersPage(): JSX.Element {
         ))}
       </ul>
     ),
-    mastery: <MasteryMatrix members={sortedMembers} instruments={sortedInstruments} />,
+    mastery: (
+      <MasteryMatrix members={sortedMembers} instruments={sortedInstruments} outcome={outcome} />
+    ),
   };
   const newMemberActionByView: Readonly<Record<MembersView, JSX.Element | null>> = {
     members: (
@@ -189,7 +194,7 @@ export function MembersPage(): JSX.Element {
       </PageHeader>
       <FailureNotice
         changeError={isFormOpen ? null : changeError}
-        readError={membersQuery.error ?? instrumentsQuery.error}
+        readError={isUnreadSaidByMatrix ? null : (membersQuery.error ?? instrumentsQuery.error)}
         className="mb-3"
       />
       {panelByView[view]}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -78,6 +78,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
+  onlineManager.setOnline(true);
   for (const stub of openStubs.splice(0)) stub.restore();
 });
 
@@ -93,7 +94,7 @@ describe('usePracticeSongs', () => {
     );
     expect(result.current).toEqual({
       entriesBySetlistId: { own: OWN_ENTRIES },
-      isLoading: false,
+      outcome: 'read',
       songsById: { s1: SONGS[0], s2: SONGS[1] },
       songIds: ['s1', 's2', 'deleted'],
       songs: SONGS,
@@ -104,6 +105,14 @@ describe('usePracticeSongs', () => {
     expect(result.current.songs).toEqual(renamed);
   });
 
+  it('says that the songs of a setlist were not read, rather than that it has none', () => {
+    onlineManager.setOnline(false);
+    const { result } = renderHook(() => usePracticeSongs(true, [OWN_SETLIST], SONGS), {
+      wrapper: buildWrapper(createIsolatedQueryClient()),
+    });
+    expect(result.current).toMatchObject({ outcome: 'unread', songIds: [] });
+  });
+
   it('reads the songs of no setlist when the session is a concert', async () => {
     const stub = stubServer(() => new Promise(() => undefined));
     const { result } = renderHook(() => usePracticeSongs(false, [OWN_SETLIST], SONGS), {
@@ -111,7 +120,7 @@ describe('usePracticeSongs', () => {
     });
     await flushTasks();
     expect(stub.calls).toEqual([]);
-    expect(result.current).toMatchObject({ isLoading: false, songIds: [], songs: [] });
+    expect(result.current).toMatchObject({ outcome: 'read', songIds: [], songs: [] });
   });
 });
 

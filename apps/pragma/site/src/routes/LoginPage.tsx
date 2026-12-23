@@ -8,6 +8,7 @@ import { Button } from '../components/atoms/Button';
 import { Card } from '../components/atoms/Card';
 import { SignInForm } from '../components/organisms/SignInForm';
 import { ApiError } from '../lib/api.client';
+import { selectUnkeptFailureKey } from '../lib/needs-network.utils';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { isPasskeySupported } from '../lib/passkey.adapter';
 import { useLogin, usePasskeyLogin } from '../lib/queries/auth.queries';
@@ -41,7 +42,7 @@ export function LoginPage(): JSX.Element {
               navigateTo(selectPostLoginPath(location.state), { replace: true });
             } catch (error) {
               const status = error instanceof ApiError ? error.status : null;
-              setServerError(t(selectLoginErrorMessageKey(status)));
+              setServerError(t(selectUnkeptFailureKey(error, selectLoginErrorMessageKey(status))));
             }
           }}
         />
@@ -58,8 +59,8 @@ export function LoginPage(): JSX.Element {
                 onSuccess: () => {
                   navigateTo(selectPostLoginPath(location.state), { replace: true });
                 },
-                onError: () => {
-                  setServerError(t('auth.passkeyFailed'));
+                onError: (error) => {
+                  setServerError(t(selectUnkeptFailureKey(error, 'auth.passkeyFailed')));
                 },
               });
             }}

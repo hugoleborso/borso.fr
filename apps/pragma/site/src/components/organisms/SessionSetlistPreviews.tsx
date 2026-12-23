@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type SetlistSummary,
   useUnlinkSetlistFromSession,
@@ -13,7 +15,7 @@ import { SessionSetlistPreview } from './SessionSetlistPreview';
 export interface SessionSetlistPreviewsProps {
   readonly sessionId: string;
   readonly setlists: readonly SetlistSummary[];
-  readonly isLoading: boolean;
+  readonly outcome: ReadOutcome;
   readonly isEmpty: boolean;
   readonly onAddSetlist: () => void;
   readonly onAttachSetlist: () => void;
@@ -23,13 +25,14 @@ export interface SessionSetlistPreviewsProps {
 export function SessionSetlistPreviews({
   sessionId,
   setlists,
-  isLoading,
+  outcome,
   isEmpty,
   onAddSetlist,
   onAttachSetlist,
 }: SessionSetlistPreviewsProps): JSX.Element {
   const { t } = useTranslation();
   const unlinkSetlist = useUnlinkSetlistFromSession();
+  const isAddShown = outcome === 'read' && !isEmpty;
   return (
     <>
       {unlinkSetlist.isError ? (
@@ -37,9 +40,7 @@ export function SessionSetlistPreviews({
           {t('setlist.failure.detach')}
         </p>
       ) : null}
-      {isLoading ? (
-        <p className="m-0 text-meta text-ink-soft italic">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={outcome} />
       {isEmpty ? (
         <EmptyState
           icon="setlist"
@@ -67,13 +68,13 @@ export function SessionSetlistPreviews({
           ]}
         />
       ))}
-      {isLoading || isEmpty ? null : (
+      {isAddShown ? (
         <div>
           <Button variant="secondary" icon="plus" onClick={onAddSetlist}>
             {t('sessions.addSetlist')}
           </Button>
         </div>
-      )}
+      ) : null}
     </>
   );
 }

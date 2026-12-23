@@ -165,4 +165,20 @@ describe('the public page tab of a concert', () => {
     });
     expect(await screen.findByText('Add a poster')).toBeTruthy();
   });
+
+  it('says that a poster needs the network when its upload is cut', async () => {
+    vi.mocked(sendFileToPresignedUrl).mockResolvedValueOnce({ kind: 'unreachable' });
+    const fetchStub = renderPanel();
+    await screen.findByRole('button', { name: 'Remove' });
+    const picker = document.body.querySelector('input[type="file"]');
+    if (picker === null) throw new Error('the poster file picker is missing');
+    const poster = new File(['png'], 'poster.png', { type: 'image/png' });
+
+    fireEvent.change(picker, { target: { files: [poster] } });
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This needs the network. Check the connection, then try again.',
+    );
+    expect(await sentPatches(fetchStub)).toEqual([]);
+  });
 });

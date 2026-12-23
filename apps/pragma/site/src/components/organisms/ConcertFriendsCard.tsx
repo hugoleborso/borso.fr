@@ -2,6 +2,8 @@
 
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useConcertRegistrations } from '../../lib/queries/concert-registrations.queries';
 import {
   computeSharePercent,
@@ -44,7 +46,8 @@ const NO_REGISTRATIONS: readonly never[] = [];
 export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps): JSX.Element {
   const { t } = useTranslation();
   const { capacity } = session;
-  const registrations = useConcertRegistrations(session.id).data?.registrations ?? NO_REGISTRATIONS;
+  const registrationsQuery = useConcertRegistrations(session.id);
+  const registrations = registrationsQuery.data?.registrations ?? NO_REGISTRATIONS;
   const tally = useMemo(
     () =>
       tallyFriends({
@@ -65,6 +68,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
         </span>
       </div>
+      <ReadStatus outcome={selectReadOutcome([registrationsQuery])} />
       <div className="flex flex-col">
         {tally.rows.map(({ member, ...row }) => (
           <div key={member.id} className={ROW_CLASS}>

@@ -3,6 +3,7 @@
 import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { readInstallContext } from '../../lib/display-mode.adapter';
 import {
   isPushSupported,
@@ -71,7 +72,12 @@ function EnableOnThisDevice(): JSX.Element {
       </Button>
       {enablePush.error === null ? null : (
         <HintText tone="danger" role="alert">
-          {t(ENABLE_FAILURE_KEY[readEnableFailure(enablePush.error)])}
+          {t(
+            selectUnkeptFailureKey(
+              enablePush.error,
+              ENABLE_FAILURE_KEY[readEnableFailure(enablePush.error)],
+            ),
+          )}
         </HintText>
       )}
     </div>

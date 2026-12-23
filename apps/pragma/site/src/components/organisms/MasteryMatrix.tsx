@@ -1,4 +1,6 @@
 import { MASTERY_SCORE_MAX, MASTERY_SCORE_MIN } from '@domain/input-limits.core';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 /** @Feature mastery */
 
 import {
@@ -50,6 +52,7 @@ export interface MasteryMatrixInstrument {
 interface MasteryMatrixProps {
   readonly members: readonly MasteryMatrixMember[];
   readonly instruments: readonly MasteryMatrixInstrument[];
+  readonly outcome: ReadOutcome;
 }
 
 interface MatrixRow {
@@ -75,7 +78,7 @@ function formatAverage(average: number | null): string {
  * @BlueprintUsage Use for a screen region showing tabular data with sorting or filtering.
  * @BlueprintDescription Composes molecules and atoms into a screen region, owns the interface state, and drives the grid through the headless useReactTable rather than a hand-rolled table with manual sort state. An organism is the lowest level allowed to call a query hook.
  */
-export function MasteryMatrix({ members, instruments }: MasteryMatrixProps): JSX.Element {
+export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixProps): JSX.Element {
   const { t } = useTranslation();
   const defaults = useMasteryDefaults();
   const save = useSaveMasteryDefault();
@@ -191,11 +194,13 @@ export function MasteryMatrix({ members, instruments }: MasteryMatrixProps): JSX
       </h3>
       <FailureNotice
         changeError={selectChangeFailure([save, remove])}
-        readError={defaults.error}
+        readError={outcome === 'unread' ? null : defaults.error}
         className="mb-3"
       />
       {members.length === 0 || instruments.length === 0 ? (
-        <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
+        <ReadStatus outcome={outcome}>
+          <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
+        </ReadStatus>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse text-meta">

@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -92,10 +94,11 @@ export function InspirationsPage(): JSX.Element {
           {t(deletionMessage.key, { sketches: deletionMessage.sketchTitles })}
         </HintText>
       )}
-      {list.isLoading ? <HintText tone="muted">{t('common.loading')}</HintText> : null}
-      {list.isLoading || inspirations.length > 0 ? null : (
-        <HintText tone="muted">{t('inspirations.empty')}</HintText>
-      )}
+      <ReadStatus outcome={selectReadOutcome([list])}>
+        {inspirations.length > 0 ? null : (
+          <HintText tone="muted">{t('inspirations.empty')}</HintText>
+        )}
+      </ReadStatus>
       <InspirationList
         inspirations={inspirations}
         onEdit={editInspiration}

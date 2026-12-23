@@ -2,6 +2,9 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type ReadOutcome, selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import {
   useConcertVoteState,
   useOpenRound,
@@ -47,7 +50,9 @@ export function VotingRoundPanel({
   );
   const historyLines = selectRoundHistoryLines(history.data?.rounds ?? [], i18n.language);
   const standing = voteState.data?.state.pool ?? [];
+  const outcome = selectReadOutcome([voteState]);
   const isResultShown = hasAnyRoundOpened(round, history.data?.rounds.length ?? 0);
+  const isParticipationShown = isResultShown && outcome === 'read';
 
   const OUTCOME_LABEL: Record<RoundOutcome['kind'], (outcome: RoundOutcome) => string> = {
     running: () => t('audience.roundRunning'),
@@ -66,7 +71,9 @@ export function VotingRoundPanel({
               closesAtEpochMs={new Date(round.closesAt).getTime()}
             />
           ) : (
-            <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+            <ReadStatus outcome={outcome}>
+              <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+            </ReadStatus>
           )}
           <Button
             variant={openRoundVariant}
@@ -78,10 +85,10 @@ export function VotingRoundPanel({
           </Button>
           {openRound.error === null ? null : (
             <p className="text-meta text-danger m-0" role="alert">
-              {t('audience.openRoundFailed')}
+              {t(selectUnkeptFailureKey(openRound.error, 'audience.openRoundFailed'))}
             </p>
           )}
-          {isResultShown ? (
+          {isParticipationShown ? (
             <p className="text-meta text-ink-soft m-0">
               {participation.sharePercent === null
                 ? t('audience.ballotsCast', { ballots: participation.ballotCount })
@@ -100,26 +107,39 @@ export function VotingRoundPanel({
         </Card>
       </div>
       {isResultShown ? (
-        <VoteResults standing={standing} historyLines={historyLines} outcomeLabel={OUTCOME_LABEL} />
+        <VoteResults
+          outcome={outcome}
+          standing={standing}
+          historyLines={historyLines}
+          outcomeLabel={OUTCOME_LABEL}
+        />
       ) : null}
     </section>
   );
 }
 
 interface VoteResultsProps {
+  readonly outcome: ReadOutcome;
   readonly standing: readonly PoolEntryView[];
   readonly historyLines: readonly RoundHistoryLine[];
   readonly outcomeLabel: Readonly<Record<RoundOutcome['kind'], (outcome: RoundOutcome) => string>>;
 }
 
-function VoteResults({ standing, historyLines, outcomeLabel }: VoteResultsProps): JSX.Element {
+function VoteResults({
+  outcome,
+  standing,
+  historyLines,
+  outcomeLabel,
+}: VoteResultsProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <>
       <div className="flex flex-col gap-2">
         <h4 className="font-display text-title text-ink m-0">{t('audience.standingTitle')}</h4>
         {standing.length === 0 ? (
-          <p className="text-meta text-ink-soft m-0">{t('audience.standingEmpty')}</p>
+          <ReadStatus outcome={outcome}>
+            <p className="text-meta text-ink-soft m-0">{t('audience.standingEmpty')}</p>
+          </ReadStatus>
         ) : (
           <ul className="list-none p-0 m-0 flex flex-col gap-1.5">
             {standing.map((entry) => (

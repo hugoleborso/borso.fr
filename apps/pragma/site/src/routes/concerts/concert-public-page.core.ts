@@ -6,6 +6,7 @@ import {
   CONCERT_PRIZE_LABEL_MAX_LENGTH,
   CONCERT_PUBLIC_MESSAGE_MAX_LENGTH,
 } from '@domain/input-limits.core';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 
 export const POSTER_CONTENT_TYPES = CONCERT_POSTER_CONTENT_TYPES;
 
@@ -61,11 +62,15 @@ export class PosterRefusal extends Error {
   }
 }
 
-export type PublicPageSaveErrorKey = PosterRefusalKey | 'sessions.publicPageSaveFailed';
+export type PublicPageSaveErrorKey =
+  | PosterRefusalKey
+  | 'sessions.publicPageSaveFailed'
+  | 'common.needsNetwork';
 
 export function selectPublicPageSaveErrorKey(error: unknown): PublicPageSaveErrorKey | null {
   if (error === null) return null;
-  return error instanceof PosterRefusal ? error.refusalKey : 'sessions.publicPageSaveFailed';
+  if (error instanceof PosterRefusal) return error.refusalKey;
+  return selectUnkeptFailureKey(error, 'sessions.publicPageSaveFailed');
 }
 
 export function pickDrawWinners<Entry>(

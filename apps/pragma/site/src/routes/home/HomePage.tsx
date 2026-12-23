@@ -5,6 +5,8 @@ import type { JSX } from 'react';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -122,8 +124,9 @@ export function HomePage(): JSX.Element {
   const totalLabel = (label: TotalDurationLabel): string =>
     t(TOTAL_DURATION_KEY[label.kind], { hours: label.hours, minutes: label.minutes });
 
+  const sessionsOutcome = selectReadOutcome([sessionsQuery]);
   const primaryAction = selectHomePrimaryAction({
-    isLoading: sessionsQuery.isLoading,
+    isLoading: sessionsOutcome !== 'read',
     nextSessionId: nextSession?.id ?? null,
     setlistId: setlist?.id ?? null,
     isPracticeModeOffered:
@@ -165,7 +168,9 @@ export function HomePage(): JSX.Element {
         <div className="flex flex-col gap-2">
           {isHeldInstrumentListShown ? null : <Overline>{t('home.yourTasks')}</Overline>}
           {view.memberTasks.length === 0 ? (
-            <p className="m-0 text-meta text-ink-soft">{t('home.noOpenTask')}</p>
+            <ReadStatus outcome={selectReadOutcome([tasksQuery])}>
+              <p className="m-0 text-meta text-ink-soft">{t('home.noOpenTask')}</p>
+            </ReadStatus>
           ) : (
             <TaskList
               label={t('home.yourTasks')}
@@ -205,10 +210,7 @@ export function HomePage(): JSX.Element {
           </>
         }
       />
-      {sessionsQuery.isLoading ? (
-        <p className="m-0 text-meta italic text-ink-soft">{t('common.loading')}</p>
-      ) : null}
-
+      <ReadStatus outcome={sessionsOutcome} />
       {primaryAction.isNewSessionOffered ? (
         <EmptyState icon="sessions">{t('home.noSessionAhead')}</EmptyState>
       ) : null}
@@ -219,6 +221,7 @@ export function HomePage(): JSX.Element {
           sessionPath={`/sessions/${nextSession.id}`}
           venue={nextSession.venue}
           setlistName={setlist?.name ?? null}
+          setlistOutcome={selectReadOutcome([setlistsQuery])}
           songCount={setlist?.songCount ?? null}
           totalLabel={
             view.totalSeconds === null ? null : totalLabel(describeTotalDuration(view.totalSeconds))

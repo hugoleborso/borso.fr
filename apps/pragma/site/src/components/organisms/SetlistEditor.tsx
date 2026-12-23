@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving, whenSaved } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
@@ -186,9 +188,8 @@ export function SetlistEditor({
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>
     whenSaved(updateEntry.mutateAsync({ setlistId, entryId, ...patch }));
 
-  if (entriesQuery.isLoading) {
-    return <p className="text-meta text-ink-soft italic">{t('common.loading')}</p>;
-  }
+  const outcome = selectReadOutcome([entriesQuery]);
+  if (outcome !== 'read') return <ReadStatus outcome={outcome} />;
 
   const displayFailureKey =
     failureKey ?? (entriesQuery.error === null ? null : 'setlist.failure.load');

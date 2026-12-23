@@ -2,6 +2,10 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
+import { useSessionsList } from '../../lib/queries/sessions.queries';
+import { useSongsList } from '../../lib/queries/songs.queries';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
@@ -68,6 +72,8 @@ const NO_ROWS: readonly never[] = [];
 export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const setlistsQuery = useSetlistsList();
+  const songsQuery = useSongsList();
+  const sessionsQuery = useSessionsList();
   const saveSongs = useSavePracticeSongs();
   const [step, setStep] = useState<PracticeSongsStep>('sources');
   const [query, setQuery] = useState('');
@@ -105,6 +111,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const songIds = listPickableSongIds(pooledSongIds, practiceSongIds).filter(
     (songId) => songsById[songId] !== undefined,
   );
+  const sourcesOutcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
+  const songsOutcome = selectReadOutcome([setlistsQuery, sessionsQuery, songsQuery]);
   const title = t(
     step === 'sources'
       ? 'sessions.practiceSongs.sourcesTitle'
@@ -209,7 +217,9 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       <ul aria-label={shownSource.label} className="m-0 flex list-none flex-col p-0">
         {shownSource.rows}
         {shownSource.rows.length === 0 ? (
-          <li className="px-1 py-4 text-meta text-ink-soft">{shownSource.empty}</li>
+          <li className="px-1 py-4 text-meta text-ink-soft">
+            <ReadStatus outcome={sourcesOutcome}>{shownSource.empty}</ReadStatus>
+          </li>
         ) : null}
       </ul>
     ),
@@ -226,7 +236,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           variant="primary"
           icon="check"
           size="lg"
-          disabled={saveSongs.isPending}
+          disabled={saveSongs.isPending || songsOutcome !== 'read'}
           onClick={save}
         >
           {t('sessions.practiceSongs.save')}
@@ -252,7 +262,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
         })}
         {songIds.length === 0 ? (
           <li className="px-1 py-4 text-meta text-ink-soft">
-            {t('sessions.practiceSongs.noSong')}
+            <ReadStatus outcome={songsOutcome}>{t('sessions.practiceSongs.noSong')}</ReadStatus>
           </li>
         ) : null}
       </ul>

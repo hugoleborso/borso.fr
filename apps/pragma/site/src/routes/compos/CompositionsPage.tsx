@@ -5,6 +5,8 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -55,10 +57,9 @@ export function CompositionsPage(): JSX.Element {
           {t('compos.createFailed')}
         </HintText>
       ) : null}
-      {list.isLoading ? <HintText tone="muted">{t('common.loading')}</HintText> : null}
-      {list.isLoading || compositions.length > 0 ? null : (
-        <HintText tone="muted">{t('compos.empty')}</HintText>
-      )}
+      <ReadStatus outcome={selectReadOutcome([list])}>
+        {compositions.length > 0 ? null : <HintText tone="muted">{t('compos.empty')}</HintText>}
+      </ReadStatus>
       <CompositionList compositions={compositions} />
       {isCreating ? (
         <NameSheet

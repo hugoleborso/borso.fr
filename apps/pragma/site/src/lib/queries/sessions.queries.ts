@@ -5,6 +5,8 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { buildOptimisticSession } from './optimistic-session.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import { setlistKeys } from './setlists.queries';
+import type { SetlistsCache } from './setlists.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
 import { readChosenId, withChosenId } from './chosen-identifier.store';
 
@@ -81,6 +83,9 @@ export function useCreateSession() {
       writeKeepingStaleness<SessionByIdShape>(queryClient, sessionKeys.byId(temporaryId), {
         session: optimistic,
       });
+      writeKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.bySessionId(temporaryId), {
+        setlists: [],
+      });
       return { previous, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
@@ -97,7 +102,9 @@ export function useCreateSession() {
       );
     },
     onError: (_err, variables, context) => {
-      queryClient.removeQueries({ queryKey: sessionKeys.byId(readChosenId(variables)) });
+      const sessionId = readChosenId(variables);
+      queryClient.removeQueries({ queryKey: sessionKeys.byId(sessionId) });
+      queryClient.removeQueries({ queryKey: setlistKeys.bySessionId(sessionId) });
       if (context?.previous !== undefined) {
         writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
       }

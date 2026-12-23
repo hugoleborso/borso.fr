@@ -2,6 +2,8 @@
 
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTakesOfSession } from '../../lib/queries/takes.queries';
@@ -59,17 +61,11 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
       <h2 id="session-takes-title" className="m-0 font-display text-title text-ink">
         {t('sessions.takesTitle')}
       </h2>
-      {takesQuery.isError ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-      {takesQuery.isLoading ? (
-        <p className="m-0 text-meta text-ink-soft italic">{t('common.loading')}</p>
-      ) : null}
-      {groups.length === 0 && !takesQuery.isLoading ? (
-        <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
-      ) : null}
+      <ReadStatus outcome={selectReadOutcome([takesQuery])}>
+        {groups.length === 0 ? (
+          <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
+        ) : null}
+      </ReadStatus>
       {groups.map((group) => {
         const song = songsById.get(group.songId);
         return (
@@ -85,6 +81,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
               selectedTakeId={selectedTakeId}
               onSelect={(takeId) => setSelectedTakeId(toggleTakeSelection(selectedTakeId, takeId))}
               onRetry={(takeId) => void takeQueue.retry(takeId)}
+              outcome="read"
             />
           </div>
         );

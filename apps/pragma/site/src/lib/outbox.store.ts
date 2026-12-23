@@ -58,6 +58,7 @@ export interface Outbox {
   readonly noteServerAnswer: () => void;
   readonly releaseCallers: () => void;
   readonly refresh: () => void;
+  readonly readAgain: () => Promise<void>;
   readonly dismissRefusal: (key: string) => Promise<void>;
   readonly sendAgain: (key: string) => Promise<void>;
   readonly whenNothingWaits: (roots: readonly string[]) => Promise<void>;
@@ -293,6 +294,10 @@ export function createOutbox(settings: OutboxSettings): Outbox {
     },
     refresh: () => {
       publish();
+    },
+    readAgain: async () => {
+      await queue.read();
+      startLanes();
     },
     dismissRefusal: async (key) => {
       await queue.dismiss(key);

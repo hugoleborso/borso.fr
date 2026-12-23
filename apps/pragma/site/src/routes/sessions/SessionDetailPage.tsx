@@ -55,7 +55,7 @@ export function SessionDetailPage(): JSX.Element {
       members={members}
       sessions={sessions}
       setlists={setlists}
-      isSetlistsLoading={setlistsQuery.isLoading}
+      setlistsRead={setlistsQuery}
     />
   );
 }

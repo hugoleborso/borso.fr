@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { hasSentFileToPresignedUrl } from '../../lib/object-upload.adapter';
 import { useSignChartUpload } from '../../lib/queries/uploads.queries';
 import {
@@ -48,8 +49,8 @@ export function useChartUpload(songId: string | undefined): ChartUploadControlle
         return null;
       }
       return { kind: validated.kind, objectKey: signed.objectKey };
-    } catch {
-      setError(t('catalog.uploadFailed'));
+    } catch (uploadError) {
+      setError(t(selectUnkeptFailureKey(uploadError, 'catalog.uploadFailed')));
       return null;
     }
   };

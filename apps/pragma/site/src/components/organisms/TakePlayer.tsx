@@ -5,6 +5,8 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
   type ListedTake,
@@ -192,7 +194,9 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
       </div>
 
       {comments.length === 0 ? (
-        <p className="text-meta text-ink-soft italic m-0">{t('takes.player.noComments')}</p>
+        <ReadStatus outcome={selectReadOutcome([commentsQuery])}>
+          <p className="text-meta text-ink-soft italic m-0">{t('takes.player.noComments')}</p>
+        </ReadStatus>
       ) : (
         <ul className="flex flex-col gap-2 m-0 p-0 list-none">
           {comments.map((comment) => {

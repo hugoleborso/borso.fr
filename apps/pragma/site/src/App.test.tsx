@@ -107,4 +107,57 @@ describe('the application shell', () => {
     expect(dismissNames).not.toContain('Dismiss');
     expect(dismissNames.length).toBeGreaterThan(0);
   });
+
+  it.each([
+    [
+      '/recover',
+      {
+        'recover-username': 'ada',
+        'recover-shared-password': 'the shared password',
+        'recover-new-password': 'a long enough password',
+      },
+    ],
+    ['/login', { 'login-username': 'ada', 'login-password': 'a long enough password' }],
+  ])(
+    'says that the form at %s needs the network when its request is cut, and keeps what was typed',
+    async (address, typed) => {
+      globalThis.history.replaceState({}, '', address);
+      fetchStub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+      const { container } = render(
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <App />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(container.querySelector('form')).not.toBeNull());
+      const fields = Object.entries(typed).map(([id, value]) => {
+        const field = container.querySelector(`#${id}`);
+        if (field === null) throw new Error(`the field ${id} is missing`);
+        fireEvent.change(field, { target: { value } });
+        return { field, value };
+      });
+      const submit = container.querySelector('button[type="submit"]');
+      if (submit === null) throw new Error('the submit button is missing');
+      await waitFor(() => expect(submit).toHaveProperty('disabled', false));
+      fireEvent.click(submit);
+      expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('common.needsNetwork'));
+      for (const { field, value } of fields) expect(field).toHaveProperty('value', value);
+    },
+  );
+
+  it('says that answering an assistant needs the network when the request is cut', async () => {
+    rememberSessionMarker();
+    globalThis.history.replaceState({}, '', '/oauth/consent?client_id=assistant');
+    fetchStub = stubFetch((request) =>
+      request.method === 'POST'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
+    );
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: i18next.t('consent.allow') }));
+    expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('common.needsNetwork'));
+  });
 });

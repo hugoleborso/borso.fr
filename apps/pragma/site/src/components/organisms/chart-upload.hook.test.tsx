@@ -11,6 +11,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { hasSentFileToPresignedUrl } from '../../lib/object-upload.adapter';
+import { NetworkDropError } from '../../lib/read-batch.core';
 import { FILE_DROP_MAX_BYTES, FILE_DROP_MAX_MEBIBYTES } from '../molecules/file-drop.utils';
 import { type ChartUploadResult, useChartUpload } from './chart-upload.hook';
 
@@ -20,6 +21,8 @@ const UPLOAD_URL = 'http://storage.test/chart.png';
 const OBJECT_KEY = 'chart/song-1/chart.png';
 const PHOTO = new File(['photo'], 'chart.png', { type: 'image/png' });
 const UPLOAD_FAILED = 'Upload failed. Please try again.';
+
+const NEEDS_NETWORK = 'This needs the network. Check the connection, then try again.';
 
 const activeStubs: FetchStub[] = [];
 
@@ -82,6 +85,21 @@ describe('useChartUpload', () => {
       expect(chartUpload.current.error).toBeNull();
     },
   );
+
+  it('says it needs the network when the signing is cut', async () => {
+    activeStubs.push(stubFetch(() => Promise.reject(new TypeError('Failed to fetch'))));
+    const chartUpload = renderUpload();
+    expect(await uploadFile(chartUpload, PHOTO)).toBeNull();
+    expect(chartUpload.current.error).toBe(NEEDS_NETWORK);
+  });
+
+  it('says it needs the network when the transfer is cut', async () => {
+    answerUpload(200, true);
+    vi.mocked(hasSentFileToPresignedUrl).mockRejectedValueOnce(new NetworkDropError('unreachable'));
+    const chartUpload = renderUpload();
+    expect(await uploadFile(chartUpload, PHOTO)).toBeNull();
+    expect(chartUpload.current.error).toBe(NEEDS_NETWORK);
+  });
 
   it('turns down a file that is too large, with the limit, and sends nothing', async () => {
     const server = answerUpload(200, true);

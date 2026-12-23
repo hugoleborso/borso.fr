@@ -398,6 +398,16 @@ export const pragmaManifest: ArchitectureManifest = {
       access: 'open',
     },
     {
+      id: 'browser-broadcast-channel',
+      icon: '📣',
+      name: 'Broadcast Channel',
+      technology: 'Browser Broadcast Channel API',
+      description:
+        'Tells the other open tabs that the changes kept on the device moved, so each tab counts the changes of all of them.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-indexeddb',
       icon: '🗄️',
       name: 'IndexedDB',

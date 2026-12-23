@@ -4,6 +4,7 @@ import { selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
@@ -57,7 +58,7 @@ export interface SessionDetailProps {
   readonly members: readonly ListedMember[];
   readonly sessions: readonly ListedSession[];
   readonly setlists: readonly SetlistSummary[];
-  readonly isSetlistsLoading: boolean;
+  readonly setlistsRead: ScreenRead;
 }
 
 interface CreatedSetlist {
@@ -115,6 +116,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const isPractice = session.kind === 'practice';
   const songs = songsQuery.data?.songs ?? NO_ROWS;
   const practiceSongs = usePracticeSongs(isPractice, setlists, songs);
+  const setlistsOutcome = selectReadOutcome([props.setlistsRead]);
+  const practiceSongsOutcome = setlistsOutcome === 'read' ? practiceSongs.outcome : setlistsOutcome;
   const orderSongs = useOrderPracticeSongs(session, setlists, practiceSongs);
   const now = new Date(nowEpochMs);
   const isPickerShown = isPreparedConcertPickerShown({
@@ -130,7 +133,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     setSearchParams({ [SESSION_VIEW_PARAM]: nextView }, { replace: true });
   };
   const pills = selectSessionPills({
-    isLoading: props.isSetlistsLoading || practiceSongs.isLoading,
+    isLoading: practiceSongsOutcome !== 'read',
     isPractice,
     sessionId: session.id,
     firstSetlistId: setlists[0]?.id ?? null,
@@ -227,18 +230,13 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
       <SessionSetlistPreviews
         sessionId={session.id}
         setlists={setlists}
-        isLoading={props.isSetlistsLoading}
+        outcome={setlistsOutcome}
         isEmpty={pills.isAddSetlistShown}
         onAddSetlist={() => setSetlistChooser('add')}
         onAttachSetlist={() => setSetlistChooser('attach')}
       />
     ),
-    songs: (
-      <PracticeSongList
-        songs={practiceSongs.songs}
-        isLoading={props.isSetlistsLoading || practiceSongs.isLoading}
-      />
-    ),
+    songs: <PracticeSongList songs={practiceSongs.songs} outcome={practiceSongsOutcome} />,
     tasks: <SessionTasks sessionId={session.id} />,
     takes: <SessionTakes sessionId={session.id} />,
     details: detailsPanel,

@@ -5,6 +5,7 @@ import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { scrollIntoViewWhenAddressed } from '../../lib/anchor-scroll.adapter';
 import { ApiError } from '../../lib/api.client';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import {
   useAddCalendarFeed,
   useRemoveCalendarFeed,
@@ -43,7 +44,9 @@ export function CalendarFeedCard(): JSX.Element {
           } catch (error) {
             const status = error instanceof ApiError ? error.status : null;
             setCalendarFeedError(
-              t(selectCalendarFeedErrorKey(status), { count: CALENDAR_FEEDS_PER_MEMBER_MAX }),
+              t(selectUnkeptFailureKey(error, selectCalendarFeedErrorKey(status)), {
+                count: CALENDAR_FEEDS_PER_MEMBER_MAX,
+              }),
             );
             return 'refused';
           }

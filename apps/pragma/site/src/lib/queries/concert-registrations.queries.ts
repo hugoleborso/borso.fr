@@ -4,15 +4,16 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
+import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import { ApiError, api } from '../api.client';
 import { sendFileToPresignedUrl } from '../object-upload.adapter';
+import { NetworkDropError } from '../read-batch.core';
 import { writeKeepingStaleness } from './cache-write.queries';
 import {
   forgetRegistration,
   rememberFirstRegistration,
   type StoredRegistration,
 } from '../registration-token.adapter';
-import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import {
   checkPoster,
   isPdfPoster,
@@ -284,6 +285,7 @@ async function uploadPoster(sessionId: string, poster: PosterFile): Promise<stri
   if (!minted.ok) throw new ApiError(minted.status, `poster upload ${minted.status}`, null);
   const { uploadUrl, s3Key } = await minted.json();
   const sent = await sendFileToPresignedUrl(uploadUrl, poster.file);
+  if (sent.kind === 'unreachable') throw new NetworkDropError('poster unreachable');
   if (sent.kind !== 'sent') throw new ApiError(UPLOAD_REFUSED_STATUS, `poster ${sent.kind}`, null);
   return s3Key;
 }

@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { Badge } from '../../components/atoms/Badge';
 import { BottomActions } from '../../components/atoms/BottomActions';
@@ -124,6 +125,8 @@ export function ImprovementsPage(): JSX.Element {
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
 
+  const isListUnread = list.error === null && selectReadOutcome([list]) === 'unread';
+
   const filterOptions = [
     {
       value: OPEN_STATUSES,
@@ -160,7 +163,12 @@ export function ImprovementsPage(): JSX.Element {
         {list.isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
-        {visibleImprovements.length === 0 && !list.isLoading ? (
+        {isListUnread ? (
+          <li className="text-danger text-meta" role="alert">
+            {t('common.readFailed')}
+          </li>
+        ) : null}
+        {visibleImprovements.length === 0 && list.data !== undefined ? (
           <li className="text-ink-soft italic text-meta">{t('improvements.empty')}</li>
         ) : null}
         {visibleImprovements.map((row) => (

@@ -3,6 +3,8 @@
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
@@ -40,6 +42,7 @@ export function SessionSetlistPreview({
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
 
+  const outcome = selectReadOutcome([entriesQuery, songsQuery]);
   const songsById = useMemo(() => indexById(songsQuery.data?.songs ?? NO_ROWS), [songsQuery.data]);
   const preview = useMemo(
     () => buildSetlistPreview(entriesQuery.data?.entries ?? NO_ROWS, songsById),
@@ -63,7 +66,9 @@ export function SessionSetlistPreview({
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 text-ink no-underline"
         >
           <span className="truncate font-display text-title">{setlistName}</span>
-          <span className="text-meta text-ink-soft">{summary}</span>
+          <ReadStatus outcome={outcome}>
+            <span className="text-meta text-ink-soft">{summary}</span>
+          </ReadStatus>
         </Link>
         <Menu label={t('sessions.setlistActions', { name: setlistName })} items={menuItems} />
       </div>

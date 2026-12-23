@@ -2,6 +2,8 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type ConcertRegistrationEntry,
   useConcertRegistrations,
@@ -186,7 +188,9 @@ export function ConcertRegistrationsCard({
           </p>
         ) : null}
         {registeredPeople.length === 0 ? (
-          <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
+          <ReadStatus outcome={selectReadOutcome([registrations])}>
+            <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
+          </ReadStatus>
         ) : (
           <SearchableRegistrationList
             registrations={registeredPeople}

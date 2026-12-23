@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
 import {
@@ -55,7 +56,7 @@ function ConsentQuestion(props: ConsentQuestionProps): JSX.Element {
       </div>
       {decideConsent.isError ? (
         <p role="alert" className="mt-3 text-meta text-danger">
-          {t('consent.failed')}
+          {t(selectUnkeptFailureKey(decideConsent.error, 'consent.failed'))}
         </p>
       ) : null}
     </>

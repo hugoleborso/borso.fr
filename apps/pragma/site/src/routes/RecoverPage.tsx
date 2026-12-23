@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '../components/atoms/Card';
 import { RecoverPasswordForm } from '../components/organisms/RecoverPasswordForm';
 import { ApiError } from '../lib/api.client';
+import { selectUnkeptFailureKey } from '../lib/needs-network.utils';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { useRecoverPassword } from '../lib/queries/auth.queries';
 import { DEFAULT_POST_LOGIN_PATH, selectRecoverErrorMessageKey } from './login.core';
@@ -34,7 +35,9 @@ export function RecoverPage(): JSX.Element {
               navigateTo(DEFAULT_POST_LOGIN_PATH, { replace: true });
             } catch (error) {
               const status = error instanceof ApiError ? error.status : null;
-              setServerError(t(selectRecoverErrorMessageKey(status)));
+              setServerError(
+                t(selectUnkeptFailureKey(error, selectRecoverErrorMessageKey(status))),
+              );
             }
           }}
         />

@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isCutByNetwork, selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { ApiError } from '../../lib/api.client';
 import { useChangePassword } from '../../lib/queries/me.queries';
 import { selectLoginErrorMessageKey } from '../../routes/login.core';
@@ -26,9 +27,11 @@ export function PasswordChangeCard(): JSX.Element {
           try {
             await changePassword.mutateAsync(values);
             setPasswordMessage(t('account.passwordChanged'));
+            return 'answered';
           } catch (error) {
             const status = error instanceof ApiError ? error.status : null;
-            setPasswordError(t(selectLoginErrorMessageKey(status)));
+            setPasswordError(t(selectUnkeptFailureKey(error, selectLoginErrorMessageKey(status))));
+            return isCutByNetwork(error) ? 'cut' : 'answered';
           }
         }}
       />

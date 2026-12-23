@@ -44,6 +44,21 @@ describe('the tab id on API calls', () => {
   });
 });
 
+describe('a write that is never kept', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fails as a cut of the network when no answer came', async () => {
+    const cut = new TypeError('Failed to fetch');
+    vi.stubGlobal('fetch', () => Promise.reject(cut));
+
+    await expect(
+      api.api.me.password.$put({ json: { currentPassword: 'old', newPassword: 'new' } }),
+    ).rejects.toMatchObject({ name: 'NetworkDropError', cause: cut });
+  });
+});
+
 function answerBatch(...answers: readonly { status: number; body: unknown }[]): Response {
   return new Response(
     JSON.stringify({

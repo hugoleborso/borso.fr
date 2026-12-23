@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { selectOwnSetlistId, useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
@@ -20,7 +21,7 @@ const NO_SETLIST_IDS: readonly string[] = [];
 
 export interface PracticeSongs<TSong extends PracticeListedSong> {
   readonly entriesBySetlistId: Readonly<Record<string, readonly PracticeSongsEntry[]>>;
-  readonly isLoading: boolean;
+  readonly outcome: ReadOutcome;
   readonly songsById: Readonly<Record<string, TSong>>;
   readonly songIds: readonly string[];
   readonly songs: readonly TSong[];
@@ -41,7 +42,7 @@ export function usePracticeSongs<TSong extends PracticeListedSong>(
   const songIds = listPracticeSongIds(setlists, practiceEntries.entriesBySetlistId);
   return {
     entriesBySetlistId: practiceEntries.entriesBySetlistId,
-    isLoading: practiceEntries.isLoading,
+    outcome: practiceEntries.outcome,
     songsById,
     songIds,
     songs: songIds.flatMap((songId) => songsById[songId] ?? []),

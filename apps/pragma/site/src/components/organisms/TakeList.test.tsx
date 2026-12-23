@@ -29,6 +29,7 @@ describe('TakeList', () => {
     render(
       <TakeList
         rows={[LISTED_ROW]}
+        outcome="read"
         sessions={[PRACTICE_SESSION]}
         selectedTakeId={null}
         onSelect={vi.fn()}

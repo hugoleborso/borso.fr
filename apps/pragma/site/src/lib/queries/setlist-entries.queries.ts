@@ -7,6 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { selectReadOutcome } from '../read-outcome.utils';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { setlistKeys } from './setlists.queries';
 import {
@@ -89,7 +90,7 @@ export function useEntriesOfSetlists(setlistIds: readonly string[]) {
       entriesBySetlistId: Object.fromEntries(
         setlistIds.map((setlistId, index) => [setlistId, results[index]?.data?.entries ?? []]),
       ),
-      isLoading: results.some((result) => result.isLoading),
+      outcome: selectReadOutcome(results),
     }),
   });
 }

@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { selectMissingSketchMessageKey } from './missing-sketch.core';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
@@ -21,8 +22,6 @@ import {
 import { useInspirationsList } from '../../lib/queries/inspirations.queries';
 import { useSketch } from '../../lib/queries/sketches.queries';
 
-const NO_INSPIRATIONS: readonly never[] = [];
-
 // @FollowsBlueprint route-detail-page
 export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
@@ -37,9 +36,8 @@ export function SketchPage(): JSX.Element {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const sketch = sketchQuery.data?.sketch ?? null;
-  const inspirations = inspirationsQuery.data?.inspirations ?? NO_INSPIRATIONS;
 
-  if (sketchQuery.isLoading || inspirationsQuery.isLoading) {
+  if (sketchQuery.isLoading) {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -49,7 +47,7 @@ export function SketchPage(): JSX.Element {
   if (sketch === null) {
     return (
       <NotFoundNotice
-        message={t('sketch.notFound')}
+        message={t(selectMissingSketchMessageKey(sketchQuery.error))}
         backTo="/compos"
         backLabel={t('compos.title')}
       />
@@ -79,7 +77,7 @@ export function SketchPage(): JSX.Element {
           />
         }
       />
-      <SketchEditor sketch={sketch} inspirations={inspirations} />
+      <SketchEditor sketch={sketch} library={inspirationsQuery} />
       {isRenaming ? (
         <NameSheet
           sheetTitle={t('compos.rename')}

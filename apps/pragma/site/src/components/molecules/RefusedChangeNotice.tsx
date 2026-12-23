@@ -23,7 +23,9 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
     >
       <Icon name="warn" size="sm" className="text-danger" />
       <span className="min-w-0 flex-1">
-        <span className="block">{t('common.changeRefused')}</span>
+        <span className="block">
+          {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
+        </span>
         <span className="block truncate font-medium">
           {change.title === null ? section : `${section} · ${change.title}`}
         </span>
@@ -33,7 +35,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
           {t('common.sendAgain')}
         </Button>
       ) : null}
-      <IconButton icon="close" label={t('common.close')} onClick={props.onDismiss} />
+      <IconButton icon="close" label={t('common.dropChange')} onClick={props.onDismiss} />
     </div>
   );
 }

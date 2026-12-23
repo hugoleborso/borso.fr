@@ -2,6 +2,7 @@
 
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useTakesOfSong } from '../../lib/queries/takes.queries';
 import { takeQueue } from '../../lib/take-queue.setup';
@@ -45,6 +46,7 @@ export function SongTakes({
       ),
     [serverTakes, queued, songId],
   );
+  const outcome = selectReadOutcome([takesQuery]);
   const selectedTake = serverTakes.find((take) => take.id === selectedTakeId) ?? null;
 
   return (
@@ -60,22 +62,14 @@ export function SongTakes({
           onClick={() => setIsUploadOpen(true)}
         />
       </div>
-      {takesQuery.isError ? (
-        <p className="text-danger text-meta m-0 mb-2" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-      {takesQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
-      ) : (
-        <TakeList
-          rows={rows}
-          sessions={sessions}
-          selectedTakeId={selectedTakeId}
-          onSelect={onSelectTake}
-          onRetry={(takeId) => void takeQueue.retry(takeId)}
-        />
-      )}
+      <TakeList
+        rows={rows}
+        sessions={sessions}
+        selectedTakeId={selectedTakeId}
+        onSelect={onSelectTake}
+        onRetry={(takeId) => void takeQueue.retry(takeId)}
+        outcome={outcome}
+      />
       {selectedTake === null ? null : (
         <div className="mt-3">
           <TakePlayer

@@ -29,7 +29,7 @@ const DEFAULTS = [
 function renderMatrix(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <MasteryMatrix members={MEMBERS} instruments={INSTRUMENTS} />
+      <MasteryMatrix members={MEMBERS} instruments={INSTRUMENTS} outcome="read" />
     </QueryClientProvider>,
   );
 }

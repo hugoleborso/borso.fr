@@ -10,7 +10,7 @@ const REFUSAL = { key: 'key-1', root: 'tasks', title: 'Strings', canSendAgain: f
 describe('the notice of a refused change', () => {
   afterEach(cleanup);
 
-  it('says what was refused, and closes', () => {
+  it('says what was refused, and names the control that drops the change', () => {
     const onDismiss = vi.fn();
     render(
       <RefusedChangeNotice change={REFUSAL} onDismiss={onDismiss} onSendAgain={() => undefined} />,
@@ -18,11 +18,11 @@ describe('the notice of a refused change', () => {
     expect(screen.getByRole('alert').textContent).toContain('The server refused a change.');
     expect(screen.getByRole('alert').textContent).toContain('Strings');
     expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it('offers to send again a change the server failed on', () => {
+  it('says that a change set aside was not saved, never that it was refused, and offers to send it again', () => {
     const onSendAgain = vi.fn();
     render(
       <RefusedChangeNotice
@@ -31,6 +31,8 @@ describe('the notice of a refused change', () => {
         onSendAgain={onSendAgain}
       />,
     );
+    expect(screen.getByRole('alert').textContent).toContain('A change was not saved.');
+    expect(screen.getByRole('alert').textContent).not.toContain('refused');
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
     expect(onSendAgain).toHaveBeenCalledOnce();
   });

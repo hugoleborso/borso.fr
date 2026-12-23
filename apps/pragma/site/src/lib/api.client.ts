@@ -5,8 +5,10 @@ import { hc } from 'hono/client';
 import { createDeviceNotes } from './device-notes.utils';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
+import { announceEachWrite, createOutboxTabs } from './outbox-tabs.adapter';
 import { isWriteInProgress, type KeptChange, toChangeRequest, toRequestInit } from './outbox.core';
 import { createOutbox, type OutboxAttempt } from './outbox.store';
+import { NetworkDropError } from './read-batch.core';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
 import {
   buildEndedSessionBody,
@@ -92,6 +94,15 @@ async function sendToServer(input: RequestInfo | URL, init?: RequestInit): Promi
   return response;
 }
 
+async function sendUnkept(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await sendToServer(input, init);
+  } catch (error) {
+    const isWriteCut = error instanceof TypeError && isWriteMethod(init?.method);
+    throw isWriteCut ? new NetworkDropError(error) : error;
+  }
+}
+
 async function sendKeptChange(change: KeptChange): Promise<OutboxAttempt> {
   try {
     const response = await sendToServer(`${API_BASE}${change.path}`, toRequestInit(change));
@@ -117,8 +128,10 @@ function waitInBrowser(milliseconds: number): Promise<void> {
   });
 }
 
+export const outboxTabs = createOutboxTabs();
+
 export const outbox = createOutbox({
-  storage: readBrowserOutboxStorage(),
+  storage: announceEachWrite(readBrowserOutboxStorage(), outboxTabs),
   notes: createDeviceNotes(deviceStorage),
   send: sendKeptChange,
   runExclusively: runInOneTab,
@@ -139,7 +152,7 @@ export async function fetchWatchingSessionEnd(
   const request = toChangeRequest(input, signedInit, API_BASE);
   const kept = request === null ? null : outbox.leave(request);
   if (kept !== null) return await kept;
-  const response = await sendToServer(input, signedInit);
+  const response = await sendUnkept(input, signedInit);
   const isSessionEnded = await isSessionEndedBy(response);
   if (isSessionEnded) endSession();
   return response;

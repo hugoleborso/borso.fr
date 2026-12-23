@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import {
   type SetlistSummary,
@@ -66,12 +68,11 @@ export function AttachSetlistDialog({
             </span>
           </ListRow>
         )}
-        {setlistsQuery.isLoading ? (
-          <p className="text-meta text-ink-soft">{t('common.loading')}</p>
-        ) : null}
-        {!setlistsQuery.isLoading && candidates.length === 0 ? (
-          <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
-        ) : null}
+        <ReadStatus outcome={selectReadOutcome([setlistsQuery])}>
+          {candidates.length === 0 ? (
+            <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
+          ) : null}
+        </ReadStatus>
         {candidates.map((setlist) => (
           <ListRow
             key={setlist.id}

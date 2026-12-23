@@ -2,6 +2,8 @@
 
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTasksList } from '../../lib/queries/tasks.queries';
@@ -41,7 +43,9 @@ export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
       </h2>
       <FailureNotice changeError={taskSheet.pageError} />
       {sessionTasks.length === 0 ? (
-        <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
+        <ReadStatus outcome={selectReadOutcome([tasksQuery])}>
+          <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
+        </ReadStatus>
       ) : (
         <TaskList
           label={t('sessions.whoDoesWhat')}

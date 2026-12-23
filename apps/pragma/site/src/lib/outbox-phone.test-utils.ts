@@ -6,6 +6,7 @@ import {
   type FakeRecordDatabase,
 } from './fake-record-database.test-utils';
 import { openOutboxStorage, type RunExclusively } from './outbox.adapter';
+import { announceEachWrite } from './outbox-tabs.adapter';
 import type { ChangeRequest, KeptChange, OutboxAlert } from './outbox.core';
 import { createFakeNoteStorage, type FakeNoteStorage } from './outbox.test-utils';
 import { createOutbox, type Outbox, type OutboxAttempt } from './outbox.store';
@@ -34,6 +35,7 @@ export interface Phone {
   readonly database: FakeRecordDatabase;
   readonly notes: FakeNoteStorage;
   isOnline: boolean;
+  doTabsHearEachOther: boolean;
   memberId: string | null;
   readonly sent: KeptChange[];
   readonly rowsAtSend: string[][];
@@ -49,6 +51,7 @@ export interface Phone {
 const titleSchema = z.object({ title: z.string() });
 
 export function createPhone(): Phone {
+  const openTabs = new Set<Outbox>();
   const locks = new Map<string, Promise<unknown>>();
   let opening = 0;
   const never = <Result>(): Promise<Result> => new Promise(() => undefined);
@@ -64,6 +67,7 @@ export function createPhone(): Phone {
     database: createFakeRecordDatabase('key'),
     notes: createFakeNoteStorage(),
     isOnline: true,
+    doTabsHearEachOther: false,
     memberId: 'member-1',
     sent: [],
     rowsAtSend: [],
@@ -72,8 +76,12 @@ export function createPhone(): Phone {
     openApp: () => {
       const ownOpening = opening;
       const isClosed = (): boolean => ownOpening !== opening;
-      const outbox = createOutbox({
-        storage: openOutboxStorage(phone.database),
+      const tellOtherTabs = (): void => {
+        if (isClosed() || !phone.doTabsHearEachOther) return;
+        for (const tab of openTabs) if (tab !== outbox) void tab.readAgain();
+      };
+      const outbox: Outbox = createOutbox({
+        storage: announceEachWrite(openOutboxStorage(phone.database), { announce: tellOtherTabs }),
         notes: createDeviceNotes(phone.notes),
         send: async (change) => {
           phone.sent.push(change);
@@ -93,6 +101,7 @@ export function createPhone(): Phone {
         buildSessionEndedResponse: () => new Response(null, { status: 401 }),
       });
       outbox.onAlert((alert) => phone.alerts.push(alert));
+      openTabs.add(outbox);
       return outbox;
     },
     signOut: (outbox) => {
@@ -105,6 +114,7 @@ export function createPhone(): Phone {
     },
     closeEveryApp: () => {
       opening += 1;
+      openTabs.clear();
       locks.clear();
     },
     titles: () =>

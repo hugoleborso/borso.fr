@@ -3,6 +3,8 @@
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
@@ -130,7 +132,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const session = sessionQuery.data?.session ?? null;
   const sessionPath = `/sessions/${sessionId}`;
 
-  if (sessionQuery.isLoading || setlistsQuery.isLoading || setlistEntries.isLoading) {
+  const setlistsOutcome = selectReadOutcome([setlistsQuery]);
+  const songsOutcome = setlistsOutcome === 'read' ? setlistEntries.outcome : setlistsOutcome;
+
+  if (sessionQuery.isLoading || songsOutcome === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -163,7 +168,9 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           title={t('practice.title')}
           className="mb-0 sm:mb-0"
         />
-        <EmptyState icon="sessions">{t('practice.notOffered')}</EmptyState>
+        <ReadStatus outcome={songsOutcome}>
+          <EmptyState icon="sessions">{t('practice.notOffered')}</EmptyState>
+        </ReadStatus>
       </section>
     );
   }
@@ -235,6 +242,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           selectedTakeId={selectedTakeId}
           onSelect={setSelectedTakeId}
           onRetry={(takeId) => void takeQueue.retry(takeId)}
+          outcome={selectReadOutcome([takesQuery])}
         />
         {selectedTake === null ? null : (
           <TakePlayer

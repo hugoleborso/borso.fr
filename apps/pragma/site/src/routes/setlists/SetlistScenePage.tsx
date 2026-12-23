@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { resolveLineup } from '@domain/lineup.core';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
 import { Button } from '../../components/atoms/Button';
@@ -29,7 +30,6 @@ import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
-import { resolveLineup } from '@domain/lineup.core';
 import { selectChordProCharts, selectChordProText } from '../catalog/chart-kind.utils';
 import { useChartSwitch } from '../catalog/chart-switch.hook';
 import { selectHeldInstrumentIds } from '../catalog/opening-chart.core';
@@ -244,7 +244,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
       >
         {setlistEntries.length === 0 ? (
           <p className="text-center font-display text-title text-stage-ink-dim py-20">
-            {t('setlist.emptyList')}
+            {t(entriesQuery.data === undefined ? 'common.readFailed' : 'setlist.emptyList')}
           </p>
         ) : (
           <>

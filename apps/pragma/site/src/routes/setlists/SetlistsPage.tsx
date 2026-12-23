@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { Button } from '../../components/atoms/Button';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { FailureNotice } from '../../components/molecules/FailureNotice';
@@ -40,18 +42,18 @@ export function SetlistsPage(): JSX.Element {
     [setlistsQuery.data, sessionsQuery.data],
   );
 
-  const isLoading = setlistsQuery.isLoading || sessionsQuery.isLoading;
+  const outcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
+  const readError = setlistsQuery.error ?? sessionsQuery.error;
+  const isListShown = outcome === 'read' || rows.length > 0;
+  const isUnexplained = readError === null || outcome === 'loading';
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader title={t('setlist.title')} />
 
-      <FailureNotice readError={setlistsQuery.error ?? sessionsQuery.error} className="mb-3" />
-      {isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : (
-        <SetlistCatalogList rows={rows} />
-      )}
+      <FailureNotice readError={readError} className="mb-3" />
+      {isUnexplained ? <ReadStatus outcome={outcome} /> : null}
+      {isListShown ? <SetlistCatalogList rows={rows} /> : null}
 
       {isCreating ? (
         <CreateSetlistDialog

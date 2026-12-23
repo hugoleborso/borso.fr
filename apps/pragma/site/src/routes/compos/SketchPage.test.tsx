@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -10,6 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { sketchKeys } from '../../lib/queries/sketches.queries';
 import { SketchPage } from './SketchPage';
 
 const COMPOSITION_ID = '11111111-1111-4111-8111-111111111111';
@@ -43,8 +44,9 @@ function answerApi(songId: string | null, catalogueStatus: number) {
   };
 }
 
-function renderSketchPage(): ReturnType<typeof createIsolatedQueryClient> {
-  const queryClient = createIsolatedQueryClient();
+function renderSketchPage(
+  queryClient = createIsolatedQueryClient(),
+): ReturnType<typeof createIsolatedQueryClient> {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
@@ -111,5 +113,30 @@ describe('the sketch page', () => {
 
     expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  describe('with no network', () => {
+    beforeEach(() => onlineManager.setOnline(false));
+    afterEach(() => onlineManager.setOnline(true));
+
+    it('opens a composition it holds, and says that the library of its clips could not be loaded', () => {
+      const queryClient = createIsolatedQueryClient();
+      const clip = { id: 'clip-1', laneId: 'lane-1', inspirationId: 'unread', offsetSeconds: 0 };
+      queryClient.setQueryData(sketchKeys.detail(COMPOSITION_ID), {
+        sketch: { composition: compositionWith(null), lanes: [], clips: [clip] },
+      });
+      renderSketchPage(queryClient);
+      expect(screen.getByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
+      expect(screen.getByRole('alert').textContent).toBe(
+        'The latest data could not be loaded. Check the connection.',
+      );
+    });
+
+    it('says the page could not be loaded, not that the composition is gone', () => {
+      renderSketchPage();
+      expect(screen.getByRole('alert').textContent).toBe(
+        'This page could not be loaded. Check the connection, then try again.',
+      );
+    });
   });
 });

@@ -4,6 +4,8 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
   type ClipPosition,
@@ -43,9 +45,14 @@ import { SketchClipSheet } from './SketchClipSheet';
 import { NameSheet } from './NameSheet';
 import { SketchTimeline } from './SketchTimeline';
 
+export interface InspirationLibrary {
+  readonly data: { readonly inspirations: readonly InspirationRecord[] } | undefined;
+  readonly isLoading: boolean;
+}
+
 export interface SketchEditorProps {
   readonly sketch: SketchRecord;
-  readonly inspirations: readonly InspirationRecord[];
+  readonly library: InspirationLibrary;
 }
 
 interface OpenLaneSheet {
@@ -57,12 +64,15 @@ interface ClipTarget {
   readonly offsetSeconds: number;
 }
 
+const NO_INSPIRATIONS: readonly never[] = [];
 const NEW_INSPIRATION_VALUES = startInspirationForm(null);
 
 // @FollowsBlueprint organism-query-owning
-export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.Element {
+export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Element {
   const { t } = useTranslation();
   const compositionId = sketch.composition.id;
+  const inspirations = library.data?.inspirations ?? NO_INSPIRATIONS;
+  const libraryOutcome = selectReadOutcome([library]);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const addLane = useAddSketchLane();
   const renameLane = useRenameSketchLane();
@@ -163,6 +173,7 @@ export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.E
           {t('sketch.reloaded')}
         </HintText>
       )}
+      {sketch.clips.length === 0 ? null : <ReadStatus outcome={libraryOutcome} />}
       {sketch.lanes.length > 0 ? null : <HintText tone="muted">{t('sketch.empty')}</HintText>}
       <SketchTimeline
         timeline={timeline}
@@ -193,6 +204,7 @@ export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.E
       {pickerTarget === null ? null : (
         <InspirationPickerSheet
           inspirations={inspirations.map(projectInspirationCard)}
+          outcome={libraryOutcome}
           onPick={placeInspiration}
           onCreate={startNewInspiration}
           onClose={() => setPickerTarget(null)}

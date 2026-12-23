@@ -225,4 +225,19 @@ describe('NotificationSettings', () => {
     expect(await readAlertText()).toBe('That change could not be saved.');
     expect(isChecked(takes)).toBe(true);
   });
+
+  it('says that enabling a device needs the network when the request is cut', async () => {
+    device.subscribeToPush.mockResolvedValue(SAVED_SUBSCRIPTION);
+    api = stubFetch((request) => {
+      if (request.method === 'POST') return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(
+        jsonResponse(request.url.includes('vapid') ? { key: 'public-key' } : PREFERENCES),
+      );
+    });
+    renderSettings();
+    await userEvent.click(await screen.findByRole('button', { name: ENABLE_LABEL }));
+    expect(await readAlertText()).toBe(
+      'This needs the network. Check the connection, then try again.',
+    );
+  });
 });

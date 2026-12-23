@@ -3,6 +3,8 @@
 import type { ParseKeys } from 'i18next';
 import { type JSX, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import {
   type AssistantInstallationId,
@@ -63,7 +65,9 @@ export function AssistantConnections(): JSX.Element {
         {t('account.assistants.connected')}
       </h4>
       {connectedGrants.length === 0 ? (
-        <p className="text-meta text-ink-soft m-0">{t('account.assistants.empty')}</p>
+        <ReadStatus outcome={selectReadOutcome([grants])}>
+          <p className="text-meta text-ink-soft m-0">{t('account.assistants.empty')}</p>
+        </ReadStatus>
       ) : (
         <ul className="list-none p-0 m-0 flex flex-col divide-y divide-rule">
           {connectedGrants.map((grant) => (
