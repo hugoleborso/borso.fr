@@ -18,11 +18,12 @@ const SCROLL_SCAN = `(() => {
   };
   const isLocked = (axis) => [ROOT, document.body].some((element) => /hidden|clip/.test(getComputedStyle(element)['overflow' + axis]));
   const AXES = [
-    { name: 'down', key: 'Y', content: 'scrollHeight', view: 'clientHeight', start: 'top', end: 'bottom' },
-    { name: 'sideways', key: 'X', content: 'scrollWidth', view: 'clientWidth', start: 'left', end: 'right' },
+    { name: 'down', key: 'Y', content: 'scrollHeight', view: 'clientHeight', start: 'top', end: 'bottom', length: 'height' },
+    { name: 'sideways', key: 'X', content: 'scrollWidth', view: 'clientWidth', start: 'left', end: 'right', length: 'width' },
   ];
   const measureRows = (list, axis) => {
     const boxes = [...list.children].map((row) => row.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+    if ([...list.children].some((row) => Number(row.getAttribute('aria-setsize')) > list.children.length)) return list.getBoundingClientRect()[axis.length];
     return boxes.length < 2 ? 0 : Math.max(...boxes.map((box) => box[axis.end])) - Math.min(...boxes.map((box) => box[axis.start]));
   };
   const describe = (element) => element === ROOT ? 'the page' : element.tagName.toLowerCase() + ' "' + (element.getAttribute('aria-label') || element.textContent).trim().slice(0, 40) + '"';

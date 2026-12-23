@@ -6,6 +6,7 @@ import { Icon } from '@/components/atoms/Icon';
 interface ModalProps {
   title: string;
   closeLabel: string;
+  isTextViewer?: boolean;
   children: ReactNode;
   onClose: () => void;
 }
@@ -15,6 +16,7 @@ const DIALOG_CLASS =
   'backdrop:bg-scrim roomy:m-auto roomy:w-[min(440px,90vw)]';
 
 const SHEET_CLASS =
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of the sheet, such as the moves of Explore, or a text opened on purpose
   'flex flex-col gap-4 max-h-[88dvh] overflow-y-auto px-4 pt-2 ' +
   'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-page ' +
   'roomy:p-5 roomy:rounded-card';
@@ -29,7 +31,7 @@ function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
 }
 
 // @FollowsBlueprint atom-plain
-export function Modal({ title, closeLabel, children, onClose }: ModalProps) {
+export function Modal({ title, closeLabel, isTextViewer = false, children, onClose }: ModalProps) {
   return createPortal(
     <dialog
       ref={openAsModalDialog}
@@ -39,7 +41,7 @@ export function Modal({ title, closeLabel, children, onClose }: ModalProps) {
         if (!event.currentTarget.open) onClose();
       }}
     >
-      <div className={SHEET_CLASS}>
+      <div className={SHEET_CLASS} data-text-viewer={isTextViewer ? '' : undefined}>
         <div className="flex items-center justify-between gap-3 pt-2">
           <DisplayTitle text={title} size="section" />
           <button

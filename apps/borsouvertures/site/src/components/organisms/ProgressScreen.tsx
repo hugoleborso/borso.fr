@@ -12,7 +12,7 @@ import { ProgressOpenings } from './ProgressOpenings';
 import { ProgressSkills } from './ProgressSkills';
 import type { AppScreenProps } from './screen.types';
 
-type ProgressSection = 'openings' | 'skills' | 'memory';
+type ProgressSection = 'openings' | 'skills' | 'memory' | 'level';
 
 const PROGRESS_TABS_ID = 'progress';
 
@@ -20,12 +20,14 @@ const PROGRESS_SECTIONS = [
   'openings',
   'skills',
   'memory',
+  'level',
 ] as const satisfies readonly ProgressSection[];
 
 const SECTION_LABEL_KEY_BY_SECTION = {
   openings: 'progress.sections.openings',
   skills: 'progress.sections.skills',
   memory: 'progress.sections.memory',
+  level: 'progress.sections.level',
 } as const satisfies Record<ProgressSection, string>;
 
 /**
@@ -41,9 +43,8 @@ export function ProgressScreen({ decks }: AppScreenProps) {
   const hasGames = usePlayedGames().length > 0;
   const [shownSection, setShownSection] = useState<ProgressSection>('openings');
   return (
-    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-4 short:gap-2 w-full max-w-xl mx-auto">
       <DisplayTitle text={t('progress.title')} size="screen" />
-      <ProgressLevel total={total} level={level} streakDays={statistics.streakDays} />
       <SectionTabs
         tabs={PROGRESS_SECTIONS.map((section) => ({
           id: section,
@@ -66,6 +67,9 @@ export function ProgressScreen({ decks }: AppScreenProps) {
       </TabPanel>
       <TabPanel idPrefix={PROGRESS_TABS_ID} tabId="memory" isSelected={shownSection === 'memory'}>
         <ProgressMemory decks={decks} statistics={statistics} />
+      </TabPanel>
+      <TabPanel idPrefix={PROGRESS_TABS_ID} tabId="level" isSelected={shownSection === 'level'}>
+        <ProgressLevel total={total} level={level} streakDays={statistics.streakDays} />
       </TabPanel>
     </div>
   );

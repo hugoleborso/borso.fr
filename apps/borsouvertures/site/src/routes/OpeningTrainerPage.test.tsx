@@ -65,23 +65,29 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(screen.getByRole('button', { name: 'Games' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows the daily review of the decks above the decks', async () => {
+  it('opens the decks on the daily review, alone, and lists the decks under the other tab', async () => {
     await selectDecksRow();
     expect(await screen.findByRole('heading', { name: 'Today' })).toBeTruthy();
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', false);
+    expect(screen.queryByRole('heading', { name: 'Opening decks' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
+    const decks = within(screen.getByRole('tabpanel', { name: 'Decks' }));
+    expect(decks.getByRole('list').children).toHaveLength(decks.getAllByRole('button').length);
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
   it('switches screens from the tab bar and opens a deck page', async () => {
     await selectDecksRow();
-    expect(await screen.findByRole('heading', { name: 'Opening decks' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'New cards per day' })).toHaveProperty(
+    expect(await screen.findByRole('combobox', { name: 'New cards per day' })).toHaveProperty(
       'value',
       '10',
     );
+    await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
+    expect(screen.getByRole('heading', { name: 'Opening decks' })).toBeTruthy();
 
     await userEvent.click(
       screen.getByRole('button', {
@@ -92,6 +98,8 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(screen.getByText('You play Black')).toBeTruthy();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
+    const lines = within(screen.getByRole('tabpanel', { name: 'Lines' }));
+    expect(lines.getAllByRole('listitem')).toHaveLength(lines.getAllByRole('button').length);
     await userEvent.click(screen.getByRole('button', { name: 'Main line' }));
     expect(screen.queryByRole('heading', { name: 'Albin Countergambit' })).toBeNull();
     const line = within(screen.getByRole('region', { name: 'Main line' }));
@@ -123,6 +131,7 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(screen.getByRole('heading', { name: 'Albin Countergambit' })).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'All opening decks' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     expect(screen.getByRole('heading', { name: 'Opening decks' })).toBeTruthy();
   });
 
@@ -148,8 +157,9 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(readReviewLog().events).toEqual([]);
   });
 
-  it('names its three sources on Credits', async () => {
+  it('names its sources on Credits, and opens the digests in a viewer of their own', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }));
     await userEvent.click(screen.getByRole('button', { name: 'Credits' }));
     expect(screen.getByRole('heading', { name: 'Credits' })).toBeTruthy();
     expect(screen.getByText('CC0 1.0')).toBeTruthy();
@@ -159,9 +169,17 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(
       screen.getByRole('link', { name: 'Source code at tag v19.0.1' }).getAttribute('href'),
     ).toBe('https://github.com/nmrugg/stockfish.js/tree/v19.0.1');
-    expect(
-      screen.getByText('ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de'),
-    ).toBeTruthy();
+    const digest = 'ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de';
+    expect(screen.queryByText(digest)).toBeNull();
+    const title = 'SHA-256 of the distributed files';
+    await userEvent.click(screen.getByRole('button', { name: title }));
+    const viewer = within(screen.getByRole('dialog', { name: title }));
+    expect(viewer.getByText(digest).closest('[data-text-viewer]')).not.toBeNull();
+    await userEvent.click(viewer.getByRole('button', { name: 'Close the digests' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Artwork' }));
+    const artwork = within(screen.getByRole('list', { name: 'Artwork' }));
+    expect(artwork.getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
   });
 
@@ -222,7 +240,9 @@ describe('the opening trainer, one visit from the first load', () => {
     );
     await selectDecksRow();
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', true);
-    expect(screen.getByText(/^Nothing is due and no new card is left today/)).toBeTruthy();
+    expect(
+      screen.getByText('Nothing left for today. Open a deck to review it ahead.'),
+    ).toBeTruthy();
     expect(readCount('new')).toBe('0');
   });
 });

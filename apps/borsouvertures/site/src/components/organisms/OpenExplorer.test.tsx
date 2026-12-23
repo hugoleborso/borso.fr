@@ -71,6 +71,8 @@ it('shows the first three moves, and plays one of the whole list, which closes',
   const sheet = within(screen.getByRole('dialog', { name: 'All moves (4)' }));
   const moves = sheet.getAllByRole('button', { name: /^1\. / });
   expect(moves).toHaveLength(4);
+  expect(sheet.getByRole('list').children).toHaveLength(4);
+  expect(sheet.getAllByRole('heading', { level: 3 })).toHaveLength(1);
   await userEvent.click(sheet.getByRole('button', { name: /^1\. Nf3/ }));
   expect(screen.queryByRole('dialog')).toBeNull();
   screen.getByText('1. Nf3');

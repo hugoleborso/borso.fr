@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/atoms/ActionBar';
 import { Button } from '@/components/atoms/Button';
@@ -7,9 +7,12 @@ import { Card } from '@/components/atoms/Card';
 import { CountUp } from '@/components/atoms/CountUp';
 import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { Icon, type IconName } from '@/components/atoms/Icon';
+import { SectionTabs } from '@/components/atoms/SectionTabs';
+import { TabPanel } from '@/components/atoms/TabPanel';
 import { TrainingFigure } from '@/components/atoms/TrainingFigure';
 import { TrainingGoalMeter } from '@/components/atoms/TrainingGoalMeter';
 import { TrainingProgress } from '@/components/atoms/TrainingProgress';
+import type { ValueByFlag } from '@/lib/componentTable.types';
 import type { TextRef } from '@/training/training-card.types';
 import type { TrainingSnapshot } from '@/training/training-machine.types';
 import {
@@ -31,12 +34,38 @@ interface TrainingSummaryProps {
   onDone: () => void;
 }
 
+type SummarySection = 'result' | 'missed';
+
+const SUMMARY_TABS_ID = 'training-summary';
+
+const SUMMARY_SECTIONS = ['result', 'missed'] as const satisfies readonly SummarySection[];
+
+const SECTION_LABEL_KEY_BY_SECTION = {
+  result: 'training.summary.sections.result',
+  missed: 'training.summary.missed',
+} as const satisfies Record<SummarySection, string>;
+
 const FIELD_CLASS = '-mx-4 roomy:mx-0 roomy:rounded-card shadow-card animate-summary-in';
 
 const FIELD_CLASS_BY_TIER: Record<SummaryTier, string> = {
   perfect: FIELD_CLASS + ' bg-summary-perfect text-on-summary-perfect',
   good: FIELD_CLASS + ' bg-summary-good text-on-summary-good',
   practice: FIELD_CLASS + ' bg-summary-practice text-on-summary-practice',
+};
+
+// @FollowsBlueprint component-lookup-table
+const SUMMARY_CLASS_BY_MISSED: ValueByFlag<string> = {
+  true: 'flex flex-col gap-4 short:gap-2 short:[&>[role=tabpanel]]:gap-2',
+  false: 'flex flex-col gap-4',
+};
+
+const FIGURES_CLASS =
+  'flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8';
+
+// @FollowsBlueprint component-lookup-table
+const FIGURES_CLASS_BY_MISSED: ValueByFlag<string> = {
+  true: FIGURES_CLASS + ' short:gap-3 short:pt-3 short:pb-3',
+  false: FIGURES_CLASS,
 };
 
 const ICON_BY_TIER: Record<SummaryTier, IconName> = {
@@ -61,6 +90,8 @@ export function TrainingSummary({
   onDone,
 }: TrainingSummaryProps) {
   const { t } = useTranslation();
+  const [shownSection, setShownSection] = useState<SummarySection>('result');
+  const hasMissed = snapshot.missedAnswers.length > 0;
   const recalledCount = countRecalled(snapshot);
   const tier = selectSummaryTier(recalledCount, snapshot.cardCount);
   const { points, goal } = snapshot.dailyGoal;
@@ -72,10 +103,10 @@ export function TrainingSummary({
     return t('training.goal.value', { points: counted, goal });
   }
 
-  return (
-    <div className="flex flex-col gap-4">
+  const resultFigures = (
+    <>
       <section className={FIELD_CLASS_BY_TIER[tier]}>
-        <div className="flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8">
+        <div className={FIGURES_CLASS_BY_MISSED[`${hasMissed}`]}>
           <div className="flex flex-col items-center">{coach}</div>
           <div className="flex items-center gap-3">
             <span className="shrink-0 animate-combo-leap">
@@ -120,12 +151,39 @@ export function TrainingSummary({
           percent={selectGoalPercent(points, goal)}
         />
       </BuildStep>
-      {snapshot.missedAnswers.length === 0 ? null : (
-        <BuildStep order={9}>
-          <section className="flex flex-col gap-3">
-            <DisplayTitle text={t('training.summary.missed')} size="section" />
+    </>
+  );
+
+  return (
+    <div className={SUMMARY_CLASS_BY_MISSED[`${hasMissed}`]}>
+      {hasMissed ? (
+        <>
+          <div className="pt-3 short:pt-2">
+            <SectionTabs
+              tabs={SUMMARY_SECTIONS.map((section) => ({
+                id: section,
+                label: t(SECTION_LABEL_KEY_BY_SECTION[section]),
+              }))}
+              selectedId={shownSection}
+              ariaLabel={t('training.summary.sections.aria-label')}
+              idPrefix={SUMMARY_TABS_ID}
+              onSelect={setShownSection}
+            />
+          </div>
+          <TabPanel
+            idPrefix={SUMMARY_TABS_ID}
+            tabId="result"
+            isSelected={shownSection === 'result'}
+          >
+            {resultFigures}
+          </TabPanel>
+          <TabPanel
+            idPrefix={SUMMARY_TABS_ID}
+            tabId="missed"
+            isSelected={shownSection === 'missed'}
+          >
             <Card>
-              <ul className="flex flex-col">
+              <ul aria-label={t('training.summary.missed')} className="flex flex-col">
                 {snapshot.missedAnswers.map((missed) => (
                   <TrainingMissedRow
                     key={missed.card.cardId}
@@ -136,8 +194,10 @@ export function TrainingSummary({
                 ))}
               </ul>
             </Card>
-          </section>
-        </BuildStep>
+          </TabPanel>
+        </>
+      ) : (
+        resultFigures
       )}
       <ActionBar>
         <Button label={t('training.summary.done')} onActivate={onDone} />

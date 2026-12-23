@@ -144,17 +144,18 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
       </TabPanel>
       <TabPanel idPrefix={DECK_TABS_ID} tabId="lines" isSelected={shownSection === 'lines'}>
         <Panel title={t('decks.lines')}>
-          <div className="flex flex-col">
+          <ul className="flex flex-col">
             {deck.lines.map((line) => (
-              <DeckLineRow
-                key={line.name}
-                line={line}
-                side={deck.side}
-                boardStyle={boardStyle}
-                onOpen={setOpenedLineName}
-              />
+              <li key={line.name}>
+                <DeckLineRow
+                  line={line}
+                  side={deck.side}
+                  boardStyle={boardStyle}
+                  onOpen={setOpenedLineName}
+                />
+              </li>
             ))}
-          </div>
+          </ul>
         </Panel>
       </TabPanel>
       <TabPanel idPrefix={DECK_TABS_ID} tabId="play" isSelected={shownSection === 'play'}>

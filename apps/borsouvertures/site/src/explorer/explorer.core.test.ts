@@ -10,6 +10,7 @@ import {
   hasMoreCandidates,
   listCandidateMoves,
   listFirstCandidates,
+  listSheetRows,
   selectExplorerPosition,
   selectLastMoveSquares,
   selectShownNames,
@@ -245,6 +246,26 @@ describe('selectExplorerPosition', () => {
     expect(selectExplorerPosition(lines, ['e2e4', 'c7c5', 'b1c3']).lastNamed?.name).toBe(
       'Sicilian Defense: Closed',
     );
+  });
+});
+
+describe('listSheetRows', () => {
+  it('draws every move of every group in one list, and names a group on its first row only', () => {
+    const [first, second, third] = buildStart(['e2e4', 'd2d4', 'c2c4']).groups.flatMap(
+      ({ candidates }) => candidates,
+    );
+    if (first === undefined || second === undefined || third === undefined)
+      throw new Error('three moves');
+    expect(
+      listSheetRows([
+        { level: 'opening', candidates: [first, second] },
+        { level: 'line', candidates: [third] },
+      ]),
+    ).toEqual([
+      { candidate: first, openedLevel: 'opening' },
+      { candidate: second, openedLevel: null },
+      { candidate: third, openedLevel: 'line' },
+    ]);
   });
 });
 

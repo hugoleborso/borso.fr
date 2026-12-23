@@ -5,9 +5,13 @@ import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { Select } from '@/components/atoms/Select';
 import { TabPanel } from '@/components/atoms/TabPanel';
+import { ToggleSlider } from '@/components/atoms/ToggleSlider';
 import { GameAnalysisPanel } from '@/components/molecules/GameAnalysisPanel';
 import { GameImportForm } from '@/components/molecules/GameImportForm';
-import { FILTER_KEY_BY_TIME_CLASS } from '@/components/molecules/game-labels.core';
+import {
+  FILTER_KEY_BY_TIME_CLASS,
+  SITE_KEY_BY_SITE,
+} from '@/components/molecules/game-labels.core';
 import { GameList } from '@/components/molecules/GameList';
 import { TrainingLinkRow } from '@/components/molecules/TrainingLinkRow';
 import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
@@ -29,6 +33,7 @@ import {
 } from '@/games/game-list-place.store';
 import type { GameSite, PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import type { ValueByFlag } from '@/lib/componentTable.types';
 import { useSessionStart } from '@/lib/session-start.hook';
 import { openScreen } from '@/navigation/navigation.store';
 import { readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
@@ -44,6 +49,9 @@ const SECTION_LABEL_KEY_BY_SECTION = {
   list: 'games.sections.list',
   import: 'games.sections.import',
 } as const satisfies Record<GamesSection, string>;
+
+// @FollowsBlueprint component-lookup-table
+const SITE_BY_IS_LICHESS: ValueByFlag<GameSite> = { true: 'lichess', false: 'chesscom' };
 
 function openOpeningRatings(): void {
   openScreen({ kind: 'progress' });
@@ -158,6 +166,7 @@ export function GamesScreen() {
   const games = usePlayedGames();
   const hasGames = games.length > 0;
   const [section, setSection] = useState<GamesSection>(hasGames ? 'list' : 'import');
+  const [importedSite, setImportedSite] = useState<GameSite>('chesscom');
   useSessionStart(() => {
     if (hasGames) void refreshRecentGames(new Date());
   });
@@ -182,8 +191,14 @@ export function GamesScreen() {
         </TabPanel>
       ) : null}
       <TabPanel idPrefix={GAMES_TABS_ID} tabId="import" isSelected={isImportShown}>
-        <SiteImport site="chesscom" games={games} />
-        <SiteImport site="lichess" games={games} />
+        <ToggleSlider
+          isOn={importedSite === 'lichess'}
+          onToggle={(isLichess) => setImportedSite(SITE_BY_IS_LICHESS[`${isLichess}`])}
+          leftLabel={t(SITE_KEY_BY_SITE.chesscom)}
+          rightLabel={t(SITE_KEY_BY_SITE.lichess)}
+          ariaLabel={t('games.import.site')}
+        />
+        <SiteImport key={importedSite} site={importedSite} games={games} />
       </TabPanel>
     </div>
   );

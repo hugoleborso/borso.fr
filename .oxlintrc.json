@@ -593,8 +593,6 @@
     {
       "files": [
         "apps/*/site/src/**/*.test.{ts,tsx}",
-        "apps/borso-fr/site/src/components/organisms/StudioRail.tsx",
-        "apps/borsouvertures/site/src/components/atoms/Modal.tsx",
         "apps/talos/site/src/components/organisms/NeighbourList.tsx"
       ],
       "rules": {

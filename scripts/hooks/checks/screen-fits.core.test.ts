@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import { screenFits } from './screen-fits.core.ts';
@@ -64,5 +65,76 @@ describe('screenFits', () => {
       PASS,
     );
     expect(runs).toEqual([]);
+  });
+});
+
+interface DrawnRow {
+  top: number;
+  bottom: number;
+  setSize?: number;
+}
+
+const VIEW_PX = 667;
+const PAGE_PX = 6141;
+const LIST_PX = 5632;
+
+function scanPageHolding(rows: readonly DrawnRow[]): unknown {
+  const scans: string[] = [];
+  const { world } = createWorld('"[]"');
+  screenFits.run(buildInput('agent-browser screenshot /tmp/a.png'), {
+    ...world,
+    run: (_command, args) => {
+      scans.push(args.at(-1) ?? '');
+      return { status: 0, stdout: '', stderr: '' };
+    },
+  });
+  const root = {
+    scrollHeight: PAGE_PX,
+    clientHeight: VIEW_PX,
+    scrollWidth: 375,
+    clientWidth: 375,
+    parentElement: null,
+    matches: () => false,
+    querySelectorAll: () => [list],
+  };
+  const list = {
+    parentElement: root,
+    getBoundingClientRect: () => ({ width: 343, height: LIST_PX }),
+    children: rows.map(({ top, bottom, setSize }) => ({
+      getAttribute: (name: string) =>
+        name === 'aria-setsize' && setSize !== undefined ? String(setSize) : null,
+      getBoundingClientRect: () => ({ top, bottom, width: 343, height: bottom - top }),
+    })),
+  };
+  const answer: unknown = runInNewContext(scans[0] ?? '', {
+    document: { scrollingElement: root, body: { querySelectorAll: () => [] } },
+    getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
+  });
+  return typeof answer === 'string' ? JSON.parse(answer) : answer;
+}
+
+describe('the scan, on a page that holds one list', () => {
+  const HALF_DRAWN = [
+    { top: 0, bottom: 88 },
+    { top: 2728, bottom: 2816 },
+  ];
+
+  it('counts the full height of a list that draws only its visible rows', () => {
+    expect(scanPageHolding(HALF_DRAWN.map((row) => ({ ...row, setSize: 64 })))).toEqual([]);
+  });
+
+  it.each([
+    ['says nothing of its size', undefined],
+    ['draws all the rows it announces', 2],
+  ])('counts only the rows of a list that %s', (_shape, setSize) => {
+    expect(
+      scanPageHolding(HALF_DRAWN.map((row) => (setSize === undefined ? row : { ...row, setSize }))),
+    ).toEqual(['the page scrolls down: 6141 px in 667 px, 2816 px of it one list']);
+  });
+
+  it('counts nothing for a list of a single row', () => {
+    expect(scanPageHolding([{ top: 0, bottom: 5632 }])).toEqual([
+      'the page scrolls down: 6141 px in 667 px, 0 px of it one list',
+    ]);
   });
 });
