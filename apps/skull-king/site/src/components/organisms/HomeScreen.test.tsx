@@ -15,6 +15,24 @@ import { HomeScreen } from './HomeScreen';
 
 const stage = prepareStage();
 
+function findNameField() {
+  return document.querySelector<HTMLInputElement>('input[placeholder="Nom"]');
+}
+
+async function typeName(name: string): Promise<void> {
+  await act(async () => {
+    const field = findNameField();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
+    field?.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function confirmName(): Promise<void> {
+  await act(async () => {
+    findNameField()?.form?.requestSubmit();
+  });
+}
+
 function readUnderWindow() {
   return {
     refusal: document.querySelector('[role="alert"]') !== null,
@@ -76,6 +94,7 @@ describe('HomeScreen', () => {
     await press('Ajouter Bart');
     await press('Ajouter Cleo');
     await press('Ajouter un joueur');
+    await typeName('Nouvelle');
 
     await press('Jouer');
     await vi.waitFor(() => {
@@ -84,6 +103,13 @@ describe('HomeScreen', () => {
 
     await press('Ajouter un joueur');
     expect(readUnderWindow()).toEqual({ refusal: false, nameField: true });
+    expect(findNameField()?.value).toBe('Nouvelle');
+
+    await confirmName();
+    await vi.waitFor(() => {
+      expect(findNamed('button', 'Modifier Nouvelle')).not.toBeNull();
+    });
+    expect(readUnderWindow()).toEqual({ refusal: false, nameField: false });
   });
 
   it('opens the account games in a sheet, newest first, from a button beside the code field', async () => {
@@ -121,15 +147,8 @@ describe('HomeScreen', () => {
     saveRegulars(makeFixturePlayers().slice(1));
     stage.show(<HomeScreen />);
     await press('Ajouter un joueur');
-    const nameField = document.querySelector<HTMLInputElement>('input[placeholder="Nom"]');
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
-        nameField,
-        'Nouvelle',
-      );
-      nameField?.dispatchEvent(new Event('input', { bubbles: true }));
-      nameField?.form?.requestSubmit();
-    });
+    await typeName('Nouvelle');
+    await confirmName();
 
     await vi.waitFor(() => {
       expect(document.activeElement).toBe(getNamed('button', 'Modifier Nouvelle'));
