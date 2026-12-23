@@ -17,9 +17,6 @@ Held by: `competition-phase.core.test.ts` › starts running at the Paris midnig
 Held by: `task-status.core.test.ts` › leaves a single refusal out of the mean
 - A second refusal discards a task at once, whatever the points voted.
 Held by: `task-status.core.test.ts` › discards the task at the second refusal, without waiting for the 24 hours
-
-## Vote
-
 - A vote stays open for 24 hours after the proposal, even when every admin has
   voted, so an admin can still change their mind.
 Held by: `task-status.core.test.ts` › keeps the vote open until 24 hours after the proposal, then adopts the task

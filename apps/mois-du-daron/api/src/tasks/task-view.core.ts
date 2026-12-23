@@ -1,0 +1,89 @@
+import type { RevealedVote, TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
+import { decideTaskStatus } from '@domain/task-status.core';
+
+type OpenStatus = Extract<TaskStatus, { kind: 'voting' }>;
+type ClosedStatus = Exclude<TaskStatus, OpenStatus>;
+
+export interface StoredTask {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string | null;
+  readonly limit: TaskLimit;
+  readonly proposedBy: string;
+  readonly proposerPseudo: string;
+  readonly submittedAt: Date;
+}
+
+export interface StoredVote {
+  readonly taskId: string;
+  readonly adminId: string;
+  readonly adminPseudo: string;
+  readonly kind: Vote['kind'];
+  readonly points: number | null;
+}
+
+export interface TaskReading {
+  readonly viewerId: string;
+  readonly now: Date;
+}
+
+interface TaskFacts {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string | null;
+  readonly limit: TaskLimit;
+  readonly proposedBy: { readonly memberId: string; readonly pseudo: string };
+  readonly submittedAt: string;
+}
+
+export interface NamedVote extends RevealedVote {
+  readonly adminPseudo: string;
+}
+
+export interface OpenTaskView extends TaskFacts {
+  readonly status: { readonly kind: OpenStatus['kind']; readonly closesAt: string };
+  readonly ownVote: Vote | null;
+}
+
+export interface ClosedTaskView extends TaskFacts {
+  readonly status: ClosedStatus;
+  readonly votes: readonly NamedVote[];
+}
+
+export type TaskView = OpenTaskView | ClosedTaskView;
+
+export function readVote(stored: Pick<StoredVote, 'kind' | 'points'>): Vote {
+  if (stored.kind === 'refusal') return { kind: 'refusal' };
+  if (stored.points === null) throw new Error('a points vote was stored without its points');
+  return { kind: 'points', points: stored.points };
+}
+
+function revealVote(stored: StoredVote): NamedVote {
+  return { adminId: stored.adminId, adminPseudo: stored.adminPseudo, vote: readVote(stored) };
+}
+
+// @FollowsBlueprint core-view-hiding-what-only-one-reader-may-see
+export function projectTask(
+  task: StoredTask,
+  votes: readonly StoredVote[],
+  reading: TaskReading,
+): TaskView {
+  const votesOfTask = votes.filter((vote) => vote.taskId === task.id);
+  const facts: TaskFacts = {
+    id: task.id,
+    title: task.title,
+    detail: task.detail,
+    limit: task.limit,
+    proposedBy: { memberId: task.proposedBy, pseudo: task.proposerPseudo },
+    submittedAt: task.submittedAt.toISOString(),
+  };
+  const status = decideTaskStatus(votesOfTask.map(readVote), task.submittedAt, reading.now);
+  if (status.kind !== 'voting') return { ...facts, status, votes: votesOfTask.map(revealVote) };
+
+  const ownVote = votesOfTask.find((vote) => vote.adminId === reading.viewerId);
+  return {
+    ...facts,
+    status: { kind: status.kind, closesAt: status.closesAt.toISOString() },
+    ownVote: ownVote === undefined ? null : readVote(ownVote),
+  };
+}

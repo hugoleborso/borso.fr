@@ -99,11 +99,11 @@ Something a responsible adult does, proposed by a member, with a title and a
 limit. « Tâche » on screen. It is being voted on, adopted with a number of
 points, or discarded.
 
-Lives in: `domain/`
+Lives in: `api/src/tasks/`
 
 Invariants: `domain/INVARIANTS.md`
 
-- Code: `TaskStatus`, `decideTaskStatus`
+- Code: `TaskView`, `TaskStatus`, `decideTaskStatus`
 
 Often confused with **success**, one member having done the task once.
 
@@ -119,13 +119,13 @@ Lives in: `domain/`
 ## Vote
 
 One admin's answer to a proposed task: a number of points, or a refusal of the
-task.
+task. While the vote is open, only its author reads it.
 
-Lives in: `domain/`
+Lives in: `api/src/tasks/`
 
-Invariants: `domain/INVARIANTS.md`
+Invariants: `api/src/tasks/INVARIANTS.md`
 
-- Code: `Vote`, `RevealedVote`
+- Code: `Vote`, `RevealedVote`, `castVote`
 
 Often confused with **refusal of a success**, which one admin decides alone
 after the fact.
