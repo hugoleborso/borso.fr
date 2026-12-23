@@ -3,6 +3,7 @@ import type { HandCardCounts } from '../board/board.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, OfferId, TradeAnswer, TradeOffer } from '../game-state.types';
 import { moveCardsBetweenSeats, moveCardsFromBank, moveCardsToBank } from './build-cost.core';
+import { addSeconds } from './deadline.core';
 import { isSeatAtTable, refuseTurnAction, requireSeat } from './game-access.core';
 import {
   countCards,
@@ -16,6 +17,8 @@ import {
 import { decidePlay, type Play } from './play.core';
 import { computeTradeRates } from './trade-rate.core';
 import { IllegalStateError } from '../illegal-state.core';
+
+export const BOT_OFFER_SECONDS = 10;
 
 export interface TradeTerms {
   readonly give: HandCardCounts;
@@ -71,6 +74,18 @@ function refuseOffer(
   return hasCards(requireSeat(state, seat).hand, terms.give) ? null : 'insufficient-resources';
 }
 
+function computeOfferExpiry(
+  state: GameState,
+  seat: SeatIndex,
+  recipients: readonly SeatIndex[],
+  openedAt: string,
+): string | null {
+  const isPlayedByHuman = (current: SeatIndex): boolean =>
+    requireSeat(state, current).controller.kind === 'human';
+  const isBotAskingAPlayer = !isPlayedByHuman(seat) && recipients.some(isPlayedByHuman);
+  return state.rush === null && isBotAskingAPlayer ? addSeconds(openedAt, BOT_OFFER_SECONDS) : null;
+}
+
 export function prepareOffer(
   state: GameState,
   seat: SeatIndex,
@@ -79,7 +94,7 @@ export function prepareOffer(
 ): Play {
   return decidePlay(
     refuseTurnAction(state, seat, ['main']) ?? refuseOffer(state, seat, terms, recipients),
-    ({ revision }) => ({
+    ({ revision, at }) => ({
       ...state,
       trades: [
         ...state.trades,
@@ -90,7 +105,7 @@ export function prepareOffer(
           receive: terms.receive,
           recipients,
           answers: [],
-          expiresAt: null,
+          expiresAt: computeOfferExpiry(state, seat, recipients, at),
         },
       ],
     }),

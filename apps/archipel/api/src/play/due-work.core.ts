@@ -76,11 +76,34 @@ export function listOwingSeats(state: GameState): SeatIndex[] {
   return [...new Set(owing)];
 }
 
-function listBotDeadlines(state: GameState, lastRecordAt: string | null): Deadline[] {
+function isWaitingForAPlayer(
+  state: GameState,
+  absences: readonly SeatAbsence[],
+  seat: SeatIndex,
+): boolean {
+  return state.trades.some(
+    (offer) =>
+      offer.from === seat &&
+      offer.expiresAt !== null &&
+      offer.recipients.some(
+        (recipient) =>
+          !isBotDriven(readController(state, recipient)) &&
+          !absences.some((absence) => absence.seat === recipient) &&
+          !offer.answers.some((entry) => entry.seat === recipient),
+      ),
+  );
+}
+
+function listBotDeadlines(
+  state: GameState,
+  absences: readonly SeatAbsence[],
+  lastRecordAt: string | null,
+): Deadline[] {
   if (lastRecordAt === null) return [];
   const dueAt = later(lastRecordAt, BOT_THINK_MILLISECONDS);
   return listOwingSeats(state)
     .filter((seat) => isBotDriven(readController(state, seat)))
+    .filter((seat) => !isWaitingForAPlayer(state, absences, seat))
     .map((seat): Deadline => ({ kind: 'bot-due', seat, at: dueAt }));
 }
 
@@ -103,7 +126,7 @@ export function listScheduledDeadlines(
 ): Deadline[] {
   return [
     ...state.deadlines.filter((deadline) => isLiveDeadline(state, deadline)),
-    ...listBotDeadlines(state, lastRecordAt),
+    ...listBotDeadlines(state, absences, lastRecordAt),
     ...listTakeoverDeadlines(state, absences),
     ...listOfferDeadlines(state),
   ].toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at));

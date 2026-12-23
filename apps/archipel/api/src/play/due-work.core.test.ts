@@ -61,6 +61,10 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
   };
 }
 
+function refusedBy(seat: SeatIndex): TradeOffer['answers'][number] {
+  return { seat, answer: { kind: 'refuse' } };
+}
+
 function inSetup(seat: SeatIndex): GameState {
   return {
     ...makeMainPhase(),
@@ -305,6 +309,34 @@ describe('selectDueWork', () => {
     ).toStrictEqual([{ kind: 'bot', seat: 1 }]);
     const waitingWindow = withDeadlines([{ kind: 'build-window', seat: 2, at: LATER }]);
     expect(selectDueWork(waitingWindow, context({ isChainingBots: true }))).toStrictEqual([]);
+  });
+
+  it('holds a bot whose offer a present player has not answered, until the offer expires', () => {
+    const botTurn = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const withBotOffer = (change: Partial<TradeOffer> = {}): GameState => ({
+      ...botTurn,
+      trades: [makeOffer({ from: 1, recipients: [2, 3], expiresAt: LATER, ...change })],
+    });
+    const chaining = context({ lastRecordAt: EARLIER, isChainingBots: true });
+    const botPlays = [{ kind: 'bot', seat: 1 }];
+
+    expect(selectDueWork(withBotOffer(), chaining)).toStrictEqual([{ kind: 'bot', seat: 3 }]);
+    const waiting = withBotOffer({ answers: [refusedBy(3)] });
+    expect(selectDueWork(waiting, chaining)).toStrictEqual([]);
+    expect(listScheduledDeadlines(waiting, [], EARLIER)).toStrictEqual([
+      { kind: 'trade-expiry', offer: 4, at: LATER },
+    ]);
+    expect(selectDueWork(waiting, { ...chaining, now: new Date(LATER) })).toStrictEqual([
+      { kind: 'event', event: { type: 'offer-expired', offer: 4 } },
+    ]);
+    const answered = withBotOffer({ answers: [refusedBy(3), refusedBy(2)] });
+    expect(selectDueWork(answered, chaining)).toStrictEqual(botPlays);
+    const absent: Presence = { ...CONNECTED, absences: [{ seat: 2, since: MOMENT }] };
+    expect(selectDueWork(waiting, { ...chaining, presence: absent })).toStrictEqual(botPlays);
+    const otherAbsent: Presence = { ...CONNECTED, absences: [{ seat: 0, since: MOMENT }] };
+    expect(selectDueWork(waiting, { ...chaining, presence: otherAbsent })).toStrictEqual([]);
+    const untimed = withBotOffer({ answers: [refusedBy(3)], expiresAt: null });
+    expect(selectDueWork(untimed, chaining)).toStrictEqual(botPlays);
   });
 
   it('does nothing when no human is connected and nobody seated asks', () => {

@@ -3,7 +3,6 @@ import type { DicePair } from '@domain/dice.types';
 import type { BotLevel, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type {
   ClassicDecision,
-  Deadline,
   PendingDecision,
   SeatController,
   Supply,
@@ -202,18 +201,6 @@ export function selectTradeMoment(view: SeatView): TradeMoment {
 
 export function selectLastRoll(view: SeatView): DicePair | null {
   return view.diceHistory.at(-1)?.dice ?? null;
-}
-
-const TURN_CLOCKS: ReadonlySet<Deadline['kind']> = new Set<Deadline['kind']>([
-  'turn-timer',
-  'build-window',
-]);
-const RUSH_CLOCKS: ReadonlySet<Deadline['kind']> = new Set<Deadline['kind']>(['rush-roll']);
-
-export function selectActiveDeadline(view: SeatView): string | null {
-  const clocks = view.rush === null ? TURN_CLOCKS : RUSH_CLOCKS;
-  const deadline = view.deadlines.find((candidate) => clocks.has(candidate.kind));
-  return deadline?.at ?? null;
 }
 
 export function listOfferedOfType<TType extends ActionType>(

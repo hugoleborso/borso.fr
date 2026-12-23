@@ -431,7 +431,8 @@ Invariants: `domain/rules/INVARIANTS.md`
 
 A trade one seat proposes to others. Each recipient accepts, refuses or
 counters, and the proposer picks whom to trade with. In rush an offer
-expires at the next roll.
+expires at the next roll. In classic a bot's offer to a player expires after
+`BOT_OFFER_SECONDS`.
 
 Lives in: `domain/game-state.types.ts`, `domain/rules/`
 

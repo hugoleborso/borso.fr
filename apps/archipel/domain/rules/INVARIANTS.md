@@ -122,6 +122,8 @@ Held by: `trade.core.test.ts` › refuses a closed offer, a seat that did not ma
 Held by: `trade.core.test.ts` › trades commodities between seats once the city expansion is on, and refuses them without it
 - Every open offer closes when the turn ends.
 Held by: `turn-flow.core.test.ts` › passes the dice clockwise and closes every open offer
+- In classic, an offer a bot makes to a player expires alone after a fixed delay. No other offer does.
+Held by: `trade.core.test.ts` › closes by itself an offer a bot makes to a player on its turn, and no other offer
 
 ## Build window
 
