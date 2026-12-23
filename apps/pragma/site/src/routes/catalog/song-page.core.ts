@@ -23,22 +23,18 @@ export type SetlistsLine =
   | { readonly kind: 'counted'; readonly setlists: readonly SetlistOfSong[] };
 
 const SETLIST_NAME_SEPARATOR = ', ';
-const MAX_SETLISTS_WRITTEN_ON_THE_PAGE = 2;
+const LONGEST_NAMES_WRITTEN_ON_THE_PAGE = 60;
 
 export function describeSetlistsOfSong(
   setlists: readonly SetlistOfSong[],
   songId: string,
 ): SetlistsLine {
   const holding = selectSetlistsOfSong(setlists, songId);
-  if (holding.length > MAX_SETLISTS_WRITTEN_ON_THE_PAGE) {
-    return { kind: 'counted', setlists: holding };
-  }
   if (holding.length === 0) {
     return { kind: 'written', messageKey: 'catalog.inNoSetlist', names: '' };
   }
-  return {
-    kind: 'written',
-    messageKey: 'catalog.inSetlists',
-    names: holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR),
-  };
+  const names = holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR);
+  return names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
+    ? { kind: 'counted', setlists: holding }
+    : { kind: 'written', messageKey: 'catalog.inSetlists', names };
 }

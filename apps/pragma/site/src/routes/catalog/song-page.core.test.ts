@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { describeSetlistsOfSong, selectSetlistsOfSong } from './song-page.core';
 
+function buildTwoSetlists(secondNameLength: number) {
+  return [
+    { id: 'a', name: 'a'.repeat(29), songIds: ['song-1'] },
+    { id: 'b', name: 'b'.repeat(secondNameLength), songIds: ['song-1'] },
+  ];
+}
+
 describe('selectSetlistsOfSong', () => {
   it('keeps the setlists holding the song, in the order given', () => {
     const setlists = [
@@ -32,13 +39,13 @@ describe('describeSetlistsOfSong', () => {
     });
   });
 
-  it('names two setlists, and lists them apart from the third on', () => {
-    const setlists = ['a', 'b', 'c'].map((id) => ({ id, name: id, songIds: ['song-1'] }));
-    expect(describeSetlistsOfSong(setlists.slice(0, 2), 'song-1')).toEqual({
+  it('names the setlists up to 60 characters in all, and lists them apart beyond', () => {
+    expect(describeSetlistsOfSong(buildTwoSetlists(29), 'song-1')).toEqual({
       kind: 'written',
       messageKey: 'catalog.inSetlists',
-      names: 'a, b',
+      names: `${'a'.repeat(29)}, ${'b'.repeat(29)}`,
     });
+    const setlists = buildTwoSetlists(30);
     expect(describeSetlistsOfSong(setlists, 'song-1')).toEqual({ kind: 'counted', setlists });
   });
 
