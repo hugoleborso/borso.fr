@@ -1,6 +1,6 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
-import { MiniCards } from '@site/components/molecules/MiniCards';
+import { CounterTerms } from '@site/components/molecules/CounterTerms';
 import type { OfferAnswerState } from '@site/lib/game-hand.core';
 import type { AnswerMark } from '@site/lib/game-screen.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
@@ -53,11 +53,7 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
             className={MARK_CLASS[answer.mark]}
           />
         ) : (
-          <>
-            <MiniCards cards={answer.counter.give} />
-            <GameIcon concept="action.trade-with-bank" size={14} className="shrink-0" />
-            <MiniCards cards={answer.counter.receive} />
-          </>
+          <CounterTerms counter={answer.counter} />
         )}
       </span>
     </button>

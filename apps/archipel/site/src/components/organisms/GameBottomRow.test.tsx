@@ -227,6 +227,27 @@ describe('GameBottomRow', () => {
   );
 
   it.each([
+    [5, 'puts one side above the other', true],
+    [4, 'keeps the two sides beside each other', false],
+  ])('with %i kinds on one side of a counter-offer, %s', (kinds, _layout, isStacked) => {
+    const give = Object.fromEntries(
+      ['wood', 'brick', 'wheat', 'wool', 'ore'].slice(0, kinds).map((card) => [card, 2]),
+    );
+    const counter = { give, receive: { coin: 1 } };
+    mount(
+      <GameBottomRow
+        {...rowProps({
+          mode: 'own-offer',
+          answers: [{ seat: 1, mark: 'counter', canConfirm: true, counter }],
+        })}
+      />,
+    );
+    const stack = document.querySelector('[data-testid=long-counter]');
+    expect(stack !== null).toBe(isStacked);
+    expect(document.querySelectorAll('[data-card]')).toHaveLength(kinds + 1);
+  });
+
+  it.each([
     ['fr', 'Moi, 2 points, 5 cartes, route la plus longue, armée la plus puissante, marchand'],
     ['en', 'Me, 2 points, 5 cards, longest road, largest army, merchant'],
   ])('shows and says in %s the awards the own seat holds', async (language, label) => {

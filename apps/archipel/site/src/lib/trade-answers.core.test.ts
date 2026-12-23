@@ -2,6 +2,7 @@ import type { TradeOffer } from '@domain/game-state.types';
 import { describe, expect, it } from 'vitest';
 import {
   hasCounter,
+  isLongCounter,
   readAnswer,
   readCounterForProposer,
   readSentAnswer,
@@ -43,6 +44,15 @@ describe('the answers to an offer', () => {
       false,
     );
     expect(hasCounter({ ...OFFER, answers: [] })).toBe(false);
+  });
+
+  it('says whether one side of a counter-offer holds more kinds than a column', () => {
+    const four = { wood: 1, brick: 2, wheat: 1, wool: 1 };
+    const five = { ...four, ore: 1 };
+    expect(isLongCounter({ give: four, receive: four })).toBe(false);
+    expect(isLongCounter({ give: five, receive: { coin: 1 } })).toBe(true);
+    expect(isLongCounter({ give: { coin: 1 }, receive: five })).toBe(true);
+    expect(isLongCounter({ give: { ...four, ore: 0 }, receive: {} })).toBe(false);
   });
 
   it('says which of the three answers was sent', () => {
