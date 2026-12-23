@@ -50,12 +50,12 @@
   --color-no: #b8352a;
   --color-no-edge: #6e1a12;
 
-  --color-sea: #54919d;
-  --color-sea-deep: #3a7584;
-  --color-sea-wave: #78acb4;
-  --color-sea-tile: #367380;
-  --color-sea-tile-edge: #a9d3d4;
-  --color-sea-tile-wave: #bfe2e2;
+  --color-sea: #2a7d97;
+  --color-sea-deep: #155672;
+  --color-shoal-far: #2f849b;
+  --color-shoal: #3c94a7;
+  --color-shoal-near: #61b3ba;
+  --color-foam: #dff5ec;
   --color-frame-wood: #6b4422;
   --color-frame-wood-light: #a57444;
   --color-sand: #f7d69a;
@@ -83,8 +83,8 @@
   --color-tile-gold: #eccd2d;
   --color-tile-gold-side: #d7b100;
   --color-tile-gold-edge: #ffe872;
-  --color-tile-hidden: #5b4a3a;
-  --color-tile-hidden-ink: #e6d7b8;
+  --color-tile-hidden: #b7c8c9;
+  --color-tile-hidden-ink: #5b7780;
 
   --color-token-face: #f3e8ce;
   --color-token-ink: #4a3520;
@@ -161,7 +161,7 @@
   --color-card-brick: #d9683a;
   --color-card-wheat: #e8b93a;
   --color-card-wool: #8cc152;
-  --color-card-ore: #8e9db3;
+  --color-card-ore: #9a867b;
   --color-card-development: #6a4fb3;
   --color-card-back: #2c4f9e;
   --color-card-paper: #94784a;
@@ -328,9 +328,11 @@
 
 @utility bg-sea-frame {
   background-color: var(--color-sea);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='36'%3E%3Cpath d='M3 12q6-5.4 12 0t12 0M30 30q6-5.4 12 0t12 0' fill='none' stroke='%237fb8bb' stroke-width='2.1' stroke-linecap='round' opacity='0.7'/%3E%3C/svg%3E"),
-    radial-gradient(circle at 50% 50%, var(--color-sea) 50%, var(--color-sea-deep) 100%);
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    var(--color-sea) 55%,
+    var(--color-sea-deep) 100%
+  );
 }
 
 @utility pt-safe {

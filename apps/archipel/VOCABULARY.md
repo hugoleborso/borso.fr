@@ -880,6 +880,17 @@ Lives in: `site/src/lib/`
 
 - Code: `PlannedBuild`, `listPlanActions`, `listStandingPlans`, `isPlanningTime`, `useBuildPlanning`
 
+## Shoreline
+
+How the board draws the coast: the sand around the land, its foam, and the
+shoals, the bands of water that clear as they near the beach. It bends by the
+place on the hex grid alone, so it never moves between two renders. The open
+sea has no tile, only a hidden tile is drawn on the water.
+
+Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
+
+- Code: `Shoreline`, `formatShore`, `bendShore`
+
 ## Port coin
 
 How the board draws a port: a round ship coin at sea beside its two

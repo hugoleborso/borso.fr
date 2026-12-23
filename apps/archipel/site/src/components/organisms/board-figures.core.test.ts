@@ -11,6 +11,7 @@ import {
   listUpright,
   placeBlocker,
   placeFigures,
+  placePirate,
 } from './board-figures.core';
 import { composeBoardScene } from './board-scene.core';
 
@@ -165,6 +166,31 @@ describe('placeBlocker', () => {
 
   it('stands in the middle of a tile with no token', () => {
     expect(placeBlocker({ ...tile, look: 'desert', numberToken: null })).toEqual(tile.centre);
+  });
+
+  it('stands the pirate off the coast of a port, high in its hex or low when the coast lies below, and in the middle of any other', () => {
+    const { layout } = place(buildFixtureView('large-sea', 'midgame'));
+    const { across, above, below } = MARK.pirateBesidePort;
+    const shifts = layout.ports.map((port) => {
+      const tile = layout.tiles[port.tile];
+      if (tile === undefined) throw new Error('no port tile');
+      const stand = placePirate(tile, layout.ports);
+      const isCoastBelow = port.outward.y < -0.1;
+      expect(stand.x).toBeCloseTo(tile.centre.x + HEX_RADIUS * across);
+      expect(stand.y).toBeCloseTo(tile.centre.y + HEX_RADIUS * (isCoastBelow ? below : -above));
+      return isCoastBelow;
+    });
+    expect(new Set(shifts)).toEqual(new Set([true, false]));
+    expect(layout.ports.some(({ outward }) => Math.abs(outward.y) < 0.1)).toBe(true);
+    const portTiles = new Set(layout.ports.map((port) => port.tile));
+    const open = layout.tiles.find((tile) => tile.look === 'sea' && !portTiles.has(tile.id));
+    if (open === undefined) throw new Error('no open sea');
+    expect(placePirate(open, layout.ports)).toEqual(open.centre);
+    const [port] = layout.ports;
+    const tile = layout.tiles[port?.tile ?? 0];
+    if (port === undefined || tile === undefined) throw new Error('no port');
+    const level = { ...port, outward: { ...port.outward, y: -1e-9 } };
+    expect(placePirate(tile, [level]).y).toBeLessThan(tile.centre.y);
   });
 
   it('gives the blocker and the pirate no colour, on the tiles the view names', () => {

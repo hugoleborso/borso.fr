@@ -7,12 +7,12 @@ import { BrassTile } from '@site/components/atoms/BrassTile';
 import { EdgeGlow } from '@site/components/atoms/EdgeGlow';
 import { LampTile } from '@site/components/atoms/LampTile';
 import { LiftedTile } from '@site/components/atoms/LiftedTile';
+import { LitSea } from '@site/components/atoms/LitSea';
 import { NumberTokenMark } from '@site/components/atoms/NumberTokenMark';
 import { OffTokensClip } from '@site/components/atoms/OffTokensClip';
 import { PortWakes } from '@site/components/atoms/PortWakes';
-import { SandHalo } from '@site/components/atoms/SandHalo';
 import { ShipFoam } from '@site/components/atoms/ShipFoam';
-import { SeaTile } from '@site/components/atoms/SeaTile';
+import { Shoreline } from '@site/components/atoms/Shoreline';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { MarkedSpot } from '@site/components/molecules/MarkedSpot';
 import { MerchantMark } from '@site/components/molecules/MerchantMark';
@@ -28,8 +28,9 @@ import type { BoardTarget } from '@site/lib/board/board-targets.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';
 import { locateSpot } from './board-places.core';
+import type { TileMark } from './board-marks.core';
 import type { BoardScene } from './board-scene.core';
-import { Fragment, memo } from 'react';
+import { memo } from 'react';
 
 export interface BoardRefusal {
   readonly id: number;
@@ -43,6 +44,21 @@ interface BoardDrawingProps {
   readonly smallestFont: number;
   readonly refusal: BoardRefusal | null;
   readonly labelOf: (target: BoardTarget) => string;
+}
+
+interface LampSpotProps {
+  readonly mark: TileMark;
+  readonly smallestFont: number;
+}
+
+function LampSpot({ mark: { tile, isChosen }, smallestFont }: LampSpotProps) {
+  if (!isChosen) return <LampTile centre={tile.centre} />;
+  if (tile.look === 'sea') return <LitSea centre={tile.centre} />;
+  return (
+    <LiftedTile centre={tile.centre}>
+      <TileFace tile={tile} smallestFont={smallestFont} />
+    </LiftedTile>
+  );
 }
 
 // @FollowsBlueprint organism-presentational
@@ -67,10 +83,7 @@ export const BoardDrawing = memo(function BoardDrawing({
           tile.numberToken === null ? [] : [tile.centre],
         )}
       />
-      <SandHalo centres={scene.layout.landCentres} />
-      {scene.seaTiles.map((tile) => (
-        <SeaTile key={tile.id} centre={tile.centre} />
-      ))}
+      <Shoreline landCentres={scene.layout.landCentres} />
       {ports.map((port) => (
         <PortWakes key={port.tile} port={port} />
       ))}
@@ -97,30 +110,16 @@ export const BoardDrawing = memo(function BoardDrawing({
               />,
             ],
       )}
-      {ports.map((port) => (
-        <PortCoin key={port.tile} port={port} />
-      ))}
       {listAfloat(figures).map((vessel) => (
         <ShipFoam key={vessel.key} at={vessel.at} />
+      ))}
+      {ports.map((port) => (
+        <PortCoin key={port.tile} port={port} />
       ))}
       {marks.isDimmed ? <BoardVeil litTiles={lampTiles.map((mark) => mark.tile.centre)} /> : null}
       {lampTiles.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
-          {mark.isChosen ? (
-            <LiftedTile centre={mark.tile.centre}>
-              <TileFace tile={mark.tile} smallestFont={smallestFont} />
-              {ports
-                .filter((port) => port.tile === mark.tile.id)
-                .map((port) => (
-                  <Fragment key={port.tile}>
-                    <PortWakes port={port} />
-                    <PortCoin port={port} />
-                  </Fragment>
-                ))}
-            </LiftedTile>
-          ) : (
-            <LampTile centre={mark.tile.centre} />
-          )}
+          <LampSpot mark={mark} smallestFont={smallestFont} />
         </MarkedSpot>
       ))}
       {marks.edges.map((mark) => (

@@ -45,6 +45,7 @@ const OPEN_SEA: PortRoom = {
   keepsToItsTile: false,
   landCentres: [],
   pieces: [],
+  pirate: null,
   controls: [],
 };
 
@@ -92,6 +93,26 @@ describe('the outlines of a port', () => {
 });
 
 describe('standPorts', () => {
+  it('stands the coin and the rate clear of the pirate, whichever port it stands before', () => {
+    const outline = traceDisc(placeOne(FACING_DOWN).coin, PORT_COIN_RADIUS);
+    for (const tile of [FACING_DOWN.tile, FACING_DOWN.tile + 1]) {
+      const port = placeOne(FACING_DOWN, { pirate: { tile, outline } });
+      expect(measureClash(traceCoin(port), outline)).toBe(0);
+      expect(measureClash(traceTag(port), outline)).toBe(0);
+    }
+  });
+
+  it('keeps the resource on the rate of the port the pirate stands before, until it no longer fits', () => {
+    const outline = traceDisc({ x: 100, y: 100 }, 0.1);
+    const hasGlyph = (tile: number, tagScale: number) =>
+      placeOne(WOOD, { tagScale, keepsToItsTile: true, pirate: { tile, outline } }).hasGlyph;
+    expect(hasGlyph(WOOD.tile, 2.5)).toBe(true);
+    expect(hasGlyph(WOOD.tile + 1, 2.5)).toBe(false);
+    expect(hasGlyph(WOOD.tile, 3.6)).toBe(false);
+    const generic = { ...WOOD, trade: { kind: 'generic' } } as const;
+    expect(placeOne(generic, { pirate: { tile: WOOD.tile, outline } }).hasGlyph).toBe(false);
+  });
+
   it('stands the coin off the middle of its coast, the rate below it, on a free sea', () => {
     const port = placeOne(FACING_DOWN);
     expect(port.coin.x).toBeCloseTo(0, PRECISION);

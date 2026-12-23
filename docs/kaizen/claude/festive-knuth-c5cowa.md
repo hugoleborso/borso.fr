@@ -344,3 +344,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:09] `repaint` python3.11 pip-installs bpy 5.0.1, the shipped pieces came from bpy 5.3.1 which only installs on Python 3.13; the 36 pieces rendered with 5.0.1 moved 6 of the atlas boxes by one pixel (where: apps/archipel/art/figures/README.md:7)
 - [2026-12-23 01:21] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr/.claude/worktrees/agent-a3012c15827e04efa; git checkout -- apps/archipel/art/figures/render.py)
 - [2026-12-23 01:32] `repaint` the machine restarted at 01:22 during a render and the local dev database answered 404 for games created before it (where: /tmp/claude-0/s/351791655626/scratchpad/warm/shoot2.cjs)
+- [2026-12-23 01:45] `bot-ladder` The first tournament played the same map in every game whatever its map seed. The ladder it printed was measured on one board. (where: tournament.dev.ts, mapLayout standard)
+- [2026-12-23 01:45] `bot-ladder` A bot confirmed any counter-offer to its own offer without looking at the terms. (where: apps/archipel/api/src/bots/bot-trade.core.ts)
+- [2026-12-23 01:45] `bot-ladder` Run from apps/archipel it exits 2. It runs only from the repository root. (where: scripts/mutate-changed.sh HEAD apps/archipel)
+- [2026-12-23 01:45] `bot-ladder` The machine restarted about 01:22 during a run, exit 137, and the finished cells were kept only because each one had been written to a file. (where: tournament run in the background)

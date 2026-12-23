@@ -24,8 +24,8 @@ describe('MARK', () => {
     expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
   });
 
-  it('keeps every tile layer inside the sand halo', () => {
-    expect(MARK.tile.side).toBeLessThan(MARK.sand.radius);
+  it('keeps every tile layer inside the sand', () => {
+    expect(MARK.tile.side).toBeLessThan(MARK.shore.radius);
     expect(MARK.tile.face).toBeLessThan(MARK.tile.side);
     expect(MARK.tile.innerLine).toBeLessThan(MARK.tile.face);
   });

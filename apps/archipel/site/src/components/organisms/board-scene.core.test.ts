@@ -33,7 +33,6 @@ describe('composeBoardScene', () => {
       'blue',
       'orange',
     ]);
-    expect(scene.seaTiles).toEqual([]);
     expect(scene.figures.blockers.map((figure) => figure.sprite)).toEqual(['blocker']);
     expect(scene.marks.chosenKey).toBeNull();
   });
@@ -77,8 +76,6 @@ describe('composeBoardScene', () => {
       sea: view.sea === null ? null : { ...view.sea, pirate: pirate?.id ?? null },
     });
     expect(scene.drawsSea).toBe(true);
-    expect(scene.seaTiles.length).toBeGreaterThan(0);
-    expect(scene.seaTiles).toEqual(scene.layout.tiles.filter((tile) => !tile.isLand));
     expect(scene.hiddenTiles.length).toBeGreaterThan(0);
     expect(scene.figures.standing.filter((figure) => figure.sprite === 'ship')).toHaveLength(
       view.sea?.ships.length ?? 0,

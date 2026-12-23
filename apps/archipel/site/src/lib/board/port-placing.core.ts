@@ -1,3 +1,4 @@
+import type { TileId } from '@domain/board/board.types';
 import { averagePoints, HEX_RADIUS, listHexCorners, type Point } from './board-geometry.core';
 import type { Bounds, PortAnchor } from './board-layout.core';
 import { MARK } from './board-proportions.utils';
@@ -46,6 +47,7 @@ const SIDES_OF_THE_COIN: readonly Point[] = [
   { x: 1, y: 0 },
   { x: -1, y: 0 },
 ];
+const MOST_STRAIN_TO_KEEP_THE_GLYPH = 0.35;
 const ROUNDING = 1e-9;
 const ORIGIN: Point = { x: 0, y: 0 };
 const NOTHING_FOUND = { strain: Infinity, rank: Infinity };
@@ -57,6 +59,11 @@ export interface PortLayout extends PortAnchor {
   readonly hasGlyph: boolean;
 }
 
+export interface AnchoredPirate {
+  readonly tile: TileId;
+  readonly outline: Shape;
+}
+
 export interface PortRoom {
   readonly frame: Bounds;
   readonly tagScale: number;
@@ -64,6 +71,7 @@ export interface PortRoom {
   readonly keepsToItsTile: boolean;
   readonly landCentres: readonly Point[];
   readonly pieces: readonly Shape[];
+  readonly pirate: AnchoredPirate | null;
   readonly controls: readonly Shape[];
 }
 
@@ -151,9 +159,15 @@ function besideCoin(coin: Point, side: Point, { width, height }: Omit<Box, 'cent
   };
 }
 
-function listStands(port: PortAnchor, tagScale: number, around: Surroundings): StandChoice[] {
+interface StandRequest {
+  readonly port: PortAnchor;
+  readonly tagScale: number;
+  readonly around: Surroundings;
+  readonly glyphChoices: readonly boolean[];
+}
+
+function listStands({ port, tagScale, around, glyphChoices }: StandRequest): StandChoice[] {
   const places = listCoinPlaces(port, around);
-  const glyphChoices = port.trade.kind === 'resource' ? [true, false] : [false];
   return glyphChoices.flatMap((hasGlyph) => {
     const size = measureTag(tagScale, hasGlyph);
     const room = measureHullRoom(traceTag({ tag: { centre: ORIGIN, ...size }, tagScale }), around);
@@ -171,11 +185,18 @@ function listStands(port: PortAnchor, tagScale: number, around: Surroundings): S
   });
 }
 
-function choosePlace(port: PortAnchor, tagScale: number, around: Surroundings): PortLayout[] {
-  const choices = listStands(port, tagScale, around)
+interface RankedStand {
+  readonly strain: number;
+  readonly rank: number;
+  readonly stand: PortLayout;
+}
+
+function choosePlace(request: StandRequest): RankedStand[] {
+  const { port, tagScale, around } = request;
+  const choices = listStands(request)
     .map((choice, rank) => ({ choice, rank }))
     .toSorted((left, right) => left.choice.leastTagSpill - right.choice.leastTagSpill);
-  let best: { readonly strain: number; readonly rank: number; readonly stand: PortLayout }[] = [];
+  let best: RankedStand[] = [];
   for (const { choice, rank } of choices) {
     const { place, tag, leastTagSpill, hasGlyph } = choice;
     const [least = NOTHING_FOUND] = best;
@@ -191,7 +212,17 @@ function choosePlace(port: PortAnchor, tagScale: number, around: Surroundings): 
     const isBetter = strain < least.strain || (strain === least.strain && isListedFirst);
     if (isBetter) best = [{ strain, rank, stand }];
   }
-  return best.map(({ stand }) => stand);
+  return best;
+}
+
+function standPort(request: Omit<StandRequest, 'glyphChoices'>, isPirateHere: boolean) {
+  const isGeneric = request.port.trade.kind !== 'resource';
+  if (isPirateHere && !isGeneric) {
+    const kept = choosePlace({ ...request, glyphChoices: [true] });
+    // Stryker disable next-line MethodExpression,EqualityOperator: equivalent mutant, one stand is always kept, and no strain falls exactly on the limit. The tests hold both sides of it.
+    if (kept.some(({ strain }) => strain <= MOST_STRAIN_TO_KEEP_THE_GLYPH)) return kept;
+  }
+  return choosePlace({ ...request, glyphChoices: isGeneric ? [false] : [true, false] });
 }
 
 // @FollowsBlueprint core-view-projection
@@ -204,12 +235,15 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
     ...room.controls,
     ...room.landCentres.map((centre) => traceDisc(centre, room.tokenRadius)),
   ];
-  const taken: Shape[] = [];
+  const { pirate, tagScale } = room;
+  const taken: Shape[] = pirate === null ? [] : [pirate.outline];
   const frame = traceFrame(room.frame);
   return anchors.flatMap((port) => {
     const shores = room.keepsToItsTile ? [traceTile(port.sea)] : [];
     const around = { frame, shores, forbidden, taken, avoided, pieces: room.pieces };
-    const placed = choosePlace(port, room.tagScale, around);
+    const placed = standPort({ port, tagScale, around }, pirate?.tile === port.tile).map(
+      ({ stand }) => stand,
+    );
     taken.push(...placed.flatMap((stand) => [traceTag(stand), traceCoin(stand)]));
     return placed;
   });

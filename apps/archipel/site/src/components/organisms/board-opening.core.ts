@@ -7,7 +7,7 @@ import {
 } from '@site/lib/board/board-legibility.core';
 import { isWithin, type Shape, traceBox } from '@site/lib/board/board-shape.utils';
 import { standPorts, type PortLayout } from '@site/lib/board/port-placing.core';
-import { outlinePieces } from './board-obstacles.core';
+import { anchorPirate, outlinePieces } from './board-obstacles.core';
 import type { BoardScene } from './board-scene.core';
 import { computeFit, type Viewport } from './board-viewport.core';
 
@@ -134,6 +134,7 @@ export function openBoard(
     keepsToItsTile: scene.drawsSea,
     landCentres: layout.landCentres,
     pieces: outlinePieces(scene),
+    pirate: anchorPirate(scene.figures),
     controls,
   });
   return { ...opening, ports };
