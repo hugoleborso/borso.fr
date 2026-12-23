@@ -55,7 +55,7 @@ const EMPTY_PASSAGES: readonly {
 }[] = [];
 
 const TILE_CLASS =
-  'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
+  'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-[3px] py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
 const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   pending: 'bg-bg-elev text-ink',
@@ -278,7 +278,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
-          className="m-0 grid min-h-0 list-none grid-cols-5 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
+          className="m-0 grid min-h-0 list-none grid-cols-4 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
         >
           {filterPunchTiles(tiles, tileFilter).map((tile) => {
             const tone = selectPunchTileTone(tile.isPunched, tile.isLate);

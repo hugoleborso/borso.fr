@@ -2,6 +2,7 @@
   "common": {
     "loading": "Chargement…",
     "empty-value": "—",
+    "choose-file": "Choisir un fichier",
     "ex-aequo": "ex æquo",
     "distance": "{{kilometres}} km",
     "elevation-gain": "{{metres}} m D+",
@@ -89,8 +90,7 @@
       "start": "Départ de la course",
       "out": "{{name}} out à la fin de la boucle {{loop}}",
       "did-not-start": "{{name}} n'a pas pris le départ",
-      "finish_one": "{{names}}, seul debout après {{loop}} boucles",
-      "finish_other": "{{names}}, debout après {{loop}} boucles",
+      "finish": "{{name}}, seul debout après {{loop}} boucles",
       "finish-many": "{{count}} coureurs debout après {{loop}} boucles"
     }
   },
@@ -745,9 +745,10 @@
       "rank-tied": "ex æquo",
       "bib": "{{bib}}",
       "distance": "{{kilometres}} KM",
-      "next": "Prochain",
       "arrival": "Arrivée",
+      "arrival-spoken": "Heure prévue à l'arrivée de la boucle {{loop}}",
       "margin": "Marge",
+      "margin-spoken": "Marge à l'arrivée de la boucle {{loop}}",
       "margin-value": "{{minutes}} min",
       "punch": "Pointer ma boucle"
     }

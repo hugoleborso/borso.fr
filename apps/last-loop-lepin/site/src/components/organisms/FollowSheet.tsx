@@ -108,76 +108,78 @@ export function FollowSheet({
         <Show when={shown.length === 0}>
           <p className="m-0 text-ink-3">{t('live.list-empty')}</p>
         </Show>
-        <ul
-          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners to follow are the one list of this sheet.
-          className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0"
-        >
-          {shown.map((entry) => {
-            const standing = selectStanding(entry.status, isRaceOver);
-            const isFollowing = followedSlugs.has(entry.runner.slug);
-            const tone = isFollowing ? 'followed' : 'not-followed';
-            const progress = progressBySlug.get(entry.runner.slug);
-            return (
-              <li
-                key={entry.runner.slug}
-                className={clsx('flex items-center border-b border-line', ROW_TONE[tone])}
-              >
-                <button
-                  type="button"
-                  className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
-                  aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
-                  onClick={() => {
-                    onPick(entry.runner.slug);
-                  }}
+        <Show when={shown.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners to follow are the one list of this sheet.
+            className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0"
+          >
+            {shown.map((entry) => {
+              const standing = selectStanding(entry.status, isRaceOver);
+              const isFollowing = followedSlugs.has(entry.runner.slug);
+              const tone = isFollowing ? 'followed' : 'not-followed';
+              const progress = progressBySlug.get(entry.runner.slug);
+              return (
+                <li
+                  key={entry.runner.slug}
+                  className={clsx('flex items-center border-b border-line', ROW_TONE[tone])}
                 >
-                  <span className="w-8 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
-                    {formatRank(entry.rank, t('common.ex-aequo'))}
-                  </span>
-                  <span
-                    className={clsx(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[15px] font-black uppercase text-paper',
-                      AVATAR_TONE[tone],
-                    )}
+                  <button
+                    type="button"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
+                    aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
+                    onClick={() => {
+                      onPick(entry.runner.slug);
+                    }}
                   >
-                    {initialsAvatar(entry.runner.displayName).initials}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="break-words text-[15px] font-bold leading-tight">
-                      {entry.runner.displayName}
+                    <span className="w-8 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                      {formatRank(entry.rank, t('common.ex-aequo'))}
+                    </span>
+                    <span
+                      className={clsx(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[15px] font-black uppercase text-paper',
+                        AVATAR_TONE[tone],
+                      )}
+                    >
+                      {initialsAvatar(entry.runner.displayName).initials}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="break-words text-[15px] font-bold leading-tight">
+                        {entry.runner.displayName}
+                      </span>
+                      {listPresent(progress).map((fraction) => (
+                        <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      ))}
                     </span>
                     {listPresent(progress).map((fraction) => (
-                      <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
+                        {t('follow.sheet.distance', {
+                          kilometres: formatCoveredKilometres(
+                            loopDistanceMetres,
+                            fraction,
+                            i18n.language,
+                          ),
+                        })}
+                      </span>
                     ))}
-                  </span>
-                  {listPresent(progress).map((fraction) => (
-                    <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
-                      {t('follow.sheet.distance', {
-                        kilometres: formatCoveredKilometres(
-                          loopDistanceMetres,
-                          fraction,
-                          i18n.language,
-                        ),
-                      })}
-                    </span>
-                  ))}
-                  <Show when={progress === undefined}>
-                    <span className="shrink-0 font-mono text-[12px] uppercase">
-                      <StandingMark standing={standing} />
-                    </span>
-                  </Show>
-                </button>
-                <FollowStar
-                  runnerName={entry.runner.displayName}
-                  isFollowing={isFollowing}
-                  isPending={isFollowPending}
-                  onToggle={() => {
-                    onToggleFollow(entry.runner.slug, isFollowing);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
+                    <Show when={progress === undefined}>
+                      <span className="shrink-0 font-mono text-[12px] uppercase">
+                        <StandingMark standing={standing} />
+                      </span>
+                    </Show>
+                  </button>
+                  <FollowStar
+                    runnerName={entry.runner.displayName}
+                    isFollowing={isFollowing}
+                    isPending={isFollowPending}
+                    onToggle={() => {
+                      onToggleFollow(entry.runner.slug, isFollowing);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Show>
         <FollowAlertSwitch />
       </div>
     </dialog>

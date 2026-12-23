@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto, RunnerStatusDto, StationPassageDto } from '../../lib/race.types';
 import {
   buildStationTimeline,
-  selectNextNode,
   selectTimelineLoop,
   nameTimelineNode,
   listNamedTimelineNodes,
@@ -71,7 +70,6 @@ describe('buildStationTimeline', () => {
       inputs({ passages: [passage('s1'), passage('s2', 2), passage('s2', 3, 'lea')] }),
     );
     expect(nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next', 'ahead']);
-    expect(selectNextNode(nodes)?.name).toBe('Le Pont');
   });
 
   it('marks every point passed once the loop is punched', () => {
@@ -82,7 +80,6 @@ describe('buildStationTimeline', () => {
       }),
     );
     expect(nodes.every((node) => node.state === 'passed')).toBe(true);
-    expect(selectNextNode(nodes)).toBeNull();
   });
 });
 

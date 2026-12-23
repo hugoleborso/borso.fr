@@ -122,7 +122,7 @@ function focusInputs(overrides: Partial<RunnerFocusInputs> = {}): RunnerFocusInp
 }
 
 describe('buildRunnerFocus', () => {
-  it('follows the running loop, points at the next node and projects the arrival', () => {
+  it('follows the running loop and projects the arrival', () => {
     const focus = buildRunnerFocus(
       focusInputs({
         loopFinishes: [
@@ -132,20 +132,18 @@ describe('buildRunnerFocus', () => {
     );
     expect(focus.loopIndex).toBe(3);
     expect(focus.nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next']);
-    expect(focus.nextNode?.kind).toBe('finish');
     expect(focus.arrival).toEqual({
       arrivalMs: STARTS_AT_MS + 2 * HOUR_MS + 50 * 60_000,
       marginMs: 10 * 60_000,
     });
   });
 
-  it('points an out runner at no next node and projects no arrival', () => {
+  it('projects no arrival for an out runner', () => {
     const focus = buildRunnerFocus(
       focusInputs({
         entry: entry('running', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' }, 0),
       }),
     );
-    expect(focus.nextNode).toBeNull();
     expect(focus.arrival).toBeNull();
   });
 
@@ -161,7 +159,6 @@ describe('buildRunnerFocus', () => {
     );
     expect(focus.loopIndex).toBe(3);
     expect(focus.nodes.at(-1)?.passedAt).toBe('2027-05-01T10:45:00.000Z');
-    expect(focus.nextNode).toBeNull();
     expect(focus.arrival).toBeNull();
   });
 });

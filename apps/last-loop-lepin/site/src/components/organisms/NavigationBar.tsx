@@ -125,7 +125,7 @@ export function NavigationBar() {
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
-          className="flex items-center gap-2 text-ink no-underline"
+          className="flex min-h-11 items-center gap-2 text-ink no-underline"
           onClick={goTo(HOME_PATH)}
         >
           <BrandLogo width={LOGO_WIDTH_PX} label={t('nav.brand')} />

@@ -141,6 +141,8 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
                   id={PHOTO_FIELD_ID}
                   accept={ACCEPTED_PHOTO_TYPES}
                   capture="user"
+                  chooseLabel={t('common.choose-file')}
+                  chosenFile={photoFile?.name ?? null}
                   onFileChange={setPhotoFile}
                 />
               </div>
@@ -159,7 +161,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
       <Show when={isEmptyListShown}>
         <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
       </Show>
-      <Show when={isListShown}>
+      <Show when={isListShown && runners.length > 0}>
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
           className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-bg-elev p-0"

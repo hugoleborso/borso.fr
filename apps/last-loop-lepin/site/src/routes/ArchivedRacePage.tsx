@@ -114,6 +114,7 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
           })}
         />
         <LiveTicker
+          size="one-line-on-phone"
           loopIndex={currentLoopIndex(edition, instantMs)}
           msUntilTop={projectNextLoopBoundaryMs(edition, instantMs) - instantMs}
           runnersInRace={countStandingRunners(standings.ranked)}

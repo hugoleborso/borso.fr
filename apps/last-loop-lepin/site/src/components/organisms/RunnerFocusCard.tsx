@@ -6,24 +6,19 @@ import { initialsAvatar } from '../../lib/initials.utils';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
 import { type RunnerFocus, selectFocusRankLabel, selectFocusWhereLabel } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
-import { nameTimelineNode } from './station-timeline.core';
 
 const MS_PER_MINUTE = 60_000;
 
-const FIGURE_CLASS = 'flex min-w-0 flex-col gap-0.5 border-l-2 border-ink px-3 first:border-l-0';
+const FIGURE_CLASS =
+  'flex min-w-0 items-baseline gap-2 border-l-2 border-ink px-3 first:border-l-0';
 const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-ink-3';
-const FIGURE_VALUE_CLASS = 'm-0 break-words font-display leading-tight font-black tabular-nums';
-const FIGURE_SIZE_CLASS: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[18px]',
-  long: 'text-[12px] lg:text-[18px]',
-};
+const FIGURE_VALUE_CLASS = 'm-0 font-display text-[18px] leading-tight font-black tabular-nums';
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[18px]',
-  long: 'text-[13px] lg:text-[18px]',
+  regular: 'text-[18px] leading-tight',
+  long: 'text-[13px] leading-[1.1] lg:text-[18px]',
 };
 
 interface FocusFollowControls {
@@ -52,7 +47,6 @@ export function RunnerFocusCard({
 }: RunnerFocusCardProps) {
   const { t, i18n } = useTranslation();
   const { runner } = focus.entry;
-  const emptyValue = t('common.empty-value');
   const rankLabel = selectFocusRankLabel(focus.entry.rank);
   const whereLabel = selectFocusWhereLabel({
     status: focus.entry.status,
@@ -61,11 +55,8 @@ export function RunnerFocusCard({
     loopFraction,
     language: i18n.language,
   });
-  const nextName = listPresent(focus.nextNode)
-    .map((node) => nameTimelineNode(node, t))
-    .join('');
   return (
-    <section className="flex flex-col gap-2 px-3 py-2">
+    <section className="flex flex-col gap-1.5 px-3 py-1.5">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-forest font-display text-[16px] font-black uppercase text-paper">
           {initialsAvatar(runner.displayName).initials}
@@ -77,13 +68,13 @@ export function RunnerFocusCard({
         >
           <strong
             className={clsx(
-              'break-words font-display font-black uppercase leading-tight',
+              'break-words font-display font-black uppercase',
               NAME_CLASS_BY_SIZE[selectNameSize(runner.displayName)],
             )}
           >
             {runner.displayName}
           </strong>
-          <span className="font-mono text-[12px] text-ink-3">
+          <span className="font-mono text-[12px] leading-tight text-ink-3">
             {listPresent(runner.bib).map(
               (bib) => `${t('live.focus.bib', { bib: buildRunnerBibLabel(bib) })} · `,
             )}
@@ -103,35 +94,39 @@ export function RunnerFocusCard({
         ))}
       </div>
       <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
-      <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto_auto] border-t-2 border-ink pt-2">
-        <div className={FIGURE_CLASS}>
-          <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.next')}</dt>
-          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS[selectNameSize(nextName)])}>
-            {nextName}
-            <Show when={focus.nextNode === null}>{emptyValue}</Show>
-          </dd>
-        </div>
-        <div className={FIGURE_CLASS}>
-          <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.arrival')}</dt>
-          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS.regular)}>
-            {listPresent(focus.arrival).map((arrival) =>
-              formatHourMinute(new Date(arrival.arrivalMs)),
-            )}
-            <Show when={focus.arrival === null}>{emptyValue}</Show>
-          </dd>
-        </div>
-        <div className={FIGURE_CLASS}>
-          <dt className={FIGURE_LABEL_CLASS}>{t('live.focus.margin')}</dt>
-          <dd className={clsx(FIGURE_VALUE_CLASS, FIGURE_SIZE_CLASS.regular)}>
-            {listPresent(focus.arrival).map((arrival) =>
-              t('live.focus.margin-value', {
-                minutes: Math.round(arrival.marginMs / MS_PER_MINUTE),
-              }),
-            )}
-            <Show when={focus.arrival === null}>{emptyValue}</Show>
-          </dd>
-        </div>
-      </dl>
+      {listPresent(focus.arrival)
+        .filter(() => !isRaceOver)
+        .map((arrival) => (
+          <dl
+            key="arrival"
+            className="m-0 grid grid-cols-[auto_minmax(0,1fr)] border-t-2 border-ink pt-1.5"
+          >
+            <div className={FIGURE_CLASS}>
+              <dt className={FIGURE_LABEL_CLASS}>
+                <span aria-hidden="true">{t('live.focus.arrival')}</span>
+                <span className="sr-only">
+                  {t('live.focus.arrival-spoken', { loop: focus.loopIndex })}
+                </span>
+              </dt>
+              <dd className={FIGURE_VALUE_CLASS}>
+                {formatHourMinute(new Date(arrival.arrivalMs))}
+              </dd>
+            </div>
+            <div className={FIGURE_CLASS}>
+              <dt className={FIGURE_LABEL_CLASS}>
+                <span aria-hidden="true">{t('live.focus.margin')}</span>
+                <span className="sr-only">
+                  {t('live.focus.margin-spoken', { loop: focus.loopIndex })}
+                </span>
+              </dt>
+              <dd className={FIGURE_VALUE_CLASS}>
+                {t('live.focus.margin-value', {
+                  minutes: Math.round(arrival.marginMs / MS_PER_MINUTE),
+                })}
+              </dd>
+            </div>
+          </dl>
+        ))}
     </section>
   );
 }

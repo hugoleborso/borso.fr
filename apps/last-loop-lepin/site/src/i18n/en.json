@@ -2,6 +2,7 @@
   "common": {
     "loading": "Loading…",
     "empty-value": "—",
+    "choose-file": "Choose a file",
     "ex-aequo": "ex aequo",
     "distance": "{{kilometres}} km",
     "elevation-gain": "{{metres}} m of climb",
@@ -89,8 +90,7 @@
       "start": "Race start",
       "out": "{{name}} out after loop {{loop}}",
       "did-not-start": "{{name}} did not start",
-      "finish_one": "{{names}}, last one standing after {{loop}} loops",
-      "finish_other": "{{names}}, standing after {{loop}} loops",
+      "finish": "{{name}}, last one standing after {{loop}} loops",
       "finish-many": "{{count}} runners standing after {{loop}} loops"
     }
   },
@@ -745,9 +745,10 @@
       "rank-tied": "tied",
       "bib": "{{bib}}",
       "distance": "{{kilometres}} KM",
-      "next": "Next",
       "arrival": "Finish",
+      "arrival-spoken": "Expected at the finish of loop {{loop}}",
       "margin": "Margin",
+      "margin-spoken": "Margin at the finish of loop {{loop}}",
       "margin-value": "{{minutes}} min",
       "punch": "Punch my loop"
     }

@@ -72,10 +72,6 @@ export function buildStationTimeline(inputs: StationTimelineInputs): readonly Ti
   return nodes.map((node) => ({ ...node, state: stateOf(node, nextKey) }));
 }
 
-export function selectNextNode(nodes: readonly TimelineNode[]): TimelineNode | null {
-  return nodes.find((node) => node.state === 'next') ?? null;
-}
-
 // @FollowsBlueprint core-decision
 export function selectTimelineLoop(entry: RankedRunnerDto, runningLoop: number): number {
   if (entry.status.kind === 'dnf') return entry.status.outAtLoop + 1;

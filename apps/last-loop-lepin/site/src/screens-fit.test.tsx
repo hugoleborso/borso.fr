@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import english from './i18n/en.json';
@@ -12,8 +12,10 @@ import type {
   RaceEditionDto,
   RankedRunnerDto,
   RegistrationDto,
+  StationPassageDto,
   TeamDto,
 } from './lib/race.types';
+import type { LoopFinish } from './components/organisms/runner-focus.core';
 import { UNCLAIMED_REQUESTS_STORAGE_KEY } from './lib/unclaimed-request.utils';
 
 vi.mock('./components/organisms/CourseMap', () => ({
@@ -229,6 +231,10 @@ interface World {
   readonly ranked?: readonly RankedRunnerDto[];
   readonly relayRanked?: readonly RankedRunnerDto[];
   readonly unclaimed?: readonly object[];
+  readonly punches?: readonly object[];
+  readonly runners?: readonly object[];
+  readonly passages?: readonly StationPassageDto[];
+  readonly loopFinishes?: readonly LoopFinish[];
 }
 
 function answerFor(pathname: string, world: World): unknown {
@@ -265,14 +271,20 @@ function answerFor(pathname: string, world: World): unknown {
     [/^\/api\/editions\/current$/, { edition }],
     [/^\/api\/editions$/, { editions }],
     [/^\/api\/editions\/[^/]+\/registration$/, { registration: world.settings ?? SETTINGS }],
-    [/^\/api\/editions\/[^/]+\/passages$/, { passages: [] }],
-    [/^\/api\/editions\/[^/]+\/runners$/, { runners: RANKED.map((entry) => entry.runner) }],
-    [/^\/api\/editions\/[^/]+\/runners\/[^/]+\/punches$/, { punches }],
+    [/^\/api\/editions\/[^/]+\/passages$/, { passages: world.passages ?? [] }],
+    [
+      /^\/api\/editions\/[^/]+\/runners$/,
+      { runners: world.runners ?? RANKED.map((entry) => entry.runner) },
+    ],
+    [/^\/api\/editions\/[^/]+\/runners\/[^/]+\/punches$/, { punches: world.punches ?? punches }],
     [/^\/api\/editions\/[^/]+\/runners\/[^/]+$/, { runner: (world.ranked ?? RANKED)[0]?.runner }],
     [/^\/api\/editions\/lepin-2025$/, { edition: editions[5] }],
     [/^\/api\/editions\/[^/]+$/, { edition }],
     [/^\/api\/standings\/[^/]+$/, standings],
-    [/^\/api\/standings\/[^/]+\/events$/, { loopFinishes: [], runnersOut: [] }],
+    [
+      /^\/api\/standings\/[^/]+\/events$/,
+      { loopFinishes: world.loopFinishes ?? [], runnersOut: [] },
+    ],
     [/^\/api\/auth\/config$/, { googleClientId: 'google', testSignIn: false }],
     [
       /^\/api\/auth\/me$/,
@@ -299,6 +311,7 @@ function answerFor(pathname: string, world: World): unknown {
     [/^\/api\/teams\/[^/]+\/members$/, { team: world.team ?? OPEN_TEAM }],
     [/^\/api\/me\/waiver$/, { waiver: null }],
     [/^\/api\/shotgun-requests\/lookup$/, { unclaimedRequests: world.unclaimed ?? [] }],
+    [/^\/api\/admin\/editions$/, { edition }],
     [/^\/api\/admin\/registrations$/, { registrations: [ROW] }],
     [/^\/api\/admin\/editions\/[^/]+\/settings$/, { settings: ADMIN_SETTINGS }],
     [/^\/api\/admin\/media\/presign$/, { uploadUrl: 'http://localhost/upload', objectKey: 'k' }],
@@ -383,10 +396,16 @@ describe('screens-fit', () => {
     localStorage.clear();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
+    await i18next.changeLanguage('fr');
     vi.unstubAllGlobals();
     window.history.pushState(null, '', '/');
+  });
+
+  it('1. gives the logo link of the header the height of a finger', () => {
+    open('/', {});
+    expect(screen.getByRole('link', { name: 'Accueil' }).className).toContain('min-h-11');
   });
 
   it('1. holds every page in the height of the screen, with the privacy link in the header', () => {
@@ -491,6 +510,8 @@ describe('screens-fit', () => {
     expect(within(sheet).getByText(LONG_NAME).className).toContain('break-words');
     expect(within(sheet).getByText('2').className).toContain('w-8');
     expect(listCutTexts()).toEqual([]);
+    await userEvent.type(within(sheet).getByRole('searchbox'), 'nobody');
+    expect(within(sheet).queryByRole('list')).toBeNull();
   });
 
   it.each<[string, (name: string) => Promise<void>]>([
@@ -602,6 +623,164 @@ describe('screens-fit', () => {
     const next = await screen.findByText('Col du Banchet');
     expect(next.className).not.toContain('sr-only');
     expect(screen.getByText(LONG_STATION).className).toContain('sr-only');
+  });
+
+  it('5. hides the time of a point whose name is hidden, for the eye only', async () => {
+    const settings = {
+      ...SETTINGS,
+      stations: ['Belvédère', 'Ravitaillement', LONG_STATION, 'Passerelle'].map((name, index) => ({
+        id: `s${index}`,
+        name,
+        distanceMeters: (index + 1) * 1_000,
+      })),
+    };
+    const passages = ['s0', 's1'].map((stationId, index) => ({
+      editionSlug: SLUG,
+      runnerSlug: 'alice',
+      loopIndex: 2,
+      stationId,
+      passedAt: fromNow(-0.4 + index / 10),
+      source: 'admin' as const,
+    }));
+    open('/', { edition: LIVE_EDITION, settings, passages });
+    await tap('tab', 'Coureur');
+    const line = screen.getByRole('list', { name: 'Points de passage, boucle 2' });
+    const readPoint = (name: string) => {
+      const label = within(line).getByText(name);
+      return { label, time: label.nextElementSibling, point: label.parentElement };
+    };
+    for (const name of ['Départ', 'Belvédère']) {
+      const { label, time, point } = readPoint(name);
+      expect(label.className).toContain('sr-only');
+      expect(time?.className).toContain('sr-only');
+      expect(time?.textContent).toMatch(/^\d\d:\d\d$/);
+      expect(point?.className).not.toContain('grow basis-[min-content]');
+    }
+    for (const name of ['Ravitaillement', LONG_STATION]) {
+      const { label, time, point } = readPoint(name);
+      expect(label.className).not.toContain('sr-only');
+      expect(time?.className).not.toContain('sr-only');
+      expect(point?.className).toContain('grow basis-[min-content]');
+    }
+  });
+
+  it('5. says when the loop ends and the margin, and names the next station only once', async () => {
+    open('/', { edition: LIVE_EDITION });
+    await tap('tab', 'Coureur');
+    const card = screen.getByRole('tabpanel', { name: 'Coureur' });
+    expect(await within(card).findAllByText('Col du Banchet')).toHaveLength(1);
+    expect(within(card).queryByText('Prochain')).toBeNull();
+    const figures = within(card).getAllByRole('term');
+    expect(figures.map((figure) => figure.querySelector('.sr-only')?.textContent)).toEqual([
+      "Heure prévue à l'arrivée de la boucle 2",
+      "Marge à l'arrivée de la boucle 2",
+    ]);
+    expect(figures.map((figure) => figure.querySelector('[aria-hidden]')?.textContent)).toEqual([
+      'Arrivée',
+      'Marge',
+    ]);
+    expect(within(card).getByText('10 min')).toBeDefined();
+  });
+
+  it.each<[string, World]>([
+    [
+      'once the race is over, for a runner a loop behind',
+      {
+        edition: { ...LIVE_EDITION, status: 'finished' },
+        ranked: [
+          buildRanked('alice', 1),
+          { ...buildRanked('bruno', 2), status: { kind: 'in-race', lastLoop: 2 } },
+        ],
+      },
+    ],
+    ['for a runner who is out', { edition: LIVE_EDITION, ranked: [LATE_RUNNER] }],
+    [
+      'for a runner back from the loop',
+      {
+        edition: LIVE_EDITION,
+        ranked: [{ ...buildRanked('alice', 1), status: { kind: 'in-race', lastLoop: 2 } }],
+      },
+    ],
+  ])('5. draws no figure without a value %s', async (_state, world) => {
+    open('/', world);
+    await tap('tab', 'Coureur');
+    const card = screen.getByRole('tabpanel', { name: 'Coureur' });
+    expect(within(card).getByRole('list')).toBeDefined();
+    expect(within(card).queryAllByRole('term')).toEqual([]);
+    expect(card.textContent).not.toContain('—');
+  });
+
+  it('6. draws no figure without a value at the end of a replay, and no tall ticker', async () => {
+    open('/archives/lepin-2025', {
+      loopFinishes: [{ runnerSlug: 'alice', loopIndex: 1, finishedAt: '2025-05-12T04:50:00.000Z' }],
+    });
+    await tap('tab', 'Coureur');
+    const card = screen.getByRole('tabpanel', { name: 'Coureur' });
+    const cursor = screen.getByRole('slider');
+    fireEvent.change(cursor, { target: { value: Date.parse('2025-05-12T04:10:00.000Z') } });
+    expect(within(card).queryAllByRole('term')).toHaveLength(2);
+    fireEvent.change(cursor, { target: { value: cursor.getAttribute('max') } });
+    expect(within(card).queryAllByRole('term')).toEqual([]);
+    expect(card.textContent).not.toContain('—');
+    const [loop] = screen.getAllByText('Boucle');
+    expect(loop?.parentElement?.className).toContain('max-lg:flex-row');
+  });
+
+  it('6. writes the caption of a long name smaller', async () => {
+    const out = { ...LATE_RUNNER, status: { kind: 'dnf', outAtLoop: 0, reason: 'late' } } as const;
+    const readCaptionClass = async (displayName: string) => {
+      open('/archives/lepin-2025', {
+        ranked: [{ ...out, runner: { ...out.runner, displayName } }],
+      });
+      const cursor = await screen.findByRole('slider');
+      fireEvent.change(cursor, { target: { value: cursor.getAttribute('max') } });
+      const caption = screen.getByText(`${displayName} n'a pas pris le départ`);
+      cleanup();
+      return caption.className;
+    };
+    expect(await readCaptionClass(LONG_NAME)).toContain('font-mono leading-[15px]');
+    expect(await readCaptionClass(LONGER_NAME)).toContain('font-display');
+  });
+
+  it('5. draws no list where no runner, team or event is found', async () => {
+    open('/', {
+      edition: LIVE_EDITION,
+      account: 'runner',
+      registration: CONFIRMED,
+      ranked: [],
+      relayRanked: RANKED,
+    });
+    await tap('tab', 'Coureurs');
+    await userEvent.type(screen.getByRole('searchbox'), 'nobody');
+    const runners = screen.getByRole('tabpanel', { name: 'Coureurs' });
+    expect(within(runners).queryByRole('list')).toBeNull();
+    expect(within(runners).getByText('Aucun coureur ici.')).toBeDefined();
+    expect(listScrollers()).toEqual([]);
+    await tap('button', 'Relais');
+    expect(within(runners).getByText(french.live.relay.empty)).toBeDefined();
+    expect(listScrollers()).toEqual([]);
+    await tap('tab', 'Fil');
+    await tap('button', french.live.feed.followed);
+    const feed = screen.getByRole('tabpanel', { name: 'Fil' });
+    expect(within(feed).getByText(french.live.feed.empty)).toBeDefined();
+    expect(listScrollers()).toEqual([]);
+  });
+
+  it('8. draws no list of loop times before the first loop', async () => {
+    open('/r/alice', { edition: LIVE_EDITION, punches: [] });
+    expect(await screen.findByText(french['runner-profile']['no-loop'])).toBeDefined();
+    expect(listScrollers()).toEqual([]);
+  });
+
+  it('23. draws no list in the admin tabs while the edition has no runner', async () => {
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser', runners: [] });
+    await screen.findByRole('button', { name: 'Verrouiller' });
+    await openAdminTab('Coureurs');
+    expect(await screen.findByText(french.admin.runners.empty)).toBeDefined();
+    expect(listScrollers()).toEqual([]);
+    await openAdminTab('Corrections');
+    expect(await screen.findByText(french.admin.corrections.empty)).toBeDefined();
+    expect(listScrollers()).toEqual([]);
   });
 
   it('5. says that no runner is there while nobody is ranked', async () => {
@@ -995,6 +1174,13 @@ describe('screens-fit', () => {
     expect(place.parentElement?.firstElementChild?.className).toContain('break-words');
   });
 
+  it('20. keeps a name off the border of its tile', async () => {
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    const tile = await screen.findByRole('button', { name: /alice/ });
+    expect(tile.className).toContain('px-[3px]');
+    expect(tile.closest('ul')?.className).toContain('grid-cols-4 ');
+  });
+
   it('21. separates the runners from the form that adds one', async () => {
     open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
     await openAdminTab('Coureurs');
@@ -1135,6 +1321,46 @@ describe('screens-fit', () => {
     await tap('button', 'Nouvelle édition');
     expect(screen.getByRole('button', { name: "Créer l'édition" })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull();
+  });
+
+  it.each([
+    ['fr', 'Choisir un fichier', 'Nouvelle édition', 'Configuration', french],
+    ['en', 'Choose a file', 'New edition', 'Setup', english],
+  ])(
+    '26. asks for a file and writes its whole name in the words of the app, in %s',
+    async (language, choose, newEdition, setup, texts) => {
+      await i18next.changeLanguage(language);
+      open('/admin', { account: 'organiser' });
+      await openAdminTab(setup);
+      await tap('button', newEdition);
+      const field = screen.getByLabelText<HTMLInputElement>(texts.admin.setup.gpx);
+      expect(field.type).toBe('file');
+      expect(field.className).toContain('opacity-0');
+      expect(screen.getByText(choose)).toBeDefined();
+      const name = 'boucle-du-lac-d-aiguebelette-version-definitive-2027.gpx';
+      await userEvent.upload(field, new File(['x'.repeat(2_000)], name));
+      expect(screen.queryByText(choose)).toBeNull();
+      const [written, ...others] = screen.getAllByText(name, { exact: false });
+      expect(written?.textContent).toBe(`${name} (2.0 kB)`);
+      expect(written?.className).toContain('break-words');
+      expect(others).toEqual([]);
+    },
+  );
+
+  it('26. lets the same file be chosen again once the edition is created', async () => {
+    const sent = open('/admin', { account: 'organiser' });
+    await openAdminTab('Configuration');
+    await tap('button', 'Nouvelle édition');
+    const readField = () => screen.getByLabelText<HTMLInputElement>(french.admin.setup.gpx);
+    const track = new File(['<gpx/>'], 'boucle.gpx');
+    track.text = async () => '<gpx/>';
+    await userEvent.upload(readField(), track);
+    const form = readField().closest('form');
+    if (form !== null) fireEvent.submit(form);
+    await screen.findByText('Choisir un fichier');
+    expect(sent.map(({ line }) => line)).toContain('POST /api/admin/editions');
+    await userEvent.click(readField());
+    expect(readField().value).toBe('');
   });
 
   it('26. gives the panel under a tab its name, without drawing it twice', async () => {

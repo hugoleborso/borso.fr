@@ -7,6 +7,7 @@ import type {
 } from '@domain/standings.types';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { selectRaceClockMs } from '../components/organisms/spectator.core';
+import { type NameSize, selectNameSize } from '../lib/name-size.utils';
 import type {
   LiveEventsDto,
   RaceEditionDto,
@@ -19,7 +20,6 @@ import { isAtReplayEnd, type ReplayBounds, replayFractionAt } from './replay-pla
 
 const MINUTES_TO_MS = 60_000;
 const FIRST_LOOP_INDEX = 1;
-const MOST_NAMED_FINISHERS = 2;
 const ARCHIVE_PATH_PREFIX = '/archives/';
 
 export interface ReplayStandings {
@@ -59,8 +59,7 @@ export type ReplayCaption =
   | { readonly key: 'archived-race.caption.did-not-start'; readonly name: string }
   | {
       readonly key: 'archived-race.caption.finish';
-      readonly names: string;
-      readonly count: number;
+      readonly name: string;
       readonly loop: number;
     }
   | {
@@ -275,6 +274,10 @@ export function selectStandingsAt(
   };
 }
 
+export function selectCaptionNameSize(caption: ReplayCaption): NameSize {
+  return 'name' in caption ? selectNameSize(caption.name) : 'regular';
+}
+
 function describeFinish(standings: ReplayStandings): ReplayCaption | null {
   const finishers = standings.ranked.flatMap((entry) =>
     entry.status.kind === 'finisher'
@@ -283,19 +286,14 @@ function describeFinish(standings: ReplayStandings): ReplayCaption | null {
   );
   const [first] = finishers;
   if (first === undefined) return null;
-  if (finishers.length > MOST_NAMED_FINISHERS) {
+  if (finishers.length > 1) {
     return {
       key: 'archived-race.caption.finish-many',
       count: finishers.length,
       loop: first.lastLoop,
     };
   }
-  return {
-    key: 'archived-race.caption.finish',
-    names: finishers.map((finisher) => finisher.name).join(', '),
-    count: finishers.length,
-    loop: first.lastLoop,
-  };
+  return { key: 'archived-race.caption.finish', name: first.name, loop: first.lastLoop };
 }
 
 function describeLatestElimination(marks: ReplayMarks, instantMs: number): ReplayCaption {

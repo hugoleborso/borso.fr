@@ -127,79 +127,81 @@ export function RunnerList({
         <Show when={shown.length === 0}>
           <p className="m-0 text-ink-3">{t('live.list-empty')}</p>
         </Show>
-        <ul
-          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this tab.
-          className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
-        >
-          {shown.map((entry) => {
-            const standing = selectStanding(entry.status, isRaceOver);
-            const isFollowing = followedSlugs.has(entry.runner.slug);
-            const tone = isFollowing ? 'followed' : 'not-followed';
-            const progress = progressBySlug.get(entry.runner.slug);
-            return (
-              <li
-                key={entry.runner.slug}
-                className={clsx(
-                  'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0',
-                  follow === null && 'pr-3',
-                  ROW_CLASS_BY_TONE[tone],
-                )}
-              >
-                <a
-                  href={composeEditionRunnerPath(editionSlug, entry.runner.slug)}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-2 text-ink"
+        <Show when={shown.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this tab.
+            className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
+          >
+            {shown.map((entry) => {
+              const standing = selectStanding(entry.status, isRaceOver);
+              const isFollowing = followedSlugs.has(entry.runner.slug);
+              const tone = isFollowing ? 'followed' : 'not-followed';
+              const progress = progressBySlug.get(entry.runner.slug);
+              return (
+                <li
+                  key={entry.runner.slug}
+                  className={clsx(
+                    'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                    follow === null && 'pr-3',
+                    ROW_CLASS_BY_TONE[tone],
+                  )}
                 >
-                  <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
-                    {formatRank(entry.rank, t('common.ex-aequo'))}
-                  </span>
-                  <span
-                    className={clsx(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[14px] font-black uppercase text-paper',
-                      AVATAR_CLASS_BY_TONE[tone],
-                    )}
+                  <a
+                    href={composeEditionRunnerPath(editionSlug, entry.runner.slug)}
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2 text-ink"
                   >
-                    {initialsAvatar(entry.runner.displayName).initials}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="break-words font-semibold leading-tight">
-                      {entry.runner.displayName}
+                    <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                      {formatRank(entry.rank, t('common.ex-aequo'))}
+                    </span>
+                    <span
+                      className={clsx(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[14px] font-black uppercase text-paper',
+                        AVATAR_CLASS_BY_TONE[tone],
+                      )}
+                    >
+                      {initialsAvatar(entry.runner.displayName).initials}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="break-words font-semibold leading-tight">
+                        {entry.runner.displayName}
+                      </span>
+                      {listPresent(progress).map((fraction) => (
+                        <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      ))}
                     </span>
                     {listPresent(progress).map((fraction) => (
-                      <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
+                        {t('follow.sheet.distance', {
+                          kilometres: formatCoveredKilometres(
+                            loopDistanceMetres,
+                            fraction,
+                            i18n.language,
+                          ),
+                        })}
+                      </span>
                     ))}
-                  </span>
-                  {listPresent(progress).map((fraction) => (
-                    <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
-                      {t('follow.sheet.distance', {
-                        kilometres: formatCoveredKilometres(
-                          loopDistanceMetres,
-                          fraction,
-                          i18n.language,
-                        ),
-                      })}
-                    </span>
+                    <Show when={progress === undefined}>
+                      <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
+                        <StandingMark standing={standing} />
+                      </span>
+                    </Show>
+                  </a>
+                  {listPresent(follow).map((controls) => (
+                    <FollowStar
+                      key="follow"
+                      runnerName={entry.runner.displayName}
+                      isFollowing={isFollowing}
+                      isPending={controls.isPending}
+                      onToggle={() => {
+                        controls.onToggle(entry.runner.slug, isFollowing);
+                      }}
+                    />
                   ))}
-                  <Show when={progress === undefined}>
-                    <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
-                      <StandingMark standing={standing} />
-                    </span>
-                  </Show>
-                </a>
-                {listPresent(follow).map((controls) => (
-                  <FollowStar
-                    key="follow"
-                    runnerName={entry.runner.displayName}
-                    isFollowing={isFollowing}
-                    isPending={controls.isPending}
-                    onToggle={() => {
-                      controls.onToggle(entry.runner.slug, isFollowing);
-                    }}
-                  />
-                ))}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </Show>
       </Show>
     </section>
   );

@@ -23,9 +23,10 @@ const TEXT_CLASS_BY_STATE: Readonly<Record<TimelineNodeState, string>> = {
 };
 
 const NODE_CLASS_BY_REACH: Readonly<Record<TimelineNameReach, string>> = {
-  'every-screen': 'flex-1',
-  'wide-screens': 'flex-initial xl:flex-1',
-  'screen-readers': 'flex-initial',
+  'every-screen': 'min-w-0 grow basis-[min-content]',
+  'wide-screens':
+    'min-w-1 shrink-[9999] basis-2 xl:min-w-0 xl:shrink xl:grow xl:basis-[min-content]',
+  'screen-readers': 'min-w-1 shrink-[9999] basis-2',
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
@@ -33,7 +34,7 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   long: 'font-display text-[11px] leading-[1.1]',
 };
 
-const NAME_CLASS_BY_REACH: Readonly<Record<TimelineNameReach, string>> = {
+const TEXT_CLASS_BY_REACH: Readonly<Record<TimelineNameReach, string>> = {
   'every-screen': '',
   'wide-screens': 'max-xl:sr-only',
   'screen-readers': 'sr-only',
@@ -56,24 +57,32 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
         <li
           key={node.key}
           className={clsx(
-            'relative flex min-w-0 flex-col items-center gap-1 text-center',
+            'relative flex flex-col items-center gap-1 text-center',
             NODE_CLASS_BY_REACH[reach],
           )}
         >
           <span
-            className={clsx('block h-3.5 w-3.5 rounded-full', DOT_CLASS_BY_STATE[node.state])}
+            className={clsx(
+              'block aspect-square w-full max-w-3.5 rounded-full',
+              DOT_CLASS_BY_STATE[node.state],
+            )}
           />
           <span
             className={clsx(
               'w-full break-words font-semibold uppercase',
               NAME_CLASS_BY_SIZE[selectNameSize(name)],
               TEXT_CLASS_BY_STATE[node.state],
-              NAME_CLASS_BY_REACH[reach],
+              TEXT_CLASS_BY_REACH[reach],
             )}
           >
             {name}
           </span>
-          <span className="font-mono text-[11px] tabular-nums text-ink-3">
+          <span
+            className={clsx(
+              'font-mono text-[11px] leading-tight tabular-nums text-ink-3',
+              TEXT_CLASS_BY_REACH[reach],
+            )}
+          >
             {listPresent(node.passedAt).map((passedAt) => formatHourMinute(new Date(passedAt)))}
           </span>
         </li>

@@ -161,6 +161,7 @@ export function SpectatorPage() {
               correctedAt={readCorrectionInstant(standings.data?.mostRecentCorrectionAt ?? null)}
             />
             <LiveTicker
+              size="tall"
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
               runnersInRace={countStandingRunners(ranked)}

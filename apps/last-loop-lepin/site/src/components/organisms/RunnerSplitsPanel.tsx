@@ -43,33 +43,35 @@ export function RunnerSplitsPanel({ timing, finishedLoops }: RunnerSplitsPanelPr
       <Show when={summary.splits.length === 0}>
         <p className="m-0 text-ink-3">{t('runner-profile.no-loop')}</p>
       </Show>
-      <ol
-        // eslint-disable-next-line borso/no-vertical-scroll-container -- The loop times are the one list of the runner page.
-        className="m-0 flex min-h-0 list-none flex-col gap-1.5 overflow-y-auto p-0"
-      >
-        {summary.splits.map((split) => (
-          <li
-            key={split.loopIndex}
-            className="grid grid-cols-[2.5rem_minmax(0,1fr)_3.5rem] items-center gap-2"
-          >
-            <span className="font-mono text-[12px] text-ink-3">
-              {t('common.loop-short', { loop: split.loopIndex })}
-            </span>
-            <span className="block h-3 bg-line">
-              <span
-                className={clsx(
-                  'block h-3',
-                  SPLIT_BAR_CLASS_BY_BEST[split.isBest ? 'best' : 'other'],
-                )}
-                style={{ width: `${Math.round(split.barFraction * PERCENT)}%` }}
-              />
-            </span>
-            <span className="text-right font-mono text-[12px] tabular-nums">
-              {formatLoopDuration(split.durationMs)}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <Show when={summary.splits.length > 0}>
+        <ol
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The loop times are the one list of the runner page.
+          className="m-0 flex min-h-0 list-none flex-col gap-1.5 overflow-y-auto p-0"
+        >
+          {summary.splits.map((split) => (
+            <li
+              key={split.loopIndex}
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)_3.5rem] items-center gap-2"
+            >
+              <span className="font-mono text-[12px] text-ink-3">
+                {t('common.loop-short', { loop: split.loopIndex })}
+              </span>
+              <span className="block h-3 bg-line">
+                <span
+                  className={clsx(
+                    'block h-3',
+                    SPLIT_BAR_CLASS_BY_BEST[split.isBest ? 'best' : 'other'],
+                  )}
+                  style={{ width: `${Math.round(split.barFraction * PERCENT)}%` }}
+                />
+              </span>
+              <span className="text-right font-mono text-[12px] tabular-nums">
+                {formatLoopDuration(split.durationMs)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Show>
     </section>
   );
 }

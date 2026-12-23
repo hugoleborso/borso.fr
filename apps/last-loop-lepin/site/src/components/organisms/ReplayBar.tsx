@@ -1,17 +1,28 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
-import type { ReplayInstantLabel, ReplayMarks } from '../../routes/archived-race.core';
+import type { NameSize } from '../../lib/name-size.utils';
+import {
+  type ReplayInstantLabel,
+  type ReplayMarks,
+  selectCaptionNameSize,
+} from '../../routes/archived-race.core';
 import {
   REPLAY_SPEEDS,
   type ReplayBounds,
   type ReplaySpeed,
   readReplaySpeed,
   replayFractionAt,
+  REPLAY_SEEK_STEP_MS,
 } from '../../routes/replay-playback.core';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 
-const SLIDER_STEP_MS = 1_000;
 const PERCENT = 100;
+
+const CAPTION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'font-mono leading-[15px]',
+  long: 'font-display font-semibold leading-[13px] lg:font-mono lg:font-normal lg:leading-[15px]',
+};
 
 interface ReplayBarProps {
   readonly bounds: ReplayBounds;
@@ -72,7 +83,12 @@ export function ReplayBar({
             }}
           />
         </div>
-        <p className="col-span-3 m-0 min-h-[30px] break-words font-mono text-[12px] leading-[15px] sm:col-span-1 sm:col-start-2 sm:min-h-0">
+        <p
+          className={clsx(
+            'col-span-3 m-0 min-h-[30px] break-words text-[12px] sm:col-span-1 sm:col-start-2 sm:min-h-0',
+            CAPTION_CLASS_BY_SIZE[selectCaptionNameSize(label.caption)],
+          )}
+        >
           {t(label.caption.key, label.caption)}
         </p>
       </div>
@@ -113,7 +129,7 @@ export function ReplayBar({
           aria-label={t('archived-race.cursor')}
           min={bounds.startMs}
           max={bounds.endMs}
-          step={SLIDER_STEP_MS}
+          step={REPLAY_SEEK_STEP_MS}
           value={instantMs}
           onChange={(event) => {
             onSeek(Number(event.target.value));

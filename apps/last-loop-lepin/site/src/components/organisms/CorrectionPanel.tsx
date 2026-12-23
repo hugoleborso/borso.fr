@@ -211,24 +211,26 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
         <Show when={runners.length === 0}>
           <div className="text-ink-3">{t('admin.corrections.empty')}</div>
         </Show>
-        <ul
-          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
-          className="m-0 flex min-h-0 list-none flex-col gap-3 overflow-y-auto p-0"
-        >
-          {runners.map((runner) => (
-            <RunnerPunches
-              key={runner.slug}
-              runner={runner}
-              editionSlug={edition.slug}
-              validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
-              isOpen={openRunnerSlug === runner.slug}
-              onToggle={() => {
-                setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
-              }}
-              onFailure={setFailure}
-            />
-          ))}
-        </ul>
+        <Show when={runners.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
+            className="m-0 flex min-h-0 list-none flex-col gap-3 overflow-y-auto p-0"
+          >
+            {runners.map((runner) => (
+              <RunnerPunches
+                key={runner.slug}
+                runner={runner}
+                editionSlug={edition.slug}
+                validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
+                isOpen={openRunnerSlug === runner.slug}
+                onToggle={() => {
+                  setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
+                }}
+                onFailure={setFailure}
+              />
+            ))}
+          </ul>
+        </Show>
       </CardBody>
     </Card>
   );
