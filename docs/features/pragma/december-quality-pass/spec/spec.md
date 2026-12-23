@@ -19,9 +19,11 @@ Measured on 2026-12-22, in Sentry, CloudWatch and the Lambda logs.
 1. The bottom bar stays at the bottom of the visible screen when the browser reports a visible area that cannot exist, such as a negative height.
 2. The placement check still reports a bar or a field a member cannot see, and reports nothing from a measurement that cannot be true.
 3. A read that fails because the phone has no network reaches Sentry from no reporter. A read that fails with an HTTP status or an unreadable body still does.
-4. A page left open, hidden or offline, with nobody touching it for nine minutes, does not keep asking for a realtime ticket or for the upcoming concerts. A member still sees another member's change live, and coming back to the page still shows current concerts. The first touch, key, scroll or return to the tab reconnects and refreshes it. A scene mode or a recording, watched hands free, stays live. The cause was a socket that API Gateway closes after ten idle minutes and that the page reopened for nobody.
+4. A page left open, hidden or offline, with nobody touching it for nine minutes, does not keep asking for a realtime ticket or for the upcoming concerts. A member still sees another member's change live, and coming back to the page still shows current concerts. The first touch, key, scroll or return to the tab reconnects and refreshes it. A visitor who is not signed in has no socket, and gets the same refresh. A scene mode or a recording, watched hands free, stays live. The cause was a socket that API Gateway closes after ten idle minutes and that the page reopened for nobody.
 5. A warm read waits on fewer sequential steps than before, where a trace shows a needless one. The proof is a trace, a query count or a local measurement, stated beside the change. A gain in production is labelled inferred.
 6. The back control of a page leads to its parent page, and the browser's own back does not bounce between the two.
+7. The practice screen shows the title of the current song under its header at every width. The header covered it on phones and tablets, because the class that pins a header was shared without the code that keeps room for it.
+8. A read or a change that fails tells the member so in a sentence of their language, never in a code such as `unknown-error` or `songs 500`. A failed read says the latest data could not be loaded, which stays true when the saved copy shows. A failed change says it could not be saved. A message that already says more, such as a track another song holds, stays as it is.
 
 ### Records
 

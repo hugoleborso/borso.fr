@@ -1,0 +1,52 @@
+# Visual validation — pragma stays in place on a phone, calls less and goes back where it should
+
+- Spec: [`../spec/spec.md`](../spec/spec.md)
+- Dev URL: http://localhost:5174/
+- Run at: 2026-12-23T13:10:00Z
+- Tooling: agent-browser 0.45.1
+
+How it was run:
+
+- Rows 01 to 08, 10, 14, 22 to 24 and D1, and the key and scroll of row 13, ran on a second site, `http://localhost:5175/`, started from the reviewed commit `3d984a694` against the same API. Its Sentry address was a local listener, because the dev server has none. Only errors and messages that arrived there count as "reached Sentry".
+- The visible area was set by replacing `window.visualViewport` with a controllable one. No real iPhone was used.
+- The nine minutes were waited in real time, with nobody touching the page.
+- At 12:55:53 the main checkout changed under `localhost:5174` and its pages reloaded. The rows measured after that ran on 5175. The rows measured before it ran on the source as it then was.
+- Another agent wrote to the same database during the run. Rows added here, all deleted since: two sessions, one composition, three tasks.
+- Behaviour 5 has no row. Sequential steps on the server show in a trace, not in a browser.
+
+## Assertions
+
+| # | From | Assertion | Action | Evidence | Verdict |
+|---|---|---|---|---|---|
+| 01 | Behaviour 1 | The bottom bar stays at the bottom of the visible screen when the browser reports a negative height | At 375 × 802, report `top 185.9, height -136.5`, the values of the Sentry event | Bar at 745 to 802, gap `0px`. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/01-negative-height.png` | PASS |
+| 02 | Behaviour 1 | Same, for other areas that cannot exist | Report a zero height, a negative offset (-50) and an offset past the page (900) | Bar bottom at 802 in the three cases. Zero and negative heights also hold at 375 × 667, 320 × 568 and 768 × 1024 on `/app` and `/setlists` | PASS |
+| 03 | Behaviour 1 | The bar still follows a visible area that can exist | Report a height of 500 at offset 0, then at offset 302 | Bar bottom at 500, then 802, the bottom of the visible area both times | PASS |
+| 04 | Behaviour 2 | The placement check still reports a bar a member cannot see | Move the bar up 193 px, visible area 0 to 802 | One `ScreenPlacementBreach`, `tab-bar-off-visible-bottom`, element 552 to 609 | PASS |
+| 05 | Behaviour 2 | It still reports a field a member cannot see | On `/catalog`, focus the search field and move it to -392, visible area 0 to 802 | One `ScreenPlacementBreach`, `focused-field-off-screen`, element -392 to -348 | PASS |
+| 06 | Behaviour 2 | It reports nothing from a measurement that cannot be true | Same displaced bar, then same displaced field, with `height -136.5` | 0 events in both cases | PASS |
+| 07 | Behaviour 3 | A read that fails because the phone has no network reaches Sentry from no reporter | Abort `/api/read-batch` and `/api/streaks` on `/app` with an empty cache. Abort all of `/api` on `/catalog`, `/sessions`, `/setlists`, `/tasks`. Set the browser offline and open the fans filter | 0 events in every case | PASS |
+| 08 | Behaviour 3 | A read that fails with an HTTP status or an unreadable body still does | Answer `/api/read-batch` with a 500, then with a 200 whose body is not JSON | 500: `read-batch-failed` status `500` and `ApiError: streaks 500`. Unreadable: `read-batch-failed` status `none` and `SyntaxError` named `StreaksReadFailed` | PASS |
+| 09 | Behaviour 4 | A page left open with nobody touching it for nine minutes does not keep asking for a realtime ticket | Leave `/app` untouched for 635 s, signed in | Socket closed at 540.7 s. One ticket request in total, at 0.9 s | PASS |
+| 10 | Behaviour 4 | Nor for the upcoming concerts | Leave `/` untouched for 602 s, as a visitor and as a member | Visitor: one request, at 1.1 s. Member: socket closed at 540.6 s, no request after 427.7 s, and the earlier ones came with other members' writes (inferred from the socket messages) | PASS |
+| 11 | Behaviour 4 | Same for a page left hidden or offline | Put `/app` behind another tab for 634 s. Set another `/app` offline for 637 s | Hidden: socket closed at once, no ticket until the return. Offline: no ticket until the return. No upcoming request in either, but `/app` does not show the upcoming concerts, and `/` was not left hidden or offline for nine minutes | PASS |
+| 12 | Behaviour 4 | A member still sees another member's change live | Hugo creates a task while Marc has `/tasks?view=everyone` open | The task shows within 1.6 s, with no action from Marc. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/09-live-change.png` | PASS |
+| 13 | Behaviour 4 | The first touch, key, scroll or return to the tab reconnects and refreshes it, for a member | After nine minutes: a real touch on `/app`, a key on `/`, a wheel scroll on `/app`, a return to the tab, and a touch after a return online | Each one asks for one ticket and opens one socket. The task created while away shows after the touch. The key on `/` reads the upcoming concerts again. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/13-member-after-touch.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/13-member-landing-after-key.png` | PASS |
+| 14 | Behaviour 4 | Coming back to the page still shows current concerts, and the first touch or key refreshes it, for a visitor who is not signed in | Leave `/` untouched for 602 s while a nearer concert is added, then a real touch, a key and a wheel movement | No request after any of them. The page still shows 30 December: `https://raw.githubusercontent.com/hugoleborso/borso.fr/refs/heads/screenshots/claude/pensive-gates-gch1fz/docs/features/pragma/december-quality-pass/validation/visual-validation-2026-12-23-1234/12-visitor-after-touch.png`. Leaving the tab and returning reads again and shows 24 December: `https://raw.githubusercontent.com/hugoleborso/borso.fr/refs/heads/screenshots/claude/pensive-gates-gch1fz/docs/features/pragma/december-quality-pass/validation/visual-validation-2026-12-23-1234/12-visitor-after-tab-return.png` | FAIL |
+| 15 | Behaviour 4 | A scene mode, watched hands free, stays live | Leave `/setlists/<id>/scene` untouched for 623 s, then close its socket as API Gateway does | Socket still open at 612 s. Once closed, a new ticket and a new open socket one second later. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/10-scene-ten-minutes.png` | PASS |
+| 16 | Behaviour 4 | A recording, watched hands free, stays live | Same, during a take recorded from a fake microphone | Socket still open at 618 s. Once closed, a new one opens one second later. The timer reads 10:24. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/11-recording-ten-minutes.png` | PASS |
+| 17 | Behaviour 6 | The back control of a page leads to its parent page | Open 19 child pages by address after another page, then press the back control. Pages: the song, its edit form, add and new song, session, gear, audience, practice, slots, setlist, order, vote, setlist audience, compositions, sketch, tasks, bars, the setlist scene and the song scene | Every one lands on its parent, such as `/setlists/<id>/order` on `/setlists/<id>`, and gear on `/sessions/<id>?view=details` | PASS |
+| 18 | Behaviour 6 | The browser's own back does not bounce between the two | After each press of row 17, press the browser's back | Always the page before the child, never the child | PASS |
+| 19 | Behaviour 6 | Same when the member arrives through the links | `/catalog?filter=rehearsed` to a song to its edit form, then back twice. `/band` to each of its eight pages and back | The filter is kept, then the browser's back leads to `/app`. Same from `/band` | PASS |
+| 20 | Behaviour 6 | Same on a page whose record is gone, and after a save | Open 11 addresses with an unknown id and press the button. Save a song's edit form | Parent page, then the browser's back leads to `/app`, in all 12 cases | PASS |
+| 21 | Behaviour 6 | Same in a browser without the Navigation API | Remove `window.navigation`, go `/app`, `/band`, `/tasks`, press the back control, then the browser's back | `/band`, then `/band` again, then `/app`. No return to `/tasks` | PASS |
+| 22 | Reachability | Each list screen offers a path to create its record | Read the controls of the ten list screens | "New task", "Practice" and "Concert", "New setlist", "Add a song", "New member", "Add an instrument", "New bar", "New composition", "New inspiration", "New improvement". Only the task path was followed to the end, in row 23 | PASS |
+| 23 | Records | An `idempotent_write` is created when a form's change reaches the server | Create a task with the form of `/tasks`, then read the local database | One row for that task, status 201, member Marc. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-23-1234/20-new-task.png` | PASS |
+| 24 | Layout | Nothing passes the right edge at 375 px, in English and in French | Measure `/app`, `/tasks`, a session, its gear, a setlist, its order and `/account` | No element past the edge on the seven pages, in both languages | PASS |
+| D1 | Seen | The raw code `unknown-error` shows in red above the songs when a read is cut by the network | Load `/catalog`, age its saved reads by ten minutes, abort `/api`, open `/catalog` again | `<p role="alert">unknown-error</p>`, still there after nine seconds. `https://raw.githubusercontent.com/hugoleborso/borso.fr/refs/heads/screenshots/claude/pensive-gates-gch1fz/docs/features/pragma/december-quality-pass/validation/visual-validation-2026-12-23-1234/D1-catalog-network-down.png` | FAIL |
+
+## Notes
+
+- Row 14. The spec says "The first touch, key, scroll or return to the tab reconnects and refreshes it" and does not limit it to members. A signed-in member is refreshed because the socket reconnects. A visitor has no socket, and only the return to the tab sends a request. During the run, another agent added a concert on 24 December. The visitor who touched the page still read 30 December as the next gig.
+- Row D1. The songs come from the saved cache and stay readable, but the message is a code and not a sentence, in no language. It shows when the browser believes it is online and the requests fail, as with a weak signal. With the browser fully offline, the page shows "Offline. Your changes are kept and sent when the network returns." and no code. The branch does not change `CatalogPage.tsx`, so the message is older than this work.
+
+## Verdict: FAIL
