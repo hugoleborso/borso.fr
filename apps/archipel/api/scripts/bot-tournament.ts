@@ -1,11 +1,11 @@
 import { BOT_LEVELS, BOT_STYLES, EXPANSIONS, MODES } from '@domain/game-settings.types';
-import { makeBotSettings, playBotGame } from './bot-game.test-utils';
+import { makeBotSettings, playBotGame } from '../src/bots/bot-game.test-utils';
 
 /**
  * @Blueprint dev-measuring-script
  * @BlueprintName A script that measures by playing, run by hand
  * @BlueprintUsage Use for a figure too slow for the test suite, such as how often one bot level beats another. It prints, and nothing imports it.
- * @BlueprintDescription Plays whole games through the same policy the API calls, with seeded draws, so the same arguments print the same figures. Its arguments name the table, and a missing one is refused with the usage line.
+ * @BlueprintDescription Plays whole games through the same policy the API calls, with seeded draws, so the same arguments print the same figures. Its arguments name the table and a missing one takes its default. A games count that is not a positive whole number, or a seat count other than 2, 4 or 6, is refused with the usage line.
  */
 const TEAMS = 2;
 const RECORD_BUDGET = 6000;
@@ -22,10 +22,8 @@ const mode = MODES.find((candidate) => options.includes(candidate));
 const expansions = EXPANSIONS.filter((expansion) => options.includes(expansion));
 const pointTarget = expansions.includes('cities') ? CITIES_POINT_TARGET : POINT_TARGET;
 
-if (seatCount === undefined || games === 0) {
-  throw new Error(
-    'bot-tournament.setup.ts [games] [2, 4 or 6 seats] [map name] [rush] [sea] [cities]',
-  );
+if (seatCount === undefined || !Number.isInteger(games) || games <= 0) {
+  throw new Error('bot-tournament.ts [games] [2, 4 or 6 seats] [map name] [rush] [sea] [cities]');
 }
 
 for (const [index, stronger] of BOT_LEVELS.slice(1).entries()) {

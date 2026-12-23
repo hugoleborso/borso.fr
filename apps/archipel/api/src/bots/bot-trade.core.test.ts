@@ -6,7 +6,7 @@ import { viewOf } from './bot-game.test-utils';
 import {
   answerByCount,
   answerByValue,
-  isNearTarget,
+  canPartnerWinAfter,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
@@ -76,15 +76,16 @@ describe('selectListedAnswer', () => {
   });
 });
 
-describe('isNearTarget', () => {
-  it('flags a seat two points from the target, and an unknown seat as having no point', () => {
-    const close = {
-      ...makeMainPhase(0),
-      settings: { ...makeMainPhase(0).settings, pointTarget: 3 },
-    };
-    expect(isNearTarget(viewOf(withBuilding(close, 2, 12), 1), makeOffer({ from: 2 }))).toBe(true);
-    expect(isNearTarget(viewOf(close, 1), makeOffer({ from: 2 }))).toBe(false);
-    expect(isNearTarget(viewOf(withBuilding(close, 2, 12), 1), makeOffer({ from: 9 }))).toBe(false);
+describe('canPartnerWinAfter', () => {
+  it('counts the cards the partner holds once the trade is made', () => {
+    const table = withBuilding(makeMainPhase(0, { pointTarget: 2 }), 2, 12);
+    const canWin = (held: number, given: number, received: number): boolean =>
+      canPartnerWinAfter(viewOf(withHand(table, 2, { wood: held }), 0), 2, {
+        give: { wood: given },
+        receive: { ore: received },
+      });
+    expect([canWin(2, 1, 1), canWin(2, 1, 2)]).toEqual([false, true]);
+    expect([canWin(4, 3, 1), canWin(4, 2, 1)]).toEqual([false, true]);
   });
 });
 
@@ -194,29 +195,80 @@ describe('settleOwnOffers with a counter-offer', () => {
   });
 });
 
-function nearTarget(state: GameState, seats: readonly number[]): GameState {
+describe('settleOwnOffers with several answers', () => {
+  it('judges a bad counter-offer on its own, whatever another seat answered', () => {
+    const bad = { kind: 'counter', give: { wool: 1 }, receive: { ore: 3 } } as const;
+    const offer = makeOffer({
+      recipients: [1, 2],
+      answers: [
+        { seat: 1, answer: { kind: 'refuse' } },
+        { seat: 2, answer: bad },
+      ],
+    });
+    const table = withBuilding(withOffers(makeMainPhase(0), offer), 0, 30);
+    const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 2, { wool: 1 });
+    expect(settleOwnOffers(viewOf(held, 0), 'merchant')?.type).toBe('withdraw-trade');
+  });
+
+  it('confirms the good one, and never the bad one on the terms of the other', () => {
+    const bad = { kind: 'counter', give: { wool: 1 }, receive: { ore: 3 } } as const;
+    const offers = [
+      makeOffer({ recipients: [2], answers: [{ seat: 2, answer: bad }] }),
+      makeOffer({ id: 8, recipients: [2], answers: [{ seat: 2, answer: ACCEPT }] }),
+    ];
+    const table = withBuilding(withOffers(makeMainPhase(0), ...offers), 0, 30);
+    const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 2, { wool: 1, wood: 1 });
+    expect(settleOwnOffers(viewOf(held, 0), 'merchant')).toEqual({
+      type: 'confirm-trade',
+      offer: 8,
+      partner: 2,
+    });
+  });
+});
+
+function readyToWin(state: GameState, seats: readonly number[]): GameState {
   const close = { ...state, settings: { ...state.settings, pointTarget: 3 } };
-  return seats.reduce((placed, seat) => withBuilding(placed, seat, 10 + seat * 10), close);
+  return seats.reduce(
+    (placed, seat) => withHand(withBuilding(placed, seat, 10 + seat * 10), seat, { wood: 6 }),
+    close,
+  );
 }
 
-describe('a partner two points from the target', () => {
+describe('a partner who could win in one turn', () => {
   it('is never the one its own offer is confirmed with', () => {
     const offer = makeOffer({ recipients: [2], answers: [{ seat: 2, answer: ACCEPT }] });
     const held = withHand(withOffers(makeMainPhase(0), offer), 0, { ore: 1 });
-    const state = nearTarget(withHand(held, 2, { wood: 1 }), [2]);
-    expect(settleOwnOffers(viewOf(state, 0), 'merchant')).toEqual({
+    expect(settleOwnOffers(viewOf(readyToWin(held, [2]), 0), 'merchant')).toEqual({
       type: 'withdraw-trade',
       offer: 7,
     });
   });
 
-  it('is left out of the offer, and no offer goes out when every seat is that close', () => {
+  it('is judged on the terms of its counter-offer, not on those of the offer', () => {
+    const table = makeMainPhase(0, { pointTarget: 2 });
+    const confirmWith = (receive: number) => {
+      const answer = { kind: 'counter', give: { ore: 1 }, receive: { wood: receive } } as const;
+      const offer = makeOffer({
+        give: { wood: 1 },
+        receive: { ore: 1 },
+        recipients: [2],
+        answers: [{ seat: 2, answer }],
+      });
+      const placed = withBuilding(withBuilding(withOffers(table, offer), 2, 12), 0, 30);
+      const paid = withHand(placed, 0, { wheat: 2, ore: 2, wood: 3 });
+      return settleOwnOffers(viewOf(withHand(paid, 2, { ore: 2 }), 0), 'merchant')?.type;
+    };
+    expect(confirmWith(1)).toBe('confirm-trade');
+    expect(confirmWith(2)).toBe('withdraw-trade');
+  });
+
+  it('is left out of the offer, and no offer goes out when every seat could win', () => {
     const rolled = justRolled(withHand(makeMainPhase(0), 0, { wheat: 2, ore: 2, wood: 3 }));
-    expect(proposeOneOffer(viewOf(nearTarget(rolled, [2]), 0))).toMatchObject({
+    expect(proposeOneOffer(viewOf(readyToWin(rolled, [2]), 0))).toMatchObject({
       type: 'offer-trade',
       recipients: [1, 3],
     });
-    expect(proposeOneOffer(viewOf(nearTarget(rolled, [1, 2, 3]), 0))).toBeNull();
+    expect(proposeOneOffer(viewOf(readyToWin(rolled, [1, 2, 3]), 0))).toBeNull();
   });
 });
 

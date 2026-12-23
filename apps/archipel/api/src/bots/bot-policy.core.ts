@@ -15,7 +15,7 @@ import {
 import {
   answerByCount,
   answerByValue,
-  isNearTarget,
+  canPartnerWinAfter,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
@@ -91,7 +91,9 @@ function answerOwnDecision(view: SeatView, policy: BotPolicy, draw: RandomDraw):
 function answerAwaitingOffer(view: SeatView, policy: BotPolicy): Action | null {
   const offer = listOffersAwaitingOwnAnswer(view)[0];
   if (offer === undefined) return null;
-  const answer = isNearTarget(view, offer) ? 'refuse' : policy.answerOffer(view, offer);
+  const answer = canPartnerWinAfter(view, offer.from, offer)
+    ? 'refuse'
+    : policy.answerOffer(view, offer);
   return selectListedAnswer(view, offer, answer);
 }
 

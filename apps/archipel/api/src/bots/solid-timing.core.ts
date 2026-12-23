@@ -72,7 +72,8 @@ function chooseMonopoly(view: SeatView, plays: readonly CardPlay[]): Action | un
 export function chooseTimedCard(view: SeatView): Action | null {
   const plays = listLegalOfType(view, 'play-development-card');
   const knight = plays.find((action) => action.card.kind === 'knight');
-  if (knight !== undefined && (isBlocked(view) || canTakeLargestArmy(view))) return knight;
+  if (knight !== undefined && (isBlocked(view) || canTakeLargestArmy(view, readOwnSeat(view))))
+    return knight;
   const roads = plays.find((action) => action.card.kind === 'road-building');
   if (roads !== undefined && isRoadRaceOn(view)) return roads;
   return chooseMonopoly(view, plays) ?? null;

@@ -30,15 +30,19 @@ Held by: `bot-trade.core.test.ts` › proposes once a turn, on its own turn or i
 - A Débutant never proposes an offer.
 Held by: `bot-policy.core.test.ts` › lets an Amateur, a Confirmé and an Expert propose one offer after rolling, and never a Débutant
 
-- A bot of any level never accepts an offer from a seat two points from the target, so
-  no trade it gives lets its partner win.
-Held by: `bot-policy.core.test.ts` › refuses at every level an offer from a seat two points from the target, so no trade lets the partner win
+- A bot of any level never accepts an offer from a partner who could reach the target in
+  one turn with the cards it holds after the trade.
+Held by: `bot-policy.core.test.ts` › refuses at $level an offer that would let a partner three points from the target win the turn
 
-- A bot never confirms its own offer with a seat two points from the target.
+- A bot never refuses a partner for its points while the target is out of the reach of
+  its turn, so bots go on trading.
+Held by: `bot-policy.core.test.ts` › accepts at $level the same offer from the same partner while the target is out of its reach
+
+- A bot never confirms its own offer with a partner who could win in one turn.
 Held by: `bot-trade.core.test.ts` › is never the one its own offer is confirmed with
 
-- A bot addresses no offer to a seat two points from the target.
-Held by: `bot-trade.core.test.ts` › is left out of the offer, and no offer goes out when every seat is that close
+- A bot addresses no offer to a partner who could win in one turn.
+Held by: `bot-trade.core.test.ts` › is left out of the offer, and no offer goes out when every seat could win
 
 - A bot confirms a counter-offer only when it would have accepted the same terms as an
   offer, so a bad counter is never taken because it was answered first.
@@ -104,8 +108,9 @@ Held by: `casual-bot.core.test.ts` › plays a knight before rolling when the bl
   roll, and only once they received three or more.
 Held by: `solid-timing.core.test.ts` › plays a monopoly on the card the table just received
 
-- An Expert plays the development card a Confirmé would time before it searches.
-Held by: `expert-search.core.test.ts` › plays its timed card before it searches
+- An Expert looks for a line that wins this turn before it plays the development card a
+  Confirmé would time.
+Held by: `expert-search.core.test.ts` › starts a line that wins the turn before it plays its timed card
 
 - An Expert values a move that opens a decision or reveals a hidden tile by its
   projection, since its search cannot play past what the view hides or awaits.
@@ -146,9 +151,9 @@ Held by: `build-plan.core.test.ts` › starts with the very trade the rules list
   is bounded by a count and the same view gives the same move.
 Held by: `expert-search.core.test.ts` › stops at its node budget and skips a move its rebuilt state refuses
 
-- An Expert searches its turn only once the target is within the points one turn can
-  bring, so an early turn costs it no thinking time.
-Held by: `expert-search.core.test.ts` › searches only within the points one turn can bring
+- An Expert searches its turn only once its turn gain reaches the target, so an early
+  turn costs it little thinking time.
+Held by: `expert-search.core.test.ts` › searches nothing while no line of the turn can reach the target
 
 - A bot follows a road network once for all the moves that leave it as it is, so a card
   that lists hundreds of moves costs no more thinking time than one that lists a few.
@@ -156,6 +161,37 @@ Held by: `greedy-value.core.test.ts` › follows one network once, however many 
 
 - An Expert thinks with a smaller node budget in a live rush.
 Held by: `expert-search.core.test.ts` › thinks with a smaller node budget in a live rush
+
+## Turn gain
+
+- A turn gain counts the pieces a seat may still place and pay, with any card of its
+  hand standing for any other, since the hand is hidden.
+Held by: `turn-gain.core.test.ts` › counts the city its hand can pay, once per settlement and per city left
+
+- A turn gain counts the longest road when the hand can pay the links still missing, and
+  leaves out a rival road that a corner in the seat's reach can cut.
+Held by: `turn-gain.core.test.ts` › needs one road more than the longest rival road, unless a corner in its reach can cut it
+
+- A turn gain counts each held development card as a victory point, and one of them as
+  the knight that takes the largest army when that brings more.
+Held by: `turn-gain.core.test.ts` › counts the largest army a held card can take
+
+- A turn gain counts one held development card as two free roads or two cards when that
+  brings more.
+Held by: `turn-gain.core.test.ts` › counts the two roads or the two cards a held card can bring
+
+- A turn gain never counts the pile a monopoly could take, because it would refuse
+  partners far from the target.
+Held by: `turn-gain.core.test.ts` › leaves out the pile a monopoly could take
+
+- A turn gain counts the bonus of the first settlement on another island.
+Held by: `turn-gain.core.test.ts` › counts the bonus of the first settlement on another island
+
+- A turn gain counts the metropolis the levels lead to, and takes one from a rival.
+Held by: `turn-gain.core.test.ts` › takes the metropolis of a rival with one level more, never from the top level
+
+- A turn gain counts the merchant once the seat can hold his card.
+Held by: `turn-gain.core.test.ts` › counts the merchant once it can hold his card
 
 ## Rebuilt state
 

@@ -5,13 +5,13 @@ import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action, ActionType } from '@domain/action.types';
 import { requireTile, requireVertex } from '@domain/board/board-graph.core';
 import { countPips, scoreHarvest } from '@domain/board/harvest-score.core';
-import type { BotStyle } from '@domain/game-settings.types';
+import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import { LARGEST_ARMY_MINIMUM } from '@domain/rules/award.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { chooseDiceBeforeRoll } from './expansion-value.core';
-import { canVoteDone, listLegalOfType, readOwnPublicState, readOwnSeat } from './bot-view.core';
+import { canVoteDone, listLegalOfType, readOwnSeat, readPublicState } from './bot-view.core';
 import { scoreGreedyValue } from './greedy-value.core';
 
 export const TIE_BREAK_NOISE = 1e-3;
@@ -34,11 +34,11 @@ export function isBlocked(view: SeatView): boolean {
   );
 }
 
-export function canTakeLargestArmy(view: SeatView): boolean {
-  const knights = readOwnPublicState(view).playedKnights + 1;
+export function canTakeLargestArmy(view: SeatView, seat: SeatIndex): boolean {
+  const knights = readPublicState(view, seat).playedKnights + 1;
   const holder = view.seats.find((current) => current.seat === view.awards.largestArmy);
   return (
-    view.awards.largestArmy !== readOwnSeat(view) &&
+    view.awards.largestArmy !== seat &&
     knights >= LARGEST_ARMY_MINIMUM &&
     (holder === undefined || knights > holder.playedKnights)
   );
@@ -49,7 +49,8 @@ export function chooseBeforeRoll(view: SeatView): Action | null {
     // Stryker disable next-line ConditionalExpression: equivalent mutant, since the rules list no card but the knight before the roll
     (action) => action.card.kind === 'knight',
   );
-  if (knight !== undefined && (isBlocked(view) || canTakeLargestArmy(view))) return knight;
+  if (knight !== undefined && (isBlocked(view) || canTakeLargestArmy(view, readOwnSeat(view))))
+    return knight;
   return chooseDiceBeforeRoll(view) ?? listLegalOfType(view, 'roll')[0] ?? null;
 }
 

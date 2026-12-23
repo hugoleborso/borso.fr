@@ -5,6 +5,7 @@ import {
   makeCitiesMain,
   makeDefender,
   withDefenders,
+  withImprovement,
 } from '@domain/cities/cities-fixture.test-utils';
 import type { BotStyle } from '@domain/game-settings.types';
 import type { GameState, SetupState } from '@domain/game-state.types';
@@ -29,16 +30,16 @@ import { chooseCasualMove } from './casual-bot.core';
 import {
   EXPERT_NODE_BUDGET,
   EXPERT_RUSH_NODE_BUDGET,
-  MOST_POINTS_IN_A_TURN,
   WIN_VALUE,
   chooseExpertMove,
-  isWinInReach,
   readNodeBudget,
   searchOwnTurn,
   selectFrontier,
 } from './expert-search.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { chooseSolidMove } from './solid-bot.core';
+import { chooseTimedCard } from './solid-timing.core';
+import { countMostPointsInATurn } from './turn-gain.core';
 
 const NO_NOISE = (): number => 0;
 const OWN_PATH: readonly number[] = [30, 29, 19, 18, 8, 7];
@@ -233,20 +234,35 @@ describe('selectFrontier', () => {
 
 describe('readNodeBudget', () => {
   it('thinks with a smaller node budget in a live rush', () => {
-    expect(readNodeBudget(viewOf(makeMainPhase(0), 0))).toBe(EXPERT_NODE_BUDGET);
-    expect(readNodeBudget(viewOf(makeRushGame(), 1))).toBe(EXPERT_RUSH_NODE_BUDGET);
+    const near = { pointTarget: 1 };
+    const turn = withHand(makeMainPhase(0, near), 0, { wood: 3 });
+    const rush = withHand(makeRushGame(near), 1, { wood: 3 });
+    expect(readNodeBudget(viewOf(turn, 0))).toBe(EXPERT_NODE_BUDGET);
+    expect(readNodeBudget(viewOf(rush, 1))).toBe(EXPERT_RUSH_NODE_BUDGET);
     expect(EXPERT_RUSH_NODE_BUDGET).toBeLessThan(EXPERT_NODE_BUDGET);
   });
-});
 
-function viewWithOnePoint(pointTarget: number): SeatView {
-  return viewOf(withBuilding(makeMainPhase(0, { pointTarget }), 0, 30), 0);
-}
+  it('searches nothing while no line of the turn can reach the target', () => {
+    const turn = withHand(makeMainPhase(0, { pointTarget: 2 }), 0, { wood: 3 });
+    expect(readNodeBudget(viewOf(turn, 0))).toBe(0);
+  });
 
-describe('isWinInReach', () => {
-  it('searches only within the points one turn can bring', () => {
-    expect(isWinInReach(viewWithOnePoint(1 + MOST_POINTS_IN_A_TURN))).toBe(true);
-    expect(isWinInReach(viewWithOnePoint(2 + MOST_POINTS_IN_A_TURN))).toBe(false);
+  it('searches a turn that can bring five points', () => {
+    const table = {
+      ...makeCitiesMain(0),
+      settings: { ...makeCitiesMain(0).settings, pointTarget: 8 },
+    };
+    const built = withBuilding(withBuilding(table, 0, 30, 'city'), 0, 19);
+    const lined = withRoads(built, 0, listPathEdges(built, OWN_PATH.slice(0, 5)));
+    const ready = withHand(withImprovement(lined, 0, 'science', 3), 0, {
+      wood: 1,
+      brick: 1,
+      wheat: 2,
+      ore: 3,
+      paper: 4,
+    });
+    const view = viewOf(ready, 0);
+    expect(searchOwnTurn(view, 'merchant', readNodeBudget(view)).value).toBe(WIN_VALUE);
   });
 });
 
@@ -271,12 +287,24 @@ describe('chooseExpertMove', () => {
     expect(search.value).toBeLessThan(WIN_VALUE);
     expect(solid).toEqual({ type: 'place-road', edge: COASTAL_EDGE });
     expect(chooseExpertMove(view, 'builder', NO_NOISE)).toEqual(solid);
-    const close = { ...view, settings: { ...view.settings, pointTarget: MOST_POINTS_IN_A_TURN } };
-    expect(isWinInReach(close)).toBe(true);
+    const pointTarget = 1 + countMostPointsInATurn(view, 0, 5);
+    const close = { ...view, settings: { ...view.settings, pointTarget } };
+    expect(readNodeBudget(close)).toBe(EXPERT_NODE_BUDGET);
     expect(chooseExpertMove(close, 'builder', NO_NOISE)).toEqual(solid);
   });
 
-  it('plays its timed card before it searches', () => {
+  it('starts a line that wins the turn before it plays its timed card', () => {
+    const race = withDevelopmentCards({ ...makeRoadRace(), blocker: WHEAT_SIX }, 0, { knight: 1 });
+    const view = viewOf(race, 0);
+    expect(chooseTimedCard(view)).toEqual({
+      type: 'play-development-card',
+      card: { kind: 'knight' },
+    });
+    expect(chooseExpertMove(view, 'merchant', NO_NOISE)?.type).toBe('place-road');
+    expect(playOwnTurn(race, chooseExpertMove).winner).toBe(0);
+  });
+
+  it('plays its timed card when no line wins the turn', () => {
     const blocked = withDevelopmentCards(
       withHand({ ...withBuilding(makeMainPhase(0), 0, 30), blocker: WHEAT_SIX }, 0, {
         wheat: 2,

@@ -11,20 +11,20 @@ import { listTilesToReveal } from '@domain/sea/hidden-tile.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS, type StyleWeights } from './bot-styles.core';
-import { readOwnSeat } from './bot-view.core';
+import { readOwnPublicState, readOwnSeat } from './bot-view.core';
 import { chooseCasualMove } from './casual-bot.core';
 import { projectExpertAction } from './expert-projection.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { choosePlannedOpening } from './opening.core';
 import { readPositionOfState, rebuildState, viewStateAs } from './rebuilt-state.core';
 import { isBuildingPhase, playBuildingPhase } from './solid-bot.core';
+import { canWinInATurn } from './turn-gain.core';
 
 export const EXPERT_NODE_BUDGET = 80;
 export const EXPERT_RUSH_NODE_BUDGET = 40;
 export const EXPERT_DEPTH = 4;
 export const EXPERT_BEAM_WIDTH = 4;
 export const WIN_VALUE = 1000;
-export const MOST_POINTS_IN_A_TURN = 4;
 export const SEARCH_MOMENT = '2026-01-01T00:00:00.000Z';
 
 export const SEARCHED_MOVES: ReadonlySet<ActionType> = new Set<ActionType>([
@@ -195,16 +195,12 @@ export function searchOwnTurn(view: SeatView, style: BotStyle, budget: number): 
 }
 
 export function readNodeBudget(view: SeatView): number {
+  const { seat, handCount } = readOwnPublicState(view);
+  if (!canWinInATurn(view, seat, handCount)) return 0;
   return view.phase === 'rush-live' ? EXPERT_RUSH_NODE_BUDGET : EXPERT_NODE_BUDGET;
 }
 
-export function isWinInReach(view: SeatView): boolean {
-  return readPosition(view).victoryPoints + MOST_POINTS_IN_A_TURN >= view.settings.pointTarget;
-}
-
 function findWinningMove(view: SeatView, style: BotStyle): Action | null {
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, since a search out of reach of the target finds no win and only costs time
-  if (!isWinInReach(view)) return null;
   const search = searchOwnTurn(view, style, readNodeBudget(view));
   return search.value >= WIN_VALUE ? search.first : null;
 }
