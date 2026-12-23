@@ -111,9 +111,7 @@ export function ProgressPicker({ plays, picked, seatOf, onPick }: ProgressPicker
               style={{ borderTopColor: option.paint.body }}
             >
               <ColourDisc fill={option.paint.body} ink={option.paint.ink} size={28} />
-              <span className="line-clamp-2 text-left text-sm wrap-anywhere">
-                {option.shown.name}
-              </span>
+              <span className="text-left text-sm wrap-anywhere">{option.shown.name}</span>
             </button>
           ))}
         </div>

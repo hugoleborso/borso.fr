@@ -26,7 +26,7 @@ export function KeyMomentRow({ turn, kind, name, colour }: KeyMomentRowProps) {
         style={{ backgroundColor: paint.fill, borderColor: paint.edge }}
       />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
-        <span className="font-display line-clamp-2 max-w-full wrap-anywhere">{name}</span>
+        <span className="font-display max-w-full wrap-anywhere">{name}</span>
         <span className="text-ink-soft flex items-center gap-1.5">
           <GameIcon
             concept={kind === 'victory' ? 'marker.victory-point' : `award.${kind}`}

@@ -31,7 +31,7 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
       </span>
       <SeatDisc nickname={row.nickname} colour={row.colour} />
       <span className="font-display flex min-w-0 flex-1 items-center gap-1 leading-5">
-        <span className="line-clamp-2 min-w-0 wrap-anywhere">{row.nickname}</span>
+        <span className="min-w-0 wrap-anywhere">{row.nickname}</span>
         {row.isYou ? <span className="text-ink-soft shrink-0">{t('you')}</span> : null}
         <span className="sr-only">
           {t('board.detail', { count: row.gamesPlayed, rate: winRate, average: averagePoints })}

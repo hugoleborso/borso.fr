@@ -23,17 +23,35 @@ interface LogLineProps {
   readonly isCompact?: boolean;
 }
 
-function renderSeatName(seat: LogSeat | null, isCompact: boolean, isWhole = false) {
+type NamePlace = 'log' | 'bar' | 'bar-gain';
+
+const SEAT_CLASS_BY_PLACE: Readonly<Record<NamePlace, string>> = {
+  log: 'min-w-0',
+  bar: 'min-w-0',
+  'bar-gain': 'shrink-0',
+};
+
+const NAME_CLASS_BY_PLACE: Readonly<Record<NamePlace, string>> = {
+  log: 'wrap-anywhere',
+  bar: 'truncate',
+  'bar-gain': '',
+};
+
+const NAME_WRITER_BY_PLACE: Readonly<Record<NamePlace, (name: string) => string>> = {
+  log: (name) => name,
+  bar: shortenNickname,
+  'bar-gain': shortenNickname,
+};
+
+function renderSeatName(seat: LogSeat | null, place: NamePlace) {
   if (seat === null) return null;
   return (
-    <span className={clsx('inline-flex items-center gap-1', isWhole ? 'shrink-0' : 'min-w-0')}>
+    <span className={clsx('inline-flex items-center gap-1', SEAT_CLASS_BY_PLACE[place])}>
       <span
         className="border-piece-outline inline-block h-2.5 w-2.5 shrink-0 rounded-full border"
         style={{ backgroundColor: paintPlayerColour(seat.colour).body }}
       />
-      <span className={isWhole ? undefined : isCompact ? 'truncate' : 'wrap-anywhere'}>
-        {isCompact ? shortenNickname(seat.name) : seat.name}
-      </span>
+      <span className={NAME_CLASS_BY_PLACE[place]}>{NAME_WRITER_BY_PLACE[place](seat.name)}</span>
     </span>
   );
 }
@@ -43,16 +61,20 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf'], isCompact: bo
   if (part.kind === 'dice')
     return <DiceFaces dice={part.dice} size={16} label={String(part.dice[0] + part.dice[1])} />;
   if (part.kind === 'swap') return <GameIcon concept="action.trade-with-bank" size={14} />;
-  if (part.kind === 'seat') return renderSeatName(seatOf(part.seat), isCompact);
+  if (part.kind === 'seat') return renderSeatName(seatOf(part.seat), isCompact ? 'bar' : 'log');
   if (part.kind === 'gain') {
     return (
       <span
-        className={clsx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap', {
-          'border-parchment-edge ml-1 border-l pl-2': part.seat !== null,
-        })}
+        className={clsx(
+          'inline-flex items-center gap-1',
+          isCompact ? 'shrink-0 whitespace-nowrap' : 'min-w-0 flex-wrap',
+          { 'border-parchment-edge ml-1 border-l pl-2': part.seat !== null },
+        )}
         data-testid="log-gain"
       >
-        {part.seat === null ? null : renderSeatName(seatOf(part.seat), isCompact, true)}
+        {part.seat === null
+          ? null
+          : renderSeatName(seatOf(part.seat), isCompact ? 'bar-gain' : 'log')}
         {part.cards.map((gained) => (
           <span key={gained.card} className="inline-flex shrink-0 items-center gap-0.5">
             <CardFace colour={gained.card} className="h-5 w-4">
@@ -86,14 +108,19 @@ export function LogLine({
       )}
       title={sentence}
     >
-      {actor === null ? null : renderSeatName(actor, isCompact)}
+      {actor === null ? null : renderSeatName(actor, isCompact ? 'bar' : 'log')}
       {parts.map((part, index) => (
         <span key={index} className="inline-flex min-w-0 items-center">
           {renderPart(part, seatOf, isCompact)}
         </span>
       ))}
       {isRefusal ? (
-        <span className="text-no min-w-0 flex-1 text-left text-sm leading-5 text-balance">
+        <span
+          className={clsx(
+            'text-no flex-1 text-left text-sm leading-5 text-balance',
+            isCompact ? 'min-w-0' : 'min-w-1/2',
+          )}
+        >
           {sentence}
         </span>
       ) : (

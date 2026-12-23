@@ -61,7 +61,8 @@ describe('bot names outside the game screen', () => {
     const wordsOf = (text: string) =>
       [...document.querySelectorAll('p span')].findLast((part) => part.textContent === text)
         ?.classList;
-    expect(wordsOf('Léa')).toContain('line-clamp-2');
+    expect(wordsOf('Léa')).toContain('wrap-anywhere');
+    expect(wordsOf('Léa')).not.toContain('line-clamp');
     const label = wordsOf(i18next.t('replay:log.roll'));
     expect(label).toBeDefined();
     expect(label).not.toContain('truncate');

@@ -125,7 +125,8 @@ describe('JoinScreen', () => {
     const invitation = document.querySelector('p.flex-wrap');
     const [host, verb] = invitation?.children ?? [];
     expect(host?.textContent).toBe('Camille');
-    expect(host?.className.split(' ')).toContain('line-clamp-2');
+    expect(host?.className.split(' ')).toContain('wrap-anywhere');
+    expect(host?.className).not.toMatch(/truncate|line-clamp/);
     expect(verb?.textContent).toBe(translate('join.invites'));
     expect(verb?.className).not.toMatch(/truncate|line-clamp/);
     expect(getButton(translate('colour.red')).disabled).toBe(true);

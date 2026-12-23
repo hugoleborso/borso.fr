@@ -199,7 +199,7 @@ describe('GroupScreen', () => {
     expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.leaderboard'));
     expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
     expect(document.body.textContent).toContain(translate('start.again'));
-    const rankedName = listScrollers()[0]?.querySelector('.line-clamp-2');
+    const rankedName = listScrollers()[0]?.querySelector('.wrap-anywhere');
     expect(rankedName?.textContent).toBe('Ada');
     act(() => {
       document.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();

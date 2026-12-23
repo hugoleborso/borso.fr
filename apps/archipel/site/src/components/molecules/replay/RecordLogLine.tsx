@@ -39,7 +39,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
                   borderColor: paintPlayerColour(seat.colour).edge,
                 }}
               />
-              <span className="line-clamp-2 leading-4 wrap-anywhere">{nameSeat(seat)}</span>
+              <span className="leading-4 wrap-anywhere">{nameSeat(seat)}</span>
             </span>
           )}
           {line.actionType === null ? null : (

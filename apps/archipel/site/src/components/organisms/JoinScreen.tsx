@@ -59,9 +59,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
             <GameIcon concept="ui.host" size={22} className="text-gold-deep" />
             <div className="min-w-0 flex-1">
               <p className="font-display flex flex-wrap gap-x-1 text-base">
-                <span className="line-clamp-2 max-w-full wrap-anywhere">
-                  {selectHostNickname(cache)}
-                </span>
+                <span className="max-w-full wrap-anywhere">{selectHostNickname(cache)}</span>
                 <span>{t('join.invites')}</span>
               </p>
               <p className="font-display text-ink-soft text-label">

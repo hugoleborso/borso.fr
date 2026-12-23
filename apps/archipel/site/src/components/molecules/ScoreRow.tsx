@@ -43,7 +43,7 @@ export function ScoreRow({
         {rank}
       </span>
       <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
-      <span className="text-row line-clamp-2 min-w-0 flex-1 leading-5 wrap-anywhere">{name}</span>
+      <span className="text-row min-w-0 flex-1 leading-5 wrap-anywhere">{name}</span>
       <span className="text-label flex items-center gap-1">
         <GameIcon concept="action.place-settlement" size={16} />
         {settlementsBuilt}
