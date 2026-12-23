@@ -26,3 +26,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 01:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-23 01:26] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/banana-rush/site/src/components/organisms/FinalScoreboard.tsx)
+- [2026-12-23 01:28] `technical-validator` a test log written there by the banana-rush validator held Skull King test results when read back, a rerun in a labelled folder held its own (where: /tmp/claude-0/s/548265915802/scratchpad/core.log)

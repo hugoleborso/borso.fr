@@ -27,7 +27,7 @@ const FINISHED_GAME: BroadcastGame = {
   viewerBid: null,
 };
 
-function readWinnerPanel(winnerIds: string[]): string | undefined {
+function drawWinnerPanel(winnerIds: string[]): HTMLElement | null {
   const page = document.createElement('div');
   page.innerHTML = renderToStaticMarkup(
     <FinalScoreboard
@@ -38,7 +38,7 @@ function readWinnerPanel(winnerIds: string[]): string | undefined {
       playingAgain={false}
     />,
   );
-  return page.querySelector('section')?.textContent;
+  return page.querySelector('section');
 }
 
 describe('FinalScoreboard', () => {
@@ -47,10 +47,12 @@ describe('FinalScoreboard', () => {
   });
 
   it('starts with the sentence that names the winner, under their monkey', () => {
-    expect(readWinnerPanel(['p1'])).toBe('Hugo gagne la partie');
+    const panel = drawWinnerPanel(['p1']);
+    expect(panel?.textContent).toBe('Hugo gagne la partie');
+    expect(panel?.querySelectorAll('[role="img"]')).toHaveLength(1);
   });
 
   it('says only that the top is tied when two players win', () => {
-    expect(readWinnerPanel(['p1', 'p2'])).toBe('Égalité au sommet');
+    expect(drawWinnerPanel(['p1', 'p2'])?.textContent).toBe('Égalité au sommet');
   });
 });

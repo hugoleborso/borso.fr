@@ -110,7 +110,6 @@ export function HomePage() {
         tone="cream"
         size="medium"
         className="w-full shrink-0"
-        aria-expanded={areRulesOpen}
         onClick={() => {
           setAreRulesOpen(true);
         }}

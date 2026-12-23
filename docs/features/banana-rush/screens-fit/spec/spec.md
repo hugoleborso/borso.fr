@@ -4,7 +4,7 @@
 
 A player of Banana Rush reads only what helps them play. The rules are the *Product invariants* of `docs/standards/05-frontend-architecture.md`.
 
-Every screen already fits, so this spec only deletes two texts. It changes no layout, no API, no data and no action.
+Every screen already fits, so this spec deletes two texts and sizes the header for a thumb. It changes no other layout, no API, no data and no action.
 
 ## Measured today
 
@@ -28,6 +28,9 @@ In each *Video path* the site is `http://localhost:5177`. `<finished>` is the co
 
 2. **The end of the game starts with the winner.** « Partie terminée » is deleted, with its key `final.title` in both languages. The monkey and the sentence that names the winner stay. No test reads it.
    *Video path*: `/partie/<finished>`, tap « Récap », tap « Retour aux scores ».
+
+3. **The header is made for a thumb.** The « Banana Rush » link and each language button are at least 44 px high and wide. The page still does not scroll at either size.
+   *Video path*: `/`, tap « EN », tap « FR ».
 
 ## Product choices
 
