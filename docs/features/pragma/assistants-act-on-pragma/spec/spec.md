@@ -80,7 +80,7 @@ sequenceDiagram
 - The assistant acts as the member who allowed it: takes, comments and votes are attributed to that member, and push skips that member.
 - Redirect URIs must be `https://` or a loopback `http://localhost` / `http://127.0.0.1` address on any port (RFC 8252), since Vibe and Claude Code each choose their own callback port.
 - Every client is a public client using PKCE with `S256`; `plain` is refused.
-- A refresh token is rotated on every use. The same request sent again within two seconds gets the same tokens, and `expires_in` is then what is left of the hour. From three seconds on, replaying an old one revokes the whole grant.
+- A refresh token is rotated on every use. The same request sent again within two seconds gets the same tokens, and `expires_in` is then what is left of the hour. Past three seconds, replaying an old one revokes the whole grant.
 - Revoking on the Account page deletes the grant; the next call answers 401 and the client asks the member to sign in again.
 - A member whose credential changes (password reset) loses every grant, the same rule `judgeMemberSession` applies to cookies.
 - Adding a take from the terminal: `request_take_upload` returns a presigned PUT, the assistant uploads the local file, then calls `create_take`.
@@ -173,6 +173,6 @@ apps/pragma/VOCABULARY.md, site i18n en/fr                                      
 
 ### Zero-defect strategy
 
-- `OAuthTokenRefused` (API): a refresh the server refuses, which covers an old token replayed from three seconds after its rotation; alert on the first, because it can mean a leaked token.
+- `OAuthTokenRefused` (API): a refresh the server refuses, which covers an old token replayed more than three seconds after its rotation; alert on the first, because it can mean a leaked token.
 - `McpToolFailed` (API, tagged with tool name and error code): alert on 5 unexpected failures in 10 minutes; schema errors are reported as breadcrumbs only.
 - `OAuthRegistrationRateLimited` (API): logged, alert on 3 in a day.
