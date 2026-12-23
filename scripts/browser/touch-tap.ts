@@ -31,6 +31,7 @@ const USAGE = [
   "covers the target's centre, then taps with a real touch",
   'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
   'with touch emulation at the current viewport, and prints which events reached it.',
+  'coverBeforeScroll is what covered the target where the page stood, null when nothing did.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
   'press: it prints the page during the hold too, and needs no click on the element.',
   '',
@@ -40,6 +41,7 @@ const PAGE_LEFT = 'the tap navigated away before the page could be read';
 const SETTLE_MILLISECONDS = 300;
 const TOUCH_RADIUS = 12;
 const TAP_TARGET_GLOBAL = '__borsoTapTarget';
+const COVER_BEFORE_SCROLL_GLOBAL = '__borsoCoverBeforeScroll';
 const COVER_WAIT_MILLISECONDS = 5000;
 const COVER_POLL_MILLISECONDS = 100;
 
@@ -48,8 +50,9 @@ function buildPreparationScript(selector: string): string {
     ${FIRST_VISIBLE_SCRIPT}
     const target = firstVisible(${JSON.stringify(selector)});
     if (target === undefined) return null;
-    target.scrollIntoView({ block: 'center' });
     window.${TAP_TARGET_GLOBAL} = target;
+    window.${COVER_BEFORE_SCROLL_GLOBAL} = ${COVER_SCRIPT};
+    target.scrollIntoView({ block: 'center' });
     ${RESET_PROBE_SCRIPT}
     for (const type of ['pointerdown', 'touchstart', 'touchend', 'click']) {
       document.addEventListener(type, (event) => {
@@ -71,7 +74,7 @@ const COVER_SCRIPT = `(() => {
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   if (hit !== null && target.contains(hit)) return null;
   if (target.closest('[inert]') !== null) return 'an inert ancestor: a modal is open, so tap body to tap outside it';
-  return hit === null ? 'nothing' : hit.outerHTML.slice(0, 160);
+  return hit === null ? 'the edge of the screen: its centre is outside' : hit.outerHTML.slice(0, 160);
 })()`;
 
 async function waitUntilUncovered(send: CdpSend): Promise<void> {
@@ -111,6 +114,10 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
       throw new Error(
         `no visible element matches ${options.selector}; a match in a closed <details> or under display: none is hidden, one below the fold is scrolled to`,
       );
+    const coverBeforeScroll = await send('Runtime.evaluate', {
+      expression: `window.${COVER_BEFORE_SCROLL_GLOBAL}`,
+      returnByValue: true,
+    });
     await waitUntilUncovered(send);
     const touchPoint = { ...point, radiusX: TOUCH_RADIUS, radiusY: TOUCH_RADIUS, force: 1 };
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
@@ -120,7 +127,14 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
     await pause(SETTLE_MILLISECONDS);
     const page = await readPage();
     const verdict = judgeTouchTap(reported, isLongPress);
-    const printed = { ...options, point, pageDuringHold, page, events: reported };
+    const printed = {
+      ...options,
+      coverBeforeScroll,
+      point,
+      pageDuringHold,
+      page,
+      events: reported,
+    };
     process.stdout.write(`${JSON.stringify({ ...printed, verdict }, null, 2)}\n`);
     return verdict.isRealTouch;
   } finally {

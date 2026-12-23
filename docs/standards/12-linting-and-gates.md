@@ -353,7 +353,7 @@ because the evidence lives in two files at once:
 
 | Script | Fails when |
 |--------|------------|
-| `check-single-stylesheet.sh` | an application ships a second `.css` file |
+| `check-stylesheet-contents.sh` | an application ships a second `.css` file, or reads a `--name` nothing declares |
 | `check-migration-sql-dsql-lint.ts` | AWS's `@aws/dsql-lint` finds a migration statement Aurora DSQL rejects, other than the missing `ASYNC` and the `USING` clause the migration runner rewrites |
 | `check-migration-sql-dsql-compat.sh` | a migration uses SQL Aurora DSQL rejects that `@aws/dsql-lint` passes: `jsonb`, `DROP COLUMN`, a changed nullability or default, a partial index, `REFERENCES`, or two DDL statements in one breakpoint chunk |
 | `check-numbered-sequences.sh` | two files in a numbered sequence — a migrations folder, the ADRs — claim the same number, so the order the number was there to carry falls to the rest of the filename |
