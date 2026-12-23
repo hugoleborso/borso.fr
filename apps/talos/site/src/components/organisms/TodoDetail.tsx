@@ -115,7 +115,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                       titleLine={
                         <h1
                           className={composeClassName(
-                            'm-0 text-heading wrap-anywhere',
+                            'm-0 text-heading in-data-text-viewer:text-reading wrap-anywhere',
                             todo.done ? 'text-ink-muted line-through' : 'text-ink',
                           )}
                         >

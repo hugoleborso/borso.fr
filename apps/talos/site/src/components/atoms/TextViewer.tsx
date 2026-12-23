@@ -33,7 +33,7 @@ export function TextViewer({
       <div className="flex flex-col h-full sm:h-auto sm:max-h-[calc(100%-3rem)] sm:my-6 max-w-[680px] mx-auto pt-[env(safe-area-inset-top)] bg-surface sm:border sm:border-line sm:rounded-lg overflow-hidden">
         <header className="flex items-center gap-2 shrink-0 min-h-14 py-2 pl-5 sm:pl-10 pr-2 border-b border-line">
           {isTitleShown ? (
-            <h2 className="m-0 min-w-0 flex-1 text-heading text-ink text-balance line-clamp-2">
+            <h2 className="m-0 min-w-0 flex-1 text-heading text-ink text-balance wrap-anywhere">
               {title}
             </h2>
           ) : null}

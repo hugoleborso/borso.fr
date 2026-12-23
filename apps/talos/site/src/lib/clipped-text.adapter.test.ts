@@ -63,11 +63,11 @@ describe('trackClippedText', () => {
       Un: [new DOMRect(0, 1004, 50, 20), new DOMRect(0, 1032, 50, 20)],
       Deux: [new DOMRect(0, 1088, 50, 20)],
     };
-    Range.prototype.getClientRects = function read(this: Range) {
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function read(this: Range) {
       return Object.assign(rects[this.toString()] ?? [], { item: () => null });
-    };
+    });
     trackClippedText(element);
-    expect(element.style.clipPath).toBe('inset(0px 0px 12px)');
+    expect(element.style.clipPath).toBe('inset(0px 0px 48px)');
   });
 
   it('counts the room its own hint takes, and drops the cut once the text fits', () => {

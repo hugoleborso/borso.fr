@@ -47,7 +47,12 @@ function CommitmentText({ path, isTitleAbove }: CommitmentTextProps): JSX.Elemen
       title={titleText}
       titleLine={
         isTitleAbove ? null : (
-          <h2 className="m-0 mb-2 last:mb-0 text-heading text-ink text-balance">{titleText}</h2>
+          <div className="mb-2 last:mb-0 in-data-text-viewer:[&_h3]:text-reading">
+            <MarkdownContent
+              html={renderMarkdownToSafeHtml(`### ${title}`, pageTitles)}
+              onClick={onLinkClick}
+            />
+          </div>
         )
       }
       frame="card"
