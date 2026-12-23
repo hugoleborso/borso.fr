@@ -31,9 +31,9 @@
     "submit-sign-up": "Rejoindre le défi",
     "submit-sign-in": "Entrer",
     "error": {
-      "pseudo": "De 2 à 24 lettres, chiffres, espaces, points ou tirets",
+      "pseudo": "De {{pseudo.minimum}} à {{pseudo.maximum}} lettres, chiffres, espaces, points ou tirets",
       "pseudo-missing": "Il manque ton pseudo",
-      "password": "Il faut de 8 à 128 caractères",
+      "password": "Il faut de {{password.minimum}} à {{password.maximum}} caractères",
       "password-missing": "Il manque ton mot de passe"
     }
   },

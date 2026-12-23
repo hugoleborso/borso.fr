@@ -24,6 +24,11 @@ function focusField(form: HTMLFormElement, name: string): void {
   if (field instanceof HTMLElement) field.focus();
 }
 
+const ENTRANCE_BOUNDS = {
+  pseudo: INPUT_BOUNDS.pseudoLength,
+  password: INPUT_BOUNDS.passwordLength,
+};
+
 interface EntranceFormProps {
   readonly onSignedUp: () => void;
 }
@@ -54,7 +59,8 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   const isPending = signUp.isPending || signIn.isPending;
   const failure = signUp.error ?? signIn.error;
 
-  const sayError = (key: EntranceErrorKey | undefined) => (key === undefined ? undefined : t(key));
+  const sayError = (key: EntranceErrorKey | undefined) =>
+    key === undefined ? undefined : t(key, ENTRANCE_BOUNDS);
 
   const changeMode = (mode: EntranceMode) => {
     signUp.reset();

@@ -78,6 +78,14 @@ describe('EntranceForm', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('names the lengths a pseudo may have when it refuses one', async () => {
+    renderEntrance(201, { member: MEMBER });
+    await userEvent.type(screen.getByLabelText('Pseudo'), 'P');
+    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le défi' }));
+
+    expect(screen.getByText('De 2 à 16 lettres, chiffres, espaces, points ou tirets')).toBeTruthy();
+  });
+
   it('signs in, and keeps what was typed when the API refuses', async () => {
     const { send } = renderEntrance(401, { error: 'sign-in-refused' });
     await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');

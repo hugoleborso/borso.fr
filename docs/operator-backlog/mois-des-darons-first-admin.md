@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: 'branch claude/mois-du-daron-ab72e8, pull request not open yet'
+found-in: 'PR #568'
 right: 'AWS write on SSM, `ssm:PutParameter` on `/mois-des-darons/first-admin-pseudo`'
 ---
 
