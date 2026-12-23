@@ -160,7 +160,6 @@ export function BoardStage(props: BoardStageProps) {
           <CornerButton
             concept={CORNER_CONCEPTS[corner.kind]}
             label={t(selectCornerLabelKey(corner.kind))}
-            tone={isWaiting ? 'wait' : 'go'}
             clock={props.clock}
             tally={readCornerTally(corner)}
             onPress={isWaiting ? undefined : props.onCorner}

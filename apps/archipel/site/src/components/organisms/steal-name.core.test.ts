@@ -17,12 +17,12 @@ describe('selectStealNameSize', () => {
     ['kk', 14, 'usual'],
     ['kk', 13, 'small'],
     ['kk', 12, 'smallest'],
-    ['kk', 11, 'usual'],
+    ['kk', 11, 'smallest'],
     ['Bartholomé Grandchampagn', deriveStealNameRoom(3), 'small'],
     ['Bartholomé Grandchampagn', deriveStealNameRoom(2), 'usual'],
     ['Wilhelmina Oppenheimer-W', deriveStealNameRoom(3), 'usual'],
     ['MONTMORENCY', deriveStealNameRoom(3), 'smallest'],
-    ['GRANDCHAMPAGNE', deriveStealNameRoom(3), 'usual'],
+    ['GRANDCHAMPAGNE', deriveStealNameRoom(3), 'smallest'],
   ])('writes « %s » in %d px at the %s size', (name, roomPixels, size) => {
     expect(selectStealNameSize(name, roomPixels)).toBe(size);
   });

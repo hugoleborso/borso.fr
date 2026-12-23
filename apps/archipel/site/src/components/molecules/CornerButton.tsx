@@ -9,21 +9,13 @@ const TALLY_ICON_SIZE = 24;
 interface CornerButtonProps {
   readonly concept: IconConcept;
   readonly label: string;
-  readonly tone: 'go' | 'wait';
   readonly clock: ReactNode;
   readonly tally?: string | null;
   readonly onPress?: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function CornerButton({
-  concept,
-  label,
-  tone,
-  clock,
-  tally = null,
-  onPress,
-}: CornerButtonProps) {
+export function CornerButton({ concept, label, clock, tally = null, onPress }: CornerButtonProps) {
   return (
     <span className="flex flex-col items-center gap-1">
       <button
@@ -34,10 +26,10 @@ export function CornerButton({
         disabled={onPress === undefined}
         data-corner={concept}
         className={clsx(
-          'pressable border-gold flex h-16 w-16 items-center justify-center rounded-full border-4',
-          tone === 'go'
-            ? 'bg-go-raised text-go-ink shadow-button-go'
-            : 'bg-parchment-light text-ink shadow-panel',
+          'pressable flex h-16 w-16 items-center justify-center rounded-full',
+          onPress === undefined
+            ? 'off-face'
+            : 'border-gold bg-go-raised text-go-ink shadow-button-go border-4',
         )}
       >
         <span className="flex flex-col items-center leading-none">

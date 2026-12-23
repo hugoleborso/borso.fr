@@ -102,7 +102,7 @@ describe('ScreenHeader', () => {
     const header = mount(
       <ScreenHeader title="Salon" backLabel="Retour" onBack={onBack} aside={<span>chip</span>} />,
     );
-    expect(classesOf(header)).toContain('h-12');
+    expect(classesOf(header)).toContain('min-h-12');
     const back = header.querySelector('button');
     expect(back?.getAttribute('aria-label')).toBe('Retour');
     expect(back?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
@@ -117,17 +117,12 @@ describe('ScreenHeader', () => {
 
   it.each([
     ['fits one line at full size beside a button', 'Les cousins', true, 'text-title'],
-    [
-      'takes two smaller lines beside a button',
-      'Les marins du dimanche soir',
-      true,
-      'line-clamp-2',
-    ],
+    ['takes two smaller lines beside a button', 'Les marins du dimanche soir', true, 'text-xl'],
     [
       'takes three small lines beside a button',
       'Les navigateurs du dimanche soir',
       true,
-      'line-clamp-3',
+      'text-sm',
     ],
     ['keeps its full size with the row to itself', 'Mot de passe oublié', false, 'text-title'],
   ] as const)('writes a title that %s', (_case, title, hasAside, className) => {

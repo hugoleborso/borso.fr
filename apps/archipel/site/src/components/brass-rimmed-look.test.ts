@@ -81,7 +81,7 @@ describe('every button is a brass-rimmed round or pill, and every text is readab
     }
   });
 
-  it('draws the rim of a chosen card in the brass of the other chosen options', () => {
+  it('draws the rim of a chosen card in the dark ink that shows on the wood', () => {
     const card = components.find(({ file }) => file === 'atoms/CardFace.tsx');
     expect(card?.source).toMatch(/outline-ink': isRaised/);
   });

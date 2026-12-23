@@ -21,8 +21,8 @@ const MOST_VICTIMS_PER_ROW = 3;
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<StealNameSize, string>> = {
   usual: 'text-sm',
-  small: 'text-label sm:text-sm',
-  smallest: 'text-xs sm:text-sm',
+  small: 'text-label',
+  smallest: 'text-xs',
 };
 
 // @FollowsBlueprint organism-presentational

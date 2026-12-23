@@ -24,5 +24,7 @@ export function deriveStealNameRoom(cardsPerRow: number): number {
 
 export function selectStealNameSize(name: string, roomPixels: number): StealNameSize {
   const ems = estimateLongestPartEms(name, 'figtree');
-  return NAME_STEPS.find(({ letterPixels }) => ems * letterPixels <= roomPixels)?.size ?? 'usual';
+  return (
+    NAME_STEPS.find(({ letterPixels }) => ems * letterPixels <= roomPixels)?.size ?? 'smallest'
+  );
 }
