@@ -153,6 +153,7 @@
     "basemap-photo": "Aerial",
     "basemap-plan": "Map",
     "attribution-ign": "Basemap © IGN",
+    "credit": "Map credits",
     "attribution-topo": "Elevation: Mapzen Terrain Tiles"
   },
   "elevation": {
@@ -210,7 +211,6 @@
     },
     "punch": {
       "ticket": {
-        "eyebrow": "Punching",
         "loop": "Loop {{loop}}",
         "top-label": "Top in",
         "top-minutes": "{{minutes}}′",

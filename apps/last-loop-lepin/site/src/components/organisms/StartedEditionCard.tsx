@@ -47,6 +47,8 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
   const transition = useTransitionEditionStatus();
   const nextStatus: EditionStatusTransition = selectNextTransition(edition);
 
+  const title = t(TITLE_KEY_BY_STATUS[edition.status]);
+
   function applyTransition(): void {
     const isConfirmed = globalThis.confirm(t(CONFIRM_KEY_BY_TRANSITION[nextStatus]));
     setFailure(null);
@@ -63,9 +65,9 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
   }
 
   return (
-    <Card>
+    <Card label={title}>
       <CardHeader
-        title={t(TITLE_KEY_BY_STATUS[edition.status])}
+        title={edition.status === 'finished' ? title : undefined}
         hint={
           <span className="font-mono tabular-nums text-ink-3">
             {t('admin.setup.edition-summary', {

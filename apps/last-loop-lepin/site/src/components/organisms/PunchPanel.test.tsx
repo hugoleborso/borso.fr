@@ -88,9 +88,17 @@ describe('PunchPanel', () => {
   });
 
   it('shows one tile per runner still in the race', () => {
-    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     expect(screen.getByRole('button', { name: /Alice/ })).toBeDefined();
   });
 
@@ -100,6 +108,7 @@ describe('PunchPanel', () => {
         edition={{ ...EDITION, status: 'finished' }}
         ranked={[ALICE]}
         now={new Date(RACE_START_MS)}
+        isFinishPrompted={false}
       />,
       { wrapper: Wrapper },
     );
@@ -115,6 +124,7 @@ describe('PunchPanel', () => {
         edition={EDITION}
         ranked={[ALICE]}
         now={new Date(new Date(EDITION.endsAt).getTime())}
+        isFinishPrompted={false}
       />,
       { wrapper: Wrapper },
     );
@@ -124,9 +134,17 @@ describe('PunchPanel', () => {
 
   it('marks the tile as punched as soon as the organiser taps it', async () => {
     const user = userEvent.setup();
-    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /Alice/ })).toBeNull();
@@ -137,14 +155,24 @@ describe('PunchPanel', () => {
   it('stops showing a pending punch once the race ticks into the next loop, the overlay carrying the loop it belongs to and so no longer matching', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />,
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
       { wrapper: Wrapper },
     );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(screen.getByRole('button', { name: 'Punched · 1' })).toBeDefined();
 
     rerender(
-      <PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS + HOUR_MS)} />,
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS + HOUR_MS)}
+      />,
     );
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).not.toBe('punched');
     expect(screen.getByRole('button', { name: 'Punched · 0' })).toBeDefined();
@@ -153,9 +181,17 @@ describe('PunchPanel', () => {
   it('keeps showing a runner the server already credited as punched', async () => {
     const user = userEvent.setup();
     const credited: RankedRunnerDto = { ...ALICE, status: { kind: 'in-race', lastLoop: 1 } };
-    render(<PunchPanel edition={EDITION} ranked={[credited]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[credited]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
   });
@@ -167,9 +203,17 @@ describe('PunchPanel', () => {
       },
     );
     const user = userEvent.setup();
-    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     await user.click(screen.getByRole('button', { name: /undo|annuler/i }));
     expect(voidPunch).toHaveBeenCalledWith(
@@ -180,9 +224,17 @@ describe('PunchPanel', () => {
 
   it('records a station passage instead of a punch once a station is chosen', async () => {
     const user = userEvent.setup();
-    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await user.selectOptions(screen.getByRole('combobox'), 'col');
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).not.toHaveBeenCalled();
@@ -194,9 +246,17 @@ describe('PunchPanel', () => {
 
   it('punches the runner whose bib the organiser types on the keypad', async () => {
     const user = userEvent.setup();
-    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
-      wrapper: Wrapper,
-    });
+    render(
+      <PunchPanel
+        isFinishPrompted={false}
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await user.click(screen.getByRole('button', { name: /keypad|clavier/i }));
     await user.click(screen.getByRole('button', { name: /(Digit|Chiffre) 1$/ }));
     await user.click(screen.getByRole('button', { name: /^(punch|pointer)$/i }));

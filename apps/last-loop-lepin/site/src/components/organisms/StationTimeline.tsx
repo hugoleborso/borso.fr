@@ -40,7 +40,7 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
           />
           <span
             className={clsx(
-              'w-full truncate font-mono text-[11px] font-semibold uppercase',
+              'line-clamp-2 w-full break-words font-mono text-[11px] font-semibold uppercase leading-tight',
               TEXT_CLASS_BY_STATE[node.state],
             )}
           >

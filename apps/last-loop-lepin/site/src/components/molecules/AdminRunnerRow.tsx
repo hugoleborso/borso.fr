@@ -17,7 +17,7 @@ export function AdminRunnerRow({ mark, displayName, detail, actions }: AdminRunn
       <span className="w-8 shrink-0 font-mono text-[13px] tabular-nums text-ink-3">{mark}</span>
       <InitialsAvatar initials={avatar.initials} backgroundColor={avatar.backgroundColor} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{displayName}</span>
+        <span className="line-clamp-2 break-words font-medium leading-tight">{displayName}</span>
         <span className="truncate font-mono text-[12px] text-ink-2">{detail}</span>
       </div>
       <div className="flex basis-full items-center gap-2 empty:hidden sm:basis-auto">{actions}</div>

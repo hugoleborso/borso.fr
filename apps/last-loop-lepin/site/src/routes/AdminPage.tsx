@@ -47,6 +47,7 @@ interface EditionTabProps {
   readonly locale: string;
   readonly now: Date;
   readonly signedInEmail: string;
+  readonly isFinishPrompted: boolean;
 }
 
 // @FollowsBlueprint component-lookup-table
@@ -56,13 +57,13 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now }) => (
+  punch: ({ edition, ranked, now, isFinishPrompted }) => (
     <div className="contents" data-hides-bottom-navigation>
-      <PunchPanel edition={edition} ranked={ranked} now={now} />
+      <PunchPanel edition={edition} ranked={ranked} now={now} isFinishPrompted={isFinishPrompted} />
     </div>
   ),
-  'did-not-finish': ({ edition, ranked }) => (
-    <DidNotFinishPanel edition={edition} ranked={ranked} />
+  'did-not-finish': ({ edition, ranked, isFinishPrompted }) => (
+    <DidNotFinishPanel edition={edition} ranked={ranked} isFinishPrompted={isFinishPrompted} />
   ),
   corrections: ({ edition }) => <CorrectionPanel edition={edition} />,
 };
@@ -81,6 +82,11 @@ export function AdminPage() {
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
   const rankedWithRelays = [...ranked, ...relayRanked];
+  const editionNeedingFinish = selectEditionNeedingFinish(
+    edition,
+    rankedWithRelays.length,
+    countStandingRunners(rankedWithRelays),
+  );
   const isPasswordResetOnly = isPasswordResetAlone(tab, edition !== null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
@@ -120,13 +126,11 @@ export function AdminPage() {
             ))}
             <OrganiserSignOutButton />
           </nav>
-          {listPresent(
-            selectEditionNeedingFinish(edition, ranked.length, countStandingRunners(ranked)),
-          ).map((closingEdition) => (
+          {listPresent(editionNeedingFinish).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}
               edition={closingEdition}
-              totalRunners={ranked.length}
+              totalRunners={rankedWithRelays.length}
             />
           ))}
 
@@ -151,13 +155,14 @@ export function AdminPage() {
                   locale={i18n.language}
                   now={now}
                   signedInEmail={account?.email ?? ''}
+                  isFinishPrompted={editionNeedingFinish !== null}
                 />
               );
             }),
           )}
 
           <Show when={isPasswordResetOnly}>
-            <PasswordResetCard />
+            <PasswordResetCard place="page" />
           </Show>
         </Screen>
       </Show>

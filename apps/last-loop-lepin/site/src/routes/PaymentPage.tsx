@@ -75,11 +75,13 @@ export function PaymentPage() {
   function renderRegistration(current: RegistrationDto) {
     const step = selectRegistrationStep(current.status);
     const view = selectPaymentView(current);
+    const place = view === 'transfer-and-waiver' ? 'tab' : 'page';
     const transfer = (
       <>
         {listPresent(current.paymentInstructions).map((instructions) => (
           <PaymentInstructionsCard
             key="instructions"
+            place={place}
             instructions={instructions}
             kind={current.kind}
             editionYear={formatEditionYear(
@@ -117,6 +119,7 @@ export function PaymentPage() {
     );
     const waiver = (
       <PaymentWaiverPanel
+        place={place}
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
         isSigning={acceptWaiver.isPending}

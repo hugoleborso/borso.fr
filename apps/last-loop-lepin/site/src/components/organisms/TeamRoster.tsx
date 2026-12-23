@@ -42,13 +42,15 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
                 {initialsAvatar(member.displayName).initials}
               </span>
-              <span className="min-w-0 flex-1 truncate font-semibold">{member.displayName}</span>
-              <span className="font-mono text-[11px] uppercase text-ink-3">
+              <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-tight">
+                {member.displayName}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
                 {t(selectLabel(member.isCaptain, 'team.captain', 'team.member'))}
               </span>
               <span
                 className={clsx(
-                  'px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
+                  'shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
                   WAIVER_CHIP_CLASS_BY_STATE[
                     selectLabel(member.hasSignedWaiver, 'signed', 'missing')
                   ],

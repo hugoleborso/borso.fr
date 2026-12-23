@@ -166,18 +166,12 @@ export function RegistrationSummary({
                 {t('account.registration.runner-sheet')}
               </ActionLink>
             ))}
+            {listPresent(current.whatsappUrl).map((whatsappUrl) => (
+              <ActionLink key="whatsapp" href={whatsappUrl} variant="compact" isExternal>
+                {t('account.registration.whatsapp')}
+              </ActionLink>
+            ))}
           </div>
-          {listPresent(current.whatsappUrl).map((whatsappUrl) => (
-            <a
-              key="whatsapp"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-11 items-center font-mono text-[12px] uppercase tracking-[0.1em] text-ink underline"
-            >
-              {t('account.registration.whatsapp')}
-            </a>
-          ))}
         </div>
       ))}
     </section>

@@ -1,4 +1,5 @@
 import { Icon } from '../atoms/Icon';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatRaceDate, formatTimeOfDay } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
@@ -37,6 +38,26 @@ const TITLE_TAG_BY_PLACE = { home: 'h2', shotgun: 'h1' } as const satisfies Read
   Record<ShotgunCardPlace, string>
 >;
 
+const TITLE_ROW_CLASS = 'flex items-baseline justify-between gap-3';
+
+const TITLE_ROW_CLASS_BY_PLACE: Readonly<Record<ShotgunCardPlace, string>> = {
+  home: 'max-lg:contents',
+  shotgun: '',
+};
+
+const TITLE_CLASS_BY_PLACE: Readonly<Record<ShotgunCardPlace, string>> = {
+  home: 'max-lg:sr-only',
+  shotgun: '',
+};
+
+const SEATS_CLASS =
+  'flex flex-col whitespace-nowrap font-mono text-[12px] font-semibold uppercase sm:flex-row sm:flex-wrap sm:gap-x-4 sm:tracking-[0.1em]';
+
+const SEATS_CLASS_BY_PLACE: Readonly<Record<ShotgunCardPlace, string>> = {
+  home: 'lg:justify-end lg:text-right',
+  shotgun: 'text-right sm:justify-end',
+};
+
 interface ShotgunCardProps {
   readonly settings: PublicRegistrationSettingsDto;
   readonly nowMs: number;
@@ -63,15 +84,18 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
       className="flex flex-col gap-2 border-2 border-ink bg-forest p-3 text-paper sm:gap-3 sm:p-4"
       aria-labelledby="shotgun-card-title"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className={clsx(TITLE_ROW_CLASS, TITLE_ROW_CLASS_BY_PLACE[place])}>
         <Title
           id="shotgun-card-title"
-          className="m-0 font-display text-[34px] font-black uppercase leading-none"
+          className={clsx(
+            'm-0 font-display text-[34px] font-black uppercase leading-none',
+            TITLE_CLASS_BY_PLACE[place],
+          )}
         >
           {t('shotgun.title')}
         </Title>
         <Show when={!isFull}>
-          <span className="flex flex-col whitespace-nowrap text-right font-mono text-[12px] font-semibold uppercase sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-4 sm:tracking-[0.1em]">
+          <span className={clsx(SEATS_CLASS, SEATS_CLASS_BY_PLACE[place])}>
             {listOfferedKinds(settings).map((kind) => (
               <span key={kind}>
                 {t(selectSeatsLabelKey(kind), { ...selectSeatTally(settings, kind) })}

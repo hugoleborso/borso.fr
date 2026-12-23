@@ -6,6 +6,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { PaymentInstructionsDto, RegistrationKindDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
 import { CopyRow } from '../molecules/CopyRow';
+import type { PaymentPanelPlace } from './PaymentWaiverPanel';
 import { formatEuros } from './registration-status.core';
 
 const KIND_TITLE_KEY_BY_KIND = {
@@ -14,6 +15,7 @@ const KIND_TITLE_KEY_BY_KIND = {
 } as const satisfies Readonly<Record<RegistrationKindDto, string>>;
 
 interface PaymentInstructionsCardProps {
+  readonly place: PaymentPanelPlace;
   readonly instructions: PaymentInstructionsDto;
   readonly kind: RegistrationKindDto;
   readonly editionYear: string;
@@ -26,6 +28,7 @@ interface PaymentInstructionsCardProps {
 
 // @FollowsBlueprint organism-presentational
 export function PaymentInstructionsCard({
+  place,
   instructions,
   kind,
   editionYear,
@@ -41,7 +44,9 @@ export function PaymentInstructionsCard({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
-        <span>{t('payment.transfer')}</span>
+        <Show when={place === 'page'}>
+          <span>{t('payment.transfer')}</span>
+        </Show>
         <span className="bg-ink px-2.5 py-1 text-paper">
           {t('payment.deadline', {
             date: formatDayMonthNumber(deadline),

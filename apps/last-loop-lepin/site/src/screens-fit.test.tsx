@@ -203,6 +203,7 @@ interface World {
   readonly team?: TeamDto;
   readonly settings?: PublicRegistrationSettingsDto;
   readonly ranked?: readonly RankedRunnerDto[];
+  readonly relayRanked?: readonly RankedRunnerDto[];
   readonly unclaimed?: readonly object[];
 }
 
@@ -220,7 +221,7 @@ function answerFor(pathname: string, world: World): unknown {
   const standings = {
     standings: {
       ranked: world.ranked ?? RANKED,
-      relayRanked: [],
+      relayRanked: world.relayRanked ?? [],
       raceEnded: false,
       fastestLap: [],
     },
@@ -278,6 +279,7 @@ function answerFor(pathname: string, world: World): unknown {
     [/^\/api\/admin\/editions\/[^/]+\/settings$/, { settings: ADMIN_SETTINGS }],
     [/^\/api\/admin\/media\/presign$/, { uploadUrl: 'http://localhost/upload', objectKey: 'k' }],
     [/^\/upload$/, {}],
+    [/^\/api\/admin\/punches$/, { punch: punches[0] }],
     [/^\/api\/admin\/runners$/, { runner: RANKED[0]?.runner }],
     [/^\/api\/follows\/[^/]+$/, { runnerSlugs: [] }],
   ];
@@ -410,6 +412,19 @@ describe('screens-fit', () => {
     expect(document.querySelector('#home-panel-shotgun')?.className).toContain('max-lg:hidden');
   });
 
+  it('4. says the place on every screen, and the title of the shotgun only beside no tab', async () => {
+    open('/');
+    const place = await screen.findByText('Lépin-le-Lac');
+    expect(place.className).not.toContain('hidden');
+    const title = await screen.findByRole('heading', { name: 'Shotgun' });
+    expect(title.className).toContain('max-lg:sr-only');
+    cleanup();
+    open('/shotgun');
+    await screen.findByText(/dossards solo/);
+    const pageTitle = screen.getByRole('heading', { level: 1, name: 'Shotgun' });
+    expect(pageTitle.className).not.toContain('sr-only');
+  });
+
   it('5. opens the runner tab from a marker and keeps the punch button under every tab', async () => {
     open('/', { edition: LIVE_EDITION, account: 'runner', registration: CONFIRMED });
     await tap('button', 'marker of Bruno');
@@ -430,6 +445,21 @@ describe('screens-fit', () => {
     expect(listScrollers()).toEqual(['ol']);
   });
 
+  it('5. wraps a name or a caption on two lines and keeps the fact beside it whole', async () => {
+    open('/', { edition: LIVE_EDITION, account: 'runner', registration: CONFIRMED });
+    await tap('tab', 'Coureurs');
+    const names = await screen.findAllByText('alice');
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(name.className).toContain('line-clamp-2');
+    const main = screen.getByRole('main');
+    const cut = [...main.querySelectorAll('.truncate')].map((element) => element.textContent);
+    expect(cut).toEqual([]);
+    await tap('button', french.follow.sheet.open);
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText('bruno').className).toContain('line-clamp-2');
+    expect(within(sheet).getByText('2').className).toContain('w-8');
+  });
+
   it('5. says that no runner is there while nobody is ranked', async () => {
     open('/', { edition: LIVE_EDITION, ranked: [] });
     await tap('tab', 'Coureur');
@@ -446,6 +476,23 @@ describe('screens-fit', () => {
     expect(replayBar.className).not.toContain('fixed');
     expect(replayBar.closest('[data-hides-bottom-navigation]')).not.toBeNull();
     expect(listScrollers()).toEqual([]);
+  });
+
+  it('6. draws no filter with one choice, and pads the rows that have no star', async () => {
+    open('/archives/lepin-2025');
+    const replayBar = await screen.findByRole('region', {
+      name: french['archived-race']['replay-label'],
+    });
+    const [caption] = replayBar.querySelectorAll('strong + span');
+    expect(caption?.className).toContain('line-clamp-2');
+    expect(screen.queryByRole('group', { name: french.live.feed.filter })).toBeNull();
+    const [name] = await screen.findAllByText('alice');
+    expect(name?.closest('li')?.className).toContain('pr-3');
+    cleanup();
+    open('/', { edition: LIVE_EDITION, account: 'runner', registration: CONFIRMED });
+    expect(await screen.findByRole('group', { name: french.live.feed.filter })).toBeDefined();
+    const [followable] = await screen.findAllByText('alice');
+    expect(followable?.closest('li')?.className).not.toContain('pr-3');
   });
 
   it('7. scrolls the archived editions under a title that stays', async () => {
@@ -634,6 +681,24 @@ describe('screens-fit', () => {
     expect(screen.queryByTestId('paid-ticket')).toBeNull();
   });
 
+  it('15. puts the WhatsApp group in the row of the other links', async () => {
+    const whatsappUrl = 'https://chat.whatsapp.com/lepin';
+    open('/compte', {
+      account: 'runner',
+      registration: { ...CONFIRMED, kind: 'relay', team: FULL_TEAM, whatsappUrl },
+      profile: FILLED_PROFILE,
+    });
+    const group = await screen.findByRole('link', { name: 'Groupe WhatsApp' });
+    expect([...(group.parentElement?.children ?? [])].map((link) => link.textContent)).toEqual([
+      'Mon équipe',
+      'Ma fiche coureur',
+      'Groupe WhatsApp',
+    ]);
+    expect(group.getAttribute('href')).toBe(whatsappUrl);
+    expect(group.getAttribute('target')).toBe('_blank');
+    expect(group.className).toContain('min-h-12');
+  });
+
   it('16. splits the payment from the unsigned waiver, which carries a mark', async () => {
     open('/paiement', {
       account: 'runner',
@@ -646,6 +711,28 @@ describe('screens-fit', () => {
     await userEvent.click(waiverTab);
     expect(screen.getByRole('button', { name: 'Signer' })).toBeDefined();
     expect(screen.queryByText('Libellé du virement')).toBeNull();
+  });
+
+  it('16. says each title of the payment once, on its tab or on its panel', async () => {
+    open('/paiement', {
+      account: 'runner',
+      registration: HOLDING_UNSIGNED,
+      profile: FILLED_PROFILE,
+    });
+    const transferPanel = await screen.findByRole('tabpanel', { name: 'Virement' });
+    expect(within(transferPanel).queryByText('Virement')).toBeNull();
+    expect(within(transferPanel).getByText(/^Avant /)).toBeDefined();
+    await tap('tab', /^Règlement/);
+    const waiverPanel = screen.getByRole('tabpanel', { name: /^Règlement/ });
+    expect(within(waiverPanel).queryByRole('heading')).toBeNull();
+    cleanup();
+    open('/paiement', {
+      account: 'runner',
+      registration: { ...HOLDING_UNSIGNED, waiver: CONFIRMED.waiver },
+      profile: FILLED_PROFILE,
+    });
+    expect(await screen.findByText('Virement')).toBeDefined();
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   it('17. keeps the note that names the issuer on a receipt without its edition row', async () => {
@@ -669,7 +756,7 @@ describe('screens-fit', () => {
     open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
     const lock = await screen.findByRole('button', { name: 'Verrouiller' });
     const grid = lock.parentElement;
-    expect(grid?.className).toContain('grid-cols-4');
+    expect(grid?.className).toContain('grid-cols-[repeat(4,auto)]');
     expect(grid?.className).not.toContain('overflow');
     expect([...(grid?.children ?? [])].map((item) => item.textContent)).toEqual([
       'Pointage',
@@ -693,6 +780,44 @@ describe('screens-fit', () => {
     expect(listScrollers()).toEqual([]);
     expect(screen.getByRole('button', { name: 'Chiffre 1' }).className).toContain('min-h-11');
     expect(screen.getByRole('button', { name: 'Pointer' })).toBeDefined();
+  });
+
+  it('20. says once that nobody is left, on the prompt that finishes the race', async () => {
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser', ranked: [LATE_RUNNER] });
+    expect(await screen.findByText('Plus personne en course.')).toBeDefined();
+    expect(screen.queryByText('Personne en course.')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Pointage' })).toBeDefined();
+    expect(within(screen.getByRole('main')).getAllByText('Pointage')).toHaveLength(1);
+    await openAdminTab('DNF');
+    await tap('button', 'En course · 0');
+    expect(screen.queryByText('Personne en course.')).toBeNull();
+    cleanup();
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser', ranked: [] });
+    expect(await screen.findByText('Personne en course.')).toBeDefined();
+    expect(screen.queryByText('Plus personne en course.')).toBeNull();
+  });
+
+  it('20. does not offer to finish the race while a relay team still runs', async () => {
+    const world = { edition: LIVE_EDITION, account: 'organiser', ranked: [LATE_RUNNER] } as const;
+    open('/admin', { ...world, relayRanked: RANKED.slice(0, 1) });
+    await screen.findByRole('combobox');
+    expect(screen.queryByText('Plus personne en course.')).toBeNull();
+    cleanup();
+    open('/admin', { ...world, relayRanked: [LATE_RUNNER] });
+    expect(await screen.findByText('Plus personne en course.')).toBeDefined();
+    expect(screen.getByText('2 DNF')).toBeDefined();
+  });
+
+  it('20. keeps four whole rows of keys, with the undo beside the punch button', async () => {
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Clavier' }));
+    const keys = screen.getByRole('button', { name: 'Chiffre 1' }).parentElement;
+    expect(keys?.className).toContain('min-h-[188px]');
+    await tap('button', 'Chiffre 1');
+    await tap('button', 'Pointer');
+    const undo = await screen.findByRole('button', { name: 'Annuler' });
+    const punch = screen.getByRole('button', { name: 'Pointer' });
+    expect(undo.parentElement?.parentElement).toBe(punch.parentElement);
   });
 
   it('21. separates the runners from the form that adds one', async () => {
@@ -835,6 +960,36 @@ describe('screens-fit', () => {
     await tap('button', 'Nouvelle édition');
     expect(screen.getByRole('button', { name: "Créer l'édition" })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Supprimer' })).toBeNull();
+  });
+
+  it('26. gives the panel under a tab its name, without drawing it twice', async () => {
+    open('/admin', { account: 'organiser' });
+    const titles = () => within(screen.getByRole('main')).queryAllByRole('heading');
+    await openAdminTab('Corrections');
+    expect(
+      await screen.findByRole('region', { name: french.admin.corrections.title }),
+    ).toBeDefined();
+    expect(titles()).toEqual([]);
+    await openAdminTab('Inscrits');
+    await tap('button', 'Mot de passe');
+    expect(
+      screen.getByRole('region', { name: french.admin['password-reset'].title }),
+    ).toBeDefined();
+    expect(titles()).toEqual([]);
+    await openAdminTab('Configuration');
+    expect(screen.getByRole('region', { name: french.admin.setup['edit-title'] })).toBeDefined();
+    expect(titles()).toEqual([]);
+    const [slug, name] = ['Slug', 'Nom'].map((label) => screen.getByLabelText(label));
+    expect(slug?.closest('.grid')).toBe(name?.closest('.grid'));
+    expect(slug?.closest('.grid')?.className).toContain('minmax(0,2fr)_minmax(0,3fr)');
+    await tap('button', 'Nouvelle édition');
+    expect(titles()).toEqual([]);
+    cleanup();
+    open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    await screen.findByRole('button', { name: 'Verrouiller' });
+    await openAdminTab('Configuration');
+    expect(screen.getByText(/^Last Loop Lépin 2027 · /)).toBeDefined();
+    expect(titles()).toEqual([]);
   });
 
   it('27. says every long message in 80 characters, in both languages', () => {

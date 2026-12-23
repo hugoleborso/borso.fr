@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunnerDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
@@ -43,10 +43,11 @@ interface BibKeypadProps {
   readonly tiles: readonly PunchTile[];
   readonly isPending: boolean;
   readonly onPunch: (runner: RunnerDto) => void;
+  readonly lastMark: ReactNode;
 }
 
 // @FollowsBlueprint organism-state-machine
-export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
+export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProps) {
   const { t } = useTranslation();
   const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
   const match = findByBib(
@@ -103,7 +104,7 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
           </Show>
         </div>
       </div>
-      <div className="grid min-h-0 max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1">
+      <div className="grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1">
         {KEYPAD_KEYS.map((view) => (
           <button
             type="button"
@@ -119,14 +120,17 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className="min-h-12 shrink-0 border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
-        disabled={!canPunch}
-        onClick={punchTypedBib}
-      >
-        {t('admin.punch.keypad.punch-action')}
-      </button>
+      <div className="flex shrink-0 gap-1.5">
+        <button
+          type="button"
+          className="min-h-12 flex-[2] border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+          disabled={!canPunch}
+          onClick={punchTypedBib}
+        >
+          {t('admin.punch.keypad.punch-action')}
+        </button>
+        {lastMark}
+      </div>
     </div>
   );
 }

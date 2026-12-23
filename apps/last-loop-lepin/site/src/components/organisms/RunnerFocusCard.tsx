@@ -14,7 +14,8 @@ const MS_PER_MINUTE = 60_000;
 
 const FIGURE_CLASS = 'flex min-w-0 flex-col gap-0.5 border-l-2 border-ink px-3 first:border-l-0';
 const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-ink-3';
-const FIGURE_VALUE_CLASS = 'm-0 truncate font-display text-[18px] font-black tabular-nums';
+const FIGURE_VALUE_CLASS =
+  'm-0 line-clamp-2 break-words font-display text-[18px] leading-tight font-black tabular-nums';
 
 interface FocusFollowControls {
   readonly isFollowing: boolean;
@@ -62,7 +63,7 @@ export function RunnerFocusCard({
           aria-label={t('live.focus.sheet', { name: runner.displayName })}
           className="flex min-h-11 min-w-0 flex-1 flex-col text-ink"
         >
-          <strong className="truncate font-display text-[18px] font-black uppercase">
+          <strong className="line-clamp-2 break-words font-display text-[18px] font-black uppercase leading-tight">
             {runner.displayName}
           </strong>
           <span className="truncate font-mono text-[12px] text-ink-3">

@@ -70,6 +70,7 @@ export function RelayRanking({
               key={team.runner.slug}
               className={clsx(
                 'flex items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                follow === null && 'pr-3',
                 ROW_CLASS_BY_TONE[tone],
               )}
             >
@@ -89,7 +90,7 @@ export function RelayRanking({
                   {initialsAvatar(team.runner.displayName).initials}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate font-semibold">
+                  <span className="line-clamp-2 break-words font-semibold leading-tight">
                     {team.runner.displayName}
                     {listPresent(team.currentRunnerName).map((name) => (
                       <span key="current">{t('live.relay.current-runner', { name })}</span>

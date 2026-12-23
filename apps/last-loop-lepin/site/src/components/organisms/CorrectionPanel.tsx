@@ -14,7 +14,6 @@ import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
@@ -204,8 +203,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
   const runners = roster.data?.runners ?? [];
 
   return (
-    <Card>
-      <CardHeader title={t('admin.corrections.title')} />
+    <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3">
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>

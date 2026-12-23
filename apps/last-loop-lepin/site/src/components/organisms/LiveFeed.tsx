@@ -57,17 +57,20 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<LiveFeedFilter>('all');
   const shown = filterLiveFeed(entries, filter, followedSlugs ?? NOBODY);
+  const filters = listLiveFeedFilters(followedSlugs !== null);
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3">
-      <SegmentedChoice
-        label={t('live.feed.filter')}
-        options={listLiveFeedFilters(followedSlugs !== null).map((option) => ({
-          value: option,
-          label: t(FILTER_LABEL_KEY[option]),
-        }))}
-        selected={filter}
-        onSelect={setFilter}
-      />
+      <Show when={filters.length > 1}>
+        <SegmentedChoice
+          label={t('live.feed.filter')}
+          options={filters.map((option) => ({
+            value: option,
+            label: t(FILTER_LABEL_KEY[option]),
+          }))}
+          selected={filter}
+          onSelect={setFilter}
+        />
+      </Show>
       <Show when={shown.length === 0}>
         <p className="m-0 text-ink-3">{t('live.feed.empty')}</p>
       </Show>

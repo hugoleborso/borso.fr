@@ -51,7 +51,7 @@ export function EditionFormFields({
   const { t } = useTranslation();
   return (
     <>
-      <div className="grid grid-cols-2 items-end gap-3">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-end gap-3 sm:grid-cols-2">
         <FormField
           id={`${idPrefix}-slug`}
           label={t('admin.setup.slug')}
@@ -71,6 +71,8 @@ export function EditionFormFields({
           onBlur={displayName.onBlur}
           required
         />
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3">
         <DatePickerField
           id={`${idPrefix}-start`}
           label={t('admin.setup.starts-at')}

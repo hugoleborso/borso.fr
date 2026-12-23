@@ -136,7 +136,7 @@ export function FollowSheet({
                     onPick(entry.runner.slug);
                   }}
                 >
-                  <span className="w-[18px] shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                  <span className="w-8 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
                   </span>
                   <span
@@ -148,7 +148,7 @@ export function FollowSheet({
                     {initialsAvatar(entry.runner.displayName).initials}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-[15px] font-bold">
+                    <span className="line-clamp-2 break-words text-[15px] font-bold leading-tight">
                       {entry.runner.displayName}
                     </span>
                     {listPresent(progress).map((fraction) => (

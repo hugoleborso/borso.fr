@@ -83,7 +83,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
                   <span className="w-7 shrink-0 font-semibold tabular-nums">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">
+                  <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-tight">
                     {entry.runner.displayName}
                   </span>
                   <span

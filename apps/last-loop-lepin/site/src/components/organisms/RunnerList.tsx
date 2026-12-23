@@ -147,6 +147,7 @@ export function RunnerList({
                 key={entry.runner.slug}
                 className={clsx(
                   'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                  follow === null && 'pr-3',
                   ROW_CLASS_BY_TONE[tone],
                 )}
               >
@@ -166,7 +167,9 @@ export function RunnerList({
                     {initialsAvatar(entry.runner.displayName).initials}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate font-semibold">{entry.runner.displayName}</span>
+                    <span className="line-clamp-2 break-words font-semibold leading-tight">
+                      {entry.runner.displayName}
+                    </span>
                     {listPresent(progress).map((fraction) => (
                       <ProgressBar key="progress" fraction={fraction} tone={tone} />
                     ))}

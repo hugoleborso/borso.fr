@@ -14,7 +14,6 @@ import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
 import {
   type AdminErrorMessage,
   selectEditionDeleteError,
@@ -99,8 +98,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
   const isBusy = replaceEdition.isPending || deleteEdition.isPending || transition.isPending;
 
   return (
-    <Card>
-      <CardHeader title={t('admin.setup.edit-title')} />
+    <Card label={t('admin.setup.edit-title')}>
       <form
         className="flex flex-col gap-2 px-3 py-2 sm:gap-3 sm:px-5 sm:py-3"
         onSubmit={(event) => {

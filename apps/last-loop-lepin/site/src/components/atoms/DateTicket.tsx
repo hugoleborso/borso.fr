@@ -12,7 +12,7 @@ export function DateTicket({ dates, place, countdown }: DateTicketProps) {
         <span className="font-display text-[26px] font-black uppercase leading-none lg:text-[40px]">
           {dates}
         </span>
-        <span className="font-serif text-[13px] italic lg:hidden">{place}</span>
+        <span className="font-serif text-[13px] italic lg:text-[18px]">{place}</span>
       </div>
       <div className="flex shrink-0 items-baseline border-l-2 border-dashed border-ink bg-sky px-3.5 py-2.5">
         <span className="font-display text-[26px] font-black uppercase leading-none lg:text-[40px]">

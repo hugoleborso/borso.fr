@@ -16,11 +16,17 @@ const CLASS_BY_PADDING: Readonly<Record<CardBodyPadding, string>> = {
 interface CardProps {
   readonly children: ReactNode;
   readonly className?: string;
+  readonly label?: string;
 }
 
 // @FollowsBlueprint atom-plain
-export function Card({ children, className }: CardProps) {
-  return <div className={clsx(CARD_CLASS, className)}>{children}</div>;
+export function Card({ children, className, label }: CardProps) {
+  if (label === undefined) return <div className={clsx(CARD_CLASS, className)}>{children}</div>;
+  return (
+    <section aria-label={label} className={clsx(CARD_CLASS, className)}>
+      {children}
+    </section>
+  );
 }
 
 interface CardBodyProps {

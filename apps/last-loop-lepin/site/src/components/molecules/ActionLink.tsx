@@ -1,4 +1,5 @@
 import { Icon } from '../atoms/Icon';
+import { Show } from '../atoms/Show';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { navigate } from '../../lib/navigation';
@@ -17,22 +18,38 @@ const ACTION_LINK_CLASS_BY_VARIANT: Readonly<Record<ActionLinkVariant, string>> 
 interface ActionLinkProps {
   readonly href: string;
   readonly variant?: ActionLinkVariant;
+  readonly isExternal?: boolean;
   readonly children: ReactNode;
 }
 
 // @FollowsBlueprint atom-lookup-variants
-export function ActionLink({ href, variant = 'primary', children }: ActionLinkProps) {
+export function ActionLink({
+  href,
+  variant = 'primary',
+  isExternal = false,
+  children,
+}: ActionLinkProps) {
+  const className = clsx(ACTION_LINK_BASE_CLASS, ACTION_LINK_CLASS_BY_VARIANT[variant]);
+  if (isExternal) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
   return (
     <a
       href={href}
-      className={clsx(ACTION_LINK_BASE_CLASS, ACTION_LINK_CLASS_BY_VARIANT[variant])}
+      className={className}
       onClick={(event) => {
         event.preventDefault();
         navigate(href);
       }}
     >
       {children}
-      <Icon name="arrow-right" />
+      <Show when={variant !== 'compact'}>
+        <Icon name="arrow-right" />
+      </Show>
     </a>
   );
 }

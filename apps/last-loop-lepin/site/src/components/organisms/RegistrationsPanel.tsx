@@ -87,7 +87,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         onSelect={setView}
       />
       <Show when={view === 'password'}>
-        <PasswordResetCard />
+        <PasswordResetCard place="tab" />
       </Show>
       <Show when={view === 'list'}>
         <p className="m-0 shrink-0 font-mono text-[11px] uppercase tabular-nums text-ink-3">
@@ -113,13 +113,13 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                   <span className="font-mono text-[13px] font-semibold tabular-nums">
                     {formatRankLabel(row.rank)}
                   </span>
-                  <strong className="min-w-0 flex-1 truncate">
+                  <strong className="line-clamp-2 min-w-0 flex-1 break-words">
                     {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
                   </strong>
-                  <span className="font-mono text-[11px] uppercase text-ink-3">
+                  <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
                     {t(selectKindLabelKey(row.kind))}
                   </span>
-                  <span className="font-mono text-[11px] font-semibold uppercase">
+                  <span className="shrink-0 font-mono text-[11px] font-semibold uppercase">
                     {t(selectSeatStatusLabelKey(row.status))}
                   </span>
                 </div>

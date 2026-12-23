@@ -20,6 +20,7 @@ import {
 interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
+  readonly isFinishPrompted: boolean;
 }
 
 type DidNotFinishView = 'pending' | 'out' | 'in-race';
@@ -39,7 +40,7 @@ const EMPTY_KEY = {
 } as const satisfies Readonly<Record<DidNotFinishView, string>>;
 
 // @FollowsBlueprint organism-mutation-panel
-export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
+export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotFinishPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<DidNotFinishView>('pending');
   const [busySlug, setBusySlug] = useState<string | null>(null);
@@ -194,6 +195,7 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
     ),
   };
   const shown = entriesByView[view];
+  const isSaidByPrompt = view === 'in-race' && isFinishPrompted;
 
   return (
     <>
@@ -209,7 +211,7 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
       <Show when={failure !== null}>
         <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
       </Show>
-      <Show when={shown.length === 0}>
+      <Show when={shown.length === 0 && !isSaidByPrompt}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
       </Show>
       <Show when={shown.length > 0}>

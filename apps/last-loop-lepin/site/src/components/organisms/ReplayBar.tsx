@@ -60,11 +60,11 @@ export function ReplayBar({
               clock: formatHourMinute(new Date(label.clockMs)),
             })}
           </strong>
-          <span className="truncate font-mono text-[12px]">
+          <span className="line-clamp-2 min-h-[30px] break-words font-mono text-[12px] leading-[15px] sm:min-h-0">
             {t(label.caption.key, label.caption)}
           </span>
         </div>
-        <div className="w-[132px] shrink-0">
+        <div className="w-[136px] shrink-0 sm:w-[168px]">
           <SegmentedChoice
             label={t('archived-race.speed')}
             options={REPLAY_SPEEDS.map((option) => ({
