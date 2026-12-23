@@ -183,6 +183,7 @@ export function GameSummaryScreen({
         <SheetPanel
           dim="light"
           label={t('summary.makeGroup')}
+          reach="screen"
           onDismiss={() => setIsGrouping(false)}
         >
           <CreateGroupForm fromGame={code} onCreated={onOpenGroup} />

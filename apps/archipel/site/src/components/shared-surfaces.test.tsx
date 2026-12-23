@@ -16,6 +16,8 @@ import {
 import { ScreenView } from './atoms/ScreenView';
 import { TableCard } from './atoms/TableCard';
 import { ScreenHeader } from './molecules/ScreenHeader';
+import { BottomNavigation } from './organisms/BottomNavigation';
+import '@site/i18n/i18n.setup';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -226,5 +228,17 @@ describe('table button variants', () => {
     expect(TABLE_BUTTON_CLASS_BY_SIZE.row).toContain('h-16');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.play).toContain('size-15');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.speed).toEqual(expect.stringContaining('w-23'));
+  });
+});
+
+// @FollowsBlueprint test-component-render
+describe('the paper under the bottom bar', () => {
+  it('is drawn at the height of the screen and cut to the bar, so no seam runs above it', () => {
+    const bar = mount(<BottomNavigation current="home" onOpen={vi.fn()} />);
+    expect(classesOf(bar)).toEqual(expect.arrayContaining(['isolate', 'overflow-hidden']));
+    expect(classesOf(bar)).not.toContain('bg-paper');
+    expect(classesOf(bar.querySelector('[data-page-paper]'))).toEqual(
+      expect.arrayContaining(['bg-paper', 'absolute', 'bottom-0', 'h-dvh']),
+    );
   });
 });
