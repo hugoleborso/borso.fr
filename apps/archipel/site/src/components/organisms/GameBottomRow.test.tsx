@@ -214,12 +214,12 @@ describe('GameBottomRow', () => {
       mount(<GameBottomRow {...props} />);
       const answer = getButton(label);
       const sides = [...answer.querySelectorAll('[data-testid=mini-cards]')];
-      expect(sides.map((side) => side.textContent)).toEqual(['2', '']);
+      expect(sides.map((side) => side.textContent)).toEqual(['', '2']);
       expect(
         sides.map((side) =>
           [...side.querySelectorAll<HTMLElement>('[data-card]')].map((card) => card.dataset.card),
         ),
-      ).toEqual([['wool', 'cloth'], ['ore']]);
+      ).toEqual([['ore'], ['wool', 'cloth']]);
       press(label);
       expect(props.onConfirmWith).toHaveBeenCalledWith(1);
       await i18next.changeLanguage('fr');
@@ -245,7 +245,7 @@ describe('GameBottomRow', () => {
     const stack = document.querySelector('[data-testid=long-counter]');
     expect(stack !== null).toBe(isStacked);
     const sides = [...document.querySelectorAll('[data-testid=mini-cards]')];
-    expect(sides.map((side) => side.querySelectorAll('[data-card]').length)).toEqual([kinds, 1]);
+    expect(sides.map((side) => side.querySelectorAll('[data-card]').length)).toEqual([1, kinds]);
   });
 
   it.each([
