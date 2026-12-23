@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type CommandResult, type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import {
@@ -93,6 +94,18 @@ describe('worktreeAgentStartsOnBranch', () => {
       `Your worktree starts on main, not on this session's branch claude/feature. Before you read or change anything, run \`git reset --hard claude/feature\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.`,
     );
   });
+
+  it.each(['technical-validation', 'visual-validation'])(
+    'accepts the brief that the template of %s gives to copy',
+    (skill) => {
+      const template = new URL(`../../../.claude/skills/${skill}/template.md`, import.meta.url);
+      const prompt = readFileSync(template, 'utf8').replaceAll('{{branch}}', 'claude/feature');
+
+      expect(
+        worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),
+      ).toBe(PASS);
+    },
+  );
 
   it('passes a call with no input', () => {
     expect(
