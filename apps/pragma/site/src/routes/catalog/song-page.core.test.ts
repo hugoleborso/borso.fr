@@ -25,11 +25,26 @@ describe('describeSetlistsOfSong', () => {
         ],
         'song-1',
       ),
-    ).toEqual({ messageKey: 'catalog.inSetlists', names: 'Concert, Practice' });
+    ).toEqual({
+      kind: 'written',
+      messageKey: 'catalog.inSetlists',
+      names: 'Concert, Practice',
+    });
+  });
+
+  it('names three setlists, and lists them apart from the fourth on', () => {
+    const setlists = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, songIds: ['song-1'] }));
+    expect(describeSetlistsOfSong(setlists.slice(0, 3), 'song-1')).toEqual({
+      kind: 'written',
+      messageKey: 'catalog.inSetlists',
+      names: 'a, b, c',
+    });
+    expect(describeSetlistsOfSong(setlists, 'song-1')).toEqual({ kind: 'counted', setlists });
   });
 
   it('says when the song is in no setlist', () => {
     expect(describeSetlistsOfSong([], 'song-1')).toEqual({
+      kind: 'written',
       messageKey: 'catalog.inNoSetlist',
       names: '',
     });

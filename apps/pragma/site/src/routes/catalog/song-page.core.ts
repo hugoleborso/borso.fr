@@ -14,18 +14,31 @@ export function selectSetlistsOfSong<Setlist extends SetlistOfSong>(
   return setlists.filter((setlist) => setlist.songIds.includes(songId));
 }
 
-export interface SetlistsLine {
-  readonly messageKey: 'catalog.inNoSetlist' | 'catalog.inSetlists';
-  readonly names: string;
-}
+export type SetlistsLine =
+  | {
+      readonly kind: 'written';
+      readonly messageKey: 'catalog.inNoSetlist' | 'catalog.inSetlists';
+      readonly names: string;
+    }
+  | { readonly kind: 'counted'; readonly setlists: readonly SetlistOfSong[] };
 
 const SETLIST_NAME_SEPARATOR = ', ';
+const MAX_SETLISTS_WRITTEN_ON_THE_PAGE = 3;
 
 export function describeSetlistsOfSong(
   setlists: readonly SetlistOfSong[],
   songId: string,
 ): SetlistsLine {
-  const names = selectSetlistsOfSong(setlists, songId).map((setlist) => setlist.name);
-  if (names.length === 0) return { messageKey: 'catalog.inNoSetlist', names: '' };
-  return { messageKey: 'catalog.inSetlists', names: names.join(SETLIST_NAME_SEPARATOR) };
+  const holding = selectSetlistsOfSong(setlists, songId);
+  if (holding.length > MAX_SETLISTS_WRITTEN_ON_THE_PAGE) {
+    return { kind: 'counted', setlists: holding };
+  }
+  if (holding.length === 0) {
+    return { kind: 'written', messageKey: 'catalog.inNoSetlist', names: '' };
+  }
+  return {
+    kind: 'written',
+    messageKey: 'catalog.inSetlists',
+    names: holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR),
+  };
 }

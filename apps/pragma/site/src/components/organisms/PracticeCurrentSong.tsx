@@ -24,8 +24,8 @@ export interface PracticeCurrentSongProps {
 
 const DETAIL_SEPARATOR = ' · ';
 const NOTES_CLASS =
-  'flex flex-col gap-2 empty:hidden sm:gap-3 [@media(height<45rem)]:grid ' +
-  '[@media(height<45rem)]:auto-cols-fr [@media(height<45rem)]:grid-flow-col';
+  'flex flex-col gap-2 empty:hidden sm:gap-3 [@media(height<48rem)]:grid ' +
+  '[@media(height<48rem)]:auto-cols-fr [@media(height<48rem)]:grid-flow-col';
 
 // @FollowsBlueprint organism-presentational
 export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Element {

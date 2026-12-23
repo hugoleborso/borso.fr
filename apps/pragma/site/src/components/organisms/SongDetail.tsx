@@ -38,6 +38,7 @@ import { toLineupPayload } from '../molecules/lineup-editor.core';
 import { ListenRow } from '../molecules/ListenRow';
 import { SongEnergyField } from '../molecules/SongEnergyField';
 import { SongLineupChips } from '../molecules/SongLineupChips';
+import { SongSetlistsLine } from '../molecules/SongSetlistsLine';
 import { SongViewTabs } from '../molecules/SongViewTabs';
 import { RecordingSheetDialogs } from './RecordingSheet';
 import { useRecordingSheet } from './recording-sheet.hook';
@@ -163,10 +164,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 </Card>
                 <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
                 <div className="flex shrink-0 items-center justify-between gap-2">
-                  <p className="m-0 flex min-w-0 items-center gap-2 text-meta wrap-anywhere text-ink-soft">
-                    <Icon name="setlist" size="sm" />
-                    {t(setlistsLine.messageKey, { names: setlistsLine.names })}
-                  </p>
+                  <SongSetlistsLine line={setlistsLine} />
                   {props.compositionId === null ? null : (
                     <ButtonLink
                       to={`/compos/${props.compositionId}/sketch`}

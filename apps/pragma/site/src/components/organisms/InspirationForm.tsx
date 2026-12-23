@@ -15,7 +15,6 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
-import { HintText } from '../atoms/HintText';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { PassageSecondField } from '../molecules/PassageSecondField';
@@ -115,6 +114,7 @@ export function InspirationForm({
     form.setFieldValue(field, second);
   };
 
+  const failureKey = refusal === null ? saveFailureKey : INSPIRATION_FORM_REFUSAL_KEY[refusal];
   const sheetTitle = isNew ? t('inspirations.new') : t('inspirations.edit');
 
   return (
@@ -122,6 +122,7 @@ export function InspirationForm({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
+      failure={failureKey === null ? null : t(failureKey)}
       subheader={
         <SectionTabs
           label={sheetTitle}
@@ -295,18 +296,6 @@ export function InspirationForm({
             </label>
           )}
         </form.Field>
-      </div>
-      <div className="mt-3 empty:hidden">
-        {refusal === null ? null : (
-          <HintText tone="danger" role="alert">
-            {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
-          </HintText>
-        )}
-        {saveFailureKey === null ? null : (
-          <HintText tone="danger" role="alert">
-            {t(saveFailureKey)}
-          </HintText>
-        )}
       </div>
     </Sheet>
   );

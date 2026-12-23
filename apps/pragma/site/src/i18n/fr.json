@@ -244,6 +244,7 @@
     "listenOther": "Lien",
     "listenTitle": "Écouter",
     "inSetlists": "Dans {{names}}",
+    "inManySetlists": "Dans {{total}} setlists",
     "inNoSetlist": "Dans aucune setlist pour l'instant",
     "fullScreen": "Plein écran",
     "transpose": "Transposer",

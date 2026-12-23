@@ -118,6 +118,16 @@ describe('the inspiration form', () => {
     );
   });
 
+  it('keeps the message of a refused save out of the part that scrolls', async () => {
+    renderForm().onSave.mockRejectedValue(new Error('offline'));
+    type('Title', 'Call me');
+    type('YouTube link', 'https://youtu.be/dQw4w9WgXcQ');
+    type(/^End/, '64');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const message = await screen.findByRole('alert');
+    expect(message.closest('[data-sheet-body]')).toBeNull();
+  });
+
   it('sets the start and end from the player’s current second', async () => {
     renderForm();
     type('YouTube link', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');

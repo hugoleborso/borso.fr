@@ -165,7 +165,7 @@ describe('practice mode', () => {
     ];
     for (const { classList } of notes) {
       expect(classList.contains('line-clamp-2')).toBe(true);
-      expect(classList.contains('[@media(height<45rem)]:line-clamp-1')).toBe(true);
+      expect(classList.contains('[@media(height<48rem)]:line-clamp-1')).toBe(true);
     }
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
     expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
@@ -180,8 +180,8 @@ describe('practice mode', () => {
     const note = await screen.findByText('Capo 2, then no drums');
     const notes = note.closest('.empty\\:hidden');
     expect(notes?.contains(await screen.findByText(/Hold the last chord/))).toBe(true);
-    expect(notes?.classList.contains('[@media(height<45rem)]:grid-flow-col')).toBe(true);
-    expect(notes?.classList.contains('[@media(height<45rem)]:auto-cols-fr')).toBe(true);
+    expect(notes?.classList.contains('[@media(height<48rem)]:grid-flow-col')).toBe(true);
+    expect(notes?.classList.contains('[@media(height<48rem)]:auto-cols-fr')).toBe(true);
   });
 
   it('writes the next song whole, under the takes', async () => {

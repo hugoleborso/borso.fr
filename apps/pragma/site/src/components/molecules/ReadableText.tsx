@@ -17,7 +17,7 @@ export interface ReadableTextProps {
 
 const LINES_CLASS_BY_FIT = {
   'two-lines': 'line-clamp-2',
-  'one-line-when-short': 'line-clamp-2 [@media(height<45rem)]:line-clamp-1',
+  'one-line-when-short': 'line-clamp-2 [@media(height<48rem)]:line-clamp-1',
   'room-left': 'min-h-0 overflow-hidden',
 } as const satisfies Readonly<Record<ReadableTextFit, string>>;
 const OPENER_CLASS =
