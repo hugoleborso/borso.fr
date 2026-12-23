@@ -55,7 +55,10 @@ const PREVIEWS_WILDCARD_RECORD_NAME = '*.preview';
 const SPF_SEND_NOTHING = 'v=spf1 -all';
 const DMARC_REJECT_ALL = 'v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s';
 const NULL_MX_HOST = '.';
-export const ARCHIPEL_MAIL_DOMAIN = `archipel.${HOSTED_ZONE_NAME}`;
+const MAIL_DOMAIN_BY_IDENTITY = {
+  ArchipelMail: `archipel.${HOSTED_ZONE_NAME}`,
+  LastLoopLepinMail: `last-loop-lepin.${HOSTED_ZONE_NAME}`,
+} as const;
 
 interface SharedStackProps extends StackProps {
   readonly borsoFrCert: ICertificate;
@@ -160,7 +163,7 @@ export class SharedStack extends Stack {
 
     grantAgentReadOnlyUser(this, { previewsBucket });
     this.createNoMailRecords(zone);
-    this.createArchipelMailIdentity(zone);
+    this.createMailIdentities(zone);
     this.createMonthlyBudgets(props.budgetEmail);
 
     new StringParameter(this, 'OidcArnParam', {
@@ -219,17 +222,19 @@ export class SharedStack extends Stack {
     new MxRecord(this, 'NullMx', { zone, values: [{ priority: 0, hostName: NULL_MX_HOST }] });
   }
 
-  private createArchipelMailIdentity(zone: IHostedZone): void {
-    const identity = new EmailIdentity(this, 'ArchipelMailIdentity', {
-      identity: Identity.domain(ARCHIPEL_MAIL_DOMAIN),
-    });
-    identity.dkimRecords.forEach((record, index) => {
-      new CnameRecord(this, `ArchipelMailDkim${String(index)}`, {
-        zone,
-        recordName: `${record.name}.`,
-        domainName: record.value,
+  private createMailIdentities(zone: IHostedZone): void {
+    for (const [idPrefix, domain] of Object.entries(MAIL_DOMAIN_BY_IDENTITY)) {
+      const identity = new EmailIdentity(this, `${idPrefix}Identity`, {
+        identity: Identity.domain(domain),
       });
-    });
+      identity.dkimRecords.forEach((record, index) => {
+        new CnameRecord(this, `${idPrefix}Dkim${String(index)}`, {
+          zone,
+          recordName: `${record.name}.`,
+          domainName: record.value,
+        });
+      });
+    }
   }
 
   private createMonthlyBudgets(budgetEmail: string): void {

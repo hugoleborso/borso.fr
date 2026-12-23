@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Show } from '../atoms/Show';
-import { TextLink, type TextLinkLook } from '../atoms/TextLink';
+import { TextLink } from '../atoms/TextLink';
+import type { TextLinkLook } from '../atoms/text-link-styles';
 import { type LegalDocument, LegalTextViewer } from './LegalTextViewer';
 
 const PATH_BY_DOCUMENT: Readonly<Record<LegalDocument, string>> = {

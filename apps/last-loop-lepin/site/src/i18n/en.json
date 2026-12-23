@@ -422,7 +422,8 @@
       "too-many-attempts": "Too many attempts. Try again in {{minutes}} minutes.",
       "email-uses-google": "This email signs in with Google.",
       "email-uses-password": "This email already has a password account. Sign in.",
-      "password-change-required": "Choose a new password."
+      "password-change-required": "Choose a new password.",
+      "reset-link-expired": "This link no longer works. Ask for a new one."
     },
     "organiser-space": "Organiser area",
     "sign-out": "Sign out",
@@ -466,6 +467,16 @@
       "submit-sign-in": "Sign in",
       "submit-sign-up": "Create my account",
       "submit-new-password": "Save and sign in"
+    },
+    "forgotten-password": {
+      "link": "Forgot your password?",
+      "send": "Send the link",
+      "sent": "If this account exists, the link left and lasts an hour. Check your spam.",
+      "back": "Back to sign-in",
+      "title": "New password",
+      "save": "Save",
+      "done": "Your new password is saved.",
+      "failed": "That did not work. Try again."
     }
   },
   "not-found": {

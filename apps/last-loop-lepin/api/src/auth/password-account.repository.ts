@@ -1,8 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray, lte, sql } from 'drizzle-orm';
-import { authAccountTable } from '@borso/shared/account-handling/account-handling-schema';
+import { and, eq, gt, inArray, like, lte, type SQL, sql } from 'drizzle-orm';
+import {
+  authAccountTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { authUserTable, PASSWORD_PROVIDER_ID, passwordSignInFailuresTable } from './auth.schema';
+import {
+  type AttemptWindowTable,
+  authUserTable,
+  PASSWORD_PROVIDER_ID,
+  passwordResetRequestsTable,
+  passwordSignInFailuresTable,
+} from './auth.schema';
 
 export interface PasswordCredential {
   readonly signInId: string;
@@ -70,40 +79,58 @@ export async function deletePasswordCredential(
   return deleted[0]?.accountId ?? null;
 }
 
-export interface PasswordReplacement {
-  readonly email: string;
+interface WrittenPassword {
   readonly passwordHash: string;
   readonly mustChoosePassword: boolean;
 }
 
+export interface PasswordReplacement extends WrittenPassword {
+  readonly email: string;
+}
+
+interface PasswordOwner {
+  readonly accountId: string;
+  readonly email: string;
+}
+
 async function writePasswordReplacement(
   executor: DatabaseExecutor,
-  replacement: PasswordReplacement,
-  credentialCondition: ReturnType<typeof and>,
-): Promise<string | null> {
-  const holder = executor
-    .select({ id: authUserTable.id })
-    .from(authUserTable)
-    .where(eq(authUserTable.email, replacement.email));
+  replacement: WrittenPassword,
+  credentialCondition: SQL | undefined,
+): Promise<PasswordOwner | null> {
   const written = await executor
     .update(authAccountTable)
     .set({ password: replacement.passwordHash })
-    .where(and(isPasswordSignIn, inArray(authAccountTable.userId, holder), credentialCondition))
+    .where(and(isPasswordSignIn, credentialCondition))
     .returning({ accountId: authAccountTable.userId });
   const accountId = written[0]?.accountId;
   if (accountId === undefined) return null;
-  await executor
+  const owners = await executor
     .update(authUserTable)
     .set({ mustChoosePassword: replacement.mustChoosePassword })
-    .where(eq(authUserTable.id, accountId));
-  return accountId;
+    .where(eq(authUserTable.id, accountId))
+    .returning({ accountId: authUserTable.id, email: authUserTable.email });
+  return owners[0] ?? null;
+}
+
+function buildHeldByEmailCondition(executor: DatabaseExecutor, email: string): SQL {
+  const holder = executor
+    .select({ id: authUserTable.id })
+    .from(authUserTable)
+    .where(eq(authUserTable.email, email));
+  return inArray(authAccountTable.userId, holder);
 }
 
 export async function replacePassword(
   executor: DatabaseExecutor,
   replacement: PasswordReplacement,
 ): Promise<string | null> {
-  return writePasswordReplacement(executor, replacement, undefined);
+  const owner = await writePasswordReplacement(
+    executor,
+    replacement,
+    buildHeldByEmailCondition(executor, replacement.email),
+  );
+  return owner?.accountId ?? null;
 }
 
 export interface VerifiedPasswordReplacement extends PasswordReplacement {
@@ -114,11 +141,82 @@ export async function replaceVerifiedPassword(
   executor: DatabaseExecutor,
   replacement: VerifiedPasswordReplacement,
 ): Promise<string | null> {
-  return writePasswordReplacement(
+  const owner = await writePasswordReplacement(
     executor,
     replacement,
-    eq(authAccountTable.password, replacement.verifiedPasswordHash),
+    and(
+      buildHeldByEmailCondition(executor, replacement.email),
+      eq(authAccountTable.password, replacement.verifiedPasswordHash),
+    ),
   );
+  return owner?.accountId ?? null;
+}
+
+const PASSWORD_RESET_IDENTIFIER_PREFIX = 'reset-password:';
+
+// @FollowsBlueprint repository-conditional-claim
+export async function spendPasswordResetLinks(
+  executor: DatabaseExecutor,
+  token: string,
+  now: Date,
+): Promise<string | null> {
+  const identifier = `${PASSWORD_RESET_IDENTIFIER_PREFIX}${token}`;
+  const holder = executor
+    .select({ accountId: authVerificationTable.value })
+    .from(authVerificationTable)
+    .where(
+      and(
+        eq(authVerificationTable.identifier, identifier),
+        gt(authVerificationTable.expiresAt, now),
+      ),
+    );
+  const spent = await executor
+    .delete(authVerificationTable)
+    .where(
+      and(
+        like(authVerificationTable.identifier, `${PASSWORD_RESET_IDENTIFIER_PREFIX}%`),
+        inArray(authVerificationTable.value, holder),
+      ),
+    )
+    .returning({
+      identifier: authVerificationTable.identifier,
+      accountId: authVerificationTable.value,
+    });
+  return spent.find((link) => link.identifier === identifier)?.accountId ?? null;
+}
+
+export async function replacePasswordOfAccount(
+  executor: DatabaseExecutor,
+  replacement: { readonly accountId: string; readonly passwordHash: string },
+): Promise<string | null> {
+  const owner = await writePasswordReplacement(
+    executor,
+    { passwordHash: replacement.passwordHash, mustChoosePassword: false },
+    eq(authAccountTable.userId, replacement.accountId),
+  );
+  return owner?.email ?? null;
+}
+
+// @FollowsBlueprint repository-atomic-counter
+async function countAttempt(
+  table: AttemptWindowTable,
+  normalisedEmail: string,
+  now: Date,
+  windowFloor: Date,
+): Promise<number> {
+  const isWindowOver = sql`${table.windowStartedAt} <= ${windowFloor.toISOString()}::timestamptz`;
+  const rows = await getDatabase()
+    .insert(table)
+    .values({ email: normalisedEmail, attemptCount: 1, windowStartedAt: now })
+    .onConflictDoUpdate({
+      target: table.email,
+      set: {
+        attemptCount: sql`CASE WHEN ${isWindowOver} THEN 1 ELSE ${table.attemptCount} + 1 END`,
+        windowStartedAt: sql`CASE WHEN ${isWindowOver} THEN ${now.toISOString()}::timestamptz ELSE ${table.windowStartedAt} END`,
+      },
+    })
+    .returning({ attemptCount: table.attemptCount });
+  return rows[0]?.attemptCount ?? 1;
 }
 
 // @FollowsBlueprint repository-atomic-counter
@@ -127,19 +225,15 @@ export async function countSignInAttempt(
   now: Date,
   windowFloor: Date,
 ): Promise<number> {
-  const isWindowOver = sql`${passwordSignInFailuresTable.windowStartedAt} <= ${windowFloor.toISOString()}::timestamptz`;
-  const rows = await getDatabase()
-    .insert(passwordSignInFailuresTable)
-    .values({ email: normalisedEmail, attemptCount: 1, windowStartedAt: now })
-    .onConflictDoUpdate({
-      target: passwordSignInFailuresTable.email,
-      set: {
-        attemptCount: sql`CASE WHEN ${isWindowOver} THEN 1 ELSE ${passwordSignInFailuresTable.attemptCount} + 1 END`,
-        windowStartedAt: sql`CASE WHEN ${isWindowOver} THEN ${now.toISOString()}::timestamptz ELSE ${passwordSignInFailuresTable.windowStartedAt} END`,
-      },
-    })
-    .returning({ attemptCount: passwordSignInFailuresTable.attemptCount });
-  return rows[0]?.attemptCount ?? 1;
+  return await countAttempt(passwordSignInFailuresTable, normalisedEmail, now, windowFloor);
+}
+
+export async function countPasswordResetRequest(
+  normalisedEmail: string,
+  now: Date,
+  windowFloor: Date,
+): Promise<number> {
+  return await countAttempt(passwordResetRequestsTable, normalisedEmail, now, windowFloor);
 }
 
 export async function forgetSignInAttempts(

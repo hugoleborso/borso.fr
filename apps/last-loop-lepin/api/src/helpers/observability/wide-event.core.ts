@@ -1,3 +1,5 @@
+import { describeFailedQuery } from './failed-query.core';
+
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
 type OptionalWideEventValue = WideEventValue | null | undefined;
@@ -32,6 +34,7 @@ export interface OutboundCall {
 export interface ThrownValueDescription {
   readonly type: string;
   readonly code: string | undefined;
+  readonly failedQuery: string | undefined;
   readonly stack: string | undefined;
 }
 
@@ -95,10 +98,11 @@ export function describeThrownValue(thrown: unknown): ThrownValueDescription {
     return {
       type: thrown.name,
       code: selectText(thrown, 'code') ?? selectText(thrown.cause, 'code'),
+      failedQuery: describeFailedQuery(thrown)?.message,
       stack: selectStackFrames(thrown),
     };
   }
-  return { type: NON_ERROR_TYPE, code: undefined, stack: undefined };
+  return { type: NON_ERROR_TYPE, code: undefined, failedQuery: undefined, stack: undefined };
 }
 
 export function listKnownTexts(text: string | undefined): readonly string[] {
@@ -111,6 +115,7 @@ export function buildFailureFields(thrown: unknown): WideEventFields {
     [OUTCOME_FIELD]: 'failed',
     'error.type': description.type,
     'error.code': description.code,
+    'error.failed_query': description.failedQuery,
     'error.stack': description.stack,
   });
 }

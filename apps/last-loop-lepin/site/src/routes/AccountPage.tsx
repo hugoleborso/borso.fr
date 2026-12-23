@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { readPasswordResetToken } from '@domain/password-reset-link.core';
 import { AccountMenu } from '../components/organisms/AccountMenu';
+import { NewPasswordForm } from '../components/organisms/NewPasswordForm';
 import { RegistrationSummary } from '../components/organisms/RegistrationSummary';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { Screen } from '../components/atoms/Screen';
@@ -9,6 +11,7 @@ import { TabPanel } from '../components/atoms/TabPanel';
 import { TabStrip } from '../components/molecules/TabStrip';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
+import { readSearch, readServerSearch, subscribeLocation } from '../lib/navigation';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -25,8 +28,7 @@ const TAB_LABEL_KEY = {
 
 const ID_PREFIX = 'account';
 
-// @FollowsBlueprint route-list-page
-export function AccountPage() {
+function AccountOverview() {
   const { t, i18n } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<AccountTab>('registration');
   const signedIn = useSignedInAccount();
@@ -37,12 +39,13 @@ export function AccountPage() {
   const registration = useMyRegistration(editionSlug, isSignedIn);
   const profile = useMyProfile(isSignedIn);
 
-  const hasRegistration = (registration.data?.registration ?? null) !== null && profile.isSuccess;
+  const hasRegistration =
+    isSignedIn && (registration.data?.registration ?? null) !== null && profile.isSuccess;
   const menu = listPresent(account).map((signedInAccount) => (
     <AccountMenu key={signedInAccount.id} account={signedInAccount} />
   ));
   const summary = (
-    <Show when={registration.isSuccess && profile.isSuccess}>
+    <Show when={isSignedIn && registration.isSuccess && profile.isSuccess}>
       <RegistrationSummary
         registration={registration.data?.registration ?? null}
         profile={profile.data?.profile ?? null}
@@ -56,7 +59,7 @@ export function AccountPage() {
   );
 
   return (
-    <Screen>
+    <>
       <Show when={signedIn.isSuccess && account === null}>
         <SignInPanel place="account" />
       </Show>
@@ -75,6 +78,23 @@ export function AccountPage() {
       <Show when={!hasRegistration}>
         {menu}
         {summary}
+      </Show>
+    </>
+  );
+}
+
+// @FollowsBlueprint route-list-page
+export function AccountPage() {
+  const search = useSyncExternalStore(subscribeLocation, readSearch, readServerSearch);
+  const resetToken = readPasswordResetToken(search);
+
+  return (
+    <Screen>
+      {listPresent(resetToken).map((token) => (
+        <NewPasswordForm key={token} token={token} />
+      ))}
+      <Show when={resetToken === null}>
+        <AccountOverview />
       </Show>
     </Screen>
   );

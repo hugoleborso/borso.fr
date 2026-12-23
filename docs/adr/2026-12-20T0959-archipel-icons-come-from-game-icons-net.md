@@ -1,6 +1,6 @@
 # ADR-2026-12-20T0959: Archipel takes its game icons from game-icons.net, its interface icons from Lucide and its display font from Modern Antiqua, and composes pieces, tiles and ports as geometry
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, site, design, dependencies

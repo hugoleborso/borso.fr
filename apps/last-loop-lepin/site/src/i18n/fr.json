@@ -422,7 +422,8 @@
       "too-many-attempts": "Trop d'essais. Réessaie dans {{minutes}} minutes.",
       "email-uses-google": "Cette adresse se connecte avec Google.",
       "email-uses-password": "Cette adresse a déjà un compte avec mot de passe. Connecte-toi.",
-      "password-change-required": "Choisis un nouveau mot de passe."
+      "password-change-required": "Choisis un nouveau mot de passe.",
+      "reset-link-expired": "Ce lien ne marche plus. Demande un nouveau lien."
     },
     "organiser-space": "Espace orga",
     "sign-out": "Déconnexion",
@@ -466,6 +467,16 @@
       "submit-sign-in": "Se connecter",
       "submit-sign-up": "Créer mon compte",
       "submit-new-password": "Enregistrer et se connecter"
+    },
+    "forgotten-password": {
+      "link": "Mot de passe oublié ?",
+      "send": "Envoyer le lien",
+      "sent": "Si ce compte existe, le lien est parti pour une heure. Regarde tes indésirables.",
+      "back": "Retour à la connexion",
+      "title": "Nouveau mot de passe",
+      "save": "Enregistrer",
+      "done": "Ton nouveau mot de passe est enregistré.",
+      "failed": "Ça n'a pas marché. Réessaie."
     }
   },
   "not-found": {

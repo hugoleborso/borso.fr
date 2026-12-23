@@ -3,8 +3,10 @@ import {
   httpStatusForAuthDenial,
   isOrganiser,
   isOverBudget,
+  isPasswordResetTokenMalformed,
   isRequestOriginRejected,
   normaliseEmail,
+  PASSWORD_RESET_BUDGET,
   PASSWORD_SIGN_IN_BUDGET,
   parseAllowedOrigins,
   parseEmailList,
@@ -41,6 +43,10 @@ describe('httpStatusForAuthDenial', () => {
     expect(httpStatusForAuthDenial('email-uses-google')).toBe(409);
     expect(httpStatusForAuthDenial('email-uses-password')).toBe(409);
     expect(httpStatusForAuthDenial('password-change-required')).toBe(409);
+  });
+
+  it('answers 410 for a reset link that no longer works', () => {
+    expect(httpStatusForAuthDenial('reset-link-expired')).toBe(410);
   });
 });
 
@@ -215,6 +221,10 @@ describe('the password sign-in budget', () => {
     expect(PASSWORD_SIGN_IN_BUDGET).toEqual({ maximumAttempts: 5, windowMilliseconds: 900_000 });
   });
 
+  it('allows 5 reset links in 60 minutes', () => {
+    expect(PASSWORD_RESET_BUDGET).toEqual({ maximumAttempts: 5, windowMilliseconds: 3_600_000 });
+  });
+
   it('starts the window 15 minutes before now', () => {
     expect(windowFloorFor(new Date('2027-01-17T12:00:00Z'), PASSWORD_SIGN_IN_BUDGET)).toEqual(
       new Date('2027-01-17T11:45:00Z'),
@@ -224,5 +234,26 @@ describe('the password sign-in budget', () => {
   it('refuses from the sixth attempt, not the fifth', () => {
     expect(isOverBudget(5, PASSWORD_SIGN_IN_BUDGET)).toBe(false);
     expect(isOverBudget(6, PASSWORD_SIGN_IN_BUDGET)).toBe(true);
+  });
+});
+
+describe('isPasswordResetTokenMalformed', () => {
+  it.each([
+    ['one character', 'a'],
+    ['the letters and digits of a link', 'u2unuitblDGjonSokf85Nfsq'],
+    ['a dash and an underscore', 'a-b_c'],
+    ['128 characters', 'x'.repeat(128)],
+  ])('takes %s', (_case, token) => {
+    expect(isPasswordResetTokenMalformed(token)).toBe(false);
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['129 characters', 'x'.repeat(129)],
+    ['a character no token has at the start', '%abc'],
+    ['a character no token has at the end', 'abc%'],
+    ['a null byte, which the database refuses', 'abc\u0000def'],
+  ])('refuses %s', (_case, token) => {
+    expect(isPasswordResetTokenMalformed(token)).toBe(true);
   });
 });

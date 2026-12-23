@@ -16,6 +16,10 @@ export function readAllowedOrigin(): string | undefined {
   return readOptionalVariable('ALLOWED_ORIGIN');
 }
 
+export function readAccountEmailAddress(): string | undefined {
+  return readOptionalVariable('ACCOUNT_EMAIL_ADDRESS');
+}
+
 export function isTestSignInEnabled(): boolean {
   return process.env.ALLOW_TEST_SEED === '1';
 }

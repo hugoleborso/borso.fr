@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildAccountLink,
-  composeAccountEmail,
-  describeAccountEmailOutcome,
-} from './account-email.core';
+import { buildAccountLink, composeAccountEmail } from './account-email.core';
 
 const SITE = 'https://archipel.borso.fr';
 
@@ -45,19 +41,5 @@ describe('composeAccountEmail', () => {
         'If you asked for nothing, ignore this message.',
       ].join('\n'),
     );
-  });
-});
-
-describe('describeAccountEmailOutcome', () => {
-  it('names the message SES accepted', () => {
-    expect(
-      describeAccountEmailOutcome('password-reset', { outcome: 'sent', messageId: 'm-1' }),
-    ).toEqual({ 'account.email_kind': 'password-reset', 'account.email_message_id': 'm-1' });
-  });
-
-  it('names the reason SES refused', () => {
-    expect(
-      describeAccountEmailOutcome('password-reset', { outcome: 'refused', reason: 'Throttling' }),
-    ).toEqual({ 'account.email_kind': 'password-reset', 'account.email_refused': 'Throttling' });
   });
 });

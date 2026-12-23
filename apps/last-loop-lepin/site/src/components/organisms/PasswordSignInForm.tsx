@@ -8,6 +8,7 @@ import { Button } from '../atoms/Button';
 import { ErrorText } from '../atoms/ErrorText';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
+import { TextButton } from '../atoms/TextButton';
 import { FormField } from '../molecules/FormField';
 import {
   buildPasswordSignInPayload,
@@ -32,11 +33,17 @@ const MODE_LABEL_KEYS = {
 } as const satisfies Readonly<Record<PasswordFormMode, string>>;
 
 interface PasswordSignInFormProps {
+  readonly initialEmail: string;
+  readonly onForgotten: (typedEmail: string) => void;
   readonly onSignedIn?: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
+export function PasswordSignInForm({
+  initialEmail,
+  onForgotten,
+  onSignedIn,
+}: PasswordSignInFormProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<PasswordFormMode>('sign-in');
   const signIn = usePasswordSignIn();
@@ -54,7 +61,7 @@ export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
     },
   };
   const form = useForm({
-    defaultValues: { email: '', password: '', displayName: '', newPassword: '' },
+    defaultValues: { email: initialEmail, password: '', displayName: '', newPassword: '' },
     onSubmit: ({ value }) => {
       submitByMode[mode](value);
     },
@@ -125,6 +132,15 @@ export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
           />
         )}
       </form.Field>
+      <Show when={view.offersForgottenPassword}>
+        <TextButton
+          onClick={() => {
+            onForgotten(form.state.values.email);
+          }}
+        >
+          {t('account.forgotten-password.link')}
+        </TextButton>
+      </Show>
       <Show when={view.asksNewPassword}>
         <form.Field name="newPassword">
           {(field) => (

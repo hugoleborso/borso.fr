@@ -120,6 +120,13 @@
       "when": 1797686634072,
       "tag": "0016_copy_accounts_into_better_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797985128586,
+      "tag": "0017_password_reset_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 
+import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const spanRecorder = vi.hoisted(() => ({ recordAttributesOnActiveSpan: vi.fn() }));
@@ -106,6 +107,32 @@ describe('runInWideEvent', () => {
       },
     ]);
     expect(String(write.mock.calls[0]?.[0])).not.toContain('no row');
+  });
+
+  it('records a failed query by the code of its driver and no parameter, whatever threw it', async () => {
+    const write = captureWrittenLines();
+    const { runInWideEvent } = await importFreshAdapter();
+    const refusal = Object.assign(new Error('refused "secret"'), {
+      name: 'PostgresError',
+      code: '23505',
+      detail: 'Key (email)=(secret) already exists.',
+      table_name: 'rows',
+    });
+    const failures = [new DrizzleQueryError('select $1', ['secret'], refusal), refusal];
+
+    for (const failure of failures) {
+      await expect(runInWideEvent({}, () => Promise.reject(failure))).rejects.toBe(failure);
+    }
+
+    expect(readWrittenEvents(write)).toMatchObject([
+      {
+        outcome: 'failed',
+        'error.code': '23505',
+        'error.failed_query': 'PostgresError code=23505 table_name=rows, in: select $1',
+      },
+      { outcome: 'failed', 'error.type': 'PostgresError', 'error.code': '23505' },
+    ]);
+    expect(write.mock.calls.join('')).not.toContain('secret');
   });
 
   it('records a thrown value that is not an error, never its text', async () => {

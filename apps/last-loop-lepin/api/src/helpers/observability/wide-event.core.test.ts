@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import {
   addOutboundCall,
@@ -47,6 +48,16 @@ describe('describeThrownValue', () => {
       code: undefined,
       stack: FRAME,
     });
+  });
+
+  it('describes a failed query by the code of its driver and its frames, with no parameter', () => {
+    const refusal = Object.assign(new Error('refused "secret"'), { code: '23505' });
+    const described = describeThrownValue(new DrizzleQueryError('select $1', ['secret'], refusal));
+
+    expect(described.code).toBe('23505');
+    expect(described.failedQuery).toBe('Error code=23505, in: select $1');
+    expect(described.stack).toMatch(/^ {4}at /);
+    expect(JSON.stringify(described)).not.toContain('secret');
   });
 
   it('describes a thrown value that is not an error by that fact alone, never its text', () => {

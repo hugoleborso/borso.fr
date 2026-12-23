@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
-import { isPasswordChangeRequired, selectSignInErrorKey } from './sign-in-errors.core';
+import {
+  isPasswordChangeRequired,
+  isResetLinkExpired,
+  PASSWORD_RESET_ERROR_VALUES,
+  selectForgottenPasswordErrorKey,
+  selectSignInErrorKey,
+} from './sign-in-errors.core';
 
 describe('selectSignInErrorKey', () => {
   it('names the reason the server gave for refusing the Google token', () => {
@@ -42,6 +48,32 @@ describe('selectSignInErrorKey', () => {
     expect(selectSignInErrorKey({ body: { reason: 'invalid-token' } })).toBe(
       'account.error.sign-in-failed',
     );
+  });
+});
+
+describe('selectForgottenPasswordErrorKey', () => {
+  it('names the reason the server gave, with the 60 minutes of the reset window', () => {
+    expect(
+      selectForgottenPasswordErrorKey(new ApiError(429, { reason: 'too-many-attempts' })),
+    ).toBe('account.error.too-many-attempts');
+    expect(PASSWORD_RESET_ERROR_VALUES).toEqual({ minutes: 60 });
+    expect(
+      selectForgottenPasswordErrorKey(new ApiError(410, { reason: 'reset-link-expired' })),
+    ).toBe('account.error.reset-link-expired');
+  });
+
+  it('never speaks of a failed sign-in for a network error', () => {
+    expect(selectForgottenPasswordErrorKey(new Error('offline'))).toBe(
+      'account.forgotten-password.failed',
+    );
+  });
+});
+
+describe('isResetLinkExpired', () => {
+  it('reads only the answer that refuses the link', () => {
+    expect(isResetLinkExpired(new ApiError(410, { reason: 'reset-link-expired' }))).toBe(true);
+    expect(isResetLinkExpired(new ApiError(400, { reason: 'invalid-token' }))).toBe(false);
+    expect(isResetLinkExpired(null)).toBe(false);
   });
 });
 
