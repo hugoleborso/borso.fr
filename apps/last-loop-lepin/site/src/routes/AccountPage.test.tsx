@@ -67,11 +67,20 @@ const SIGNED_IN_ACCOUNT = {
   isOrganiser: false,
 };
 
-function renderWithQueries(screenToRender: React.ReactElement) {
+function holdAnswer() {
+  const release: { resolve?: (answer: Answer) => void } = {};
+  const promise = new Promise<Answer>((resolve) => {
+    release.resolve = resolve;
+  });
+  return { promise, resolve: (answer: Answer) => release.resolve?.(answer) };
+}
+
+function renderWithQueries(screenToRender: React.ReactElement): QueryClient {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(<QueryClientProvider client={queryClient}>{screenToRender}</QueryClientProvider>);
+  return queryClient;
 }
 
 async function openForgottenPassword(email: string) {
@@ -197,6 +206,26 @@ describe('AccountPage, a forgotten password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Déconnexion' }));
     expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
     expect(screen.queryByText('Mon inscription')).toBeNull();
+  });
+
+  it('keeps the sign-in form when an account read before the sign-out answers after it', async () => {
+    server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
+    const queryClient = renderWithQueries(<AccountPage />);
+    expect(await screen.findByText('Lou')).toBeDefined();
+    const lateAnswer = holdAnswer();
+    server.me.mockReturnValue(lateAnswer.promise);
+    void queryClient.invalidateQueries();
+    await vi.waitFor(() => {
+      expect(server.me).toHaveBeenCalledTimes(2);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnexion' }));
+    expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
+    await act(async () => {
+      lateAnswer.resolve(answering(200, { account: SIGNED_IN_ACCOUNT }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText('Lou')).toBeNull();
+    expect(screen.getByLabelText('Mot de passe')).toBeDefined();
   });
 
   it('asks for a new link when this one no longer works, and leads back to the account page', async () => {

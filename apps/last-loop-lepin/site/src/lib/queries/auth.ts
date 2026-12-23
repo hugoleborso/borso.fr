@@ -18,16 +18,16 @@ export interface TestSignInVariables {
 
 type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
 
-type SignedInAnswer = InferResponseType<typeof api.api.auth.google.$post, 200>;
-
-function writeTheSignedInAccount(queryClient: QueryClient, answer: SignedInAnswer): void {
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), {
-    account: answer.account,
-  });
+async function writeTheSignedInAccount(
+  queryClient: QueryClient,
+  account: CachedSignedInAccount['account'],
+): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
 }
 
-export function forgetTheSignedInAccount(queryClient: QueryClient): void {
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account: null });
+export async function forgetTheSignedInAccount(queryClient: QueryClient): Promise<void> {
+  await writeTheSignedInAccount(queryClient, null);
   queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
   queryClient.removeQueries({ queryKey: registrationKeys.profile() });
 }
@@ -68,8 +68,8 @@ export function useGoogleSignIn() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
     },
   });
 }
@@ -92,8 +92,8 @@ export function usePasswordSignIn() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
     },
   });
 }
@@ -108,8 +108,8 @@ export function usePasswordSignUp() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (answer) => {
-      writeTheSignedInAccount(queryClient, answer);
+    onSuccess: async (answer) => {
+      await writeTheSignedInAccount(queryClient, answer.account);
     },
   });
 }
@@ -142,8 +142,8 @@ export function useNewPassword() {
       if (!response.ok)
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
-    onSuccess: () => {
-      forgetTheSignedInAccount(queryClient);
+    onSuccess: async () => {
+      await forgetTheSignedInAccount(queryClient);
     },
   });
 }
@@ -187,8 +187,8 @@ export function useSignOut() {
       if (!response.ok)
         throw new ApiError(response.status, await response.json().catch(() => null));
     },
-    onSuccess: () => {
-      forgetTheSignedInAccount(queryClient);
+    onSuccess: async () => {
+      await forgetTheSignedInAccount(queryClient);
     },
   });
 }
