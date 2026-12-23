@@ -12,8 +12,6 @@ import type { RealtimeTicketGrant } from './queries/realtime.queries';
 const FIRST_RETRY_DELAY_MS = 1_000;
 const LONGEST_RETRY_DELAY_MS = 30_000;
 const RETRY_GROWTH_FACTOR = 2;
-export const KEEP_ALIVE_INTERVAL_MS = 480_000;
-export const KEEP_ALIVE_FRAME = '{"kind":"keep-alive"}';
 const TICKET_PARAMETER = 'ticket';
 const CLIENT_PARAMETER = 'client';
 
@@ -47,6 +45,7 @@ export type LiveConnectionEvent =
       readonly isSignedIn: boolean;
       readonly isPageVisible: boolean;
       readonly isOnline: boolean;
+      readonly isMemberPresent: boolean;
     }
   | {
       readonly kind: 'ticket-answered';
@@ -278,7 +277,10 @@ export function advanceLiveConnection(
   if (!isExpected) return { state, effects: NO_EFFECTS };
   switch (event.kind) {
     case 'conditions-changed':
-      return changeConditions(state, event.isSignedIn && event.isPageVisible && event.isOnline);
+      return changeConditions(
+        state,
+        event.isSignedIn && event.isPageVisible && event.isOnline && event.isMemberPresent,
+      );
     case 'ticket-answered':
       return answerTicket(state, event.grant, event.clientId);
     case 'socket-opened':

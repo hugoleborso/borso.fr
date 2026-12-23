@@ -10,6 +10,7 @@ import {
   splitForRetry,
   takeNextBatch,
   toBatchedRead,
+  NetworkDropError,
   toAbortError,
   toCallerResponse,
   toReadBatchInit,
@@ -266,5 +267,19 @@ describe('the callers of a failed read', () => {
     [200, false],
   ])('treats a %i as worth a retry: %s', (status, isRetryable) => {
     expect(isRetryableStatus(status)).toBe(isRetryable);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('a dropped read', () => {
+  it('keeps the words and the cause of what the browser threw', () => {
+    const thrown = new TypeError('Failed to fetch');
+    const drop = new NetworkDropError(thrown);
+    expect([drop.name, drop.message, drop.cause]).toStrictEqual([
+      'NetworkDropError',
+      'Failed to fetch',
+      thrown,
+    ]);
+    expect(new NetworkDropError('aborted').message).toBe('aborted');
   });
 });

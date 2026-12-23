@@ -121,4 +121,14 @@ describe('releaseScreenLock', () => {
       expect(warn).toHaveBeenCalledWith({ surface: 'scene-wake-lock', error: failure }),
     );
   });
+
+  it('says the screen is held from the attach to the detach, even where the browser has no lock', async () => {
+    removeWakeLock();
+    const { holdScreenAwakeWhileAttached, isScreenHeldAwake } = await freshModule();
+    expect(isScreenHeldAwake()).toBe(false);
+    holdScreenAwakeWhileAttached(document.createElement('div'));
+    expect(isScreenHeldAwake()).toBe(true);
+    holdScreenAwakeWhileAttached(null);
+    expect(isScreenHeldAwake()).toBe(false);
+  });
 });

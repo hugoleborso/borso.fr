@@ -19,7 +19,7 @@ Measured on 2026-12-22, in Sentry, CloudWatch and the Lambda logs.
 1. The bottom bar stays at the bottom of the visible screen when the browser reports a visible area that cannot exist, such as a negative height.
 2. The placement check still reports a bar or a field a member cannot see, and reports nothing from a measurement that cannot be true.
 3. A read that fails because the phone has no network reaches Sentry from no reporter. A read that fails with an HTTP status or an unreadable body still does.
-4. A page left open, hidden or offline does not keep asking for a realtime ticket or for the upcoming concerts. A member still sees another member's change live, and coming back to the page still shows current concerts.
+4. A page left open, hidden or offline, with nobody touching it for nine minutes, does not keep asking for a realtime ticket or for the upcoming concerts. A member still sees another member's change live, and coming back to the page still shows current concerts. The first touch, key, scroll or return to the tab reconnects and refreshes it. A scene mode or a recording, watched hands free, stays live. The cause was a socket that API Gateway closes after ten idle minutes and that the page reopened for nobody.
 5. A warm read waits on fewer sequential steps than before, where a trace shows a needless one. The proof is a trace, a query count or a local measurement, stated beside the change. A gain in production is labelled inferred.
 6. The back control of a page leads to its parent page, and the browser's own back does not bounce between the two.
 

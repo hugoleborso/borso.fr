@@ -5,7 +5,6 @@ import {
   type LiveInvalidationSettings,
   type LiveSocketListeners,
 } from './live-invalidation.setup';
-import { KEEP_ALIVE_FRAME, KEEP_ALIVE_INTERVAL_MS } from './live-invalidation.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import type { RealtimeTicketGrant } from './queries/realtime.queries';
 
@@ -14,7 +13,6 @@ const GRANT: RealtimeTicketGrant = { url: 'wss://socket.example/prod', ticket: '
 interface FakeSocket {
   readonly address: string;
   readonly listeners: LiveSocketListeners;
-  readonly frames: string[];
   isClosed: boolean;
 }
 
@@ -23,8 +21,9 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
   const sockets: FakeSocket[] = [];
   const visibilityListeners: (() => void)[] = [];
   const connectivityListeners: (() => void)[] = [];
+  const presenceListeners: (() => void)[] = [];
   const waits: { readonly milliseconds: number; readonly callback: () => void }[] = [];
-  const page = { isVisible: true, isOnline: true };
+  const page = { isVisible: true, isOnline: true, isMemberPresent: true };
   const requestTicket = vi.fn(() =>
     Promise.resolve(options.grant === undefined ? GRANT : options.grant),
   );
@@ -33,12 +32,9 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     clientId: 'tab-1',
     requestTicket,
     openSocket: (address, listeners) => {
-      const socket: FakeSocket = { address, listeners, frames: [], isClosed: false };
+      const socket: FakeSocket = { address, listeners, isClosed: false };
       sockets.push(socket);
       return {
-        send: (frame) => {
-          socket.frames.push(frame);
-        },
         close: () => {
           socket.isClosed = true;
         },
@@ -51,6 +47,10 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     isOnline: () => page.isOnline,
     onConnectivityChange: (listener) => {
       connectivityListeners.push(listener);
+    },
+    isMemberPresent: () => page.isMemberPresent,
+    onPresenceChange: (listener) => {
+      presenceListeners.push(listener);
     },
     wait: (milliseconds, callback) => {
       const wait = { milliseconds, callback };
@@ -76,8 +76,11 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
         listener();
       });
     },
-    passWait: () => {
-      waits.shift()?.callback();
+    setMemberPresent: (isMemberPresent: boolean) => {
+      page.isMemberPresent = isMemberPresent;
+      presenceListeners.forEach((listener) => {
+        listener();
+      });
     },
     setVisible: (isVisible: boolean) => {
       page.isVisible = isVisible;
@@ -157,57 +160,28 @@ describe('the live invalidation of one tab', () => {
     expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
   });
 
-  it('keeps an open socket alive before the ten idle minutes that close it, asking for no other ticket', async () => {
+  it('lets go of the socket once the member left, and reads everything again on return', async () => {
     const harness = buildHarness();
+    harness.queryClient.setQueryData(['songs', 'list'], []);
     harness.signIn();
     await vi.waitFor(() => {
       expect(harness.sockets).toHaveLength(1);
     });
-    const socket = lastSocket(harness.sockets);
+    lastSocket(harness.sockets).listeners.onOpen();
+
+    harness.setMemberPresent(false);
+    lastSocket(harness.sockets).listeners.onClose();
+    expect(lastSocket(harness.sockets).isClosed).toBe(true);
     expect(harness.waits).toHaveLength(0);
-    socket.listeners.onOpen();
-    expect(harness.waits.map((wait) => wait.milliseconds)).toStrictEqual([KEEP_ALIVE_INTERVAL_MS]);
-    expect(KEEP_ALIVE_INTERVAL_MS).toBeLessThan(600_000);
-
-    harness.passWait();
-    harness.passWait();
-
-    expect(socket.frames).toStrictEqual([KEEP_ALIVE_FRAME, KEEP_ALIVE_FRAME]);
-    expect(harness.waits).toHaveLength(1);
     expect(harness.requestTicket).toHaveBeenCalledTimes(1);
-  });
+    expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(false);
 
-  it('stops keeping alive a socket that closed, and only waits to reconnect', async () => {
-    const harness = buildHarness();
-    harness.signIn();
-    await vi.waitFor(() => {
-      expect(harness.sockets).toHaveLength(1);
-    });
-    const socket = lastSocket(harness.sockets);
-    socket.listeners.onOpen();
-    socket.listeners.onClose();
-
-    expect(harness.waits.map((wait) => wait.milliseconds)).toStrictEqual([1_000]);
-  });
-
-  it('leaves the open socket alive when the one it replaced announces its events late', async () => {
-    const harness = buildHarness();
-    harness.signIn();
-    await vi.waitFor(() => {
-      expect(harness.sockets).toHaveLength(1);
-    });
-    const replaced = lastSocket(harness.sockets);
-    harness.setVisible(false);
-    replaced.listeners.onOpen();
-    expect(harness.waits).toHaveLength(0);
-    harness.setVisible(true);
+    harness.setMemberPresent(true);
     await vi.waitFor(() => {
       expect(harness.sockets).toHaveLength(2);
     });
     lastSocket(harness.sockets).listeners.onOpen();
-    replaced.listeners.onClose();
-
-    expect(harness.waits.map((wait) => wait.milliseconds)).toStrictEqual([KEEP_ALIVE_INTERVAL_MS]);
+    expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
   });
 
   it('asks for no ticket while the phone is offline, and reads everything again once back', async () => {

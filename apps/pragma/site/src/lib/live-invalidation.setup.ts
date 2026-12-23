@@ -6,12 +6,11 @@ import { REALTIME_CLIENT_ID } from './api.client';
 import {
   advanceLiveConnection,
   INITIAL_LIVE_CONNECTION,
-  KEEP_ALIVE_FRAME,
-  KEEP_ALIVE_INTERVAL_MS,
   type LiveConnectionEffects,
   type LiveConnectionEvent,
   selectInvalidationFilters,
 } from './live-invalidation.core';
+import { watchMemberPresence } from './member-presence.adapter';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
 import { queryClient } from './query-client.setup';
@@ -27,7 +26,6 @@ export interface LiveSocketListeners {
 }
 
 export interface LiveSocket {
-  readonly send: (frame: string) => void;
   readonly close: () => void;
 }
 
@@ -40,6 +38,8 @@ export interface LiveInvalidationSettings {
   readonly onPageVisibilityChange: (listener: () => void) => void;
   readonly isOnline: () => boolean;
   readonly onConnectivityChange: (listener: () => void) => void;
+  readonly isMemberPresent: () => boolean;
+  readonly onPresenceChange: (listener: () => void) => void;
   readonly wait: (milliseconds: number, callback: () => void) => () => void;
 }
 
@@ -57,25 +57,10 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   let state = INITIAL_LIVE_CONNECTION;
   let socket: LiveSocket | null = null;
   let cancelRetry: (() => void) | null = null;
-  let cancelKeepAlive: (() => void) | null = null;
-
-  function stopKeepingAlive(): void {
-    cancelKeepAlive?.();
-    cancelKeepAlive = null;
-  }
-
-  function keepAlive(): void {
-    stopKeepingAlive();
-    cancelKeepAlive = settings.wait(KEEP_ALIVE_INTERVAL_MS, () => {
-      socket?.send(KEEP_ALIVE_FRAME);
-      keepAlive();
-    });
-  }
 
   function stop(): void {
     cancelRetry?.();
     cancelRetry = null;
-    stopKeepingAlive();
     socket?.close();
     socket = null;
   }
@@ -83,9 +68,6 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   function open(generation: number, address: string): void {
     socket = settings.openSocket(address, {
       onOpen: () => {
-        const isAbandoned = generation !== state.generation;
-        if (isAbandoned) return;
-        keepAlive();
         dispatch({ kind: 'socket-opened', generation, isMutating: client.isMutating() > 0 });
       },
       onMessage: (data) => {
@@ -97,9 +79,6 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
         });
       },
       onClose: () => {
-        const isAbandoned = generation !== state.generation;
-        if (isAbandoned) return;
-        stopKeepingAlive();
         dispatch({ kind: 'socket-closed', generation });
       },
     });
@@ -144,6 +123,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
       isSignedIn: isSignedIn(client),
       isPageVisible: settings.isPageVisible(),
       isOnline: settings.isOnline(),
+      isMemberPresent: settings.isMemberPresent(),
     });
   }
 
@@ -153,6 +133,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   });
   settings.onPageVisibilityChange(refresh);
   settings.onConnectivityChange(refresh);
+  settings.onPresenceChange(refresh);
 
   return { refresh };
 }
@@ -164,7 +145,7 @@ function openBrowserSocket(address: string, listeners: LiveSocketListeners): Liv
     listeners.onMessage(event.data);
   });
   socket.addEventListener('close', listeners.onClose);
-  return { send: (frame) => socket.send(frame), close: () => socket.close() };
+  return { close: () => socket.close() };
 }
 
 function isDocumentVisible(): boolean {
@@ -189,6 +170,7 @@ function waitInBrowser(milliseconds: number, callback: () => void): () => void {
 }
 
 export function startLiveInvalidation(): void {
+  const presence = watchMemberPresence();
   createLiveInvalidation({
     queryClient,
     clientId: REALTIME_CLIENT_ID,
@@ -198,6 +180,8 @@ export function startLiveInvalidation(): void {
     onPageVisibilityChange: listenToVisibility,
     isOnline: isBrowserOnline,
     onConnectivityChange: listenToConnectivity,
+    isMemberPresent: presence.isPresent,
+    onPresenceChange: presence.onChange,
     wait: waitInBrowser,
   }).refresh();
 }
