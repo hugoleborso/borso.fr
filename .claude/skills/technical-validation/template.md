@@ -15,7 +15,9 @@ INPUTS:
 - spec_path:    {{spec_path}}        # e.g. docs/features/borso-fr/mondrian-atelier/spec/spec.md
 - plan_path:    {{plan_path}}        # e.g. docs/features/borso-fr/mondrian-atelier/plan/plan.md
                                      # `none` on a Tier 1 change or a kaizen sweep: no plan row
-- base_ref:     {{base_ref}}         # the 40-character merge-base SHA, never origin/main
+- base_ref:     {{base_ref}}         # a 40-character SHA, never origin/main: the merge base, or on a
+                                     # revision after a last round, the SHA that round reviewed. The diff is then
+                                     # smaller than the spec, whose other rows stand in the earlier report
 - app_pkg:      {{app_pkg}}          # e.g. @borso-app/borso-fr
 - report_path:  {{report_path}}      # relative to your worktree root
 - round:        {{round}}            # 1 or 2

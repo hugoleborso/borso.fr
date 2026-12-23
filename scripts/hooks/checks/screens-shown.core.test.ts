@@ -336,7 +336,10 @@ describe('screensShown', () => {
       [`new:${site}`]: 'export const a = 2;\n',
       [`origin/main:${site}`]: 'export const a = 1;\n',
     };
-    const deleted = { [`old:${site}`]: 'export const a = 1;\n' };
+    const deleted = {
+      [`old:${site}`]: 'export const a = 1;\n',
+      [`origin/main:${site}`]: 'export const a = 1;\n',
+    };
 
     expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: changed })).toEqual({
       kind: 'block',
@@ -356,7 +359,12 @@ describe('screensShown', () => {
       [`origin/main:${site}`]: 'export const a = 2;\n',
     };
 
+    const deletedOnMain = { [`old:${site}`]: 'export const a = 1;\n' };
+
     expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown })).toBe(PASS);
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: deletedOnMain })).toBe(
+      PASS,
+    );
   });
 
   it('lets a push end that touched no site source, or has not two upstream moves', () => {

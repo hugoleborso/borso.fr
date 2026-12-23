@@ -1,0 +1,21 @@
+import { describeFailedQuery, describeFailedQueryStack } from './failed-query.core';
+
+export interface ThrownValueDescription {
+  readonly type: string;
+  readonly message: string;
+  readonly stack: string | undefined;
+}
+
+const NON_ERROR_TYPE = 'NonErrorThrown';
+
+// @FollowsBlueprint core-decision
+export function describeThrownValue(thrown: unknown): ThrownValueDescription {
+  if (thrown instanceof Error) {
+    const failedQuery = describeFailedQuery(thrown);
+    if (failedQuery !== null) {
+      return { ...failedQuery, stack: describeFailedQueryStack(thrown, failedQuery) };
+    }
+    return { type: thrown.name, message: thrown.message, stack: thrown.stack };
+  }
+  return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined };
+}

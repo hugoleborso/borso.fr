@@ -5,7 +5,6 @@ import {
   buildOpeningFields,
   buildReturnedFields,
   buildServiceFields,
-  describeThrownValue,
   mergeWideEventFields,
   selectLambdaRequestId,
   selectRequestOutcome,
@@ -31,24 +30,6 @@ describe('selectRequestOutcome', () => {
     [503, 'failed'],
   ])('answers status %i as %s', (status, outcome) => {
     expect(selectRequestOutcome(status)).toBe(outcome);
-  });
-});
-
-describe('describeThrownValue', () => {
-  it('names an error after its class and keeps its message and stack', () => {
-    expect(describeThrownValue(buildNamedFailure())).toEqual({
-      type: 'TypeError',
-      message: 'cannot read the row',
-      stack: 'TypeError: cannot read the row\n    at rows.service.ts:12',
-    });
-  });
-
-  it('describes a thrown value that is not an error by its text, with no stack', () => {
-    expect(describeThrownValue('plain refusal')).toEqual({
-      type: 'NonErrorThrown',
-      message: 'plain refusal',
-      stack: undefined,
-    });
   });
 });
 

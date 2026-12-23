@@ -13,7 +13,7 @@ Skip the gate when there is no spec and no ADR stands in for one, when the branc
 
 Dispatch the `technical-validator` agent in a fresh `Agent` call with `isolation: "worktree"`, and pass the brief of [`template.md`](./template.md) with its inputs and nothing else. The implementer has already convinced itself the code is fine, and a summary of the implementation carries that bias into the review.
 
-Commit and push first. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
+Commit and push first, then run `pnpm exec tsx scripts/pr/check-feature-records.ts`, which names each changed application still lacking a spec or a report. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
 
 The inputs:
 
@@ -21,12 +21,12 @@ The inputs:
 - `plan_path` is `plan/plan.md` beside the spec's folder, or `none` when the tier wrote no plan.
 - `app_pkg` is `@borso-app/<app>`, or `@borso/infra` for `infra`.
 - `base_ref` is the 40-character SHA of `git merge-base origin/main HEAD`, resolved once. `origin/main` itself moves when another pull request merges during the review. Round 2 copies it from round 1's `Base:` line, never its `Reviewed:` line.
-- `report_path` is `docs/features/<app>/<slug>/validation/technical-validation-<stamp>.md`, with the stamp printed by `date -u +%Y-%m-%d-%H%M`. A typed stamp sorted a round-2 report before its round 1 on PR #458.
+- `report_path` is `docs/features/<app>/<slug>/validation/technical-validation-<stamp>.md`, with the stamp printed by `date -u +%Y-%m-%d-%H%M`.
 - `round` is 1 when that folder holds no earlier technical report of this branch. Otherwise it is 2, with `previous_report` set to that report. A revision after the last round, passing or not, is a new round 1 whose `base_ref` is that report's `Reviewed:` SHA.
 
 When the agent hands back, copy the report from its worktree to the same path in this checkout. Read its verdict and its two finding lists, not the tables.
 
-When auto mode refuses the dispatch, say so in the reply, carry on with what needs no report, and let the operator's next message decide. Never ask him to approve a validator. He asked for this on PR #510.
+When auto mode refuses the dispatch, say so in the reply, carry on with what needs no report, and let the operator's next message decide. Never ask him to approve a validator.
 
 ## Findings and rounds
 

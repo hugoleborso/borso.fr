@@ -1,4 +1,4 @@
-import { describeFailedQuery, describeFailedQueryStack } from './failed-query.core';
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
@@ -18,16 +18,9 @@ export interface HttpRequestEnding {
   readonly failure: unknown;
 }
 
-export interface ThrownValueDescription {
-  readonly type: string;
-  readonly message: string;
-  readonly stack: string | undefined;
-}
-
 const SERVICE_NAME = 'last-loop-lepin-api';
 const FIRST_REFUSED_STATUS = 400;
 const FIRST_FAILED_STATUS = 500;
-const NON_ERROR_TYPE = 'NonErrorThrown';
 const OUTCOME_FIELD = 'outcome';
 
 function isPresent(
@@ -49,17 +42,6 @@ export function selectRequestOutcome(status: number): RequestOutcome {
   if (status >= FIRST_FAILED_STATUS) return 'failed';
   if (status >= FIRST_REFUSED_STATUS) return 'refused';
   return 'success';
-}
-
-export function describeThrownValue(thrown: unknown): ThrownValueDescription {
-  if (thrown instanceof Error) {
-    const failedQuery = describeFailedQuery(thrown);
-    if (failedQuery !== null) {
-      return { ...failedQuery, stack: describeFailedQueryStack(thrown, failedQuery) };
-    }
-    return { type: thrown.name, message: thrown.message, stack: thrown.stack };
-  }
-  return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined };
 }
 
 export function buildFailureFields(thrown: unknown): WideEventFields {

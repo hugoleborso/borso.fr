@@ -184,10 +184,11 @@
       "entry": [
         "persistence/**/*.test.ts",
         "http/**/*.test.ts",
+        "observability/**/*.test.ts",
         "random/**/*.test.ts",
         "vitest.mutation.config.ts"
       ],
-      "project": ["persistence/**/*.ts", "http/**/*.ts", "random/**/*.ts"]
+      "project": ["persistence/**/*.ts", "http/**/*.ts", "observability/**/*.ts", "random/**/*.ts"]
     },
     "infra/shared": {
       "entry": ["test/unit/**/*.test.ts"],
