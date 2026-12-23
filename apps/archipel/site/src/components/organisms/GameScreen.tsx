@@ -146,7 +146,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     );
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg">
+    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg [--sheet-width:var(--container-lg)]">
       <OpponentStrip
         panels={isSpectating ? panels : screen.listOpponentPanels(panels, own)}
         nameOf={nameOf}

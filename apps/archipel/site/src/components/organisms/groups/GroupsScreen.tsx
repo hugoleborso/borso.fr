@@ -70,12 +70,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         ))}
       </ul>
       {isCreating && canCreate ? (
-        <SheetPanel
-          dim="light"
-          label={t('create.open')}
-          reach="screen"
-          onDismiss={() => setIsCreating(false)}
-        >
+        <SheetPanel dim="light" label={t('create.open')} onDismiss={() => setIsCreating(false)}>
           <CreateGroupForm onCreated={onOpenGroup} />
         </SheetPanel>
       ) : null}

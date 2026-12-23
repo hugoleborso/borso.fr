@@ -222,7 +222,6 @@ export function GroupScreen({
         <SheetPanel
           dim="light"
           label={t('invite.open')}
-          reach="screen"
           onDismiss={() => setIsShowingMembers(false)}
         >
           <TableButton

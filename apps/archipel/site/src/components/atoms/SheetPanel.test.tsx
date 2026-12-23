@@ -88,10 +88,10 @@ describe('SheetPanel', () => {
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain('bg-scrim-medium');
   });
 
-  it('reaches over the whole screen when asked, so the bottom bar dims and cannot be pressed under it', () => {
+  it('covers the whole screen, so the bottom bar dims and cannot be pressed under it', () => {
     render(
       <ScreenView entrance="none" surface="paper" hasNavigation>
-        <SheetPanel dim="light" label="Rejoindre" reach="screen" onDismiss={vi.fn()}>
+        <SheetPanel dim="light" label="Rejoindre" onDismiss={vi.fn()}>
           join
         </SheetPanel>
       </ScreenView>,
@@ -104,30 +104,19 @@ describe('SheetPanel', () => {
       expect.arrayContaining(['fixed', 'inset-0']),
     );
     const main = screen.getByRole('main');
-    expect(main.matches(':has([data-sheet-reach=screen])')).toBe(true);
-    expect(main.className.split(' ')).toContain('has-[[data-sheet-reach=screen]]:z-30');
+    expect(main.matches(':has([data-sheet])')).toBe(true);
+    expect(main.className.split(' ')).toContain('has-[[data-sheet]]:z-30');
   });
 
-  it('keeps the width of the page column on a desktop, however far it reaches', () => {
+  it('keeps the width of its page on a desktop, the column unless the page sets another', () => {
     render(
-      <SheetPanel dim="light" label="Rejoindre" reach="screen" onDismiss={vi.fn()}>
+      <SheetPanel dim="light" label="Rejoindre" onDismiss={vi.fn()}>
         join
       </SheetPanel>,
     );
     expect(screen.getByRole('dialog', { name: 'Rejoindre' }).className.split(' ')).toEqual(
-      expect.arrayContaining(['sm:mx-auto', 'sm:w-full', 'sm:max-w-md']),
+      expect.arrayContaining(['sm:mx-auto', 'sm:max-w-(--sheet-width,var(--container-md))']),
     );
-  });
-
-  it('stays inside its screen by default', () => {
-    render(
-      <SheetPanel dim="light" label="Menu" onDismiss={vi.fn()}>
-        menu
-      </SheetPanel>,
-    );
-    const panel = screen.getByRole('dialog', { name: 'Menu' }).parentElement;
-    expect(panel?.className.split(' ')).toEqual(expect.arrayContaining(['absolute', 'inset-0']));
-    expect(panel?.hasAttribute('data-sheet-reach')).toBe(false);
   });
 
   it('dims the board behind it at the strength its artboard draws', () => {
@@ -168,13 +157,6 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
   'organisms/history/GameSummaryScreen.tsx': [['light', 'no artboard, the token scrim']],
 };
 
-const PAGES_WITH_A_WHOLE_SCREEN_SHEET = [
-  'organisms/VictoryScreen.tsx',
-  'organisms/groups/GroupScreen.tsx',
-  'organisms/groups/GroupsScreen.tsx',
-  'organisms/history/GameSummaryScreen.tsx',
-];
-
 function listSheetOwners(directory = ''): readonly string[] {
   return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -205,13 +187,5 @@ describe('the strength each sheet dims the board with', () => {
         ]),
       ),
     );
-  });
-});
-
-// @FollowsBlueprint test-source-invariant
-describe('a sheet that makes a group or invites to it', () => {
-  it.each(PAGES_WITH_A_WHOLE_SCREEN_SHEET)('dims the band under a notch too, in %s', (file) => {
-    const source = readFileSync(join(COMPONENTS_DIR, file), 'utf8');
-    expect(source.match(/<SheetPanel\s[^>]*reach="screen"/g)).toHaveLength(1);
   });
 });

@@ -120,6 +120,14 @@ describe('GameSheets', () => {
     expect(props.onGoHome).toHaveBeenCalledOnce();
   });
 
+  it('writes the whole name of a player on a line of the log', () => {
+    const name = 'Marie-Charlotte Beaumont';
+    mount(
+      <GameSheets {...sheetProps({ sheet: 'log', seatOf: () => ({ name, colour: 'blue' }) })} />,
+    );
+    expect(document.querySelector('[role=dialog] li')?.textContent).toContain(name);
+  });
+
   it('sends the tapped reaction', () => {
     const props = sheetProps({ sheet: 'reactions' });
     mount(<GameSheets {...props} />);

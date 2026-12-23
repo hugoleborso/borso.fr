@@ -128,12 +128,7 @@ export function HomeScreen() {
       </TableButton>
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       {typedCode === null ? null : (
-        <SheetPanel
-          dim="light"
-          label={t('join')}
-          reach="screen"
-          onDismiss={() => setTypedCode(null)}
-        >
+        <SheetPanel dim="light" label={t('join')} onDismiss={() => setTypedCode(null)}>
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {

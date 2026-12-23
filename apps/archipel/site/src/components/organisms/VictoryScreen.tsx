@@ -147,7 +147,6 @@ export function VictoryScreen({
         <SheetPanel
           dim="light"
           label={t('victory.keepGroup')}
-          reach="screen"
           onDismiss={() => setIsGrouping(false)}
         >
           <CreateGroupForm
