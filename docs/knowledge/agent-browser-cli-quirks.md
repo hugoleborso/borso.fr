@@ -577,3 +577,9 @@ Each was seen by its validators, on 0.45.0.
 - One `eval` that walked 86 pages ended with `CDP command timed out: Runtime.evaluate`. Store the result on `window` and poll it.
 - A page script that imports `/src/….ts` from a Vite server can start a second copy of the module, because the app loaded it with a `?t=` suffix after a hot reload. Import the URL listed in `performance.getEntriesByType('resource')`, and read it before Playwright's `clock.install`, after which that list was empty.
 - `checkVisibility()` answered true for an SVG circle inside a `<g>` that computes to `display: none`, and a vertical SVG line has a box of zero width. Compare pixels when a drawing's edge matters.
+
+## Traps seen on PR #556 and PR #563 (December 2026)
+
+- A fresh session prints that Chrome is behind the stable release and to run `agent-browser install`. Ignore it. The container's browser is the pinned one, and that command is forbidden here.
+- `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
+- `open` on another URL keeps the page it left, and its WebSocket, for over 60 s. `close` drops both within 3 s, so close the session to test a player who leaves.
