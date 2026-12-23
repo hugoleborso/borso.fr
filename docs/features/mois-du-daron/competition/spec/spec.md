@@ -1,6 +1,6 @@
 # A group of friends scores its January 2027 "mois du daron"
 
-> The operator answered the product questions in a written brief on 2026-12-22 and settled seven more points on 2026-12-23, relayed by the session that briefed this one. He delegated every other open point with one instruction: take the simplest reversible choice and list it in the pull request. He has not read this text. Rows marked **delegated** are choices made in his place.
+> The operator answered the product questions in a written brief on 2026-12-22 and settled seven more points and asked for an MCP server on 2026-12-23, relayed by the session that briefed this one. He delegated every other open point with one instruction: take the simplest reversible choice and list it in the pull request. He has not read this text. Rows marked **delegated** are choices made in his place.
 
 ## Perspectives confronted
 
@@ -38,6 +38,8 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 | **C'est fait** (raised action) | Pick a task, optionally add a photo, optionally tick "admins seulement", confirm. A task whose limit is reached is shown as done and cannot be picked. |
 | **Fil** | Successes, newest first: who, what, points, when, photo. A tap opens the photo large. An admin can refuse there, with a reason. The author of a refused success reads the reason and has a button to declare it again. |
 | **Moi** | Photo (camera or files), pseudo, points, goal (editable until 1 January), sign out. For admins, the switch for alerts on this phone, and a toggle to `Équipe`: name or remove an admin, give a member a new password. |
+| **Assistant** (inside Moi, one tap) | The address to paste in Claude, with a copy button, and the assistants already connected, each with a button to disconnect it. |
+| **Autoriser** | The consent page an assistant opens: who asks, for which account, allow or refuse. A signed-out visitor signs in first and comes back to it. |
 | **Invite** | On an iPhone, outside the installed app, a dismissible invitation to add the app to the home screen, showing the share icon and the entry to pick. An admin who turns alerts on there gets the same invitation, since iOS sends push only to an installed app. |
 
 ## Use cases / edge cases
@@ -61,7 +63,8 @@ stateDiagram-v2
 6. From 1 January 2027 00:00 Paris time a member declares a success, with a photo or without. It counts at once.
 7. The feed shows it. The leaderboard and the records include it.
 8. One admin refuses a success and must give a reason. Its points leave the leaderboard at once and the feed marks it "Refusée". The author reads the reason and can declare again with a better proof.
-9. From 1 February 2027 00:00 Paris time every screen is read-only and the ranking is final.
+9. A member connects Claude to the app with their own account, dictates task ideas, and Claude proposes each one. They appear under `Au vote` as proposed by that member, and the admins are alerted as for any proposal.
+10. From 1 February 2027 00:00 Paris time every screen is read-only and the ranking is final.
 
 ### Edge cases
 
@@ -80,6 +83,25 @@ stateDiagram-v2
 - A member who loses admin rights loses access to private proofs at the next request.
 - Photos are re-encoded in the browser to JPEG, at most 1,600 px on the long side, which also removes the location a phone writes in them.
 - The feed, the tasks and the ranking have an empty state that offers the next action.
+
+### Assistants (MCP)
+
+The server is at `/mcp`. An assistant acts as the member who allowed it, through the same services as the screens, so every rule above holds with no second copy.
+
+| Tool | Does |
+| --- | --- |
+| `get_me`, `set_goal` | the member, their points and goal, the phase of the competition |
+| `list_tasks`, `propose_task` | tasks by status, with votes only once closed; a new proposal |
+| `vote_on_task`, `refuse_task`, `set_task_limit` | admins only |
+| `list_successes`, `declare_success` | the feed; a success without a photo |
+| `refuse_success` | admins only, with a reason |
+| `get_standings` | ranking, race and records |
+
+- An open vote gives no amount, refusal, count or voter, except the caller's own vote.
+- A proof appears only as its access state. No tool returns an image or its address.
+- A member calling an admin tool is refused. A member who loses admin rights loses these tools' effect at the next call.
+- Disconnecting an assistant, or receiving a new password from an admin, ends its access at the next call.
+- A coverage test fails when an API route has neither a tool nor a written reason to have none.
 
 ### Error cases
 
@@ -108,6 +130,9 @@ stateDiagram-v2
 | How a vote closes | Scheduled job / derived at read | Derived from the votes, the submission time and the clock, so nothing runs on a schedule (delegated, 2026-12-23) |
 | One refusal among points votes | Adopt / discard | Adopt on the mean of the points votes (delegated, 2026-12-23) |
 | All admins voted before 24 h | Close early / wait | Wait, so a vote can still change (delegated, 2026-12-23) |
+| MCP server | None / as in pragma | One, in the same pull request (operator, 2026-12-23). Each member connects with their own account and keeps their own rights (proposed by the session that relayed the request, 2026-12-23) |
+| What an assistant cannot do | — | Name admins, reset passwords, change photos, manage push. These are credentials, rights or a device (delegated, 2026-12-23) |
+| A success with a photo from an assistant | Upload tool / app only | App only (delegated, 2026-12-23) |
 | How many voted, while open | Show / hide | Hide, only one's own vote is shown (delegated, 2026-12-23) |
 | Who reads a refusal's reason | All / author and admins | Author and admins (delegated, 2026-12-23) |
 | Goal of a late sign-up | Free / locked / none | Picked at sign-up, then locked at once (delegated, 2026-12-23) |
@@ -128,7 +153,7 @@ stateDiagram-v2
 
 ## Architectural choices
 
-No decision of this feature needs an ADR. It adds no dependency new to the repository and no secret. Push reuses `@borso/shared/notifications` as last-loop-lepin does, and each stage makes its own key pair on first use, so the operator has no key to create. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
+No decision of this feature needs a new ADR. It adds no dependency new to the repository and no secret. The MCP server follows [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragma-serves-mcp-from-its-api-lambda.md), stateless on the API Lambda, and its OAuth server is the Better Auth provider pragma uses. pragma and talos do not change. Push reuses `@borso/shared/notifications` as last-loop-lepin does, and each stage makes its own key pair on first use, so the operator has no key to create. Accounts follow [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md).
 
 ## Changes
 
@@ -162,6 +187,8 @@ type ProofAccess = 'none' | 'visible' | 'admins-only';
 | `PUT /api/tasks/:id/vote`, `PATCH /api/tasks/:id/limit` (admin) | `Vote` / `{ limit }` → `{ task }` |
 | `GET /api/successes`, `POST /api/successes` | `{ taskId, proofKey?, isProofAdminsOnly }` → `{ success }` |
 | `POST /api/successes/:id/refusal` (admin) | `{ reason }` → `{ success }` |
+| `POST /mcp`, `/oauth/*`, `/.well-known/oauth-*` | as in pragma |
+| `GET /api/assistant-grants`, `DELETE /api/assistant-grants/:id` | → the caller's connected assistants / 204 |
 | `GET /api/standings` | → `{ ranking, race, records }` |
 | `GET /api/members`, `PUT /api/members/:id/admin`, `POST /api/members/:id/password` (admin) | none / `{ isAdmin }` / none |
 
@@ -177,6 +204,7 @@ CREATE TABLE success (id, task_id, member_id, declared_at, proof_key, is_proof_a
 CREATE TABLE member_task (task_id, member_id, touched_at, PRIMARY KEY (task_id, member_id));
 CREATE TABLE push_subscription (endpoint PRIMARY KEY, member_id, p256dh, auth, created_at);
 CREATE TABLE vapid_key_pair (id PRIMARY KEY, public_key, private_key);
+-- The auth_oauth_* tables of the factory that the provider reads.
 CREATE TABLE account_attempt (bucket_key PRIMARY KEY, count, window_started_at);
 ```
 
@@ -199,6 +227,13 @@ CREATE TABLE account_attempt (bucket_key PRIMARY KEY, count, window_started_at);
 | auth_verification | library: better-auth | no screen | library, 2026-12-23 |
 | auth_passkey | library: better-auth | no screen | library, 2026-12-23 |
 | auth_signing_secret | library: better-auth | no screen | library, 2026-12-23 |
+| auth_oauth_client | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_resource | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_client_resource | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_refresh_token | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_access_token | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_consent | library: better-auth | Autoriser | library, 2026-12-23 |
+| auth_oauth_client_assertion | library: better-auth | Autoriser | library, 2026-12-23 |
 
 ### Files to change
 
@@ -214,6 +249,7 @@ docs/operator-backlog/mois-du-daron-first-admin.md                              
 
 - **Unit tests** at 100% on `domain/` and every `.core.ts`: vote outcomes, rounding, phases at the Paris midnight on both edges, period keys, records, ranking ties.
 - **Back-end tests on Postgres**: two simultaneous declarations of one limit, limit change, refusal then new declaration, every admin route called by a member, no amount, refusal or voter in any answer while a vote is open, the push sent to admins only and not to a former one, a goal change refused at the Paris midnight, the reason of a refusal hidden from strangers, private proof read by a stranger, by its author, by an admin and by a former admin, a proof key of somebody else, every write after the end, the test routes absent in production.
+- **MCP tests** drive the whole flow from registration and consent to a tool call, then each tool as a member and as an admin, the hidden votes, the private proofs, a disconnected assistant and the coverage of routes.
 - **`/visual-validation`** walks every numbered step and each edge and error case at 375 × 812 px, moving the clock through the test route. It checks that no screen but a list scrolls. It drives input metrics only, so a green run says nothing of the output metric. Headless Chromium has no push service, so the delivery of a push to a real phone stays unverified and the pull request says so.
 - **`/technical-validation`** reviews the diff.
 - **Seeds** use invented French pseudos and tasks, never a real person's data. The repository is public.
