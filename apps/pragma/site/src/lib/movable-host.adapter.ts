@@ -9,7 +9,6 @@ export interface MovableHost {
 
 const BOXLESS_CLASS = 'contents';
 
-/** @DependsOnExternal browser-dom */
 // @FollowsBlueprint ref-callback-browser-api
 export function createMovableHost(): MovableHost {
   const element = document.createElement('div');
