@@ -8,7 +8,6 @@ import {
   concertRegistrationKeys,
   type RegistrationsResponse,
 } from './concert-registrations.queries';
-import { isAlreadyDrawn } from './draw-refusal.core';
 
 interface DrawVariables {
   readonly sessionId: string;
@@ -33,8 +32,7 @@ export function useDrawWinners() {
       await queryClient.cancelQueries({ queryKey: key });
       writeKeepingStaleness<RegistrationsResponse>(queryClient, key, drawn);
     },
-    onError: async (error, { sessionId }) => {
-      if (!isAlreadyDrawn(error)) return;
+    onError: async (_error, { sessionId }) => {
       await queryClient.invalidateQueries({
         queryKey: concertRegistrationKeys.registrations(sessionId),
       });

@@ -71,6 +71,25 @@ function renderDrawing(registrations: readonly unknown[], answerDraw: () => Resp
   return renderPanel(registrations, undefined, null, answerDraw);
 }
 
+function renderDrawSavedBefore(
+  before: readonly unknown[],
+  after: readonly unknown[],
+  answerDraw: () => Promise<Response>,
+): void {
+  let stored = before;
+  const stub = stubFetch((request) => {
+    if (request.method !== 'POST') return Promise.resolve(jsonResponse({ registrations: stored }));
+    stored = after;
+    return answerDraw();
+  });
+  activeStubs.push(stub);
+  render(
+    <QueryClientProvider client={createIsolatedQueryClient()}>
+      <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
+    </QueryClientProvider>,
+  );
+}
+
 function drawAnswering(registrations: readonly unknown[]): () => Response {
   return () => jsonResponse({ registrations });
 }
@@ -212,19 +231,8 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('shows the winners another member drew meanwhile, and says the draw was already made', async () => {
-    let stored: readonly unknown[] = [LEA, MAX];
-    const stub = stubFetch((request) => {
-      if (request.method !== 'POST') {
-        return Promise.resolve(jsonResponse({ registrations: stored }));
-      }
-      stored = [LEA, winning(MAX)];
-      return Promise.resolve(jsonResponse({ error: 'already-drawn' }, 409));
-    });
-    activeStubs.push(stub);
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
-      </QueryClientProvider>,
+    renderDrawSavedBefore([LEA, MAX], [LEA, winning(MAX)], () =>
+      Promise.resolve(jsonResponse({ error: 'already-drawn' }, 409)),
     );
     await screen.findByText('max@example.com');
     await clickDraw();
@@ -234,7 +242,25 @@ describe('the sign-ups tab of a concert', () => {
     await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
   });
 
-  it('says a failed draw was not made, and leaves the list as it was', async () => {
+  it('tags the winners the server saved when the answer of the draw is lost', async () => {
+    renderDrawSavedBefore([winning(LEA), MAX], [LEA, winning(MAX)], () =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    );
+    await screen.findByText('max@example.com');
+    await clickDraw();
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Draw not confirmed. Look at the winners before trying again.',
+    );
+    await waitFor(() =>
+      expect(within(rowOf('max@example.com')).queryByText('Winner')).not.toBeNull(),
+    );
+    expect(within(rowOf('lea@example.com')).queryByText('Winner')).toBeNull();
+  });
+
+  it('says a failed draw is not confirmed, and leaves the list as it was', async () => {
     renderDrawing([winning(LEA), MAX], () => new Response(null, { status: 500 }));
     await screen.findByText('max@example.com');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'max' } });
@@ -243,7 +269,7 @@ describe('the sign-ups tab of a concert', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
     );
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The draw was not made. Check the connection and try again.',
+      'Draw not confirmed. Look at the winners before trying again.',
     );
     expect(listedEmails()).toEqual(['max@example.com']);
     expect(screen.getByRole('button', { name: /^Winners\s*1$/ }).getAttribute('aria-pressed')).toBe(

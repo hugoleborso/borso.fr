@@ -739,7 +739,7 @@
     "winner": "Gagnant",
     "drawAgain": "Tirer à nouveau",
     "drawAgainConfirm": "Les gagnants actuels perdent leur place. Continuer ?",
-    "drawFailed": "Le tirage n’a pas eu lieu. Vérifie la connexion et réessaie.",
+    "drawFailed": "Tirage non confirmé. Regarde les gagnants avant de réessayer.",
     "drawAlreadyMade": "Le tirage était déjà fait. Voici les gagnants.",
     "posterReplace": "Remplacer",
     "posterRemove": "Retirer",

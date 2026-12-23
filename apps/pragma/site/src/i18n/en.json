@@ -739,7 +739,7 @@
     "winner": "Winner",
     "drawAgain": "Draw again",
     "drawAgainConfirm": "The current winners lose their place. Continue?",
-    "drawFailed": "The draw was not made. Check the connection and try again.",
+    "drawFailed": "Draw not confirmed. Look at the winners before trying again.",
     "drawAlreadyMade": "The draw was already made. Here are the winners.",
     "posterReplace": "Replace",
     "posterRemove": "Remove",
