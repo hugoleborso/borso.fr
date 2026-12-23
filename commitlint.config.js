@@ -16,6 +16,8 @@ const namesOnlyThisSession = ({ raw }) => {
   ];
 };
 
+const MOIS_DES_DARONS_BEFORE_ITS_RENAME = 'mois-du-daron';
+
 export default {
   extends: ['@commitlint/config-conventional'],
   ignores: [isWrittenByDependabot],
@@ -46,6 +48,7 @@ export default {
         'docs',
         'deps',
         'meta',
+        MOIS_DES_DARONS_BEFORE_ITS_RENAME,
       ],
     ],
   },
