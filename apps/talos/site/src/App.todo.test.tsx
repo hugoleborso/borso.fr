@@ -187,7 +187,7 @@ describe('the one todo tab', () => {
     expect(tree.container.querySelector('[aria-label="Liste"]')).toBeNull();
     expect(tree.container.querySelector('[aria-label="Filtre"]')).toBeNull();
     expect(getRow(tree, WORK_TODO.text).querySelector('button p')?.textContent).toBe(
-      `${WORK_TODO.text}taff`,
+      `${WORK_TODO.text} taff`,
     );
     expect(getRow(tree, 'Arroser le ficus').querySelector('button p')?.textContent).toBe(
       'Arroser le ficus',
@@ -208,7 +208,7 @@ describe('the one todo tab', () => {
       'Appeler la banqueRevue Atlas',
       'Fait ce matin',
     ]);
-    expect(groups[1]?.rows[0]).toContain(`Remplir le formulaireprêt`);
+    expect(groups[1]?.rows[0]).toContain(`Remplir le formulaire prêt`);
     expect(groups[1]?.rows[0]).toContain(formatShortDay(LATER_DAY, DISPLAY_LOCALE));
     expect(tree.container.textContent).not.toContain('Fait hier');
     const overdue = getRow(tree, 'Envoyer le devis');
@@ -251,7 +251,7 @@ describe('the one todo tab', () => {
     ]);
     expect(groups[0]?.rows).toStrictEqual([
       'Appeler la banque',
-      `${WORK_TODO.text}taff`,
+      `${WORK_TODO.text} taff`,
       `Alice · Envoyer les chiffresen attente · ${formatShortDay(AWAITED_NAMED.dueDate, DISPLAY_LOCALE)}`,
     ]);
     expect(groups[1]?.rows).toStrictEqual(["Rien d'ouvert"]);

@@ -382,7 +382,7 @@ describe('the application shell', () => {
       (row) => row.querySelector('input[type="checkbox"]') !== null,
     );
     expect(rows.map((row) => row.querySelector('button p')?.textContent)).toStrictEqual([
-      'Appeler Brunoprêt',
+      'Appeler Bruno prêt',
       'Envoyer le devis',
       'Ranger le garage',
     ]);
@@ -438,6 +438,10 @@ describe('the application shell', () => {
     await flushUntil(() => container.textContent.includes('Semaine chargée'));
     const week = container.querySelector('section[aria-label="Semaine"]');
     expect(week?.textContent).toContain('4/5');
+    const score = [...(week?.querySelectorAll('span') ?? [])].find(
+      (element) => element.textContent === '4/5',
+    );
+    expect(score?.className).toContain('shrink-0 whitespace-nowrap');
     expect(container.textContent).not.toContain('Revue trimestrielle Atlas');
     expect(week?.textContent).toContain('Garde tes soirées. · 3 échéances');
     const rows = [...(week?.querySelectorAll<HTMLButtonElement>('li > button') ?? [])];
@@ -522,7 +526,7 @@ describe('the application shell', () => {
     const sheet = container.querySelector('dialog[open]');
     expect(sheet?.textContent).toContain('Chiffres à consolider');
     expect(sheet?.textContent).toContain('Consolider les chiffres');
-    expect(sheet?.textContent).toContain('Préparer la démotaff');
+    expect(sheet?.textContent).toContain('Préparer la démo taff');
     const workCheck = sheet?.querySelector('input[aria-label="Cocher « Préparer la démo »"]');
     if (workCheck === null || workCheck === undefined) throw new Error('no work check');
     fireEvent.click(workCheck);

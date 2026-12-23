@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { Fragment, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, type CheckboxEmphasis } from '../atoms/Checkbox';
 import { Chip } from '../atoms/Chip';
@@ -144,9 +144,12 @@ export function TodoRow({
             <p className="m-0 text-body-sm wrap-anywhere">
               <span className={isDone ? 'text-ink-muted line-through' : 'text-ink'}>{text}</span>
               {tags.map((tag) => (
-                <Chip key={tag.label} tone={tag.tone} className="ml-1.5 h-5 align-[1px]">
-                  {tag.label}
-                </Chip>
+                <Fragment key={tag.label}>
+                  {' '}
+                  <Chip tone={tag.tone} className="h-5 align-[1px]">
+                    {tag.label}
+                  </Chip>
+                </Fragment>
               ))}
             </p>
             {notes.map((note) => (

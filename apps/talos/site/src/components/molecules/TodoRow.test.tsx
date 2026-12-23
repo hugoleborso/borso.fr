@@ -143,6 +143,8 @@ describe('TodoRow', () => {
     const text = screen.getByText('Envoyer le CV');
     expect(text.className).toContain('line-through');
     expect(screen.getByText('taff').closest('.line-through')).toBeNull();
+    expect(text.parentElement?.textContent).toBe('Envoyer le CV taff prêt');
+    expect(screen.getByText('taff').className).not.toMatch(/\bml-/);
     expect(screen.getByText('prêt').closest('button')).not.toBeNull();
     expect(screen.getByText('en retard · mer. 2 déc.').className).toContain('text-danger');
     expect(screen.getByText('Revue Atlas').className).toContain('text-ink-muted');

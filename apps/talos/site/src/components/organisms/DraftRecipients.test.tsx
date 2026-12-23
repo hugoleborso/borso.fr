@@ -41,5 +41,8 @@ describe('the recipients of a draft', () => {
       expect(classes).not.toContain('whitespace-nowrap');
       expect(classes).not.toContain('h-6');
     }
+    for (const row of screen.getAllByRole('listitem')) {
+      expect(row.className.split(' ')).toContain('py-1');
+    }
   });
 });

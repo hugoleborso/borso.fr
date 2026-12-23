@@ -61,7 +61,7 @@ export function DraftRecipients({ recipients }: DraftRecipientsProps): JSX.Eleme
         <BottomSheet title={label} closeLabel={t('common.close')} onClose={() => setIsOpen(false)}>
           <ScrollingList>
             {recipients.map((recipient) => (
-              <li key={recipient.name} className="flex items-center min-h-11">
+              <li key={recipient.name} className="flex items-center min-h-11 py-1">
                 <RecipientChip recipient={recipient} />
               </li>
             ))}
