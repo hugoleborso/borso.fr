@@ -10,6 +10,7 @@ import {
   type PreviewSong,
   readSessionView,
   isSessionPillRowCrowded,
+  isSessionPillRowEmpty,
   selectSessionPills,
   toggleTakeSelection,
 } from './session-page.core';
@@ -323,6 +324,24 @@ describe('selectSessionPills', () => {
   });
 });
 
+describe('selectSessionPills on the day of a concert', () => {
+  it('starts nothing on any tab while the concert has no setlist to play', () => {
+    for (const view of ['setlist', 'tasks'] as const) {
+      expect(
+        selectSessionPills({
+          view,
+          isLoading: false,
+          isPractice: false,
+          sessionId: 's',
+          firstSetlistId: null,
+          isPracticeModeOffered: true,
+          practiceSongCount: 0,
+        }).practicePath,
+      ).toBeNull();
+    }
+  });
+});
+
 describe('selectSessionPills on another tab of a concert', () => {
   it('offers no setlist action away from the Setlist tab', () => {
     for (const firstSetlistId of [null, 'set-1']) {
@@ -470,6 +489,29 @@ describe('isSessionPillRowCrowded', () => {
         isOrderSongsShown: false,
       }),
     ).toBe(true);
+  });
+});
+
+describe('isSessionPillRowEmpty', () => {
+  const onTasks = {
+    view: 'tasks',
+    isLoading: false,
+    isPractice: false,
+    sessionId: 's',
+    firstSetlistId: 'set-1',
+    practiceSongCount: 0,
+  } as const;
+
+  it('empties the row when the tab offers no action', () => {
+    expect(
+      isSessionPillRowEmpty(selectSessionPills({ ...onTasks, isPracticeModeOffered: false })),
+    ).toBe(true);
+  });
+
+  it('keeps the row for a single action', () => {
+    expect(
+      isSessionPillRowEmpty(selectSessionPills({ ...onTasks, isPracticeModeOffered: true })),
+    ).toBe(false);
   });
 });
 

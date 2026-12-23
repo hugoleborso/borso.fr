@@ -168,7 +168,6 @@
     "editSectionMusic": "Musique",
     "editSectionNotes": "Notes",
     "editSectionsLabel": "Sections du titre",
-    "commentsTitle": "Commentaires",
     "noChordChart": "Pas encore de grille d’accords pour ce morceau.",
     "viewTabChords": "Accords",
     "viewTabInfo": "Info",
@@ -1026,7 +1025,6 @@
     "progressTitle": "Progression"
   },
   "takes": {
-    "title": "Prises",
     "recordAria": "Enregistrer une prise de {{title}}",
     "upload": "Importer",
     "download": "Télécharger",

@@ -63,6 +63,8 @@ const LINKS: SongDraftState['links'] = [
   { url: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I', provider: 'youtube', comment: '' },
 ];
 
+const DEEZER_TRACK_ID = '67238735';
+
 interface RenderOptions {
   readonly section?: SongEditSection;
   readonly onSubmit?: (value: SongDraftState) => Promise<void>;
@@ -82,7 +84,13 @@ function songEditForm(
         <SongEditForm
           isNew
           songId={undefined}
-          defaultValues={{ ...BLANK_SONG_DRAFT, title: 'Slow Burn', charts, links: LINKS }}
+          defaultValues={{
+            ...BLANK_SONG_DRAFT,
+            title: 'Slow Burn',
+            charts,
+            links: LINKS,
+            deezerTrackId: DEEZER_TRACK_ID,
+          }}
           section={section}
           members={MEMBERS}
           instruments={INSTRUMENTS}
@@ -171,6 +179,20 @@ describe('SongEditForm', () => {
     expect(within(row).getByText('YouTube')).toBeDefined();
     expect(within(row).getByRole('button', { name: 'Delete' })).toBeDefined();
     expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('shows the Deezer track in the Links tab and in no other', () => {
+    const showSection = renderForm(NO_SAVE_REFUSAL);
+    for (const section of ['identity', 'music', 'chords', 'notes', 'lineup'] as const) {
+      showSection(section);
+      expect(screen.queryByText(DEEZER_TRACK_ID)).toBeNull();
+    }
+
+    showSection('links');
+
+    expect(screen.getByText('Deezer track ID').parentElement?.textContent).toContain(
+      DEEZER_TRACK_ID,
+    );
   });
 
   it('keeps an unsaved value across tabs and saves the lineup with the rest of the song', async () => {

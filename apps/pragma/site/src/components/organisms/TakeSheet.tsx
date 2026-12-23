@@ -195,7 +195,8 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                 aria-label={t('takes.player.commentPlaceholder')}
                 placeholder={t('takes.player.commentPlaceholder')}
                 value={field.state.value}
-                className="max-h-24"
+                // eslint-disable-next-line borso/no-vertical-scroll-container -- a text field capped at 96 px, whose own text would be cut past the cap
+                className="max-h-24 overflow-y-auto"
                 maxLength={TAKE_COMMENT_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}
                 onBlur={field.handleBlur}

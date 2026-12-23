@@ -10,8 +10,9 @@ const LONG_UNTIL_THE_SAVE_REWORK = {
 } as const;
 const REMOVED_KEYS = {
   auth: ['recoverIntro'],
-  catalog: ['chartInstrumentsHint'],
+  catalog: ['chartInstrumentsHint', 'commentsTitle'],
   setlist: ['addSongsFooterHint', 'addSongsFromSetlistsHint'],
+  takes: ['title'],
   voting: ['howItRunsScore', 'howItRunsClose', 'votingNowHint'],
 } as const;
 

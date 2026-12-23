@@ -92,6 +92,13 @@ describe('the public page tab of a concert', () => {
     expect(screen.getByLabelText('Prize to win')).toHaveProperty('value', 'A beer');
   });
 
+  it('links to the public page beside the poster only', () => {
+    renderPanel();
+    expect(screen.getByRole('link', { name: 'Open the page' }).getAttribute('href')).toBe('/');
+    openPrizeAndMessage();
+    expect(screen.queryByRole('link', { name: 'Open the page' })).toBeNull();
+  });
+
   it('opens the visitor QR code from the top of the tab', () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: 'Visitor QR code' }));

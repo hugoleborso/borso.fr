@@ -36,7 +36,7 @@ function stubWideScreen(): void {
 }
 
 // @FollowsBlueprint test-component-render
-describe('the signed-in card of the desktop sidebar', () => {
+describe('the application shell', () => {
   let stub: FetchStub | null = null;
 
   beforeEach(() => {
@@ -62,5 +62,19 @@ describe('the signed-in card of the desktop sidebar', () => {
     const card = screen.getByRole('link', { name: 'Gui Pragma · v0.1' });
     expect(name.closest('a')).toBe(card);
     expect(card.textContent).toBe('GGuiPragma · v0.1');
+  });
+
+  it('sizes a page that fits the screen on the height Safari leaves under its toolbar', () => {
+    const { container } = render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <AppShell />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const shell = container.firstElementChild;
+    expect(shell?.classList.contains('min-h-svh')).toBe(true);
+    expect(shell?.classList.contains('has-[[data-fits-screen]]:h-svh')).toBe(true);
+    expect(shell?.className).not.toContain('dvh');
   });
 });

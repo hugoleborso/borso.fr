@@ -168,7 +168,6 @@
     "editSectionMusic": "Music",
     "editSectionNotes": "Notes",
     "editSectionsLabel": "Song sections",
-    "commentsTitle": "Comments",
     "noChordChart": "No chord chart for this song yet.",
     "viewTabChords": "Chords",
     "viewTabInfo": "Info",
@@ -1026,7 +1025,6 @@
     "progressTitle": "Progress"
   },
   "takes": {
-    "title": "Takes",
     "recordAria": "Record a take of {{title}}",
     "upload": "Upload",
     "download": "Download",

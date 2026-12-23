@@ -29,6 +29,8 @@ const OTHER_TASK = {
   notes: '',
   assigneeId: OTHER_MEMBER.id,
 };
+const SECOND_OTHER_TASK = { ...OTHER_TASK, id: 'task-7', title: 'Tune the drums' };
+const DONE_OTHER_TASK = { ...OTHER_TASK, id: 'task-8', title: 'Pay the room', status: 'done' };
 const UNASSIGNED_TASK = { ...EXISTING_TASK, id: 'task-9', title: 'Find a van', assigneeId: null };
 const SIGNED_IN = {
   memberId: MEMBER.id,
@@ -55,7 +57,9 @@ function answerBandApi(request: Request): Response {
     return jsonResponse({ task: { ...EXISTING_TASK, id: 'task-3', title: 'Buy strings' } }, 201);
   }
   if (request.url.includes('/api/tasks'))
-    return jsonResponse({ tasks: [EXISTING_TASK, OTHER_TASK, UNASSIGNED_TASK] });
+    return jsonResponse({
+      tasks: [EXISTING_TASK, OTHER_TASK, SECOND_OTHER_TASK, DONE_OTHER_TASK, UNASSIGNED_TASK],
+    });
   if (request.url.includes('/api/members'))
     return jsonResponse({ members: [MEMBER, OTHER_MEMBER] });
   if (request.url.includes('/api/songs')) return jsonResponse({ songs: [] });
@@ -94,6 +98,13 @@ describe('the tasks page', () => {
     expect(screen.queryByText(OTHER_TASK.title)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: /^Unclaimed/ }));
     expect(screen.getByText(UNASSIGNED_TASK.title)).toBeTruthy();
+  });
+
+  it('writes on each avatar how many tasks its member still has open', async () => {
+    renderTasksPage('/tasks?view=everyone');
+    expect(await screen.findByRole('radio', { name: 'Bo 2' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Ada 1' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Unclaimed 1' })).toBeTruthy();
   });
 
   it('switches to Everyone from the section tab', async () => {

@@ -98,6 +98,19 @@ describe('the sign-ups tab of a concert', () => {
     area.remove();
   });
 
+  it('wraps the winner line instead of cutting a long first name', async () => {
+    const names = ['Maximilien', 'Anne-Charlotte', 'Jean-Baptiste'];
+    renderPanel(names.map((firstName, index) => ({ ...LEA, id: `winner-${index}`, firstName })));
+    await screen.findByText('Maximilien');
+    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
+    const winnerLine = screen.getByRole('status');
+    for (const name of names) expect(winnerLine.textContent).toContain(name);
+    for (const cuttingClass of ['truncate', 'text-ellipsis', 'whitespace-nowrap']) {
+      expect(winnerLine.classList.contains(cuttingClass)).toBe(false);
+    }
+    expect(winnerLine.classList.contains('break-words')).toBe(true);
+  });
+
   it('draws among every sign-up, whatever the search shows', async () => {
     renderPanel([LEA, MAX]);
     fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'max' } });

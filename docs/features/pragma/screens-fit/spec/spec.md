@@ -128,7 +128,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 12. **Concert, Public.** A `SegmentedChoice` splits the tab in Affiche (poster, QR code, link to the page) and Lot et message (the form).
     *Video path:* `/sessions/CONCERT?view=public`. Scroll, tap Lot et message, scroll.
 
-13. **Concert, Inscrits.** The title goes. The search and the draw button share one pinned row. After a draw the winner is one pinned line above it. The registrations are the only thing that scrolls.
+13. **Concert, Inscrits.** The title goes. The search and the draw button share one pinned row. After a draw the winner is one pinned text, on two lines at most when the names are long above it. The registrations are the only thing that scrolls.
     *Video path:* `/sessions/CONCERT?view=registrations`. Draw, scroll.
 
 14. **Concert edit form.** Venue and capacity share one row, and the friends expected per member sit in two columns. The session tabs are hidden while the form is open, and Save and Cancel are pinned at the bottom.

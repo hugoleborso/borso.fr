@@ -133,6 +133,14 @@ describe('TakeSheet', () => {
     expect(screen.getByRole('heading', { name: 'Get Lucky' })).toBeTruthy();
   });
 
+  it('scrolls a long comment inside its capped field, so no line of it is out of reach', () => {
+    renderSheet([]);
+
+    const field = screen.getByRole('textbox');
+    expect(field.classList.contains('max-h-24')).toBe(true);
+    expect(field.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
   it('asks before deleting the take', async () => {
     const user = userEvent.setup();
     renderSheet([]);

@@ -54,6 +54,41 @@ const CONCERT_GEAR = [
   position,
 }));
 
+const CONCERT_SONGS = [
+  { id: 'song-lucky', title: 'Get Lucky' },
+  { id: 'song-five', title: 'Take Five' },
+].map((song) => ({
+  ...song,
+  artist: 'Artist',
+  status: 'rehearsed',
+  deezerAlbumId: null,
+  defaultLineup: {},
+  charts: [],
+}));
+const CONCERT_TASK = {
+  id: 'task-1',
+  title: 'Book the van',
+  notes: '',
+  status: 'todo',
+  assigneeId: null,
+  songId: null,
+  sessionId: CONCERT.id,
+  dueDate: null,
+};
+const CONCERT_TAKES = CONCERT_SONGS.map((song, index) => ({
+  id: `take-${song.id}`,
+  songId: song.id,
+  sessionId: CONCERT.id,
+  memberId: 'member-1',
+  authorName: 'Hugo',
+  objectKey: `take/${song.id}/take.webm`,
+  contentType: 'audio/webm',
+  durationSeconds: 60 + index,
+  recordedAt: '2026-11-01T20:00:00.000Z',
+  createdAt: '2026-11-01T20:00:00.000Z',
+  commentCount: 0,
+}));
+
 function answerSessionApi(request: Request): Response {
   const { pathname } = new URL(request.url);
   if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: CONCERT });
@@ -62,8 +97,10 @@ function answerSessionApi(request: Request): Response {
   if (pathname === '/api/setlists') {
     return jsonResponse({ setlists: [...sessionSetlists.current, OTHER_SETLIST] });
   }
-  if (pathname === '/api/tasks') return jsonResponse({ tasks: [] });
-  if (pathname === '/api/songs') return jsonResponse({ songs: [] });
+  if (pathname === '/api/tasks') return jsonResponse({ tasks: [CONCERT_TASK] });
+  if (pathname === '/api/songs') return jsonResponse({ songs: CONCERT_SONGS });
+  if (pathname === '/api/takes') return jsonResponse({ takes: CONCERT_TAKES });
+  if (pathname.endsWith('/comments')) return jsonResponse({ comments: [] });
   if (pathname === `/api/gear-items/${CONCERT.id}`) {
     return jsonResponse({ items: CONCERT_GEAR, copySource: null });
   }
@@ -174,6 +211,36 @@ describe('the concert page', () => {
     const list = await screen.findByRole('list', { name: 'Setlist' });
     expect(await within(list).findByText('Main set')).toBeTruthy();
     expect(within(list).getByText('Encores')).toBeTruthy();
+  });
+
+  it('names its task list by what the removed heading said', async () => {
+    renderSessionPage('?view=tasks');
+    const list = await screen.findByRole('list', { name: 'Who does what' });
+    expect(within(list).getByText('Book the van')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Who does what' })).toBeNull();
+  });
+
+  it('draws its takes as one named list, each item a song with its takes', async () => {
+    renderSessionPage('?view=takes');
+    const list = await screen.findByRole('list', { name: 'Takes recorded at this session' });
+    await within(list).findByText('Get Lucky');
+    const songItems = [...list.children];
+    expect(songItems).toHaveLength(2);
+    for (const [index, song] of CONCERT_SONGS.entries()) {
+      const songRow = songItems.find((candidate) => candidate.textContent.includes(song.title));
+      expect(songRow?.textContent).toContain(`1:0${String(index)}`);
+    }
+    expect(screen.queryByRole('heading', { name: 'Takes recorded at this session' })).toBeNull();
+  });
+
+  it('opens a tapped take in its sheet, over the list, and closes it', async () => {
+    renderSessionPage('?view=takes');
+    await screen.findByText('Take Five');
+    fireEvent.click(screen.getByRole('button', { name: /1:01/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Take' });
+    expect(within(sheet).getByRole('heading', { name: 'Take Five' })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('names the venue in its title only, not again on the details', async () => {
