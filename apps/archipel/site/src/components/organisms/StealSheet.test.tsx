@@ -60,7 +60,7 @@ function nameOf(seat: number): string {
 // @FollowsBlueprint test-component-render
 describe('StealSheet', () => {
   it('writes a long word smaller rather than break it, and the other names as usual', () => {
-    const names = ['', 'Bartholomé Grandchampagn', 'Hugo', 'MONTMORENCY'];
+    const names = ['', 'Christophe1991', 'Hugo', 'MONTMORENCY'];
     const victims = PANELS.filter((panel) => panel.seat !== 0);
     mount(<StealSheet victims={victims} nameOf={(seat) => names[seat] ?? ''} onSteal={vi.fn()} />);
     const sizes = [...document.querySelectorAll('section button span.wrap-anywhere')].map((name) =>

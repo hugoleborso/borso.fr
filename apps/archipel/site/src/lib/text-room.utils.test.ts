@@ -18,18 +18,22 @@ describe('estimateTextEms', () => {
     ['fraunces', 0.9, 'Hw'],
     ['fraunces', 1, '@Mm'],
     ['fraunces', 1.15, 'W`'],
-    ['figtree', 0.25, " ',.`il"],
-    ['figtree', 0.35, '!":;I[]jr|'],
-    ['figtree', 0.45, '()-/1\\_ft{}'],
-    ['figtree', 0.5, '*ksxz'],
-    ['figtree', 0.55, '37?FJLacevy'],
-    ['figtree', 0.6, '$2569EPT^bdghnopqu~'],
-    ['figtree', 0.65, '#&+048<=>BKRSXYZ'],
-    ['figtree', 0.7, 'ADV'],
-    ['figtree', 0.75, 'CU'],
-    ['figtree', 0.8, '%GHNOQw'],
-    ['figtree', 0.9, 'Mm'],
-    ['figtree', 1.15, '@W'],
+    ['figtree', 0.25, 'ijl'],
+    ['figtree', 0.3, " !',.:;I"],
+    ['figtree', 0.35, '\\`ft|'],
+    ['figtree', 0.4, '()/[]r{}'],
+    ['figtree', 0.5, '"^_'],
+    ['figtree', 0.55, '?ksx'],
+    ['figtree', 0.6, 'FJLacehnouvyz'],
+    ['figtree', 0.65, '#$&*+-0123456789<=>EPRSTZbdgpq~'],
+    ['figtree', 0.7, 'BKXY'],
+    ['figtree', 0.75, 'ACDGHUV'],
+    ['figtree', 0.8, 'NOQ'],
+    ['figtree', 0.85, 'w'],
+    ['figtree', 0.9, 'm'],
+    ['figtree', 0.95, 'M'],
+    ['figtree', 1, '%@'],
+    ['figtree', 1.05, 'W'],
   ] as const)('counts, in %s, %s em for each of %s', (face, ems, letters) => {
     expect(LETTERS.filter((letter) => estimateTextEms(letter, face) === ems).join('')).toBe(
       letters,
@@ -45,7 +49,7 @@ describe('estimateTextEms', () => {
 
 describe('estimateLongestPartEms', () => {
   it('measures the longest part a line break cannot cut, a hyphen ending one', () => {
-    expect(estimateLongestPartEms('a mm-m a', 'figtree')).toBeCloseTo(0.9 * 2 + 0.45);
+    expect(estimateLongestPartEms('a mm-m a', 'figtree')).toBeCloseTo(0.9 * 2 + 0.65);
     expect(estimateLongestPartEms('mmm  a', 'figtree')).toBeCloseTo(2.7);
     expect(estimateLongestPartEms('', 'figtree')).toBe(0);
   });

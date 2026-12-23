@@ -14,13 +14,15 @@ describe('deriveStealNameRoom', () => {
 
 describe('selectStealNameSize', () => {
   it.each([
-    ['kk', 14, 'usual'],
-    ['kk', 13, 'small'],
-    ['kk', 12, 'smallest'],
-    ['kk', 11, 'smallest'],
-    ['Bartholomé Grandchampagn', deriveStealNameRoom(3), 'small'],
+    ['%', 14, 'usual'],
+    ['%', 13, 'small'],
+    ['%', 12, 'smallest'],
+    ['%', 11, 'smallest'],
+    ['Bartholomé Grandchampagn', deriveStealNameRoom(3), 'smallest'],
     ['Bartholomé Grandchampagn', deriveStealNameRoom(2), 'usual'],
     ['Wilhelmina Oppenheimer-W', deriveStealNameRoom(3), 'usual'],
+    ['Christophe1991', deriveStealNameRoom(3), 'small'],
+    ['SCHWARTZMANN', deriveStealNameRoom(3), 'smallest'],
     ['MONTMORENCY', deriveStealNameRoom(3), 'smallest'],
     ['GRANDCHAMPAGNE', deriveStealNameRoom(3), 'smallest'],
   ])('writes « %s » in %d px at the %s size', (name, roomPixels, size) => {

@@ -4,7 +4,7 @@ import { IconButton } from './IconButton';
 import { selectTitleFit, type TitleFit } from './screen-title.core';
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TitleFit, string>> = {
-  'one-line': 'text-title truncate leading-8',
+  'one-line': 'text-title leading-8 wrap-anywhere',
   'two-lines': 'text-xl font-semibold leading-6 wrap-anywhere',
   'three-lines': 'text-sm font-semibold leading-4 wrap-anywhere',
   'four-lines': 'text-xs font-semibold leading-3 wrap-anywhere',

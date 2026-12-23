@@ -47,7 +47,6 @@ const FILES_THAT_CUT_A_TEXT = [
   './LogLine.tsx',
   './OfferAnswerButton.tsx',
   './OpponentPanel.tsx',
-  './ScreenHeader.tsx',
   './groups/GroupGameItem.tsx',
   './groups/GroupRow.tsx',
   './replay/RecordLogLine.tsx',
@@ -57,7 +56,7 @@ const FILES_THAT_CUT_A_TEXT = [
 ];
 
 describe('the components that cut a text', () => {
-  it('are the ones that cut a label, a page title or a name of ten letters, and no other', () => {
+  it('are the ones that cut a label or a name of ten letters, and no other', () => {
     const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
       query: '?raw',
       import: 'default',

@@ -135,6 +135,7 @@ describe('ScreenHeader', () => {
       />,
     );
     expect(classesOf(header.querySelector('h1'))).toContain(className);
+    expect(header.querySelector('h1')?.className).not.toMatch(/truncate|line-clamp/);
   });
 });
 
