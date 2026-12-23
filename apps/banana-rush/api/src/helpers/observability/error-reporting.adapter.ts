@@ -5,7 +5,8 @@
 import type { ErrorReportingSettings } from '@domain/error-reporting.core';
 import * as Sentry from '@sentry/aws-serverless';
 import { isGameError } from '../errors/game-error.types';
-import { redactDatabaseSpan } from './database-span.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 
 const REQUEST_SPAN_OPERATION = 'http.server';
 
@@ -54,6 +55,7 @@ export function startErrorReporting(settings: ErrorReportingSettings | undefined
     enableRuntimeChannelInjection: false,
     ignoreSpans: UNREPORTED_SPANS,
     integrations: [Sentry.postgresJsIntegration()],
+    beforeSend: redactFailedQuery,
     beforeSendSpan: redactDatabaseSpan,
   });
 }

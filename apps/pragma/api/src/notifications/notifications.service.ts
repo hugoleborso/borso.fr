@@ -3,7 +3,7 @@
  */
 
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import {
   deliverWebPush,
   generateVapidKeyPair,

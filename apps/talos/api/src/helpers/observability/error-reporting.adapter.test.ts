@@ -1,4 +1,4 @@
-import { withoutPrivateContent } from '@domain/error-reporting.core';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { TalosError } from '../errors/talos-error.types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -86,7 +86,25 @@ describe('startErrorReporting', () => {
       enableRuntimeChannelInjection: false,
       ignoreSpans: [{ op: 'middleware' }],
       integrations: selectTracedIntegrations,
-      beforeSend: withoutPrivateContent,
+      beforeSend: expect.any(Function),
+    });
+  });
+
+  it('sends a failed query with neither its parameters nor the request that carried them', () => {
+    startErrorReporting({ dsn: DSN, environment: 'prod', tracesSampleRate: 1 });
+    const failure = new DrizzleQueryError('select $1', ['secret']);
+    const { beforeSend } = sentry.init.mock.calls[0]?.[0] ?? {};
+
+    const sent = beforeSend?.(
+      {
+        request: { url: 'https://talos.borso.fr/api/secret' },
+        exception: { values: [{ type: 'Error', value: failure.message }] },
+      },
+      { originalException: failure },
+    );
+
+    expect(sent).toStrictEqual({
+      exception: { values: [{ type: 'FailedQuery', value: 'no driver error, in: select $1' }] },
     });
   });
 

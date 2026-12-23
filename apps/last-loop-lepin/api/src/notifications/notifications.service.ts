@@ -11,7 +11,7 @@ import {
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import {
   buildDeliveryKey,
   buildNotificationPayload,

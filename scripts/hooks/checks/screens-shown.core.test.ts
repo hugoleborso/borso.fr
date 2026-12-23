@@ -67,7 +67,9 @@ function createWorld(options: WorldOptions): { world: HookWorld; runs: string[][
       }
       if (args[0] === 'reflog') return { ...OK, stdout: options.reflog ?? '' };
       if (command === 'git' && args[0] === 'show') {
-        const shown = options.shown?.[args[1] ?? ''];
+        const revisionAndPath = args[1] ?? '';
+        if (options.shown === undefined) return { ...OK, stdout: `at('${revisionAndPath}');\n` };
+        const shown = options.shown[revisionAndPath];
         return { status: shown === undefined ? 128 : 0, stdout: shown ?? '', stderr: '' };
       }
       return { ...OK, stdout: options.diff ?? '' };
@@ -336,7 +338,10 @@ describe('screensShown', () => {
       [`new:${site}`]: 'export const a = 2;\n',
       [`origin/main:${site}`]: 'export const a = 1;\n',
     };
-    const deleted = { [`old:${site}`]: 'export const a = 1;\n' };
+    const deleted = {
+      [`old:${site}`]: 'export const a = 1;\n',
+      [`origin/main:${site}`]: 'export const a = 1;\n',
+    };
 
     expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: changed })).toEqual({
       kind: 'block',
@@ -348,6 +353,18 @@ describe('screensShown', () => {
     });
   });
 
+  it('blocks a push that adds a screen file, even one holding a comment alone', () => {
+    const site = 'apps/pragma/site/src/a.tsx';
+
+    expect(
+      judge(lines(PUSHED), {
+        reflog: 'new old',
+        diff: site,
+        shown: { [`new:${site}`]: '// one\n' },
+      }),
+    ).toEqual({ kind: 'block', reason: PUSH_REASON });
+  });
+
   it('lets a push end whose screen change only came from merging main', () => {
     const site = 'apps/pragma/site/src/a.tsx';
     const shown = {
@@ -356,7 +373,12 @@ describe('screensShown', () => {
       [`origin/main:${site}`]: 'export const a = 2;\n',
     };
 
+    const deletedOnMain = { [`old:${site}`]: 'export const a = 1;\n' };
+
     expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown })).toBe(PASS);
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: deletedOnMain })).toBe(
+      PASS,
+    );
   });
 
   it('lets a push end that touched no site source, or has not two upstream moves', () => {

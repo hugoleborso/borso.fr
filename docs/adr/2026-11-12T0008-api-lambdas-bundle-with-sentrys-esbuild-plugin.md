@@ -101,7 +101,7 @@ with the options in one place.
 - Spec: `docs/features/meta/sentry-tracing-all-apps/spec/spec.md` (use case 7)
 - Plan: none; the inventory row is `docs/features/meta/lessons-from-pr-295/inventory.md` row 08
 - Commit: stamped by `/after-task-kaizen` on merge
-- Files: `apps/*/api/src/helpers/observability/database-span.core.ts`, `infra/cdk/src/constructs/lambda-api.ts`, `infra/cdk/src/internal/handler-bundle.utils.ts`, `infra/cdk/src/internal/handler-bundler.mjs`, `apps/*/api/src/helpers/observability/error-reporting.adapter.ts`
+- Files: `packages/shared/observability/database-span.core.ts`, `infra/cdk/src/constructs/lambda-api.ts`, `infra/cdk/src/internal/handler-bundle.utils.ts`, `infra/cdk/src/internal/handler-bundler.mjs`, `apps/*/api/src/helpers/observability/error-reporting.adapter.ts`
 - Related ADRs: builds on ADR-2026-11-11T1903 and ADR-2026-11-11T1658
 
 ## Revisions

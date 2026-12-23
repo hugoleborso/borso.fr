@@ -3,7 +3,7 @@
  */
 
 import { addWideEventFields } from '../observability/wide-event.adapter';
-import { describeThrownValue } from '../observability/wide-event.core';
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import { readTalosSecret, type SecretReader } from '../secrets/secrets.setup';
 import {
   buildFireBody,

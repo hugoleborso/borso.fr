@@ -21,6 +21,9 @@
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
     "./account-handling/google-identity": "./account-handling/browser/google-identity.adapter.ts",
+    "./observability/thrown-value": "./observability/thrown-value.core.ts",
+    "./observability/failed-query": "./observability/failed-query.core.ts",
+    "./observability/database-span": "./observability/database-span.core.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {
@@ -41,6 +44,7 @@
     "zod": "catalog:zod4"
   },
   "devDependencies": {
+    "@sentry/aws-serverless": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",

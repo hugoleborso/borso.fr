@@ -8,8 +8,8 @@ import {
   startErrorReporting,
   traceIncomingRequest,
 } from './error-reporting.adapter';
-import { redactDatabaseSpan } from './database-span.core';
-import { redactFailedQuery } from './failed-query.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 
 const requestSpan = vi.hoisted(() => ({
   setAttribute: vi.fn(),
