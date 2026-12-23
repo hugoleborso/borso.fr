@@ -40,3 +40,33 @@ describe('a name too long for its line', () => {
     act(() => root.unmount());
   });
 });
+
+const FILES_THAT_CUT_A_TEXT = [
+  '../atoms/history/SegmentedTabs.tsx',
+  './BotSeatRow.tsx',
+  './LogLine.tsx',
+  './OfferAnswerButton.tsx',
+  './OpponentPanel.tsx',
+  './ScreenHeader.tsx',
+  './groups/GroupGameItem.tsx',
+  './groups/GroupRow.tsx',
+  './replay/RecordLogLine.tsx',
+  '../organisms/RulesViewer.tsx',
+  '../organisms/VictoryScreen.tsx',
+  '../organisms/history/GameSummaryScreen.tsx',
+];
+
+describe('the components that cut a text', () => {
+  it('are the ones that cut a label, a page title or a name of ten letters, and no other', () => {
+    const sources = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    const cutting = Object.entries(sources)
+      .filter(([, source]) => /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(source))
+      .map(([file]) => file);
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    expect(cutting.toSorted()).toStrictEqual(FILES_THAT_CUT_A_TEXT.toSorted());
+  });
+});

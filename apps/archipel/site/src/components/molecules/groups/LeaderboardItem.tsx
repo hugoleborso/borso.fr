@@ -17,7 +17,7 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
   return (
     <li
       className={cx(
-        'rounded-panel text-row flex h-[50px] shrink-0 items-center gap-1 px-2',
+        'rounded-panel text-row flex min-h-[50px] py-1 shrink-0 items-center gap-1 px-2',
         row.rank === 1 ? 'bg-highlight' : 'bg-well',
       )}
     >

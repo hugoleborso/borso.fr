@@ -106,3 +106,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 06:58] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
 - [2026-12-23 07:00] `visual-validator` an eval that awaits about 30 s answers CDP command timed out, one of 12 s answers (where: agent-browser eval --stdin on /history/HHA2C/replay)
 - [2026-12-23 07:00] `visual-validator` a node script past the timeout kept running in the background and drove the same agent-browser session as the next script (where: Bash, 600 s foreground timeout)
+- [2026-12-23 07:11] `visual-validator` every screenshot of the first agent-browser session timed out from its first page on, while clicks and evaluations answered; agent-browser screenshot said 'CDP command timed out: Page.captureScreenshot'; a closed and reopened session took them at once (where: Playwright page.screenshot over the CDP port of session talos-visual-5)
+- [2026-12-23 07:16] `fix-pragma-3` At 375 x 667 practice mode drew the song title and key under the fixed header (where: apps/pragma/site/src/components/organisms/PracticeHeader.tsx:34)

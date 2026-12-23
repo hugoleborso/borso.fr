@@ -46,7 +46,7 @@ describe('GroupRow', () => {
       isYou: false,
     }));
     render(<GroupRow group={{ ...GROUP, members }} moment="Aujourd’hui" onOpen={vi.fn()} />);
-    expect(classesOf('Les Bâtisseurs')).toContain('line-clamp-2');
+    expect(classesOf('Les Bâtisseurs')).toContain('wrap-anywhere');
     expect(screen.getByText('Les Bâtisseurs').parentElement?.className.split(' ')).not.toContain(
       'flex-1',
     );
