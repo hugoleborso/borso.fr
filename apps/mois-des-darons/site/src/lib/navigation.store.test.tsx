@@ -1,7 +1,14 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openScreen } from './navigation.core';
-import { navigateTo, replaceWith, useAddressQuery, usePlace } from './navigation.store';
+import {
+  closeInPlace,
+  navigateTo,
+  openInPlace,
+  replaceWith,
+  useAddressQuery,
+  usePlace,
+} from './navigation.store';
 
 function PlaceProbe() {
   const place = usePlace();
@@ -12,6 +19,10 @@ function PlaceProbe() {
       <code>{query}</code>
     </>
   );
+}
+
+function readOpenedTask(): string | null {
+  return new URLSearchParams(window.location.search).get('tache');
 }
 
 function readShownPlace(): string | null {
@@ -60,6 +71,38 @@ describe('usePlace', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(readShownPlace()).toBe('me ');
+  });
+});
+
+describe('openInPlace', () => {
+  const list = { ...openScreen('tasks'), view: 'au-vote' };
+
+  it('opens a task over its list without moving the list, and closes it like the back button', async () => {
+    act(() => {
+      replaceWith(list);
+      openInPlace({ ...list, taskId: 't1' });
+    });
+    expect(readOpenedTask()).toBe('t1');
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    const entriesBefore = window.history.length;
+    act(() => {
+      closeInPlace(list);
+    });
+    await vi.waitFor(() => {
+      expect(readOpenedTask()).toBeNull();
+    });
+    expect(readShownPlace()).toBe('tasks au-vote');
+    expect(window.history.length).toBe(entriesBefore);
+  });
+
+  it('stays in the application when the task was opened by a link', () => {
+    act(() => {
+      replaceWith({ ...list, taskId: 't1' });
+      closeInPlace(list);
+    });
+    expect(readOpenedTask()).toBeNull();
+    expect(readShownPlace()).toBe('tasks au-vote');
   });
 });
 

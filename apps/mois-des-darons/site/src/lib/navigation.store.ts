@@ -1,9 +1,10 @@
 /** @DependsOnExternal browser-history */
 
 import { useSyncExternalStore } from 'react';
-import { composePlaceAddress, parsePlace, type Place } from './navigation.core';
+import { composePlaceAddress, isOpenedInPlace, parsePlace, type Place } from './navigation.core';
 
 const POP_STATE_EVENT = 'popstate';
+const OPENED_IN_PLACE = { isOpenedInPlace: true } as const;
 const listeners = new Set<() => void>();
 
 let currentPlace = parsePlace(window.location.search);
@@ -38,6 +39,17 @@ export function navigateTo(place: Place): void {
 export function replaceWith(place: Place): void {
   window.history.replaceState(null, '', composePlaceAddress(place));
   refreshPlace();
+}
+
+export function openInPlace(place: Place): void {
+  window.history.pushState(OPENED_IN_PLACE, '', composePlaceAddress(place));
+  refreshPlace();
+}
+
+export function closeInPlace(place: Place): void {
+  const isAboveItsList = isOpenedInPlace(window.history.state);
+  if (isAboveItsList) window.history.back();
+  else replaceWith(place);
 }
 
 // @FollowsBlueprint hook-external-store

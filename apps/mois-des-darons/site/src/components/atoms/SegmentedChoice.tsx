@@ -8,6 +8,13 @@ const CLASS_BY_VARIANT = {
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },
+  grid: {
+    row: 'flex-wrap bg-sunk text-[0.9375rem] lg:text-base',
+    segment:
+      'min-h-12 basis-1/2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+    selected: 'bg-ink text-paper',
+    other: 'text-ink-soft hover:text-ink',
+  },
   tabs: {
     row: 'bg-ink text-sm lg:text-base',
     segment:

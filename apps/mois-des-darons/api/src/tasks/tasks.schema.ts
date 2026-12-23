@@ -1,14 +1,9 @@
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
+import type { TaskStatus, Vote } from '@domain/competition.types';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
+import { TASK_LIMITS } from '@domain/task-limit.core';
 
-const TASK_LIMITS = [
-  'once',
-  'daily',
-  'weekly',
-  'unlimited',
-] as const satisfies readonly TaskLimit[];
 const TASK_STATUSES = [
   'voting',
   'adopted',

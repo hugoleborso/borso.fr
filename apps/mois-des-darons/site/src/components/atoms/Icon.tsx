@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
   Eye,
   EyeOff,
@@ -19,6 +20,7 @@ import {
   type LucideIcon,
   Moon,
   Newspaper,
+  Pencil,
   PiggyBank,
   Plus,
   Repeat,
@@ -46,6 +48,7 @@ const ICONS = {
   copy: Copy,
   day: CalendarDays,
   done: Check,
+  edit: Pencil,
   errands: ShoppingCart,
   feed: Newspaper,
   goal: Target,
@@ -69,6 +72,7 @@ const ICONS = {
   streak: Flame,
   tasks: ListChecks,
   team: UsersRound,
+  time: Clock,
 } as const satisfies Readonly<Record<string, LucideIcon>>;
 
 export type IconName = keyof typeof ICONS;

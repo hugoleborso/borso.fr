@@ -1,6 +1,13 @@
 import type { TaskLimit } from './competition.types';
 import { selectMondayOfWeek, selectParisDay } from './paris-calendar.core';
 
+export const TASK_LIMITS = [
+  'once',
+  'daily',
+  'weekly',
+  'unlimited',
+] as const satisfies readonly TaskLimit[];
+
 const WHOLE_COMPETITION_KEY = 'competition';
 
 const PERIOD_KEY_BY_LIMIT = {

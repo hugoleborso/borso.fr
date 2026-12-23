@@ -13,7 +13,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, children, onBack }: PageHeaderProps) {
   const { t } = useTranslation();
   return (
-    <header className="flex items-center gap-2 px-5 pt-6 pb-5 lg:px-0">
+    <header className="flex items-center gap-2 px-5 pt-6 pb-6.25 lg:px-0 lg:pb-5">
       {onBack === undefined ? null : (
         <span className="-ml-3">
           <Button

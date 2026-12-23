@@ -69,6 +69,12 @@ export function composePlaceAddress(place: Place): string {
   return `/?${parameters.toString()}`;
 }
 
+export function isOpenedInPlace(historyState: unknown): boolean {
+  return (
+    typeof historyState === 'object' && historyState !== null && 'isOpenedInPlace' in historyState
+  );
+}
+
 export function openScreen(screen: ScreenName): Place {
   return { screen, view: null, taskId: null, successId: null };
 }

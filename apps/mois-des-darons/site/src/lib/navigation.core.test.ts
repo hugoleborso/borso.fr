@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   composePlaceAddress,
   isConsentQuery,
+  isOpenedInPlace,
   openScreen,
   parsePlace,
   selectRailScreen,
@@ -104,5 +105,12 @@ describe('selectRailScreen', () => {
   it('keeps « Moi » lit on the assistant screen, which opens from it', () => {
     expect(selectRailScreen('assistant')).toBe('me');
     expect(selectRailScreen('feed')).toBe('feed');
+  });
+});
+
+describe('isOpenedInPlace', () => {
+  it('knows the history entry a tap in a list made', () => {
+    expect(isOpenedInPlace({ isOpenedInPlace: true })).toBe(true);
+    expect([null, undefined, 'x', {}].map(isOpenedInPlace)).toEqual([false, false, false, false]);
   });
 });

@@ -118,5 +118,58 @@
     },
     "shared-with_one": "et {{count}} autre",
     "shared-with_other": "et {{count}} autres"
+  },
+  "tasks": {
+    "views": "Listes",
+    "to-do": "À faire",
+    "voting": "Au vote",
+    "discarded": "Écartées",
+    "empty": {
+      "to-do": "Aucune tâche prête",
+      "voting": "Aucun vote en cours",
+      "discarded": "Rien d'écarté"
+    },
+    "propose": "Proposer une tâche",
+    "points": "points",
+    "proposed-by": "Proposée par {{pseudo}}",
+    "limit": {
+      "label": "Limite",
+      "change": "Changer la limite",
+      "once": "Une fois",
+      "daily": "Chaque jour",
+      "weekly": "Chaque semaine",
+      "unlimited": "Sans limite"
+    },
+    "time-left": {
+      "label": "Fin du vote dans",
+      "hours": "{{amount}} h",
+      "minutes": "{{amount}} min",
+      "none": "Clos"
+    },
+    "reason": {
+      "refused": "Refusée",
+      "no-points-vote": "Sans points"
+    },
+    "done": {
+      "once": "Déjà fait",
+      "daily": "Fait aujourd'hui",
+      "weekly": "Fait cette semaine"
+    },
+    "votes": "Votes",
+    "vote": {
+      "own": "Ton vote",
+      "change": "Changer mon vote",
+      "points": "Points",
+      "refusal": "Refus",
+      "refuse": "Refuser",
+      "submit": "Voter",
+      "error": "Un nombre entier de 1 à 100"
+    },
+    "proposal": {
+      "title": "Titre",
+      "title-missing": "Il manque un titre",
+      "detail": "Détail (facultatif)",
+      "submit": "Proposer"
+    }
   }
 }

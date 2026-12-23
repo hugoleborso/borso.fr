@@ -10,5 +10,8 @@ and the test that holds each one. A `Held by` file name sits in this folder.
 Held by: `navigation.store.test.tsx` › leaves the address it was opened on untouched
 - A tap on the screen already open adds nothing to the history.
 Held by: `navigation.store.test.tsx` › adds one history entry per screen, and none for the screen already open
+- The back button closes what a tap in a list opened, and the list has not moved.
+  What a link opened closes without leaving the application.
+Held by: `navigation.store.test.tsx` › opens a task over its list without moving the list, and closes it like the back button
 - An address that names no known screen opens the ranking.
 Held by: `navigation.core.test.ts` › falls back to the ranking for an address that names no known screen
