@@ -138,3 +138,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 10:33] `archipel-visual-0912` a name 48 px high in a row of 40 px gave an empty scan and no page-health line (where: apps/archipel members sheet, SCROLL_SCAN)
 - [2026-12-23 10:35] `technical-validator` The script and CI mutate .hook files; the technical-validator instructions list gated files as .core, .utils and .adapter only (where: scripts/mutate-changed.sh:9)
 - [2026-12-23 10:35] `technical-validator` After 10 minutes 98 of 468 mutants were tested, 31 timed out, load average 43 on 4 cores; the same files graded in four smaller runs took under 8 minutes (where: scripts/mutate-changed.sh b20c6295 on 3 folders of last-loop-lepin)
+- [2026-12-23 10:58] `main` main moved describeThrownValue to packages/shared the same day this branch rewrote its seven copies, and the merge conflicted in 31 files (where: packages/shared/observability/thrown-value.core.ts)

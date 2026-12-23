@@ -2,9 +2,9 @@
  * @DependsOnExternal aws-ssm
  */
 
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
-import { describeThrownValue } from '../observability/wide-event.core';
 
 const DEFAULT_REGION = 'eu-west-3';
 

@@ -1,3 +1,5 @@
+import { buildFailureFields } from '@borso/shared/observability/thrown-value';
+
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
 type OptionalWideEventValue = WideEventValue | null | undefined;
@@ -29,16 +31,9 @@ export interface OutboundCall {
   readonly hasFailed: boolean;
 }
 
-export interface ThrownValueDescription {
-  readonly type: string;
-  readonly code: string | undefined;
-  readonly stack: string | undefined;
-}
-
 const SERVICE_NAME = 'banana-rush-api';
 const FIRST_REFUSED_STATUS = 400;
 const FIRST_FAILED_STATUS = 500;
-const NON_ERROR_TYPE = 'NonErrorThrown';
 const OUTCOME_FIELD = 'outcome';
 const REFUSAL_REASON_FIELD = 'refusal.reason';
 const UNEXPLAINED_REFUSAL = 'unexplained';
@@ -70,49 +65,11 @@ function selectText(value: unknown, key: string): string | undefined {
   return typeof text === 'string' ? text : undefined;
 }
 
-function selectStackFrames(failure: Error): string | undefined {
-  const { message, stack } = failure;
-  if (stack === undefined) return undefined;
-  const framePattern =
-    /^ {4}at (?:[\w$.<>[\] #]+ \()?(?:async )?(?:file:\/\/|node:|\/)\S+:\d+:\d+\)?$/u;
-  const headerEnd = stack.includes(message) ? stack.indexOf(message) + message.length : 0;
-  const frames = stack
-    .slice(headerEnd)
-    .split('\n')
-    .filter((line) => framePattern.test(line));
-  return frames.length === 0 ? undefined : frames.join('\n');
-}
-
 // @FollowsBlueprint core-decision
 export function selectRequestOutcome(status: number): RequestOutcome {
   if (status >= FIRST_FAILED_STATUS) return 'failed';
   if (status >= FIRST_REFUSED_STATUS) return 'refused';
   return 'success';
-}
-
-export function describeThrownValue(thrown: unknown): ThrownValueDescription {
-  if (thrown instanceof Error) {
-    return {
-      type: thrown.name,
-      code: selectText(thrown, 'code') ?? selectText(thrown.cause, 'code'),
-      stack: selectStackFrames(thrown),
-    };
-  }
-  return { type: NON_ERROR_TYPE, code: undefined, stack: undefined };
-}
-
-export function listKnownTexts(text: string | undefined): readonly string[] {
-  return text === undefined ? [] : [text];
-}
-
-export function buildFailureFields(thrown: unknown): WideEventFields {
-  const description = describeThrownValue(thrown);
-  return dropAbsentValues({
-    [OUTCOME_FIELD]: 'failed',
-    'error.type': description.type,
-    'error.code': description.code,
-    'error.stack': description.stack,
-  });
 }
 
 export function buildServiceFields(service: ServiceIdentity): WideEventFields {

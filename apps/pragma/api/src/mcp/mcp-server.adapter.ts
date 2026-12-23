@@ -1,5 +1,5 @@
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import { StreamableHTTPTransport } from '@hono/mcp';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';

@@ -233,7 +233,7 @@ status, the duration, the release, `outcome`, `refusal.reason` on a 4xx and the
 error on a 5xx. The reason is the `reason` or `error` of the answer when that is
 an enumerated word such as `song-not-found`. A refusal that gives none reads
 `unexplained`. The error keeps its class, its code and its stack frames, never
-its message. `error.failed_query`, where an app adds it, holds the statement and the
+its message. `error.failed_query` holds the statement of a failed query and the
 driver's facts, never a parameter. Three functions of
 `helpers/observability/wide-event.adapter.ts` add the business context:
 

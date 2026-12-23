@@ -56,7 +56,8 @@ export function useAccountConfig() {
 
 function useWritePlayer() {
   const queryClient = useQueryClient();
-  return (player: PlayerView | null) => {
+  return async (player: PlayerView | null) => {
+    await queryClient.cancelQueries({ queryKey: accountKeys.me() });
     keepNickname(player);
     queryClient.setQueryData(accountKeys.me(), player);
   };

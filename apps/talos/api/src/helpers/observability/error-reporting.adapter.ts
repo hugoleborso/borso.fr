@@ -3,6 +3,7 @@
  */
 
 import { type ErrorReportingSettings, withoutPrivateContent } from '@domain/error-reporting.core';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 import * as Sentry from '@sentry/aws-serverless';
 import { isReportableFailure } from '../errors/error-response.core';
 
@@ -88,7 +89,7 @@ export function startErrorReporting(settings: ErrorReportingSettings | undefined
     enableRuntimeChannelInjection: false,
     ignoreSpans: UNREPORTED_SPANS,
     integrations: selectTracedIntegrations,
-    beforeSend: withoutPrivateContent,
+    beforeSend: (event, hint) => redactFailedQuery(withoutPrivateContent(event), hint),
   });
 }
 

@@ -2,6 +2,7 @@
  * @DependsOnExternal web-push
  */
 
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -15,7 +16,6 @@ import {
   countInWideEvent,
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import {
   buildDeliveryKey,
   buildNotificationPayload,

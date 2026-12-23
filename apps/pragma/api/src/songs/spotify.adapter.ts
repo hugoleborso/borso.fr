@@ -3,11 +3,11 @@
  * @DependsOnExternal aws-ssm
  */
 
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   addWideEventFields,
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue, listKnownTexts } from '../helpers/observability/wide-event.core';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import {
   basicAuthorization,

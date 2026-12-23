@@ -1,10 +1,10 @@
+import { buildFailureFields } from '@borso/shared/observability/thrown-value';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { recordAttributesOnActiveSpan } from './error-reporting.adapter';
 import { readErrorReportingInputs } from './error-reporting.environment';
 import {
   addOutboundCall,
   addToWideEventCount,
-  buildFailureFields,
   buildOpeningFields,
   buildReturnedFields,
   dropAbsentValues,

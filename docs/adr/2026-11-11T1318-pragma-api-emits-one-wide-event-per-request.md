@@ -45,7 +45,7 @@ The event is a flat record of dotted keys. Its values are strings, numbers, bool
 | `http.request.method`, `http.route`, `http.response.status_code`, `duration_ms` | The middleware |
 | `outcome` | `success` below 400, `refused` from 400 to 499, `failed` from 500 |
 | `member.id` | The session gate and the MCP bearer check |
-| `error.type`, `error.message`, `error.stack` | The error that became a 500 |
+| `error.type`, `error.code`, `error.failed_query`, `error.stack` | The error that became a 500, without its message, which can quote what a person typed |
 | `product.events` | The names passed to `recordProductEvent` during the request |
 | `<slice>.<fact>` | Business context each slice adds, for example `spotify.failure`, `push.failed_hosts`, `calendar_feed.failures`, `free_slots.duration_ms`, `mcp.tools` |
 
@@ -64,7 +64,7 @@ The scheduled streak reminder and the WebSocket handler run inside the same scop
 - `-` The final result of work that outlives its budget is lost. A realtime broadcast that fails after its 1.5 s budget reads `late`, never `failed`, and push sends still running at their deadline report nothing more.
 - `~` `recordProductEvent` keeps writing its own line, because the specs that define those events read them by name. Inside a request, it also appends the name to `product.events`.
 - `~` `free_slots_computed` stops being its own `console.info` line. It becomes `free_slots.*` fields on the `GET /api/free-slots` event. The practice-free-slots spec's p90 watch now reads `free_slots.duration_ms`.
-- `~` last-loop-lepin, banana-rush and talos follow the same shape, each with its own copy, because apps do not import each other. They write to stdout only, because none of them records a Sentry request span (last-loop-lepin sets `tracesSampleRate: 0`, banana-rush and talos set none). They carry no identity field, because the lepin admin session id is a bearer credential, talos has one owner and banana-rush players are anonymous. The `no-console` ban covers every `apps/*/api/src` tree.
+- `~` last-loop-lepin, banana-rush and talos follow the same shape, each with its own copy, because apps do not import each other. Since 2026-12-23 the fields of a failure come from `packages/shared/observability/`, which keeps a query's parameters out of them. They write to stdout only, because none of them records a Sentry request span (last-loop-lepin sets `tracesSampleRate: 0`, banana-rush and talos set none). They carry no identity field, because the lepin admin session id is a bearer credential, talos has one owner and banana-rush players are anonymous. The `no-console` ban covers every `apps/*/api/src` tree.
 
 ## Alternatives considered
 

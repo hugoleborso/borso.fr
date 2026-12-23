@@ -149,7 +149,7 @@ function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
         const shown = world.run('git', ['show', `${move}:${path}`]);
         return shown.status === 0 ? shown.stdout : null;
       });
-      return (onMain === null || after !== onMain) && !isCommentOnlyEdit(path, before, after);
+      return after !== onMain && !isCommentOnlyEdit(path, before, after);
     });
 }
 

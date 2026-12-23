@@ -9,7 +9,8 @@ import {
   startErrorReporting,
   traceIncomingRequest,
 } from './error-reporting.adapter';
-import { redactDatabaseSpan } from './database-span.core';
+import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
+import { redactFailedQuery } from '@borso/shared/observability/failed-query';
 import { isUnrecordedOutgoingRequest } from './error-reporting.core';
 
 const requestSpan = vi.hoisted(() => ({
@@ -77,6 +78,7 @@ describe('startErrorReporting', () => {
         { name: 'NodeFetch', options: { ignoreOutgoingRequests: isUnrecordedOutgoingRequest } },
         { name: 'PostgresJs' },
       ],
+      beforeSend: redactFailedQuery,
       beforeSendSpan: redactDatabaseSpan,
     });
   });
