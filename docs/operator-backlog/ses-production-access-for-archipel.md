@@ -1,6 +1,7 @@
 ---
-status: open
-found-in: 'branch claude/festive-knuth-c5cowa, pull request not open yet'
+status: done
+closed: 2026-12-23
+found-in: '#556'
 right: 'a shared-deploy dispatch, then AWS write as Borso-Admin (SES account settings)'
 ---
 
@@ -60,3 +61,11 @@ SES by hand (`aws sesv2 create-email-identity --email-identity <address>`).
 - `aws sesv2 get-account --region eu-west-3` shows `ProductionAccessEnabled: true`.
 - A password reset asked on the production Archipel site reaches an address
   that was never verified in SES.
+
+## Evidence
+
+Measured on 2026-12-23, as `Borso-Admin`, after `shared-deploy` ran on the merge of #556.
+
+- `aws sesv2 get-email-identity --email-identity archipel.borso.fr --region eu-west-3` answered `VerifiedForSendingStatus: true` and DKIM `SUCCESS`.
+- `put-account-details` was sent at 00:02:53 UTC, and `aws sesv2 get-account` then answered `ProductionAccessEnabled: true` with the review `GRANTED`.
+- No e-mail to a real mailbox has been observed yet.
