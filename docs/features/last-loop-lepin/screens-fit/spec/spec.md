@@ -90,7 +90,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
 3. **Unknown address.** The picture and gaps shrink so that the title, the message and the button fit.
    *Video path.* `/xyz`. Open, try to scroll.
 
-**Names.** The name of a runner, a team or a station, a caption and a note are never cut. They wrap at a space or a hyphen, on as many lines as they need, and what stands beside them gives way. Rows of one list may have different heights. A name of more than 40 characters is written smaller where the screen has no list to scroll. On the position line, when the names have no room side by side, only the points around the runner show their name and time. The others keep a smaller mark, and their name and time for screen readers, and give their width to the names shown. A word is never broken there, up to ten stations at 375 px, unless two very long words stand side by side.
+**Names.** The name of a runner, a team or a station, a caption and a note are never cut. They wrap at a space or a hyphen, on as many lines as they need, and what stands beside them gives way. Rows of one list may have different heights. A name of more than 40 characters is written smaller where the screen has no list to scroll. The receipt keeps one size, because its rows are 15 px already, and so do the runners offered in the relay sheet, which are a list. On the position line, when the names have no room side by side, only the points around the runner show their name and time. The others keep a smaller mark, and their name and time for screen readers, and give their width to the names shown. A word is never broken there, up to ten stations at 375 px, unless two very long words stand side by side.
 
 ### Home and race
 

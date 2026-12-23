@@ -118,3 +118,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 08:43] `visual-validator` after rows changed with psql, a reopened page kept drawing the old rows until indexedDB was deleted by script (where: http://localhost:5174/sessions/<practice>/practice)
 - [2026-12-23 08:43] `visual-validator` both agent-browser sessions were signed out, and a scripted walk then reported an empty scan for 20 login screens (where: pg_restore --clean on the local pragma database)
 - [2026-12-23 08:47] `visual-validator` the typed screenshot printed no [page-health] or [screen-fits] line while the score 5/5 was drawn on two lines (where: http://localhost:5180/ « Semaine » at 375 x 667)
+- [2026-12-23 08:55] `hook:commitlint` commitlint refused a commit message: test(last-loop-lepin): hold the smaller size of a long name in three more places, and the picked photo (where: .husky/commit-msg)

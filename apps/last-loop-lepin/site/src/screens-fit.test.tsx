@@ -376,6 +376,10 @@ function listTabs(name: string): readonly (string | null)[] {
     .map((tab) => tab.textContent);
 }
 
+function nameStation(name: string): PublicRegistrationSettingsDto {
+  return { ...SETTINGS, stations: SETTINGS.stations.map((station) => ({ ...station, name })) };
+}
+
 function openAdminTab(name: string): Promise<void> {
   return tap('button', name);
 }
@@ -558,6 +562,24 @@ describe('screens-fit', () => {
       'the confirmation',
       async (name) => {
         open('/confirmation', { account: 'runner', accountName: name, registration: CONFIRMED });
+      },
+    ],
+    [
+      'the chosen place',
+      async (name) => {
+        open('/admin', {
+          edition: LIVE_EDITION,
+          account: 'organiser',
+          settings: nameStation(name),
+        });
+        await screen.findByRole('option', { name });
+        await userEvent.selectOptions(screen.getByRole('combobox'), name);
+      },
+    ],
+    [
+      'the position line',
+      async (name) => {
+        open('/r/alice', { edition: LIVE_EDITION, settings: nameStation(name) });
       },
     ],
   ])('5. writes a name of more than 40 characters smaller on %s', async (_place, show) => {
@@ -1170,6 +1192,21 @@ describe('screens-fit', () => {
     expect(listCutTexts()).toEqual([]);
   });
 
+  it('20. writes a name of more than 40 characters smaller on the last punch beside the keys', async () => {
+    const readNameClass = async (name: string) => {
+      open('/admin', { edition: LIVE_EDITION, account: 'organiser', ranked: nameAlice(name) });
+      await tap('button', 'Clavier');
+      await tap('button', 'Chiffre 1');
+      await tap('button', 'Pointer');
+      const drawn = (await screen.findByRole('button', { name: 'Annuler' })).previousElementSibling;
+      expect(drawn?.textContent).toContain(name);
+      cleanup();
+      return drawn?.className;
+    };
+    expect(await readNameClass('Maximilienne de Montgolfier')).toContain('font-body leading-[1.2]');
+    expect(await readNameClass(LONGER_NAME)).toContain('font-display');
+  });
+
   it('20. shows the chosen place whole', async () => {
     const [station] = SETTINGS.stations;
     open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
@@ -1229,10 +1266,13 @@ describe('screens-fit', () => {
     await openAdminTab('Coureurs');
     await tap('button', 'Ajouter');
     const readPhoto = () => screen.getByLabelText<HTMLInputElement>(french.admin.runners.photo);
+    expect(screen.getByText(french.common['choose-file'])).toBeDefined();
     await userEvent.type(screen.getByLabelText(french.admin.runners.name), 'Chloé');
     await userEvent.type(screen.getByLabelText('Dossard'), '3');
     await userEvent.upload(readPhoto(), new File(['photo'], 'chloe.png', { type: 'image/png' }));
     expect(readPhoto().files).toHaveLength(1);
+    expect(screen.getByText('chloe.png').className).toContain('break-words');
+    expect(screen.queryByText(french.common['choose-file'])).toBeNull();
     await userEvent.type(screen.getByLabelText('Dossard'), '{Enter}');
     await waitFor(() => {
       expect(sent.map((request) => request.line)).toEqual([
