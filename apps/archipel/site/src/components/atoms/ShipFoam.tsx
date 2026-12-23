@@ -17,7 +17,7 @@ export function ShipFoam({ at }: ShipFoamProps) {
       strokeWidth={HEX_RADIUS * foam.stroke}
       strokeOpacity={foam.strokeOpacity}
       fillOpacity={foam.fillOpacity}
-      className="fill-sea-tile-wave stroke-sea-tile-wave"
+      className="fill-foam stroke-foam"
       data-ship-foam
     />
   );

@@ -34,15 +34,6 @@ describe('composeAccountEmail', () => {
       ].join('\n'),
     });
   });
-
-  it('refuses to write a verification, which the app never asks for', () => {
-    expect(() =>
-      composeAccountEmail(
-        { kind: 'verification', to: 'lou@example.fr', name: 'Lou', token: 't' },
-        PREVIEW_SITE,
-      ),
-    ).toThrow('Last Loop Lépin sends no verification e-mail');
-  });
 });
 
 describe('composeAccountEmailSender', () => {

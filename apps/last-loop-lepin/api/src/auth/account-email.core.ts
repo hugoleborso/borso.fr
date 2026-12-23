@@ -29,9 +29,6 @@ export function composeAccountEmailSender(address: string): string {
 
 // @FollowsBlueprint core-serializer
 export function composeAccountEmail(email: AccountEmail, siteOrigin: string): AccountEmailMessage {
-  if (email.kind !== 'password-reset') {
-    throw new Error(`Last Loop Lépin sends no ${email.kind} e-mail`);
-  }
   return layOutAccountEmail({
     appName: APP_NAME,
     to: email.to,

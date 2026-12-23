@@ -4,6 +4,7 @@ import type { GameState } from '@domain/game-state.types';
 import { HAND_CARDS, countCards, readCount } from '@domain/rules/hand.core';
 import { makeMainPhase, withBuilding, withHand } from '@domain/rules/game-fixture.test-utils';
 import { makeSeaMain, withShips } from '@domain/sea/sea-fixture.test-utils';
+import { projectAction } from './bot-position.core';
 import { drawFrom, viewOf } from './bot-game.test-utils';
 import {
   chooseOptionByValue,
@@ -54,13 +55,13 @@ describe('discardByValue', () => {
       wool: 3,
       brick: 2,
     });
-    const discarded = discardByValue(viewOf(ready, 0), 5, 'builder');
+    const discarded = discardByValue(viewOf(ready, 0), 5, 'builder', projectAction);
     expect(discarded).toEqual({ wool: 3, brick: 2 });
   });
 
   it('breaks a tie between equal cards by the card order', () => {
     const even = withHand(makeMainPhase(0), 0, { wood: 1, brick: 1 });
-    expect(discardByValue(viewOf(even, 0), 1, 'merchant')).toEqual({ wood: 1 });
+    expect(discardByValue(viewOf(even, 0), 1, 'merchant', projectAction)).toEqual({ wood: 1 });
   });
 });
 

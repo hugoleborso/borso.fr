@@ -11,27 +11,12 @@ import type {
 export const ACCOUNT_PAGE_PATH = '/account';
 
 const LINK_PARAMETER_BY_KIND: Readonly<Record<AccountEmailKind, string>> = {
-  verification: 'verify',
   'password-reset': 'reset',
 };
 
 const APP_NAME = 'Archipel';
 
 const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, BilingualAccountEmailWords>> = {
-  verification: {
-    fr: {
-      subject: 'Confirme ton adresse',
-      greeting: (name) => `Bonjour ${name},`,
-      body: 'Ouvre ce lien pour confirmer l’adresse de ton compte Archipel :',
-      ignore: 'Si tu n’as pas créé de compte, ignore ce message.',
-    },
-    en: {
-      subject: 'Confirm your address',
-      greeting: (name) => `Hello ${name},`,
-      body: 'Open this link to confirm the address of your Archipel account:',
-      ignore: 'If you did not create an account, ignore this message.',
-    },
-  },
   'password-reset': {
     fr: {
       subject: 'Choisis un nouveau mot de passe',
@@ -67,8 +52,4 @@ export function composeAccountEmail(email: AccountEmail, siteOrigin: string): Ac
     link: buildAccountLink(email.kind, email.token, siteOrigin),
     words: WORDS_BY_KIND[email.kind],
   });
-}
-
-export function isSignUpUndone(emailDelivery: string): boolean {
-  return emailDelivery === 'refused';
 }

@@ -13,12 +13,11 @@ the pull request asked for it.
 
 ## Behaviours
 
-1. The confirmation and password reset e-mails of Archipel keep their subject,
-   their text, French then English, and their links, character for character.
+1. The password reset e-mail of Archipel keeps its subject, its text, French
+   then English, and its link, character for character.
 2. They leave from the same sender, `Archipel <compte@archipel.borso.fr>`,
    which SES receives unchanged. Only a sender name outside ASCII is encoded.
-3. A refused e-mail has the same effect on a sign-up and on a reset request as
-   before the move.
+3. A refused e-mail has the same effect on a reset request as before the move.
 4. The wide event keeps its fields and their values: `account.email_kind`,
    `account.email_message_id` and `account.email_refused`.
 5. The development server still records the e-mails, lists them, and refuses the
@@ -31,6 +30,12 @@ the pull request asked for it.
 
 - The words of an e-mail stay in the app that sends it. The layout, the
   description of the outcome and the two ways to deliver are shared.
+
+## After the merge of main
+
+Pull request #563 removed the address confirmation of Archipel while this
+branch was open (operator, 2026-12-23). The move follows it: no confirmation
+e-mail exists any more, in Archipel or in the shared package.
 
 ## Out of scope
 

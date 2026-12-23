@@ -2,8 +2,8 @@ import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import type { Merchant } from './cities.types';
 
-const POINTS_PER_METROPOLIS = 2;
-const MERCHANT_POINTS = 1;
+export const POINTS_PER_METROPOLIS = 2;
+export const MERCHANT_POINTS = 1;
 export const HAND_LIMIT_BONUS_PER_WALL = 2;
 
 // @FollowsBlueprint core-decision

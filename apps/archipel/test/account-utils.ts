@@ -16,7 +16,6 @@ const playerSchema = z.object({
   colour: z.string().nullable(),
   isGuest: z.boolean(),
   email: z.string().nullable(),
-  isEmailVerified: z.boolean(),
   signInMethods: z.array(z.enum(['google', 'passkey', 'password'])),
 });
 
@@ -24,9 +23,6 @@ const playerAnswerSchema = z.object({ player: playerSchema });
 const meAnswerSchema = z.object({ player: playerSchema.nullable() });
 const optionsAnswerSchema = z.object({
   options: z.looseObject({ challenge: z.string() }),
-});
-const signedUpSchema = playerAnswerSchema.extend({
-  emailDelivery: z.enum(['sent', 'refused', 'none']),
 });
 const seatedSchema = z.looseObject({ code: z.string(), seatToken: z.string().nullable() });
 const errorSchema = z.object({ error: z.string() });
@@ -81,20 +77,12 @@ export async function readPlayer(response: Response): Promise<PlayerSnapshot> {
   return playerAnswerSchema.parse(await readJson(response)).player;
 }
 
-export async function readSignedUp(response: Response) {
-  return signedUpSchema.parse(await readJson(response));
-}
-
 export async function readMe(browser: Browser): Promise<PlayerSnapshot | null> {
   return meAnswerSchema.parse(await readJson(await browser.request('GET', '/api/me'))).player;
 }
 
 export async function readRefusal(response: Response): Promise<string> {
   return errorSchema.parse(await readJson(response)).error;
-}
-
-export async function readEmailDelivery(response: Response): Promise<string> {
-  return z.object({ emailDelivery: z.string() }).parse(await readJson(response)).emailDelivery;
 }
 
 export async function hostAs(browser: Browser, nickname: string) {
@@ -189,8 +177,8 @@ export async function listGroupMembers(groupId: string): Promise<readonly string
   return rows.map((row) => row.player_id);
 }
 
-export function readLinkToken(text: string, parameter: 'verify' | 'reset'): string {
-  const match = new RegExp(`[?&]${parameter}=([^\\s&]+)`, 'u').exec(text);
-  if (match?.[1] === undefined) throw new Error(`no ${parameter} link in the e-mail`);
+export function readResetToken(text: string): string {
+  const match = /[?&]reset=([^\s&]+)/u.exec(text);
+  if (match?.[1] === undefined) throw new Error('no reset link in the e-mail');
   return decodeURIComponent(match[1]);
 }

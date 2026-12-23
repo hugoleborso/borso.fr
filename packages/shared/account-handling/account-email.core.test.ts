@@ -73,8 +73,8 @@ describe('encodeSenderName', () => {
 describe('describeAccountEmailOutcome', () => {
   it('names the message SES accepted', () => {
     expect(
-      describeAccountEmailOutcome('verification', { outcome: 'sent', messageId: 'm-1' }),
-    ).toEqual({ 'account.email_kind': 'verification', 'account.email_message_id': 'm-1' });
+      describeAccountEmailOutcome('password-reset', { outcome: 'sent', messageId: 'm-1' }),
+    ).toEqual({ 'account.email_kind': 'password-reset', 'account.email_message_id': 'm-1' });
   });
 
   it('names the reason SES refused', () => {

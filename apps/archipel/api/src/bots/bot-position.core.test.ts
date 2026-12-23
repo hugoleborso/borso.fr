@@ -27,6 +27,7 @@ import {
   KNIGHT_PLAY_BONUS,
   PROGRESS_CARD_PLAY_VALUE,
   ROAD_BUILDING_BONUS,
+  buildPosition,
   projectAction,
   readPosition,
 } from './bot-position.core';
@@ -77,6 +78,28 @@ describe('readPosition', () => {
     const walled = withCities(withBuilding(cities, 1, 43, 'city'), { cityWalls: [30, 41, 43] });
     expect(readPosition(viewOf(walled, 0)).handLimit).toBe(9);
     expect(readPosition(viewOf(makeLobby(), 0)).roads).toEqual([]);
+  });
+});
+
+describe('buildPosition', () => {
+  it('keeps one network for the same roads and ships, and joins again when a ship moves', () => {
+    const roads = [{ edge: 41, seat: 0 }] as const;
+    const ships = [{ edge: 36, seat: 0 }] as const;
+    const source = {
+      ...readPosition(viewOf(makeSeaMain(0), 0)),
+      cities: null,
+      publicPoints: 0,
+      seatCount: 4,
+      roads,
+    };
+    const joined = buildPosition({ ...source, ships }).roads;
+    expect(joined).toEqual([...roads, ...ships]);
+    expect(buildPosition({ ...source, ships }).roads).toBe(joined);
+    expect(buildPosition({ ...source, ships: [{ edge: 35, seat: 0 }] }).roads).toEqual([
+      ...roads,
+      { edge: 35, seat: 0 },
+    ]);
+    expect(buildPosition({ ...source, ships: [] }).roads).toBe(roads);
   });
 });
 

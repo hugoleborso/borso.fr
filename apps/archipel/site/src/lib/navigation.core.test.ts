@@ -43,9 +43,9 @@ describe('parseScreen', () => {
   });
 
   it('reads the account, settings, history and groups screens', () => {
-    expect(parseScreen('/account', '?verify=abc')).toEqual({
+    expect(parseScreen('/account', '?reset=abc')).toEqual({
       name: 'account',
-      search: '?verify=abc',
+      search: '?reset=abc',
     });
     expect(parseScreen('/account/')).toEqual({ name: 'account', search: '' });
     expect(parseScreen('/settings')).toEqual({ name: 'settings' });

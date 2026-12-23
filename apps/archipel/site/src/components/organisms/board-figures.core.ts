@@ -2,7 +2,7 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import type { CitiesPublicState, SeaPublicState, SeatView } from '@domain/views/seat-view.types';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import type { BoardLayout, TileLayout } from '@site/lib/board/board-layout.core';
+import type { BoardLayout, PortAnchor, TileLayout } from '@site/lib/board/board-layout.core';
 import { type BoardAddress, keyOfAddress } from '@site/lib/board/board-targets.core';
 import {
   type BlockerSprite,
@@ -14,6 +14,8 @@ import {
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import type { PaintName } from '@site/styles/player-colours.utils';
 import { locateAddress, requireEdgeLayout, requireTileLayout } from './board-places.core';
+
+const LEVEL_COAST = 1e-9;
 
 export interface PlacedFigure<TSprite extends FigureSprite = FigureSprite> {
   readonly key: string;
@@ -82,13 +84,29 @@ export function placeBlocker(tile: TileLayout): Point {
   return { x: centre.x + HEX_RADIUS * across, y: centre.y - HEX_RADIUS * up };
 }
 
-function standBlocker(sprite: BlockerSprite, tile: TileLayout): PlacedFigure<BlockerSprite> {
+export function placePirate(tile: TileLayout, ports: readonly PortAnchor[]): Point {
+  const { centre } = tile;
+  const port = ports.find((anchor) => anchor.tile === tile.id);
+  if (port === undefined) return centre;
+  const { across, above, below } = MARK.pirateBesidePort;
+  const isCoastBelow = port.outward.y < -LEVEL_COAST;
+  return {
+    x: centre.x + HEX_RADIUS * across,
+    y: centre.y + HEX_RADIUS * (isCoastBelow ? below : -above),
+  };
+}
+
+function standBlocker(
+  sprite: BlockerSprite,
+  tile: TileLayout,
+  spot: Point,
+): PlacedFigure<BlockerSprite> {
   return {
     key: sprite,
     address: { kind: 'tile', tile: tile.id },
     sprite,
     colour: null,
-    at: placeBlocker(tile),
+    at: spot,
     isPlanned: false,
   };
 }
@@ -102,8 +120,12 @@ export function placeFigures(request: FiguresRequest): PlacedFigures {
     placeFigure(layout, { kind: 'vertex', vertex }, sprite, start);
   const roads = view.roads.map((road) => layRoad(layout, road.edge, built(road.seat)));
   const pirate = view.sea?.pirate ?? null;
-  const blockers = [standBlocker('blocker', requireTileLayout(layout, view.blocker))];
-  if (pirate !== null) blockers.push(standBlocker('pirate', requireTileLayout(layout, pirate)));
+  const robbed = requireTileLayout(layout, view.blocker);
+  const blockers = [standBlocker('blocker', robbed, placeBlocker(robbed))];
+  if (pirate !== null) {
+    const sailed = requireTileLayout(layout, pirate);
+    blockers.push(standBlocker('pirate', sailed, placePirate(sailed, layout.ports)));
+  }
   const standing = [
     ...view.buildings.map(({ vertex, kind, seat }) =>
       stand(vertex, walls.has(vertex) ? 'walled-city' : kind, built(seat)),
