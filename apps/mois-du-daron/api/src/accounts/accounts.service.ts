@@ -11,13 +11,14 @@ import {
 import {
   endSession,
   findSessionMemberId,
+  hashNewPassword,
   type OpenedSession,
   SESSION_COOKIE_NAME,
   signInWithPseudo,
   signUpWithPseudo,
 } from './account-handling.adapter';
 import { selectAccountRefusal } from './account-refusal.core';
-import { countAccountAttempt } from './accounts.repository';
+import { countAccountAttempt, didReplacePassword } from './accounts.repository';
 import type { SignInInput, SignUpInput } from './accounts.schema';
 import { hasCookieNamed } from './session-cookie.core';
 
@@ -80,4 +81,13 @@ export async function spendAccountAttempt(
   if (isOverBudget(attemptsInWindow, budget)) {
     throw new CompetitionRefusalError('too-many-attempts');
   }
+}
+
+export async function replacePassword(
+  memberId: string,
+  password: string,
+  now: Date,
+): Promise<void> {
+  const isReplaced = await didReplacePassword(memberId, await hashNewPassword(password), now);
+  if (!isReplaced) throw new Error('the member has no password to replace');
 }

@@ -3,6 +3,7 @@ import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
 import { didUpdateTaskLimit, findTaskRow, insertTask, listTaskRows } from './tasks.repository';
 import type { TaskProposal } from './tasks.schema';
@@ -35,6 +36,7 @@ export async function proposeTask(proposal: TaskProposal, reading: TaskReading):
     submittedAt: reading.now,
   });
   recordProductEvent({ event: 'task_proposed', limit: proposal.limit });
+  await alertAdmins({ taskId: id, title: proposal.title });
   return await getTask(id, reading);
 }
 

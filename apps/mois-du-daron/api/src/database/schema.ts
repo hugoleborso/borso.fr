@@ -7,5 +7,6 @@ export {
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
 export { accountAttemptTable, authUserTable } from '../accounts/accounts.schema';
+export { pushSubscriptionTable, vapidKeyPairTable } from '../notifications/notifications.schema';
 export { memberTaskTable, successTable } from '../successes/successes.schema';
 export { taskTable, taskVoteTable } from '../tasks/tasks.schema';

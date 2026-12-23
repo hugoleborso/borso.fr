@@ -7,9 +7,8 @@ export type MemberRow = Pick<
   'id' | 'name' | 'username' | 'goalPoints' | 'isAdmin' | 'photoKey'
 >;
 
-// @FollowsBlueprint repository-query
-export async function findMemberRow(memberId: string): Promise<MemberRow | null> {
-  const [row] = await getDatabase()
+function selectMembers() {
+  return getDatabase()
     .select({
       id: authUserTable.id,
       name: authUserTable.name,
@@ -18,9 +17,17 @@ export async function findMemberRow(memberId: string): Promise<MemberRow | null>
       isAdmin: authUserTable.isAdmin,
       photoKey: authUserTable.photoKey,
     })
-    .from(authUserTable)
-    .where(eq(authUserTable.id, memberId));
+    .from(authUserTable);
+}
+
+// @FollowsBlueprint repository-query
+export async function findMemberRow(memberId: string): Promise<MemberRow | null> {
+  const [row] = await selectMembers().where(eq(authUserTable.id, memberId));
   return row ?? null;
+}
+
+export async function listMemberRows(): Promise<MemberRow[]> {
+  return await selectMembers();
 }
 
 export async function updateGoal(memberId: string, goalPoints: number, now: Date): Promise<void> {
@@ -34,5 +41,16 @@ export async function updatePortrait(memberId: string, photoKey: string, now: Da
   await getDatabase()
     .update(authUserTable)
     .set({ photoKey, updatedAt: now })
+    .where(eq(authUserTable.id, memberId));
+}
+
+export async function updateAdminRight(
+  memberId: string,
+  isAdmin: boolean,
+  now: Date,
+): Promise<void> {
+  await getDatabase()
+    .update(authUserTable)
+    .set({ isAdmin, updatedAt: now })
     .where(eq(authUserTable.id, memberId));
 }

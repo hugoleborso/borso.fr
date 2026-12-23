@@ -10,6 +10,8 @@ import { reportUnexpectedFailure } from './helpers/observability/error-reporting
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
 import { buildMeRouter } from './me/me.controller';
+import { buildMembersRouter } from './members/members.controller';
+import { buildNotificationRouters } from './notifications/notifications.controller';
 import { buildPhotosRouter, buildPortraitsRouter } from './photos/photos.controller';
 import { buildStandingsRouter } from './standings/standings.controller';
 import { buildSuccessRouters } from './successes/successes.controller';
@@ -19,6 +21,7 @@ import { buildTaskAdminRouter } from './tasks/votes.controller';
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter() {
   const successRouters = buildSuccessRouters();
+  const notificationRouters = buildNotificationRouters();
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
@@ -40,6 +43,9 @@ function buildAppRouter() {
     .route('/api/me', buildMeRouter())
     .route('/api/photos', buildPhotosRouter())
     .route('/api/members', buildPortraitsRouter())
+    .route('/api/members', buildMembersRouter())
+    .route('/api/notifications', notificationRouters.memberRouter)
+    .route('/api/notifications', notificationRouters.adminRouter)
     .route('/api/tasks', buildTasksRouter())
     .route('/api/tasks', buildTaskAdminRouter())
     .route('/api/successes', successRouters.adminRouter)

@@ -1,6 +1,9 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { type Database, getDatabase } from '../database/client';
+import { authAccountTable, authSessionTable } from '../database/schema';
 import { accountAttemptTable } from './accounts.schema';
+
+const PASSWORD_PROVIDER_ID = 'credential';
 
 export function lendAccountHandlingDatabase(): Database {
   return getDatabase();
@@ -26,4 +29,26 @@ export async function countAccountAttempt(
     .returning({ count: accountAttemptTable.count });
   if (row === undefined) throw new Error('account_attempt upsert returned no row');
   return row.count;
+}
+
+// @FollowsBlueprint repository-owned-transaction
+export async function didReplacePassword(
+  memberId: string,
+  passwordHash: string,
+  now: Date,
+): Promise<boolean> {
+  return await getDatabase().transaction(async (executor) => {
+    const replaced = await executor
+      .update(authAccountTable)
+      .set({ password: passwordHash, updatedAt: now })
+      .where(
+        and(
+          eq(authAccountTable.userId, memberId),
+          eq(authAccountTable.providerId, PASSWORD_PROVIDER_ID),
+        ),
+      )
+      .returning({ id: authAccountTable.id });
+    await executor.delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
+    return replaced.length > 0;
+  });
 }

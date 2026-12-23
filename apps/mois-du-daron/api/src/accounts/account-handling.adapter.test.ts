@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 
+import { verifyPassword } from 'better-auth/crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = {
@@ -165,5 +166,12 @@ describe('the account handling of Mois du daron', () => {
     });
     expect(await adapter.endSession(HEADERS)).toEqual([SET_COOKIE]);
     expect(api.signOut).toHaveBeenCalledWith({ headers: HEADERS, returnHeaders: true });
+  });
+
+  it('hashes a new password the way a sign-in checks it', async () => {
+    const adapter = await importAdapter();
+    const hash = await adapter.hashNewPassword('tournevis');
+    expect(hash).not.toContain('tournevis');
+    expect(await verifyPassword({ hash, password: 'tournevis' })).toBe(true);
   });
 });

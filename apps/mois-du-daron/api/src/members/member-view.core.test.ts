@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectMember, type StoredMember } from './member-view.core';
+import { projectMember, projectTeam, type StoredMember } from './member-view.core';
 
 const MEMBER: StoredMember = {
   id: 'member-1',
@@ -39,5 +39,33 @@ describe('projectMember', () => {
 
   it('makes an admin of nobody when the deployment names no one', () => {
     expect(projectMember(MEMBER, null).isAdmin).toBe(false);
+  });
+});
+
+describe('projectTeam', () => {
+  it('lists the members in French alphabetical order', () => {
+    const team = projectTeam(
+      [
+        { ...MEMBER, name: 'Zoé' },
+        { ...MEMBER, name: 'Élise' },
+        { ...MEMBER, name: 'Fanfan' },
+      ],
+      null,
+    );
+    expect(team.map((member) => member.pseudo)).toEqual(['Élise', 'Fanfan', 'Zoé']);
+  });
+
+  it('tells the first admin from an admin another one named', () => {
+    const team = projectTeam(
+      [
+        { ...MEMBER, name: 'Chef Atelier', username: 'chef atelier' },
+        { ...MEMBER, isAdmin: true },
+      ],
+      'chef atelier',
+    );
+    expect(team).toMatchObject([
+      { pseudo: 'Chef Atelier', isAdmin: true, isFirstAdmin: true },
+      { pseudo: 'Papa Poule', isAdmin: true, isFirstAdmin: false },
+    ]);
   });
 });

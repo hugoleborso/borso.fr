@@ -9,6 +9,20 @@ is relative to `apps/mois-du-daron/`.
 - The admin right is read from the database at each request, so it ends at the
   first request after it is taken away.
 Held by: `admin.middleware.test.ts` › reads the right again at each request, so it holds and ends at once
+- An admin can remove another one, never themselves.
+Held by: `members.controller.test.ts` › lets no admin remove themselves or the first admin
+- Each route of the application names who may call it, and an admin route
+  refuses a member.
+Held by: `test/route-gates.test.ts` › answers 403 to a member on each admin route
+
+## New password
+
+- A new password ends every session of its member in the same transaction, and no
+  log line holds it.
+Held by: `members.controller.test.ts` › replaces the old password and ends every session of the member, and no other
+- No admin replaces the password of the first admin, nor any password while
+  nobody can tell who the first admin is.
+Held by: `admin-change.core.test.ts` › keeps every password while nobody can tell who the first admin is
 
 ## First admin
 

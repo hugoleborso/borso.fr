@@ -127,3 +127,7 @@ export async function endSession(requestHeaders: Headers): Promise<readonly stri
   });
   return answer.headers.getSetCookie();
 }
+
+export async function hashNewPassword(password: string): Promise<string> {
+  return await hashPassword(password);
+}

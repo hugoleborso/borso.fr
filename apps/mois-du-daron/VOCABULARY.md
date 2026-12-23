@@ -70,7 +70,18 @@ Lives in: `api/src/members/`
 
 Invariants: `api/src/members/INVARIANTS.md`
 
-- Code: `requireAdmin`, `isAdmin`
+- Code: `requireAdmin`, `isAdmin`, `changeAdminRight`
+
+## New password
+
+A password an admin gives a member who lost theirs. The application draws it and
+shows it once.
+
+Lives in: `api/src/members/`
+
+Invariants: `api/src/members/INVARIANTS.md`
+
+- Code: `givePassword`, `buildTemporaryPassword`
 
 ## First admin
 
@@ -219,6 +230,37 @@ declaration after the end. One closed list of codes, each with its status.
 Lives in: `api/src/helpers/errors/`
 
 - Code: `CompetitionRefusalError`, `COMPETITION_REFUSAL_CODES`
+
+## Admin alert
+
+The push each admin gets when a member proposes a task. It opens the vote.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
+
+- Code: `TaskAlert`, `alertAdmins`
+
+## Push subscription
+
+One device of an admin where alerts are on. The browser gives its address and
+its keys.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
+
+- Code: `pushSubscriptionTable`, `subscribeDevice`
+
+## VAPID key pair
+
+The keys a stage signs its pushes with.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
+
+- Code: `vapidKeyPairTable`, `readVapidPublicKey`
 
 ## Assistant
 

@@ -27,3 +27,26 @@ export function projectMember(member: StoredMember, firstAdminKey: string | null
     photoVersion: selectPhotoVersion(member.photoKey),
   };
 }
+
+export interface TeamMemberView extends MemberView {
+  readonly isFirstAdmin: boolean;
+}
+
+export function projectTeamMember(
+  member: StoredMember,
+  firstAdminKey: string | null,
+): TeamMemberView {
+  return {
+    ...projectMember(member, firstAdminKey),
+    isFirstAdmin: member.username === firstAdminKey,
+  };
+}
+
+export function projectTeam(
+  members: readonly StoredMember[],
+  firstAdminKey: string | null,
+): readonly TeamMemberView[] {
+  return members
+    .map((member) => projectTeamMember(member, firstAdminKey))
+    .toSorted((left, right) => left.pseudo.localeCompare(right.pseudo, 'fr'));
+}
