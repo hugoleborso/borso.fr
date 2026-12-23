@@ -50,10 +50,10 @@ export function PracticeHeader(props: PracticeHeaderProps): JSX.Element {
         variant="quiet"
         size="sm"
         icon="setlist"
-        className="self-start"
+        className="h-auto min-h-9 max-w-full self-start py-1 text-left whitespace-normal"
         onClick={props.onOpenSongList}
       >
-        {positionLine}
+        <span className="min-w-0 wrap-anywhere">{positionLine}</span>
       </Button>
     </PinnedHeader>
   );

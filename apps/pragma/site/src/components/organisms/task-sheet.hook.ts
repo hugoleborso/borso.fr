@@ -5,7 +5,6 @@ import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../../lib/queries/tasks.queries';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -30,8 +29,6 @@ export interface OpenTaskSheet {
 export interface TaskSheetController {
   readonly openSheet: OpenTaskSheet | null;
   readonly pendingDeletionId: string | null;
-  readonly pageError: unknown;
-  readonly sheetError: unknown;
   readonly openNewTask: (sessionId?: string | null) => void;
   readonly openTask: (task: TaskShape) => void;
   readonly toggleDone: (task: TaskShape) => void;
@@ -78,28 +75,18 @@ export function useTaskSheet(): TaskSheetController {
     setPendingDeletionId(null);
   };
 
-  const writes = [createTask, updateTask, deleteTask];
-  const changeError = selectChangeFailure(writes);
-
-  const open = (sheet: OpenTaskSheet): void => {
-    forgetFailures(writes);
-    setOpenSheet(sheet);
-  };
-
   return {
     openSheet,
     pendingDeletionId,
-    pageError: openSheet === null ? changeError : null,
-    sheetError: changeError,
     openNewTask: (sessionId = null) => {
-      open({
+      setOpenSheet({
         draftKey: newTaskDraftKey(sessionId),
         values: blankTaskFormFor(sessionId),
         isEditing: false,
       });
     },
     openTask: (task) => {
-      open({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
+      setOpenSheet({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
     },
     toggleDone: (task) => {
       updateTask.mutate({ id: task.id, status: nextStatusAfterToggle(task.status) });

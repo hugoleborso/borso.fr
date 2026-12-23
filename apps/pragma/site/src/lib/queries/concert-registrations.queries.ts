@@ -1,27 +1,25 @@
 /** @Feature concert-registrations */
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type MutationMeta,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import { ApiError, api } from '../api.client';
-import { sendFileToPresignedUrl } from '../object-upload.adapter';
-import { NetworkDropError } from '../read-batch.core';
 import { writeKeepingStaleness } from './cache-write.queries';
 import {
   forgetRegistration,
   rememberFirstRegistration,
   type StoredRegistration,
 } from '../registration-token.adapter';
-import {
-  checkPoster,
-  isPdfPoster,
-  type PosterContentType,
-  PosterRefusal,
-} from '../../routes/concerts/concert-public-page.core';
+import { savePoster } from './concert-poster.queries';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
-import { renderPdfPosterAsPng } from '../pdf-poster.adapter';
 
 export const concertRegistrationKeys = {
   all: ['concert-registrations'] as const,
@@ -87,8 +85,9 @@ export interface RegisterVariables {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useRegisterForConcert() {
+export function useRegisterForConcert(meta?: MutationMeta) {
   return useMutation({
+    meta,
     mutationFn: async (variables: RegisterVariables): Promise<StoredRegistration> => {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations.$post({
         param: { sessionId: variables.sessionId },
@@ -145,8 +144,9 @@ interface AmendVariables {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useAmendRegistration() {
+export function useAmendRegistration(meta?: MutationMeta) {
   return useMutation({
+    meta,
     mutationFn: async (variables: AmendVariables) => {
       const response = await concertRegistrationsApi.registrations[':registrationId'].$patch(
         {
@@ -262,11 +262,6 @@ export function useFanWishSongIds(isEnabled: boolean) {
   });
 }
 
-export interface PosterFile {
-  readonly file: File;
-  readonly contentType: PosterContentType;
-}
-
 interface AnnouncementVariables {
   readonly sessionId: string;
   readonly message?: string | null;
@@ -275,38 +270,11 @@ interface AnnouncementVariables {
   readonly poster?: File | null;
 }
 
-const UPLOAD_REFUSED_STATUS = 502;
-
-async function uploadPoster(sessionId: string, poster: PosterFile): Promise<string> {
-  const minted = await concertRegistrationsApi.concerts[':sessionId']['poster-upload'].$post({
-    param: { sessionId },
-    json: { contentType: poster.contentType, byteSize: poster.file.size },
-  });
-  if (!minted.ok) throw new ApiError(minted.status, `poster upload ${minted.status}`, null);
-  const { uploadUrl, s3Key } = await minted.json();
-  const sent = await sendFileToPresignedUrl(uploadUrl, poster.file);
-  if (sent.kind === 'unreachable') throw new NetworkDropError('poster unreachable');
-  if (sent.kind !== 'sent') throw new ApiError(UPLOAD_REFUSED_STATUS, `poster ${sent.kind}`, null);
-  return s3Key;
-}
-
-async function preparePoster(file: File): Promise<PosterFile> {
-  const isPdf = isPdfPoster(file.type);
-  const image = isPdf ? await renderPdfPosterAsPng(file) : file;
-  const { contentType, refusalKey } = checkPoster(image.type, image.size);
-  if (contentType === null) throw new PosterRefusal(refusalKey ?? 'sessions.posterWrongType');
-  return { file: image, contentType };
-}
-
-async function savePoster(sessionId: string, poster: File | null | undefined) {
-  if (poster === undefined || poster === null) return poster;
-  return await uploadPoster(sessionId, await preparePoster(poster));
-}
-
 // @FollowsBlueprint query-pessimistic-mutation
-export function useSaveConcertAnnouncement() {
+export function useSaveConcertAnnouncement(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     mutationFn: async (variables: AnnouncementVariables) => {
       const posterS3Key = await savePoster(variables.sessionId, variables.poster);
       const response = await concertRegistrationsApi.concerts[':sessionId'].announcement.$patch({

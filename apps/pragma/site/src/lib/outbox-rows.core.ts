@@ -11,7 +11,7 @@ const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
 const IDENTIFIERS_IN_A_ROW = new RegExp(`(?:/${IDENTIFIER})+`, 'giu');
 
-function readIdentifiers(text: string): readonly string[] {
+export function readIdentifiers(text: string): readonly string[] {
   return text.match(ANY_IDENTIFIER) ?? [];
 }
 

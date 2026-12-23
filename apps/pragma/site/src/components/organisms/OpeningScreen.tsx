@@ -16,7 +16,7 @@ export interface OpeningScreenProps {
 }
 
 const OVERLAY_CLASS =
-  'fixed inset-0 z-50 flex h-dvh w-full flex-col items-center justify-center bg-paper px-4';
+  'fixed inset-0 z-60 flex h-dvh w-full flex-col items-center justify-center bg-paper px-4';
 
 const CONTENT_CLASS = 'w-full max-w-sm flex-col items-center gap-8 text-center';
 

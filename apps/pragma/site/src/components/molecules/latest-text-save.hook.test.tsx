@@ -115,6 +115,19 @@ describe('useLatestTextSave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('hands the newest text over when flushed, while an older save waits for its answer', () => {
+    const save = vi.fn<(text: string) => Promise<unknown>>(() => new Promise(() => undefined));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+      result.current.type(FULL_TEXT);
+      result.current.flush();
+      result.current.flush();
+    });
+    expect(save.mock.calls).toEqual([['Fi'], [FULL_TEXT]]);
+  });
+
   it('sends nothing when flushed with nothing new', () => {
     const save = vi.fn(async () => ({}));
     const { result } = renderHook(() => useLatestTextSave({ savedText: 'same', save }));

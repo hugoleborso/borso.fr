@@ -3,8 +3,10 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { whenSaved } from '../../lib/outbox-saving.setup';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
 import { Card } from '../atoms/Card';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { ContactDetailsForm } from './ContactDetailsForm';
 
 // @FollowsBlueprint organism-query-owning
@@ -16,21 +18,22 @@ export function ContactDetailsCard(): JSX.Element {
   return (
     <Card className="p-4 sm:p-6">
       <h3 className="text-body text-ink m-0 mb-3">{t('account.contactDetails')}</h3>
-      <ContactDetailsForm
-        key={`${member.data?.phone ?? ''}-${member.data?.email ?? ''}`}
-        initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}
-        message={contactMessage}
-        onSubmit={async (values) => {
-          setContactMessage(null);
-          await whenSaved(
-            saveContactDetails.mutateAsync({
-              phone: values.phone.length === 0 ? null : values.phone,
-              email: values.email.length === 0 ? null : values.email,
-            }),
-            () => setContactMessage(t('account.contactDetailsSaved')),
-          );
-        }}
-      />
+      <ReadStatus outcome={selectReadOutcome([member])}>
+        <ContactDetailsForm
+          initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}
+          message={contactMessage}
+          onSubmit={async (values) => {
+            setContactMessage(null);
+            await whenSaved(
+              saveContactDetails.mutateAsync({
+                phone: values.phone.length === 0 ? null : values.phone,
+                email: values.email.length === 0 ? null : values.email,
+              }),
+              () => setContactMessage(t('account.contactDetailsSaved')),
+            );
+          }}
+        />
+      </ReadStatus>
     </Card>
   );
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -38,6 +39,7 @@ function answerInstrumentsApi(request: Request): Response {
 function renderInstrumentsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/instruments']}>
         <InstrumentsPage />
       </MemoryRouter>
@@ -110,7 +112,7 @@ describe('the instruments page', () => {
     expect(within(sheet).getByLabelText('Name')).toHaveProperty('value', 'Bass');
   });
 
-  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+  it('says a refused save once, over its open sheet, until the member closes it', async () => {
     stub?.restore();
     stub = stubFetch((request) =>
       Promise.resolve(
@@ -125,18 +127,16 @@ describe('the instruments page', () => {
     fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Cello' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
-    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+    expect((await screen.findByRole('alert')).textContent).toBe(
       'The change could not be saved. Try again.',
     );
     expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
-    );
+    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add an instrument' }));
-    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {

@@ -2,6 +2,8 @@
 
 import type { JSX, KeyboardEvent } from 'react';
 import { useMemo, useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { resolveLineup } from '@domain/lineup.core';
@@ -13,6 +15,7 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
 import { ChordChartViewer } from '../../components/organisms/ChordChartViewer';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { SceneControls } from '../../components/organisms/SceneControls';
 import { SceneTransitionPreview } from '../../components/organisms/SceneTransitionPreview';
 import { SceneTransitionStrip } from '../../components/organisms/SceneTransitionStrip';
@@ -42,7 +45,6 @@ import {
   resolveSceneIndex,
   selectSceneKeyCommand,
 } from './setlist-scene.core';
-import { selectMissingSetlistMessageKey } from './missing-setlist.core';
 import { useSceneSwipe } from './scene-swipe.hook';
 import { useSceneTransitionCard } from './scene-transition-card.hook';
 import { useSceneTransitionPreview } from './scene-transition.hook';
@@ -66,7 +68,7 @@ export function SetlistScenePage(): JSX.Element {
 function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Element {
   const { t } = useTranslation();
   const returnTo = useReturnTo();
-  const setlistQuery = useSetlist(setlistId);
+  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
   const signedInMember = useSignedInMember();
@@ -152,26 +154,28 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
     if (isAutoScrolling) startSceneAutoScroll(speed);
   };
 
-  if (entriesQuery.isLoading || setlistQuery.isLoading || songsQuery.isLoading) {
+  if (selectReadOutcome([entriesQuery, setlistQuery, songsQuery]) === 'loading') {
     return <p className="px-9 py-7 text-ink-soft italic text-meta">{t('common.loading')}</p>;
   }
 
   if (setlist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSetlistMessageKey(setlistQuery.error))}
+        message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />
     );
   }
 
+  const areSongsRead = selectReadOutcome([entriesQuery, songsQuery]) === 'read';
   const headline = buildSceneHeadline(entry, song);
   const chordproText = selectChordProText(chordProCharts[chartSwitch.shownIndex]);
   const setlistName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
 
   return (
     <SceneStage label={t('scene.title')} onClose={leaveScene} onKeyDown={readKey}>
+      <FailureNotice place="in-scene" />
       <header className="shrink-0 flex flex-col gap-3 px-4 sm:px-8 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line lg:flex-row lg:items-center lg:gap-6">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <Button
@@ -185,12 +189,15 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
           </Button>
           <div className="min-w-0">
             <p className={CAPTION_CLASS}>
-              {formatScenePosition(currentIndex, setlistEntries.length)}
-              {' · '}
-              {setlistName}
+              {[
+                ...(entriesQuery.data === undefined
+                  ? []
+                  : [formatScenePosition(currentIndex, setlistEntries.length)]),
+                setlistName,
+              ].join(' · ')}
             </p>
             <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 mt-1 truncate">
-              {headline.title ?? t('scene.unknownSong')}
+              {headline.title ?? (areSongsRead ? t('scene.unknownSong') : null)}
             </h2>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
               {headline.artist === '' ? null : <span>{headline.artist}</span>}
@@ -244,7 +251,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
       >
         {setlistEntries.length === 0 ? (
           <p className="text-center font-display text-title text-stage-ink-dim py-20">
-            {t(entriesQuery.data === undefined ? 'common.readFailed' : 'setlist.emptyList')}
+            {entriesQuery.data === undefined ? null : t('setlist.emptyList')}
           </p>
         ) : (
           <>
@@ -256,7 +263,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             {song === undefined ? null : <SongNotes song={song} tone="dark" className="mb-5" />}
             {chordproText === null ? (
               <p className="text-center font-display text-title text-stage-ink-dim py-20">
-                {songsQuery.data === undefined ? null : t('scene.noChordpro')}
+                {areSongsRead ? t('scene.noChordpro') : null}
               </p>
             ) : (
               <ChordChartViewer

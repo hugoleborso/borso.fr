@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -46,6 +47,7 @@ function renderPanel(
   activeStubs.push(fetchStub);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <ConcertRegistrationsCard sessionId={A_CONCERT} />
     </QueryClientProvider>,
   );
@@ -123,7 +125,7 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
     );
-    expect(await screen.findByText(/The registration was not removed/)).toBeTruthy();
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
     expect(screen.getByText('lea@example.com')).toBeTruthy();
   });
 

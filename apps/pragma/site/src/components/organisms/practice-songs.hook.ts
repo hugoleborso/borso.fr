@@ -1,8 +1,6 @@
 /** @Feature sessions */
 
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
@@ -53,7 +51,6 @@ export function usePracticeSongs<TSong extends PracticeListedSong>(
 export interface OrderPracticeSongs {
   readonly order: () => void;
   readonly isPending: boolean;
-  readonly failure: string | null;
 }
 
 export function useOrderPracticeSongs(
@@ -61,7 +58,6 @@ export function useOrderPracticeSongs(
   practiceSetlists: readonly PooledSetlist[],
   practiceSongs: Pick<PracticeSongs<PracticeListedSong>, 'entriesBySetlistId' | 'songIds'>,
 ): OrderPracticeSongs {
-  const { t } = useTranslation();
   const navigateTo = useNavigateTo();
   const labelOf = useSessionLabel();
   const saveSongs = useSavePracticeSongs();
@@ -86,10 +82,5 @@ export function useOrderPracticeSongs(
       onError: () => undefined,
     });
   };
-  const hasOrderFailed = hasChangeFailed([saveSongs]);
-  return {
-    order,
-    isPending: saveSongs.isPending,
-    failure: hasOrderFailed ? t('sessions.practiceSongs.failure') : null,
-  };
+  return { order, isPending: saveSongs.isPending };
 }

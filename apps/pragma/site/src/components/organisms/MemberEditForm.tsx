@@ -8,7 +8,6 @@ import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import {
@@ -32,7 +31,6 @@ interface MemberEditFormProps {
   readonly instruments: readonly InstrumentRow[];
   readonly assignedInstrumentIds: readonly string[];
   readonly areInstrumentsRead: boolean;
-  readonly saveError: unknown;
   readonly onSave: (values: MemberFormValues) => void;
   readonly onCancel: () => void;
   readonly onInstrumentsChanged: (instrumentIds: readonly string[]) => void;
@@ -121,7 +119,6 @@ export function MemberEditForm({
   instruments,
   assignedInstrumentIds,
   areInstrumentsRead,
-  saveError,
   onSave,
   onCancel,
   onInstrumentsChanged,
@@ -145,22 +142,19 @@ export function MemberEditForm({
         void form.handleSubmit();
       }}
       footer={
-        <>
-          <FailureNotice changeError={saveError} className="basis-full" />
-          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-            {([canSubmit, isSubmitting]) => (
-              <Button
-                icon="check"
-                type="submit"
-                variant="primary"
-                size="lg"
-                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-              >
-                {t('common.save')}
-              </Button>
-            )}
-          </form.Subscribe>
-        </>
+        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
+          {([canSubmit, isSubmitting]) => (
+            <Button
+              icon="check"
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
+            >
+              {t('common.save')}
+            </Button>
+          )}
+        </form.Subscribe>
       }
     >
       <div className="flex flex-col gap-2.5">

@@ -3,10 +3,10 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { useParams } from 'react-router-dom';
-import { selectMissingSketchMessageKey } from './missing-sketch.core';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
@@ -28,7 +28,7 @@ export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
   const returnTo = useReturnTo();
   const { compositionId } = useParams<{ compositionId: string }>();
-  const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined);
+  const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined, SAID_WHEN_GONE);
   const inspirationsQuery = useInspirationsList();
   const rename = useRenameComposition();
   const remove = useDeleteComposition();
@@ -38,7 +38,7 @@ export function SketchPage(): JSX.Element {
 
   const sketch = sketchQuery.data?.sketch ?? null;
 
-  if (sketchQuery.isLoading) {
+  if (selectReadOutcome([sketchQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -48,7 +48,7 @@ export function SketchPage(): JSX.Element {
   if (sketch === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSketchMessageKey(sketchQuery.error))}
+        message={sayWhenGone(sketchQuery.error, t('sketch.notFound'))}
         backTo="/compos"
         backLabel={t('compos.title')}
       />
@@ -57,7 +57,6 @@ export function SketchPage(): JSX.Element {
 
   const { composition } = sketch;
 
-  const hasCatalogueFailed = hasChangeFailed([catalogue]);
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[1280px]">
       <PageHeader
@@ -73,7 +72,6 @@ export function SketchPage(): JSX.Element {
           <SketchHeaderActions
             songId={composition.songId}
             isCataloguing={catalogue.isPending}
-            isCatalogueFailed={hasCatalogueFailed}
             onRename={() => setIsRenaming(true)}
             onCatalogue={() => catalogue.mutate({ id: composition.id })}
           />

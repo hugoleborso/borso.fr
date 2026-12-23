@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type AnimationEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,7 +45,7 @@ const IS_FOLLOW_UP_ASKED = false;
 export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const isOnline = useIsOnline();
-  const signUp = useRegisterForConcert();
+  const signUp = useRegisterForConcert(SAID_BY_SCREEN);
   const [storedRegistration] = useState(() => readStoredRegistration(concert.sessionId));
   const rememberedCheck = useRememberedRegistrationCheck(concert.sessionId, storedRegistration);
   const [hasSignedUpHere, setHasSignedUpHere] = useState(false);

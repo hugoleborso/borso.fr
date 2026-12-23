@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +25,7 @@ function renderModal(songBId: string, queryClient = createIsolatedQueryClient())
   const onClose = vi.fn();
   const view = render(
     <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <TransitionCommentModal
         songAId={SONG_A}
         songBId={songBId}

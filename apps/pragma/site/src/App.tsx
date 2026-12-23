@@ -2,6 +2,7 @@ import { I18nProvider } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route } from 'react-router-dom';
 import { AppShell } from './components/organisms/AppShell';
+import { FailureNotice } from './components/organisms/FailureNotice';
 import { RequireSession } from './components/organisms/RequireSession';
 import { TracedRoutes } from './observability/error-reporting.adapter';
 import { AccountPage } from './routes/account/AccountPage';
@@ -44,6 +45,7 @@ export function App(): JSX.Element {
   return (
     <I18nProvider locale={i18n.language}>
       <BrowserRouter>
+        <FailureNotice />
         <TracedRoutes>
           <Route path="/" element={<ConcertsLandingPage />} />
           <Route path="/login" element={<LoginPage />} />

@@ -19,10 +19,10 @@ export function SetlistAudiencePage(): JSX.Element {
   const setlist = useSetlist(setlistId);
   const concertSessionId = selectConcertSessionId(useSetlistSessions(setlistId));
   const areSessionsRead = selectReadOutcome([useSetlistsList(), useSessionsList()]) === 'read';
-  const setlistName = selectSetlistDisplayName(
-    setlist.data?.setlist.name ?? '',
-    t('setlist.untitled'),
-  );
+  const setlistName =
+    setlist.data === undefined
+      ? t('setlist.title')
+      : selectSetlistDisplayName(setlist.data.setlist.name, t('setlist.untitled'));
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px] flex flex-col">

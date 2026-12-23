@@ -9,9 +9,9 @@ import { debounce } from '../../lib/debounce.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import {
-  NO_SAVE_REFUSAL,
-  type SongSaveRefusal,
-  selectSongSaveRefusal,
+  SAID_WHEN_TRACK_TAKEN,
+  selectTakenTrack,
+  type TakenDeezerTrack,
 } from '../../lib/queries/song-save-refusal.core';
 import { useCreateSong, useSongSearch } from '../../lib/queries/songs.queries';
 import {
@@ -43,10 +43,10 @@ const LABEL_CLASS = 'text-label font-medium tracking-wider text-ink-soft upperca
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
-  const createSong = useCreateSong();
+  const createSong = useCreateSong(SAID_WHEN_TRACK_TAKEN);
   const [draft, setDraft] = useState<AddSongDraft>(() => startAddSongDraft(initialTitle));
   const [searchedTitle, setSearchedTitle] = useState(initialTitle.trim());
-  const [refusal, setRefusal] = useState<SongSaveRefusal>(NO_SAVE_REFUSAL);
+  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const publishSearchedTitle = useMemo(
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
@@ -61,14 +61,14 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   };
 
   const addSong = async (): Promise<void> => {
-    setRefusal(NO_SAVE_REFUSAL);
+    setTakenTrack(null);
     try {
       const song = buildNewSongPayload(draft);
       await whenSaved(createSong.mutateAsync(song), () =>
         navigateTo(`/catalog/${readChosenId(song)}`, { replace: true }),
       );
     } catch (error) {
-      setRefusal(selectSongSaveRefusal(error));
+      setTakenTrack(selectTakenTrack(error));
     }
   };
 
@@ -132,14 +132,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           </Chip>
         ))}
       </div>
-      {refusal.isGenericFailureShown ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('common.writeFailed')}
-        </p>
-      ) : null}
-      {refusal.takenTrack === null ? null : (
-        <DeezerTrackTakenNotice takenTrack={refusal.takenTrack} />
-      )}
+      {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
         <Button
           variant="primary"

@@ -14,14 +14,11 @@ import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
-import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import {
   ImprovementFormSheet,
   type ImprovementFormValues,
 } from '../../components/organisms/ImprovementFormSheet';
-import { ApiError } from '../../lib/api.client';
-import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import {
   type ImprovementRow,
   useCreateImprovement,
@@ -38,9 +35,9 @@ import {
   type ImprovementStatus,
   type StatusFilter,
   filterByStatus,
-  type WriteFailureStatus,
   readStatus,
-  selectErrorMessageKey,
+  SAID_WHEN_REFUSAL_KNOWN,
+  selectRefusalKey,
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
 } from './improvements-page.core';
@@ -68,22 +65,20 @@ const IMPROVEMENT_STATUS_ICON = {
 export function ImprovementsPage(): JSX.Element {
   const { t } = useTranslation();
   const list = useImprovementsList();
-  const create = useCreateImprovement();
-  const update = useUpdateImprovement();
-  const remove = useDeleteImprovement();
-  const vote = useVoteOnImprovement();
+  const create = useCreateImprovement(SAID_WHEN_REFUSAL_KNOWN);
+  const update = useUpdateImprovement(SAID_WHEN_REFUSAL_KNOWN);
+  const remove = useDeleteImprovement(SAID_WHEN_REFUSAL_KNOWN);
+  const vote = useVoteOnImprovement(SAID_WHEN_REFUSAL_KNOWN);
   const [edited, setEdited] = useState<EditedImprovement | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(DEFAULT_STATUS_FILTER);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
   const writes = [create, update, remove, vote];
-  const changeError = selectChangeFailure(writes);
-  const failureStatus: WriteFailureStatus =
-    changeError instanceof ApiError ? changeError.status : null;
-  const failureKey = changeError === null ? null : selectErrorMessageKey(failureStatus);
+  const failureKey =
+    writes.map(({ error }) => selectRefusalKey(error)).find((key) => key !== null) ?? null;
 
   const openForm = (improvement: EditedImprovement): void => {
-    forgetFailures(writes);
+    for (const write of writes.filter(({ isError }) => isError)) write.reset();
     setEdited(improvement);
   };
 
@@ -124,26 +119,31 @@ export function ImprovementsPage(): JSX.Element {
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
 
-  const isListUnread = list.error === null && selectReadOutcome([list]) === 'unread';
+  const outcome = selectReadOutcome([list]);
+  const isLoading = outcome === 'loading';
+  const isRead = outcome === 'read';
+  const isKnownEmpty = isRead && visibleImprovements.length === 0;
+  const countOf = (filter: StatusFilter): number | null =>
+    isRead ? filterByStatus(improvements, filter).length : null;
 
   const filterOptions = [
     {
       value: OPEN_STATUSES,
       label: t('improvements.filterOpen'),
       icon: 'tasks' as const,
-      count: filterByStatus(improvements, OPEN_STATUSES).length,
+      count: countOf(OPEN_STATUSES),
     },
     {
       value: ALL_STATUSES,
       label: t('common.all'),
       icon: 'catalog' as const,
-      count: improvements.length,
+      count: countOf(ALL_STATUSES),
     },
     ...IMPROVEMENT_STATUSES.map((status) => ({
       value: status,
       label: t(selectStatusLabelKey(status)),
       icon: IMPROVEMENT_STATUS_ICON[status],
-      count: filterByStatus(improvements, status).length,
+      count: countOf(status),
     })),
   ];
 
@@ -152,22 +152,16 @@ export function ImprovementsPage(): JSX.Element {
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
         <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
       </PageHeader>
-      <FailureNotice readError={list.error} className="mb-3" />
       {edited !== null || failureKey === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
           {t(failureKey)}
         </p>
       )}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
-        {list.isLoading ? (
+        {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
-        {isListUnread ? (
-          <li className="text-danger text-meta" role="alert">
-            {t('common.readFailed')}
-          </li>
-        ) : null}
-        {visibleImprovements.length === 0 && list.data !== undefined ? (
+        {isKnownEmpty ? (
           <li className="text-ink-soft italic text-meta">{t('improvements.empty')}</li>
         ) : null}
         {visibleImprovements.map((row) => (

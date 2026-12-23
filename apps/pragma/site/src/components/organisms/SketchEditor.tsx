@@ -4,8 +4,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectChangeFailure } from '../../lib/change-set-aside.utils';
-import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import {
@@ -24,7 +23,10 @@ import {
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { readSketchRefusal } from '../../lib/queries/sketch-refusal.core';
+import {
+  readSketchRefusal,
+  SAID_WHEN_SKETCH_RELOADED,
+} from '../../lib/queries/sketch-refusal.core';
 import {
   type SketchRecord,
   useAddSketchLane,
@@ -46,9 +48,8 @@ import { SketchClipSheet } from './SketchClipSheet';
 import { NameSheet } from './NameSheet';
 import { SketchTimeline } from './SketchTimeline';
 
-export interface InspirationLibrary {
+export interface InspirationLibrary extends ScreenRead {
   readonly data: { readonly inspirations: readonly InspirationRecord[] } | undefined;
-  readonly isLoading: boolean;
 }
 
 export interface SketchEditorProps {
@@ -75,12 +76,12 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const inspirations = library.data?.inspirations ?? NO_INSPIRATIONS;
   const libraryOutcome = selectReadOutcome([library]);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const addLane = useAddSketchLane();
-  const renameLane = useRenameSketchLane();
-  const deleteLane = useDeleteSketchLane();
-  const placeClip = usePlaceSketchClip();
-  const moveClip = useMoveSketchClip();
-  const removeClip = useRemoveSketchClip();
+  const addLane = useAddSketchLane(SAID_WHEN_SKETCH_RELOADED);
+  const renameLane = useRenameSketchLane(SAID_WHEN_SKETCH_RELOADED);
+  const deleteLane = useDeleteSketchLane(SAID_WHEN_SKETCH_RELOADED);
+  const placeClip = usePlaceSketchClip(SAID_WHEN_SKETCH_RELOADED);
+  const moveClip = useMoveSketchClip(SAID_WHEN_SKETCH_RELOADED);
+  const removeClip = useRemoveSketchClip(SAID_WHEN_SKETCH_RELOADED);
   const [laneSheet, setLaneSheet] = useState<OpenLaneSheet | null>(null);
   const createInspiration = useCreateInspiration();
   const signedInMember = useSignedInMember();
@@ -92,8 +93,8 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const timeline = projectSketchTimeline(sketch, inspirations);
   const playedPassage = selectPlayedPassage(sketch, inspirations, playingClipId);
   const sheetLaneName = findLaneName(sketch, laneSheet?.laneId ?? null);
-  const refusal = readSketchRefusal(
-    selectChangeFailure([placeClip, moveClip, removeClip, renameLane, deleteLane, addLane]),
+  const isReloaded = [placeClip, moveClip, removeClip, renameLane, deleteLane, addLane].some(
+    ({ error }) => readSketchRefusal(error) !== null,
   );
 
   const clipLabelOf = (clip: TimelineClip): string =>
@@ -164,11 +165,11 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
 
   return (
     <div className="flex flex-col gap-3">
-      {refusal === null ? null : (
+      {isReloaded ? (
         <HintText tone="danger" role="alert">
           {t('sketch.reloaded')}
         </HintText>
-      )}
+      ) : null}
       {sketch.clips.length === 0 ? null : <ReadStatus outcome={libraryOutcome} />}
       {sketch.lanes.length > 0 ? null : <HintText tone="muted">{t('sketch.empty')}</HintText>}
       <SketchTimeline

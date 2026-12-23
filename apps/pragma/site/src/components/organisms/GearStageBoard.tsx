@@ -175,7 +175,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     >
       <div
         hidden={!isStageShown}
-        className="sticky top-(--page-header-height,0px) z-10 h-[42svh] self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-2.5rem)] stage-landscape:top-0 stage-landscape:h-svh"
+        className="sticky top-(--below-page-header) z-10 h-[42svh] self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-2.5rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-svh"
       >
         <ConcertStage
           bridge={bridge}

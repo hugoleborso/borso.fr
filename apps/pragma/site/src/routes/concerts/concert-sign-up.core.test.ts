@@ -5,6 +5,7 @@ import {
   isRegistrationGone,
   isRetryableSignUpFailure,
   selectErrorKeyAt,
+  SAID_WHEN_FOLLOW_UP_REFUSED,
   selectFollowUpErrorKey,
   isSignUpSheetShown,
   selectSignUpError,
@@ -162,9 +163,10 @@ describe('the concert sign-up rules', () => {
     expect(
       selectFollowUpErrorKey(new ApiError(503, 'x', { error: 'external-search-unavailable' })),
     ).toBe('concerts.followUpSearchUnavailable');
-    expect(selectFollowUpErrorKey(new ApiError(422, 'x', { error: 'unknown-member' }))).toBe(
-      'concerts.followUpFailed',
-    );
-    expect(selectFollowUpErrorKey(new Error('offline'))).toBe('concerts.followUpFailed');
+    expect(selectFollowUpErrorKey(new ApiError(422, 'x', { error: 'unknown-member' }))).toBeNull();
+    expect(selectFollowUpErrorKey(new Error('offline'))).toBeNull();
+    const refusedTrack = new ApiError(422, 'x', { error: 'unknown-track' });
+    expect(SAID_WHEN_FOLLOW_UP_REFUSED.isSaidByScreen(refusedTrack)).toBe(true);
+    expect(SAID_WHEN_FOLLOW_UP_REFUSED.isSaidByScreen(new Error('offline'))).toBe(false);
   });
 });

@@ -1,6 +1,12 @@
 /** @Feature sessions */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryMeta,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { buildOptimisticSession } from './optimistic-session.core';
@@ -55,8 +61,8 @@ export function sessionQueryOptions(id: string) {
   });
 }
 
-export function useSession(id: string, isEnabled = true) {
-  return useQuery({ ...sessionQueryOptions(id), enabled: isEnabled });
+export function useSession(id: string, isEnabled = true, meta?: QueryMeta) {
+  return useQuery({ ...sessionQueryOptions(id), enabled: isEnabled, meta });
 }
 
 // @FollowsBlueprint query-optimistic-insert

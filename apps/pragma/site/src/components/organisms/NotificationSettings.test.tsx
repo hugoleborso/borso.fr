@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -62,6 +63,7 @@ async function readAlertText(): Promise<string> {
 function renderSettings(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <NotificationSettings />
     </QueryClientProvider>,
   );
@@ -146,7 +148,7 @@ describe('NotificationSettings', () => {
     api = answerApi(403);
     renderSettings();
     await userEvent.click(await screen.findByRole('button', { name: ENABLE_LABEL }));
-    expect(await readAlertText()).toBe('Could not be enabled.');
+    expect(await readAlertText()).toBe('The change could not be saved. Try again.');
     expect(device.subscribeToPush).not.toHaveBeenCalled();
   });
 
@@ -166,7 +168,7 @@ describe('NotificationSettings', () => {
     device.subscribeToPush.mockRejectedValue(new Error('push service unreachable'));
     renderSettings();
     await userEvent.click(await screen.findByRole('button', { name: ENABLE_LABEL }));
-    expect(await readAlertText()).toBe('Could not be enabled.');
+    expect(await readAlertText()).toBe('The change could not be saved. Try again.');
   });
 
   it('tells an iPhone in the browser to install pragma, with no Enable button', async () => {
@@ -222,7 +224,7 @@ describe('NotificationSettings', () => {
     renderSettings();
     const takes = await screen.findByRole('checkbox', { name: 'New takes' });
     await userEvent.click(takes);
-    expect(await readAlertText()).toBe('That change could not be saved.');
+    expect(await readAlertText()).toBe('The change could not be saved. Try again.');
     expect(isChecked(takes)).toBe(true);
   });
 

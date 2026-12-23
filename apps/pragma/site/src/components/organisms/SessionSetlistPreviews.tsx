@@ -2,7 +2,6 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
@@ -34,14 +33,8 @@ export function SessionSetlistPreviews({
   const { t } = useTranslation();
   const unlinkSetlist = useUnlinkSetlistFromSession();
   const isAddShown = outcome === 'read' && !isEmpty;
-  const hasUnlinkFailed = hasChangeFailed([unlinkSetlist]);
   return (
     <>
-      {hasUnlinkFailed ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('setlist.failure.detach')}
-        </p>
-      ) : null}
       <ReadStatus outcome={outcome} />
       {isEmpty ? (
         <EmptyState

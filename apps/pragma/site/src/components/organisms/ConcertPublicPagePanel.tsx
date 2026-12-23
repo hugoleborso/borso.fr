@@ -17,7 +17,8 @@ import {
   type PosterRefusalKey,
   PRIZE_LABEL_MAX_LENGTH,
   PUBLIC_MESSAGE_MAX_LENGTH,
-  selectPublicPageSaveErrorKey,
+  PosterRefusal,
+  SAID_WHEN_POSTER_REFUSED,
 } from '../../routes/concerts/concert-public-page.core';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -134,16 +135,17 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
 export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProps): JSX.Element {
   const { t } = useTranslation();
   const announcement = useConcertAnnouncement(sessionId);
-  const save = useSaveConcertAnnouncement();
-  const [posterRefusal, setPosterRefusal] = useState<PosterRefusalKey | null>(null);
+  const save = useSaveConcertAnnouncement(SAID_WHEN_POSTER_REFUSED);
+  const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
+  const posterRefusal =
+    fileRefusal ?? (save.error instanceof PosterRefusal ? save.error.refusalKey : null);
   const posterUrl = announcement.data?.posterUrl ?? null;
-  const saveErrorKey = selectPublicPageSaveErrorKey(save.error);
 
   const choosePoster = (files: FileList | null): void => {
     const file = files?.[0];
     if (file === undefined) return;
     const refusalKey = findPosterFileRefusal(file.type, file.size);
-    setPosterRefusal(refusalKey);
+    setFileRefusal(refusalKey);
     if (refusalKey !== null) return;
     save.mutate({ sessionId, poster: file });
   };
@@ -152,7 +154,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
 
   const removePoster = (): void => {
     setIsConfirmingPosterRemoval(false);
-    setPosterRefusal(null);
+    setFileRefusal(null);
     save.mutate({ sessionId, poster: null });
   };
 
@@ -217,11 +219,6 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
             isSaving={save.isPending}
             onSave={saveAnnouncement}
           />
-        )}
-        {saveErrorKey === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(saveErrorKey)}
-          </p>
         )}
       </Card>
 

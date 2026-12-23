@@ -12,11 +12,9 @@ import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
-import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MasteryMatrix } from '../../components/organisms/MasteryMatrix';
-import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import {
@@ -66,10 +64,7 @@ export function MembersPage(): JSX.Element {
   const showView = (next: MembersView): void => {
     setSearchParams({ [MEMBERS_VIEW_PARAM]: next }, { replace: true });
   };
-  const writes = [createMember, updateMember, deleteMember, assignInstruments];
-  const changeError = selectChangeFailure(writes);
   const openMember = (selection: MemberSelection | null): void => {
-    forgetFailures(writes);
     setSelected(selection);
     setIsFormOpen(true);
   };
@@ -120,12 +115,12 @@ export function MembersPage(): JSX.Element {
     assignInstruments.mutate({ memberId, instrumentIds: [...instrumentIds] });
   };
 
+  const isLoading = selectReadOutcome([membersQuery]) === 'loading';
   const outcome = selectReadOutcome([membersQuery, instrumentsQuery]);
-  const isUnreadSaidByMatrix = view === 'mastery' && outcome === 'unread';
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {
     members: (
       <ul className="flex max-w-[640px] flex-col gap-1.5" aria-label={t('members.title')}>
-        {membersQuery.isLoading ? (
+        {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
         {sortedMembers.map((member) => (
@@ -191,11 +186,6 @@ export function MembersPage(): JSX.Element {
           onChange={showView}
         />
       </PageHeader>
-      <FailureNotice
-        changeError={isFormOpen ? null : changeError}
-        readError={isUnreadSaidByMatrix ? null : (membersQuery.error ?? instrumentsQuery.error)}
-        className="mb-3"
-      />
       {panelByView[view]}
       {isFormOpen ? (
         <MemberEditForm
@@ -208,7 +198,6 @@ export function MembersPage(): JSX.Element {
           instruments={sortedInstruments}
           assignedInstrumentIds={assignedInstrumentIds}
           areInstrumentsRead={selectReadOutcome([instrumentsQuery, selectedInstruments]) === 'read'}
-          saveError={changeError}
           onSave={saveMember}
           onCancel={closeForm}
           onInstrumentsChanged={replaceAssignedInstruments}

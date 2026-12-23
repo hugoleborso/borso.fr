@@ -2,7 +2,6 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
@@ -31,7 +30,6 @@ export function BandLinksSection(): JSX.Element {
   const [isAdding, setIsAdding] = useState(false);
   const [linkToDelete, setLinkToDelete] = useState<BandLinkRecord | null>(null);
   const bandLinks = list.data?.bandLinks ?? NO_LINKS;
-  const hasFailed = list.isError || hasChangeFailed([remove]);
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
     await whenSaved(add.mutateAsync({ id: crypto.randomUUID(), ...values }), () =>
@@ -52,11 +50,6 @@ export function BandLinksSection(): JSX.Element {
           onClick={() => setIsAdding(true)}
         />
       </div>
-      {hasFailed ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('bandLinks.failed')}
-        </p>
-      ) : null}
       <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={t('bandLinks.title')}>
         {bandLinks.map((bandLink) => (
           <li key={bandLink.id} className="flex items-center gap-2">

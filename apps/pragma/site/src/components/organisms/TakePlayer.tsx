@@ -4,7 +4,6 @@ import { TAKE_COMMENT_MAX_LENGTH } from '@domain/take-upload.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { z } from 'zod';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
@@ -79,7 +78,6 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
   const [momentChoice, setMomentChoice] = useState<boolean | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
-  const hasCommentFailed = hasChangeFailed([createComment]);
   const comments = commentsQuery.data?.comments ?? NO_COMMENTS;
   const marks = useMemo(
     () => placeMomentMarks(comments, take.durationSeconds),
@@ -140,12 +138,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
       ) : null}
 
       {playbackQuery.data === undefined ? (
-        <p
-          className="text-meta text-ink-soft italic m-0"
-          role={playbackQuery.isError ? 'alert' : 'status'}
-        >
-          {t(playbackQuery.isError ? 'takes.player.loadFailed' : 'common.loading')}
-        </p>
+        <ReadStatus outcome={selectReadOutcome([playbackQuery])} />
       ) : (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- a rehearsal recording has no transcript to caption; the thread below is its only text
         <audio
@@ -238,7 +231,7 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void form.handleSubmit();
+          void form.handleSubmit().catch(() => undefined);
         }}
       >
         <form.Field name="body">
@@ -278,11 +271,6 @@ export function TakePlayer({ take, layout = 'panel', onClose }: TakePlayerProps)
             )}
           </form.Subscribe>
         </div>
-        {hasCommentFailed ? (
-          <p className="text-meta text-danger m-0" role="alert">
-            {t('takes.player.commentFailed')}
-          </p>
-        ) : null}
       </form>
 
       {isPanel ? null : <div className="self-start">{deleteButton}</div>}

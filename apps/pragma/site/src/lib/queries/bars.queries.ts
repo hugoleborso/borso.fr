@@ -1,6 +1,12 @@
 /** @Feature bars */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  type QueryMeta,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
@@ -62,8 +68,9 @@ export function useBarsList() {
 }
 
 // @FollowsBlueprint query-module
-export function useBarPlaceSearch(query: string) {
+export function useBarPlaceSearch(query: string, meta?: QueryMeta) {
   return useQuery({
+    meta,
     queryKey: barKeys.placeSearch(query),
     queryFn: async () => {
       const response = await api.api.bars.search.$get({ query: { query } });

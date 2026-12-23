@@ -1,9 +1,8 @@
 /** @Feature setlists */
 
 import type { JSX } from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving } from '../../lib/outbox-saving.setup';
@@ -34,7 +33,6 @@ export function AttachSetlistDialog({
   const { t } = useTranslation();
   const setlistsQuery = useSetlistsList();
   const linkSetlist = useLinkSetlistToSession();
-  const [hasFailed, setHasFailed] = useState(false);
 
   const sessionsQuery = useSessionsList();
   const candidates = useMemo(
@@ -46,10 +44,9 @@ export function AttachSetlistDialog({
   );
 
   const attach = (setlist: SetlistSummary): void => {
-    setHasFailed(false);
     followSaving(linkSetlist.mutateAsync({ setlist, sessionId }), {
       onSaved: onClose,
-      onError: unlessSetAside(() => setHasFailed(true)),
+      onError: () => undefined,
     });
   };
 
@@ -90,11 +87,6 @@ export function AttachSetlistDialog({
             </span>
           </ListRow>
         ))}
-        {hasFailed ? (
-          <p className="text-meta text-danger" role="alert">
-            {t('setlist.failure.attach')}
-          </p>
-        ) : null}
       </div>
     </Sheet>
   );

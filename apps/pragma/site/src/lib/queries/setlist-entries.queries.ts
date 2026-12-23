@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
 import {
+  type MutationMeta,
   queryOptions,
   useMutation,
   useQueries,
@@ -151,9 +152,10 @@ export type SetlistEntryPatch = Parameters<
 >[0]['json'];
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useUpdateSetlistEntry() {
+export function useUpdateSetlistEntry(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: ENTRY_WRITE_SCOPE,
     mutationKey: ENTRY_MUTATION_KEY,
     mutationFn: async (variables: { setlistId: string; entryId: string } & SetlistEntryPatch) => {

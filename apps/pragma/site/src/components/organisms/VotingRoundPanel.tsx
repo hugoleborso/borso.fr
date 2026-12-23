@@ -4,7 +4,6 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ReadOutcome, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import {
   useConcertVoteState,
   useOpenRound,
@@ -19,8 +18,10 @@ import {
   buildShortVoteAddress,
   buildVoteAddress,
   hasAnyRoundOpened,
+  isRoundAlreadyOpen,
   type RoundHistoryLine,
   type RoundOutcome,
+  SAID_WHEN_ROUND_ALREADY_OPEN,
   selectParticipation,
   selectRoundHistoryLines,
 } from './voting-round-panel.core';
@@ -38,7 +39,8 @@ export function VotingRoundPanel({
   const { t, i18n } = useTranslation();
   const voteState = useConcertVoteState(sessionId, null);
   const history = useRoundHistory(sessionId);
-  const openRound = useOpenRound();
+  const openRound = useOpenRound(SAID_WHEN_ROUND_ALREADY_OPEN);
+  const isAlreadyOpen = isRoundAlreadyOpen(openRound.error);
 
   const round = voteState.data?.state.round ?? null;
   const isRoundOpen = round?.isOpen === true;
@@ -83,11 +85,11 @@ export function VotingRoundPanel({
           >
             {t('audience.openRound')}
           </Button>
-          {openRound.error === null ? null : (
+          {isAlreadyOpen ? (
             <p className="text-meta text-danger m-0" role="alert">
-              {t(selectUnkeptFailureKey(openRound.error, 'audience.openRoundFailed'))}
+              {t('audience.roundAlreadyOpen')}
             </p>
-          )}
+          ) : null}
           {isParticipationShown ? (
             <p className="text-meta text-ink-soft m-0">
               {participation.sharePercent === null

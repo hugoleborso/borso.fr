@@ -1,23 +1,24 @@
 /** @Feature auth */
 
 import type { JSX } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/atoms/Card';
 import { RecoverPasswordForm } from '../components/organisms/RecoverPasswordForm';
-import { ApiError } from '../lib/api.client';
-import { selectUnkeptFailureKey } from '../lib/needs-network.utils';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { useRecoverPassword } from '../lib/queries/auth.queries';
-import { DEFAULT_POST_LOGIN_PATH, selectRecoverErrorMessageKey } from './login.core';
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  SAID_WHEN_RECOVERY_REFUSED,
+  selectRecoveryRefusalKey,
+} from './login.core';
 
 // @FollowsBlueprint route-detail-page
 export function RecoverPage(): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
-  const recoverPassword = useRecoverPassword();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const recoverPassword = useRecoverPassword(SAID_WHEN_RECOVERY_REFUSED);
+  const refusalKey = selectRecoveryRefusalKey(recoverPassword.error);
 
   return (
     <main className="min-h-dvh flex items-center justify-center bg-paper px-4 py-8">
@@ -27,18 +28,10 @@ export function RecoverPage(): JSX.Element {
         </h1>
         <p className="text-meta text-ink-soft mb-6">{t('auth.recoverIntro')}</p>
         <RecoverPasswordForm
-          serverError={serverError}
+          serverError={refusalKey === null ? null : t(refusalKey)}
           onSubmit={async (values) => {
-            setServerError(null);
-            try {
-              await recoverPassword.mutateAsync(values);
-              navigateTo(DEFAULT_POST_LOGIN_PATH, { replace: true });
-            } catch (error) {
-              const status = error instanceof ApiError ? error.status : null;
-              setServerError(
-                t(selectUnkeptFailureKey(error, selectRecoverErrorMessageKey(status))),
-              );
-            }
+            await recoverPassword.mutateAsync(values);
+            navigateTo(DEFAULT_POST_LOGIN_PATH, { replace: true });
           }}
         />
         <p className="mt-4 text-meta text-ink-soft">

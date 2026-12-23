@@ -1,11 +1,11 @@
 /** @Feature practice-mode */
 
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
-import { whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { BottomActions } from '../../components/atoms/BottomActions';
@@ -25,15 +25,13 @@ import { selectPracticeTakes } from '../../components/organisms/take-list.core';
 import { TakeList } from '../../components/organisms/TakeList';
 import { TakePlayer } from '../../components/organisms/TakePlayer';
 import { indexTransitionComments } from '../../components/organisms/transition-view.core';
+import { scrollPageToTop } from '../../lib/page-scroll.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useStoredPracticePosition } from '../../lib/practice-position.store';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSession, useSessionsList } from '../../lib/queries/sessions.queries';
-import {
-  useEntriesOfSetlists,
-  useUpdateSetlistEntry,
-} from '../../lib/queries/setlist-entries.queries';
+import { useEntriesOfSetlists } from '../../lib/queries/setlist-entries.queries';
 import { useSetlistsBySession } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTakesOfSession } from '../../lib/queries/takes.queries';
@@ -53,7 +51,6 @@ import {
   serializePracticePosition,
   type StoredPracticePosition,
 } from './practice-mode.core';
-import { selectMissingSessionMessageKey } from './missing-session.core';
 import { buildPracticePath } from './session-page.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 
@@ -81,7 +78,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const returnTo = useReturnTo();
   const labelOf = useSessionLabel();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const sessionQuery = useSession(sessionId);
+  const sessionQuery = useSession(sessionId, true, SAID_WHEN_GONE);
   const sessionsQuery = useSessionsList();
   const setlistsQuery = useSetlistsBySession(sessionId);
   const setlists = setlistsQuery.data?.setlists ?? NO_ROWS;
@@ -94,7 +91,6 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const queued = useSyncExternalStore(takeQueue.subscribe, takeQueue.read, takeQueue.readOnServer);
   const position = useStoredPracticePosition(sessionId);
   const recording = useRecordingSheet();
-  const updateEntry = useUpdateSetlistEntry();
   const [isSongListOpen, setIsSongListOpen] = useState(false);
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
@@ -135,7 +131,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const setlistsOutcome = selectReadOutcome([setlistsQuery]);
   const songsOutcome = setlistsOutcome === 'read' ? setlistEntries.outcome : setlistsOutcome;
 
-  if (sessionQuery.isLoading || songsOutcome === 'loading') {
+  if (selectReadOutcome([sessionQuery]) === 'loading' || songsOutcome === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -145,7 +141,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   if (session === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSessionMessageKey(sessionQuery.error))}
+        message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -179,6 +175,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     const stored = serializePracticePosition(songs, nextIndex, now);
     if (stored !== null) position.save(stored);
     setSelectedTakeId(null);
+    scrollPageToTop();
   };
   const endPractice = (): void => {
     recordProductEvent('practice_mode_ended', { songs_moved_through: screen.position.number });
@@ -278,15 +275,6 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           setlistId={current.setlistId}
           entry={current.entry}
           songTitle={current.title}
-          onSaveNote={(text) =>
-            whenAnsweredOrKept(
-              updateEntry.mutateAsync({
-                setlistId: current.setlistId,
-                entryId: current.entry.id,
-                notes: text,
-              }),
-            )
-          }
           onClose={() => setIsNoteOpen(false)}
         />
       ) : null}

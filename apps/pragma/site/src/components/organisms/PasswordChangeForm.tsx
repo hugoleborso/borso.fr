@@ -12,12 +12,10 @@ export interface PasswordChangeValues {
   readonly newPassword: string;
 }
 
-export type PasswordChangeOutcome = 'answered' | 'cut';
-
 export interface PasswordChangeFormProps {
   readonly message: string | null;
   readonly serverError: string | null;
-  readonly onSubmit: (values: PasswordChangeValues) => Promise<PasswordChangeOutcome>;
+  readonly onSubmit: (values: PasswordChangeValues) => Promise<void>;
 }
 
 // @FollowsBlueprint route-form
@@ -26,9 +24,8 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
   const form = useForm({
     defaultValues: { currentPassword: '', newPassword: '' },
     onSubmit: async ({ value }) => {
-      const outcome = await props.onSubmit(value);
-      const isAnswered = outcome === 'answered';
-      if (isAnswered) form.reset();
+      await props.onSubmit(value);
+      form.reset();
     },
   });
 
@@ -37,7 +34,7 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       className="flex flex-col gap-3"
     >

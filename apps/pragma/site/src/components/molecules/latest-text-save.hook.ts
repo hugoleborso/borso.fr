@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import {
   buildLatestTextSaveState,
-  isInFlightSaveSuperseded,
   type LatestTextSaveEvent,
   type LatestTextSaveState,
   type LatestTextSaveStatus,
   planNextSave,
   reduceLatestTextSave,
   selectLatestTextSaveStatus,
+  selectUnsentText,
 } from './latest-text-save.utils';
 
 export const TEXT_SAVE_PAUSE_MS = 600;
@@ -45,18 +45,17 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
     pendingTimer.current = undefined;
   };
 
-  const sendLatest = (): void => {
-    const text = planNextSave(state.current);
+  const send = (text: string | null): void => {
     if (text === null) return;
     apply({ kind: 'saveStarted', text });
     options.save(text).then(
       () => {
-        options.onSaved?.({ isSuperseded: isInFlightSaveSuperseded(state.current) });
-        apply({ kind: 'saveSucceeded' });
-        sendLatest();
+        options.onSaved?.({ isSuperseded: text !== state.current.latestText });
+        apply({ kind: 'saveSucceeded', text });
+        send(planNextSave(state.current));
       },
       () => {
-        apply({ kind: 'saveFailed' });
+        apply({ kind: 'saveFailed', text });
       },
     );
   };
@@ -67,12 +66,12 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
       clearPending();
       pendingTimer.current = setTimeout(() => {
         pendingTimer.current = undefined;
-        sendLatest();
+        send(planNextSave(state.current));
       }, options.pauseMs ?? TEXT_SAVE_PAUSE_MS);
     },
     flush: () => {
       clearPending();
-      sendLatest();
+      send(selectUnsentText(state.current));
     },
     status,
   };

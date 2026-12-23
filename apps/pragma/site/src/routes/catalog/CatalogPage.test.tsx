@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,6 +22,7 @@ function answerCatalogApi(request: Request): Response {
 function renderCatalogPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/catalog']}>
         <CatalogPage />
       </MemoryRouter>
@@ -47,7 +49,7 @@ describe('the songs page', () => {
       .getByRole('heading', { level: 1, name: 'Songs' })
       .closest('[data-page-header]');
     expect(pinned).not.toBeNull();
-    expect(pinned?.classList.contains('top-0')).toBe(true);
+    expect(pinned?.classList.contains('top-(--failure-notice-height,0px)')).toBe(true);
     expect(pinned?.contains(screen.getByRole('searchbox'))).toBe(true);
     expect(pinned?.contains(screen.getByRole('group', { name: 'Show' }))).toBe(true);
     expect(

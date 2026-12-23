@@ -199,6 +199,7 @@
   :root {
     color-scheme: light dark;
     --visual-viewport-bottom-gap: 0px;
+    --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
   }
 
   html,
@@ -209,7 +210,7 @@
 
   html {
     overflow-x: hidden;
-    scroll-padding-top: var(--page-header-height, 0px);
+    scroll-padding-top: var(--below-page-header);
   }
 
   html:has(dialog[open]) {
@@ -218,6 +219,7 @@
 
   body {
     margin: 0;
+    padding-top: var(--failure-notice-height, 0px);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);

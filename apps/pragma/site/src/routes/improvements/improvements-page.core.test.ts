@@ -1,3 +1,4 @@
+import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   IMPROVEMENT_KINDS,
@@ -5,7 +6,8 @@ import {
   DEFAULT_STATUS_FILTER,
   filterByStatus,
   readStatus,
-  selectErrorMessageKey,
+  SAID_WHEN_REFUSAL_KNOWN,
+  selectRefusalKey,
   selectImprovementDeletionEffect,
   selectKindBadgeKey,
   selectKindLabelKey,
@@ -95,18 +97,21 @@ describe('readStatus', () => {
   });
 });
 
-describe('selectErrorMessageKey', () => {
-  it('names the refusal, the signed-out and the gone cases', () => {
-    expect(selectErrorMessageKey(400)).toBe('improvements.errorRefused');
-    expect(selectErrorMessageKey(401)).toBe('improvements.errorSignedOut');
-    expect(selectErrorMessageKey(404)).toBe('improvements.errorGone');
+describe('selectRefusalKey', () => {
+  it.each([
+    [400, 'improvements.errorRefused'],
+    [404, 'improvements.errorGone'],
+  ])('says what a %i means in the page', (status, key) => {
+    const refusal = new ApiError(status, 'improvement', null);
+    expect(selectRefusalKey(refusal)).toBe(key);
+    expect(SAID_WHEN_REFUSAL_KNOWN.isSaidByScreen(refusal)).toBe(true);
   });
 
-  it('falls back to the unknown message for a status it has no words for', () => {
-    expect(selectErrorMessageKey(500)).toBe('improvements.errorUnknown');
-  });
-
-  it('falls back to the unknown message when the failure carried no status', () => {
-    expect(selectErrorMessageKey(null)).toBe('improvements.errorUnknown');
-  });
+  it.each([null, new Error('offline'), new ApiError(422, 'improvement 422', null)])(
+    'leaves %s to the notice',
+    (error) => {
+      expect(selectRefusalKey(error)).toBeNull();
+      expect(SAID_WHEN_REFUSAL_KNOWN.isSaidByScreen(error)).toBe(false);
+    },
+  );
 });

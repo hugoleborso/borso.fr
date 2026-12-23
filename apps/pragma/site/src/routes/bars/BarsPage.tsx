@@ -1,6 +1,7 @@
 import { BAR_STATUSES, type BarStatus, type ConcertMood } from '@domain/bar-profile.core';
 /** @Feature bars */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +9,7 @@ import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
-import { FailureNotice } from '../../components/molecules/FailureNotice';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import {
@@ -17,7 +18,6 @@ import {
 } from '../../components/molecules/media-query-matching.hook';
 import { BarsKanban } from '../../components/organisms/BarsKanban';
 import { BarsList, type BarsListRow } from '../../components/organisms/BarsList';
-import { forgetFailures, selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { didCopyTextToClipboard } from '../../lib/clipboard.adapter';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
@@ -79,14 +79,6 @@ export function BarsPage(): JSX.Element {
   const updateBar = useUpdateBar();
   const deleteBar = useDeleteBar();
   const saveTemplate = useSaveOutreachTemplate();
-  const barWrites = [createBar, updateBar, deleteBar];
-  const barError = selectChangeFailure(barWrites);
-  const isSheetOpen = formInitial !== null || isTemplateOpen;
-
-  const openForm = (bar: BarFormInitial): void => {
-    forgetFailures(barWrites);
-    setFormInitial(bar);
-  };
 
   const bars = useMemo<readonly BarRow[]>(() => barsQuery.data?.bars ?? NO_BARS, [barsQuery.data]);
   const sortedBars = useMemo(() => sortBarsByName(bars), [bars]);
@@ -170,7 +162,7 @@ export function BarsPage(): JSX.Element {
   };
 
   const openBar = (barId: string): void => {
-    openForm(selectFormForBar(bars, barId, formInitial ?? BLANK_BAR_FORM));
+    setFormInitial(selectFormForBar(bars, barId, formInitial ?? BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
@@ -228,14 +220,7 @@ export function BarsPage(): JSX.Element {
         }
       />
 
-      <FailureNotice
-        changeError={isSheetOpen ? null : selectChangeFailure([...barWrites, saveTemplate])}
-        readError={barsQuery.error}
-        className="mb-3"
-      />
-      {barsQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={selectReadOutcome([barsQuery])} />
 
       {copyMessage === null ? null : <p className="text-meta text-ink-soft mb-3">{copyMessage}</p>}
       {panelByView[selectVisibleBarsView(view, isNarrow)]}
@@ -246,7 +231,6 @@ export function BarsPage(): JSX.Element {
           owners={owners}
           copyMessageLabel={t('bars.outreachCopy')}
           onCopyMessage={(barName) => void copyMessageForBar(barName)}
-          saveError={barError}
           onSubmit={saveBar}
           onCancel={() => setFormInitial(null)}
           leading={
@@ -273,7 +257,12 @@ export function BarsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(BLANK_BAR_FORM)}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon="plus"
+          onClick={() => setFormInitial(BLANK_BAR_FORM)}
+        >
           {t('bars.newBar')}
         </Button>
       </BottomActions>

@@ -1,6 +1,8 @@
 /** @Feature songs */
 
 import {
+  type MutationMeta,
+  type QueryMeta,
   queryOptions,
   useMutation,
   useMutationState,
@@ -11,12 +13,8 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
-import {
-  didLastSongWriteFail,
-  selectLastSongWriteError,
-  selectSongThatLostItsLastWrite,
-} from './song-write-failure.core';
-import { type SongSaveRefusal, selectLastSongWriteFailure } from './song-save-refusal.core';
+import { selectLastSongWriteError } from './song-write-failure.core';
+import { selectTakenTrack, type TakenDeezerTrack } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
 import { readChosenId, withChosenId } from './chosen-identifier.store';
 
@@ -74,12 +72,13 @@ export function useSongsList() {
   return useQuery(songsListQueryOptions());
 }
 
-export function useSong(id: string, isEnabled = true) {
-  return useQuery({ ...songQueryOptions(id), enabled: isEnabled });
+export function useSong(id: string, isEnabled = true, meta?: QueryMeta) {
+  return useQuery({ ...songQueryOptions(id), enabled: isEnabled, meta });
 }
 
-export function useSongSearch(query: string) {
+export function useSongSearch(query: string, meta?: QueryMeta) {
   return useQuery({
+    meta,
     queryKey: songKeys.search(query),
     queryFn: async () => {
       const response = await api.api.songs.search.$get({ query: { q: query } });
@@ -115,9 +114,10 @@ export function useSongPreview(id: string, isEnabled: boolean) {
  * @BlueprintUsage Use for an insert, where the only thing the client cannot predict is the identifier the server assigns.
  * @BlueprintDescription Writes the row under an identifier the client generates, keeps that identifier in the mutation context, and swaps the row for the one the response carries in `onSuccess`, so the insert settles from its own answer. That is what lets it drop the `onSettled` refetch every other write dropped: a `GET` fired straight after the `POST` can be served by another connection that has not seen the commit, and it would take the new row back out of the list it was just added to.
  */
-export function useCreateSong() {
+export function useCreateSong(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
     mutationFn: async (variables: SongCreateVariables) => {
@@ -167,9 +167,10 @@ export function useCreateSong() {
  * @BlueprintUsage Use for a write whose new state the client can predict, so the change shows before the server answers.
  * @BlueprintDescription Cancels the in flight reads for every key it is about to touch, snapshots them, writes the predicted rows, and returns the snapshots as the mutation context so `onError` can put them back verbatim. `onSuccess` then overwrites those rows with the one the response carries, which is not the same thing as refetching: a `GET` fired at this moment can be served by a connection that has not seen the commit and would undo the write the user is looking at, whereas the response is the commit. Predicting is not enough on its own, because a write the server enriches — here a Spotify id resolved from the song's ISRC — leaves the client holding a value it had no way to guess. It declares the file's write `scope`, so a second write waits for the first answer instead of racing it to the database, while its `onMutate` still runs at once.
  */
-export function useUpdateSong() {
+export function useUpdateSong(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
     mutationFn: async (variables: SongUpdateVariables) => {
@@ -226,27 +227,12 @@ export function useUpdateSong() {
   });
 }
 
-export function useLastSongWriteFailure(songId: string): SongSaveRefusal {
-  const songWrites = useSongWrites();
-  return selectLastSongWriteFailure(
-    didLastSongWriteFail(songWrites, songId),
-    selectLastSongWriteError(songWrites, songId),
-  );
-}
-
-export function useSongThatLostItsLastWrite(): string | null {
-  return selectSongThatLostItsLastWrite(useSongWrites());
-}
-
-function useSongWrites() {
-  return useMutationState({
+export function useTrackTakenByLastWrite(songId: string): TakenDeezerTrack | null {
+  const songWrites = useMutationState({
     filters: { mutationKey: songKeys.all },
-    select: (mutation) => ({
-      variables: mutation.state.variables,
-      status: mutation.state.status,
-      error: mutation.state.error,
-    }),
+    select: ({ state }) => ({ variables: state.variables, error: state.error }),
   });
+  return selectTakenTrack(selectLastSongWriteError(songWrites, songId));
 }
 
 // @FollowsBlueprint query-optimistic-mutation

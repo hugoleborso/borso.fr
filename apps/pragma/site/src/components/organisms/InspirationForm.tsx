@@ -3,12 +3,11 @@
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.core';
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { ParseKeys } from 'i18next';
 import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
-import { readInspirationRefusal } from '../../lib/queries/inspiration-refusal.core';
+import { isInspirationDeletedMeanwhile } from '../../lib/queries/inspiration-refusal.core';
 import { useSongSearch } from '../../lib/queries/songs.queries';
 import type { PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -25,7 +24,6 @@ import {
   applyPickedHit,
   changeTitle,
   INSPIRATION_FORM_REFUSAL_KEY,
-  INSPIRATION_SAVE_FAILURE_KEY,
   type InspirationFormRefusal,
   type InspirationFormValues,
   type PickedDeezerHit,
@@ -56,7 +54,7 @@ export function InspirationForm({
 }: InspirationFormProps): JSX.Element {
   const { t } = useTranslation();
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [saveFailureKey, setSaveFailureKey] = useState<ParseKeys | null>(null);
+  const [isGone, setIsGone] = useState(false);
   const [searchedTitle, setSearchedTitle] = useState('');
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
@@ -72,13 +70,13 @@ export function InspirationForm({
     onSubmit: async ({ value }) => {
       const valueRefusal = selectInspirationFormRefusal(value);
       setRefusal(valueRefusal);
-      setSaveFailureKey(null);
+      setIsGone(false);
       const videoId = parseYoutubeVideoId(value.youtubeLink);
       if (valueRefusal !== null || videoId === null) return;
       try {
         await onSave(buildInspirationFields(value, videoId));
       } catch (error) {
-        setSaveFailureKey(INSPIRATION_SAVE_FAILURE_KEY[readInspirationRefusal(error).kind]);
+        setIsGone(isInspirationDeletedMeanwhile(error));
       }
     },
   });
@@ -300,11 +298,11 @@ export function InspirationForm({
             {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
           </HintText>
         )}
-        {saveFailureKey === null ? null : (
+        {isGone ? (
           <HintText tone="danger" role="alert">
-            {t(saveFailureKey)}
+            {t('inspirations.refusal.notFound')}
           </HintText>
-        )}
+        ) : null}
       </div>
     </Sheet>
   );

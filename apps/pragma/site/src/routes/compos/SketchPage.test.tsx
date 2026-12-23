@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -50,6 +51,7 @@ function renderSketchPage(
 ): ReturnType<typeof createIsolatedQueryClient> {
   render(
     <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
         <Routes>
           <Route path="/compos/:compositionId/sketch" element={<SketchPage />} />
@@ -100,7 +102,7 @@ describe('the sketch page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add to catalogue' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The composition was not added to the catalogue. Try again.',
+      'The change could not be saved. Try again.',
     );
     expect(screen.getByRole('button', { name: 'Add to catalogue' })).toHaveProperty(
       'disabled',
@@ -108,7 +110,7 @@ describe('the sketch page', () => {
     );
   });
 
-  it("drops the failure once another member's catalogue links the composition", async () => {
+  it("opens the song once another member's catalogue links the composition, after a failed add", async () => {
     let songId: string | null = null;
     stub = stubFetch((request) => answerApi(songId, SERVER_ERROR_STATUS)(request));
     const queryClient = renderSketchPage();
@@ -119,7 +121,6 @@ describe('the sketch page', () => {
     await queryClient.invalidateQueries();
 
     expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('places a new inspiration on its lane even when the member leaves before the server answers', async () => {
@@ -164,7 +165,7 @@ describe('the sketch page', () => {
     beforeEach(() => onlineManager.setOnline(false));
     afterEach(() => onlineManager.setOnline(true));
 
-    it('opens a composition it holds, and says that the library of its clips could not be loaded', () => {
+    it('opens a composition it holds, and says that the library of its clips could not be loaded', async () => {
       const queryClient = createIsolatedQueryClient();
       const clip = { id: 'clip-1', laneId: 'lane-1', inspirationId: 'unread', offsetSeconds: 0 };
       queryClient.setQueryData(sketchKeys.detail(COMPOSITION_ID), {
@@ -172,15 +173,15 @@ describe('the sketch page', () => {
       });
       renderSketchPage(queryClient);
       expect(screen.getByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
-      expect(screen.getByRole('alert').textContent).toBe(
+      expect((await screen.findByRole('alert')).textContent).toBe(
         'The latest data could not be loaded. Check the connection.',
       );
     });
 
-    it('says the page could not be loaded, not that the composition is gone', () => {
+    it('says the page could not be loaded, not that the composition is gone', async () => {
       renderSketchPage();
-      expect(screen.getByRole('alert').textContent).toBe(
-        'This page could not be loaded. Check the connection, then try again.',
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The latest data could not be loaded. Check the connection.',
       );
     });
   });

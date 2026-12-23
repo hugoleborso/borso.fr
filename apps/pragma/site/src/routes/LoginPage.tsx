@@ -7,20 +7,20 @@ import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
 import { Card } from '../components/atoms/Card';
 import { SignInForm } from '../components/organisms/SignInForm';
-import { ApiError } from '../lib/api.client';
+import { SAID_BY_SCREEN } from '../lib/failure-notice.core';
 import { selectUnkeptFailureKey } from '../lib/needs-network.utils';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { isPasskeySupported } from '../lib/passkey.adapter';
 import { useLogin, usePasskeyLogin } from '../lib/queries/auth.queries';
-import { selectLoginErrorMessageKey, selectPostLoginPath } from './login.core';
+import { selectPostLoginPath, selectSignInRefusalKey, UNKNOWN_LOGIN_ERROR_KEY } from './login.core';
 
 // @FollowsBlueprint route-detail-page
 export function LoginPage(): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
   const location = useLocation();
-  const login = useLogin();
-  const passkeyLogin = usePasskeyLogin();
+  const login = useLogin(SAID_BY_SCREEN);
+  const passkeyLogin = usePasskeyLogin(SAID_BY_SCREEN);
   const [serverError, setServerError] = useState<string | null>(null);
   const hasPasskeySupport = isPasskeySupported();
 
@@ -41,8 +41,8 @@ export function LoginPage(): JSX.Element {
               await login.mutateAsync(values);
               navigateTo(selectPostLoginPath(location.state), { replace: true });
             } catch (error) {
-              const status = error instanceof ApiError ? error.status : null;
-              setServerError(t(selectUnkeptFailureKey(error, selectLoginErrorMessageKey(status))));
+              const refusalKey = selectSignInRefusalKey(error) ?? UNKNOWN_LOGIN_ERROR_KEY;
+              setServerError(t(selectUnkeptFailureKey(error, refusalKey)));
             }
           }}
         />

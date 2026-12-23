@@ -26,7 +26,9 @@ const order = vi.hoisted(() => ({
         { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 1, energy: null },
       ],
     },
-    isError: false,
+    status: 'success',
+    fetchStatus: 'idle',
+    errorUpdateCount: 0,
     isFetchedAfterMount: false,
   },
   updateEntry: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
@@ -75,7 +77,7 @@ describe('SetlistOrderPage', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    order.entries.isError = false;
+    order.entries.status = 'success';
     order.entries.isFetchedAfterMount = false;
     order.updateEntry.mockReset();
     order.reorder.mockReset();
@@ -106,10 +108,11 @@ describe('SetlistOrderPage', () => {
     expect(container.querySelectorAll('li')).toHaveLength(2);
   });
 
-  it('says the order could not be loaded instead of offering the saved copy', () => {
-    order.entries.isError = true;
+  it('offers the way back, neither the saved copy nor a wait, when the order could not be loaded', () => {
+    order.entries.status = 'error';
     renderPage();
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/setlists/set-1"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('Loading');
     expect(container.querySelectorAll('li')).toHaveLength(0);
   });
 
@@ -196,25 +199,18 @@ describe('SetlistOrderPage', () => {
     );
   });
 
-  it('saves the energy changed on a row, and says so when the save fails', () => {
+  it('saves the energy changed on a row', () => {
     order.entries.isFetchedAfterMount = true;
     renderPage();
     const meter = container.querySelector('[role="slider"]');
     act(() => {
       meter?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
-    expect(order.updateEntry).toHaveBeenCalledExactlyOnceWith(
-      { setlistId: 'set-1', entryId: 'entry-1', energy: 6 },
-      expect.objectContaining({ onError: expect.any(Function) }),
-    );
-    expect(container.querySelector('[role="alert"]')).toBeNull();
-    const [, options] = order.updateEntry.mock.calls[0] ?? [];
-    act(() => {
-      options?.onError();
+    expect(order.updateEntry).toHaveBeenCalledExactlyOnceWith({
+      setlistId: 'set-1',
+      entryId: 'entry-1',
+      energy: 6,
     });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'The change was not saved. Check the connection and try again.',
-    );
   });
 
   function seedTwoSongsAndCopyOrder(writeText: ReturnType<typeof vi.fn>): void {

@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { whenSaved } from '../../lib/outbox-saving.setup';
@@ -17,11 +19,10 @@ import {
   useSong,
   useUpdateSong,
 } from '../../lib/queries/songs.queries';
-import { selectMissingSongMessageKey } from './missing-song.core';
 import {
-  NO_SAVE_REFUSAL,
-  type SongSaveRefusal,
-  selectSongSaveRefusal,
+  SAID_WHEN_TRACK_TAKEN,
+  selectTakenTrack,
+  type TakenDeezerTrack,
 } from '../../lib/queries/song-save-refusal.core';
 import { SongEditForm } from '../../components/organisms/SongEditForm';
 import {
@@ -48,11 +49,11 @@ export function SongEditPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefilledTitle = searchParams.get('title') ?? '';
   const isNew = songId === undefined || songId === 'new';
-  const songQuery = useSong(songId ?? '', !isNew);
-  const createSong = useCreateSong();
+  const songQuery = useSong(songId ?? '', !isNew, SAID_WHEN_GONE);
+  const createSong = useCreateSong(SAID_WHEN_TRACK_TAKEN);
   const updateSong = useUpdateSong();
   const deleteSong = useDeleteSong();
-  const [saveRefusal, setSaveRefusal] = useState<SongSaveRefusal>(NO_SAVE_REFUSAL);
+  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
@@ -93,8 +94,7 @@ export function SongEditPage(): JSX.Element {
   const formKey = isNew
     ? `new:${prefilledTitle}`
     : `${songId}:${songQuery.data?.song.id ?? 'loading'}`;
-  const isLoading = !isNew && songQuery.isLoading;
-  const isEditingMissingSong = !isNew && !songQuery.isLoading && songQuery.data === undefined;
+  const songOutcome = isNew ? 'read' : selectReadOutcome([songQuery]);
 
   const saveSong = async (value: SongDraftState): Promise<void> => {
     const body = payloadFromDraft(value);
@@ -109,7 +109,7 @@ export function SongEditPage(): JSX.Element {
         returnTo(`/catalog/${songId}`);
       }
     } catch (error) {
-      setSaveRefusal(selectSongSaveRefusal(error));
+      setTakenTrack(selectTakenTrack(error));
     }
   };
 
@@ -119,17 +119,17 @@ export function SongEditPage(): JSX.Element {
     navigateTo('/catalog', { replace: true });
   };
 
-  if (isLoading) {
+  if (songOutcome === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
       </p>
     );
   }
-  if (isEditingMissingSong) {
+  if (songOutcome === 'unread') {
     return (
       <NotFoundNotice
-        message={t(selectMissingSongMessageKey(songQuery.error))}
+        message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />
@@ -150,7 +150,7 @@ export function SongEditPage(): JSX.Element {
       onDelete={removeSong}
       newLinkUrl={newLinkUrl}
       setNewLinkUrl={setNewLinkUrl}
-      refusal={saveRefusal}
+      takenTrack={takenTrack}
     />
   );
 }

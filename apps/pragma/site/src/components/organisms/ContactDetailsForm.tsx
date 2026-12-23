@@ -36,7 +36,7 @@ export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element 
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       className="flex flex-col gap-2.5"
     >

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { failureNoticeOf } from '../../lib/failure-notice.store';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -36,14 +37,8 @@ function makeEntry(id: string, position: number): MinimalSetlistEntry {
   };
 }
 
-function ProbeBreakActions({
-  sink,
-  onFailure = () => undefined,
-}: {
-  sink: (actions: SetlistBreakActions) => void;
-  onFailure?: () => void;
-}): null {
-  sink(useSetlistBreakActions(SETLIST_ID, onFailure));
+function ProbeBreakActions({ sink }: { sink: (actions: SetlistBreakActions) => void }): null {
+  sink(useSetlistBreakActions(SETLIST_ID));
   return null;
 }
 
@@ -77,7 +72,7 @@ describe('useSetlistBreakActions', () => {
     await flushMicrotasks();
 
     const putBreaksBack = slot.read().rememberPlacement(1);
-    slot.read().withdrawSong(1, () => undefined);
+    slot.read().withdrawSong(1);
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(1);
     queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
       entries: [makeEntry('a', 0), makeEntry('restored', 1), makeEntry('c', 2)],
@@ -114,7 +109,7 @@ describe('useSetlistBreakActions', () => {
     await flushMicrotasks();
 
     const putBreaksBack = slot.read().rememberPlacement(1);
-    slot.read().withdrawSong(1, () => undefined);
+    slot.read().withdrawSong(1);
     queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), {
       breaks: [addedAfterFirstSong, { ...INTERMISSION, songsBefore: 1 }],
     });
@@ -128,6 +123,30 @@ describe('useSetlistBreakActions', () => {
     expect(await reorder?.clone().json()).toEqual({
       entryIds: ['a', 'y', 'restored', 'p', 'c'],
     });
+    tree.unmount();
+  });
+
+  it('takes the break off its old place again when the server refuses the undo', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
+      entries: [makeEntry('a', 0), makeEntry('b', 1), makeEntry('c', 3)],
+    });
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    const refusal = deferred<Response>();
+    stub = stubFetch((request) =>
+      request.method === 'PUT' ? refusal.promise : new Promise(() => undefined),
+    );
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+
+    const putBreaksBack = slot.read().rememberPlacement(1);
+    slot.read().withdrawSong(1);
+    putBreaksBack();
+    await flushTasks();
+    expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(2);
+    refusal.resolve(jsonResponse({ error: 'not-found' }, 404));
+    await flushTasks();
+    expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(1);
     tree.unmount();
   });
 
@@ -220,7 +239,7 @@ describe('useSetlistBreakActions', () => {
     ['a rename', (actions) => actions.listProps.onRenameBreak('p', 'Raffle')],
     ['a removal', (actions) => actions.listProps.onRemoveBreak('p')],
     ['the undo of a song removal', (actions) => actions.rememberPlacement(1)()],
-  ])('tells the page when the server refuses %s', async (_name, makeChange) => {
+  ])('has the notice tell when the server refuses %s', async (_name, makeChange) => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
     stub = stubFetch(async (request) =>
@@ -228,18 +247,15 @@ describe('useSetlistBreakActions', () => {
         ? jsonResponse({ breaks: [INTERMISSION] })
         : jsonResponse({ error: 'not-found' }, 404),
     );
-    const onFailure = vi.fn();
+    const notice = failureNoticeOf(queryClient);
     const slot = createMutateSlot<SetlistBreakActions>();
-    const tree = mountWithClient(
-      queryClient,
-      <ProbeBreakActions sink={slot.sink} onFailure={onFailure} />,
-    );
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
     await flushMicrotasks();
 
     makeChange(slot.read());
     await flushTasks();
 
-    expect(onFailure).toHaveBeenCalledOnce();
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
     tree.unmount();
   });
 });

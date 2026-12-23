@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../../lib/free-slots.utils';
 import { useFreeSlots } from '../../lib/queries/free-slots.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { FreeSlotRow } from '../molecules/FreeSlotRow';
 import { CALENDAR_SECTION_PATH } from './calendar-feed-form.utils';
@@ -114,7 +116,6 @@ const VIEW_COMPONENT: Readonly<Record<FreeSlotsView, (props: ViewProps) => JSX.E
 
 // @FollowsBlueprint organism-query-owning
 export function FreeSlotsPanel({ onBook }: FreeSlotsPanelProps): JSX.Element {
-  const { t } = useTranslation();
   const freeSlotsQuery = useFreeSlots();
   const membersQuery = useMembersList();
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
@@ -132,13 +133,9 @@ export function FreeSlotsPanel({ onBook }: FreeSlotsPanelProps): JSX.Element {
 
   return (
     <div className="flex flex-col gap-2">
-      {freeSlotsQuery.isError ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('freeSlots.error')}
-        </p>
-      ) : (
+      <ReadStatus outcome={selectReadOutcome([freeSlotsQuery])}>
         <View slots={slots} exclusions={exclusions} onBook={onBook} />
-      )}
+      </ReadStatus>
     </div>
   );
 }

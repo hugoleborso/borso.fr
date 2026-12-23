@@ -1,6 +1,12 @@
 /** @Feature inspirations */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type MutationMeta,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import {
@@ -128,9 +134,10 @@ export function useCreateInspiration() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useUpdateInspiration() {
+export function useUpdateInspiration(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
     mutationFn: async ({ id, changes }: InspirationEdit) => {
@@ -163,9 +170,10 @@ export function useUpdateInspiration() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useDeleteInspiration() {
+export function useDeleteInspiration(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
     mutationFn: async ({ id }: { readonly id: string }) => {

@@ -1,6 +1,7 @@
 /** @Feature auth */
 
 import { CALENDAR_FEEDS_PER_MEMBER_MAX } from '@domain/input-limits.core';
+import { ApiError } from '../../lib/api.client';
 
 export const CALENDAR_SECTION_ID = 'calendar';
 
@@ -18,13 +19,20 @@ export function selectCalendarFeedFormMode(
   return isAdding ? 'adding' : 'listing';
 }
 
-const CONFLICT_STATUS = 409;
+export type CalendarFeedRefusalKey = 'account.calendarFeedInvalid' | 'account.calendarFeedsFull';
 
-export function selectCalendarFeedErrorKey(
-  status: number | null,
-): 'account.calendarFeedsFull' | 'account.calendarFeedInvalid' {
-  return status === CONFLICT_STATUS ? 'account.calendarFeedsFull' : 'account.calendarFeedInvalid';
+const REFUSAL_KEY_BY_STATUS = new Map<number, CalendarFeedRefusalKey>([
+  [400, 'account.calendarFeedInvalid'],
+  [409, 'account.calendarFeedsFull'],
+]);
+
+export function selectCalendarFeedRefusalKey(error: unknown): CalendarFeedRefusalKey | null {
+  return error instanceof ApiError ? (REFUSAL_KEY_BY_STATUS.get(error.status) ?? null) : null;
 }
+
+export const SAID_WHEN_FEED_REFUSED = {
+  isSaidByScreen: (error: unknown): boolean => selectCalendarFeedRefusalKey(error) !== null,
+} as const;
 
 export type CalendarFeedSaveOutcome = 'saved' | 'refused';
 

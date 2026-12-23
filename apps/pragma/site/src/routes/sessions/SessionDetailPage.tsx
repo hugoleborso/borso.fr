@@ -1,6 +1,8 @@
 /** @Feature sessions */
 
 import type { JSX } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -8,7 +10,6 @@ import { SessionDetail } from '../../components/organisms/SessionDetail';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSession, useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSetlistsBySession } from '../../lib/queries/setlists.queries';
-import { selectMissingSessionMessageKey } from './missing-session.core';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -21,7 +22,7 @@ const NO_ROWS: readonly never[] = [];
 export function SessionDetailPage(): JSX.Element {
   const { t } = useTranslation();
   const { sessionId } = useParams<{ sessionId: string }>();
-  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
+  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined, SAID_WHEN_GONE);
   const membersQuery = useMembersList();
   const sessionsQuery = useSessionsList();
   const setlistsQuery = useSetlistsBySession(sessionId ?? '', sessionId !== undefined);
@@ -30,9 +31,8 @@ export function SessionDetailPage(): JSX.Element {
   const members = membersQuery.data?.members ?? NO_ROWS;
   const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const setlists = setlistsQuery.data?.setlists ?? NO_ROWS;
-  const isLoading = sessionQuery.isLoading || membersQuery.isLoading || sessionsQuery.isLoading;
 
-  if (isLoading) {
+  if (selectReadOutcome([sessionQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -42,7 +42,7 @@ export function SessionDetailPage(): JSX.Element {
   if (session === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSessionMessageKey(sessionQuery.error))}
+        message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />

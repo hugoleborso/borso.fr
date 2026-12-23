@@ -1,6 +1,7 @@
 export interface ScreenRead {
   readonly data: unknown;
   readonly isLoading: boolean;
+  readonly errorUpdateCount: number;
 }
 
 export type ReadOutcome = 'loading' | 'unread' | 'read';
@@ -9,5 +10,6 @@ export type ReadOutcome = 'loading' | 'unread' | 'read';
 export function selectReadOutcome(reads: readonly ScreenRead[]): ReadOutcome {
   const missing = reads.filter((read) => read.data === undefined);
   if (missing.length === 0) return 'read';
-  return missing.some((read) => read.isLoading) ? 'loading' : 'unread';
+  const isFirstTry = missing.some((read) => read.isLoading && read.errorUpdateCount === 0);
+  return isFirstTry ? 'loading' : 'unread';
 }

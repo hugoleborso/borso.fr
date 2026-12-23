@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,6 +28,7 @@ describe('PasswordChangeCard', () => {
     stub = stubFetch(answer);
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <PasswordChangeCard />
       </QueryClientProvider>,
     );
@@ -50,6 +52,14 @@ describe('PasswordChangeCard', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).not.toContain('network');
     expect(alert.textContent).toContain('attempts');
+  });
+
+  it('leaves any other refusal to the notice, and keeps what was typed', async () => {
+    changePassword(() => Promise.resolve(jsonResponse({ error: 'invalid' }, 422)));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getByLabelText('New password')).toHaveProperty('value', NEXT);
   });
 
   it('empties the fields once the password changed', async () => {

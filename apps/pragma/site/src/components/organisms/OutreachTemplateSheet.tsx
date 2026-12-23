@@ -8,13 +8,11 @@ import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { OUTREACH_PLACEHOLDERS } from '../../routes/bars/outreach-message.core';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 
 export interface OutreachTemplateSheetProps {
   readonly template: string;
   readonly message: string | null;
-  readonly saveError: unknown;
   readonly onSave: (body: string) => void;
   readonly onClose: () => void;
 }
@@ -44,7 +42,6 @@ export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.El
       }}
       footer={
         <>
-          <FailureNotice changeError={props.saveError} className="basis-full" />
           {props.message === null ? null : (
             <span className="text-meta text-ink-soft">{props.message}</span>
           )}

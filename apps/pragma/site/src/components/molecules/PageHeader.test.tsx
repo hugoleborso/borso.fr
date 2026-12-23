@@ -20,7 +20,7 @@ describe('PageHeader', () => {
     const header = renderHeader(<PageHeader title="Members" />);
     expect(header.hasAttribute('data-page-header')).toBe(true);
     expect(header.classList.contains('fixed')).toBe(true);
-    expect(header.classList.contains('top-0')).toBe(true);
+    expect(header.classList.contains('top-(--failure-notice-height,0px)')).toBe(true);
   });
 
   it('carries the back link, the title and the actions, with the pinned rows under them', () => {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -163,7 +164,7 @@ describe('the Add songs sheet', () => {
     expect(alreadyIn.hasAttribute('disabled')).toBe(true);
   });
 
-  it('keeps the sheet open with the picks and an error line when the add fails', async () => {
+  it('keeps the sheet open with the picks when the add fails', async () => {
     batch.mutateAsync.mockRejectedValueOnce(new Error('add 404'));
     const onClose = vi.fn();
     const props = buildProps({ onClose });
@@ -173,7 +174,6 @@ describe('the Add songs sheet', () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).not.toHaveBeenCalled();
     expect(reportSetlistBatchAddFailed).toHaveBeenCalledWith(props.setlistId);
-    expect(screen.getByRole('alert').textContent).toContain('The songs were not added');
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 
@@ -253,7 +253,7 @@ describe('the Add songs sheet', () => {
       act(() => {
         vi.advanceTimersByTime(SEARCH_PAUSE_MS);
       });
-      expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken');
+      expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken', SAID_BY_SCREEN);
     } finally {
       vi.useRealTimers();
     }

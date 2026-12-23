@@ -13,11 +13,7 @@ export function ReadStatus({ outcome, children }: ReadStatusProps): JSX.Element 
   const { t } = useTranslation();
   const contentByOutcome = {
     loading: <HintText tone="muted">{t('common.loading')}</HintText>,
-    unread: (
-      <HintText tone="danger" role="alert">
-        {t('common.readFailed')}
-      </HintText>
-    ),
+    unread: null,
     read: children,
   } as const satisfies Record<ReadOutcome, ReactNode>;
   return <>{contentByOutcome[outcome]}</>;

@@ -9,7 +9,7 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
 import {
   type SongRecord,
-  useLastSongWriteFailure,
+  useTrackTakenByLastWrite,
   useSongPreview,
   useUpdateSong,
 } from '../../lib/queries/songs.queries';
@@ -47,7 +47,6 @@ export interface SongDetailProps {
   readonly members: readonly LineupMember[];
   readonly instruments: readonly LineupInstrument[];
   readonly lineupRows: readonly SongLineupRow[];
-  readonly hasSideLoadFailed: boolean;
   readonly isLineupRead: boolean;
   readonly selectedTakeId: string | null;
   readonly onSelectTake: (takeId: string | null) => void;
@@ -65,7 +64,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   const { song, members, instruments } = props;
   const { t } = useTranslation();
   const updateSong = useUpdateSong();
-  const lastWriteFailure = useLastSongWriteFailure(song.id);
+  const takenTrack = useTrackTakenByLastWrite(song.id);
   const setlistsQuery = useSetlistsList();
   const previewQuery = useSongPreview(song.id, song.deezerTrackId !== null);
   const takesQuery = useTakesOfSong(song.id);
@@ -106,25 +105,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
         onChange={props.onTabChange}
       />
 
-      {props.hasSideLoadFailed ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-
-      {lastWriteFailure.takenTrack === null ? null : (
-        <DeezerTrackTakenNotice takenTrack={lastWriteFailure.takenTrack} />
-      )}
-
-      {lastWriteFailure.isGenericFailureShown ? (
-        <p
-          className="text-danger text-meta border border-danger/40 rounded-md px-3 py-2 flex items-center gap-2"
-          role="alert"
-        >
-          <Icon name="warn" size="sm" />
-          {t('catalog.lastSaveFailed')}
-        </p>
-      ) : null}
+      {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
 
       <div role="tabpanel" className="flex flex-col gap-5">
         {

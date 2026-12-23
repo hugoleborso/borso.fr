@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
@@ -12,6 +13,7 @@ import {
 } from '../../lib/queries/concert-registrations.queries';
 import type { StoredRegistration } from '../../lib/registration-token.adapter';
 import {
+  SAID_WHEN_FOLLOW_UP_REFUSED,
   selectFollowUpErrorKey,
   selectWishSearchLine,
   toggleChoice,
@@ -65,7 +67,7 @@ export function RegistrationFollowUpSheet({
 }: RegistrationFollowUpSheetProps): JSX.Element {
   const { t } = useTranslation();
   const members = useConcertMemberNames(true);
-  const amend = useAmendRegistration();
+  const amend = useAmendRegistration(SAID_WHEN_FOLLOW_UP_REFUSED);
   const form = useForm({
     defaultValues: NO_ANSWER,
     onSubmit: ({ value }) => {
@@ -85,14 +87,13 @@ export function RegistrationFollowUpSheet({
     () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
     [],
   );
-  const search = useSuggestionSearch(settledQuery);
+  const search = useSuggestionSearch(settledQuery, SAID_BY_SCREEN);
   const hits = search.data?.hits ?? [];
   const outcome = selectSuggestionOutcome({
     query: settledQuery,
     isSearching: search.isFetching,
     searchError: search.error,
     hitCount: hits.length,
-    writeError: null,
   });
   const searchLine = selectWishSearchLine(outcome);
   const followUpErrorKey = selectFollowUpErrorKey(amend.error);

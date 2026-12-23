@@ -14,7 +14,6 @@
       "lastUsed": "last used {{timeAgo}}",
       "neverUsed": "never used",
       "revoke": "Revoke",
-      "revokeFailed": "The assistant could not be revoked. Try again.",
       "revokeLabel": "Revoke {{clientName}}",
       "since": "since {{date}}",
       "title": "Connect an assistant",
@@ -40,7 +39,6 @@
     "passkeyLabel": "Name this device",
     "passwordChanged": "Password changed. Your other browsers have been signed out.",
     "phone": "Phone",
-    "passkeyRenameFailed": "The name could not be saved. Try again.",
     "removePasskey": "Remove",
     "signedInAs": "Signed in as",
     "title": "Account",
@@ -180,8 +178,6 @@
     "filterToPlay": "To play",
     "filterWip": "In progress",
     "isrcs": "ISRCs",
-    "lastSaveFailed": "The last save did not go through — what you read below is the song as it was before the edit.",
-    "lastWriteFailed": "The last change to “{{title}}” did not go through — the song is as it was.",
     "linkPlaceholder": "https://…",
     "links": "External links",
     "linksTitle": "External links",
@@ -251,9 +247,9 @@
     "back": "Back",
     "cancel": "Cancel",
     "close": "Close",
+    "closeFailure": "Close this message",
     "delete": "Delete",
     "edit": "Edit",
-    "loadFailed": "This page could not be loaded. Check the connection, then try again.",
     "loading": "Loading…",
     "changeNotSaved": "A change was not saved.",
     "changeRefused": "The server refused a change.",
@@ -272,8 +268,6 @@
   },
   "compos": {
     "addToCatalogue": "Add to catalogue",
-    "catalogueFailed": "The composition was not added to the catalogue. Try again.",
-    "createFailed": "The composition was not created. Try again.",
     "defaultTitle": "Composition {{number}}",
     "delete": "Delete the composition",
     "deleteConfirm": "Delete this composition with its lanes and clips? Its catalogue song and the inspirations stay.",
@@ -303,8 +297,6 @@
     "empty": "Nothing here yet. Write down the first thing that annoys you.",
     "errorGone": "That improvement is no longer there. Reload the page.",
     "errorRefused": "That change was refused. Check the title and the status, then try again.",
-    "errorSignedOut": "You are signed out. Sign in again to keep going.",
-    "errorUnknown": "Something went wrong. Try again in a moment.",
     "filterOpen": "Open",
     "kindBug": "Bug",
     "kindField": "Kind",
@@ -351,8 +343,7 @@
     },
     "refusal": {
       "inUse": "Used by {{sketches}}. Remove its clips there first.",
-      "notFound": "Another member deleted this inspiration.",
-      "unknown": "The change was not saved. Try again."
+      "notFound": "Another member deleted this inspiration."
     },
     "player": {
       "title": "YouTube player: {{title}}",
@@ -495,7 +486,6 @@
     "title": "Next free slots",
     "subtitle": "2 h practice · next 4 weeks",
     "loading": "Reading the calendars…",
-    "error": "The free slots could not be computed.",
     "none": "No evening where everyone is free for 2 hours in the next 4 weeks.",
     "noCalendarAtAll": "Nobody has connected a calendar yet.",
     "connectYours": "Connect yours",
@@ -611,7 +601,6 @@
         "output": "Output {{channel}}"
       }
     },
-    "saveFailed": "The item could not be saved. Try again.",
     "summary": {
       "open": "Open",
       "empty": "Nothing listed yet.",
@@ -661,7 +650,6 @@
       "choose": "Choose songs",
       "concerts": "Concerts",
       "empty": "No songs chosen for this practice yet.",
-      "failure": "The songs could not be saved. Try again.",
       "next": "Next",
       "noConcert": "No concert matches.",
       "noSetlist": "No setlist matches.",
@@ -709,7 +697,6 @@
     "posterWrongType": "The poster must be a PDF or a JPEG, PNG or WebP image.",
     "posterTooLarge": "The poster is larger than 10 MB.",
     "publicMessage": "Public message",
-    "publicPageSaveFailed": "The public page could not be saved.",
     "registrationsTitle": "Signed up ({{count}})",
     "registrationsEmpty": "Nobody has signed up yet.",
     "registrationsSearch": "Search a first name or an email",
@@ -718,7 +705,6 @@
     "registrationRemove": "Remove",
     "registrationRemoveLabel": "Remove {{name}}",
     "registrationRemoveConfirm": "Remove {{name}} ({{email}}) from this concert? They leave the draw. Their wished song stays in the catalogue.",
-    "registrationRemoveFailed": "The registration was not removed. Check the connection and try again.",
     "comingFor": "Coming for {{name}}",
     "wishedSong": "Would love to hear {{title}} · {{artist}}",
     "drawWinners": "Draw 3 winners",
@@ -770,21 +756,7 @@
     "energy": "Energy",
     "energyUnset": "Not set, showing {{value}}",
     "failure": {
-      "load": "Could not load this set. Check the connection and try again.",
-      "remove": "The song was not removed. Check the connection and try again.",
-      "reorder": "The new order was not saved. Check the connection and try again.",
-      "update": "The change was not saved. Check the connection and try again.",
-      "songDefaults": "The song defaults were not saved. Check the connection and try again.",
-      "create": "The setlist was not created. Check the connection and try again.",
-      "copyOrder": "The running order could not be copied to the clipboard.",
-      "rename": "The new name was not saved. Check the connection and try again.",
-      "delete": "The setlist was not deleted. Check the connection and try again.",
-      "attach": "The setlist was not attached to this session. Check the connection and try again.",
-      "detach": "The setlist was not detached. Check the connection and try again.",
-      "openVote": "The vote was not opened. Check the connection and try again.",
-      "addSongs": "The songs were not added. Check the connection and try again.",
-      "restore": "The song was not put back. Check the connection and add it again.",
-      "break": "The break was not saved. Check the connection and try again."
+      "copyOrder": "The running order could not be copied to the clipboard."
     },
     "indexEmpty": "No setlist yet — write the first one.",
     "key": "Key",
@@ -857,7 +829,6 @@
     "addSongsFooterHint": "Added at the end, in the order picked",
     "addSongsConfirm_one": "Add {{count}} song",
     "addSongsConfirm_other": "Add {{count}} songs",
-    "addSongsCreateFailed": "The song could not be created. Check the connection and try again.",
     "addSongsSourceLabel": "Pick songs from",
     "addSongsFromCatalogue": "Catalogue",
     "addSongsFromSetlists": "Setlists",
@@ -997,7 +968,6 @@
     "suggestTitle": "Ask for something else",
     "suggestPlaceholder": "Search a song by title or artist",
     "suggestHint": "Pick a result and it joins the vote.",
-    "suggestFailed": "That song could not be added to the vote.",
     "searchNoResults": "Nothing found under that name.",
     "searchUnavailable": "The song search is unavailable right now. Try again in a moment.",
     "panelTitle": "Audience vote",
@@ -1005,7 +975,7 @@
     "standingTitle": "What the room is choosing",
     "standingEmpty": "Nothing to vote for yet. Songs the room asks for land here too.",
     "openRound": "Open a thirty-second round",
-    "openRoundFailed": "The round could not be opened. A round may already be running.",
+    "roundAlreadyOpen": "A round is already running.",
     "sayThisAddress": "Say this at the microphone:",
     "ballotsCast": "Ballots cast: {{ballots}}",
     "ballotsAgainstCapacity": "{{ballots}} of {{capacity}} in the room voted, {{share}}%",
@@ -1062,15 +1032,13 @@
       "title": "Take",
       "delete": "Delete take",
       "deleteConfirm": "Delete this take and its comments for everyone?",
-      "loadFailed": "The recording could not be loaded.",
       "marks": "Comments on the timeline",
       "markAria": "Go to {{moment}}",
       "noComments": "No comment yet.",
       "commentPlaceholder": "Write a comment",
       "momentToggle": "At {{moment}}",
       "send": "Send",
-      "deleteComment": "Delete comment",
-      "commentFailed": "The comment could not be sent."
+      "deleteComment": "Delete comment"
     }
   },
   "notifications": {
@@ -1079,8 +1047,6 @@
     "unsupported": "Not available in this browser.",
     "installHint": "Add pragma to the home screen first.",
     "enable": "Enable on this device",
-    "enableFailed": "Could not be enabled.",
-    "saveFailed": "That change could not be saved.",
     "categoriesTitle": "Notify me about",
     "categories": {
       "takes": "New takes",
@@ -1176,9 +1142,7 @@
     "delete": "Delete the link",
     "deleteConfirm": "Delete the link “{{label}}”? What it opens stays where it is.",
     "labelMissing": "Give the link a name.",
-    "urlNotHttps": "The address must start with https://.",
-    "saveFailed": "The link was not saved. Try again.",
-    "failed": "The links could not be loaded or changed. Try again."
+    "urlNotHttps": "The address must start with https://."
   },
   "practice": {
     "actions": "Practice actions",
@@ -1201,7 +1165,6 @@
   "consent": {
     "allow": "Allow",
     "deny": "Deny",
-    "failed": "The decision could not be sent. Try again.",
     "invalid": "This authorization request is not valid. Start again from your assistant.",
     "question": "{{clientName}} wants to act on pragma as {{memberFirstName}}.",
     "scope": "It will be able to read and change the band's songs, sessions, setlists, takes, bars and tasks, as you.",
@@ -1217,7 +1180,6 @@
     "pageTitle": "pragma's next gig",
     "instagram": "pragma on Instagram",
     "empty": "No gig planned yet. Come back soon!",
-    "loadFailed": "The gigs could not load.",
     "venueUnknown": "Venue to be announced",
     "posterAlt": "Poster of the gig at {{venue}}",
     "firstName": "First name",
@@ -1235,7 +1197,6 @@
     "wishPlaceholder": "Search a song or an artist…",
     "send": "Send",
     "skip": "Skip",
-    "followUpFailed": "Your answer did not go through. Try again or skip.",
     "rateLimited": "Too many tries at once. Try again in a minute.",
     "followUpTokenRefused": "We could not find your sign-up on this device. You can skip.",
     "followUpTrackRefused": "This song could not be kept. Pick another one.",

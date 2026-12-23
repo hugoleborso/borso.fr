@@ -8,7 +8,6 @@ import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { selectChangeFailure, unlessSetAside } from '../../lib/change-set-aside.utils';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import type { ListedMember } from '../../lib/queries/members.queries';
@@ -33,7 +32,6 @@ import {
 } from '../../routes/sessions/session-page.core';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { PageHeader } from '../molecules/PageHeader';
 import { PracticeReadView } from '../molecules/PracticeReadView';
 import { SessionPrimaryActions } from '../molecules/SessionPrimaryActions';
@@ -93,7 +91,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const [editingConcert, setEditingConcert] = useState(false);
-  const [setlistFailure, setSetlistFailure] = useState<string | null>(null);
   const [setlistChooser, setSetlistChooser] = useState<SetlistChooser>('closed');
   const [pickingInto, setPickingInto] = useState<CreatedSetlist | null>(null);
   const [isChoosingSongs, setIsChoosingSongs] = useState(false);
@@ -180,7 +177,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     const setlist = { name: sessionLabel, sessionId: session.id };
     followSaving(createSetlist.mutateAsync(setlist), {
       onSaved: () => setPickingInto({ id: readChosenId(setlist), name: setlist.name }),
-      onError: unlessSetAside(() => setSetlistFailure(t('setlist.failure.create'))),
+      onError: () => undefined,
       asker: 'page',
     });
   };
@@ -190,7 +187,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     addSongsToNewSetlist();
   };
 
-  const shownError = setlistFailure ?? orderSongs.failure;
   const formattedDate = formatSessionDateTime(session.date, i18n.language);
   const sessionFacts = selectSessionFacts({
     isConcert,
@@ -272,12 +268,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         <SessionViewTabs views={views} value={view} onChange={showView} />
       </PageHeader>
 
-      <FailureNotice changeError={selectChangeFailure([updateSession])} />
-      {shownError === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {shownError}
-        </p>
-      )}
       {panelByView[view]}
 
       {CHOOSER_OPENNESS[setlistChooser] ? (

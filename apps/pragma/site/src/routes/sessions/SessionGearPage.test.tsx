@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -117,6 +118,7 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
 function renderGearPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT_ID}/gear`]}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
@@ -287,7 +289,7 @@ describe('the gear page of a concert', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
     fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'Multiprise' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
-    expect(await within(sheet).findByText('The item could not be saved. Try again.')).toBeTruthy();
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'Multiprise');
   });
 

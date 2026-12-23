@@ -1,5 +1,6 @@
 /** @Feature bars */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +46,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
     publishDebouncedQuery(nextQuery.trim());
   };
 
-  const search = useBarPlaceSearch(debouncedQuery);
+  const search = useBarPlaceSearch(debouncedQuery, SAID_BY_SCREEN);
   const hits = search.data?.hits ?? [];
   const hasSearched = debouncedQuery.length > 0 && !search.isFetching && search.error === null;
 

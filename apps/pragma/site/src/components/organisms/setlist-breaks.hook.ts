@@ -14,8 +14,6 @@ import {
 } from '../../lib/queries/setlist-breaks.queries';
 import { listItemIds, type PlacedBreak, restoreBreakPlacement } from './setlist-breaks.core';
 
-type FailureHandler = (error: unknown) => void;
-
 const NO_BREAK: readonly PlacedBreak[] = [];
 
 export interface SetlistBreakListProps {
@@ -27,14 +25,11 @@ export interface SetlistBreakListProps {
 
 export interface SetlistBreakActions {
   readonly listProps: SetlistBreakListProps;
-  readonly withdrawSong: (songIndex: number, onFailure: FailureHandler) => FailureHandler;
+  readonly withdrawSong: (songIndex: number) => () => void;
   readonly rememberPlacement: (songIndex: number) => () => void;
 }
 
-export function useSetlistBreakActions(
-  setlistId: string,
-  onFailure: FailureHandler,
-): SetlistBreakActions {
+export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
   const breaksQuery = useSetlistBreaks(setlistId);
   const insertBreak = useInsertSetlistBreak();
   const renameBreak = useRenameSetlistBreak();
@@ -55,21 +50,17 @@ export function useSetlistBreakActions(
       entryIds,
       restoreBreakPlacement(currentBreaks, placed, songIndex),
     );
-    const failReorder = following.followReorder(setlistId, orderedIds, onFailure);
-    reorder.mutate({ setlistId, entryIds: orderedIds }, { onError: failReorder });
+    const undoBreaks = following.followReorder(setlistId, orderedIds);
+    reorder.mutate({ setlistId, entryIds: orderedIds }, { onError: undoBreaks });
   };
   return {
     listProps: {
       breaks,
-      onAddBreakAfter: (afterEntryId) =>
-        insertBreak.mutate({ setlistId, afterEntryId }, { onError: onFailure }),
-      onRenameBreak: (breakId, label) =>
-        renameBreak.mutate({ setlistId, breakId, label }, { onError: onFailure }),
-      onRemoveBreak: (breakId) =>
-        deleteBreak.mutate({ setlistId, breakId }, { onError: onFailure }),
+      onAddBreakAfter: (afterEntryId) => insertBreak.mutate({ setlistId, afterEntryId }),
+      onRenameBreak: (breakId, label) => renameBreak.mutate({ setlistId, breakId, label }),
+      onRemoveBreak: (breakId) => deleteBreak.mutate({ setlistId, breakId }),
     },
-    withdrawSong: (songIndex, onRemoveFailed) =>
-      following.withdrawSong(setlistId, songIndex, onRemoveFailed),
+    withdrawSong: (songIndex) => following.withdrawSong(setlistId, songIndex),
     rememberPlacement: (songIndex) => putBreaksBackTo(breaks, songIndex),
   };
 }

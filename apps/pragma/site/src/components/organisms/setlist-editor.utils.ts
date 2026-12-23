@@ -5,14 +5,6 @@ import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import type { SongStatus } from '@domain/song-status.core';
 import type { EntrySheetSong } from './SetlistEntrySheet';
 
-export type SetlistFailureKey =
-  | 'setlist.failure.load'
-  | 'setlist.failure.remove'
-  | 'setlist.failure.restore'
-  | 'setlist.failure.update'
-  | 'setlist.failure.songDefaults'
-  | 'setlist.failure.break';
-
 export interface DragTransform {
   readonly x: number;
   readonly y: number;

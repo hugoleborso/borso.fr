@@ -3,6 +3,8 @@
 import { isSetlistVoting, resolveSetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
@@ -32,7 +34,6 @@ import {
   selectSetlistView,
   type SetlistView,
 } from './setlist-view.core';
-import { selectMissingSetlistMessageKey } from './missing-setlist.core';
 
 const NO_ROWS: readonly never[] = [];
 const LINE_SEPARATOR = ' · ';
@@ -59,7 +60,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const { t, i18n } = useTranslation();
   const returnTo = useReturnTo();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const setlistQuery = useSetlist(setlistId);
+  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
   const signedInMember = useSignedInMember();
@@ -93,7 +94,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   };
   const copyFeedback = copyOrder.feedback;
 
-  if (setlistQuery.isLoading) {
+  if (selectReadOutcome([setlistQuery]) === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -104,7 +105,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   if (setlist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSetlistMessageKey(setlistQuery.error))}
+        message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />

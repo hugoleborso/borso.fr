@@ -12,7 +12,6 @@ import {
 import type { JSX } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import {
   cellKey,
   clampScore,
@@ -28,7 +27,6 @@ import {
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { ScoreInput } from '../atoms/ScoreInput';
 import {
   INSTRUMENT_ICON_GLYPH,
@@ -192,11 +190,6 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
       <h3 className="font-display text-title text-ink m-0 mb-4">
         {t('members.masteryMatrixTitle')}
       </h3>
-      <FailureNotice
-        changeError={selectChangeFailure([save, remove])}
-        readError={outcome === 'unread' ? null : defaults.error}
-        className="mb-3"
-      />
       {members.length === 0 || instruments.length === 0 ? (
         <ReadStatus outcome={outcome}>
           <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>

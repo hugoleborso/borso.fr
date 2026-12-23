@@ -7,7 +7,7 @@ import {
   pickDrawWinners,
   POSTER_MAX_BYTES,
   PosterRefusal,
-  selectPublicPageSaveErrorKey,
+  SAID_WHEN_POSTER_REFUSED,
 } from './concert-public-page.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -43,15 +43,13 @@ describe('the public page of a concert', () => {
     expect(findPosterFileRefusal('application/zip', 10)).toBe('sessions.posterWrongType');
   });
 
-  it('names a refused poster by its reason and any other failed save as one', () => {
-    expect(selectPublicPageSaveErrorKey(null)).toBeNull();
+  it('says a refused poster itself, and leaves any other failed save to the notice', () => {
     const refusal = new PosterRefusal('sessions.posterTooLarge');
     expect(refusal.name).toBe('PosterRefusal');
     expect(refusal.message).toBe('sessions.posterTooLarge');
-    expect(selectPublicPageSaveErrorKey(refusal)).toBe('sessions.posterTooLarge');
-    expect(selectPublicPageSaveErrorKey(new Error('offline'))).toBe(
-      'sessions.publicPageSaveFailed',
-    );
+    expect(refusal.refusalKey).toBe('sessions.posterTooLarge');
+    expect(SAID_WHEN_POSTER_REFUSED.isSaidByScreen(refusal)).toBe(true);
+    expect(SAID_WHEN_POSTER_REFUSED.isSaidByScreen(new Error('offline'))).toBe(false);
   });
 
   it('draws three distinct winners from the registrations', () => {

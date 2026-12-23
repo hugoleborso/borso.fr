@@ -2,7 +2,6 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -120,7 +119,6 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       : 'sessions.practiceSongs.songsTitle',
   );
 
-  const hasSaveFailed = hasChangeFailed([saveSongs]);
   const save = (): void => {
     followSaving(
       saveSongs.mutateAsync({
@@ -281,14 +279,6 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       subheader={shown.subheader}
       footer={shown.footer}
     >
-      {hasSaveFailed ? (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
-          {t('sessions.practiceSongs.failure')}
-        </p>
-      ) : null}
       {shown.body}
     </Sheet>
   );

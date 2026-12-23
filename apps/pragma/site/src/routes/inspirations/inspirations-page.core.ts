@@ -32,7 +32,6 @@ const SKETCH_TITLE_SEPARATOR = ', ';
 const DELETION_REFUSAL_KEY = {
   'inspiration-in-use': 'inspirations.refusal.inUse',
   'inspiration-not-found': 'inspirations.refusal.notFound',
-  unknown: 'inspirations.refusal.unknown',
 } as const satisfies Readonly<Record<InspirationRefusal['kind'], ParseKeys>>;
 
 export function formatPassageRange(passage: {

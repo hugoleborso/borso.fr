@@ -2,7 +2,6 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
@@ -141,7 +140,6 @@ export function ConcertRegistrationsCard({
   const listedIds = new Set(registeredPeople.map((registration) => registration.id));
   const listedWinners = winners.filter((winner) => listedIds.has(winner.id));
 
-  const hasRemovalFailed = hasChangeFailed([remove]);
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     remove.mutate({ sessionId, registrationId: registration.id });
     setRegistrationToRemove(null);
@@ -155,9 +153,11 @@ export function ConcertRegistrationsCard({
     <>
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={SECTION_TITLE_CLASS}>
-            {t('sessions.registrationsTitle', { count: registeredPeople.length })}
-          </h3>
+          {registrations.data === undefined ? null : (
+            <h3 className={SECTION_TITLE_CLASS}>
+              {t('sessions.registrationsTitle', { count: registeredPeople.length })}
+            </h3>
+          )}
           <a
             href="/"
             target="_blank"
@@ -184,11 +184,6 @@ export function ConcertRegistrationsCard({
             </span>
           </div>
         )}
-        {hasRemovalFailed ? (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t('sessions.registrationRemoveFailed')}
-          </p>
-        ) : null}
         {registeredPeople.length === 0 ? (
           <ReadStatus outcome={selectReadOutcome([registrations])}>
             <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>

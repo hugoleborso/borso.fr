@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +31,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
     () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
     [],
   );
-  const search = useSuggestionSearch(settledQuery);
+  const search = useSuggestionSearch(settledQuery, SAID_BY_SCREEN);
   const suggestSong = useSuggestSong();
 
   const changeQuery = (nextQuery: string): void => {
@@ -50,7 +51,6 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
     isSearching: search.isFetching,
     searchError: search.error,
     hitCount: search.data?.hits.length ?? 0,
-    writeError: suggestSong.error,
   });
 
   return (

@@ -40,7 +40,6 @@ function renderTaskForm(
       members={members}
       songs={SONGS}
       sessions={SESSIONS}
-      saveError={null}
       onSubmit={onSubmit}
       onClose={onClose}
     />,

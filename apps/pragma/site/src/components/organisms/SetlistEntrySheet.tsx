@@ -1,7 +1,6 @@
 /** @Feature setlists */
 
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
-import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,14 +11,12 @@ import {
   type SignedInMemberLike,
 } from '../../routes/catalog/opening-chart.core';
 import type { SetlistEntryPatch } from '../../lib/queries/setlist-entries.queries';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { InlineLineupEditor, type InlineLineupInstrument } from '../molecules/InlineLineupEditor';
 import { useLatestTextSave } from '../molecules/latest-text-save.hook';
-import { selectTextSaveDisplay } from '../molecules/latest-text-save.utils';
 import {
   formValuesToLineup,
   isLineupStaffed,
@@ -34,6 +31,7 @@ import { Sheet } from '../molecules/Sheet';
 import { SongViewTabs } from '../molecules/SongViewTabs';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
+import { useEntryNoteSave } from './entry-note-save.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
 import {
@@ -78,7 +76,6 @@ export interface SetlistEntrySheetProps {
   readonly instruments: readonly EntrySheetInstrument[];
   readonly focus: EntrySheetFocus;
   readonly signedInMember: SignedInMemberLike | null | undefined;
-  readonly failureKey: ParseKeys | null;
   readonly onSave: (entryId: string, patch: SetlistEntryPatch) => Promise<unknown>;
   readonly onUpdate: (entryId: string, patch: SetlistEntryPatch) => void;
   readonly onSaveSongLineup: (lineup: Record<string, string[]>) => void;
@@ -90,7 +87,6 @@ export interface SetlistEntrySheetProps {
 export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
   const { entry, song } = props;
-  const [hasTypedNote, setHasTypedNote] = useState(false);
   const [tab, setTab] = useState<SongViewTab>(props.focus);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [isBuildingSongLineup] = useState(() => !isLineupStaffed(song.defaultLineup));
@@ -99,13 +95,10 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     capo: entry.capo === null ? '' : String(entry.capo),
     notes: entry.notes,
   });
-  const notesSave = useLatestTextSave({
+  const notesSave = useEntryNoteSave({
+    setlistId: props.setlistId,
+    entryId: entry.id,
     savedText: entry.notes,
-    save: (text) =>
-      props.onSave(entry.id, { notes: text }).catch((error: unknown) => {
-        reportEntryNoteSaveFailed(props.setlistId);
-        throw error;
-      }),
     onSaved: ({ isSuperseded }) => {
       recordProductEvent('entry_note_saved');
       if (isSuperseded) recordProductEvent('entry_note_save_superseded');
@@ -119,8 +112,6 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     savedText: entry.capo === null ? '' : String(entry.capo),
     save: (text) => props.onSave(entry.id, { capo: text === '' ? null : Number(text) }),
   });
-  const hasFieldFailed = [keySave.status, capoSave.status].includes('failed');
-  const failureKey = hasFieldFailed ? 'setlist.failure.update' : props.failureKey;
   const lineupRows = describeEntryLineup({
     songDefaultLineup: song.defaultLineup,
     lineupOverride: entry.lineupOverride,
@@ -174,14 +165,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
       label={song.title}
       isTitleARecordName
       subheader={
-        <>
-          <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
-          {failureKey === null ? null : (
-            <p className="m-0 mt-2 text-meta text-danger" role="alert">
-              {t(failureKey)}
-            </p>
-          )}
-        </>
+        <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
       }
       onClose={close}
       isFooterHiddenWhileTyping
@@ -224,15 +208,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                   <SetlistEntryNotesField
                     form={form}
                     isFocusedOnOpen={false}
-                    onType={(text) => {
-                      setHasTypedNote(true);
-                      notesSave.type(text);
-                    }}
+                    onType={notesSave.type}
                   />
-                  <TextSaveStatus
-                    display={selectTextSaveDisplay(notesSave.status, hasTypedNote)}
-                    onRetry={notesSave.flush}
-                  />
+                  <TextSaveStatus display={notesSave.display} onRetry={notesSave.flush} />
                 </div>
               </>
             ),

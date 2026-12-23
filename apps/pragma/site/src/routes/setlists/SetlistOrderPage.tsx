@@ -1,9 +1,11 @@
 /** @Feature setlists */
 
 import { type JSX, useMemo, useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { unlessSetAside } from '../../lib/change-set-aside.utils';
+import { isReadUnanswered } from '../../lib/failure-notice.core';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -29,7 +31,6 @@ import { useOutbox } from '../../components/molecules/outbox.hook';
 import { useStepBackTo } from '../../components/molecules/step-back.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { selectMissingSetlistMessageKey } from './missing-setlist.core';
 import { isOrderReadyToEdit, ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
 
 const NO_ROWS: readonly never[] = [];
@@ -49,7 +50,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const [searchParams] = useSearchParams();
   const exitPath = selectOrderExitPath(setlistId, searchParams.get(ORDER_BACK_PARAM));
   const stepBackToExit = useStepBackTo(exitPath);
-  const setlistQuery = useSetlist(setlistId);
+  const setlistQuery = useSetlist(setlistId, true, SAID_WHEN_GONE);
   const entriesQuery = useSetlistEntriesToReorder(setlistId);
   const isOnline = useIsOnline();
   const { waitingRoots } = useOutbox();
@@ -58,8 +59,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const songsQuery = useSongsList();
   const reorder = useReorderSetlist();
   const updateEntry = useUpdateSetlistEntry();
-  const [hasReorderFailed, setHasReorderFailed] = useState(false);
-  const [hasEnergyFailed, setHasEnergyFailed] = useState(false);
+  const [isOrderShown, setIsOrderShown] = useState(false);
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
   const songsById = useMemo(
     () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
@@ -72,20 +72,20 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   };
   const setlist = setlistQuery.data?.setlist ?? null;
 
-  if (entriesQuery.isError) {
-    return (
-      <p className="m-0 px-4 py-4 text-meta text-danger sm:px-9 sm:py-7" role="alert">
-        {t('setlist.failure.load')}
-      </p>
-    );
+  const isOrderUnread = isReadUnanswered(entriesQuery);
+  const canReorder =
+    isOrderShown ||
+    isOrderReadyToEdit({
+      isFetchedAfterMount: entriesQuery.isFetchedAfterMount && !isOrderUnread,
+      hasKnownOrder: entriesQuery.data !== undefined,
+      isOnline,
+      waitingRoots,
+    });
+  if (canReorder && !isOrderShown) setIsOrderShown(true);
+  if (!canReorder && isOrderUnread) {
+    return <NotFoundNotice message={null} backTo={exitPath} backLabel={t('setlist.title')} />;
   }
-  const canReorder = isOrderReadyToEdit({
-    isFetchedAfterMount: entriesQuery.isFetchedAfterMount,
-    hasKnownOrder: entriesQuery.data !== undefined,
-    isOnline,
-    waitingRoots,
-  });
-  if (setlistQuery.isLoading || !canReorder) {
+  if (!canReorder || selectReadOutcome([setlistQuery]) === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -95,7 +95,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   if (setlist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSetlistMessageKey(setlistQuery.error))}
+        message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />
@@ -116,22 +116,6 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
         title={t('setlist.orderTitle')}
         className="mb-2 sm:mb-4 lg:mb-4"
       />
-      {hasReorderFailed ? (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
-          {t('setlist.failure.reorder')}
-        </p>
-      ) : null}
-      {hasEnergyFailed ? (
-        <p
-          className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
-          role="alert"
-        >
-          {t('setlist.failure.update')}
-        </p>
-      ) : null}
       {copyOrder.feedback === null ? null : (
         <p
           role={copyOrder.feedback === 'copied' ? 'status' : 'alert'}
@@ -148,21 +132,12 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
         <SetlistOrderList
           rows={rows}
           onReorder={(orderedIds) => {
-            setHasReorderFailed(false);
-            const failReorder = breaksFollowing.followReorder(
-              setlistId,
-              orderedIds,
-              unlessSetAside(() => setHasReorderFailed(true)),
-            );
-            reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: failReorder });
+            const undoBreaks = breaksFollowing.followReorder(setlistId, orderedIds);
+            reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: undoBreaks });
           }}
-          onEnergyChange={(entryId, level) => {
-            setHasEnergyFailed(false);
-            updateEntry.mutate(
-              { setlistId, entryId, energy: level },
-              { onError: unlessSetAside(() => setHasEnergyFailed(true)) },
-            );
-          }}
+          onEnergyChange={(entryId, level) =>
+            updateEntry.mutate({ setlistId, entryId, energy: level })
+          }
         />
       )}
       <BottomActions>

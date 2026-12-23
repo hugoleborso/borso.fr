@@ -1,6 +1,12 @@
 /** @Feature setlists */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryMeta,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import {
   appendSetlistToCache,
@@ -80,8 +86,8 @@ export function mapSetlists<Mapped>(
   return setlistIds.map((setlistId) => mapQuery(setlistQueryOptions(setlistId)));
 }
 
-export function useSetlist(setlistId: string, isEnabled = true) {
-  return useQuery({ ...setlistQueryOptions(setlistId), enabled: isEnabled });
+export function useSetlist(setlistId: string, isEnabled = true, meta?: QueryMeta) {
+  return useQuery({ ...setlistQueryOptions(setlistId), enabled: isEnabled, meta });
 }
 
 type QueryClient = ReturnType<typeof useQueryClient>;

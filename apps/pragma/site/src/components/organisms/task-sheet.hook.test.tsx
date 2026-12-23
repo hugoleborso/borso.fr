@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { failureNoticeOf } from '../../lib/failure-notice.store';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
@@ -49,9 +50,8 @@ function answerWith(answer: () => Response): FetchStub {
   return stubServer(async () => answer());
 }
 
-function renderSheet() {
-  return renderHook(() => useTaskSheet(), { wrapper: buildWrapper(createIsolatedQueryClient()) })
-    .result;
+function renderSheet(queryClient = createIsolatedQueryClient()) {
+  return renderHook(() => useTaskSheet(), { wrapper: buildWrapper(queryClient) }).result;
 }
 
 function listRequests({ calls }: FetchStub): string[] {
@@ -74,8 +74,6 @@ describe('useTaskSheet', () => {
     expect(sheet.current).toMatchObject({
       openSheet: null,
       pendingDeletionId: null,
-      pageError: null,
-      sheetError: null,
     });
     act(() => sheet.current.openNewTask());
     expect(sheet.current.openSheet).toEqual({
@@ -165,31 +163,27 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet?.draftKey).toBe('task-2');
   });
 
-  it('keeps a refused creation for the open sheet, then for the page, until another sheet opens', async () => {
+  it('keeps the sheet of a refused creation open, and leaves the sentence to the notice', async () => {
     answerWith(() => jsonResponse({ error: 'not-found' }, 404));
-    const sheet = renderSheet();
+    const queryClient = createIsolatedQueryClient();
+    const notice = failureNoticeOf(queryClient);
+    const sheet = renderSheet(queryClient);
     act(() => sheet.current.openNewTask());
     await act(async () => {
       await expect(sheet.current.save(FILLED_FORM)).rejects.toThrow('create 404');
     });
     expect(sheet.current.openSheet).not.toBeNull();
-    expect(sheet.current.sheetError).toMatchObject({ status: 404 });
-    expect(sheet.current.pageError).toBeNull();
-
-    act(() => sheet.current.close());
-    expect(sheet.current.pageError).toMatchObject({ status: 404 });
-
-    act(() => sheet.current.openTask(TASK));
-    await flushTasks();
-    expect(sheet.current.sheetError).toBeNull();
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
   });
 
-  it('keeps the error of an answer it cannot read', async () => {
+  it('has the notice tell an answer it cannot read', async () => {
     answerWith(() => new Response('not json', { status: 200 }));
-    const sheet = renderSheet();
+    const queryClient = createIsolatedQueryClient();
+    const notice = failureNoticeOf(queryClient);
+    const sheet = renderSheet(queryClient);
     act(() => sheet.current.toggleDone(TASK));
     await flushTasks();
-    expect(sheet.current.pageError).toBeInstanceOf(SyntaxError);
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
   });
 });
 

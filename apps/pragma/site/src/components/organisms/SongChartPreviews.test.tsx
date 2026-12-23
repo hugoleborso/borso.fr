@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -31,6 +32,7 @@ describe('SongChartPreviews', () => {
     stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <SongChartPreviews
           charts={[PHOTO_CHART]}
           instruments={[]}

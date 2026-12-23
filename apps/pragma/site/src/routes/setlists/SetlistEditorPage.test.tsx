@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -8,9 +9,11 @@ import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
 import { SetlistEditorPage } from './SetlistEditorPage';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -71,6 +74,7 @@ function stubSetlistApi(
 function renderEditorPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
           <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
@@ -113,14 +117,13 @@ describe('the setlist editor page', () => {
     stubSetlistApi();
     renderEditorPage();
     await copyOrderFromTheMenu();
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      'The running order could not be copied to the clipboard.',
-    );
+    expect(
+      await screen.findByText('The running order could not be copied to the clipboard.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('says a refused key inside the open song sheet', async () => {
+  it('says a refused key over the open song sheet', async () => {
     stubSetlistApi();
     renderEditorPage();
     fireEvent.click(await screen.findByText('Take Five'));
@@ -129,10 +132,9 @@ describe('the setlist editor page', () => {
     fireEvent.change(key, { target: { value: 'Dm' } });
     fireEvent.blur(key);
     expect(
-      (await within(sheet).findByRole('alert', undefined, { timeout: 5_000 })).textContent,
-    ).toBe('The change was not saved. Check the connection and try again.');
-    expect(
-      screen.getAllByText('The change was not saved. Check the connection and try again.'),
+      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+        timeout: 5_000,
+      }),
     ).toHaveLength(1);
   });
 
@@ -165,17 +167,41 @@ describe('the setlist editor page', () => {
     },
   );
 
-  it('says a refused energy inside the open song sheet, not on the page behind it', async () => {
+  it('says a refused energy although a capo typed meanwhile was saved', async () => {
+    const energyAnswer = deferred<Response>();
+    const sent: unknown[] = [];
+    stubSetlistApi(async (request) => {
+      sent.push(await request.clone().json());
+      return sent.length === 1
+        ? await energyAnswer.promise
+        : jsonResponse({ entry: { ...ENTRIES[0], capo: 2 } });
+    });
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const capo = within(sheet).getByLabelText('Capo');
+    fireEvent.change(capo, { target: { value: '2' } });
+    fireEvent.blur(capo);
+    await new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_PAUSE_MS));
+    energyAnswer.resolve(jsonResponse({ error: 'refused' }, 422));
+    await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3_000 });
+    expect(sent[1]).toStrictEqual({ capo: 2 });
+    await flushTasks();
+    expect(screen.getByText('The change could not be saved. Try again.')).toBeTruthy();
+  });
+
+  it('says a refused energy over the open song sheet', async () => {
     stubSetlistApi();
     renderEditorPage();
     fireEvent.click(await screen.findByText('Take Five'));
     const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
     fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
-    expect((await within(sheet).findByRole('alert')).textContent).toBe(
-      'The change was not saved. Check the connection and try again.',
-    );
     expect(
-      screen.getAllByText('The change was not saved. Check the connection and try again.'),
+      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+        timeout: 5_000,
+      }),
     ).toHaveLength(1);
   });
 });

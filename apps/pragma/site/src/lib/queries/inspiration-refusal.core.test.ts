@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api.client';
-import { isInspirationDeletedMeanwhile, readInspirationRefusal } from './inspiration-refusal.core';
+import {
+  isInspirationDeletedMeanwhile,
+  readInspirationRefusal,
+  SAID_WHEN_INSPIRATION_REFUSED,
+} from './inspiration-refusal.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readInspirationRefusal', () => {
@@ -20,11 +24,11 @@ describe('readInspirationRefusal', () => {
     expect(readInspirationRefusal(error)).toEqual({ kind: 'inspiration-not-found' });
   });
 
-  it('reads any other failure as unknown, a gateway page or a thrown error alike', () => {
-    expect(readInspirationRefusal(new ApiError(502, 'delete 502', '<html>'))).toEqual({
-      kind: 'unknown',
-    });
-    expect(readInspirationRefusal(new Error('offline'))).toEqual({ kind: 'unknown' });
+  it('leaves any other failure to the notice, a gateway page or a thrown error alike', () => {
+    for (const error of [new ApiError(502, 'delete 502', '<html>'), new Error('offline')]) {
+      expect(readInspirationRefusal(error)).toBeNull();
+      expect(SAID_WHEN_INSPIRATION_REFUSED.isSaidByScreen(error)).toBe(false);
+    }
   });
 
   it('tells an inspiration another member deleted from any other refusal', () => {
@@ -32,5 +36,7 @@ describe('readInspirationRefusal', () => {
     const inUse = new ApiError(409, 'delete 409', { error: 'inspiration-in-use', sketches: [] });
     expect(isInspirationDeletedMeanwhile(deleted)).toBe(true);
     expect(isInspirationDeletedMeanwhile(inUse)).toBe(false);
+    expect(isInspirationDeletedMeanwhile(new Error('offline'))).toBe(false);
+    expect(SAID_WHEN_INSPIRATION_REFUSED.isSaidByScreen(inUse)).toBe(true);
   });
 });

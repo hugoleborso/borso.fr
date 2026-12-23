@@ -1,5 +1,6 @@
 /** @Feature improvements */
 
+import { ApiError } from '../../lib/api.client';
 import {
   DEFAULT_IMPROVEMENT_KIND,
   IMPROVEMENT_KINDS,
@@ -85,17 +86,16 @@ export function selectImprovementDeletionEffect(
   return selectedImprovementId === deletedImprovementId ? 'clear-form' : 'keep-form';
 }
 
-export type WriteFailureStatus = number | null;
-
-const UNKNOWN_ERROR_MESSAGE_KEY: ParseKeys = 'improvements.errorUnknown';
-
-const ERROR_MESSAGE_KEY_BY_STATUS = new Map<WriteFailureStatus, ParseKeys>([
+const REFUSAL_KEY_BY_STATUS = new Map<number, ParseKeys>([
   [400, 'improvements.errorRefused'],
-  [401, 'improvements.errorSignedOut'],
   [404, 'improvements.errorGone'],
 ]);
 
 // @FollowsBlueprint core-label-key
-export function selectErrorMessageKey(status: WriteFailureStatus): ParseKeys {
-  return ERROR_MESSAGE_KEY_BY_STATUS.get(status) ?? UNKNOWN_ERROR_MESSAGE_KEY;
+export function selectRefusalKey(error: unknown): ParseKeys | null {
+  return error instanceof ApiError ? (REFUSAL_KEY_BY_STATUS.get(error.status) ?? null) : null;
 }
+
+export const SAID_WHEN_REFUSAL_KNOWN = {
+  isSaidByScreen: (error: unknown): boolean => selectRefusalKey(error) !== null,
+} as const;

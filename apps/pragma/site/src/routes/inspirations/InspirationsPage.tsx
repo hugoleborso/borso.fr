@@ -3,7 +3,6 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { whenSaved } from '../../lib/outbox-saving.setup';
@@ -20,8 +19,9 @@ import {
 } from '../../components/organisms/inspiration-form.core';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
-  type InspirationRefusal,
   readInspirationRefusal,
+  SAID_WHEN_INSPIRATION_GONE,
+  SAID_WHEN_INSPIRATION_REFUSED,
 } from '../../lib/queries/inspiration-refusal.core';
 import {
   type InspirationRecord,
@@ -50,13 +50,13 @@ export function InspirationsPage(): JSX.Element {
   const list = useInspirationsList();
   const signedInMember = useSignedInMember();
   const create = useCreateInspiration();
-  const update = useUpdateInspiration();
-  const remove = useDeleteInspiration();
+  const update = useUpdateInspiration(SAID_WHEN_INSPIRATION_GONE);
+  const remove = useDeleteInspiration(SAID_WHEN_INSPIRATION_REFUSED);
   const [edited, setEdited] = useState<EditedInspiration | null>(null);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [deletionRefusal, setDeletionRefusal] = useState<InspirationRefusal | null>(null);
 
   const inspirations = list.data?.inspirations ?? NO_INSPIRATIONS;
+  const deletionRefusal = readInspirationRefusal(remove.error);
   const deletionMessage =
     deletionRefusal === null ? null : selectDeletionRefusalMessage(deletionRefusal);
 
@@ -75,14 +75,6 @@ export function InspirationsPage(): JSX.Element {
 
   const editInspiration = (inspiration: InspirationRecord): void => {
     setEdited({ inspirationId: inspiration.id, values: startInspirationForm(inspiration) });
-  };
-
-  const deleteInspiration = (inspirationId: string): void => {
-    setDeletionRefusal(null);
-    remove.mutate(
-      { id: inspirationId },
-      { onError: unlessSetAside((error) => setDeletionRefusal(readInspirationRefusal(error))) },
-    );
   };
 
   return (
@@ -117,7 +109,7 @@ export function InspirationsPage(): JSX.Element {
           question={t('inspirations.deleteConfirm')}
           confirmLabel={t('common.delete')}
           onConfirm={() => {
-            deleteInspiration(pendingDeletionId);
+            remove.mutate({ id: pendingDeletionId });
             setPendingDeletionId(null);
           }}
           onCancel={() => setPendingDeletionId(null)}

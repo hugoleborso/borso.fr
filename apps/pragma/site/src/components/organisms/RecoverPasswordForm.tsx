@@ -37,7 +37,7 @@ export function RecoverPasswordForm({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       className="flex flex-col gap-3"
     >

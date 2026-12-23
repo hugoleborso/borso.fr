@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -27,6 +28,7 @@ const ONE_PRIMARY = 1;
 function renderBarsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/bars']}>
         <BarsPage />
       </MemoryRouter>
@@ -89,7 +91,7 @@ describe('the bars page', () => {
     expect(screen.getByRole('dialog', { name: 'Outreach message' })).toBeTruthy();
   });
 
-  it('says a refused save inside its open sheet, then on the page once the sheet is closed', async () => {
+  it('says a refused save once, over its open sheet, until the member closes it', async () => {
     stub?.restore();
     stub = stubFetch((request) =>
       Promise.resolve(
@@ -104,21 +106,19 @@ describe('the bars page', () => {
     fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Le Zinc' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
-    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+    expect((await screen.findByRole('alert')).textContent).toBe(
       'The change could not be saved. Try again.',
     );
     expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
-    );
+    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'New bar' }));
-    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
-  it('says a refused outreach message inside its open sheet, then on the page once the sheet is closed', async () => {
+  it('says a refused outreach message once, over its open sheet, until the member closes it', async () => {
     stub?.restore();
     stub = stubFetch((request) =>
       Promise.resolve(
@@ -133,18 +133,16 @@ describe('the bars page', () => {
     });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save the message' }));
 
-    expect((await within(sheet).findByRole('alert')).textContent).toBe(
+    expect((await screen.findByRole('alert')).textContent).toBe(
       'The change could not be saved. Try again.',
     );
     expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
-    );
+    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Outreach message' }));
-    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {

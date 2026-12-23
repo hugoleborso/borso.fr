@@ -156,19 +156,9 @@ export function useDeleteSetlistBreak() {
   });
 }
 
-type FailureHandler = (error: unknown) => void;
-
 export interface BreaksFollowingEntries {
-  readonly followReorder: (
-    setlistId: string,
-    orderedIds: readonly string[],
-    onFailure: FailureHandler,
-  ) => FailureHandler;
-  readonly withdrawSong: (
-    setlistId: string,
-    songIndex: number,
-    onFailure: FailureHandler,
-  ) => FailureHandler;
+  readonly followReorder: (setlistId: string, orderedIds: readonly string[]) => () => void;
+  readonly withdrawSong: (setlistId: string, songIndex: number) => () => void;
 }
 
 export function useBreaksFollowingEntries(): BreaksFollowingEntries {
@@ -176,21 +166,17 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
   const rewrite = (
     setlistId: string,
     move: (breaks: readonly SetlistBreak[]) => SetlistBreak[],
-    onFailure: FailureHandler,
-  ): FailureHandler => {
+  ): (() => void) => {
     const key = setlistKeys.breaksOf(setlistId);
     const previous = queryClient.getQueryData<BreaksCache>(key);
-    if (previous === undefined) return onFailure;
+    if (previous === undefined) return () => undefined;
     writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });
-    return (error) => {
-      writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
-      onFailure(error);
-    };
+    return () => writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
   };
   return {
-    followReorder: (setlistId, orderedIds, onFailure) =>
-      rewrite(setlistId, (breaks) => recountSongsBefore(breaks, orderedIds), onFailure),
-    withdrawSong: (setlistId, songIndex, onFailure) =>
-      rewrite(setlistId, (breaks) => withdrawSongFromBreaks(breaks, songIndex), onFailure),
+    followReorder: (setlistId, orderedIds) =>
+      rewrite(setlistId, (breaks) => recountSongsBefore(breaks, orderedIds)),
+    withdrawSong: (setlistId, songIndex) =>
+      rewrite(setlistId, (breaks) => withdrawSongFromBreaks(breaks, songIndex)),
   };
 }

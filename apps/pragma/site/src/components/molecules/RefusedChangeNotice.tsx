@@ -26,7 +26,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
         <span className="block">
           {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
         </span>
-        <span className="block truncate font-medium">
+        <span className="block font-medium wrap-anywhere">
           {change.title === null ? section : `${section} · ${change.title}`}
         </span>
       </span>

@@ -9,27 +9,21 @@ import { EmptyState } from '../../components/molecules/EmptyState';
 import { BandInstagramLink } from '../../components/organisms/BandInstagramLink';
 import { ConcertSignUpCard } from '../../components/organisms/ConcertSignUpCard';
 import { readInstallContext } from '../../lib/display-mode.adapter';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useUpcomingConcerts } from '../../lib/queries/concert-registrations.queries';
 import { DEFAULT_POST_LOGIN_PATH } from '../login.core';
 
 function NextConcert(): JSX.Element {
   const { t } = useTranslation();
   const upcoming = useUpcomingConcerts();
-  if (upcoming.isPending) {
+  if (selectReadOutcome([upcoming]) === 'loading') {
     return <p className="m-0 text-meta italic text-ink-soft">{t('common.loading')}</p>;
   }
-  if (upcoming.isError) {
+  if (upcoming.data === undefined) {
     return (
-      <EmptyState
-        icon="warn"
-        action={
-          <Button icon="refresh" variant="secondary" onClick={() => void upcoming.refetch()}>
-            {t('audience.refresh')}
-          </Button>
-        }
-      >
-        {t('concerts.loadFailed')}
-      </EmptyState>
+      <Button icon="refresh" variant="secondary" onClick={() => void upcoming.refetch()}>
+        {t('audience.refresh')}
+      </Button>
     );
   }
   const [nextConcert] = upcoming.data.concerts;

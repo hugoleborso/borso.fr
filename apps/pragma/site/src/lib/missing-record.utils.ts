@@ -1,10 +1,14 @@
 import { ApiError } from './api.client';
 
-export type MissingRecordReason = 'not-found' | 'load-failed';
-
 const NOT_FOUND_STATUS = 404;
 
-export function selectMissingRecordReason(error: unknown): MissingRecordReason {
-  if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) return 'not-found';
-  return 'load-failed';
+// @FollowsBlueprint utils-pure-module
+export function isRecordGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NOT_FOUND_STATUS;
+}
+
+export const SAID_WHEN_GONE = { isSaidByScreen: isRecordGone } as const;
+
+export function sayWhenGone(error: unknown, message: string): string | null {
+  return isRecordGone(error) ? message : null;
 }

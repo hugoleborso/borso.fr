@@ -1,5 +1,6 @@
 /** @Feature uploads */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
@@ -27,7 +28,7 @@ export interface ChartUploadController {
 // @FollowsBlueprint hook-timer-owned-by-handlers
 export function useChartUpload(songId: string | undefined): ChartUploadController {
   const { t } = useTranslation();
-  const sign = useSignChartUpload();
+  const sign = useSignChartUpload(SAID_BY_SCREEN);
   const [error, setError] = useState<string | null>(null);
 
   const upload = async (file: File): Promise<ChartUploadResult | null> => {

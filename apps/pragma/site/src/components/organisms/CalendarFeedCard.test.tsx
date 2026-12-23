@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -30,7 +31,7 @@ describe('CalendarFeedCard', () => {
     ],
     [
       'cannot be read when the server refuses it',
-      () => Promise.resolve(jsonResponse({ error: 'invalid' }, 422)),
+      () => Promise.resolve(jsonResponse({ error: 'invalid-feed-address' }, 400)),
       'This address cannot be read.',
     ],
   ])('says that an address %s, and keeps it', async (_case, answerPost, message) => {
@@ -39,10 +40,11 @@ describe('CalendarFeedCard', () => {
     );
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <CalendarFeedCard />
       </QueryClientProvider>,
     );
-    const field = screen.getByPlaceholderText(/calendar\.google\.com/);
+    const field = await screen.findByPlaceholderText(/calendar\.google\.com/);
     fireEvent.change(field, { target: { value: ADDRESS } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 

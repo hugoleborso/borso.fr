@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
@@ -99,7 +100,7 @@ function ChartPreviewCards({ chart }: ChartPreviewCardsProps): JSX.Element {
               kind={uploadedChart.kind}
               objectKey={uploadedChart.s3Key}
               signedPreviewUrl={signedChartUrlQuery.data?.getUrl ?? null}
-              readError={signedChartUrlQuery.error}
+              outcome={selectReadOutcome([signedChartUrlQuery])}
             />
           </div>
         </Card>

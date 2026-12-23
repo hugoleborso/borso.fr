@@ -10,8 +10,7 @@ export interface SketchUsingInspiration {
 
 export type InspirationRefusal =
   | { readonly kind: 'inspiration-in-use'; readonly sketches: readonly SketchUsingInspiration[] }
-  | { readonly kind: 'inspiration-not-found' }
-  | { readonly kind: 'unknown' };
+  | { readonly kind: 'inspiration-not-found' };
 
 const inspirationRefusalBodySchema = z.discriminatedUnion('error', [
   z.object({
@@ -22,10 +21,10 @@ const inspirationRefusalBodySchema = z.discriminatedUnion('error', [
 ]);
 
 // @FollowsBlueprint core-failure-code-from-an-untrusted-body
-export function readInspirationRefusal(error: unknown): InspirationRefusal {
+export function readInspirationRefusal(error: unknown): InspirationRefusal | null {
   const body: unknown = error instanceof ApiError ? error.body : null;
   const refusal = inspirationRefusalBodySchema.safeParse(body);
-  if (!refusal.success) return { kind: 'unknown' };
+  if (!refusal.success) return null;
   if (refusal.data.error === 'inspiration-in-use') {
     return { kind: 'inspiration-in-use', sketches: refusal.data.sketches };
   }
@@ -33,5 +32,13 @@ export function readInspirationRefusal(error: unknown): InspirationRefusal {
 }
 
 export function isInspirationDeletedMeanwhile(error: unknown): boolean {
-  return readInspirationRefusal(error).kind === 'inspiration-not-found';
+  return readInspirationRefusal(error)?.kind === 'inspiration-not-found';
 }
+
+export const SAID_WHEN_INSPIRATION_GONE = {
+  isSaidByScreen: isInspirationDeletedMeanwhile,
+} as const;
+
+export const SAID_WHEN_INSPIRATION_REFUSED = {
+  isSaidByScreen: (error: unknown): boolean => readInspirationRefusal(error) !== null,
+} as const;

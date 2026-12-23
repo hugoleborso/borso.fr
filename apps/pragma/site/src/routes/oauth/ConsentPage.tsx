@@ -3,7 +3,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
 import {
@@ -11,7 +10,12 @@ import {
   useConsentDescription,
   useDecideConsent,
 } from '../../lib/queries/assistant-grants.queries';
-import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
+import {
+  readAuthorizationQuery,
+  readSignedOAuthQuery,
+  SAID_WHEN_REQUEST_INVALID,
+  selectConsentView,
+} from './consent.core';
 
 interface ConsentQuestionProps {
   readonly oauthQuery: string;
@@ -54,11 +58,6 @@ function ConsentQuestion(props: ConsentQuestionProps): JSX.Element {
           {t('consent.allow')}
         </Button>
       </div>
-      {decideConsent.isError ? (
-        <p role="alert" className="mt-3 text-meta text-danger">
-          {t(selectUnkeptFailureKey(decideConsent.error, 'consent.failed'))}
-        </p>
-      ) : null}
     </>
   );
 }
@@ -68,7 +67,7 @@ export function ConsentPage(): JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
   const query = readAuthorizationQuery(location.search);
-  const description = useConsentDescription(query, location.search);
+  const description = useConsentDescription(query, location.search, SAID_WHEN_REQUEST_INVALID);
   const view = selectConsentView(description);
 
   const VIEW_BY_CONSENT_STATE = {
@@ -78,7 +77,8 @@ export function ConsentPage(): JSX.Element {
         {t('consent.invalid')}
       </p>
     ),
-    ready: () => (
+    unread: () => null,
+    read: () => (
       <ConsentQuestion
         oauthQuery={readSignedOAuthQuery(location.search)}
         clientName={description.data?.clientName ?? ''}

@@ -143,6 +143,16 @@ describe('practice mode', () => {
     expect(stub?.calls.every((request) => request.method === 'GET')).toBe(true);
   });
 
+  it('shows Next song from its title, wherever the page was scrolled to', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+    await screen.findByRole('heading', { name: 'Valerie' });
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0 });
+  });
+
   it('writes the quick note to the setlist entry of the current song', async () => {
     renderPracticeMode();
     await screen.findByRole('heading', { name: 'Superstition' });
@@ -229,7 +239,8 @@ describe('practice mode', () => {
   it('names the setlist of the current song when the practice plays several', async () => {
     answered.setlists = [FIRST_HALF, ENCORE];
     renderPracticeMode();
-    expect(await screen.findByRole('button', { name: 'Song 1 of 2 · First half' })).toBeTruthy();
+    const position = await screen.findByRole('button', { name: 'Song 1 of 2 · First half' });
+    expect(position.classList.contains('whitespace-normal')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
     expect(await screen.findByRole('button', { name: 'Song 2 of 2 · Encore' })).toBeTruthy();
   });

@@ -1,5 +1,11 @@
+import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
-import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
+import {
+  readAuthorizationQuery,
+  readSignedOAuthQuery,
+  SAID_WHEN_REQUEST_INVALID,
+  selectConsentView,
+} from './consent.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readAuthorizationQuery', () => {
@@ -39,12 +45,26 @@ describe('readSignedOAuthQuery', () => {
 });
 
 describe('selectConsentView', () => {
+  const FIRST_TRY = { data: undefined, isLoading: true, errorUpdateCount: 0, error: null };
+  const REFUSED = new ApiError(400, 'consent 400', { error: 'invalid_request' });
+  const BROKEN = new ApiError(500, 'consent 500', null);
+
   it('waits for the request, then shows the question', () => {
-    expect(selectConsentView({ isPending: true, isError: false })).toBe('loading');
-    expect(selectConsentView({ isPending: false, isError: false })).toBe('ready');
+    expect(selectConsentView(FIRST_TRY)).toBe('loading');
+    expect(selectConsentView({ ...FIRST_TRY, data: {}, isLoading: false })).toBe('read');
   });
 
-  it('reads a refused request as invalid', () => {
-    expect(selectConsentView({ isPending: false, isError: true })).toBe('invalid');
+  it('says itself that a refused request is not valid', () => {
+    const refused = { ...FIRST_TRY, isLoading: false, errorUpdateCount: 1, error: REFUSED };
+    expect(selectConsentView(refused)).toBe('invalid');
+    expect(SAID_WHEN_REQUEST_INVALID.isSaidByScreen(REFUSED)).toBe(true);
+  });
+
+  it('never calls a request invalid because the server broke or the network was cut', () => {
+    for (const error of [BROKEN, new TypeError('Failed to fetch')]) {
+      const unread = { ...FIRST_TRY, isLoading: false, errorUpdateCount: 1, error };
+      expect(selectConsentView(unread)).toBe('unread');
+      expect(SAID_WHEN_REQUEST_INVALID.isSaidByScreen(error)).toBe(false);
+    }
   });
 });

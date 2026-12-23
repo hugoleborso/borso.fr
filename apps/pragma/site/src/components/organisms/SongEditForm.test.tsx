@@ -13,7 +13,7 @@ import {
   type SongChartCardDraft,
 } from '../../routes/catalog/song-chart-cards.core';
 import type { SongEditSection } from '../../routes/catalog/song-edit-page.core';
-import { NO_SAVE_REFUSAL, type SongSaveRefusal } from '../../lib/queries/song-save-refusal.core';
+import type { TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import type { ChartUploadResult } from './chart-upload.hook';
 import { SongEditForm } from './SongEditForm';
@@ -68,7 +68,7 @@ interface RenderOptions {
 
 function songEditForm(
   client: QueryClient,
-  refusal: SongSaveRefusal,
+  takenTrack: TakenDeezerTrack | null,
   section: SongEditSection,
   onSubmit: (value: SongDraftState) => Promise<void>,
   charts: readonly SongChartCardDraft[] = BLANK_SONG_DRAFT.charts,
@@ -88,7 +88,7 @@ function songEditForm(
           onDelete={vi.fn()}
           newLinkUrl=""
           setNewLinkUrl={vi.fn()}
-          refusal={refusal}
+          takenTrack={takenTrack}
         />
       </MemoryRouter>
     </QueryClientProvider>
@@ -96,16 +96,16 @@ function songEditForm(
 }
 
 function renderForm(
-  refusal: SongSaveRefusal,
+  takenTrack: TakenDeezerTrack | null,
   options: RenderOptions = {},
 ): (section: SongEditSection) => void {
   const client = createIsolatedQueryClient();
   const onSubmit = options.onSubmit ?? vi.fn();
   const view = render(
-    songEditForm(client, refusal, options.section ?? 'identity', onSubmit, options.charts),
+    songEditForm(client, takenTrack, options.section ?? 'identity', onSubmit, options.charts),
   );
   return (section) =>
-    view.rerender(songEditForm(client, refusal, section, onSubmit, options.charts));
+    view.rerender(songEditForm(client, takenTrack, section, onSubmit, options.charts));
 }
 
 // @FollowsBlueprint test-component-render
@@ -116,10 +116,7 @@ describe('SongEditForm', () => {
   });
 
   it('names the song already holding the Deezer track, with a link to it', () => {
-    renderForm({
-      isGenericFailureShown: false,
-      takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
-    });
+    renderForm({ songId: HOLDER_ID, songTitle: 'Get Lucky' });
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain(
@@ -130,19 +127,8 @@ describe('SongEditForm', () => {
     );
   });
 
-  it('says any other failed save in a sentence, with no link', () => {
-    renderForm({ isGenericFailureShown: true, takenTrack: null });
-
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toBe('The change could not be saved. Try again.');
-    expect(within(alert).queryByRole('link')).toBeNull();
-  });
-
   it('shows a refused save in the pinned header, beside the Save button', () => {
-    renderForm({
-      isGenericFailureShown: false,
-      takenTrack: { songId: HOLDER_ID, songTitle: 'Get Lucky' },
-    });
+    renderForm({ songId: HOLDER_ID, songTitle: 'Get Lucky' });
 
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('alert')).toBeDefined();
@@ -151,7 +137,7 @@ describe('SongEditForm', () => {
   });
 
   it('keeps one Save in the header and one tab per group of fields', () => {
-    renderForm(NO_SAVE_REFUSAL);
+    renderForm(null);
 
     expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -165,7 +151,7 @@ describe('SongEditForm', () => {
   it('keeps an unsaved value across tabs and saves the lineup with the rest of the song', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
-    const showSection = renderForm(NO_SAVE_REFUSAL, { onSubmit });
+    const showSection = renderForm(null, { onSubmit });
 
     await user.clear(screen.getByLabelText('Artist'));
     await user.type(screen.getByLabelText('Artist'), 'The Embers');
@@ -190,7 +176,7 @@ describe('SongEditForm', () => {
   it('turns pasted chords above lyrics into a preview under the text box, with no ChordPro typed', async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('Am     G\nHello there');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music' });
+    renderForm(null, { section: 'music' });
 
     await user.click(screen.getByRole('button', { name: 'Paste text' }));
 
@@ -210,7 +196,7 @@ describe('SongEditForm', () => {
   });
 
   it('offers paste in words, photo and PDF as named icons, and no Deezer track field', () => {
-    renderForm(NO_SAVE_REFUSAL, { section: 'music' });
+    renderForm(null, { section: 'music' });
 
     expect(screen.getByRole('button', { name: 'Paste text' }).textContent).toBe('Paste text');
     for (const name of ['Photo', 'PDF']) {
@@ -226,7 +212,7 @@ describe('SongEditForm', () => {
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     const readText = vi.spyOn(navigator.clipboard, 'readText');
     readText.mockResolvedValue('{title: Grid}\n[C]Hello');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(null, { section: 'music', onSubmit });
 
     await user.click(screen.getByRole('button', { name: 'Paste text' }));
     await user.click(screen.getByRole('button', { name: 'Add a chart' }));
@@ -261,7 +247,7 @@ describe('SongEditForm', () => {
   it('keeps a label typed while the photo of its card uploads', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(null, { section: 'music', onSubmit });
 
     const card = screen.getByRole('region', { name: 'Chart 1' });
     await user.upload(within(card).getByLabelText('Photo', { selector: 'input' }), PHOTO);
@@ -280,7 +266,7 @@ describe('SongEditForm', () => {
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     const kept = { ...BLANK_CHART_CARD, kind: 'chordpro', chordproText: '[C]Hello' } as const;
     const removed = { ...BLANK_CHART_CARD, cardId: 'chart-1' };
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit, charts: [kept, removed] });
+    renderForm(null, { section: 'music', onSubmit, charts: [kept, removed] });
 
     const second = screen.getByRole('region', { name: 'Chart 2' });
     await user.upload(within(second).getByLabelText('Photo', { selector: 'input' }), PHOTO);
@@ -296,7 +282,7 @@ describe('SongEditForm', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('[Am]Hello [G]there');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(null, { section: 'music', onSubmit });
 
     await user.click(screen.getByRole('button', { name: 'Add a chart' }));
     const second = screen.getByRole('region', { name: 'Chart 2' });
@@ -312,14 +298,14 @@ describe('SongEditForm', () => {
       ...BLANK_CHART_CARD,
       cardId: String(index),
     }));
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', charts: full });
+    renderForm(null, { section: 'music', charts: full });
 
     expect(screen.getByRole('button', { name: 'Add a chart' })).toHaveProperty('disabled', true);
     expect(screen.getByText('Up to 6 charts per song.')).toBeDefined();
   });
 
   it('shows no alert before a save is refused', () => {
-    renderForm(NO_SAVE_REFUSAL);
+    renderForm(null);
 
     expect(screen.queryByRole('alert')).toBeNull();
   });

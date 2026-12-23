@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
@@ -11,6 +13,7 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
 import { ChordChartViewer } from '../../components/organisms/ChordChartViewer';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { SceneControls } from '../../components/organisms/SceneControls';
 import {
   attachSceneScrollBody,
@@ -23,7 +26,6 @@ import { useSong } from '../../lib/queries/songs.queries';
 import { selectChordProCharts, selectChordProText } from './chart-kind.utils';
 import { useChartSwitch } from './chart-switch.hook';
 import { selectHeldInstrumentIds } from './opening-chart.core';
-import { selectMissingSongMessageKey } from './missing-song.core';
 import { useScenePreferences } from '../../lib/scene-preferences.store';
 import { SCENE_BACK_PARAM, selectSceneExitPath } from './scene-view.core';
 
@@ -37,7 +39,7 @@ export function SongScenePage(): JSX.Element {
   const returnTo = useReturnTo();
   const { songId } = useParams<{ songId: string }>();
   const [searchParams] = useSearchParams();
-  const songQuery = useSong(songId ?? '', songId !== undefined);
+  const songQuery = useSong(songId ?? '', songId !== undefined, SAID_WHEN_GONE);
   const preferences = useScenePreferences(songId);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
 
@@ -52,13 +54,13 @@ export function SongScenePage(): JSX.Element {
     'song-scene',
   );
 
-  if (songQuery.isLoading) {
+  if (selectReadOutcome([songQuery]) === 'loading') {
     return <p className="px-9 py-7 text-ink-soft italic text-meta">{t('common.loading')}</p>;
   }
   if (song === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSongMessageKey(songQuery.error))}
+        message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />
@@ -88,6 +90,7 @@ export function SongScenePage(): JSX.Element {
 
   return (
     <SceneStage label={song.title} onClose={leaveScene}>
+      <FailureNotice place="in-scene" />
       <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line">
         <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 truncate">
           {song.title}

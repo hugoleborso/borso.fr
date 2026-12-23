@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -46,9 +45,6 @@ export function CreateSetlistDialog({
     },
   });
 
-  const hasCreationFailed = hasChangeFailed([createSetlist]);
-  const submitError = hasCreationFailed ? t('setlist.failure.create') : null;
-
   return (
     <Sheet
       title={t('setlist.create.title')}
@@ -58,7 +54,7 @@ export function CreateSetlistDialog({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
@@ -92,11 +88,6 @@ export function CreateSetlistDialog({
             />
           )}
         </form.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
-        )}
       </div>
     </Sheet>
   );

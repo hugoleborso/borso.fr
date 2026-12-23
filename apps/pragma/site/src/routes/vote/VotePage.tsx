@@ -10,6 +10,7 @@ import { Sheet } from '../../components/molecules/Sheet';
 import { AudienceVoteList } from '../../components/organisms/AudienceVoteList';
 import { SuggestSongField } from '../../components/organisms/SuggestSongField';
 import { useBallot, useConcertVoteState, useLiveConcert } from '../../lib/queries/audience.queries';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { resolveShortAddress } from './live-concert.core';
 
 function VoteShell({ children }: { readonly children: JSX.Element }): JSX.Element {
@@ -24,7 +25,7 @@ function LiveConcertGate(): JSX.Element {
   const { t } = useTranslation();
   const live = useLiveConcert(true);
   const resolution = resolveShortAddress({
-    isResolving: live.isPending,
+    isResolving: selectReadOutcome([live]) === 'loading',
     liveSessionId: live.data?.sessionId,
   });
   if (resolution.kind === 'redirect') return <Navigate to={resolution.path} replace />;

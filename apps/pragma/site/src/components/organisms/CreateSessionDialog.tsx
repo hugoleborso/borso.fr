@@ -7,12 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { readChosenId } from '../../lib/queries/chosen-identifier.store';
-import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { inputVariants } from '../atoms/input.variants';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
 import {
   dateTimeLocalToIso,
@@ -112,8 +110,6 @@ export function CreateSessionDialog({
     },
   });
 
-  const submitError = selectChangeFailure([createSession]);
-
   const formByKind: Readonly<Record<CreateSessionDialogProps['kind'], JSX.Element>> = {
     concert: (
       <form
@@ -171,7 +167,6 @@ export function CreateSessionDialog({
             />
           )}
         </concertForm.Field>
-        <FailureNotice changeError={submitError} />
         <div className="flex gap-2 mt-2 justify-end">
           <concertForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}
@@ -237,7 +232,6 @@ export function CreateSessionDialog({
             </select>
           )}
         </practiceForm.Field>
-        <FailureNotice changeError={submitError} />
         <div className="flex gap-2 mt-2 justify-end">
           <practiceForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}

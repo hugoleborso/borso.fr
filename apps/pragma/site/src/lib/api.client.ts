@@ -161,7 +161,8 @@ export async function fetchWatchingSessionEnd(
   const kept = request === null ? null : outbox.leave(request);
   if (kept !== null) {
     const answer = await kept;
-    if (isSetAsideAnswer(answer)) throw new ChangeSetAsideError();
+    const isStillKept = isSetAsideAnswer(answer) || (await isSessionEndedBy(answer));
+    if (isStillKept) throw new ChangeSetAsideError();
     return answer;
   }
   const response = await sendUnkept(input, signedInit);

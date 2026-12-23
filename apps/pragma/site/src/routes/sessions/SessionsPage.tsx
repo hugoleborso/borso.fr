@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { selectComingSessions, selectPastSessions } from '@domain/session-schedule.core';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
@@ -15,11 +16,10 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { CreateSessionDialog } from '../../components/organisms/CreateSessionDialog';
 import { EmptyState } from '../../components/molecules/EmptyState';
-import { FailureNotice } from '../../components/molecules/FailureNotice';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SegmentedChoice } from '../../components/molecules/SegmentedChoice';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { selectChangeFailure } from '../../lib/change-set-aside.utils';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSession, useSessionsList } from '../../lib/queries/sessions.queries';
@@ -113,14 +113,7 @@ export function SessionsPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      <FailureNotice
-        changeError={selectChangeFailure([deleteSession])}
-        readError={sessionsQuery.error}
-        className="mb-3"
-      />
-      {sessionsQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={selectReadOutcome([sessionsQuery])} />
       {sessionsQuery.isSuccess && listedSessions.length === 0 ? (
         <EmptyState icon="calendar">
           {t(when === PAST_WHEN ? 'sessions.when.noPast' : 'sessions.when.noUpcoming')}

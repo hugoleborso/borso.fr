@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -72,11 +74,13 @@ describe('SongScenePage', () => {
   function renderScene(): void {
     act(() => {
       root.render(
-        <MemoryRouter initialEntries={['/catalog/song-1/scene']}>
-          <Routes>
-            <Route path="/catalog/:songId/scene" element={<SongScenePage />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <MemoryRouter initialEntries={['/catalog/song-1/scene']}>
+            <Routes>
+              <Route path="/catalog/:songId/scene" element={<SongScenePage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
     });
   }

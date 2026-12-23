@@ -5,7 +5,6 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { hasChangeFailed } from '../../lib/change-set-aside.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { useRenamePasskey } from '../../lib/queries/me.queries';
 import { Button } from '../atoms/Button';
@@ -32,7 +31,6 @@ export function PasskeyNameSheet({
 }: PasskeyNameSheetProps): JSX.Element {
   const { t } = useTranslation();
   const renamePasskey = useRenamePasskey();
-  const hasRenameFailed = hasChangeFailed([renamePasskey]);
 
   const form = useForm({
     defaultValues: { label: suggestedLabel },
@@ -50,7 +48,7 @@ export function PasskeyNameSheet({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
@@ -79,11 +77,6 @@ export function PasskeyNameSheet({
           />
         )}
       </form.Field>
-      {hasRenameFailed ? (
-        <p role="alert" className="mt-3 text-meta text-danger">
-          {t('account.passkeyRenameFailed')}
-        </p>
-      ) : null}
     </Sheet>
   );
 }

@@ -3,19 +3,24 @@ export type LatestTextSaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed';
 export interface LatestTextSaveState {
   readonly latestText: string;
   readonly savedText: string;
-  readonly inFlightText: string | null;
+  readonly inFlightTexts: readonly string[];
   readonly hasFailed: boolean;
 }
 
 export type LatestTextSaveEvent =
   | { readonly kind: 'typed'; readonly text: string }
   | { readonly kind: 'saveStarted'; readonly text: string }
-  | { readonly kind: 'saveSucceeded' }
-  | { readonly kind: 'saveFailed' };
+  | { readonly kind: 'saveSucceeded'; readonly text: string }
+  | { readonly kind: 'saveFailed'; readonly text: string };
 
 // @FollowsBlueprint utils-pure-module
 export function buildLatestTextSaveState(savedText: string): LatestTextSaveState {
-  return { latestText: savedText, savedText, inFlightText: null, hasFailed: false };
+  return { latestText: savedText, savedText, inFlightTexts: [], hasFailed: false };
+}
+
+function withoutAnswered(texts: readonly string[], answered: string): readonly string[] {
+  const index = texts.indexOf(answered);
+  return texts.filter((_, current) => current !== index);
 }
 
 export function reduceLatestTextSave(
@@ -26,25 +31,38 @@ export function reduceLatestTextSave(
     case 'typed':
       return { ...state, latestText: event.text };
     case 'saveStarted':
-      return { ...state, inFlightText: event.text, hasFailed: false };
+      return {
+        ...state,
+        inFlightTexts: [...state.inFlightTexts, event.text],
+        hasFailed: false,
+      };
     case 'saveSucceeded':
-      return { ...state, savedText: state.inFlightText ?? state.savedText, inFlightText: null };
+      return {
+        ...state,
+        savedText: event.text,
+        inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
+        hasFailed: false,
+      };
     case 'saveFailed':
-      return { ...state, inFlightText: null, hasFailed: true };
+      return {
+        ...state,
+        inFlightTexts: withoutAnswered(state.inFlightTexts, event.text),
+        hasFailed: true,
+      };
   }
 }
 
 export function planNextSave(state: LatestTextSaveState): string | null {
-  if (state.inFlightText !== null) return null;
-  return state.latestText === state.savedText ? null : state.latestText;
+  return state.inFlightTexts.length > 0 ? null : selectUnsentText(state);
 }
 
-export function isInFlightSaveSuperseded(state: LatestTextSaveState): boolean {
-  return state.inFlightText !== null && state.inFlightText !== state.latestText;
+export function selectUnsentText(state: LatestTextSaveState): string | null {
+  const lastSentText = state.inFlightTexts.at(-1) ?? state.savedText;
+  return state.latestText === lastSentText ? null : state.latestText;
 }
 
 export function selectLatestTextSaveStatus(state: LatestTextSaveState): LatestTextSaveStatus {
-  if (state.inFlightText !== null) return 'saving';
+  if (state.inFlightTexts.length > 0) return 'saving';
   if (state.hasFailed) return 'failed';
   return state.latestText === state.savedText ? 'saved' : 'unsaved';
 }

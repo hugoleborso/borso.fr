@@ -5,7 +5,7 @@ import {
   DEFAULT_IMPROVEMENT_STATUS,
   rankImprovements,
 } from '@domain/improvement.core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type MutationMeta, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
@@ -59,9 +59,10 @@ function writeList(
   });
 }
 
-export function useCreateImprovement() {
+export function useCreateImprovement(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: IMPROVEMENTS_WRITE_SCOPE,
     mutationKey: improvementKeys.all,
     mutationFn: async (variables: ImprovementCreateVariables) => {
@@ -97,9 +98,10 @@ export function useCreateImprovement() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useUpdateImprovement() {
+export function useUpdateImprovement(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: IMPROVEMENTS_WRITE_SCOPE,
     mutationKey: improvementKeys.all,
     mutationFn: async (variables: ImprovementUpdateVariables) => {
@@ -127,9 +129,10 @@ export function useUpdateImprovement() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useDeleteImprovement() {
+export function useDeleteImprovement(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: IMPROVEMENTS_WRITE_SCOPE,
     mutationKey: improvementKeys.all,
     mutationFn: async (variables: { id: string }) => {
@@ -165,9 +168,10 @@ export interface VoteVariables {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useVoteOnImprovement() {
+export function useVoteOnImprovement(meta?: MutationMeta) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     scope: IMPROVEMENTS_WRITE_SCOPE,
     mutationKey: improvementKeys.all,
     mutationFn: async (variables: VoteVariables) => {

@@ -148,11 +148,11 @@ export function SetlistVotePage(): JSX.Element {
     'open-vote': null,
   } as const;
   const headerAction = selectVoteHeaderAction(pageState);
-  const stripAction = stripActionByKind[headerAction];
-  const displayedName = selectSetlistDisplayName(
-    setlist.data?.setlist.name ?? '',
-    t('voting.untitled'),
-  );
+  const stripAction = board.data === undefined ? null : stripActionByKind[headerAction];
+  const displayedName =
+    setlist.data === undefined
+      ? t('setlist.title')
+      : selectSetlistDisplayName(setlist.data.setlist.name, t('voting.untitled'));
 
   return (
     <section className="flex flex-col gap-4 pb-8">

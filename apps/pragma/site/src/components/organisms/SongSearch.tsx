@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import { SAID_BY_SCREEN } from '../../lib/failure-notice.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
@@ -33,7 +34,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
     publishDebouncedQuery(nextQuery.trim());
   };
 
-  const search = useSongSearch(debouncedQuery);
+  const search = useSongSearch(debouncedQuery, SAID_BY_SCREEN);
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
   const hasSearched = debouncedQuery.length > 0 && !isLoading && search.error === null;

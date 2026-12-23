@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { failureNoticeOf } from '../../lib/failure-notice.store';
 import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
@@ -136,7 +137,7 @@ describe('useOrderPracticeSongs', () => {
         }),
       { wrapper: buildWrapper(createIsolatedQueryClient()) },
     );
-    expect(result.current).toMatchObject({ isPending: false, failure: null });
+    expect(result.current).toMatchObject({ isPending: false });
 
     act(() => result.current.order());
     await flushTasks();
@@ -168,15 +169,17 @@ describe('useOrderPracticeSongs', () => {
     expect(result.current.address).toBe(START_ADDRESS);
   });
 
-  it('stays on the practice and says so when the server refuses the songs', async () => {
+  it('stays on the practice, and has the notice tell, when the server refuses the songs', async () => {
     stubServer(async () => jsonResponse({ error: 'not-found' }, 404));
+    const queryClient = createIsolatedQueryClient();
+    const notice = failureNoticeOf(queryClient);
     const { result } = renderHook(
       () => useOrderAndAddress([OWN_SETLIST], { ...NOTHING_CHOSEN, songIds: ['s1'] }),
-      { wrapper: buildWrapper(createIsolatedQueryClient()) },
+      { wrapper: buildWrapper(queryClient) },
     );
     act(() => result.current.order());
     await flushTasks();
-    expect(result.current.failure).toBe('The songs could not be saved. Try again.');
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
     expect(result.current.address).toBe(START_ADDRESS);
   });
 });

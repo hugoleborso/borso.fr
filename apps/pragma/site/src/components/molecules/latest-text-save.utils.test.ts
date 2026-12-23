@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isInFlightSaveSuperseded,
   buildLatestTextSaveState,
   type LatestTextSaveEvent,
   type LatestTextSaveState,
@@ -8,6 +7,7 @@ import {
   reduceLatestTextSave,
   selectTextSaveDisplay,
   selectLatestTextSaveStatus,
+  selectUnsentText,
 } from './latest-text-save.utils';
 
 function replay(
@@ -23,7 +23,7 @@ describe('buildLatestTextSaveState', () => {
     expect(state).toEqual({
       latestText: 'Finir sur le refrain',
       savedText: 'Finir sur le refrain',
-      inFlightText: null,
+      inFlightTexts: [],
       hasFailed: false,
     });
     expect(selectLatestTextSaveStatus(state)).toBe('saved');
@@ -56,7 +56,7 @@ describe('planNextSave', () => {
       { kind: 'typed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
       { kind: 'typed', text: 'Finir' },
-      { kind: 'saveSucceeded' },
+      { kind: 'saveSucceeded', text: 'Fi' },
     ]);
     expect(state.savedText).toBe('Fi');
     expect(planNextSave(state)).toBe('Finir');
@@ -66,7 +66,7 @@ describe('planNextSave', () => {
     const state = replay([
       { kind: 'typed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
-      { kind: 'saveSucceeded' },
+      { kind: 'saveSucceeded', text: 'Fi' },
       { kind: 'typed', text: 'Fin' },
       { kind: 'typed', text: 'Fi' },
     ]);
@@ -80,7 +80,7 @@ describe('a failed save', () => {
     const state = replay([
       { kind: 'typed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
-      { kind: 'saveFailed' },
+      { kind: 'saveFailed', text: 'Fi' },
     ]);
     expect(state.latestText).toBe('Fi');
     expect(state.savedText).toBe('');
@@ -92,7 +92,7 @@ describe('a failed save', () => {
     const state = replay([
       { kind: 'typed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
-      { kind: 'saveFailed' },
+      { kind: 'saveFailed', text: 'Fi' },
       { kind: 'saveStarted', text: 'Fi' },
     ]);
     expect(state.hasFailed).toBe(false);
@@ -101,7 +101,9 @@ describe('a failed save', () => {
 
 describe('a success with nothing in flight', () => {
   it('keeps the saved text', () => {
-    expect(replay([{ kind: 'saveSucceeded' }], buildLatestTextSaveState('a')).savedText).toBe('a');
+    expect(
+      replay([{ kind: 'saveSucceeded', text: 'a' }], buildLatestTextSaveState('a')).savedText,
+    ).toBe('a');
   });
 });
 
@@ -121,25 +123,52 @@ describe('selectTextSaveDisplay', () => {
   });
 });
 
-describe('isInFlightSaveSuperseded', () => {
-  it('is false with nothing in flight', () => {
-    expect(isInFlightSaveSuperseded(buildLatestTextSaveState('Intro'))).toBe(false);
+describe('selectUnsentText', () => {
+  const TYPED_BEHIND_A_SAVE: readonly LatestTextSaveEvent[] = [
+    { kind: 'typed', text: 'Fi' },
+    { kind: 'saveStarted', text: 'Fi' },
+    { kind: 'typed', text: 'Finir' },
+  ];
+
+  it('is the newest text while an older save is still on its way', () => {
+    expect(selectUnsentText(replay(TYPED_BEHIND_A_SAVE))).toBe('Finir');
   });
 
-  it('is false while the text in flight is still the latest', () => {
-    const state = reduceLatestTextSave(
-      reduceLatestTextSave(buildLatestTextSaveState(''), { kind: 'typed', text: 'Intro' }),
-      { kind: 'saveStarted', text: 'Intro' },
-    );
-    expect(isInFlightSaveSuperseded(state)).toBe(false);
+  it('is nothing once that text is on its way too, or was the last one saved', () => {
+    const bothSent = replay([...TYPED_BEHIND_A_SAVE, { kind: 'saveStarted', text: 'Finir' }]);
+    expect(selectUnsentText(bothSent)).toBeNull();
+    expect(selectUnsentText(buildLatestTextSaveState('Finir'))).toBeNull();
   });
 
-  it('is true once newer text was typed behind the save in flight', () => {
-    const inFlight = reduceLatestTextSave(buildLatestTextSaveState(''), {
-      kind: 'saveStarted',
-      text: 'Intro',
+  it('is the text typed back to the saved one while another text is on its way', () => {
+    const typedBack = replay([
+      { kind: 'saveStarted', text: 'Fi' },
+      { kind: 'typed', text: '' },
+    ]);
+    expect(selectUnsentText(typedBack)).toBe('');
+  });
+
+  it('waits for both answers before the text is saved', () => {
+    const oneAnswered = replay([
+      ...TYPED_BEHIND_A_SAVE,
+      { kind: 'saveStarted', text: 'Finir' },
+      { kind: 'saveSucceeded', text: 'Fi' },
+    ]);
+    expect(oneAnswered.inFlightTexts).toEqual(['Finir']);
+    expect(selectLatestTextSaveStatus(oneAnswered)).toBe('saving');
+    const bothAnswered = reduceLatestTextSave(oneAnswered, {
+      kind: 'saveSucceeded',
+      text: 'Finir',
     });
-    const state = reduceLatestTextSave(inFlight, { kind: 'typed', text: 'Intro long' });
-    expect(isInFlightSaveSuperseded(state)).toBe(true);
+    expect(selectLatestTextSaveStatus(bothAnswered)).toBe('saved');
+  });
+
+  it('forgets one send at a time when the same text left twice', () => {
+    const sentTwice = replay([
+      { kind: 'saveStarted', text: 'Fi' },
+      { kind: 'saveStarted', text: 'Fi' },
+      { kind: 'saveFailed', text: 'Fi' },
+    ]);
+    expect(sentTwice.inFlightTexts).toEqual(['Fi']);
   });
 });

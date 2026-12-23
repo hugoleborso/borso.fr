@@ -3,7 +3,6 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
@@ -35,7 +34,7 @@ import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
 import { SetlistViewTabs } from './SetlistViewTabs';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
-import { indexById, toEntrySheetSong, type SetlistFailureKey } from './setlist-editor.utils';
+import { indexById, toEntrySheetSong } from './setlist-editor.utils';
 import { describeHeldInstrumentsByEntryId, filterEntriesForMember } from './setlist-filter.core';
 import { TransitionCommentModal } from './TransitionCommentModal';
 import { buildTransitionViews, indexTransitionComments } from './transition-view.core';
@@ -96,7 +95,6 @@ export function SetlistEditor({
   const signedInMember = useSignedInMember();
 
   const [transitionEditing, setTransitionEditing] = useState<TransitionPair | null>(null);
-  const [failureKey, setFailureKey] = useState<SetlistFailureKey | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openEntry, setOpenEntry] = useState<OpenEntry | null>(null);
 
@@ -150,26 +148,18 @@ export function SetlistEditor({
     [setlistEntries, songsById, members, instruments],
   );
 
-  const openEntrySheet = (opened: OpenEntry): void => {
-    setFailureKey(null);
-    setOpenEntry(opened);
-  };
-  const failWith = (key: SetlistFailureKey) => unlessSetAside(() => setFailureKey(key));
-  const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
+  const breakActions = useSetlistBreakActions(setlistId);
 
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
-    updateEntry.mutate(
-      { setlistId, entryId, ...patch },
-      { onError: failWith('setlist.failure.update') },
-    );
+    updateEntry.mutate({ setlistId, entryId, ...patch });
   };
 
   const removeSetlistEntry = (entryId: string): void => {
     const index = setlistEntries.findIndex((entry) => entry.id === entryId);
     const entry = setlistEntries[index];
     if (entry === undefined) return;
-    const failRemoval = breakActions.withdrawSong(index, failWith('setlist.failure.remove'));
-    removeEntry.mutate({ setlistId, entryId }, { onError: failRemoval });
+    const undoBreaks = breakActions.withdrawSong(index);
+    removeEntry.mutate({ setlistId, entryId }, { onError: undoBreaks });
     const putBreaksBack = breakActions.rememberPlacement(index);
     removal.present({ entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack });
   };
@@ -179,7 +169,7 @@ export function SetlistEditor({
     followSaving(
       restoreEntry.mutateAsync({ setlistId, entry: removed.entry, index: removed.index }),
       {
-        onError: failWith('setlist.failure.restore'),
+        onError: () => undefined,
         onSaved: () => undefined,
         onSavedAnywhere: removed.putBreaksBack,
       },
@@ -192,8 +182,6 @@ export function SetlistEditor({
   const outcome = selectReadOutcome([entriesQuery, songsQuery]);
   if (outcome !== 'read') return <ReadStatus outcome={outcome} />;
 
-  const displayFailureKey =
-    failureKey ?? (entriesQuery.error === null ? null : 'setlist.failure.load');
   const offeredRemoval = removal.offered;
   const openedIndex =
     openEntry === null ? -1 : setlistEntries.findIndex((entry) => entry.id === openEntry.entryId);
@@ -214,7 +202,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => openEntrySheet({ entryId, focus: 'info' })}
+      onOpen={(entryId) => setOpenEntry({ entryId, focus: 'info' })}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -224,11 +212,6 @@ export function SetlistEditor({
   return (
     <div className="flex flex-col gap-2">
       <SetlistViewTabs value={view} onChange={onSelectView} />
-      {openEntry !== null || displayFailureKey === null ? null : (
-        <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
-          {t(displayFailureKey)}
-        </p>
-      )}
       <SetlistViewContent
         view={view}
         entriesList={entriesList}
@@ -236,7 +219,7 @@ export function SetlistEditor({
         shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
         lineupGrid={lineupGrid}
         areMembersRead={membersQuery.data !== undefined}
-        onOpenLineupCell={(entryId) => openEntrySheet({ entryId, focus: 'lineup' })}
+        onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -282,15 +265,11 @@ export function SetlistEditor({
           members={members}
           instruments={instruments}
           focus={openEntry.focus}
-          failureKey={failureKey}
           signedInMember={signedInMember.data}
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
           onSaveSongLineup={(lineup) =>
-            updateSong.mutate(
-              { id: openedEntry.songId, defaultLineup: lineup },
-              { onError: failWith('setlist.failure.songDefaults') },
-            )
+            updateSong.mutate({ id: openedEntry.songId, defaultLineup: lineup })
           }
           onRecordTake={() => {
             setOpenEntry(null);

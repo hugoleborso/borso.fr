@@ -8,15 +8,13 @@ import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
 import { Chip } from '../../components/atoms/Chip';
-import { Icon } from '../../components/atoms/Icon';
-import { FailureNotice } from '../../components/molecules/FailureNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
 import type { SongCardProps } from '../../components/organisms/SongCard';
 import { useFanWishSongIds } from '../../lib/queries/concert-registrations.queries';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
-import { useSongsList, useSongThatLostItsLastWrite } from '../../lib/queries/songs.queries';
+import { useSongsList } from '../../lib/queries/songs.queries';
 import { useStudiesOverview } from '../../lib/queries/studies.queries';
 import {
   buildCatalogFilterSearch,
@@ -73,12 +71,9 @@ export function CatalogPage(): JSX.Element {
     ...(isToLearn ? [overviewQuery] : []),
     ...(isFanWishes ? [fanWishesQuery] : []),
   ];
-  const isLoading = songsQuery.isLoading || instrumentsQuery.isLoading;
+  const isLoading = selectReadOutcome([songsQuery, instrumentsQuery]) === 'loading';
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
-  const failedWriteSongId = useSongThatLostItsLastWrite();
-  const titleOfSongThatLostItsWrite =
-    songs.find((song) => song.id === failedWriteSongId)?.title ?? null;
   const instrumentsById = useMemo(
     () =>
       new Map(
@@ -143,16 +138,6 @@ export function CatalogPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      <FailureNotice readError={songsQuery.error ?? instrumentsQuery.error} className="mb-4" />
-      {titleOfSongThatLostItsWrite !== null && (
-        <p
-          className="text-danger text-meta mb-4 border border-danger/40 rounded-md px-3 py-2 flex items-center gap-2"
-          role="alert"
-        >
-          <Icon name="warn" size="sm" />
-          {t('catalog.lastWriteFailed', { title: titleOfSongThatLostItsWrite })}
-        </p>
-      )}
       {isLoading && <p className="text-ink-soft text-meta italic">{t('common.loading')}</p>}
       {isListEmpty && !isLoading && (
         <p className="m-0 py-8 text-meta text-ink-soft italic">

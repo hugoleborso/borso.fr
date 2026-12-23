@@ -1,6 +1,8 @@
 /** @Feature audience-voting */
 
 import type { JSX } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -8,17 +10,16 @@ import { PageHeader } from '../../components/molecules/PageHeader';
 import { VotingRoundPanel } from '../../components/organisms/VotingRoundPanel';
 import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
-import { selectMissingSessionMessageKey } from './missing-session.core';
 
 // @FollowsBlueprint route-detail-page
 export function SessionAudiencePage(): JSX.Element {
   const { t } = useTranslation();
   const labelOf = useSessionLabel();
   const { sessionId } = useParams<{ sessionId: string }>();
-  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
+  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined, SAID_WHEN_GONE);
   const session = sessionQuery.data?.session ?? null;
 
-  if (sessionQuery.isLoading) {
+  if (selectReadOutcome([sessionQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -28,7 +29,7 @@ export function SessionAudiencePage(): JSX.Element {
   if (session === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSessionMessageKey(sessionQuery.error))}
+        message={sayWhenGone(sessionQuery.error, t('sessions.sessionNotFound'))}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />

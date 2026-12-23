@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FailureNotice } from './components/organisms/FailureNotice';
 import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
@@ -149,6 +150,7 @@ function renderOffline(
   keep(queryClient);
   render(
     <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/${ROW_ID}?view=songs`]}>
         <Routes>
           <Route path={selectScreenPath(screenElement)} element={screenElement} />
@@ -258,21 +260,10 @@ describe('a list that was never read, with no network', () => {
       <SessionSetlistPreview setlistId={ROW_ID} setlistName="Le Petit Bain" menuItems={[]} />,
       '0 songs',
     ],
-    [
-      'inspirations to place on a sketch',
-      <InspirationPickerSheet
-        inspirations={[]}
-        outcome="unread"
-        onPick={ignore}
-        onCreate={ignore}
-        onClose={ignore}
-      />,
-      'The library is empty.',
-    ],
     ['concerts of the practice song picker', PRACTICE_SONGS_SHEET, 'No concert matches.'],
-  ])('says so for the %s, never that there is nothing', (_case, element, emptySentence) => {
+  ])('says so for the %s, never that there is nothing', async (_case, element, emptySentence) => {
     renderOffline(element);
-    expect(screen.getAllByText(READ_FAILED).length).toBeGreaterThan(0);
+    expect(await screen.findAllByText(READ_FAILED)).toHaveLength(1);
     expect(document.body.textContent).not.toContain(emptySentence);
   });
 
@@ -296,9 +287,9 @@ describe('a list that was never read, with no network', () => {
       },
       'No open task',
     ],
-  ])('says so for the %s, on a record it holds', (_case, element, keep, emptySentence) => {
+  ])('says so for the %s, on a record it holds', async (_case, element, keep, emptySentence) => {
     renderOffline(element, keep);
-    expect(screen.getAllByText(READ_FAILED).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(READ_FAILED)).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain(emptySentence);
   });
 
@@ -310,6 +301,18 @@ describe('a list that was never read, with no network', () => {
       <TasksPage />,
       (queryClient: QueryClient) => queryClient.setQueryData(taskKeys.list(), { tasks: [] }),
       'Nothing on my list.',
+    ],
+    [
+      'inspirations to place on a sketch',
+      <InspirationPickerSheet
+        inspirations={[]}
+        outcome="unread"
+        onPick={ignore}
+        onCreate={ignore}
+        onClose={ignore}
+      />,
+      ignore,
+      'The library is empty.',
     ],
     ['gear of a concert', <ConcertGearCard sessionId={ROW_ID} />, ignore, 'Nothing listed yet.'],
     ['sign-ups counted per member', FRIENDS_CARD, ignore, '0 registered'],
@@ -327,6 +330,7 @@ describe('a list that was never read, with no network', () => {
       'Attached to no session',
     ],
     ['votes of a setlist', <SetlistVotePage />, keepSetlist, 'Nobody has scored a song yet.'],
+    ['vote of a setlist, open or not', <SetlistVotePage />, keepSetlist, 'Open a vote'],
     [
       'songs to score',
       <SetlistVotePage />,
@@ -374,7 +378,6 @@ describe('a list that was never read, with no network', () => {
         instruments={[]}
         assignedInstrumentIds={[]}
         areInstrumentsRead={false}
-        saveError={null}
         onSave={ignore}
         onCancel={ignore}
         onInstrumentsChanged={ignore}
@@ -402,16 +405,16 @@ describe('a list that was never read, with no network', () => {
     expect(document.body.textContent).not.toContain('Nothing on this list.');
   });
 
-  it('says so for the mastery of the members on their page', () => {
+  it('says so for the mastery of the members on their page', async () => {
     renderOffline(<MembersPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Mastery' }));
-    expect(screen.getByText(READ_FAILED)).toBeTruthy();
+    expect(await screen.findByText(READ_FAILED)).toBeTruthy();
   });
 
-  it('offers no song of a practice to save while the picked setlists are unread', () => {
+  it('offers no song of a practice to save while the picked setlists are unread', async () => {
     renderOffline(PRACTICE_SONGS_SHEET);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(READ_FAILED)).toBeTruthy();
+    expect(await screen.findByText(READ_FAILED)).toBeTruthy();
     expect(document.body.textContent).not.toContain('No song in the picked concerts and setlists.');
     expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
   });
@@ -433,6 +436,7 @@ describe('a list the server refuses to read', () => {
   it('never says that no vote is running', async () => {
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <MemoryRouter>
           <VotePage />
         </MemoryRouter>

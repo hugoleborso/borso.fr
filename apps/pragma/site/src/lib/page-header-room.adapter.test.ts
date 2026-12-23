@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HEADER_HEIGHT_PROPERTY, reserveRoomForPageHeader } from './page-header-room.adapter';
+import {
+  HEADER_HEIGHT_PROPERTY,
+  NOTICE_HEIGHT_PROPERTY,
+  reserveRoomForFailureNotice,
+  reserveRoomForPageHeader,
+} from './page-header-room.adapter';
 
 const HEADER_HEIGHT = 132;
 
@@ -54,6 +59,16 @@ describe('reserveRoomForPageHeader', () => {
     release?.();
     expect(disconnect).toHaveBeenCalledOnce();
     expect(readRoom()).toBe('');
+  });
+
+  it('keeps the room of the failure notice apart from the room of the header', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const release = reserveRoomForFailureNotice(headerOfHeight(HEADER_HEIGHT));
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe(`${HEADER_HEIGHT}px`);
+    expect(readRoom()).toBe('');
+    release?.();
+    expect(rootStyle.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
   });
 
   it('does nothing when React detaches the header', () => {

@@ -68,25 +68,23 @@ export type FollowUpErrorKey =
   | 'concerts.followUpTokenRefused'
   | 'concerts.followUpTrackRefused'
   | 'concerts.followUpSearchUnavailable'
-  | 'concerts.rateLimited'
-  | 'concerts.followUpFailed';
+  | 'concerts.rateLimited';
 
 const FOLLOW_UP_ERROR_KEY_BY_REASON: ReadonlyMap<string, FollowUpErrorKey> = new Map([
   ['invalid-registration-token', 'concerts.followUpTokenRefused'],
-  ['unknown-member', 'concerts.followUpFailed'],
   ['unknown-track', 'concerts.followUpTrackRefused'],
   ['external-search-unavailable', 'concerts.followUpSearchUnavailable'],
   ['rate-limited', 'concerts.rateLimited'],
 ]);
 
 export function selectFollowUpErrorKey(error: unknown): FollowUpErrorKey | null {
-  if (error === null || error === undefined) return null;
-  const known =
-    error instanceof ApiError
-      ? findByRefusalReason(FOLLOW_UP_ERROR_KEY_BY_REASON, error.body)
-      : undefined;
-  return known ?? 'concerts.followUpFailed';
+  if (!(error instanceof ApiError)) return null;
+  return findByRefusalReason(FOLLOW_UP_ERROR_KEY_BY_REASON, error.body) ?? null;
 }
+
+export const SAID_WHEN_FOLLOW_UP_REFUSED = {
+  isSaidByScreen: (error: unknown): boolean => selectFollowUpErrorKey(error) !== null,
+} as const;
 
 const SERVER_FAILURE_STATUS = 500;
 

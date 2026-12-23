@@ -6,9 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { followSaving } from '../../lib/outbox-saving.setup';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
-import { FailureNotice } from '../molecules/FailureNotice';
 import { Sheet } from '../molecules/Sheet';
-import { selectChangeFailure } from '../../lib/change-set-aside.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { useTransitionDraft } from '../../lib/transition-draft.store';
 import {
@@ -41,6 +40,8 @@ export function TransitionCommentModal({
 
   const draft = kept.text ?? existing.data?.comment.comment ?? '';
 
+  const isLoading = selectReadOutcome([existing]) === 'loading';
+
   const saveComment = (): void => {
     followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
       onSavedAnywhere: () => {
@@ -67,19 +68,14 @@ export function TransitionCommentModal({
         <p className="m-0 mb-4 text-meta text-ink-soft">
           {songATitle} <span className="text-ink-faint">▸</span> {songBTitle}
         </p>
-        <FailureNotice
-          changeError={selectChangeFailure([save])}
-          readError={existing.error}
-          className="mb-3"
-        />
-        {existing.isLoading ? (
+        {isLoading ? (
           <p className="m-0 mb-2 text-meta text-ink-soft">{t('common.loading')}</p>
         ) : null}
         <AutoGrowTextarea
           size="md"
           value={draft}
           onChange={(event) => kept.keep(event.target.value)}
-          readOnly={existing.isLoading}
+          readOnly={isLoading}
           aria-label={t('setlist.transitionCommentTitle')}
           rows={TRANSITION_NOTE_ROWS}
           maxLength={TRANSITION_COMMENT_MAX_LENGTH}

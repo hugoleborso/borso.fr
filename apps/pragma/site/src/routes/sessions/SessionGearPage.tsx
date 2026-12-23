@@ -1,9 +1,10 @@
 /** @Feature sessions */
 
 import { type JSX, useState } from 'react';
+import { SAID_WHEN_GONE, sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { unlessSetAside } from '../../lib/change-set-aside.utils';
 import { whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -27,7 +28,6 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
-import { selectMissingSessionMessageKey } from './missing-session.core';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
 
@@ -45,8 +45,8 @@ export function SessionGearPage(): JSX.Element {
   const labelOf = useSessionLabel();
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const isParamPresent = sessionId.length > 0;
-  const sessionQuery = useSession(sessionId, isParamPresent);
-  const checklistQuery = useGearChecklist(sessionId, isParamPresent);
+  const sessionQuery = useSession(sessionId, isParamPresent, SAID_WHEN_GONE);
+  const checklistQuery = useGearChecklist(sessionId, isParamPresent, SAID_WHEN_GONE);
   const members = useMembersList().data?.members ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;
   const createItem = useCreateGearItem();
@@ -55,11 +55,10 @@ export function SessionGearPage(): JSX.Element {
   const copyItems = useCopyGearItems();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editedItem, setEditedItem] = useState<GearItemRecord | null>(null);
-  const [isWriteFailed, setIsWriteFailed] = useState(false);
 
   const session = sessionQuery.data?.session ?? null;
   const checklist = checklistQuery.data ?? null;
-  if (sessionQuery.isLoading || checklistQuery.isLoading) {
+  if (selectReadOutcome([sessionQuery, checklistQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -69,7 +68,10 @@ export function SessionGearPage(): JSX.Element {
   if (session === null || checklist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSessionMessageKey(sessionQuery.error ?? checklistQuery.error))}
+        message={sayWhenGone(
+          sessionQuery.error ?? checklistQuery.error,
+          t('sessions.sessionNotFound'),
+        )}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -78,22 +80,18 @@ export function SessionGearPage(): JSX.Element {
 
   const isStaged = isStagedGear(checklist.items);
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
-  const reportFailure = unlessSetAside(() => setIsWriteFailed(true));
 
   const openSheet = (item: GearItemRecord | null): void => {
     setEditedItem(item);
     setIsSheetOpen(true);
   };
 
-  const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void => {
-    setIsWriteFailed(false);
-    updateItem.mutateAsync({ sessionId, ...change }).catch(reportFailure);
-  };
+  const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void =>
+    updateItem.mutate({ sessionId, ...change });
 
   const closeSheet = (): void => setIsSheetOpen(false);
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
-    setIsWriteFailed(false);
     const written = { sessionId, label: draft.label, ...draft.holding };
     await whenSaved(
       editedItem === null
@@ -115,7 +113,6 @@ export function SessionGearPage(): JSX.Element {
     editedItem === null
       ? null
       : async (): Promise<void> => {
-          setIsWriteFailed(false);
           await whenSaved(deleteItem.mutateAsync({ sessionId, id: editedItem.id }), closeSheet);
         };
 
@@ -126,11 +123,6 @@ export function SessionGearPage(): JSX.Element {
         title={t('gear.title')}
         className={isStaged ? 'stage-landscape:hidden' : undefined}
       />
-      {isWriteFailed ? (
-        <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
-          {t('common.writeFailed')}
-        </p>
-      ) : null}
       {isStaged ? (
         <GearStageBoard
           items={checklist.items}
@@ -147,9 +139,7 @@ export function SessionGearPage(): JSX.Element {
             members={members}
             signedInMemberId={signedInMemberId}
             isCopying={copyItems.isPending}
-            onCopy={(fromSessionId) =>
-              copyItems.mutate({ sessionId, fromSessionId }, { onError: reportFailure })
-            }
+            onCopy={(fromSessionId) => copyItems.mutate({ sessionId, fromSessionId })}
             onHoldingChange={(id, holding) => changeItem({ id, ...holding })}
             onOpenSheet={openSheet}
           />

@@ -2,7 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SongSaveRefusal } from '../../lib/queries/song-save-refusal.core';
+import type { TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 import { SONG_EDIT_SECTIONS, type SongEditSection } from '../../routes/catalog/song-edit-page.core';
 import { Button } from '../atoms/Button';
 import type { IconName } from '../atoms/Icon';
@@ -18,7 +18,7 @@ export interface SongEditHeaderProps {
   readonly isSaveDisabled: boolean;
   readonly section: SongEditSection;
   readonly onSectionChange: (section: SongEditSection) => void;
-  readonly refusal: SongSaveRefusal;
+  readonly takenTrack: TakenDeezerTrack | null;
 }
 
 const SECTION_LABEL_KEY = {
@@ -66,14 +66,7 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
         layout="stacked"
         onChange={props.onSectionChange}
       />
-      {props.refusal.isGenericFailureShown ? (
-        <p className="m-0 mt-2 text-meta text-danger" role="alert">
-          {t('common.writeFailed')}
-        </p>
-      ) : null}
-      {props.refusal.takenTrack === null ? null : (
-        <DeezerTrackTakenNotice takenTrack={props.refusal.takenTrack} />
-      )}
+      {props.takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={props.takenTrack} />}
     </PageHeader>
   );
 }
