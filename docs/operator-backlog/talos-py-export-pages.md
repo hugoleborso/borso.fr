@@ -13,7 +13,8 @@ Since this change it is refused with a 400 that names the route to use.
 1. In `talos.py`, call `GET /api/agent/export/page`.
 2. While the answer's `next` is not null, call it again with `?after=<next>`, URL-encoded.
 3. Append the rows of each table of each page to that table.
-4. Add the route to `apps/talos/MEMORY-CONTRACT.md`, which is frozen and needs the operator's agreement.
+
+`apps/talos/MEMORY-CONTRACT.md` describes the route.
 
 ## Done when
 

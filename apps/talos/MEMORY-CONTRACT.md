@@ -117,7 +117,8 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 | POST | `/sql` | `{ query: string }` | `{ columns: string[], rows: unknown[][], truncated: boolean }`. Only one statement, must start with `SELECT` or `WITH` (after comments/whitespace), refused if it contains `;` outside the end, or any of `insert update delete drop alter create grant revoke truncate copy call do set` as a keyword; run inside a `READ ONLY` transaction; 500 rows max; 10 s timeout (client side abort if the server cannot set one). 400 `{ error }` on refusal or SQL error (message of the database) |
 | POST | `/changes` | see §6 | see §6 |
 | GET | `/lint` | | `{ issues: { code, slug, message }[] }`: codes `missing-closeness`, `broken-link` (a `[[…]]` in a body or a relation target that resolves to nothing), `unknown-verb`, `since-after-until`, `stale-relation` (`seen` older than 180 days), `overdue-commitment` (open, due < today), `todo-commitment-mismatch` (todo done but its commitment open, or the reverse), `orphan-page` (entity with no relation and no incoming link) |
-| GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included. Gzipped when the client sends `Accept-Encoding: gzip`, which it must: the raw export outgrows the 6 MB Lambda response limit |
+| GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included, while the memory fits in one page. Past that, a 400 that names `/export/page`, because a Lambda cannot answer more than 6 MB |
+| GET | `/export/page` | `after?` | `{ exportedAt, tables, next }`, about 2 MiB of rows, or one row when that row alone is larger. `next` is the `after` of the following page, URL-encoded, and null on the last one. A table's rows are its rows of every page, one after the other. The pages are not read at one instant |
 | GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown |
 | GET | `/state?key=` | | `{ key, value }`; 404 when unknown |
 
@@ -197,7 +198,7 @@ Configuration: `TALOS_API_URL` (default `https://talos.borso.fr/api/agent`), `TA
 | `talos.py document <slug>` / `talos.py etat <cle>` | GET /document, /state | content / JSON |
 | `talos.py preference <theme>` | GET /document?slug=preferences/<theme> | content |
 | `talos.py lint` | GET /lint | one line per issue; exit 1 when any |
-| `talos.py export [--sortie fichier]` | GET /export | JSON |
+| `talos.py export [--sortie fichier]` | GET /export/page until `next` is null | JSON, the rows of every page gathered by table |
 
 Errors: network errors are retried 3 times with backoff (1 s, 3 s, 9 s) on connection errors, 429, 502, 503, 504; never on 4xx. Any final failure prints `talos.py : <commande> a échoué : <HTTP status> <error>` on stderr and exits non-zero (1; 2 for `contexte`). A write never fails silently.
 
