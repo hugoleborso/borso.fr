@@ -237,7 +237,7 @@ A video path starts signed in as `hugo`, in French, with the full data loaded. `
 
 47. **Two controls give way on a phone.** On the Info tab of a song, "Modifier" and "Ouvrir l'esquisse" show their icon alone and keep their name for a screen reader. On the stage, Câbles, Noms and Musiciens are hidden while the stage is under 138 px high. That takes the install banner, a gear item picked, a 667 px screen and every text at its limit.
 
-48. **A song in many setlists.** The Info tab names up to three setlists on one line of text. From the fourth on it says how many, such as "Dans 5 setlists", and a tap opens a sheet that lists them all by name.
+48. **A song in many setlists.** The Info tab names up to three setlists in one sentence, with their names whole. From the fourth on it says how many, such as "Dans 5 setlists", and a tap opens a sheet that lists them all by name.
     *Video path:* `/catalog/SONG`, a song in four setlists. Tap the line, scroll, close.
 
 ### Texts
