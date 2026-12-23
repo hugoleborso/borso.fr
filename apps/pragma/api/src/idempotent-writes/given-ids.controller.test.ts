@@ -7,7 +7,11 @@ import {
   jsonRequest,
   readJson,
 } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  runWithWritesToTableHeld,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 
 const notifyBand = vi.hoisted(() => vi.fn(() => Promise.resolve('no-recipients' as const)));
 vi.mock(import('../notifications/notifications.service'), async (importOriginal) => ({
@@ -26,35 +30,63 @@ const breaksSchema = z.object({
 const ID_TAKEN = { error: 'id-taken' };
 
 const BAND_CREATES = [
-  { path: '/api/tasks', name: 'task', body: { title: 'Buy strings' }, notices: 0 },
-  { path: '/api/bars', name: 'bar', body: { name: 'La Java', status: 'lead' }, notices: 0 },
+  { path: '/api/tasks', table: 'task', name: 'task', body: { title: 'Buy strings' }, notices: 0 },
+  {
+    path: '/api/bars',
+    table: 'bar',
+    name: 'bar',
+    body: { name: 'La Java', status: 'lead' },
+    notices: 0,
+  },
   {
     path: '/api/songs',
+    table: 'song',
     name: 'song',
     body: { title: 'Heroes', status: 'idea', deezerTrackId: '3' },
     notices: 1,
   },
   {
     path: '/api/sessions',
+    table: 'session',
     name: 'session',
     body: { kind: 'practice', date: '2099-03-01T19:00:00Z' },
     notices: 1,
   },
   {
     path: '/api/sessions',
+    table: 'session',
     name: 'session',
     body: { kind: 'concert', date: '2099-03-01T19:00:00Z', venue: 'La Java', capacity: 80 },
     notices: 1,
   },
-  { path: '/api/setlists', name: 'setlist', body: { name: 'Set 1' }, notices: 1 },
+  {
+    path: '/api/setlists',
+    table: 'setlist_sheet',
+    name: 'setlist',
+    body: { name: 'Set 1' },
+    notices: 1,
+  },
   {
     path: '/api/instruments',
+    table: 'instrument',
     name: 'instrument',
     body: { name: 'Bass', family: 'harmonic' },
     notices: 0,
   },
-  { path: '/api/improvements', name: 'improvement', body: { title: 'Dark mode' }, notices: 0 },
-  { path: '/api/members', name: 'member', body: { firstName: 'Nina' }, notices: 0 },
+  {
+    path: '/api/improvements',
+    table: 'improvement',
+    name: 'improvement',
+    body: { title: 'Dark mode' },
+    notices: 0,
+  },
+  {
+    path: '/api/members',
+    table: 'member',
+    name: 'member',
+    body: { firstName: 'Nina' },
+    notices: 0,
+  },
 ];
 
 // @FollowsBlueprint test-back-e2e
@@ -113,13 +145,12 @@ describe('a create that names the identifier of its row', () => {
 
   it.each(BAND_CREATES)(
     'writes one $name when two creates of one identifier arrive together',
-    async ({ path, name, body, notices }) => {
+    async ({ path, table, name, body, notices }) => {
       const id = randomUUID();
       const other = await buildAuthenticatedApp('Other');
-      const answers = await Promise.all([
-        post(path, { ...body, id }),
-        post(path, { ...body, id }, other),
-      ]);
+      const answers = await runWithWritesToTableHeld(table, 2, () =>
+        Promise.all([post(path, { ...body, id }), post(path, { ...body, id }, other)]),
+      );
 
       expect(answers.map((answer) => answer.status)).toStrictEqual([201, 201]);
       for (const answer of answers) {
@@ -288,12 +319,16 @@ describe('a create that names the identifier of its row', () => {
     }
     notifyBand.mockClear();
     const comment = { id: randomUUID(), body: 'Too fast' };
-    const first = await post(`/api/takes/${takeIds[0] ?? ''}/comments`, comment);
-    const second = await post(`/api/takes/${takeIds[0] ?? ''}/comments`, comment);
+    const commentTake = () => post(`/api/takes/${takeIds[0] ?? ''}/comments`, comment);
+    const [first, second] = await runWithWritesToTableHeld('take_comment', 2, () =>
+      Promise.all([commentTake(), commentTake()]),
+    );
     const elsewhere = await post(`/api/takes/${takeIds[1] ?? ''}/comments`, comment);
 
     expect(first.status).toBe(201);
-    expect(await second.json()).toStrictEqual(await first.json());
+    const written: unknown = await first.json();
+    expect(await second.json()).toStrictEqual(written);
+    expect(await (await commentTake()).json()).toStrictEqual(written);
     expect(notifyBand).toHaveBeenCalledTimes(1);
     expect(elsewhere.status).toBe(409);
     expect(await elsewhere.json()).toStrictEqual(ID_TAKEN);

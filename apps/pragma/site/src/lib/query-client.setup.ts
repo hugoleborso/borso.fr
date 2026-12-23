@@ -6,6 +6,7 @@ import type { PersistQueryClientProviderProps } from '@tanstack/react-query-pers
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
 import { onSessionEnded, outbox } from './api.client';
 import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
+import { readMemberPresence } from './member-presence.setup';
 import { limitRollback } from './rollback-limits.setup';
 import { MutationCacheInFiringOrder } from './mutation-order.setup';
 import { waitForKeptChanges } from './outbox-reads.setup';
@@ -50,7 +51,7 @@ export const queryClient = new QueryClient({
       gcTime: PERSISTED_CACHE_MAX_AGE_MS,
       retry: 0,
       persister: waitForKeptChanges,
-      refetchInterval: selectNetworkRetryDelay,
+      refetchInterval: (query) => selectNetworkRetryDelay(query, readMemberPresence().isPresent()),
     },
     mutations: { retry: 0, networkMode: 'always' },
   },

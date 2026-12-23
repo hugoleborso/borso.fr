@@ -6,7 +6,10 @@ export interface ReadState {
 }
 
 // @FollowsBlueprint core-decision
-export function selectNetworkRetryDelay({ state }: ReadState): number | false {
-  if (!(state.error instanceof NetworkDropError)) return false;
+export function selectNetworkRetryDelay(
+  { state }: ReadState,
+  isMemberPresent: boolean,
+): number | false {
+  if (!isMemberPresent || !(state.error instanceof NetworkDropError)) return false;
   return selectRetryDelay(state.errorUpdateCount);
 }

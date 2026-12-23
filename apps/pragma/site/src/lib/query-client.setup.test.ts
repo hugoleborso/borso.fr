@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import type { MutationState } from '@tanstack/react-query';
+import { type MutationState, QueryObserver } from '@tanstack/react-query';
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.client';
+import { ABSENCE_DELAY_MS } from './member-presence.adapter';
+import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { setlistKeys } from './queries/setlists.queries';
 import { songKeys } from './queries/songs.queries';
@@ -213,6 +215,41 @@ describe('a member who signs in', () => {
     await Promise.resolve();
 
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('a read whose answer the network cuts', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.dispatchEvent(new Event('pointerdown'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    queryClient.clear();
+  });
+
+  it('is asked again while a member is there, never after nine minutes without a gesture, and again once they are back', async () => {
+    const read = vi.fn(async () => {
+      await Promise.resolve();
+      throw new NetworkDropError(new TypeError('Failed to fetch'));
+    });
+    const observer = new QueryObserver(queryClient, { queryKey: songKeys.list(), queryFn: read });
+    const stopWatching = observer.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS);
+    expect(read.mock.calls.length).toBeGreaterThan(1);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    read.mockClear();
+    await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS);
+    expect(read).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event('pointerdown'));
+    await queryClient.invalidateQueries({ queryKey: songKeys.list() });
+    read.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalled();
+    stopWatching();
   });
 });
 

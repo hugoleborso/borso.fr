@@ -133,7 +133,9 @@ export async function insertSongWithoutNotice(
     const { row: song, isNew } = await insertSong(values);
     return { kind: 'ok', song, isNew };
   } catch (error) {
-    return await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
+    const taken = await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
+    const isSameCreate = taken.holder.id === values.id;
+    return isSameCreate ? { kind: 'ok', song: taken.holder, isNew: false } : taken;
   }
 }
 

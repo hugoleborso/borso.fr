@@ -10,7 +10,7 @@ import {
   type LiveConnectionEvent,
   selectInvalidationFilters,
 } from './live-invalidation.core';
-import { watchMemberPresence } from './member-presence.adapter';
+import { readMemberPresence } from './member-presence.setup';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
 import { queryClient } from './query-client.setup';
@@ -170,7 +170,7 @@ function waitInBrowser(milliseconds: number, callback: () => void): () => void {
 }
 
 export function startLiveInvalidation(): void {
-  const presence = watchMemberPresence();
+  const presence = readMemberPresence();
   createLiveInvalidation({
     queryClient,
     clientId: REALTIME_CLIENT_ID,
