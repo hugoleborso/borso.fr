@@ -1,5 +1,5 @@
 import { switchLocale } from '@site/i18n/i18n.setup';
-import type { BroadcastGame } from '@site/lib/game-broadcast.core';
+import type { BroadcastGame, BroadcastOutcome } from '@site/lib/game-broadcast.core';
 import { saveSeat } from '@site/lib/player-session.store';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -32,6 +32,19 @@ const LOBBY: BroadcastGame = {
 };
 const PLAYING: BroadcastGame = { ...LOBBY, status: 'playing' };
 const FINISHED: BroadcastGame = { ...LOBBY, status: 'finished', winnerIds: ['p1'] };
+
+function buildQuietOutcome(playerId: string): BroadcastOutcome {
+  return {
+    playerId,
+    bid: 10,
+    stashBefore: 10,
+    stashAfter: 10,
+    crateWon: 0,
+    tariffPaid: 0,
+    tariffReceived: 0,
+    busted: false,
+  };
+}
 
 function openGame(game: BroadcastGame): HTMLElement {
   const queryClient = new QueryClient();
@@ -79,6 +92,21 @@ describe('GamePage', () => {
     const screen = openGame(PLAYING);
     expect(screen.querySelectorAll('form, input, button')).toHaveLength(0);
     expect(screen.textContent).toContain('Tour 4');
+    expect(screen.textContent).toContain('Hugo');
+    expect(screen.textContent).toContain('Zoe');
+  });
+
+  it('shows a spectator the players in the result of the last round, from the second on', () => {
+    const screen = openGame({
+      ...PLAYING,
+      lastRound: {
+        roundNumber: 3,
+        crateBefore: 10,
+        crateAfter: 15,
+        outcomes: PLAYING.players.map(({ id }) => buildQuietOutcome(id)),
+      },
+    });
+    expect(screen.querySelectorAll('li')).toHaveLength(PLAYING.players.length);
     expect(screen.textContent).toContain('Hugo');
     expect(screen.textContent).toContain('Zoe');
   });
