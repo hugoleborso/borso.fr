@@ -1,6 +1,6 @@
 # ADR-2026-12-21T1115: Draw the Archipel lobby QR code with qrcode.react
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-21
 - **Deciders:** hugoleborso
 - **Tags:** archipel-core-game, front-end
