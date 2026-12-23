@@ -28,7 +28,7 @@ Measured on 2026-12-22, in Sentry, CloudWatch and the Lambda logs.
    - A failed change says it could not be saved, until the member closes the sentence or the same change goes through.
    - A screen says more only when it knows more, such as a track another song holds, a wrong password or a note not saved in its open sheet. The one place then stays quiet, so nothing is said twice. It stays quiet too for a change set aside, which has its own notice.
    - A screen whose data could not be read states nothing false about it, such as an empty list or a member with no name.
-9. The practice header shows a long setlist name cut with an ellipsis inside the screen, and "Next song" shows the new song from its title.
+9. The practice header shows a long setlist name whole, on more lines, inside the screen, and "Next song" shows the new song from its title.
 
 ### Records
 
