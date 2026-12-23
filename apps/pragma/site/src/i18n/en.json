@@ -725,7 +725,7 @@
     "publicMessage": "Public message",
     "publicPageSaveFailed": "The public page could not be saved.",
     "registrationsEmpty": "Nobody has signed up yet.",
-    "registrationsSearch": "First name or email",
+    "registrationsSearch": "Name or email",
     "registrationsNoMatch": "Nobody matches “{{query}}”.",
     "registrationsListLabel": "Signed-up people",
     "registrationRemove": "Remove",

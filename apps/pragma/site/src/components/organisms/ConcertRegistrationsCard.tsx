@@ -163,7 +163,7 @@ export function ConcertRegistrationsCard({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('sessions.registrationsSearch')}
                 aria-label={t('sessions.registrationsSearch')}
-                className="pr-1 pl-9 text-ellipsis"
+                className="pr-1 pl-9"
               />
             </div>
           )}

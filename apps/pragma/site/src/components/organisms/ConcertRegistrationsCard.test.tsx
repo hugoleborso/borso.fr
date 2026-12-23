@@ -120,7 +120,7 @@ describe('the sign-ups tab of a concert', () => {
   it('filters the list by first name or email, and says when nobody matches', async () => {
     renderPanel([LEA, MAX]);
     const search = await screen.findByRole('searchbox', {
-      name: 'First name or email',
+      name: 'Name or email',
     });
     await screen.findByText('max@example.com');
     fireEvent.change(search, { target: { value: 'lea' } });
