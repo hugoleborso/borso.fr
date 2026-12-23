@@ -19,3 +19,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 23:53] `lepin` behaviours 2 and 3 were already on main since d4e5fea9c (2026-12-15 18:49 UTC), five hours after the BORSOFR-15 event the spec cites (where: docs/features/last-loop-lepin/refusals-and-schema-conflicts/spec/spec.md)
 - [2026-12-22 23:56] `pragma` extractSessionCookie in test/auth-utils.ts returns the bare value, so a request sent with { cookie: extractSessionCookie(response) } answered 401 (where: apps/pragma/api/src/auth/member-session.middleware.test.ts)
 - [2026-12-22 23:58] `talos` seven selects under Promise.all in one postgres.js transaction took 1520 ms on one connection, against 571 ms on seven pool connections (where: apps/talos/api/src/memory/memory-context.repository.ts, bench through a 100 ms TCP proxy)
+- [2026-12-23 01:03] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 01:03] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-23 01:04] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-23 01:04] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
