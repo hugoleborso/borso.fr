@@ -74,11 +74,7 @@ export function App() {
               currentMonthNumber={selectCurrentMonthNumber(year, TODAY)}
               onMonthSelected={setSelectedMonthNumber}
             />
-            <FeaturedMonth
-              key={`${year}-${selectedMonthNumber}`}
-              month={featuredMonth}
-              year={year}
-            />
+            <FeaturedMonth key={`${year}-${selectedMonthNumber}`} month={featuredMonth} />
           </>
         ) : (
           <LaboursHero edition={edition} year={year} />

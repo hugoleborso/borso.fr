@@ -31,7 +31,7 @@
       "twelve-labours": "The twelve labours of Borso"
     },
     "date-request": {
-      "message": "Date requests are no longer available on borso.fr - hugs all the same",
+      "message": "No more date requests here. Hugs all the same.",
       "close": "Close"
     }
   },
@@ -58,18 +58,11 @@
       "one-shot": "One-off",
       "remaining": "Remaining"
     },
-    "filmstrip": {
-      "heading": "The year in twelve chapters"
-    },
     "featured": {
-      "label": "Month in focus · {{month}}/{{year}}",
       "score_one": "{{completed}} of {{total}} completed",
       "score_other": "{{completed}} of {{total}} completed",
       "cover-alt": "Cover {{month}}",
       "note": "“{{note}}”"
-    },
-    "footer": {
-      "credit": "borso.fr · the twelve labours"
     },
     "status": {
       "done": "Completed",

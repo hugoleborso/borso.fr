@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import {
   deriveMonthScore,
-  formatMonthNumber,
   formatScore,
   listChosenCoverImages,
   listMonthCoverImages,
@@ -13,11 +12,10 @@ import { ChallengeRow } from './ChallengeRow';
 
 interface FeaturedMonthProps {
   month: Month;
-  year: number;
 }
 
 // @FollowsBlueprint organism-presentational
-export function FeaturedMonth({ month, year }: FeaturedMonthProps) {
+export function FeaturedMonth({ month }: FeaturedMonthProps) {
   const { t } = useTranslation();
   const score = deriveMonthScore(month);
   const monthName = t(month.nameKey);
@@ -31,12 +29,6 @@ export function FeaturedMonth({ month, year }: FeaturedMonthProps) {
             {monthName}.
           </h2>
           <div className="flex shrink-0 flex-col items-end gap-0.5 labours-stack:flex-row labours-stack:items-baseline labours-stack:justify-between">
-            <div className="font-labours-sans text-[11px] font-semibold tracking-[0.12em] text-labours-accent uppercase">
-              {t('twelve-labours.featured.label', {
-                month: formatMonthNumber(month.monthNumber),
-                year,
-              })}
-            </div>
             <div className="font-labours-sans text-[13px] text-labours-muted">
               {t('twelve-labours.featured.score', {
                 count: score.completed,

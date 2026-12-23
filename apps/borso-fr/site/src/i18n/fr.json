@@ -31,7 +31,7 @@
       "twelve-labours": "Les 12 travaux de Borso"
     },
     "date-request": {
-      "message": "La demande de date n’est plus disponible sur borso.fr - bisous quand même",
+      "message": "Plus de demande de date ici. Bisous quand même.",
       "close": "Fermer"
     }
   },
@@ -58,18 +58,11 @@
       "one-shot": "Ponctuels",
       "remaining": "Restants"
     },
-    "filmstrip": {
-      "heading": "L'année en douze chapitres"
-    },
     "featured": {
-      "label": "Mois en focus · {{month}}/{{year}}",
       "score_one": "{{completed}} sur {{total}} abouti",
       "score_other": "{{completed}} sur {{total}} aboutis",
       "cover-alt": "Couverture {{month}}",
       "note": "« {{note}} »"
-    },
-    "footer": {
-      "credit": "borso.fr · les 12 travaux"
     },
     "status": {
       "done": "Réussi",

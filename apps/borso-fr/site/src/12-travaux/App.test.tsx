@@ -15,10 +15,8 @@ describe('the twelve labours page', () => {
   it('reads in French, which is the language of the site', async () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Les douze travaux.');
-    expect(screen.getByText("L'année en douze chapitres")).toBeDefined();
     await userEvent.click(screen.getByRole('tab', { name: "L'année" }));
     expect(screen.getByText('Le projet')).toBeDefined();
-    expect(screen.getByText('borso.fr · les 12 travaux')).toBeDefined();
   });
 
   it('opens on the month, with its twelve months and its challenges as one list', async () => {

@@ -77,9 +77,6 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
           {t('twelve-labours.project.description')}
         </div>
       </div>
-      <div className="mt-auto font-labours-sans text-[11px] tracking-[0.06em] text-labours-muted">
-        {t('twelve-labours.footer.credit')}
-      </div>
     </>
   );
 }
