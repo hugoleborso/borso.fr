@@ -145,6 +145,11 @@ function buildRanked(slug: string, bib: number): RankedRunnerDto {
 }
 const RANKED = [buildRanked('alice', 1), buildRanked('bruno', 2)];
 const LONG_NAME = 'Maximilienne de Montgolfier-Rochechouart';
+const LONGER_NAME = 'Maximilienne-Alexandrine de Montgolfier-Rochechouart';
+const nameAlice = (displayName: string) =>
+  RANKED.map((entry) =>
+    entry.runner.slug === 'alice' ? { ...entry, runner: { ...entry.runner, displayName } } : entry,
+  );
 const LONG_STATION = 'Chapelle Saint-Alban de Montbel au-dessus du lac, table des ravitaillements';
 const LONG_NAMED = RANKED.map((entry) =>
   entry.runner.slug === 'bruno'
@@ -216,6 +221,7 @@ const EMPTY_PROFILE = {
 interface World {
   readonly edition?: RaceEditionDto;
   readonly account?: 'runner' | 'organiser' | null;
+  readonly accountName?: string;
   readonly registration?: RegistrationDto | null;
   readonly profile?: typeof EMPTY_PROFILE | typeof FILLED_PROFILE;
   readonly team?: TeamDto;
@@ -262,7 +268,7 @@ function answerFor(pathname: string, world: World): unknown {
     [/^\/api\/editions\/[^/]+\/passages$/, { passages: [] }],
     [/^\/api\/editions\/[^/]+\/runners$/, { runners: RANKED.map((entry) => entry.runner) }],
     [/^\/api\/editions\/[^/]+\/runners\/[^/]+\/punches$/, { punches }],
-    [/^\/api\/editions\/[^/]+\/runners\/[^/]+$/, { runner: RANKED[0]?.runner }],
+    [/^\/api\/editions\/[^/]+\/runners\/[^/]+$/, { runner: (world.ranked ?? RANKED)[0]?.runner }],
     [/^\/api\/editions\/lepin-2025$/, { edition: editions[5] }],
     [/^\/api\/editions\/[^/]+$/, { edition }],
     [/^\/api\/standings\/[^/]+$/, standings],
@@ -277,7 +283,7 @@ function answerFor(pathname: string, world: World): unknown {
             : {
                 id: 'a1',
                 email: 'orga@example.test',
-                displayName: 'Alice',
+                displayName: world.accountName ?? 'Alice',
                 isOrganiser: account === 'organiser',
               },
       },
@@ -487,6 +493,67 @@ describe('screens-fit', () => {
     expect(listCutTexts()).toEqual([]);
   });
 
+  it.each<[string, (name: string) => Promise<void>]>([
+    [
+      'the card of a runner',
+      async (name) => {
+        open('/', { edition: LIVE_EDITION, ranked: nameAlice(name) });
+        await tap('tab', 'Coureur');
+      },
+    ],
+    [
+      'the page of a runner',
+      async (name) => {
+        open('/r/alice', { edition: LIVE_EDITION, ranked: nameAlice(name) });
+      },
+    ],
+    [
+      'the sheet that punches',
+      async (name) => {
+        open('/', {
+          edition: LIVE_EDITION,
+          account: 'runner',
+          registration: CONFIRMED,
+          ranked: nameAlice(name),
+        });
+        await tap('button', 'Pointer ma boucle');
+      },
+    ],
+    [
+      'the keypad',
+      async (name) => {
+        open('/admin', { edition: LIVE_EDITION, account: 'organiser', ranked: nameAlice(name) });
+        await tap('button', 'Clavier');
+        await tap('button', 'Chiffre 1');
+      },
+    ],
+    [
+      'the account',
+      async (name) => {
+        open('/compte', { account: 'runner', accountName: name });
+      },
+    ],
+    [
+      'the confirmation',
+      async (name) => {
+        open('/confirmation', { account: 'runner', accountName: name, registration: CONFIRMED });
+      },
+    ],
+  ])('5. writes a name of more than 40 characters smaller on %s', async (_place, show) => {
+    const listClasses = async (name: string) => {
+      await show(name);
+      await screen.findAllByText(name);
+      const place = within(screen.queryByRole('dialog') ?? document.body);
+      const classes = place.getAllByText(name).map((drawn) => drawn.className);
+      cleanup();
+      return classes;
+    };
+    const regular = await listClasses(LONG_NAME);
+    const longer = await listClasses(LONGER_NAME);
+    expect(regular).toHaveLength(longer.length);
+    expect(longer.some((className) => !regular.includes(className))).toBe(true);
+  });
+
   it('5. cuts no name in any component', () => {
     const sources = import.meta.glob<string>('./**/*.tsx', {
       query: '?raw',
@@ -506,7 +573,7 @@ describe('screens-fit', () => {
     await tap('tab', 'Coureurs');
     const [spoken] = await screen.findAllByText('Finisher · B5');
     expect(spoken?.className).toContain('sr-only');
-    expect(spoken?.parentElement?.querySelector('[aria-hidden] , svg')).not.toBeNull();
+    expect(spoken?.parentElement?.querySelector('svg')).not.toBeNull();
     expect(screen.getAllByText('B5')[0]?.getAttribute('aria-hidden')).toBe('true');
   });
 

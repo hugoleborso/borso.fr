@@ -1,7 +1,9 @@
 import { buildRunnerBibLabel } from '@domain/bib-label.core';
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
@@ -19,6 +21,10 @@ const CLOSE_ICON_SIZE_PX = 24;
 const VALIDATE_ICON_SIZE_PX = 22;
 const VALIDATED_ICON_SIZE_PX = 52;
 const ACCOUNT_PATH = '/compte';
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[20px]',
+  long: 'text-[14px] lg:text-[20px]',
+};
 
 // @FollowsBlueprint organism-presentational
 export interface BodyProps {
@@ -74,7 +80,12 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
         <span className="font-display text-[56px] font-black uppercase leading-[0.92]">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
-        <span className="break-words font-serif text-[20px] leading-tight italic">
+        <span
+          className={clsx(
+            'break-words font-serif leading-tight italic',
+            NAME_CLASS_BY_SIZE[selectNameSize(runner.runner.displayName)],
+          )}
+        >
           {runner.runner.displayName}
         </span>
       </div>
