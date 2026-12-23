@@ -86,3 +86,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:41] `visual-validator` another validator wrote tasks, setlists and vote status to the same local database during the run, and undoing my rows touched a setlist it may have used (where: http://localhost:5174/ pragma dev database)
 - [2026-12-23 14:41] `visual-validator` run from a worktree it prints a database name that does not exist, not the one the running dev server uses (where: scripts/local-postgres.sh url pragma dev)
 - [2026-12-23 14:41] `visual-validator` it listed ApiError: contact 422 for a refusal the check itself had injected (where: screenshot-page-health hook)
+- [2026-12-23 14:46] `visual-validator` A list that was never read could only be shown by editing pragma.query-cache in localStorage, because a reload offline does not load the dev site (where: http://localhost:5174/tasks)
