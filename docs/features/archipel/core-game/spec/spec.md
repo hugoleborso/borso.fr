@@ -83,7 +83,7 @@ Edge cases:
 Error cases:
 - An illegal action (wrong phase, not enough resources, occupied spot) is refused by the server with a typed reason the screen translates.
 - The WebSocket drops. The client reconnects and refetches the state. Actions keep working over HTTP.
-- An account e-mail cannot be sent. The screen says so and the player keeps playing anonymously.
+- A password reset e-mail cannot be sent. The screen answers as it always does, « Si un compte existe, le lien est parti. », so it never tells which addresses have an account. The refusal is logged and the player keeps playing.
 
 ## Questions, Options and Decisions
 
@@ -94,6 +94,7 @@ Error cases:
 | What is rush? | Real time, live trades · real time, bank only · short turns | Real time without turns, live player trades, early roll when everyone is done (operator, 2026-12-19) |
 | How many bot levels? | 3 heuristic · 4 without a trained model · 5 with a trained model | 4, without a trained model (operator, 2026-12-19) |
 | How do players identify? | Nickname only · optional account · mandatory Google | Anonymous by default, optional Google, passkey, e-mail and password, on Better Auth, with Amazon SES (operator, 2026-12-19) |
+| Does a player confirm their e-mail address? | A confirmation link after sign-up · no confirmation | No confirmation. Signing up opens the account at once, sends no e-mail, and the profile shows the address alone. « Mot de passe oublié » is the only account e-mail (operator, 2026-12-23) |
 | A player drops mid-game | Bot takes over · wait then bot · wait forever | A bot takes over after a grace delay and hands the seat back (operator, 2026-12-19) |
 | Where do the clock and the bots run? | Repository base, clients wake the server · always-on game server | Repository base. An always-on server is too expensive (operator, 2026-12-19) |
 | Default dice | Balanced · random | Random by default, balanced as a room option (operator, 2026-12-19) |
@@ -205,7 +206,7 @@ The player is the user record Better Auth owns. Its tables are named in the Bett
 | auth_account | part of a player account | a sign-in method added on the account screen | part of the account, kept as long as the account exists, 2026-12-21 |
 | auth_passkey | part of a player account | a passkey created on the account screen | part of the account, kept as long as the account exists, 2026-12-21 |
 | auth_session | part of a player account | a sign-in or a guest session | part of the account, kept as long as the account exists, expired sessions included, 2026-12-21 |
-| auth_verification | part of a player account | an e-mail verification or password reset request | part of the account, kept as long as the account exists, expired links included, 2026-12-21 |
+| auth_verification | part of a player account | a password reset request | part of the account, kept as long as the account exists, expired links included, 2026-12-21 |
 | auth_signing_secret | part of the app | the first sign-in after a deploy | part of the app, one row that signs the sessions, kept, 2026-12-21 |
 | account_attempt | part of the app | a sign-in, sign-up or password reset request | not answered yet. Default taken by the session: part of the app, one counter per route and hashed client address, reset in place when its window ends, never the address itself, 2026-12-21 |
 | seat.ready_at | part of a seat | « Je suis prêt » in the lobby, the guest's ready mark shown to the table | not answered yet. Default taken by the session: part of the seat, a nullable date set and cleared by that seat alone, cleared at a rematch, and it does not gate « Lancer », 2026-12-21 |

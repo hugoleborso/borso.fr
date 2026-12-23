@@ -227,16 +227,6 @@ export async function resetPassword(token: string, password: string): Promise<vo
   await accountHandling.api.resetPassword({ body: { token, newPassword: password } });
 }
 
-export async function verifyEmail(token: string): Promise<void> {
-  const accountHandling = await loadAccountHandling();
-  await accountHandling.api.verifyEmail({ query: { token } });
-}
-
-export async function sendVerificationAgain(email: string): Promise<void> {
-  const accountHandling = await loadAccountHandling();
-  await accountHandling.api.sendVerificationEmail({ body: { email } });
-}
-
 export async function readSessionPlayerId(requestHeaders: Headers): Promise<string | null> {
   const accountHandling = await loadAccountHandling();
   const session = await accountHandling.api.getSession({ headers: requestHeaders });

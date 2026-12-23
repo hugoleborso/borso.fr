@@ -12,7 +12,6 @@ const REFUSAL_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string, GameErrorCode> = new
   ['USER_ALREADY_EXISTS', 'email-taken'],
   ['USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', 'email-taken'],
   ['INVALID_TOKEN', 'link-expired'],
-  ['TOKEN_EXPIRED', 'link-expired'],
   ['FAILED_TO_GET_USER_INFO', 'sign-in-refused'],
   ['USER_EMAIL_NOT_FOUND', 'sign-in-refused'],
   ['PROVIDER_NOT_FOUND', 'google-unavailable'],

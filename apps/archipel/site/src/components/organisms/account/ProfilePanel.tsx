@@ -11,7 +11,6 @@ import {
   useAddPasskey,
   useProfileChange,
   useSignOut,
-  useVerificationResend,
 } from '@site/lib/account/account.queries';
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
 import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
@@ -31,14 +30,8 @@ interface ProfilePanelProps {
 
 const ARRIVAL_NOTICE_KEY = {
   'signed-in': 'signIn.done',
-  'signed-up': 'signUp.sent',
+  'signed-up': 'signUp.done',
 } as const satisfies Record<AccountArrival, string>;
-
-const RESEND_NOTICE_KEY = {
-  sent: 'profile.resent',
-  none: 'profile.resent',
-  refused: 'profile.resendRefused',
-} as const;
 
 function readChosenColour(form: FormData): PlayerColour | undefined {
   const chosen = readTextField(form, 'colour');
@@ -50,10 +43,9 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   const { t } = useTranslation('account');
   const profileChange = useProfileChange();
   const addPasskey = useAddPasskey();
-  const resend = useVerificationResend();
   const signOut = useSignOut();
   const choices = selectProfileChoices(player, isPasskeySupported());
-  const failure = profileChange.error ?? addPasskey.error ?? resend.error ?? signOut.error;
+  const failure = profileChange.error ?? addPasskey.error ?? signOut.error;
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,25 +106,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           ))}
         </ul>
         {player.email === null ? null : (
-          <p className="text-muted text-sm wrap-anywhere">
-            {player.email} ·{' '}
-            {player.isEmailVerified ? t('profile.emailVerified') : t('profile.emailUnverified')}
-          </p>
-        )}
-        {choices.needsEmailConfirmation ? (
-          <TableButton
-            tone="link"
-            size="line"
-            isBusy={resend.isPending}
-            onPress={() => {
-              resend.mutate();
-            }}
-          >
-            {t('profile.resend')}
-          </TableButton>
-        ) : null}
-        {resend.data === undefined ? null : (
-          <AccountNotice tone="success">{t(RESEND_NOTICE_KEY[resend.data])}</AccountNotice>
+          <p className="text-muted text-sm wrap-anywhere">{player.email}</p>
         )}
         {choices.canAddPasskey ? (
           <TableButton

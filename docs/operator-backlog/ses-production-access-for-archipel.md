@@ -7,15 +7,14 @@ right: 'a shared-deploy dispatch, then AWS write as Borso-Admin (SES account set
 
 # Take Amazon SES out of its sandbox for Archipel's account e-mails
 
-Archipel offers an e-mail and password account. Its "forgot password" and
-"verify e-mail" messages need a sender. The operator chose Amazon SES on
-2026-12-19.
+Archipel offers an e-mail and password account. Its "forgot password"
+message needs a sender. The operator chose Amazon SES on 2026-12-19.
 
 SES in `eu-west-3` is in the sandbox today: `aws sesv2 get-account --region eu-west-3`
 returned `ProductionAccessEnabled: false` with a quota of 200 messages a day,
 and `aws sesv2 list-email-identities` returned no identity (measured 2026-12-19).
 In the sandbox, SES delivers only to addresses verified one by one, so a friend
-who signs up would receive nothing.
+who forgets a password would receive nothing.
 
 What the code already does:
 
@@ -27,9 +26,8 @@ What the code already does:
 - The Archipel API sends from `Archipel <compte@archipel.borso.fr>` and its
   role may call `ses:SendEmail` on that identity only
   (`apps/archipel/cdk/lib/stack.ts`).
-- A refused send never blocks a sign-up or a reset request. The API records
-  the refusal in its wide event as `account.email_refused`, and the profile
-  offers to send the link again.
+- Signing up sends no e-mail. A refused send never fails a reset request. The
+  API records the refusal in its wide event as `account.email_refused`.
 
 Steps, in order:
 

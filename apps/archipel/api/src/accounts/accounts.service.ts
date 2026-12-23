@@ -8,8 +8,6 @@ import {
   readAttemptBucketKey,
   readWindowFloor,
 } from './account-attempt.core';
-import { isSignUpUndone } from './account-email.core';
-import { type EmailDelivery, watchingAccountEmail } from './account-email.setup';
 import {
   askPasswordReset,
   type CeremonyAnswer,
@@ -20,14 +18,12 @@ import {
   readSessionPlayerId,
   resetPassword,
   SESSION_COOKIE_NAME,
-  sendVerificationAgain,
   signInWithGoogle,
   signInWithPassword,
   signUpWithPassword,
   startGuestSession,
   startPasskeyRegistration,
   startPasskeySignIn,
-  verifyEmail,
 } from './account-handling.adapter';
 import { selectAccountRefusal } from './account-refusal.core';
 import { readGoogleClientId } from './accounts.environment';
@@ -38,7 +34,6 @@ import {
   findPlayer,
   keepPlayer,
   listAccountProviders,
-  returnToGuest,
 } from './accounts.repository';
 import type {
   PasswordResetInput,
@@ -51,7 +46,6 @@ import { addSetCookies } from './session-cookie.core';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 export type { PlayerView } from './player-view.core';
-export type { EmailDelivery } from './account-email.setup';
 
 const COOKIE_HEADER = 'cookie';
 const GUEST_NICKNAME_UNSET = '';
@@ -59,10 +53,6 @@ const GUEST_NICKNAME_UNSET = '';
 export interface SignedIn {
   readonly player: PlayerView;
   readonly cookies: readonly string[];
-}
-
-export interface SignedUp extends SignedIn {
-  readonly emailDelivery: EmailDelivery;
 }
 
 export interface SessionPlayer {
@@ -161,31 +151,16 @@ export async function startGuest(
   return { player: await readPlayerOrRefuse(session.playerId), cookies: session.cookies };
 }
 
-function composeGuestEmail(playerId: string): string {
-  return `guest-${playerId}@${GUEST_EMAIL_DOMAIN}`;
-}
-
-export async function signUp(
-  input: SignUpInput,
-  requestHeaders: Headers,
-  now: Date,
-): Promise<SignedUp> {
-  const watched = await watchingAccountEmail(
-    async () =>
-      await answeringRefusals(
-        async () =>
-          await signUpWithPassword(
-            { email: input.email, password: input.password, name: input.nickname },
-            requestHeaders,
-          ),
-      ),
+export async function signUp(input: SignUpInput, requestHeaders: Headers): Promise<SignedIn> {
+  return await toSignedIn(
+    await answeringRefusals(
+      async () =>
+        await signUpWithPassword(
+          { email: input.email, password: input.password, name: input.nickname },
+          requestHeaders,
+        ),
+    ),
   );
-  const playerId = watched.answer.body.playerId;
-  const isUndone = isSignUpUndone(watched.emailDelivery);
-  if (isUndone) {
-    await returnToGuest({ playerId, placeholderEmail: composeGuestEmail(playerId) }, now);
-  }
-  return { ...(await toSignedIn(watched.answer)), emailDelivery: watched.emailDelivery };
 }
 
 export async function signInPassword(
@@ -244,33 +219,14 @@ export async function finishPasskeyEntry(
   );
 }
 
-export async function askForPasswordReset(email: string): Promise<EmailDelivery> {
-  const watched = await watchingAccountEmail(async () => {
-    await askPasswordReset(email);
-  });
-  return watched.emailDelivery;
+export async function askForPasswordReset(email: string): Promise<void> {
+  await askPasswordReset(email);
 }
 
 export async function chooseNewPassword(input: PasswordResetInput): Promise<void> {
   await answeringRefusals(async () => {
     await resetPassword(input.token, input.password);
   });
-}
-
-export async function confirmEmail(token: string): Promise<void> {
-  await answeringRefusals(async () => {
-    await verifyEmail(token);
-  });
-}
-
-export async function resendVerification(playerId: string): Promise<EmailDelivery> {
-  const player = await readPlayerOrRefuse(playerId);
-  if (player.email === null || player.isEmailVerified) return 'none';
-  const email = player.email;
-  const watched = await watchingAccountEmail(async () => {
-    await sendVerificationAgain(email);
-  });
-  return watched.emailDelivery;
 }
 
 export async function signOut(requestHeaders: Headers): Promise<readonly string[]> {

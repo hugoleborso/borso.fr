@@ -35,6 +35,18 @@ This builds on ADR-2026-12-19T1234, `docs/adr/2026-12-19T1234-better-auth-carrie
 - `~` Bounces and SES refusals are logged with the SES message id. A bounce feedback loop is not part of this decision.
 - `~` The shared account factory hard-codes `disableSignUp: true` and passes no `sendResetPassword` (plan, "Dependency on pull request #532"), so slice A1 extends it with a `sendAccountEmail` callback the app injects.
 
+## Amendment, 2026-12-23: only the password reset sends an e-mail
+
+Archipel no longer asks a player to confirm their address (operator, 2026-12-23;
+spec Q.O.D. "Does a player confirm their e-mail address?"). Signing up opens the
+account at once and sends nothing. The verification message, its link and its
+resend are removed, and the shared account factory no longer has a verification
+kind. The decision is unchanged for the password reset, which still goes through
+Amazon SES and still waits on production access. Every mention of a verification
+above and below describes the state before this date. What is given up is the
+cost Option B names: an address can be someone else's. Its owner can take the
+account back with a password reset, which ends the open sessions.
+
 ## Alternatives considered
 
 ### Option A. Amazon SES from archipel.borso.fr, identity in infra/shared (chosen)
