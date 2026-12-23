@@ -171,6 +171,7 @@ describe('« Apprentissages »', () => {
     expect(sheet?.textContent).toContain('Refuser supprime la branche.');
     expect(sheet?.textContent).toContain('« la date de reprise est encore fausse »');
     expect(sheet?.querySelector('[data-learning-diff]')).toBeNull();
+    expect(sheet?.querySelector('.h-\\[85dvh\\]')).not.toBeNull();
     click(findButton(sheet ?? document, 'Diff'));
     const diff = sheet?.querySelector('[data-learning-diff]');
     expect(diff?.textContent).toContain('scripts/reprise.py');

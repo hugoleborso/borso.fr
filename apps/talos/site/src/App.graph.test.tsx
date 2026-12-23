@@ -119,10 +119,15 @@ describe('the graph in three views', () => {
     const chip = mounted.container.querySelector(`a[href="/brain/page/${OWNER}"]`);
     expect(chip?.textContent).toBe('MoiMoi · au centre');
     fireEvent.click(getButton(mounted, 'Liste'));
-    const headings = [...mounted.container.querySelectorAll('h3')].map(
+    const headings = [...mounted.container.querySelectorAll('main li[data-divider] h2')].map(
       (heading) => heading.textContent,
     );
     expect(headings).toEqual(['ami·e2', 'employeur1']);
+    const lists = new Set(
+      [...mounted.container.querySelectorAll('li[data-divider]')].map((row) => row.parentElement),
+    );
+    expect(lists.size).toBe(1);
+    expect([...lists][0]?.children).toHaveLength(5);
     expect(mounted.container.textContent).toContain('Personne · 2010 → 2015');
     fireEvent.click(getButton(mounted, 'AcmeOrganisation · depuis 2019'));
     await flushUntil(() => readFocus() === ACME);
@@ -236,6 +241,25 @@ describe('the graph in three views', () => {
     fireEvent.click(linkRow);
     await flushUntil(() => readFocus() === ALICE);
     expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
+  });
+
+  it('reads a title with a link in plain words', async () => {
+    tree = await openGraph('/brain/graph?view=week', 'Point avec Alice Martin sur la serre', {
+      ...ROUTES,
+      '/api/graph': {
+        ...GRAPH,
+        nodes: [
+          ...GRAPH.nodes,
+          {
+            id: 'second-brain/reunions/point',
+            title: `Point **avec** [[${ALICE}]] sur la serre`,
+            type: 'reunion',
+            createdOn: TODAY,
+          },
+        ],
+      },
+    });
+    expect(tree.container.textContent).not.toContain('[[');
   });
 
   it('says so when nothing is new this week', async () => {

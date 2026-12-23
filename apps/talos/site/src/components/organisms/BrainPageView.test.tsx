@@ -39,6 +39,7 @@ function buildPage(title: string, frontMatter: Record<string, string>) {
   };
 }
 
+const KITCHEN = 'second-brain/domaines/cuisine';
 const PROJECT = 'second-brain/projets/serre';
 const MEETING = 'second-brain/reunions/point-agathe';
 
@@ -49,6 +50,10 @@ const ANSWERS: Record<string, unknown> = {
   },
   [`/api/pages/${PERSON}`]: buildPage('Agathe Roussel', { type: 'personne', proximite: '4' }),
   [`/api/pages/${DOMAIN}`]: buildPage('Jardin', { type: 'domaine', proximite: '4' }),
+  [`/api/pages/${KITCHEN}`]: {
+    ...buildPage('Cuisine', { type: 'domaine', resume_le: '2026-10-20' }),
+    summarizedOn: '2026-10-20',
+  },
   [`/api/pages/${ORGANISATION}`]: buildPage('Atelier des Saules', {
     type: 'organisation',
     proximite: '0',
@@ -106,6 +111,11 @@ describe('a page of the second brain', () => {
       'typedomaine',
       'proximite4 · Important',
     ]);
+  });
+
+  it('says the day of the summary once, on the chip that carries it', async () => {
+    expect(await readChips(KITCHEN, 'Cuisine')).toContain('resume_le2026-10-20');
+    expect(screen.queryByText(/Résumé/)).toBeNull();
   });
 
   it('names a closeness of 0 on an organisation', async () => {

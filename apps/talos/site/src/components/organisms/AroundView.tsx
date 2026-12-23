@@ -19,9 +19,10 @@ import {
 import { usePressGesture } from '../../lib/press-gesture.hook';
 import { useGraph } from '../../lib/queries/brain.queries';
 import { buildPageHref } from '../../lib/wikilinks.core';
-import { joinRoleLine, selectPickedId } from './around-drawing.core';
+import { selectPickedId } from './around-drawing.core';
+import { joinRoleLine } from './around-label.core';
 import { listLegendKinds, projectAround, selectCentreNoticeKey } from './around-layout.core';
-import { placeNeighbours, selectFitZoom, selectMetaKey } from './around-placement.core';
+import { placeNeighbours, selectMetaKey } from './around-placement.core';
 import { AroundSearch } from './AroundSearch';
 import { selectNodeColorVariable, selectNodeTypeLabelKey } from './knowledge-graph.core';
 import { NeighbourList } from './NeighbourList';
@@ -53,7 +54,7 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
   const [pickedState, setPickedState] = useState<string | null>(null);
   const drawingRef = useRef<AroundDrawing>({
     centreId: null,
-    layout: placeNeighbours([], { width: 0, height: 0 }),
+    layout: placeNeighbours([], { width: 0, height: 0 }, () => 0),
     placedById: new Map(),
     neighbourById: new Map(),
     pickedId: null,
@@ -61,7 +62,7 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
   });
   const zoneRef = useRef<ClearZone>({ shownIds: new Set(), radius: 0 });
   const pushedRef = useRef<PushedData | null>(null);
-  const { attachGraph, instance, size } = useAroundCanvas(drawingRef, zoneRef);
+  const { attachGraph, instance, size, measureText } = useAroundCanvas(drawingRef, zoneRef);
   const loadedGraph = graph.data ?? EMPTY_GRAPH;
   const around = useMemo(
     () => projectAround(loadedGraph, focus, (key, values) => t(key, values ?? {}), DISPLAY_LOCALE),
@@ -74,7 +75,10 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
     }),
     [loadedGraph],
   );
-  const layout = useMemo(() => placeNeighbours(around.neighbours, size), [around, size]);
+  const layout = useMemo(
+    () => placeNeighbours(around.neighbours, size, measureText),
+    [around, size, measureText],
+  );
   const { centreId } = around;
   const centreNoticeKey = selectCentreNoticeKey(around.centre);
   const pickedId = selectPickedId(pickedState, centreId);
@@ -129,8 +133,8 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
         setPickedState(node.id);
       })
       .onBackgroundClick(() => setPickedState(null));
-    instance.centerAt(0, 0, FIT_DURATION_MS).zoom(selectFitZoom(layout, size), FIT_DURATION_MS);
-  }, [instance, drawnData, around, centreId, layout, pickedId, size]);
+    instance.centerAt(0, 0, FIT_DURATION_MS).zoom(layout.zoom, FIT_DURATION_MS);
+  }, [instance, drawnData, around, centreId, layout, pickedId]);
 
   if (graph.data === undefined) {
     return <QueryState isPending={graph.isPending} onRetry={() => void graph.refetch()} />;

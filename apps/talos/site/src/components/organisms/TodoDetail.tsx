@@ -11,6 +11,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { ScreenFrame } from '../atoms/ScreenFrame';
 import { EmptyState } from '../molecules/EmptyState';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useBackNavigation } from '../../lib/back-navigation.hook';
@@ -108,14 +109,18 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                   onToggle={() => updateTodo.mutate({ id: todo.id, done: !todo.done })}
                 />
                 <div className="min-w-0 flex-1 py-2.5 pr-2">
-                  <h1
-                    className={composeClassName(
-                      'm-0 text-heading break-words',
-                      todo.done ? 'text-ink-muted line-through' : 'text-ink',
-                    )}
-                  >
-                    {todo.text}
-                  </h1>
+                  <div className="flex flex-col max-h-36">
+                    <LongText title={todo.text}>
+                      <h1
+                        className={composeClassName(
+                          'm-0 text-heading break-words',
+                          todo.done ? 'text-ink-muted line-through' : 'text-ink',
+                        )}
+                      >
+                        {todo.text}
+                      </h1>
+                    </LongText>
+                  </div>
                   {dueLabel === null ? null : (
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       <Chip tone={todo.done ? 'neutral' : selectDueTone(status)}>

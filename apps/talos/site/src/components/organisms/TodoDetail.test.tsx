@@ -124,6 +124,16 @@ describe('the detail of a todo', () => {
     expect(mounted.container.querySelector('a[href="https://exemple.fr/fil"]')).not.toBeNull();
   });
 
+  it('caps a long title, read whole in the viewer, so the commitment stays in view', async () => {
+    stub = serveTodo([]);
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => mounted.container.textContent.includes('Le devis Acme'));
+    const title = mounted.container.querySelector('h1')?.closest('[data-long-text]');
+    expect(title?.textContent).toBe('Envoyer le devis');
+    expect(title?.parentElement?.className).toContain('max-h-36');
+  });
+
   it('draws no tab when the todo has a source and no commitment', async () => {
     const { commitment: _commitment, ...todo } = TODO;
     stub = stubFetch(async () => await Promise.resolve(jsonResponse({ items: [todo] })));

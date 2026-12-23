@@ -94,7 +94,12 @@ export function LearningSheet({
     },
   ];
   return (
-    <BottomSheet title={learning.title} closeLabel={t('common.close')} onClose={onClose}>
+    <BottomSheet
+      title={learning.title}
+      closeLabel={t('common.close')}
+      height="full"
+      onClose={onClose}
+    >
       <div data-learning-sheet-body="" className="flex flex-col gap-3 min-h-0 flex-auto">
         <div className="flex items-center gap-2 text-caption text-ink-muted">
           <span className="font-semibold text-ink-soft">{t(look.labelKey)}</span>

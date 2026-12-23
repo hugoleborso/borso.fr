@@ -41,6 +41,15 @@ describe('LongText', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('fades the text itself, so that no band of another colour lies on its frame', () => {
+    const text = renderText(500).closest('[data-clipped]');
+    expect(text?.className).toContain('data-clipped:mask-b-from-');
+    expect(screen.getByRole('button', { name: 'Lire tout le texte' }).className).toContain(
+      'bg-transparent',
+    );
+    expect(document.querySelector('[class*="bg-linear"], [class*="from-surface"]')).toBeNull();
+  });
+
   it('opens the viewer from its button, for a keyboard', () => {
     renderText(500);
     fireEvent.click(screen.getByRole('button', { name: 'Lire tout le texte' }));

@@ -97,10 +97,11 @@ describe('settling a draft', () => {
     const tree = mountDraft();
     await flushUntil(() => findButton(tree, 'Envoyé') !== undefined);
     expect(tree.container.textContent).toContain('Bonjour Alice,');
-    const message = tree.container.querySelector('[data-long-text]');
+    const message = [...tree.container.querySelectorAll('[data-long-text]')].at(-1);
     expect(message?.textContent).toContain('Bonjour Alice,');
     expect(message?.contains(findButton(tree, 'Copier') ?? null)).toBe(false);
     expect(message?.contains(tree.container.querySelector('h1'))).toBe(false);
+    expect(tree.container.querySelector('h1')?.closest('[data-long-text]')).not.toBeNull();
     act(() => {
       findButton(tree, 'Envoyé')?.click();
     });
@@ -122,6 +123,37 @@ describe('settling a draft', () => {
     expect(tree.container.querySelector('[aria-label^="Historique"]')).toBeNull();
     const writes = fetchStub.calls.filter((request) => request.method === 'PATCH');
     expect(writes).toHaveLength(2);
+    tree.unmount();
+  });
+
+  it('keeps the message in view under six recipients, all of them one tap away', async () => {
+    fetchStub = serveDrafts([
+      {
+        slug: SLUG,
+        channel: 'gmail',
+        recipients: ['Alice', 'Bruno', 'Carole', 'Denis', 'Emma', 'Fabien'].map((name) => ({
+          name,
+        })),
+        status: 'pret',
+        createdOn: '2026-10-08',
+        body: 'Bonjour à tous,',
+      },
+    ]);
+    const tree = mountDraft();
+    await flushUntil(() => findButton(tree, '+4') !== undefined);
+    expect(tree.container.textContent).toContain('Bruno');
+    expect(tree.container.textContent).not.toContain('Carole');
+    expect(findButton(tree, '+4')?.getAttribute('aria-label')).toBe('6 destinataires');
+    act(() => {
+      findButton(tree, '+4')?.click();
+    });
+    expect([...tree.container.querySelectorAll('dialog li')].map((row) => row.textContent)).toEqual(
+      ['Alice', 'Bruno', 'Carole', 'Denis', 'Emma', 'Fabien'],
+    );
+    act(() => {
+      tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
+    });
+    expect(tree.container.querySelector('dialog')).toBeNull();
     tree.unmount();
   });
 

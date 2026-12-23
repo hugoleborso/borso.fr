@@ -104,3 +104,15 @@ export function selectDraftSheetIntents(draft: {
   const statusIntents: DraftSheetIntent[] = isDraftReady(draft.status) ? ['sent', 'abandon'] : [];
   return ['copy', ...linkIntents, ...statusIntents];
 }
+
+const RECIPIENTS_IN_VIEW_LIMIT = 3;
+
+export function splitRecipients<Recipient>(recipients: readonly Recipient[]): {
+  readonly shown: readonly Recipient[];
+  readonly hiddenCount: number | null;
+} {
+  if (recipients.length <= RECIPIENTS_IN_VIEW_LIMIT)
+    return { shown: recipients, hiddenCount: null };
+  const shown = recipients.slice(0, RECIPIENTS_IN_VIEW_LIMIT - 1);
+  return { shown, hiddenCount: recipients.length - shown.length };
+}

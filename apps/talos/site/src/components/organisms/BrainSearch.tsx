@@ -12,10 +12,16 @@ import { SearchResultRow } from '../molecules/SearchResultRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useDebouncedValue } from '../../lib/debounced-value.hook';
 import { useBrainSearch } from '../../lib/queries/brain.queries';
+import { readTitleText } from '../../lib/plain-text.core';
 import { buildPageHref } from '../../lib/wikilinks.core';
 import { LatePages } from './LatePages';
 import { MemoryShortcuts } from './MemoryShortcuts';
-import { isSearchableQuery, normaliseSearchQuery, SEARCH_DEBOUNCE_MS } from './brain-search.core';
+import {
+  isSearchableQuery,
+  normaliseSearchQuery,
+  SEARCH_DEBOUNCE_MS,
+  selectExcerptText,
+} from './brain-search.core';
 
 // @FollowsBlueprint organism-query-owning
 export function BrainSearch(): JSX.Element {
@@ -79,12 +85,12 @@ export function BrainSearch(): JSX.Element {
                 <SearchResultRow
                   key={result.path}
                   href={buildPageHref(result.path)}
-                  title={result.title}
+                  title={readTitleText(result.title)}
                   path={result.path}
-                  excerpt={result.excerpt}
+                  excerpt={selectExcerptText(result.excerpt, result.title)}
                   onLongPress={() => {
                     openActionSheet({
-                      title: result.title,
+                      title: readTitleText(result.title),
                       subject: { kind: 'page', path: result.path },
                     });
                   }}

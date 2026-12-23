@@ -312,7 +312,10 @@ describe('the memory, its late pages made visible', () => {
       (request) =>
         new URL(request.url).pathname.startsWith('/api/search')
           ? Promise.resolve(
-              jsonResponse([{ path: GARDEN, title: 'Jardin', excerpt: 'Les tomates.' }]),
+              jsonResponse([
+                { path: GARDEN, title: 'Jardin', excerpt: '# Les tomates.' },
+                { path: GREENHOUSE, title: 'Serre à tomates', excerpt: '# Serre à tomates' },
+              ]),
             )
           : answerRoutes(request),
     );
@@ -321,6 +324,8 @@ describe('the memory, its late pages made visible', () => {
     if (field === null) throw new Error('no search');
     fireEvent.change(field, { target: { value: 'tomates' } });
     await flushUntil(() => container.textContent.includes('Les tomates.'));
+    expect(container.textContent).not.toContain('#');
+    expect(container.textContent.split('Serre à tomates')).toHaveLength(2);
     expect(container.textContent).not.toContain('En retard');
     expect(container.querySelector('a[href="/brain/graph"]')).toBeNull();
     expect(container.querySelector('nav[aria-label="Ailleurs dans Talos"]')).toBeNull();

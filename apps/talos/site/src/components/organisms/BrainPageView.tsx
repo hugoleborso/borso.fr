@@ -17,11 +17,8 @@ import { useBackNavigation } from '../../lib/back-navigation.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
-import {
-  readTitleText,
-  renderMarkdownToSafeHtml,
-  renderTitleToSafeHtml,
-} from '../../lib/markdown.utils';
+import { renderMarkdownToSafeHtml, renderTitleToSafeHtml } from '../../lib/markdown.utils';
+import { readTitleText } from '../../lib/plain-text.core';
 import { usePage } from '../../lib/queries/brain.queries';
 import { useFreshness } from '../../lib/queries/freshness.queries';
 import {
@@ -32,7 +29,7 @@ import {
 } from '../../lib/wikilinks.core';
 import { selectFrontMatterEntries } from './front-matter-chips.core';
 import { blankTitleLine } from './brain-page-title.core';
-import { isPageLate } from './late-pages.core';
+import { isPageLate, selectSummaryLineKey } from './late-pages.core';
 
 const NOT_FOUND_STATUS = 404;
 
@@ -43,11 +40,13 @@ function toPageLinks(paths: readonly string[]): PageLink[] {
 interface SummaryLineProps {
   readonly summarizedOn: string;
   readonly isLate: boolean;
+  readonly chips: readonly (readonly [string, string])[];
 }
 
-function SummaryLine({ summarizedOn, isLate }: SummaryLineProps): JSX.Element {
+function SummaryLine({ summarizedOn, isLate, chips }: SummaryLineProps): JSX.Element | null {
   const { t } = useTranslation();
-  const day = formatShortDay(summarizedOn, DISPLAY_LOCALE);
+  const lineKey = selectSummaryLineKey(summarizedOn, isLate, chips);
+  if (lineKey === null) return null;
   return (
     <p
       className={composeClassName(
@@ -55,7 +54,7 @@ function SummaryLine({ summarizedOn, isLate }: SummaryLineProps): JSX.Element {
         isLate ? 'font-semibold text-danger' : 'text-ink-muted',
       )}
     >
-      {t(isLate ? 'brain.page.summarized-late' : 'brain.page.summarized', { day })}
+      {t(lineKey, { day: formatShortDay(summarizedOn, DISPLAY_LOCALE) })}
     </p>
   );
 }
@@ -96,6 +95,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
   const isNotFound =
     page.error !== null && 'status' in page.error && page.error.status === NOT_FOUND_STATUS;
   const text = blankTitleLine(page.data?.markdown ?? '');
+  const chips = selectFrontMatterEntries(page.data?.frontMatter ?? {}, (key) => t(key));
   const hasText = text.trim() !== '';
 
   return (
@@ -125,17 +125,16 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
               label: t('brain.page.text'),
               content: (
                 <>
-                  <FrontMatterChips
-                    entries={selectFrontMatterEntries(page.data.frontMatter, (key) => t(key))}
-                  />
+                  <FrontMatterChips entries={chips} />
                   {page.data.summarizedOn === null ? null : (
                     <SummaryLine
                       summarizedOn={page.data.summarizedOn}
                       isLate={isPageLate(freshness.data?.pages, path)}
+                      chips={chips}
                     />
                   )}
                   {hasText ? (
-                    <LongText title={titleText} isCard>
+                    <LongText title={titleText} frame="card">
                       <MarkdownContent
                         html={renderMarkdownToSafeHtml(text)}
                         onClick={onLinkClick}

@@ -8,6 +8,7 @@ import {
 import type { ParseKeys } from 'i18next';
 import type { ChipTone } from '../atoms/chip.variants';
 import type { IconName } from '../atoms/Icon';
+import { dropLinksAndMarks } from '../../lib/plain-text.core';
 import { convertWikilinksToMarkdown } from '../../lib/wikilinks.core';
 
 export interface ProposalShape {
@@ -168,14 +169,12 @@ export function selectProposalCardIntent(options: readonly string[]): ProposalCa
 
 const LEARNING_SLUG_PATTERN = /^\d{4}-\d{2}-\d{2}-appris-/;
 
-const MARKDOWN_LINK_PATTERN = /\[([^\]]*)\]\([^)]*\)/g;
-const MARKDOWN_MARK_PATTERN = /[*`]+|^\s*(?:#+|>|[-+])\s+/gm;
+const LINE_MARK_PATTERN = /^\s*(?:#+|>|[-+])\s+/gm;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
 
 export function selectReasonText(why: string): string {
-  return convertWikilinksToMarkdown(why)
-    .replaceAll(MARKDOWN_LINK_PATTERN, '$1')
-    .replaceAll(MARKDOWN_MARK_PATTERN, '')
+  return dropLinksAndMarks(convertWikilinksToMarkdown(why))
+    .replaceAll(LINE_MARK_PATTERN, '')
     .replaceAll(WHITESPACE_RUN_PATTERN, ' ')
     .trim();
 }

@@ -65,6 +65,12 @@ describe('convertWikilinksToMarkdown', () => {
     );
   });
 
+  it('names the page as its caller asks, the alias written in the link first', () => {
+    expect(convertWikilinksToMarkdown('[[a/alice-martin]] et [[b|Bob]]', selectPageName)).toBe(
+      '[Alice Martin](/brain/page/a/alice-martin) et [Bob](/brain/page/b)',
+    );
+  });
+
   it('uses the alias after the pipe as the label', () => {
     expect(convertWikilinksToMarkdown('[[second-brain/moi| Alex ]]')).toBe(
       '[Alex](/brain/page/second-brain/moi)',

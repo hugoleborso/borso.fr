@@ -7,6 +7,7 @@ import {
   selectChannelAppearance,
   selectDraftStatusAppearance,
   selectReadyDraftsNewestFirst,
+  splitRecipients,
   summarizeDraftBody,
 } from './draft-board.core';
 
@@ -109,5 +110,12 @@ describe('selectDraftSheetIntents', () => {
       'abandon',
     ]);
     expect(selectDraftSheetIntents({ status: 'envoye' })).toEqual(['copy']);
+  });
+});
+
+describe('splitRecipients', () => {
+  it('shows up to three, and past that the first two with the count of the others', () => {
+    expect(splitRecipients(['a', 'b', 'c'])).toEqual({ shown: ['a', 'b', 'c'], hiddenCount: null });
+    expect(splitRecipients(['a', 'b', 'c', 'd'])).toEqual({ shown: ['a', 'b'], hiddenCount: 2 });
   });
 });

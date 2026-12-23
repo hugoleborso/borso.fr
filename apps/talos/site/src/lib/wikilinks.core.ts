@@ -55,11 +55,14 @@ export function selectPageName(pagePath: string): string {
     .join(' ');
 }
 
-export function convertWikilinksToMarkdown(markdown: string): string {
+export function convertWikilinksToMarkdown(
+  markdown: string,
+  nameTarget: (target: string) => string = selectPageLabel,
+): string {
   return markdown.replaceAll(
     WIKILINK_PATTERN,
     (_match, target: string, _anchor: string | undefined, label: string | undefined) =>
-      `[${(label ?? selectPageLabel(target)).trim()}](${buildPageHref(target)})`,
+      `[${(label ?? nameTarget(target)).trim()}](${buildPageHref(target)})`,
   );
 }
 

@@ -1,7 +1,7 @@
 import { splitFrontMatter } from '@domain/front-matter.core';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { convertWikilinksToMarkdown } from './wikilinks.core';
+import { convertWikilinksToMarkdown, selectPageName } from './wikilinks.core';
 
 const MARKED_OPTIONS = { async: false, breaks: true } as const;
 
@@ -15,10 +15,7 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
 }
 
 export function renderTitleToSafeHtml(title: string): string {
-  return DOMPurify.sanitize(marked.parseInline(convertWikilinksToMarkdown(title), MARKED_OPTIONS));
-}
-
-export function readTitleText(title: string): string {
-  return new DOMParser().parseFromString(renderTitleToSafeHtml(title), 'text/html').body
-    .textContent;
+  return DOMPurify.sanitize(
+    marked.parseInline(convertWikilinksToMarkdown(title, selectPageName), MARKED_OPTIONS),
+  );
 }

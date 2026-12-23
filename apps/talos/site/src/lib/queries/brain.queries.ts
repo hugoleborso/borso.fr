@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
+import { readTitleText } from '../plain-text.core';
 
 const GRAPH_STALE_TIME_MS = 300_000;
 
@@ -9,6 +10,16 @@ export const brainKeys = {
   page: (path: string) => [...brainKeys.all, 'page', path] as const,
   graph: (date: string) => [...brainKeys.all, 'graph', date] as const,
 };
+
+function nameNodesInPlainText<Node extends { readonly title: string }, Edge>(graph: {
+  readonly nodes: readonly Node[];
+  readonly edges: readonly Edge[];
+}) {
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) => ({ ...node, title: readTitleText(node.title) })),
+  };
+}
 
 // @FollowsBlueprint query-module
 export function useBrainSearch(query: string, isEnabled: boolean) {
@@ -44,6 +55,7 @@ export function useGraph(date: string) {
       if (!response.ok) throw new ApiError(response.status, `graph ${response.status}`, null);
       return await response.json();
     },
+    select: nameNodesInPlainText,
     placeholderData: keepPreviousData,
     staleTime: GRAPH_STALE_TIME_MS,
   });

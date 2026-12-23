@@ -30,7 +30,7 @@ function CommitmentText({ path }: { readonly path: string }): JSX.Element {
     return <QueryState isPending={page.isPending} onRetry={() => void page.refetch()} />;
   }
   return (
-    <LongText title={page.data.title} isCard>
+    <LongText title={page.data.title} frame="card">
       <MarkdownContent html={renderMarkdownToSafeHtml(page.data.markdown)} onClick={onLinkClick} />
     </LongText>
   );

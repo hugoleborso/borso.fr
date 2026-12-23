@@ -1,7 +1,7 @@
 import { isDraftReady } from '@domain/draft-status.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { buttonVariants } from '../atoms/button.variants';
 import { Chip } from '../atoms/Chip';
@@ -14,13 +14,13 @@ import { QueryState } from '../molecules/QueryState';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useDraftActions } from '../../lib/draft-actions.hook';
 import { useDrafts } from '../../lib/queries/drafts.queries';
-import { buildPageHref } from '../../lib/wikilinks.core';
 import {
   describeRecipients,
   findDraft,
   selectChannelAppearance,
   selectDraftStatusAppearance,
 } from './draft-board.core';
+import { DraftRecipients } from './DraftRecipients';
 
 const DRAFTS_PATH = '/drafts';
 
@@ -62,30 +62,20 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
           <Icon name={channel.icon} size={13} />
           {t(channel.labelKey)}
         </Chip>
-        {draft.recipients.map((recipient) =>
-          recipient.page === undefined ? (
-            <Chip key={recipient.name} tone="neutral">
-              {recipient.name}
-            </Chip>
-          ) : (
-            <Link
-              key={recipient.name}
-              to={buildPageHref(recipient.page)}
-              className="inline-flex items-center min-h-11 no-underline"
-            >
-              <Chip tone="bronze">{recipient.name}</Chip>
-            </Link>
-          ),
-        )}
+        <DraftRecipients recipients={draft.recipients} />
         <Chip tone={status.tone}>
           {t(status.labelKey)}
           {draft.sentOn === undefined ? null : ` · ${formatShortDay(draft.sentOn, DISPLAY_LOCALE)}`}
         </Chip>
       </div>
       {draft.subject === undefined ? null : (
-        <h1 className="m-0 text-heading text-ink break-words">{draft.subject}</h1>
+        <div className="flex flex-col shrink-0 max-h-18">
+          <LongText title={draft.subject}>
+            <h1 className="m-0 text-heading text-ink break-words">{draft.subject}</h1>
+          </LongText>
+        </div>
       )}
-      <LongText title={draft.subject ?? describeRecipients(draft.recipients)} isCard>
+      <LongText title={draft.subject ?? describeRecipients(draft.recipients)} frame="card">
         <p className="m-0 whitespace-pre-wrap break-words text-body leading-[26px] text-ink">
           {draft.body}
         </p>
