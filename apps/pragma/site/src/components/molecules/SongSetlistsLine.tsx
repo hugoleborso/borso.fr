@@ -31,7 +31,7 @@ export function SongSetlistsLine({ line }: SongSetlistsLineProps): JSX.Element {
         className="-ml-4.5"
         onClick={() => setIsListOpen(true)}
       >
-        {t('catalog.inManySetlists', { total: line.setlists.length })}
+        {t('catalog.inManySetlists', { count: line.setlists.length })}
       </Button>
       {isListOpen ? (
         <Sheet

@@ -55,17 +55,6 @@ describe('describeSetlistsOfSong', () => {
     });
   });
 
-  it('names a lone setlist however long its name', () => {
-    const name = 'a'.repeat(61);
-    expect(
-      describeSetlistsOfSong([{ id: 'a', name, songIds: ['song-1'] }], 'song-1', UNTITLED),
-    ).toEqual({
-      kind: 'written',
-      messageKey: 'catalog.inSetlists',
-      names: name,
-    });
-  });
-
   it('gives a setlist without a name its stand-in', () => {
     const setlists = [
       { id: 'a', name: 'Concert', songIds: ['song-1'] },

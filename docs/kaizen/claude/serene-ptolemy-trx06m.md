@@ -187,3 +187,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 16:28] `pragma-visual-1614` The check for text under the record button printed none while the last line was dimmed by the fade of the button strip, and only a capture at three times the size showed it (where: /tmp/claude-0/s/548265915802/scratchpad/pragma-visual-1614/info.sh)
 - [2026-12-23 16:33] `technical-validator` a console.log in a passing probe test printed nothing, so the value was read through a failing expect (where: pnpm exec vitest run --project core <file> in apps/pragma)
 - [2026-12-23 16:44] `pragma-visual-1631` it printed Done and the field read empty, but the form saved the former name; Control+a then Backspace emptied it for the page too (where: agent-browser fill '<input>' '')
+- [2026-12-23 16:58] `pragma-visual-1646` after a setlist or song name was changed with psql, reopening the page in the same browser session kept showing the old name; a new session showed the new one (where: http://localhost:5174/catalog/<id>?tab=info)
+- [2026-12-23 16:59] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)

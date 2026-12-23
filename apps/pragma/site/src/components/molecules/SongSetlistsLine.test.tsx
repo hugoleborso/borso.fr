@@ -24,6 +24,12 @@ describe('SongSetlistsLine', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('counts a lone setlist in the singular when its name is too long for the page', () => {
+    render(<SongSetlistsLine line={describeNamed([`${LONG_NAME}, 2026`])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'In 1 setlist' }));
+    expect(screen.getByRole('listitem').textContent).toBe(`${LONG_NAME}, 2026`);
+  });
+
   it('counts setlists with long names, and names them all in a sheet on a tap', () => {
     render(<SongSetlistsLine line={describeNamed([LONG_NAME, 'Bars of the old town'])} />);
     fireEvent.click(screen.getByRole('button', { name: 'In 2 setlists' }));

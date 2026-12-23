@@ -40,7 +40,7 @@ export function describeSetlistsOfSong(
     return { kind: 'written', messageKey: 'catalog.inNoSetlist', names: '' };
   }
   const names = holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR);
-  return holding.length > 1 && names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
+  return names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
     ? { kind: 'counted', setlists: holding }
     : { kind: 'written', messageKey: 'catalog.inSetlists', names };
 }
