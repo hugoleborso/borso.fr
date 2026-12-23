@@ -8,7 +8,7 @@ import { HAND_LIMIT } from '@domain/rules/blocker.core';
 import { BUILD_COSTS } from '@domain/rules/build-cost.core';
 import { addCards, changeCount, hasCards, readCount, removeCards } from '@domain/rules/hand.core';
 import { SHIP_COST } from '@domain/sea/ship.core';
-import type { SeatView } from '@domain/views/seat-view.types';
+import type { CitiesPublicState, SeatView } from '@domain/views/seat-view.types';
 import type { BotPosition } from './bot-position.types';
 import type { StyleWeights } from './bot-styles.core';
 import { readOwnHand, readOwnPublicState, readOwnSeat } from './bot-view.core';
@@ -20,32 +20,78 @@ export const CITY_WALL_VALUE = 1.5;
 export const DEFENDER_VALUE = 2.0;
 export const PROGRESS_CARD_PLAY_VALUE = 2.0;
 
-// @FollowsBlueprint core-projection
-export function readPosition(view: SeatView): BotPosition {
-  const seat = readOwnSeat(view);
-  const own = readOwnPublicState(view);
-  const ownHand = readOwnHand(view);
-  const ownWalls = view.buildings.filter(
+interface PositionSource extends Pick<
+  BotPosition,
+  | 'seat'
+  | 'board'
+  | 'buildings'
+  | 'blocker'
+  | 'hand'
+  | 'developmentCards'
+  | 'playedKnights'
+  | 'supply'
+  | 'developmentDeck'
+> {
+  readonly roads: BotPosition['roads'];
+  readonly ships: BotPosition['roads'];
+  readonly cities: Pick<CitiesPublicState, 'cityWalls' | 'defenders'> | null;
+  readonly publicPoints: number;
+  readonly seatCount: number;
+}
+
+type Network = BotPosition['roads'];
+
+const joinedNetworks = new WeakMap<
+  Network,
+  { readonly ships: Network; readonly joined: Network }
+>();
+
+function joinNetwork(roads: Network, ships: Network): Network {
+  if (ships.length === 0) return roads;
+  const known = joinedNetworks.get(roads);
+  if (known?.ships === ships) return known.joined;
+  const joined = [...roads, ...ships];
+  joinedNetworks.set(roads, { ships, joined });
+  return joined;
+}
+
+export function buildPosition(source: PositionSource): BotPosition {
+  const { ships, cities, publicPoints, seatCount, ...shared } = source;
+  const ownWalls = source.buildings.filter(
     (building) =>
-      building.seat === seat && (view.cities?.cityWalls.includes(building.vertex) ?? false),
+      building.seat === source.seat && (cities?.cityWalls.includes(building.vertex) ?? false),
   ).length;
   return {
-    seat,
+    ...shared,
+    roads: joinNetwork(source.roads, ships),
+    defended: cities?.defenders ?? [],
+    victoryPoints: publicPoints + readCount(source.developmentCards, 'victory-point'),
+    handLimit: HAND_LIMIT + ownWalls * HAND_LIMIT_BONUS_PER_WALL,
+    opponentCount: seatCount - 1,
+    bonus: 0,
+  };
+}
+
+// @FollowsBlueprint core-projection
+export function readPosition(view: SeatView): BotPosition {
+  const own = readOwnPublicState(view);
+  const ownHand = readOwnHand(view);
+  return buildPosition({
+    seat: readOwnSeat(view),
     board: view.board,
     buildings: view.buildings,
-    roads: [...view.roads, ...(view.sea?.ships ?? [])],
-    defended: view.cities?.defenders ?? [],
+    roads: view.roads,
+    ships: view.sea?.ships ?? [],
+    cities: view.cities,
     blocker: view.blocker,
     hand: ownHand.hand,
     developmentCards: ownHand.developmentCards,
     playedKnights: own.playedKnights,
     supply: own.supply,
-    victoryPoints: own.publicVictoryPoints + readCount(ownHand.developmentCards, 'victory-point'),
-    handLimit: HAND_LIMIT + ownWalls * HAND_LIMIT_BONUS_PER_WALL,
+    publicPoints: own.publicVictoryPoints,
     developmentDeck: view.deckCounts.developmentCards,
-    opponentCount: view.seats.length - 1,
-    bonus: 0,
-  };
+    seatCount: view.seats.length,
+  });
 }
 
 function pay(position: BotPosition, cost: HandCardCounts): BotPosition {

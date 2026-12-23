@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import { PortCornerDot } from '@site/components/atoms/PortCornerDot';
 import { readPortRate } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import { readPortPaint, selectPortResourceKey } from '@site/lib/board/board-port.utils';
@@ -35,9 +34,6 @@ export const PortCoin = memo(function PortCoin({ port }: PortCoinProps) {
       : t('board.resourcePort', { rate, resource: t(resourceKey) });
   return (
     <g data-port={port.trade.kind} role="img" aria-label={label}>
-      {port.corners.map((corner) => (
-        <PortCornerDot key={`${corner.x}-${corner.y}`} at={corner} fill={paint.dot} />
-      ))}
       <circle
         cx={port.coin.x + HEX_RADIUS * proportions.shadowShift.x}
         cy={port.coin.y + HEX_RADIUS * proportions.shadowShift.y}

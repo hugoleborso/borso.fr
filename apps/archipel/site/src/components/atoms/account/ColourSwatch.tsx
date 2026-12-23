@@ -12,7 +12,7 @@ const swatch = cva(
         white: 'bg-player-white',
         green: 'bg-player-pink',
         purple: 'bg-player-black-body',
-        none: 'bg-sea',
+        none: 'bg-shoal',
       },
       size: {
         large: 'size-14',

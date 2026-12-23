@@ -6,17 +6,18 @@ import {
 } from '@domain/game-settings.types';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import { measureSpill, traceShape } from '@site/lib/board/board-shape.utils';
+import { measureClash, measureSpill, traceShape } from '@site/lib/board/board-shape.utils';
 import {
   measureDisc,
   outlineFigure,
   readRoadSprite,
   type StandingSprite,
 } from '@site/lib/board/figure-atlas.core';
-import { traceFrame } from '@site/lib/board/port-placing.core';
+import { traceCoin, traceFrame, traceTag } from '@site/lib/board/port-placing.core';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
-import { placeBlocker } from './board-figures.core';
+import { placeBlocker, placePirate } from './board-figures.core';
+import { requireTileLayout } from './board-places.core';
 import { openBoard } from './board-opening.core';
 import {
   composeOpening,
@@ -30,6 +31,7 @@ import { type BoardScene } from './board-scene.core';
 
 const ROUNDING = 1e-9;
 const HALF = 0.5;
+const READABLE_PIRATE = { hiddenPixels: 0.6, fromScale: 20 };
 const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
 const GENERATED_SEEDS = ['a', 'b', 'c'];
 const CLASSIC_PIECES: readonly StandingSprite[] = ['settlement', 'city'];
@@ -73,9 +75,25 @@ function listOutlinesOfEveryFigure(scene: BoardScene, pieces: readonly StandingS
     ...(scene.drawsSea ? edges.map((edge) => outlineFigure('ship', edge.middle)) : []),
     ...tiles.flatMap((tile) => [
       outlineFigure('blocker', placeBlocker(tile)),
-      ...(scene.drawsSea ? [outlineFigure('pirate', placeBlocker(tile))] : []),
+      ...(scene.drawsSea ? [outlineFigure('pirate', placePirate(tile, scene.layout.ports))] : []),
     ]),
   ];
+}
+
+function sailPirateTo(scene: BoardScene, tile: number) {
+  const spot = placePirate(requireTileLayout(scene.layout, tile), scene.layout.ports);
+  const pirate = {
+    key: 'pirate',
+    address: { kind: 'tile', tile },
+    sprite: 'pirate',
+    colour: null,
+    at: spot,
+    isPlanned: false,
+  } as const;
+  return {
+    scene: { ...scene, figures: { ...scene.figures, blockers: [pirate] } },
+    outline: outlineFigure('pirate', spot),
+  };
 }
 
 // @FollowsBlueprint test-exhaustive-domain
@@ -115,6 +133,28 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
       expect(settled.flatMap((one) => frames.flatMap((frame) => listFaults(one, frame)))).toEqual(
         [],
       );
+    }
+  });
+
+  it('stands the pirate clear of the coin and the rate of his port wherever the board is large enough, and keeps its resource', () => {
+    for (const map of expansions.includes('sea') ? maps : []) {
+      const scene = composeOpening(map, 'start');
+      for (const frame of frames) {
+        const clear = openBoard(scene, frame);
+        for (const [index, port] of scene.layout.ports.entries()) {
+          const sailed = sailPirateTo(scene, port.tile);
+          const opened = openBoard(sailed.scene, frame);
+          const stand = opened.ports[index];
+          if (stand === undefined) throw new Error('no port');
+          const pixels = frame.width / opened.opened.width;
+          const hidden = [traceCoin(stand), traceTag(stand)].map(
+            (part) => measureClash(part, sailed.outline) * pixels,
+          );
+          const isLargeEnough = pixels >= READABLE_PIRATE.fromScale;
+          expect(isLargeEnough && Math.max(...hidden) >= READABLE_PIRATE.hiddenPixels).toBe(false);
+          expect(stand.hasGlyph || clear.ports[index]?.hasGlyph === false).toBe(true);
+        }
+      }
     }
   });
 

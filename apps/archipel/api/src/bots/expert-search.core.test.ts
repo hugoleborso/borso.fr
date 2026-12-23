@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action, ActionType } from '@domain/action.types';
+import {
+  makeCitiesMain,
+  makeDefender,
+  withDefenders,
+  withImprovement,
+} from '@domain/cities/cities-fixture.test-utils';
 import type { BotStyle } from '@domain/game-settings.types';
-import type { GameState } from '@domain/game-state.types';
+import type { GameState, SetupState } from '@domain/game-state.types';
 import {
   act,
   changeSeat,
@@ -17,7 +23,7 @@ import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
 import { listTilesToReveal } from '@domain/sea/hidden-tile.core';
 import { makeSeaMain } from '@domain/sea/sea-fixture.test-utils';
 import type { SeatView } from '@domain/views/seat-view.types';
-import { viewOf } from './bot-game.test-utils';
+import { inSetup, viewOf } from './bot-game.test-utils';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { chooseCasualMove } from './casual-bot.core';
@@ -32,6 +38,8 @@ import {
 } from './expert-search.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { chooseSolidMove } from './solid-bot.core';
+import { chooseTimedCard } from './solid-timing.core';
+import { countMostPointsInATurn } from './turn-gain.core';
 
 const NO_NOISE = (): number => 0;
 const OWN_PATH: readonly number[] = [30, 29, 19, 18, 8, 7];
@@ -41,6 +49,7 @@ const COASTAL_CORNER = 28;
 const REVEALING_EDGE = 34;
 const COASTAL_EDGE = 39;
 const WHEAT_SIX = 23;
+const WHEAT_FIVE = 24;
 const BOXED_EDGES: ReadonlySet<number> = new Set([53, 54, 58]);
 
 type Chooser = (view: SeatView, style: BotStyle, draw: RandomDraw) => Action | null;
@@ -225,9 +234,35 @@ describe('selectFrontier', () => {
 
 describe('readNodeBudget', () => {
   it('thinks with a smaller node budget in a live rush', () => {
-    expect(readNodeBudget(viewOf(makeMainPhase(0), 0))).toBe(EXPERT_NODE_BUDGET);
-    expect(readNodeBudget(viewOf(makeRushGame(), 1))).toBe(EXPERT_RUSH_NODE_BUDGET);
+    const near = { pointTarget: 1 };
+    const turn = withHand(makeMainPhase(0, near), 0, { wood: 3 });
+    const rush = withHand(makeRushGame(near), 1, { wood: 3 });
+    expect(readNodeBudget(viewOf(turn, 0))).toBe(EXPERT_NODE_BUDGET);
+    expect(readNodeBudget(viewOf(rush, 1))).toBe(EXPERT_RUSH_NODE_BUDGET);
     expect(EXPERT_RUSH_NODE_BUDGET).toBeLessThan(EXPERT_NODE_BUDGET);
+  });
+
+  it('searches nothing while no line of the turn can reach the target', () => {
+    const turn = withHand(makeMainPhase(0, { pointTarget: 2 }), 0, { wood: 3 });
+    expect(readNodeBudget(viewOf(turn, 0))).toBe(0);
+  });
+
+  it('searches a turn that can bring five points', () => {
+    const table = {
+      ...makeCitiesMain(0),
+      settings: { ...makeCitiesMain(0).settings, pointTarget: 8 },
+    };
+    const built = withBuilding(withBuilding(table, 0, 30, 'city'), 0, 19);
+    const lined = withRoads(built, 0, listPathEdges(built, OWN_PATH.slice(0, 5)));
+    const ready = withHand(withImprovement(lined, 0, 'science', 3), 0, {
+      wood: 1,
+      brick: 1,
+      wheat: 2,
+      ore: 3,
+      paper: 4,
+    });
+    const view = viewOf(ready, 0);
+    expect(searchOwnTurn(view, 'merchant', readNodeBudget(view)).value).toBe(WIN_VALUE);
   });
 });
 
@@ -252,9 +287,24 @@ describe('chooseExpertMove', () => {
     expect(search.value).toBeLessThan(WIN_VALUE);
     expect(solid).toEqual({ type: 'place-road', edge: COASTAL_EDGE });
     expect(chooseExpertMove(view, 'builder', NO_NOISE)).toEqual(solid);
+    const pointTarget = 1 + countMostPointsInATurn(view, 0, 5);
+    const close = { ...view, settings: { ...view.settings, pointTarget } };
+    expect(readNodeBudget(close)).toBe(EXPERT_NODE_BUDGET);
+    expect(chooseExpertMove(close, 'builder', NO_NOISE)).toEqual(solid);
   });
 
-  it('plays its timed card before it searches', () => {
+  it('starts a line that wins the turn before it plays its timed card', () => {
+    const race = withDevelopmentCards({ ...makeRoadRace(), blocker: WHEAT_SIX }, 0, { knight: 1 });
+    const view = viewOf(race, 0);
+    expect(chooseTimedCard(view)).toEqual({
+      type: 'play-development-card',
+      card: { kind: 'knight' },
+    });
+    expect(chooseExpertMove(view, 'merchant', NO_NOISE)?.type).toBe('place-road');
+    expect(playOwnTurn(race, chooseExpertMove).winner).toBe(0);
+  });
+
+  it('plays its timed card when no line wins the turn', () => {
     const blocked = withDevelopmentCards(
       withHand({ ...withBuilding(makeMainPhase(0), 0, 30), blocker: WHEAT_SIX }, 0, {
         wheat: 2,
@@ -267,6 +317,37 @@ describe('chooseExpertMove', () => {
       type: 'play-development-card',
       card: { kind: 'knight' },
     });
+  });
+
+  it('opens on the resources it lacks where a Confirmé adds up the harvest', () => {
+    const table = withBuilding(withBuilding(inSetup(makeMainPhase(0)), 1, 30), 0, 43);
+    const second = viewOf(table, 0);
+    expect(chooseExpertMove(second, 'merchant', NO_NOISE)).toEqual({
+      type: 'place-settlement',
+      vertex: 2,
+    });
+    expect(chooseSolidMove(second, 'merchant', NO_NOISE)).toEqual({
+      type: 'place-settlement',
+      vertex: 41,
+    });
+  });
+
+  it('points its setup road where an Amateur does not', () => {
+    const setup: SetupState = { order: [0, 1, 1, 0], step: 0, awaiting: 'road', lastBuilding: 2 };
+    const table = { ...withBuilding(inSetup(makeMainPhase(0)), 0, 2), setup };
+    const road = chooseExpertMove(viewOf(table, 0), 'merchant', NO_NOISE);
+    expect(road).toEqual({ type: 'place-road', edge: listPathEdges(table, [2, 14])[0] });
+    expect(chooseCasualMove(viewOf(table, 0), 'merchant', NO_NOISE)).not.toEqual(road);
+  });
+
+  it('chases the blocker off its own tile with an active defender', () => {
+    const table = withDefenders(withBuilding(makeCitiesMain(0), 0, 30), [
+      makeDefender(0, 29, { isActive: true }),
+    ]);
+    const view = viewOf({ ...table, blocker: WHEAT_FIVE }, 0);
+    const chase: Action = { type: 'chase-blocker', defender: 29 };
+    expect(view.legalActions).toContainEqual(chase);
+    expect(chooseExpertMove(view, 'merchant', NO_NOISE)).toEqual(chase);
   });
 
   it('rolls and decides as a Confirmé outside its building phases', () => {

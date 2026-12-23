@@ -8,7 +8,8 @@ import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import { HAND_CARDS, changeCount, readCount } from '@domain/rules/hand.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
-import { STYLE_WEIGHTS } from './bot-styles.core';
+import type { BotPosition } from './bot-position.types';
+import { STYLE_WEIGHTS, type StyleWeights } from './bot-styles.core';
 import { readOwnHand, readOwnSeat } from './bot-view.core';
 import { scoreGreedyValue, scoreSpot } from './greedy-value.core';
 
@@ -33,12 +34,24 @@ export function discardAtRandom(view: SeatView, count: number, draw: RandomDraw)
   return countCardList(shuffleWithDraw(listCards(readOwnHand(view).hand), draw).slice(0, count));
 }
 
-export function discardByValue(view: SeatView, count: number, style: BotStyle): HandCardCounts {
+export type Projector = (
+  view: SeatView,
+  position: BotPosition,
+  action: Action,
+  weights: StyleWeights,
+) => BotPosition;
+
+export function discardByValue(
+  view: SeatView,
+  count: number,
+  style: BotStyle,
+  project: Projector,
+): HandCardCounts {
   const weights = STYLE_WEIGHTS[style];
   const start = readPosition(view);
   const kept = Array.from({ length: count }).reduce<typeof start>((position) => {
     const options = HAND_CARDS.filter((card) => readCount(position.hand, card) > 0).map((card) =>
-      projectAction(view, position, { type: 'discard', cards: { [card]: 1 } }, weights),
+      project(view, position, { type: 'discard', cards: { [card]: 1 } }, weights),
     );
     return options.reduce((best, option) =>
       scoreGreedyValue(option, weights) > scoreGreedyValue(best, weights) ? option : best,
@@ -62,7 +75,7 @@ export function readLeader(view: SeatView): SeatIndex | undefined {
     )[0]?.seat;
 }
 
-function scoreBlockerTile(view: SeatView, tile: TileId): number {
+export function scoreBlockerTile(view: SeatView, tile: TileId): number {
   const seat = readOwnSeat(view);
   const leader = readLeader(view);
   const pips = countPips(requireTile(view.board, tile).face);

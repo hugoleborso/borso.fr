@@ -4,7 +4,7 @@ The pieces are modelled in Blender by these scripts, and the site ships only the
 A piece changes here first, never by editing the pictures.
 
 ```sh
-python3.11 -m venv .venv && .venv/bin/pip install bpy pillow
+python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pillow
 .venv/bin/python render.py village        # or: blockers, or: village ship,colony
 .venv/bin/python pack.py
 ```
@@ -13,3 +13,4 @@ python3.11 -m venv .venv && .venv/bin/pip install bpy pillow
 - `render.py` needs every piece rendered once into `masters/`, which git ignores, before `pack.py` can run.
 - `pack.py` prints where each piece sits. Copy the numbers that moved into `site/src/lib/board/figure-atlas.core.ts`.
 - The player colours of `lib.py` follow `site/src/styles/tokens.css`. The dark one is lighter there on purpose, so that its pieces stay readable on the board.
+- Keep the `bpy` version above. Another one draws the edges differently, so pieces that did not change move by a pixel. Raising it means rendering every piece again.

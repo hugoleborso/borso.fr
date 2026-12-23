@@ -39,7 +39,6 @@ const KEPT_PLAYER = {
   colour: null,
   isGuest: false,
   email: 'ada@example.org',
-  isEmailVerified: false,
   signInMethods: ['password'],
 };
 
@@ -69,7 +68,7 @@ function serve(routes: Routes): SentRequest[] {
       status: 404,
       body: { error: 'not-found' },
     };
-    return new Response(JSON.stringify(reply.body), {
+    return new Response(reply.body === null ? null : JSON.stringify(reply.body), {
       status: reply.status,
       headers: { 'content-type': 'application/json' },
     });
@@ -154,45 +153,16 @@ describe('AccountScreen', () => {
     expect(field.getAttribute('type')).toBe('text');
   });
 
-  it('keeps a guest a guest when the confirmation cannot leave, and says the account was not made', async () => {
+  it('signs a guest up and says the account was made, and a sign-in after a passkey sign-in that follows a sign-out', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
     const sent = serve({
       ...STRANGER,
       'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
       'POST /api/accounts/sign-up': {
         status: 201,
-        body: { player: GUEST_PLAYER, emailDelivery: 'refused' },
-      },
-    });
-    const { user } = showAccount();
-    expect(await screen.findByText(translate('guest.label'))).toBeDefined();
-    await user.click(screen.getByRole('button', { name: translate('signIn.toSignUp') }));
-    expect(screen.getByLabelText<HTMLInputElement>(translate('signIn.nickname')).value).toBe(
-      'Théo',
-    );
-    await user.type(screen.getByLabelText(translate('signIn.email')), 'theo@example.org');
-    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
-    await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
-    expect(await screen.findByText(translate('signUp.notSent'))).toBeDefined();
-    expect(translate('signUp.notSent')).toContain('invité');
-    expect(screen.getByText(translate('guest.label'))).toBeDefined();
-    expect(screen.queryByRole('button', { name: translate('profile.signOut') })).toBeNull();
-    expect(findRequest(sent, 'POST /api/accounts/sign-up')?.body).toEqual({
-      email: 'theo@example.org',
-      password: 'long enough password',
-      nickname: 'Théo',
-    });
-  });
-
-  it('says an account was made after a sign-up, and a sign-in after a passkey sign-in that follows a sign-out', async () => {
-    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
-      return null;
-    });
-    serve({
-      ...STRANGER,
-      'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
-      'POST /api/accounts/sign-up': {
-        status: 201,
-        body: { player: KEPT_PLAYER, emailDelivery: 'sent' },
+        body: { player: KEPT_PLAYER },
       },
       'POST /api/accounts/sign-out': { status: 200, body: { player: null } },
       'POST /api/accounts/sign-in/passkey/options': {
@@ -206,17 +176,22 @@ describe('AccountScreen', () => {
     await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
     await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
     await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
-    expect(await screen.findByText(translate('signUp.sent'))).toBeDefined();
+    expect(await screen.findByText(translate('signUp.done'))).toBeDefined();
+    expect(findRequest(sent, 'POST /api/accounts/sign-up')?.body).toEqual({
+      email: 'ada@example.org',
+      password: 'long enough password',
+      nickname: 'Théo',
+    });
     await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
     await user.click(await screen.findByRole('button', { name: translate('signIn.passkey') }));
     expect(await screen.findByText(translate('signIn.done'))).toBeDefined();
-    expect(screen.queryByText(translate('signUp.sent'))).toBeNull();
+    expect(screen.queryByText(translate('signUp.done'))).toBeNull();
   });
 
   it('sends a reset link from the forgotten password panel and comes back', async () => {
     serve({
       ...STRANGER,
-      'POST /api/accounts/password-reset/request': { status: 200, body: { emailDelivery: 'none' } },
+      'POST /api/accounts/password-reset/request': { status: 204, body: null },
     });
     const { user } = showAccount();
     await user.click(await screen.findByRole('button', { name: translate('signIn.forgot') }));
@@ -273,7 +248,7 @@ describe('AccountScreen', () => {
   it('puts the send icon before « Envoyer le lien » and the sent notice under it, in the green panel of its artboard', async () => {
     serve({
       ...STRANGER,
-      'POST /api/accounts/password-reset/request': { status: 200, body: { emailDelivery: 'none' } },
+      'POST /api/accounts/password-reset/request': { status: 204, body: null },
     });
     const { user } = showAccount();
     await user.click(await screen.findByRole('button', { name: translate('signIn.forgot') }));
@@ -352,41 +327,18 @@ describe('AccountScreen', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(translate('refusal.link-expired'));
   });
 
-  it('confirms an address from the e-mail link', async () => {
-    const sent = serve({
-      ...STRANGER,
-      'POST /api/accounts/email-verification': { status: 200, body: { isVerified: true } },
-    });
-    const { user, onLeaveLink } = showAccount('?verify=verify-token');
-    await user.click(await screen.findByRole('button', { name: translate('confirmEmail.submit') }));
-    await user.click(
-      await screen.findByRole('button', { name: translate('confirmEmail.toAccount') }),
-    );
-    expect(onLeaveLink).toHaveBeenCalledOnce();
-    expect(findRequest(sent, 'POST /api/accounts/email-verification')?.body).toEqual({
-      token: 'verify-token',
-    });
+  it('opens the usual account screen from a confirmation link sent before confirmations ended', async () => {
+    serve(STRANGER);
+    showAccount('?verify=old');
+    expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('says a confirmation link has expired', async () => {
-    serve({
-      ...STRANGER,
-      'POST /api/accounts/email-verification': { status: 400, body: { error: 'link-expired' } },
-    });
-    const { user } = showAccount('?verify=old');
-    await user.click(await screen.findByRole('button', { name: translate('confirmEmail.submit') }));
-    expect((await screen.findByRole('alert')).textContent).toBe(translate('refusal.link-expired'));
-  });
-
-  it('saves a nickname and a colour, resends the confirmation and signs out', async () => {
+  it('saves a nickname and a colour, shows the address alone and signs out', async () => {
     const sent = serve({
       ...STRANGER,
       'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } },
       'PATCH /api/me': { status: 200, body: { player: { ...KEPT_PLAYER, colour: 'blue' } } },
-      'POST /api/accounts/email-verification/resend': {
-        status: 200,
-        body: { emailDelivery: 'sent' },
-      },
       'POST /api/accounts/sign-out': { status: 200, body: { player: null } },
     });
     const { user } = showAccount();
@@ -394,11 +346,7 @@ describe('AccountScreen', () => {
     await user.click(screen.getByRole('button', { name: translate('profile.save') }));
     expect(await screen.findByText(translate('profile.saved'))).toBeDefined();
     expect(findRequest(sent, 'PATCH /api/me')?.body).toEqual({ nickname: 'Ada', colour: 'blue' });
-    expect(
-      screen.getByText(`ada@example.org · ${translate('profile.emailUnverified')}`),
-    ).toBeDefined();
-    await user.click(screen.getByRole('button', { name: translate('profile.resend') }));
-    expect(await screen.findByText(translate('profile.resent'))).toBeDefined();
+    expect(screen.getByText('ada@example.org')).toBeDefined();
     await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
   });
@@ -409,15 +357,11 @@ describe('AccountScreen', () => {
     });
     serve({
       ...STRANGER,
-      'GET /api/me': { status: 200, body: { player: { ...KEPT_PLAYER, isEmailVerified: true } } },
+      'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } },
       'POST /api/accounts/passkeys/options': { status: 200, body: { options: {} } },
     });
     const { user } = showAccount();
-    expect(
-      await screen.findByText(`ada@example.org · ${translate('profile.emailVerified')}`),
-    ).toBeDefined();
-    expect(screen.queryByRole('button', { name: translate('profile.resend') })).toBeNull();
-    await user.click(screen.getByRole('button', { name: translate('profile.addPasskey') }));
+    await user.click(await screen.findByRole('button', { name: translate('profile.addPasskey') }));
     expect((await screen.findByRole('alert')).textContent).toBe(translate('refusal.unexpected'));
   });
 

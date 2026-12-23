@@ -4,7 +4,7 @@ from mathutils import Vector
 TILT = math.radians(38)
 C, S = math.cos(TILT), math.sin(TILT)
 # Paint of each player colour, from tokens.css, nudged only where the light needs headroom.
-PAINTS = {'red':'#d7191c','blue':'#2463ff','white':'#fdfbf6','orange':'#ff8a00','pink':'#ff70d6','black':'#4a4c63'}
+PAINTS = {'red':'#aa121c','blue':'#2060d0','white':'#fdfbf6','orange':'#ec7414','pink':'#ec7ab4','black':'#4a4c63'}
 
 def lin(h):
     v=[int(h[i:i+2],16)/255 for i in (1,3,5)]

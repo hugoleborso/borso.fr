@@ -4,13 +4,18 @@ import { withImprovement } from '../cities/cities-fixture.test-utils';
 import { IllegalStateError } from '../illegal-state.core';
 import {
   act,
+  changeSeat,
   happen,
   makeMainPhase,
+  MOMENT,
   refusalOf,
   withBuilding,
   withHand,
 } from './game-fixture.test-utils';
+import { makeRushGame } from '../rush/rush-fixture.test-utils';
+import { addSeconds, TAKEOVER_BOT_PROFILE } from './deadline.core';
 import {
+  BOT_OFFER_SECONDS,
   isWellFormedTrade,
   requireAgreedTerms,
   requireOffer,
@@ -37,6 +42,16 @@ function readyToTrade(): GameState {
   return withHand(withHand(withHand(makeMainPhase(0), 0, { wood: 3 }), 1, { ore: 2, wool: 1 }), 2, {
     brick: 1,
   });
+}
+
+function readOfferExpiry(state: GameState, recipients: readonly number[]): string | null {
+  const offered = act(state, 0, {
+    type: 'offer-trade',
+    give: { wood: 2 },
+    receive: { ore: 1 },
+    recipients,
+  });
+  return requireOffer(offered, offered.revision).expiresAt;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -196,6 +211,16 @@ describe('offering a trade', () => {
         expiresAt: null,
       },
     ]);
+  });
+
+  it('closes by itself an offer a bot makes to a player on its turn, and no other offer', () => {
+    const bot = { controller: { kind: 'bot', profile: TAKEOVER_BOT_PROFILE } } as const;
+    const askedByBot = changeSeat(changeSeat(readyToTrade(), 0, bot), 2, bot);
+    expect(readOfferExpiry(askedByBot, [1, 2])).toBe(addSeconds(MOMENT, BOT_OFFER_SECONDS));
+    expect(readOfferExpiry(askedByBot, [2])).toBeNull();
+    expect(readOfferExpiry(changeSeat(readyToTrade(), 1, bot), [1, 2])).toBeNull();
+    const rush = changeSeat(withHand(makeRushGame(), 0, { wood: 3 }), 0, bot);
+    expect(readOfferExpiry(rush, [1, 2])).toBeNull();
   });
 
   it('refuses an offer to nobody, to oneself, to a seat twice or to a seat the table lacks', () => {

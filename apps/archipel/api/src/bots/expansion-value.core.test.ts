@@ -9,7 +9,20 @@ import {
   withImprovement,
 } from '@domain/cities/cities-fixture.test-utils';
 import type { GameState } from '@domain/game-state.types';
-import { makeMainPhase, withBuilding, withHand } from '@domain/rules/game-fixture.test-utils';
+import {
+  listPathEdges,
+  makeMainPhase,
+  withBuilding,
+  withHand,
+  withRoads,
+} from '@domain/rules/game-fixture.test-utils';
+import { POINTS_PER_AWARD } from '@domain/rules/victory.core';
+import {
+  MAIN_ISLAND,
+  isOnIsland,
+  listTilesOf,
+  makeSeaMain,
+} from '@domain/sea/sea-fixture.test-utils';
 import { viewOf } from './bot-game.test-utils';
 import {
   CITY_WALL_VALUE,
@@ -24,18 +37,24 @@ import { STYLE_WEIGHTS } from './bot-styles.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import {
   BLOCKER_SWEEP_SHARE,
+  CHEAP_TRADE_VALUE,
   chooseDiceBeforeRoll,
   IDLE_DEFENDER_COST,
   IMPROVEMENT_LEVEL_VALUE,
+  LEADER_VICTIM_VALUE,
+  MERCHANT_SHARE_VALUE,
   METROPOLIS_POINTS_VALUE,
+  OWN_ROAD_COST,
   isBarbarianThreat,
   projectSolidAction,
 } from './expansion-value.core';
-import { scoreBlockerTarget } from './solid-threat.core';
+import { scoreBlockerTile } from './bot-decision.core';
 
 const WEIGHTS = STYLE_WEIGHTS.builder;
 const OWN_CITY = 30;
 const OTHER_CORNER = 43;
+const NINE_TILE = 17;
+const SIX_TILE = 23;
 
 function citiesWithOwnCity(): GameState {
   return withBuilding(makeCitiesMain(0), 0, OWN_CITY, 'city');
@@ -48,6 +67,19 @@ function bonusOf(state: GameState, action: Action): number {
 
 function progress(card: ProgressCardPlay): Action {
   return { type: 'play-progress-card', card };
+}
+
+function placeMerchant(state: GameState, tile: number): { points: number; bonus: number } {
+  const view = viewOf(state, 0);
+  const before = readPosition(view);
+  const placed = progress({ kind: 'place-merchant', tile });
+  const after = projectSolidAction(view, before, placed, WEIGHTS);
+  return { points: after.victoryPoints - before.victoryPoints, bonus: after.bonus };
+}
+
+function scoreCheapTradesWith(ore: number): number {
+  const cheap = progress({ kind: 'cheap-trades', card: 'ore' });
+  return bonusOf(withHand(citiesWithOwnCity(), 0, { ore }), cheap);
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -186,15 +218,10 @@ describe('projectSolidAction', () => {
     expect(project({ kind: 'free-city-wall', vertex: OWN_CITY }).bonus).toBe(CITY_WALL_VALUE);
     expect(project({ kind: 'activate-all-defenders' }).bonus).toBe(-IDLE_DEFENDER_COST);
     expect(project({ kind: 'blocker-sweep', tile: 25 }).bonus).toBeCloseTo(
-      BLOCKER_SWEEP_SHARE * scoreBlockerTarget(view, 25),
+      BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, 25),
     );
     const others: readonly ProgressCardPlay[] = [
-      { kind: 'spy', victim: 1 },
       { kind: 'forced-exchange' },
-      { kind: 'take-from-leader', victim: 1 },
-      { kind: 'place-merchant', tile: 17 },
-      { kind: 'cheap-trades', card: 'ore' },
-      { kind: 'desert-defender', victim: 1 },
       { kind: 'remove-road', edge: 1 },
       { kind: 'displace-defender', defender: 2 },
       { kind: 'sabotage' },
@@ -203,6 +230,73 @@ describe('projectSolidAction', () => {
     expect(others.map((card) => project(card).bonus)).toEqual(
       others.map(() => PROGRESS_CARD_PLAY_VALUE),
     );
+  });
+
+  it('aims a card at the leader rather than at another seat', () => {
+    const view = viewOf(withBuilding(withBuilding(citiesWithOwnCity(), 1, 43), 2, 0, 'city'), 0);
+    for (const kind of ['spy', 'take-from-leader', 'desert-defender'] as const) {
+      const bonus = (victim: number) =>
+        projectSolidAction(view, readPosition(view), progress({ kind, victim }), WEIGHTS).bonus;
+      expect([bonus(1), bonus(2)]).toEqual([
+        PROGRESS_CARD_PLAY_VALUE,
+        PROGRESS_CARD_PLAY_VALUE + LEADER_VICTIM_VALUE,
+      ]);
+    }
+  });
+
+  it('removes the road of a rival, never its own', () => {
+    const roads = withRoads(withRoads(citiesWithOwnCity(), 0, [49]), 1, [1]);
+    const remove = (edge: number) => bonusOf(roads, progress({ kind: 'remove-road', edge }));
+    expect([remove(1), remove(49)]).toEqual([PROGRESS_CARD_PLAY_VALUE, -OWN_ROAD_COST]);
+  });
+
+  it('places the merchant for its point, on the tile that harvests it most', () => {
+    const table = citiesWithOwnCity();
+    expect(placeMerchant(table, NINE_TILE).points).toBe(1);
+    expect(placeMerchant(table, NINE_TILE).bonus).toBeCloseTo(MERCHANT_SHARE_VALUE * 2 * 4);
+    expect(placeMerchant(table, SIX_TILE).bonus).toBeCloseTo(MERCHANT_SHARE_VALUE * 2 * 5);
+    const held = withCities(table, { merchant: { tile: NINE_TILE, seat: 0 } });
+    const moved = placeMerchant(held, SIX_TILE);
+    expect(moved.points).toBe(0);
+    expect(moved.bonus).toBeCloseTo(MERCHANT_SHARE_VALUE * 2);
+    expect(
+      placeMerchant(withCities(table, { merchant: { tile: SIX_TILE, seat: 0 } }), NINE_TILE).bonus,
+    ).toBeLessThan(0);
+    const rival = withCities(table, { merchant: { tile: NINE_TILE, seat: 1 } });
+    expect(placeMerchant(rival, NINE_TILE).points).toBe(1);
+  });
+
+  it('opens cheap trades only on a card it holds four of', () => {
+    expect(scoreCheapTradesWith(3)).toBe(0);
+    expect(scoreCheapTradesWith(4)).toBeCloseTo(2 * CHEAP_TRADE_VALUE);
+    expect(scoreCheapTradesWith(7)).toBeCloseTo(3 * CHEAP_TRADE_VALUE);
+  });
+
+  it('counts the two points of the longest road a road or a ship takes', () => {
+    const table = makeMainPhase(0);
+    const path = listPathEdges(table, [30, 29, 19, 14, 2, 1]);
+    const [last = 0, ...rest] = path.toReversed();
+    const view = viewOf(withRoads(withBuilding(table, 0, 30), 0, rest), 0);
+    const before = readPosition(view);
+    for (const type of ['place-road', 'place-ship'] as const) {
+      const after = projectSolidAction(view, before, { type, edge: last }, WEIGHTS);
+      expect(after.victoryPoints - before.victoryPoints).toBe(POINTS_PER_AWARD);
+    }
+  });
+
+  it('counts the point a first settlement on another island brings', () => {
+    const table = makeSeaMain(0);
+    const home = table.board.vertices.find((spot) => isOnIsland(table, spot.id, MAIN_ISLAND));
+    const far = listTilesOf(table, 'gold').flatMap((tile) =>
+      table.board.vertices.filter(
+        (spot) => spot.tiles.includes(tile) && !isOnIsland(table, spot.id, MAIN_ISLAND),
+      ),
+    )[0];
+    const view = viewOf(withBuilding(table, 0, home?.id ?? 0), 0);
+    const before = readPosition(view);
+    const settle: Action = { type: 'place-settlement', vertex: far?.id ?? 0 };
+    const after = projectSolidAction(view, before, settle, WEIGHTS);
+    expect(after.victoryPoints - before.victoryPoints).toBe(2);
   });
 
   it('fixes the dice before the roll only on a total its own buildings harvest twice', () => {
