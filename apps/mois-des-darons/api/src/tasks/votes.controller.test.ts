@@ -1,0 +1,261 @@
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  Browser,
+  FIRST_ADMIN_PSEUDO,
+  giveAdminRight,
+  readRefusal,
+  signUpAs,
+} from '../../../test/account-utils';
+import {
+  askLimit,
+  askVote,
+  castVote,
+  proposeTask,
+  readTask,
+  readTasks,
+  signUpAdmin,
+} from '../../../test/competition-utils';
+import {
+  abortCommitsWritingTable,
+  runSecondWhileFirstWaitsOnHold,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import type { DatabaseExecutor } from '../database/client';
+import { taskTable } from '../database/schema';
+
+const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
+const ONE_MINUTE_BEFORE_THE_CLOSE = '2026-12-29T09:59:00+01:00';
+const AFTER_THE_CLOSE = '2026-12-29T10:01:00+01:00';
+const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
+const UNKNOWN_TASK_ID = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
+const REFUSAL = { kind: 'refusal' } as const;
+
+async function setUpVote() {
+  const author = await signUpAs('Papa Poule');
+  const first = await signUpAdmin('Mamie Gâteau');
+  const second = await signUpAdmin('Tonton Bricole');
+  await author.browser.moveClock(PROPOSED_AT);
+  await first.browser.moveClock(PROPOSED_AT);
+  await second.browser.moveClock(PROPOSED_AT);
+  return { author, first, second, task: await proposeTask(author.browser) };
+}
+
+function holdTaskRow(taskId: string) {
+  return async (executor: DatabaseExecutor) =>
+    await executor
+      .select({ id: taskTable.id })
+      .from(taskTable)
+      .where(eq(taskTable.id, taskId))
+      .for('update');
+}
+
+beforeEach(async () => {
+  await truncateAllTables();
+});
+
+// @FollowsBlueprint test-back-e2e
+describe('voting on a task', () => {
+  it('adopts the task on the mean of the points votes and names each vote to everyone', async () => {
+    const { author, first, second, task } = await setUpVote();
+    await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    await castVote(second.browser, task.id, { kind: 'points', points: 72 });
+    await author.browser.moveClock(AFTER_THE_CLOSE);
+    expect(await readTasks(author.browser)).toEqual([
+      expect.objectContaining({
+        status: { kind: 'adopted', points: 55 },
+        votes: [
+          {
+            adminId: first.member.id,
+            adminPseudo: 'Mamie Gâteau',
+            vote: { kind: 'points', points: 37 },
+          },
+          {
+            adminId: second.member.id,
+            adminPseudo: 'Tonton Bricole',
+            vote: { kind: 'points', points: 72 },
+          },
+        ],
+      }),
+    ]);
+  });
+
+  it('lets an admin change their vote while it is open, and keeps the last one', async () => {
+    const { first, task } = await setUpVote();
+    await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    await castVote(first.browser, task.id, REFUSAL);
+    await first.browser.moveClock(ONE_MINUTE_BEFORE_THE_CLOSE);
+    expect(await castVote(first.browser, task.id, { kind: 'points', points: 73 })).toMatchObject({
+      status: { kind: 'voting' },
+      ownVote: { kind: 'points', points: 73 },
+    });
+    await first.browser.moveClock(AFTER_THE_CLOSE);
+    expect(await readTasks(first.browser)).toEqual([
+      expect.objectContaining({ status: { kind: 'adopted', points: 73 } }),
+    ]);
+  });
+
+  it("counts the first admin's vote on their own proposal, which sets the value alone", async () => {
+    const { browser } = await signUpAs(FIRST_ADMIN_PSEUDO);
+    await browser.moveClock(PROPOSED_AT);
+    const task = await proposeTask(browser);
+    await castVote(browser, task.id, { kind: 'points', points: 12 });
+    await browser.moveClock(AFTER_THE_CLOSE);
+    expect(await readTasks(browser)).toEqual([
+      expect.objectContaining({ status: { kind: 'adopted', points: 12 } }),
+    ]);
+  });
+
+  it('discards the task and reveals the votes at the second refusal, then takes no vote', async () => {
+    const { author, first, second, task } = await setUpVote();
+    await castVote(first.browser, task.id, REFUSAL);
+    expect(await castVote(second.browser, task.id, REFUSAL)).toMatchObject({
+      status: { kind: 'discarded', reason: 'refused' },
+      votes: [{ adminPseudo: 'Mamie Gâteau' }, { adminPseudo: 'Tonton Bricole' }],
+    });
+    expect((await readTasks(author.browser))[0]).toHaveProperty('votes');
+    const late = await askVote(first.browser, task.id, { kind: 'points', points: 5 });
+    expect(late.status).toBe(409);
+    expect(await readRefusal(late)).toBe('vote-closed');
+  });
+
+  it('refuses a vote after the 24 hours, and discards a task nobody voted on', async () => {
+    const { first, task } = await setUpVote();
+    await first.browser.moveClock(AFTER_THE_CLOSE);
+    const late = await askVote(first.browser, task.id, { kind: 'points', points: 5 });
+    expect(late.status).toBe(409);
+    expect(await readRefusal(late)).toBe('vote-closed');
+    expect(await readTasks(first.browser)).toEqual([
+      expect.objectContaining({
+        status: { kind: 'discarded', reason: 'no-points-vote' },
+        votes: [],
+      }),
+    ]);
+  });
+});
+
+describe('a vote still open', () => {
+  it('shows no amount, refusal, count or voter in any answer but the own vote, and no log says how one voted', async () => {
+    const { author, first, second, task } = await setUpVote();
+    const third = await signUpAdmin('Cousin Tournevis');
+    await third.browser.moveClock(PROPOSED_AT);
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    await castVote(second.browser, task.id, REFUSAL);
+    const lines = write.mock.calls.map(([line]) => String(line));
+    write.mockRestore();
+    expect(lines.filter((line) => line === '{"event":"vote_cast"}\n')).toHaveLength(2);
+    expect(lines.join('')).not.toMatch(/"points"|refusal/u);
+
+    for (const reader of [author, third]) {
+      const answers = await Promise.all([
+        reader.browser.request('GET', '/api/tasks'),
+        reader.browser.request('GET', '/api/me'),
+      ]);
+      const text = (await Promise.all(answers.map(async (answer) => await answer.text()))).join('');
+      expect(text).toContain(task.id);
+      expect(text).not.toMatch(/"points"|refusal|"votes"|Mamie Gâteau|Tonton Bricole/u);
+      expect(text).not.toContain(first.member.id);
+      expect(text).not.toContain(second.member.id);
+    }
+    const changedLimit = await (await askLimit(third.browser, task.id, 'daily')).text();
+    expect(changedLimit).not.toMatch(/"points"|refusal|"votes"|Mamie Gâteau|Tonton Bricole/u);
+    expect((await readTasks(second.browser))[0]).toMatchObject({ ownVote: REFUSAL });
+  });
+});
+
+describe('two admins voting at the same instant', () => {
+  it('lets no vote reopen a task the second refusal has just discarded', async () => {
+    const { first, second, task } = await setUpVote();
+    await castVote(first.browser, task.id, REFUSAL);
+    const [refusal, change] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(task.id),
+      async () => await askVote(second.browser, task.id, REFUSAL),
+      async () => await askVote(first.browser, task.id, { kind: 'points', points: 5 }),
+    );
+    expect(refusal.status).toBe(200);
+    expect(change.status).toBe(409);
+    expect(await readRefusal(change)).toBe('vote-closed');
+    expect((await readTasks(first.browser))[0]?.status).toEqual({
+      kind: 'discarded',
+      reason: 'refused',
+    });
+  });
+
+  it('casts the vote once when the first commit loses a conflict', async () => {
+    const { first, task } = await setUpVote();
+    const removeSimulatedConflict = await abortCommitsWritingTable('task_vote', 1);
+    try {
+      expect((await askVote(first.browser, task.id, REFUSAL)).status).toBe(200);
+    } finally {
+      await removeSimulatedConflict();
+    }
+    expect((await readTasks(first.browser))[0]).toMatchObject({ ownVote: REFUSAL });
+  });
+});
+
+describe('correcting the limit of a task', () => {
+  it('changes the limit, even once the task is adopted', async () => {
+    const { first, task } = await setUpVote();
+    await castVote(first.browser, task.id, { kind: 'points', points: 5 });
+    await first.browser.moveClock(AFTER_THE_CLOSE);
+    const response = await askLimit(first.browser, task.id, 'weekly');
+    expect(response.status).toBe(200);
+    expect(await readTask(response)).toMatchObject({
+      limit: 'weekly',
+      status: { kind: 'adopted', points: 5 },
+    });
+  });
+
+  it('leaves the limit of every other task as it was', async () => {
+    const { author, first, task } = await setUpVote();
+    const other = await proposeTask(author.browser, { limit: 'daily' });
+    await askLimit(first.browser, task.id, 'weekly');
+    const limits = new Map((await readTasks(first.browser)).map((read) => [read.id, read.limit]));
+    expect(limits.get(other.id)).toBe('daily');
+    expect(limits.get(task.id)).toBe('weekly');
+  });
+});
+
+describe('the admin routes of a task', () => {
+  it('refuse a visitor, a member and a former admin, and change nothing', async () => {
+    const { author, first, task } = await setUpVote();
+    await giveAdminRight(first.member.id, false);
+    for (const [browser, status] of [
+      [new Browser(), 401],
+      [author.browser, 403],
+      [first.browser, 403],
+    ] as const) {
+      expect((await askVote(browser, task.id, REFUSAL)).status).toBe(status);
+      expect((await askLimit(browser, task.id, 'daily')).status).toBe(status);
+    }
+    expect(await readTasks(first.browser)).toEqual([task]);
+  });
+
+  it('refuse an amount out of bounds, an unknown limit, and a task nobody proposed', async () => {
+    const { first, task } = await setUpVote();
+    const tooMany = await askVote(first.browser, task.id, { kind: 'points', points: 101 });
+    expect(tooMany.status).toBe(400);
+    expect((await askLimit(first.browser, task.id, 'monthly')).status).toBe(400);
+    expect((await askVote(first.browser, 'garage', REFUSAL)).status).toBe(400);
+    expect((await askLimit(first.browser, 'garage', 'daily')).status).toBe(400);
+    for (const response of [
+      await askVote(first.browser, UNKNOWN_TASK_ID, REFUSAL),
+      await askLimit(first.browser, UNKNOWN_TASK_ID, 'daily'),
+    ]) {
+      expect(response.status).toBe(404);
+      expect(await readRefusal(response)).toBe('task-not-found');
+    }
+  });
+
+  it('refuse everyone after the end', async () => {
+    const { first, task } = await setUpVote();
+    await first.browser.moveClock(PARIS_MIDNIGHT_OF_FEBRUARY);
+    expect(await readRefusal(await askVote(first.browser, task.id, REFUSAL))).toBe(
+      'competition-over',
+    );
+    expect(await readRefusal(await askLimit(first.browser, task.id, 'daily'))).toBe(
+      'competition-over',
+    );
+  });
+});

@@ -1,0 +1,41 @@
+import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
+import { listSuccesses } from '../successes/successes.service';
+import {
+  confirmProposal,
+  pickTaskId,
+  projectTaskForTool,
+  projectTasksForTool,
+} from './task-tool.core';
+import type { TaskReading } from './task-view.core';
+import type { TaskProposal } from './tasks.schema';
+import { changeTaskLimit, listTasks, proposeTask } from './tasks.service';
+import { castVote } from './votes.service';
+
+export { defineTool } from '../mcp/mcp.service';
+
+// @FollowsBlueprint service-read-model
+export async function listTasksForTool(
+  status: TaskStatus['kind'] | undefined,
+  reading: TaskReading,
+) {
+  const [tasks, successes] = await Promise.all([listTasks(reading), listSuccesses(reading)]);
+  return { tasks: projectTasksForTool(tasks, successes, status, reading) };
+}
+
+export async function proposeTaskForTool(proposal: TaskProposal, reading: TaskReading) {
+  return confirmProposal(await proposeTask(proposal, reading));
+}
+
+export async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {
+  const taskId = pickTaskId(await listTasks(reading), taskReference);
+  return projectTaskForTool(await castVote(taskId, vote, reading));
+}
+
+export async function changeTaskLimitForTool(
+  taskReference: string,
+  limit: TaskLimit,
+  reading: TaskReading,
+) {
+  const taskId = pickTaskId(await listTasks(reading), taskReference);
+  return projectTaskForTool(await changeTaskLimit(taskId, limit, reading));
+}

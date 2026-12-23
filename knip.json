@@ -66,6 +66,27 @@
         "test/**/*.ts"
       ]
     },
+    "apps/mois-des-darons": {
+      "entry": [
+        "api/src/main*.ts",
+        "api/src/**/*.test.ts",
+        "domain/**/*.core.test.ts",
+        "domain/**/*.types.test.ts",
+        "site/src/**/*.utils.test.ts",
+        "site/src/**/*.core.test.ts",
+        "test/**/*.ts",
+        "vitest.mutation.config.ts"
+      ],
+      "project": [
+        "cdk/**/*.ts",
+        "domain/**/*.ts",
+        "site/src/**/*.ts",
+        "site/src/**/*.tsx",
+        "site/src/**/*.css",
+        "api/src/**/*.ts",
+        "test/**/*.ts"
+      ]
+    },
     "apps/skull-king": {
       "entry": [
         "api/src/main*.ts",

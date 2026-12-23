@@ -1,0 +1,108 @@
+import type { CompetitionPhase } from '@domain/competition.types';
+
+const SCREEN_PARAMETER = 'ecran';
+const VIEW_PARAMETER = 'vue';
+const TASK_PARAMETER = 'tache';
+const SUCCESS_PARAMETER = 'succes';
+
+const ADDRESS_NAME_BY_SCREEN = {
+  standings: 'classement',
+  tasks: 'taches',
+  declare: 'cest-fait',
+  feed: 'fil',
+  me: 'moi',
+  assistant: 'assistant',
+} as const;
+
+export type ScreenName = keyof typeof ADDRESS_NAME_BY_SCREEN;
+
+const SCREEN_NAMES = [
+  'standings',
+  'tasks',
+  'declare',
+  'feed',
+  'me',
+  'assistant',
+] as const satisfies readonly ScreenName[];
+
+const CONSENT_PARAMETERS = ['client_id', 'sig'] as const;
+
+const HOME_SCREEN: ScreenName = 'standings';
+
+export interface Place {
+  readonly screen: ScreenName;
+  readonly view: string | null;
+  readonly taskId: string | null;
+  readonly successId: string | null;
+}
+
+// @FollowsBlueprint route-table
+export function parsePlace(search: string): Place {
+  const parameters = new URLSearchParams(search);
+  const addressName = parameters.get(SCREEN_PARAMETER);
+  const screen = SCREEN_NAMES.find((name) => ADDRESS_NAME_BY_SCREEN[name] === addressName);
+  return {
+    screen: screen ?? HOME_SCREEN,
+    view: parameters.get(VIEW_PARAMETER),
+    taskId: parameters.get(TASK_PARAMETER),
+    successId: parameters.get(SUCCESS_PARAMETER),
+  };
+}
+
+export function isConsentQuery(search: string): boolean {
+  const parameters = new URLSearchParams(search);
+  return CONSENT_PARAMETERS.every((name) => parameters.has(name));
+}
+
+export function composePlaceAddress(place: Place): string {
+  const parameters = new URLSearchParams({
+    [SCREEN_PARAMETER]: ADDRESS_NAME_BY_SCREEN[place.screen],
+  });
+  const optionalParameters = [
+    [VIEW_PARAMETER, place.view],
+    [TASK_PARAMETER, place.taskId],
+    [SUCCESS_PARAMETER, place.successId],
+  ] as const;
+  for (const [name, value] of optionalParameters) {
+    if (value !== null) parameters.set(name, value);
+  }
+  return `/?${parameters.toString()}`;
+}
+
+export function isOpenedInPlace(historyState: unknown): boolean {
+  return (
+    typeof historyState === 'object' && historyState !== null && 'isOpenedInPlace' in historyState
+  );
+}
+
+export function openScreen(screen: ScreenName): Place {
+  return { screen, view: null, taskId: null, successId: null };
+}
+
+const TITLE_KEY_BY_SCREEN = {
+  standings: 'screen.standings',
+  tasks: 'screen.tasks',
+  declare: 'screen.declare',
+  feed: 'screen.feed',
+  me: 'screen.me',
+  assistant: 'screen.assistant',
+} as const satisfies Readonly<Record<ScreenName, string>>;
+
+type ScreenTitleKey = (typeof TITLE_KEY_BY_SCREEN)[ScreenName] | 'screen.honours-board';
+
+export function selectScreenTitleKey(screen: ScreenName, phase: CompetitionPhase): ScreenTitleKey {
+  const isHonoursBoard = screen === 'standings' && phase === 'over';
+  return isHonoursBoard ? 'screen.honours-board' : TITLE_KEY_BY_SCREEN[screen];
+}
+
+const RAIL_SCREENS = ['standings', 'tasks', 'declare', 'feed', 'me'] as const;
+
+export type RailScreen = (typeof RAIL_SCREENS)[number];
+
+export function selectRailScreens(phase: CompetitionPhase): readonly RailScreen[] {
+  return RAIL_SCREENS.filter((screen) => screen !== 'declare' || phase !== 'over');
+}
+
+export function selectRailScreen(screen: ScreenName): RailScreen {
+  return screen === 'assistant' ? 'me' : screen;
+}

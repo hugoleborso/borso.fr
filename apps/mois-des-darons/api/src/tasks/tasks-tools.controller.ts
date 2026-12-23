@@ -1,0 +1,66 @@
+import {
+  castVoteForTool,
+  changeTaskLimitForTool,
+  defineTool,
+  listTasksForTool,
+  proposeTaskForTool,
+} from './task-tool.service';
+import {
+  taskLimitToolInputSchema,
+  taskListToolInputSchema,
+  taskProposalSchema,
+  taskRefusalToolInputSchema,
+  taskVoteToolInputSchema,
+} from './tasks.schema';
+
+const VOTE_ROUTE = 'PUT /api/tasks/:id/vote';
+
+// @FollowsBlueprint controller-dispatch
+export const TASK_TOOLS = [
+  defineTool({
+    name: 'list_tasks',
+    audience: 'member',
+    description:
+      'List the tasks, newest first, optionally of one `status`. `adopted` tasks have their points, the votes by pseudo, and `isDoneForNow` when the member reached the limit. `voting` tasks show only the own vote of the member. Only tasks sharing a title have an `id`.',
+    route: 'GET /api/tasks',
+    inputSchema: taskListToolInputSchema,
+    run: async ({ status }, actor) => await listTasksForTool(status, actor),
+  }),
+  defineTool({
+    name: 'propose_task',
+    audience: 'member',
+    description:
+      'Propose one task, with a short title in French. `limit` is how often a member may score it. Admins are alerted and vote its points within 24 hours. It cannot be edited or deleted. Call once per idea.',
+    route: 'POST /api/tasks',
+    inputSchema: taskProposalSchema,
+    run: async (proposal, actor) => await proposeTaskForTool(proposal, actor),
+  }),
+  defineTool({
+    name: 'vote_on_task',
+    audience: 'admin',
+    description:
+      'Admins only. Vote the points of a task (its id or exact title) while its vote is open. Replaces the previous vote of the member.',
+    route: VOTE_ROUTE,
+    inputSchema: taskVoteToolInputSchema,
+    run: async ({ task, points }, actor) =>
+      await castVoteForTool(task, { kind: 'points', points }, actor),
+  }),
+  defineTool({
+    name: 'refuse_task',
+    audience: 'admin',
+    description:
+      'Admins only. Vote to refuse a task (its id or exact title). A second refusal discards it at once and for good, so confirm with the user first.',
+    route: VOTE_ROUTE,
+    inputSchema: taskRefusalToolInputSchema,
+    run: async ({ task }, actor) => await castVoteForTool(task, { kind: 'refusal' }, actor),
+  }),
+  defineTool({
+    name: 'set_task_limit',
+    audience: 'admin',
+    description:
+      'Admins only. Correct how often a member may score a task (its id or exact title). Past successes stay.',
+    route: 'PATCH /api/tasks/:id/limit',
+    inputSchema: taskLimitToolInputSchema,
+    run: async ({ task, limit }, actor) => await changeTaskLimitForTool(task, limit, actor),
+  }),
+];

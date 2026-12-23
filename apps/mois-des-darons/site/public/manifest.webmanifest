@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Mois des darons",
+  "short_name": "Mois des darons",
+  "description": "Un mois entre amis pour cocher les tâches de daron, preuves et classement à l'appui.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#F8E3A3",
+  "theme_color": "#F8E3A3",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

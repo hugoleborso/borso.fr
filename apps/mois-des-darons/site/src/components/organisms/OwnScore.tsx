@@ -1,0 +1,54 @@
+/** @Feature standings */
+
+import type { CompetitionPhase } from '@domain/competition.types';
+import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+import { selectScreenTitleKey } from '../../lib/navigation.core';
+import type { SignedInMember } from '../../lib/queries/account.queries';
+import type { RankedMember } from '../../lib/queries/standings.queries';
+import { ScoreFigure } from '../atoms/ScoreFigure';
+import { GoalStarburst } from './GoalStarburst';
+import { composeOwnScore } from './own-score.core';
+import { FittedName } from '../atoms/FittedName';
+
+interface OwnScoreProps {
+  readonly member: SignedInMember;
+  readonly ranking: readonly RankedMember[];
+  readonly phase: CompetitionPhase;
+}
+
+// @FollowsBlueprint organism-presentational
+export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
+  const { t } = useTranslation();
+  const { placeKey, rank, points, figureSize } = composeOwnScore(member.id, ranking, phase);
+  const isOver = phase === 'over';
+  return (
+    <header className="relative flex h-(--score-height) shrink-0 flex-col px-5 pt-6 lg:pl-0">
+      <h1
+        className={clsx(
+          isOver
+            ? 'mb-2 font-display text-[length:calc(var(--score-height)*0.245)] leading-none uppercase'
+            : 'sr-only',
+        )}
+      >
+        {t(selectScreenTitleKey('standings', phase))}
+      </h1>
+      <p
+        className={clsx(
+          'flex items-baseline text-[1.0625rem] leading-tight font-bold whitespace-pre',
+          isOver ? 'pr-34' : null,
+        )}
+      >
+        <FittedName>{member.pseudo}</FittedName>
+        {placeKey === null ? null : <span className="shrink-0">{t(placeKey, { rank })}</span>}
+      </p>
+      <p className="mt-2 flex">
+        <ScoreFigure size={figureSize}>{points}</ScoreFigure>
+        <span className="sr-only">{t('standings.points', { count: points })}</span>
+      </p>
+      <span className="absolute top-11.5 right-5">
+        <GoalStarburst goalPoints={member.goalPoints} phase={phase} />
+      </span>
+    </header>
+  );
+}

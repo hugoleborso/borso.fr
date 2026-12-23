@@ -1,0 +1,28 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/mois-des-darons/competition/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Scaffold the app, its stack and its registration",
+    "Write the domain rules",
+    "Open accounts, the member's page and the movable clock",
+    "Store photos behind short-lived addresses",
+    "Propose tasks and vote on them",
+    "Declare and refuse successes",
+    "Compute the ranking, the race and the records",
+    "Manage admins, passwords and admin alerts",
+    "Let an assistant connect with OAuth",
+    "Serve the MCP tools",
+    "Lay the workshop wall, the shell and the entrance",
+    "Build Tâches",
+    "Build C'est fait and Fil",
+    "Build Classement",
+    "Build Moi, Équipe, Assistant, Autoriser and the installable app",
+    "Seed a month and walk the whole journey"
+  ],
+  "slicesDone": 10,
+  "counts": {
+    "technical-conception": 1,
+    "implementation": 11
+  }
+}

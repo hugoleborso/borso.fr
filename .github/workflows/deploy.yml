@@ -135,6 +135,7 @@ jobs:
       TALOS_SENTRY_DSN: ${{ matrix.app == 'talos' && vars.SENTRY_DSN || '' }}
       BORSOUVERTURES_SENTRY_DSN: ${{ matrix.app == 'borsouvertures' && vars.SENTRY_DSN || '' }}
       ARCHIPEL_SENTRY_DSN: ${{ matrix.app == 'archipel' && vars.SENTRY_DSN || '' }}
+      MOIS_DES_DARONS_SENTRY_DSN: ${{ matrix.app == 'mois-des-darons' && vars.SENTRY_DSN || '' }}
       # The first Last Loop Lépin organisers. A variable keeps their emails out of the repository.
       LAST_LOOP_LEPIN_ORGANISER_EMAILS: ${{ matrix.app == 'last-loop-lepin' && vars.LAST_LOOP_LEPIN_ORGANISER_EMAILS || '' }}
       SENTRY_AUTH_TOKEN: ${{ matrix.app == 'pragma' && secrets.SENTRY_AUTH_TOKEN || '' }}

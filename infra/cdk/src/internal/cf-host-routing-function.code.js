@@ -7,6 +7,7 @@ var SINGLE_PAGE_APPS = [
   'banana-rush',
   'borsouvertures',
   'last-loop-lepin',
+  'mois-des-darons',
   'pragma',
   'skull-king',
 ];

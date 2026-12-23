@@ -21,7 +21,7 @@ onto serverless AWS that costs about a coffee a month while idle.
 
 <br/>
 
-<img src="docs/assets/readme/hero.jpg" alt="The apps on a phone: borso.fr, Borsouvertures, Last Loop Lépin, Banana Rush, Pragma, Talos, Skull King and Archipel" width="100%"/>
+<img src="docs/assets/readme/hero.jpg" alt="The apps on a phone: borso.fr, Borsouvertures, Last Loop Lépin, Banana Rush, Pragma, Talos, Skull King, Archipel and Mois des darons" width="100%"/>
 
 </div>
 
@@ -29,7 +29,7 @@ onto serverless AWS that costs about a coffee a month while idle.
 
 Each folder under `apps/` holds one app, and `ls apps` lists them. An app runs at `https://<slug>.borso.fr`, except `borso-fr`, which is the apex `https://borso.fr`. The first lines of an app's `README.md`, or of its `VOCABULARY.md` when it has no README, say what the app is.
 
-Every page is built mobile first and works at 375 px wide. Every visible string exists in English and French.
+Every page is built mobile first and works at 375 px wide. Every visible string goes through i18n, in each locale the app declares.
 
 ## Architecture at a glance
 

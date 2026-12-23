@@ -1,0 +1,264 @@
+{
+  "common": {
+    "back": "Retour",
+    "close": "Fermer",
+    "retry": "Réessayer"
+  },
+  "wordmark": {
+    "top": "Mois des",
+    "main": "darons",
+    "dates": "du 1er au 31",
+    "month": "Janvier"
+  },
+  "nav": {
+    "label": "Écrans"
+  },
+  "screen": {
+    "standings": "Classement",
+    "honours-board": "Palmarès",
+    "tasks": "Tâches",
+    "declare": "C'est fait",
+    "feed": "Fil",
+    "me": "Moi",
+    "assistant": "Assistant",
+    "consent": "Autoriser"
+  },
+  "entrance": {
+    "mode": "Compte",
+    "sign-up": "Créer mon compte",
+    "sign-in": "Se connecter",
+    "pseudo": "Pseudo",
+    "submit-sign-up": "Rejoindre le défi",
+    "submit-sign-in": "Entrer",
+    "error": {
+      "pseudo": "De {{pseudo.minimum}} à {{pseudo.maximum}} lettres, chiffres, espaces, points ou tirets",
+      "pseudo-missing": "Il manque ton pseudo",
+      "password": "Il faut de {{password.minimum}} à {{password.maximum}} caractères",
+      "password-missing": "Il manque ton mot de passe"
+    }
+  },
+  "password": {
+    "label": "Mot de passe",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
+  },
+  "crash": {
+    "title": "L'écran est tombé",
+    "reload": "Recharger"
+  },
+  "refusal": {
+    "value-out-of-range": "Une valeur n'est pas acceptée. Vérifie les champs.",
+    "session-required": "Ta session est terminée. Reconnecte-toi.",
+    "sign-in-refused": "Pseudo ou mot de passe incorrect.",
+    "too-many-attempts": "Trop d'essais. Réessaie plus tard.",
+    "pseudo-taken": "Ce pseudo est déjà pris. Choisis-en un autre.",
+    "admin-required": "Seuls les admins peuvent faire ça.",
+    "competition-not-started": "Le mois commence le 1er janvier.",
+    "competition-over": "Le mois est terminé.",
+    "goal-locked": "Ton objectif est figé depuis le 1er janvier.",
+    "task-not-found": "Cette tâche n'existe pas.",
+    "task-title-ambiguous": "Plusieurs tâches portent ce titre.",
+    "task-not-adopted": "Cette tâche n'est pas encore adoptée.",
+    "vote-closed": "Le vote est clos.",
+    "limit-reached": "Déjà fait. La limite de cette tâche est atteinte.",
+    "success-not-found": "Cette réussite n'existe pas.",
+    "success-already-refused": "Cette réussite est déjà refusée.",
+    "photo-not-found": "La photo est introuvable. Envoie-la à nouveau.",
+    "photo-not-owned": "Cette photo appartient à quelqu'un d'autre.",
+    "proof-private": "Cette preuve est réservée aux admins.",
+    "member-not-found": "Ce membre n'existe pas.",
+    "own-admin-rights": "Tu ne peux pas changer tes propres droits d'admin.",
+    "first-admin-protected": "Le premier admin ne peut pas être modifié.",
+    "authorization-request-invalid": "La demande a expiré. Recommence depuis Claude.",
+    "assistant-grant-not-found": "Cet assistant est déjà déconnecté.",
+    "unexpected-failure": "Ça n'a pas marché. Réessaie.",
+    "unreachable": "Pas de réseau. Vérifie ta connexion et réessaie.",
+    "photo-unreadable": "Cette photo est illisible. Choisis-en une autre."
+  },
+  "load-failure": "Impossible de charger",
+  "goal": {
+    "title": "Ton objectif",
+    "label": "objectif",
+    "points": "Points",
+    "locked-later": "Figé le 1er janvier",
+    "locked-now": "Définitif",
+    "submit": "Valider",
+    "later": "Plus tard",
+    "pick": "Choisir mon objectif",
+    "error": "Un nombre entier de 1 à 9 999",
+    "change": "Changer mon objectif de {{goal}} points",
+    "locked": "Objectif verrouillé"
+  },
+  "standings": {
+    "views": "Vues",
+    "ranking": "Classement",
+    "days": "Jours",
+    "race": "Course",
+    "records": "Records",
+    "place-first": ", {{rank}}er",
+    "place": ", {{rank}}e",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "empty": "Tout reste à faire",
+    "empty-over": "Personne n'a marqué",
+    "countdown": "J-{{days}}",
+    "countdown-label_one": "Début dans {{count}} jour",
+    "countdown-label_other": "Début dans {{count}} jours",
+    "goals": "Objectifs",
+    "ready-tasks_one": "Tâche prête",
+    "ready-tasks_other": "Tâches prêtes",
+    "day-cell_one": "{{day}}, {{count}} point",
+    "day-cell_other": "{{day}}, {{count}} points",
+    "day-to-come": "{{day}}, à venir",
+    "race-day": "Jour affiché",
+    "record": {
+      "most-done-task": "La plus faite",
+      "rarest-task": "La plus rare",
+      "best-ratio-task": "Points par daron",
+      "longest-streak": "Jours d'affilée",
+      "most-varied-member": "Tâches différentes",
+      "biggest-day": "Meilleure journée, {{day}}"
+    },
+    "shared-with_one": "et {{count}} autre",
+    "shared-with_other": "et {{count}} autres"
+  },
+  "tasks": {
+    "views": "Listes",
+    "to-do": "À faire",
+    "voting": "Au vote",
+    "discarded": "Écartées",
+    "empty": {
+      "to-do": "Aucune tâche prête",
+      "voting": "Aucun vote en cours",
+      "discarded": "Rien d'écarté"
+    },
+    "propose": "Proposer une tâche",
+    "points": "points",
+    "proposed-by": "Proposée par {{pseudo}}",
+    "limit": {
+      "label": "Limite",
+      "change": "Changer la limite",
+      "once": "Une fois",
+      "daily": "Chaque jour",
+      "weekly": "Chaque semaine",
+      "unlimited": "Sans limite"
+    },
+    "time-left": {
+      "label": "Fin du vote dans",
+      "hours": "{{amount}} h",
+      "minutes": "{{amount}} min",
+      "none": "Clos"
+    },
+    "reason": {
+      "refused": "Refusée",
+      "no-points-vote": "Sans points"
+    },
+    "done": {
+      "once": "Déjà fait",
+      "daily": "Fait aujourd'hui",
+      "weekly": "Fait cette semaine"
+    },
+    "votes": "Votes",
+    "vote": {
+      "own": "Ton vote",
+      "change": "Changer mon vote",
+      "points": "Points",
+      "refusal": "Refus",
+      "refuse": "Refuser",
+      "submit": "Voter",
+      "error": "Un nombre entier de 1 à 100"
+    },
+    "proposal": {
+      "title": "Titre",
+      "title-missing": "Il manque un titre",
+      "detail": "Détail (facultatif)",
+      "submit": "Proposer"
+    }
+  },
+  "me": {
+    "views": "Moi et l'équipe",
+    "team": "Équipe",
+    "camera": "Prendre une photo",
+    "files": "Choisir une photo",
+    "sign-out": "Se déconnecter"
+  },
+  "team": {
+    "admin": "Admin",
+    "first-admin": "Premier admin",
+    "name-admin": "Nommer admin",
+    "remove-admin": "Retirer des admins",
+    "new-password": "Nouveau mot de passe",
+    "password-warning": "{{pseudo}} sera déconnecté de partout, assistants compris.",
+    "give-password": "Donner",
+    "password-once": "Affiché une seule fois"
+  },
+  "copy": {
+    "action": "Copier",
+    "done": "Copié",
+    "failed": "Copie refusée. Sélectionne le texte."
+  },
+  "alerts": {
+    "label": "Alertes de vote",
+    "blocked": "Bloquées. Autorise les notifications dans les réglages de ton appareil.",
+    "unsupported": "Impossibles dans ce navigateur",
+    "install": "Les alertes passent par l'app installée"
+  },
+  "install": {
+    "title": "Installe l'app",
+    "share": "Partager",
+    "home-screen": "Sur l'écran d'accueil"
+  },
+  "assistant": {
+    "address": "À coller dans Claude",
+    "empty": "Aucun assistant connecté",
+    "since": "Depuis le {{day}}",
+    "disconnect": "Déconnecter {{name}}",
+    "confirm-title": "Déconnecter {{name}} ?",
+    "confirm": "Déconnecter"
+  },
+  "consent": {
+    "account": "Il agira au nom de",
+    "scope": "Sans toucher aux photos, aux mots de passe ni à l'équipe.",
+    "allow": "Autoriser",
+    "refuse": "Refuser",
+    "invalid": "Demande expirée",
+    "restart": "Recommence depuis Claude",
+    "leave": "Ouvrir le classement"
+  },
+  "photo": {
+    "label": "Photo",
+    "camera": "Prendre une photo",
+    "files": "Choisir une photo",
+    "remove": "Retirer la photo"
+  },
+  "declare": {
+    "submit": "C'est fait",
+    "sending": "Envoi…",
+    "admins-only": "Admins seulement",
+    "done": "Déjà fait",
+    "empty": "Aucune tâche prête",
+    "before": "1er janvier",
+    "over": "Terminé",
+    "open-tasks": "Voir les tâches",
+    "open-standings": "Voir le palmarès",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "won": "+{{points}}",
+    "total": "total",
+    "open-feed": "Voir le fil"
+  },
+  "feed": {
+    "empty-before": "Dès le 1er janvier",
+    "empty-running": "Tout reste à faire",
+    "empty-over": "Personne n'a rien déclaré",
+    "photo": "Preuve de {{pseudo}}",
+    "open-photo": "Agrandir la preuve de {{pseudo}}",
+    "private": "Preuve réservée aux admins",
+    "refused": "Refusée",
+    "refuse": "Refuser",
+    "refuse-one": "Refuser la réussite de {{pseudo}}",
+    "reason": "Motif",
+    "reason-missing": "Il manque le motif",
+    "declare-again": "Redéclarer"
+  }
+}
