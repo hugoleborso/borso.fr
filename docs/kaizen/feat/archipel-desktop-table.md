@@ -9,3 +9,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 14:22] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/archipel/site)
 - [2026-12-23 14:22] `visual-validator` run from a validator worktree it printed a database name that does not exist; the dev server's database was another archipel_dev_* found by querying each (where: scripts/local-postgres.sh url archipel dev)
 - [2026-12-23 14:22] `visual-validator` a seat left idle for a few minutes is taken over by a robot, so a prepared game moved on between two checks (where: http://localhost:5181/<code>)
+- [2026-12-23 15:17] `fixer` Passing one more prop put the file at 301 lines and oxlint max-lines refused it, so an unrelated const had to go to make room. (where: apps/archipel/site/src/components/organisms/GameScreen.tsx)

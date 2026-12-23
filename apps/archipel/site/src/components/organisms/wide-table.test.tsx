@@ -5,6 +5,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import '@site/i18n/i18n.setup';
 import type { GameCache } from '@site/lib/game-cache.core';
 import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { REFUSAL_SHOWN_MILLISECONDS } from '@site/lib/log-order.core';
 import { stubWindowWidth, type WindowStub } from '@site/lib/wide-table.test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
@@ -127,6 +128,22 @@ function listShownSeats(): (string | undefined)[] {
   );
 }
 
+function stubRefusal(): void {
+  const { code, status, hostSeat, table, view } = makeFixtureCache();
+  const answer = { code, status, hostSeat, table, view, log: [], refused: 'wrong-phase' };
+  vi.stubGlobal('fetch', async () => await Promise.resolve(Response.json(answer)));
+}
+
+async function sendRefusedSettlement(): Promise<void> {
+  activateTarget(translate('board.target.place-settlement'));
+  press(translate('confirm'));
+  await act(async () => {
+    await vi.waitFor(() => {
+      expect(getOpenLog().textContent).toContain(translateLog('refusal.wrong-phase'));
+    });
+  });
+}
+
 const LONG_NAMED_TABLE = FIXTURE_TABLE.map((entry) =>
   entry.seat === 1 ? { ...entry, nickname: LONG_NICKNAME } : entry,
 );
@@ -169,6 +186,7 @@ describe('GameScreen on a wide window', () => {
     act(() => stage.root?.unmount());
     stage.container?.remove();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('stacks one panel per opponent in seat order, each with its whole nickname', () => {
@@ -225,19 +243,34 @@ describe('GameScreen on a wide window', () => {
     expect(log.querySelectorAll('li')).toHaveLength(1);
   });
 
-  it('writes a refused action in the open log with its sentence', async () => {
-    const cache = makeFixtureCache();
-    const { code, status, hostSeat, table, view } = cache;
-    const answer = { code, status, hostSeat, table, view, log: [], refused: 'wrong-phase' };
-    vi.stubGlobal('fetch', async () => await Promise.resolve(Response.json(answer)));
+  it.each([
+    'filter.all',
+    'filter.dice',
+    'filter.trades',
+    'filter.builds',
+    'filter.reactions',
+  ] as const)('writes a refused action once, above the list, under the tab %s', async (tab) => {
+    stubRefusal();
     show({});
-    activateTarget(translate('board.target.place-settlement'));
-    press(translate('confirm'));
-    await act(async () => {
-      await vi.waitFor(() => {
-        expect(getOpenLog().textContent).toContain(translateLog('refusal.wrong-phase'));
-      });
+    press(translateLog(tab), getOpenLog());
+    await sendRefusedSettlement();
+    const list = select('section ol');
+    const sentence = translateLog('refusal.wrong-phase');
+    expect(getOpenLog().textContent.split(sentence)).toHaveLength(2);
+    expect(list.textContent).not.toContain(sentence);
+  });
+
+  it('moves a refused action into the whole list once the time of the strip is over', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    stubRefusal();
+    show({});
+    await sendRefusedSettlement();
+    act(() => {
+      vi.advanceTimersByTime(REFUSAL_SHOWN_MILLISECONDS);
     });
+    const sentence = translateLog('refusal.wrong-phase');
+    expect(select('section ol').textContent).toContain(sentence);
+    expect(getOpenLog().textContent.split(sentence)).toHaveLength(2);
   });
 
   it('sets the barbarian track of a cities game between the panels and the log', () => {
@@ -309,6 +342,21 @@ describe('GameScreen on a wide window', () => {
     ];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
     expect(listLabelled(translate('cancel'))).toHaveLength(1);
+  });
+
+  it('keeps the reactions button beside a confirm bar', () => {
+    show({ view: citiesView({ legalActions: [ROAD] }) });
+    press(translate('build.road'));
+    activateTarget(translate('board.target.place-road'));
+    expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
+    expect(listLabelled(translate('reaction.open'))).toHaveLength(1);
+  });
+
+  it('keeps the reactions button beside a trade tray', () => {
+    show({ view: citiesView({ legalActions: [OFFER, { type: 'end-turn' }] }) });
+    liftWood();
+    expect(document.querySelector('[data-testid=trade-tray]')).not.toBeNull();
+    expect(listLabelled(translate('reaction.open'))).toHaveLength(1);
   });
 
   it('sets a received offer between the board and the hand', () => {

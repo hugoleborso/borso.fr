@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 export interface LogViewProps {
   readonly entries: readonly LogEntry[];
+  readonly pinned: LogEntry | null;
   readonly reactions: readonly HeardReaction[];
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (entry: LogEntry) => string;
@@ -35,11 +36,27 @@ function listReactionParts(heard: HeardReaction): LogPart[] {
 }
 
 // @FollowsBlueprint organism-presentational
-export function LogView({ entries, reactions, seatOf, sentenceOf, onDismiss }: LogViewProps) {
+export function LogView({
+  entries,
+  pinned,
+  reactions,
+  seatOf,
+  sentenceOf,
+  onDismiss,
+}: LogViewProps) {
   const { t } = useTranslation('log');
   const { t: translateGame } = useTranslation('game');
   const [filter, setFilter] = useState<LogTab>('all');
   const isReactionTab = filter === 'reactions';
+  const renderEntry = (entry: LogEntry) => (
+    <LogLine
+      actor={entry.seat === null ? null : seatOf(entry.seat)}
+      parts={entry.parts}
+      seatOf={seatOf}
+      sentence={sentenceOf(entry)}
+      isRefusal={entry.refusal !== null}
+    />
+  );
   return (
     <>
       <div className="flex items-center gap-2">
@@ -69,6 +86,7 @@ export function LogView({ entries, reactions, seatOf, sentenceOf, onDismiss }: L
           </>
         )}
       </div>
+      {pinned === null ? null : renderEntry(pinned)}
       <ol
         className={clsx(
           'relative flex flex-col gap-1.5 overflow-y-auto',
@@ -86,17 +104,9 @@ export function LogView({ entries, reactions, seatOf, sentenceOf, onDismiss }: L
                 />
               </li>
             ))
-          : filterLog(entries, filter).map((entry) => (
-              <li key={entry.key}>
-                <LogLine
-                  actor={entry.seat === null ? null : seatOf(entry.seat)}
-                  parts={entry.parts}
-                  seatOf={seatOf}
-                  sentence={sentenceOf(entry)}
-                  isRefusal={entry.refusal !== null}
-                />
-              </li>
-            ))}
+          : filterLog(entries, filter)
+              .filter((entry) => entry.key !== pinned?.key)
+              .map((entry) => <li key={entry.key}>{renderEntry(entry)}</li>)}
       </ol>
     </>
   );

@@ -26,7 +26,7 @@ import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
 import * as screen from '@site/lib/game-screen.core';
-import type { LogEntry } from '@site/lib/log-entries.core';
+import { type LogEntry, projectRefusalEntry } from '@site/lib/log-entries.core';
 import { projectLog, selectLogBarEntry } from '@site/lib/log-order.core';
 import { paintSeat } from '@site/lib/panel-status.core';
 import { useBuildPlanning } from '@site/lib/planned-builds.hook';
@@ -78,7 +78,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const corner = rush.selectRushCorner(view) ?? screen.selectCornerAction(view);
   const setup = screen.selectSetupProgress(view);
   const logLines = projectLog(cache.log, refusals, cache.harvest);
-  const canLiftCards = hand.canLiftHandCards(view);
   const skip = cities.selectSkipDecision(view);
   const dock = skip === null ? hand.selectDockMode(moment, draft, pending !== null) : 'log';
   const bankTrade = trade.findBankTrade(draft, view.legalActions);
@@ -120,7 +119,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     else send(action, aim.cancel);
   };
   const onCardTap = (card: HandCard) => {
-    if (!canLiftCards) return;
+    if (!hand.canLiftHandCards(view)) return;
     setDraft(trade.liftCard(draft, card, view.ownHand?.hand ?? {}));
   };
   const chooseBuild = (tile: BuildTileState) => {
@@ -146,6 +145,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         nameOf={nameOf}
         isWide={isWide}
         entries={logLines}
+        pinned={lastRefusal === null ? null : projectRefusalEntry(lastRefusal)}
         reactions={cache.reactions}
         seatOf={seatOf}
         sentenceOf={sentenceOf}

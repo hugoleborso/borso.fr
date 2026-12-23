@@ -2,7 +2,7 @@ import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { LogView, type LogViewProps } from '@site/components/organisms/LogView';
 import { useTranslation } from 'react-i18next';
 
-interface LogSheetProps extends LogViewProps {
+interface LogSheetProps extends Omit<LogViewProps, 'pinned'> {
   readonly onDismiss: () => void;
 }
 
@@ -13,6 +13,7 @@ export function LogSheet({ entries, reactions, seatOf, sentenceOf, onDismiss }: 
     <SheetPanel dim="medium" label={t('title')} onDismiss={onDismiss}>
       <LogView
         entries={entries}
+        pinned={null}
         reactions={reactions}
         seatOf={seatOf}
         sentenceOf={sentenceOf}

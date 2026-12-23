@@ -22,6 +22,7 @@ export function TableSideColumn({
   nameOf,
   isWide,
   entries,
+  pinned,
   reactions,
   seatOf,
   sentenceOf,
@@ -32,7 +33,7 @@ export function TableSideColumn({
   const isSpectating = own === null;
   const barbarians = projectBarbarianTrack(view);
   return (
-    <div className="contents lg:flex lg:min-h-0 lg:w-88 lg:shrink-0 lg:flex-col lg:gap-1">
+    <div className="contents lg:flex lg:min-h-0 lg:w-72 lg:shrink-0 lg:flex-col lg:gap-1 xl:w-88">
       <OpponentStrip
         panels={isSpectating ? panels : listOpponentPanels(panels, own)}
         nameOf={nameOf}
@@ -49,6 +50,7 @@ export function TableSideColumn({
         >
           <LogView
             entries={entries}
+            pinned={pinned}
             reactions={reactions}
             seatOf={seatOf}
             sentenceOf={sentenceOf}
