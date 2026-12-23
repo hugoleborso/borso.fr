@@ -178,3 +178,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 15:04] `fix-pragma-8` the line of setlists runs 474-554 while Enregistrer une prise starts at 551, before and after this change (where: /catalog/<song>?tab=info at 375x667 with the install banner)
 - [2026-12-23 15:04] `fix-pragma-8` the first before run of the Info tab used a song that had a lineup, so the notice was not on the screen (where: screens-fit/validation/visual-validation-2026-12-23-1333.md)
 - [2026-12-23 15:27] `technical-validator` commit 5f37bbb28 changed task-sheet.hook.ts, which has no sibling test, and the run ended at 52 mutants without coverage (where: scripts/mutate-changed.sh c9af3b34 apps/pragma/site)
+- [2026-12-23 15:48] `pragma-visual-1516` the phone it writes has 33 characters, and the bar form at 32 kept Enregistrer disabled with no message (where: /tmp/claude-0/s/548265915802/scratchpad/fix-pragma-7/names.sql)
+- [2026-12-23 15:48] `pragma-visual-1516` a refused write was made by replacing window.fetch in the page, one eval per sheet, for 43 saves (where: agent-browser network route --help)
+- [2026-12-23 15:48] `pragma-visual-1516` earlier runs read the install banner at 375 only and the Info tab with a song that is in one setlist (where: screens-fit/validation/visual-validation-2026-12-23-1333.md)
