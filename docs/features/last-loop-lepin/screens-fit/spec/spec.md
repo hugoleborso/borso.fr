@@ -85,7 +85,7 @@ Heights below are budgets. They are inferred from today's measured parts, not pr
    *Video path.* `/r/nobody`, any data. Open, try to scroll, tap "Confidentialité".
 
 2. **Legal texts.** `/reglement` and `/confidentialite` open in a text viewer marked `data-text-viewer`. It holds the title, a 44 px close button and the text, and nothing else. The text is the only thing that scrolls. The wording stays word for word. The version line and the English translation of the waiver stay inside the text. From a form, the viewer opens above it, and closing shows the form with everything typed still there. Opened from its address, it closes to the home page. The level-one heading "Politique de confidentialité" stays, because a test reads it.
-   *Video path.* `/shotgun`, signed in without a registration. Type an emergency contact, tap "Lire le règlement", scroll the text, close, see the typed name.
+   *Video path.* `/shotgun`, signed in without a registration. On "Mes infos", type an emergency contact, tap "Dossard", tap "Lire le règlement", scroll the text, close, tap "Mes infos", see the typed name.
 
 3. **Unknown address.** The picture and gaps shrink so that the title, the message and the button fit.
    *Video path.* `/xyz`. Open, try to scroll.

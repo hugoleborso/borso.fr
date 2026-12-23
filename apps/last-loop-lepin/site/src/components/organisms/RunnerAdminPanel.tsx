@@ -42,8 +42,14 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
   const createRunner = useCreateRunner();
   const photoUpload = useRunnerPhotoUpload(edition.slug);
   const [view, setView] = useState<'list' | 'add'>('list');
+  const [photoFieldKey, setPhotoFieldKey] = useState(0);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+
+  function emptyPhotoField(): void {
+    setPhotoFile(null);
+    setPhotoFieldKey((key) => key + 1);
+  }
 
   const form = useForm({
     defaultValues: RUNNER_FORM_DEFAULTS,
@@ -60,7 +66,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
           bib: readBibNumber(value.bib),
           photoKey,
         });
-        setPhotoFile(null);
+        emptyPhotoField();
         formApi.reset();
       } catch (error: unknown) {
         setFailure(selectRunnerCreateError(error));
@@ -83,7 +89,10 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
           { value: 'add', label: t('admin.runners.add') },
         ]}
         selected={view}
-        onSelect={setView}
+        onSelect={(next) => {
+          setView(next);
+          emptyPhotoField();
+        }}
       />
       <Show when={view === 'add'}>
         <Card>
@@ -128,6 +137,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
               <div className="flex flex-col gap-1.5" style={NAME_FIELD_STYLE}>
                 <Label htmlFor={PHOTO_FIELD_ID}>{t('admin.runners.photo')}</Label>
                 <FileInput
+                  key={photoFieldKey}
                   id={PHOTO_FIELD_ID}
                   accept={ACCEPTED_PHOTO_TYPES}
                   capture="user"

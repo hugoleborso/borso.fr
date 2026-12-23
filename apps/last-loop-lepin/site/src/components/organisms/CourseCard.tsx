@@ -25,7 +25,7 @@ interface CourseCardProps {
   readonly stations: readonly StationDto[];
   readonly observedFractions?: ReadonlyMap<string, number>;
   readonly onPickRunner?: (runnerSlug: string) => void;
-  readonly runner?: ReactNode;
+  readonly runner?: readonly ReactNode[];
   readonly footer: ReactNode;
 }
 
@@ -102,7 +102,12 @@ export function CourseCard({
           </div>
           {footer}
         </Show>
-        <Show when={selected === 'runner'}>{runner}</Show>
+        <Show when={selected === 'runner'}>
+          {runner}
+          <Show when={runner?.length === 0}>
+            <p className="m-0 p-3 text-ink-3">{t('course-card.no-runner')}</p>
+          </Show>
+        </Show>
       </div>
     </div>
   );

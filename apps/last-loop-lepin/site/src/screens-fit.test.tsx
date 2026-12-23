@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import english from './i18n/en.json';
@@ -144,6 +144,10 @@ function buildRanked(slug: string, bib: number): RankedRunnerDto {
   };
 }
 const RANKED = [buildRanked('alice', 1), buildRanked('bruno', 2)];
+const LATE_RUNNER: RankedRunnerDto = {
+  ...buildRanked('chloe', 3),
+  status: { kind: 'dnf', outAtLoop: 1, reason: 'late' },
+};
 
 const ROW: AdminRegistrationRowDto = {
   requestId: 'r1',
@@ -173,6 +177,16 @@ const FILLED_PROFILE = {
   phone: null,
   licenceOrPpsNumber: null,
 };
+const UNCLAIMED_CLICKS = ['c1', 'c2'].map((requestId, index) => ({
+  requestId,
+  editionSlug: SLUG,
+  kind: 'solo',
+  status: 'holding',
+  rank: index + 3,
+  waitlistPosition: null,
+  claimDeadline: fromNow(0.1),
+  claimToken: `token-${requestId}`,
+}));
 const EMPTY_PROFILE = {
   birthDate: null,
   emergencyContactName: null,
@@ -187,6 +201,8 @@ interface World {
   readonly registration?: RegistrationDto | null;
   readonly profile?: typeof EMPTY_PROFILE | typeof FILLED_PROFILE;
   readonly team?: TeamDto;
+  readonly settings?: PublicRegistrationSettingsDto;
+  readonly ranked?: readonly RankedRunnerDto[];
   readonly unclaimed?: readonly object[];
 }
 
@@ -202,7 +218,12 @@ function answerFor(pathname: string, world: World): unknown {
     endsAt: `${2_020 + index}-05-12T20:00:00.000Z`,
   }));
   const standings = {
-    standings: { ranked: RANKED, relayRanked: [], raceEnded: false, fastestLap: [] },
+    standings: {
+      ranked: world.ranked ?? RANKED,
+      relayRanked: [],
+      raceEnded: false,
+      fastestLap: [],
+    },
     mostRecentCorrectionAt: null,
   };
   const punches = [1, 2, 3].map((loopIndex) => ({
@@ -218,7 +239,7 @@ function answerFor(pathname: string, world: World): unknown {
   const answers: readonly (readonly [RegExp, unknown])[] = [
     [/^\/api\/editions\/current$/, { edition }],
     [/^\/api\/editions$/, { editions }],
-    [/^\/api\/editions\/[^/]+\/registration$/, { registration: SETTINGS }],
+    [/^\/api\/editions\/[^/]+\/registration$/, { registration: world.settings ?? SETTINGS }],
     [/^\/api\/editions\/[^/]+\/passages$/, { passages: [] }],
     [/^\/api\/editions\/[^/]+\/runners$/, { runners: RANKED.map((entry) => entry.runner) }],
     [/^\/api\/editions\/[^/]+\/runners\/[^/]+\/punches$/, { punches }],
@@ -252,14 +273,28 @@ function answerFor(pathname: string, world: World): unknown {
     [/^\/api\/shotgun-requests\/lookup$/, { unclaimedRequests: world.unclaimed ?? [] }],
     [/^\/api\/admin\/registrations$/, { registrations: [ROW] }],
     [/^\/api\/admin\/editions\/[^/]+\/settings$/, { settings: ADMIN_SETTINGS }],
+    [/^\/api\/admin\/media\/presign$/, { uploadUrl: 'http://localhost/upload', objectKey: 'k' }],
+    [/^\/upload$/, {}],
+    [/^\/api\/admin\/runners$/, { runner: RANKED[0]?.runner }],
     [/^\/api\/follows\/[^/]+$/, { runnerSlugs: [] }],
   ];
   return answers.find(([pattern]) => pattern.test(pathname))?.[1];
 }
 
-function open(pathname: string, world: World = {}): void {
-  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+interface SentRequest {
+  readonly line: string;
+  readonly body: string;
+}
+
+function open(pathname: string, world: World = {}): readonly SentRequest[] {
+  const sent: SentRequest[] = [];
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input, 'http://localhost');
+    const method = init?.method ?? 'GET';
+    if (method !== 'GET') {
+      const sentBody = typeof init?.body === 'string' ? init.body : '';
+      sent.push({ line: `${method} ${url.pathname}`, body: sentBody });
+    }
     const body = answerFor(url.pathname, world);
     return Response.json(body ?? { error: 'not-found' }, {
       status: body === undefined ? 404 : 200,
@@ -272,6 +307,7 @@ function open(pathname: string, world: World = {}): void {
       <App />
     </QueryClientProvider>,
   );
+  return sent;
 }
 
 function listScrollers(): readonly string[] {
@@ -321,7 +357,7 @@ describe('screens-fit', () => {
   it('1. holds every page in the height of the screen, with the privacy link in the header', () => {
     open('/r/nobody');
     const main = screen.getByRole('main');
-    expect(main.parentElement?.className).toContain('h-dvh');
+    expect(main.parentElement?.className).toContain('h-svh');
     expect(main.className).toContain('min-h-0');
     expect(screen.queryByRole('contentinfo')).toBeNull();
     const link = within(screen.getByRole('banner')).getByRole('link', { name: 'Confidentialité' });
@@ -331,12 +367,14 @@ describe('screens-fit', () => {
   it('2. opens the waiver above the form and gives the form back with what was typed', async () => {
     open('/shotgun', { account: 'runner' });
     await userEvent.type(await screen.findByLabelText("Nom du contact d'urgence"), 'Dominique');
+    await tap('tab', 'Dossard');
     await tap('link', 'Lire le règlement');
     const viewer = await screen.findByRole('dialog', { name: 'Règlement et décharge' });
     expect(viewer.querySelectorAll('[data-text-viewer]')).toHaveLength(1);
     expect(within(viewer).getAllByRole('button')).toHaveLength(1);
     await userEvent.click(within(viewer).getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+    await tap('tab', /^Mes infos/);
     expect(screen.getByLabelText<HTMLInputElement>("Nom du contact d'urgence").value).toBe(
       'Dominique',
     );
@@ -389,6 +427,14 @@ describe('screens-fit', () => {
     expect(listScrollers()).toEqual(['ol']);
   });
 
+  it('5. says that no runner is there while nobody is ranked', async () => {
+    open('/', { edition: LIVE_EDITION, ranked: [] });
+    await tap('tab', 'Coureur');
+    expect(
+      within(screen.getByRole('tabpanel', { name: 'Coureur' })).getByText('Aucun coureur ici.'),
+    ).toBeDefined();
+  });
+
   it('6. hides the bottom navigation on an archived race and keeps the replay bar in the page', async () => {
     open('/archives/lepin-2025');
     const replayBar = await screen.findByRole('region', {
@@ -429,12 +475,43 @@ describe('screens-fit', () => {
     open('/shotgun', { account: 'runner' });
     const details = await screen.findByRole('tab', { name: /^Mes infos/ });
     expect(details.getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('checkbox', { name: 'Je signe la décharge' })).toBeNull();
+    await tap('tab', 'Dossard');
+    expect(screen.getByRole('checkbox', { name: 'Je signe la décharge' })).toBeDefined();
+    await tap('button', 'Compléter mes infos · 3');
     await userEvent.type(screen.getByLabelText("Nom du contact d'urgence"), 'Dominique');
     await tap('tab', 'Dossard');
-    await tap('button', 'Compléter mes infos · 3');
+    await tap('button', 'Compléter mes infos · 2');
     expect(screen.getByLabelText<HTMLInputElement>("Nom du contact d'urgence").value).toBe(
       'Dominique',
     );
+  });
+
+  it('10. opens on the bib once the profile is complete, for one tick and one tap', async () => {
+    const sent = open('/shotgun', { account: 'runner', profile: FILLED_PROFILE });
+    const bib = await screen.findByRole('tab', { name: 'Dossard' });
+    expect(bib.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Mes infos' })).toBeDefined();
+    const unsigned = screen.getByRole<HTMLButtonElement>('button', { name: 'Signe la décharge' });
+    expect(unsigned.disabled).toBe(true);
+    const waiver = screen.getByRole('checkbox', { name: 'Je signe la décharge' });
+    expect(unsigned.previousElementSibling?.contains(waiver)).toBe(true);
+    await userEvent.click(waiver);
+    await tap('button', 'Mon dossard');
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual([
+        'PUT /api/me/profile',
+        'POST /api/shotgun-requests',
+      ]);
+    });
+  });
+
+  it('10. puts the fields of the runner two per row', async () => {
+    open('/shotgun', { account: 'runner' });
+    const field = await screen.findByLabelText("Nom du contact d'urgence");
+    const grid = field.closest('.grid');
+    expect(grid?.className).toContain('grid-cols-2');
+    expect(grid?.contains(screen.getByLabelText("Téléphone du contact d'urgence"))).toBe(true);
   });
 
   it('11. replaces the shotgun card with the sign-in panel, and back', async () => {
@@ -446,19 +523,27 @@ describe('screens-fit', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Shotgun' })).toBeDefined();
   });
 
+  it('11. offers solo or relay signed out, and gives the choice and the team name back', async () => {
+    const sent = open('/shotgun');
+    await tap('button', /^Relais/);
+    await userEvent.type(screen.getByLabelText("Nom de l'équipe"), 'Boucle Bang');
+    await tap('button', 'Se connecter');
+    await tap('button', 'Retour');
+    expect(screen.getByRole('button', { name: /^Relais/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Nom de l'équipe").value).toBe('Boucle Bang');
+    await tap('button', 'Mon dossard');
+    await waitFor(() => {
+      expect(sent.find(({ line }) => line === 'POST /api/shotgun-requests')?.body).toBe(
+        JSON.stringify({ editionSlug: SLUG, kind: 'relay', teamName: 'Boucle Bang' }),
+      );
+    });
+  });
+
   it('12. leaves only the receipts and one button after a click', async () => {
-    const clicks = ['c1', 'c2'].map((requestId, index) => ({
-      requestId,
-      editionSlug: SLUG,
-      kind: 'solo',
-      status: 'holding',
-      rank: index + 3,
-      waitlistPosition: null,
-      claimDeadline: fromNow(0.1),
-      claimToken: `token-${requestId}`,
-    }));
-    localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify(clicks));
-    open('/shotgun', { unclaimed: clicks });
+    localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify(UNCLAIMED_CLICKS));
+    open('/shotgun', { unclaimed: UNCLAIMED_CLICKS });
     const receipts = await screen.findByTestId('unclaimed-request');
     expect(within(receipts).getAllByRole('listitem')).toHaveLength(2);
     expect(
@@ -468,6 +553,17 @@ describe('screens-fit', () => {
     ).toEqual(['Se connecter']);
     expect(screen.queryByText(/dossards solo/)).toBeNull();
     expect(listScrollers()).toEqual(['ul']);
+  });
+
+  it('12. claims every click with the one button of a signed-in runner', async () => {
+    localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify(UNCLAIMED_CLICKS));
+    const sent = open('/shotgun', { account: 'runner', unclaimed: UNCLAIMED_CLICKS });
+    const receipts = await screen.findByTestId('unclaimed-request');
+    expect(within(receipts).getAllByRole('button')).toHaveLength(1);
+    await tap('button', 'Réclamer mon dossard');
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toContain('POST /api/shotgun-requests/c1/claim');
+    });
   });
 
   it('13. leaves only the status and its button to a registered runner', async () => {
@@ -481,9 +577,47 @@ describe('screens-fit', () => {
     await tap('tab', 'Équipe');
     expect(listScrollers()).toEqual(['ul']);
     expect(screen.getByRole('button', { name: /^Compléter mes infos/ })).toBeDefined();
+    expect(screen.getByRole('checkbox', { name: 'Je signe la décharge' })).toBeDefined();
     await tap('tab', /^Mes infos/);
     expect(screen.getByLabelText("Nom du contact d'urgence")).toBeDefined();
+    expect(screen.queryByRole('checkbox', { name: 'Je signe la décharge' })).toBeNull();
     expect(listScrollers()).toEqual([]);
+  });
+
+  it('14. opens on the team once the profile is complete, for one tick and one tap', async () => {
+    const sent = open('/e/7K2Q', { account: 'runner', profile: FILLED_PROFILE });
+    const team = await screen.findByRole('tab', { name: 'Équipe' });
+    expect(team.getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Signe la décharge' }).disabled,
+    ).toBe(true);
+    await tap('checkbox', 'Je signe la décharge');
+    await tap('button', 'Prendre ma place');
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual([
+        'PUT /api/me/profile',
+        'POST /api/teams/3L-7K2Q/members',
+      ]);
+    });
+  });
+
+  it('14. shows the roster and the message of a full team', async () => {
+    open('/e/7K2Q', { account: 'runner', profile: FILLED_PROFILE, team: FULL_TEAM });
+    expect((await screen.findByTestId('team-full')).textContent).toContain('Équipe complète');
+    expect(
+      within(screen.getByRole('list', { name: 'Boucle Bang' })).getByText('Léa'),
+    ).toBeDefined();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(listScrollers()).toEqual(['ul']);
+  });
+
+  it('14. replaces the invitation with the sign-in panel, and back', async () => {
+    open('/e/7K2Q');
+    await tap('button', 'Se connecter');
+    expect(await screen.findByTestId('password-sign-in-submit')).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Connecte-toi pour rejoindre' })).toBeNull();
+    await tap('button', 'Retour');
+    expect(screen.getByRole('heading', { name: 'Connecte-toi pour rejoindre' })).toBeDefined();
   });
 
   it('15. splits the account of a registered runner in two tabs', async () => {
@@ -567,6 +701,21 @@ describe('screens-fit', () => {
     expect(listScrollers()).toEqual([]);
   });
 
+  it('21. forgets the picked photo with the form that showed it', async () => {
+    const sent = open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    await openAdminTab('Coureurs');
+    await tap('button', 'Ajouter');
+    const photo = new File(['photo'], 'alice.png', { type: 'image/png' });
+    await userEvent.upload(screen.getByLabelText(french.admin.runners.photo), photo);
+    await tap('button', 'Coureurs · 2');
+    await tap('button', 'Ajouter');
+    await userEvent.type(screen.getByLabelText(french.admin.runners.name), 'Chloé');
+    await userEvent.type(screen.getByLabelText('Dossard'), '3{Enter}');
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual(['POST /api/admin/runners']);
+    });
+  });
+
   it('22. shows one list of runners out at a time, each with its count', async () => {
     open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
     await openAdminTab('DNF');
@@ -576,6 +725,50 @@ describe('screens-fit', () => {
     await tap('button', 'En course · 2');
     expect(screen.getAllByRole('button', { name: 'Marquer abandon' })).toHaveLength(2);
     expect(listScrollers()).toEqual(['ul']);
+  });
+
+  it('21. empties the photo field once the runner it was sent with is added', async () => {
+    const sent = open('/admin', { edition: LIVE_EDITION, account: 'organiser' });
+    await openAdminTab('Coureurs');
+    await tap('button', 'Ajouter');
+    const readPhoto = () => screen.getByLabelText<HTMLInputElement>(french.admin.runners.photo);
+    await userEvent.type(screen.getByLabelText(french.admin.runners.name), 'Chloé');
+    await userEvent.type(screen.getByLabelText('Dossard'), '3');
+    await userEvent.upload(readPhoto(), new File(['photo'], 'chloe.png', { type: 'image/png' }));
+    expect(readPhoto().files).toHaveLength(1);
+    await userEvent.type(screen.getByLabelText('Dossard'), '{Enter}');
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual([
+        'POST /api/admin/media/presign',
+        'PUT /upload',
+        'POST /api/admin/runners',
+      ]);
+      expect(readPhoto().files).toHaveLength(0);
+    });
+  });
+
+  it('22. confirms a late runner out, or lets them back in', async () => {
+    vi.stubGlobal('confirm', () => true);
+    const sent = open('/admin', {
+      edition: LIVE_EDITION,
+      account: 'organiser',
+      ranked: [...RANKED, LATE_RUNNER],
+    });
+    await openAdminTab('DNF');
+    await tap('button', french.admin['did-not-finish']['confirm-action']);
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual(['POST /api/admin/dnfs']);
+    });
+    await tap('button', french.admin['did-not-finish']['catch-up']);
+    await tap('button', 'DNF · 1');
+    await tap('button', french.admin['did-not-finish']['catch-up']);
+    await waitFor(() => {
+      expect(sent.map((request) => request.line)).toEqual([
+        'POST /api/admin/dnfs',
+        'POST /api/admin/punches/catchup',
+        'POST /api/admin/punches/catchup',
+      ]);
+    });
   });
 
   it('23. scrolls the runners to correct, with one open or not', async () => {
@@ -676,5 +869,21 @@ describe('screens-fit', () => {
       'Coureurs inscrits',
     ];
     expect(dropped.filter((text) => remaining.includes(text))).toEqual([]);
+  });
+
+  it('28. drops the seat line once every seat is taken', async () => {
+    open('/shotgun', { settings: { ...SETTINGS, soloSeatsLeft: 0, relaySeatsLeft: 0 } });
+    expect((await screen.findByTestId('shotgun-full')).textContent).toContain('Complet');
+    expect(screen.queryByText(/dossards solo/)).toBeNull();
+  });
+
+  it('28. says the payment reference once, in the row of the transfer', async () => {
+    open('/paiement', {
+      account: 'runner',
+      registration: HOLDING_UNSIGNED,
+      profile: FILLED_PROFILE,
+    });
+    expect(await screen.findByText('Libellé du virement')).toBeDefined();
+    expect(screen.getAllByText('3L-7K2Q')).toHaveLength(1);
   });
 });

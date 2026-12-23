@@ -5,7 +5,6 @@ import {
   areOfferedKindsFull,
   buildProfileFormDefaults,
   buildProfilePayload,
-  buildShotgunFormDefaults,
   buildShotgunRequestPayload,
   countOfferedSeats,
   isKindFull,
@@ -21,7 +20,7 @@ import {
   selectShotgunPhase,
   selectSubmitLabelKey,
   splitCountdown,
-  type ShotgunFormValues,
+  type RunnerProfileFormValues,
   selectScheduleRefetchIntervalMs,
   SHOTGUN_SCHEDULE_POLL_INTERVAL_MS,
   listKindsPricedOnCard,
@@ -49,10 +48,7 @@ function buildSettings(
   };
 }
 
-const FILLED: ShotgunFormValues = {
-  kind: 'solo',
-  teamName: '',
-  hasAcceptedWaiver: true,
+const FILLED: RunnerProfileFormValues = {
   birthDate: '1990-04-12',
   emergencyContactName: 'Dominique Roux',
   emergencyContactPhone: '+33 6 12 34 56 78',
@@ -123,12 +119,9 @@ describe('selectPriceCents', () => {
   });
 });
 
-describe('buildShotgunFormDefaults', () => {
+describe('buildProfileFormDefaults', () => {
   it('opens empty for a runner with no profile yet', () => {
-    expect(buildShotgunFormDefaults(null)).toEqual({
-      kind: 'solo',
-      teamName: '',
-      hasAcceptedWaiver: false,
+    expect(buildProfileFormDefaults(null)).toEqual({
       birthDate: '',
       emergencyContactName: '',
       emergencyContactPhone: '',
@@ -180,16 +173,14 @@ describe('buildProfilePayload', () => {
 
 describe('buildShotgunRequestPayload', () => {
   it('sends a solo click without a team name', () => {
-    expect(buildShotgunRequestPayload('lepin-2027', { ...FILLED, teamName: 'ignored' })).toEqual({
-      editionSlug: 'lepin-2027',
-      kind: 'solo',
-    });
+    expect(buildShotgunRequestPayload('lepin-2027', { kind: 'solo', teamName: 'ignored' })).toEqual(
+      { editionSlug: 'lepin-2027', kind: 'solo' },
+    );
   });
 
   it('sends a relay click with its trimmed team name', () => {
     expect(
       buildShotgunRequestPayload('lepin-2027', {
-        ...FILLED,
         kind: 'relay',
         teamName: ' Les Lacustres ',
       }),

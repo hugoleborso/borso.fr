@@ -11,11 +11,10 @@ import {
 } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
-import { WaiverConsent } from './WaiverConsent';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import {
-  deriveTeamJoinFormGaps,
+  deriveProfileFormGaps,
   hasNoGap,
   type RegistrationFormTab,
   selectOpeningTab,
@@ -50,7 +49,7 @@ export function TeamJoinForm({
   const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
   const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
     selectOpeningTab(
-      deriveTeamJoinFormGaps(buildProfileFormDefaults(profile), requiresLicenceOrPps, false),
+      deriveProfileFormGaps(buildProfileFormDefaults(profile), requiresLicenceOrPps),
     ),
   );
   const replaceProfile = useReplaceProfile();
@@ -76,8 +75,8 @@ export function TeamJoinForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveTeamJoinFormGaps(values, requiresLicenceOrPps, hasAcceptedWaiver);
-  const canSubmit = hasNoGap(gaps) && !isSubmitting;
+  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
+  const canSubmit = hasNoGap(gaps) && hasAcceptedWaiver && !isSubmitting;
 
   return (
     <form
@@ -108,16 +107,13 @@ export function TeamJoinForm({
                 form.setFieldValue(name, value);
               }}
             />
-            <WaiverConsent
-              id={`${ID_PREFIX}-waiver`}
-              isChecked={hasAcceptedWaiver}
-              onCheckedChange={setHasAcceptedWaiver}
-            />
             <FormGapsNote gaps={gaps} />
           </>
         }
         submit={t(selectLabel(isSubmitting, 'team.joining', 'team.join'))}
         isSubmittable={canSubmit}
+        hasAcceptedWaiver={hasAcceptedWaiver}
+        onWaiverChange={setHasAcceptedWaiver}
         gaps={gaps}
         selected={selectedTab}
         onSelect={setSelectedTab}

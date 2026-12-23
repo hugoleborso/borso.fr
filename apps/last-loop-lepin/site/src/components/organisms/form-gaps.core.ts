@@ -12,8 +12,7 @@ export type FormGapKey =
   | 'form-gap.emergency-name'
   | 'form-gap.emergency-phone'
   | 'form-gap.phone'
-  | 'form-gap.licence-or-pps'
-  | 'form-gap.waiver';
+  | 'form-gap.licence-or-pps';
 
 export interface FormGaps {
   readonly missing: readonly FormGapKey[];
@@ -72,10 +71,6 @@ function listProfileChecks(
   ];
 }
 
-function checkWaiver(hasAcceptedWaiver: boolean): FieldCheck {
-  return { gap: 'form-gap.waiver', isEmpty: !hasAcceptedWaiver, isValid: true, isRequired: true };
-}
-
 function collectGaps(checks: readonly FieldCheck[]): FormGaps {
   return {
     missing: checks.filter((check) => check.isEmpty && check.isRequired).map((check) => check.gap),
@@ -107,18 +102,6 @@ export function deriveProfileFormGaps(
 }
 
 // @FollowsBlueprint core-view-intent
-export function deriveTeamJoinFormGaps(
-  values: RunnerProfileFormValues,
-  requiresLicenceOrPps: boolean,
-  hasAcceptedWaiver: boolean,
-): FormGaps {
-  return collectGaps([
-    ...listProfileChecks(values, requiresLicenceOrPps),
-    checkWaiver(hasAcceptedWaiver),
-  ]);
-}
-
-// @FollowsBlueprint core-view-intent
 export function deriveShotgunFormGaps(
   values: ShotgunFormValues,
   requiresLicenceOrPps: boolean,
@@ -129,11 +112,7 @@ export function deriveShotgunFormGaps(
       ? [checkText('form-gap.team-name', values.teamName, teamNameSchema, true)]
       : [];
   if (!isSignedIn) return collectGaps(clickChecks);
-  return collectGaps([
-    ...clickChecks,
-    ...listProfileChecks(values, requiresLicenceOrPps),
-    checkWaiver(values.hasAcceptedWaiver),
-  ]);
+  return collectGaps([...clickChecks, ...listProfileChecks(values, requiresLicenceOrPps)]);
 }
 
 export type SubmitIconName = 'arrow-right' | 'lock';

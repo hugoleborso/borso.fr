@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../components/atoms/Button';
 import { ErrorText } from '../components/atoms/ErrorText';
 import { MonoNote } from '../components/atoms/MonoNote';
 import { Screen } from '../components/atoms/Screen';
@@ -9,8 +8,9 @@ import { TabPanel } from '../components/atoms/TabPanel';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import { TabStrip } from '../components/molecules/TabStrip';
-import { WaiverConsent } from '../components/organisms/WaiverConsent';
+import { PaymentActions } from '../components/organisms/PaymentActions';
 import { PaymentInstructionsCard } from '../components/organisms/PaymentInstructionsCard';
+import { PaymentWaiverPanel } from '../components/organisms/PaymentWaiverPanel';
 import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
 import {
   canDeclareTransfer,
@@ -26,7 +26,6 @@ import {
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
-import { selectLabel } from '../lib/label.utils';
 import { listPresent, listWhen } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -40,7 +39,6 @@ import type { RegistrationDto } from '../lib/race.types';
 
 const SHOTGUN_PATH = '/shotgun';
 const CONFIRMATION_PATH = '/confirmation';
-const TEAM_PATH = '/equipe';
 const ID_PREFIX = 'payment';
 
 type PaymentTab = 'transfer' | 'waiver';
@@ -118,29 +116,18 @@ export function PaymentPage() {
       </>
     );
     const waiver = (
-      <section className="flex flex-col gap-3">
-        <h2 className="m-0 font-display text-[22px] font-black uppercase">
-          {t('payment.waiver-title')}
-        </h2>
-        <WaiverConsent
-          id="payment-waiver"
-          isChecked={hasTickedWaiver}
-          onCheckedChange={setHasTickedWaiver}
-        />
-        <Button
-          variant="primary"
-          disabled={!hasTickedWaiver || acceptWaiver.isPending}
-          onClick={() => {
-            setFailure(null);
-            acceptWaiver.mutate(
-              { editionSlug, textVersion: current.waiver.currentVersion },
-              { onError: reportFailure },
-            );
-          }}
-        >
-          {t(selectLabel(acceptWaiver.isPending, 'payment.signing', 'payment.sign'))}
-        </Button>
-      </section>
+      <PaymentWaiverPanel
+        isTicked={hasTickedWaiver}
+        onTickedChange={setHasTickedWaiver}
+        isSigning={acceptWaiver.isPending}
+        onSign={() => {
+          setFailure(null);
+          acceptWaiver.mutate(
+            { editionSlug, textVersion: current.waiver.currentVersion },
+            { onError: reportFailure },
+          );
+        }}
+      />
     );
     return (
       <Fragment key={current.requestId}>
@@ -189,23 +176,12 @@ export function PaymentPage() {
         {listPresent(failure).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
-        <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-2">
-          <Show when={current.team !== null}>
-            <ActionLink href={TEAM_PATH} variant="compact">
-              {t('payment.my-team')}
-            </ActionLink>
-          </Show>
-          <Show when={canWithdraw(current)}>
-            <Button
-              variant="danger"
-              size="small"
-              disabled={withdraw.isPending}
-              onClick={withdrawAfterConfirmation}
-            >
-              {t('payment.withdraw')}
-            </Button>
-          </Show>
-        </div>
+        <PaymentActions
+          hasTeam={current.team !== null}
+          canWithdraw={canWithdraw(current)}
+          isWithdrawing={withdraw.isPending}
+          onWithdraw={withdrawAfterConfirmation}
+        />
       </Fragment>
     );
   }

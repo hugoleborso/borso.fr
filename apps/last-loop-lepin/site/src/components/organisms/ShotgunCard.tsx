@@ -60,7 +60,7 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
 
   return (
     <section
-      className="flex flex-col gap-3 border-2 border-ink bg-forest p-4 text-paper"
+      className="flex flex-col gap-2 border-2 border-ink bg-forest p-3 text-paper sm:gap-3 sm:p-4"
       aria-labelledby="shotgun-card-title"
     >
       <div className="flex items-baseline justify-between gap-3">
@@ -71,10 +71,12 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
           {t('shotgun.title')}
         </Title>
         <Show when={!isFull}>
-          <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
-            {listOfferedKinds(settings)
-              .map((kind) => t(selectSeatsLabelKey(kind), { ...selectSeatTally(settings, kind) }))
-              .join(' · ')}
+          <span className="flex flex-col whitespace-nowrap text-right font-mono text-[12px] font-semibold uppercase sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-4 sm:tracking-[0.1em]">
+            {listOfferedKinds(settings).map((kind) => (
+              <span key={kind}>
+                {t(selectSeatsLabelKey(kind), { ...selectSeatTally(settings, kind) })}
+              </span>
+            ))}
           </span>
         </Show>
       </div>
@@ -83,7 +85,10 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
       </Show>
       <Show when={phase === 'before-opening'}>
         {opensAt.map((instant) => (
-          <p key="opens-at" className="m-0 flex items-center gap-2 font-mono text-[13px] uppercase">
+          <p
+            key="opens-at"
+            className="m-0 flex items-center gap-2 font-mono text-[11px] uppercase sm:text-[13px]"
+          >
             <Icon name="calendar" />
             {t('shotgun.opens-at', {
               date: formatRaceDate(instant, locale),
@@ -99,9 +104,9 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
           {COUNTDOWN_UNITS.map((unit) => (
             <div
               key={unit.part}
-              className="flex flex-col items-center border-2 border-paper/60 py-2"
+              className="flex items-baseline justify-center gap-1 border-2 border-paper/60 py-1"
             >
-              <span className="font-display text-[30px] font-black tabular-nums leading-none">
+              <span className="font-display text-[26px] font-black tabular-nums leading-none">
                 {countdown[unit.part]}
               </span>
               <span className="font-mono text-[10px] uppercase tracking-[0.1em]">

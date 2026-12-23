@@ -138,7 +138,8 @@
     "label": "Vue du parcours",
     "map": "Carte",
     "elevation": "Dénivelé",
-    "runner": "Coureur"
+    "runner": "Coureur",
+    "no-runner": "Aucun coureur ici."
   },
   "course-map": {
     "track-pending": "Tracé à venir.",
@@ -387,9 +388,9 @@
       },
       "segment-password": "Mot de passe"
     },
-    "organiser-bar": {
-      "lock": "Verrouiller",
-      "locking": "Verrouillage…"
+    "lock": {
+      "submit": "Verrouiller",
+      "submitting": "Verrouillage…"
     },
     "password-reset": {
       "title": "Mot de passe oublié",
@@ -476,6 +477,7 @@
   },
   "waiver": {
     "consent": "Je signe la décharge",
+    "to-sign": "Signe la décharge",
     "read-link": "Lire le règlement",
     "title": "Règlement et décharge",
     "unavailable": "Le règlement n'a pas pu se charger. Recharge la page.",
@@ -844,7 +846,6 @@
     "emergency-name": "contact d'urgence",
     "emergency-phone": "tél. d'urgence",
     "phone": "téléphone",
-    "licence-or-pps": "licence ou PPS",
-    "waiver": "décharge"
+    "licence-or-pps": "licence ou PPS"
   }
 }

@@ -18,6 +18,7 @@ import {
 import { RunnerProfileForm } from '../components/organisms/RunnerProfileForm';
 import {
   isShotgunFormShown,
+  OPENING_SHOTGUN_CHOICE,
   selectClaimFooter,
   selectShotgunPhase,
 } from '../components/organisms/shotgun-card.core';
@@ -57,6 +58,7 @@ export function ShotgunPage() {
   const waiver = useCurrentWaiver();
   const unclaimed = useUnclaimedRequests(editionSlug);
   const claim = useClaimShotgunRequests();
+  const [choice, setChoice] = useState(OPENING_SHOTGUN_CHOICE);
   const [hasAskedToSignIn, setHasAskedToSignIn] = useState(false);
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
@@ -152,6 +154,8 @@ export function ShotgunPage() {
                 waiverVersion={waiverVersion}
                 isOpen={selectShotgunPhase(registrationSettings.shotgunOpensAt, nowMs) === 'open'}
                 isSignedIn={isSignedIn}
+                choice={choice}
+                onChoiceChange={setChoice}
                 card={
                   <ShotgunCard
                     settings={registrationSettings}

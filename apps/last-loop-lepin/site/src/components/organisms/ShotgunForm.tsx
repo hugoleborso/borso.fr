@@ -15,7 +15,6 @@ import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { StubTicket } from '../atoms/StubTicket';
 import { FormField } from '../molecules/FormField';
-import { WaiverConsent } from './WaiverConsent';
 import {
   formatEuros,
   type RegistrationErrorKey,
@@ -34,7 +33,7 @@ import { RunnerProfileFields } from './RunnerProfileFields';
 import {
   areOfferedKindsFull,
   buildProfilePayload,
-  buildShotgunFormDefaults,
+  buildProfileFormDefaults,
   buildShotgunRequestPayload,
   isKindFull,
   listOfferedKinds,
@@ -43,6 +42,7 @@ import {
   selectPriceCents,
   selectSeatTally,
   selectSubmitLabelKey,
+  type ShotgunChoice,
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'shotgun';
@@ -67,6 +67,8 @@ interface ShotgunFormProps {
   readonly isOpen: boolean;
   readonly isSignedIn: boolean;
   readonly card: ReactNode;
+  readonly choice: ShotgunChoice;
+  readonly onChoiceChange: (choice: ShotgunChoice) => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -78,29 +80,32 @@ export function ShotgunForm({
   isOpen,
   isSignedIn,
   card,
+  choice,
+  onChoiceChange,
 }: ShotgunFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
     selectOpeningTab(
       deriveShotgunFormGaps(
-        buildShotgunFormDefaults(profile),
+        { ...buildProfileFormDefaults(profile), ...choice },
         settings.requiresLicenceOrPps,
         isSignedIn,
       ),
     ),
   );
+  const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
   const replaceProfile = useReplaceProfile();
   const requestSeat = useRequestSeat();
   const acceptWaiver = useAcceptWaiver();
 
   const form = useForm({
-    defaultValues: buildShotgunFormDefaults(profile),
+    defaultValues: buildProfileFormDefaults(profile),
     onSubmit: async ({ value }) => {
       setFailure(null);
       if (!isSignedIn) {
         await requestSeat
-          .mutateAsync(buildShotgunRequestPayload(editionSlug, value))
+          .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
           .catch((error: unknown) => {
             setFailure(selectRegistrationErrorKey(error));
           });
@@ -108,7 +113,7 @@ export function ShotgunForm({
       }
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, value)))
+        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice)))
         .then(async () =>
           acceptWaiver.mutateAsync({ editionSlug, textVersion: waiverVersion }).catch(() => null),
         )
@@ -122,19 +127,24 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveShotgunFormGaps(values, settings.requiresLicenceOrPps, isSignedIn);
-  const canSubmit = isOpen && hasNoGap(gaps) && !isSubmitting;
-  const isChosenKindFull = isOpen && isKindFull(settings, values.kind);
+  const gaps = deriveShotgunFormGaps(
+    { ...values, ...choice },
+    settings.requiresLicenceOrPps,
+    isSignedIn,
+  );
+  const hasWaiverItNeeds = !isSignedIn || hasAcceptedWaiver;
+  const canSubmit = isOpen && hasNoGap(gaps) && hasWaiverItNeeds && !isSubmitting;
+  const isChosenKindFull = isOpen && isKindFull(settings, choice.kind);
 
   const teamName = (
-    <Show when={values.kind === 'relay'}>
+    <Show when={choice.kind === 'relay'}>
       <FormField
         id={`${ID_PREFIX}-team-name`}
         label={t('shotgun.team-name')}
         required
-        value={values.teamName}
+        value={choice.teamName}
         onValueChange={(value) => {
-          form.setFieldValue('teamName', value);
+          onChoiceChange({ ...choice, teamName: value });
         }}
       />
     </Show>
@@ -149,13 +159,13 @@ export function ShotgunForm({
             <button
               key={kind}
               type="button"
-              aria-pressed={values.kind === kind}
+              aria-pressed={choice.kind === kind}
               className={clsx(
                 KIND_TAB_CLASS,
-                KIND_TAB_CLASS_BY_STATE[selectKindTabState(values.kind, kind)],
+                KIND_TAB_CLASS_BY_STATE[selectKindTabState(choice.kind, kind)],
               )}
               onClick={() => {
-                form.setFieldValue('kind', kind);
+                onChoiceChange({ ...choice, kind });
               }}
             >
               {t(selectKindLabelKey(kind))}
@@ -168,7 +178,7 @@ export function ShotgunForm({
           ))}
         </div>
       </Show>
-      <Show when={values.kind === 'relay'}>
+      <Show when={choice.kind === 'relay'}>
         <p className="m-0 font-mono text-[12px] text-ink-3">
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
@@ -178,8 +188,8 @@ export function ShotgunForm({
           testId="shotgun-full"
           title={t('shotgun.full.title')}
           stub={t('shotgun.full.seats', {
-            taken: selectSeatTally(settings, values.kind).count,
-            count: selectSeatTally(settings, values.kind).count,
+            taken: selectSeatTally(settings, choice.kind).count,
+            count: selectSeatTally(settings, choice.kind).count,
           })}
         />
       </Show>
@@ -198,7 +208,7 @@ export function ShotgunForm({
 
   return (
     <form
-      className="flex min-h-0 flex-col gap-3"
+      className="flex min-h-0 flex-col gap-2 sm:gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();
@@ -220,18 +230,13 @@ export function ShotgunForm({
                   form.setFieldValue(name, value);
                 }}
               />
-              <WaiverConsent
-                id={`${ID_PREFIX}-waiver`}
-                isChecked={values.hasAcceptedWaiver}
-                onCheckedChange={(isChecked) => {
-                  form.setFieldValue('hasAcceptedWaiver', isChecked);
-                }}
-              />
               <FormGapsNote gaps={gaps} />
             </>
           }
           submit={submitLabel}
           isSubmittable={canSubmit}
+          hasAcceptedWaiver={hasAcceptedWaiver}
+          onWaiverChange={setHasAcceptedWaiver}
           gaps={gaps}
           selected={selectedTab}
           onSelect={setSelectedTab}

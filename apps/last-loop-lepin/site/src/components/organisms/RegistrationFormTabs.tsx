@@ -4,6 +4,7 @@ import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { TabPanel } from '../atoms/TabPanel';
 import { TabStrip } from '../molecules/TabStrip';
+import { WaiverConsent } from './WaiverConsent';
 import { countGaps, type FormGaps, hasNoGap, type RegistrationFormTab } from './form-gaps.core';
 
 const SUBMIT_CLASS =
@@ -16,6 +17,8 @@ interface RegistrationFormTabsProps {
   readonly details: ReactNode;
   readonly submit: ReactNode;
   readonly isSubmittable: boolean;
+  readonly hasAcceptedWaiver: boolean;
+  readonly onWaiverChange: (hasAcceptedWaiver: boolean) => void;
   readonly gaps: FormGaps;
   readonly selected: RegistrationFormTab;
   readonly onSelect: (tab: RegistrationFormTab) => void;
@@ -29,6 +32,8 @@ export function RegistrationFormTabs({
   details,
   submit,
   isSubmittable,
+  hasAcceptedWaiver,
+  onWaiverChange,
   gaps,
   selected,
   onSelect,
@@ -49,9 +54,22 @@ export function RegistrationFormTabs({
       <Show when={selected === 'main'}>
         <TabPanel idPrefix={idPrefix} value="main">
           {main}
+          <WaiverConsent
+            id={`${idPrefix}-waiver`}
+            isChecked={hasAcceptedWaiver}
+            onCheckedChange={onWaiverChange}
+          />
           <Show when={hasNoGap(gaps)}>
-            <button type="submit" disabled={!isSubmittable} className={SUBMIT_CLASS}>
-              {submit}
+            <button
+              type="submit"
+              disabled={!isSubmittable || !hasAcceptedWaiver}
+              className={SUBMIT_CLASS}
+            >
+              <Show when={hasAcceptedWaiver}>{submit}</Show>
+              <Show when={!hasAcceptedWaiver}>
+                {t('waiver.to-sign')}
+                <Icon name="lock" />
+              </Show>
             </button>
           </Show>
           <Show when={!hasNoGap(gaps)}>

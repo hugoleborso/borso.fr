@@ -23,7 +23,7 @@ export function OrganiserSignOutButton() {
       }}
     >
       <Icon name="lock" size={ICON_SIZE_PX} />
-      {t(signOut.isPending ? 'admin.organiser-bar.locking' : 'admin.organiser-bar.lock')}
+      {t(signOut.isPending ? 'admin.lock.submitting' : 'admin.lock.submit')}
     </button>
   );
 }

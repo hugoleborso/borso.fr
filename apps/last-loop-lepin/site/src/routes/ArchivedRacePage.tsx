@@ -195,14 +195,14 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
   const events = useArchivedLiveEvents(finishedSlug);
   const passages = useArchivedEditionPassages(finishedSlug);
   const settings = usePublicRegistrationSettings(finishedSlug);
-  const isNotArchived = edition.isError || (edition.data !== undefined && finishedSlug === '');
+  const isOutsideArchives = edition.isError || (edition.data !== undefined && finishedSlug === '');
   const hasFailed = standings.isError || events.isError;
   const finished = finishedSlug === '' ? null : (edition.data?.edition ?? null);
   const finalStandings = standings.data?.standings ?? null;
 
   return (
     <>
-      <Show when={isNotArchived}>
+      <Show when={isOutsideArchives}>
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 text-center sm:p-6">
           <p className="m-0 text-ink-3">{t('archived-race.not-archived')}</p>
           <ButtonLink href={ARCHIVES_PATH} variant="primary">

@@ -110,11 +110,14 @@ export interface RunnerProfileFormValues {
   readonly licenceOrPpsNumber: string;
 }
 
-export interface ShotgunFormValues extends RunnerProfileFormValues {
+export interface ShotgunChoice {
   readonly kind: RegistrationKindDto;
   readonly teamName: string;
-  readonly hasAcceptedWaiver: boolean;
 }
+
+export const OPENING_SHOTGUN_CHOICE: ShotgunChoice = { kind: 'solo', teamName: '' };
+
+export type ShotgunFormValues = RunnerProfileFormValues & ShotgunChoice;
 
 const phoneSchema = z.string().trim().regex(PHONE_PATTERN);
 
@@ -138,15 +141,6 @@ export function buildProfileFormDefaults(
     emergencyContactPhone: profile?.emergencyContactPhone ?? '',
     phone: profile?.phone ?? '',
     licenceOrPpsNumber: profile?.licenceOrPpsNumber ?? '',
-  };
-}
-
-export function buildShotgunFormDefaults(profile: RunnerProfileDto | null): ShotgunFormValues {
-  return {
-    ...buildProfileFormDefaults(profile),
-    kind: 'solo',
-    teamName: '',
-    hasAcceptedWaiver: false,
   };
 }
 
@@ -187,9 +181,9 @@ const REQUEST_BY_KIND: Readonly<
 
 export function buildShotgunRequestPayload(
   editionSlug: string,
-  values: ShotgunFormValues,
+  choice: ShotgunChoice,
 ): ShotgunRequestPayload {
-  return REQUEST_BY_KIND[values.kind](editionSlug, values.teamName);
+  return REQUEST_BY_KIND[choice.kind](editionSlug, choice.teamName);
 }
 
 export interface ShotgunPageState {
