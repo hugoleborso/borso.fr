@@ -36,7 +36,7 @@ const SCROLL_SCAN = `(() => {
     if (content - rows <= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
-  const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select') && isScroller(element));
+  const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
   return JSON.stringify([ROOT, ...inner].flatMap(inspect));
 })()`;
 const FINDINGS = /^"\[.+\]"$/su;
@@ -57,7 +57,7 @@ export const screenFits: Check = {
 
 ${findings.join('\n')}
 
-No app screen scrolls, on a phone or a desktop, except through one list of the same elements (docs/standards/05-frontend-architecture.md, *Product invariants*). On an app screen this change adds or touches, the slice is not done and a validation row FAILs: cut text, tighten, or split into tabs until it fits. A list drawn without <ul>, <ol> or <tbody> takes role="list". A page that is not an app screen, such as a report, is not concerned.`,
+No app screen scrolls, on a phone or a desktop, except through one list of the same elements or a dedicated text viewer (docs/standards/05-frontend-architecture.md, *Product invariants*). On an app screen this change adds or touches, the slice is not done and a validation row FAILs: cut text, tighten, or split into tabs until it fits. A list drawn without <ul>, <ol> or <tbody> takes role="list". A long text opened on purpose scrolls in a dedicated viewer that holds only that text, marked data-text-viewer. A page that is not an app screen, such as a report, is not concerned.`,
     };
   },
 };

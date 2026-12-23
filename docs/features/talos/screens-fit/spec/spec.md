@@ -137,10 +137,9 @@ These screens conform and do not change, apart from the texts of behaviour 18.
 
 « Parler à Talos » (`/talk`) leaves for Claude Code as soon as it opens, so it was not measured. From its code it holds a title and one button. The « Notifications » block with notifications on was not reached, because the test browser holds no subscription. Its code draws one more button than the block measured.
 
-## Questions
+## Answered by the operator
 
-1. When you open a long text on purpose, such as last week's review, may that text scroll? Example: the review of week 51 takes about two screens of the phone.
-   - **Yes, the text alone scrolls.** You slide through it with your thumb. The title, the tabs and the buttons stay in place.
-   - **No, it turns page by page.** You swipe sideways through « 1/3 », « 2/3 », « 3/3 », and nothing ever scrolls.
+On 2026-12-23: a long text may scroll when he opens it on purpose, in a viewer dedicated to that text.
 
-   Recommendation: yes. It is content you came to read, not interface. The answer covers past briefs, weekly reviews, memory pages, the message of a draft, the text of a commitment, and the reason and the draft of a proposal.
+19. **A long text opens in one text viewer.** A past brief and a weekly review open straight into it, because the text is the whole screen. Everywhere else (a memory page, the message of a draft, the text of a commitment, the reason and the draft of a proposal), the screen shows the lines that fit, without scrolling. When the text is longer, a tap on it opens the viewer. The viewer holds the text and the back or close button, and only the text scrolls. It carries `data-text-viewer`. It replaces every scrolling text frame behaviours 5, 6, 8, 10 and 14 would otherwise need.
+    *Video path*: `/brain/page/second-brain/projets/revue-atlas`, tap the text, scroll it, close. Then `/drafts/<day>-audit-0`, tap the message.

@@ -44,6 +44,12 @@ otherwise.
    and at 1280 by 720. Songs, runners or games in a list may scroll. Two
    sections, a form, a chart or a paragraph may not.
 
+   One other thing may scroll: a long text the reader opens on purpose, in a
+   viewer dedicated to that text (operator, 2026-12-23). The viewer holds the
+   text and the way out, nothing else, and carries `data-text-viewer` so the
+   measure knows it. A long text among other content shows its first lines and
+   opens the viewer on a tap.
+
 Both rules serve the same reader, who opens the application to do one thing and
 should see it without reading or searching.
 

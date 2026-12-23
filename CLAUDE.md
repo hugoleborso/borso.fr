@@ -50,7 +50,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):
   - No unnecessary text, and never a long one.
-  - Never any scroll, except through one list of the same elements.
+  - Never any scroll, except through one list of the same elements, or a long text opened on purpose in a dedicated text viewer.
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
 - Each destructive action gets its own confirmation, never a ride on a related cleanup.

@@ -94,7 +94,7 @@ which is about what a screen shows.
 
 A rule every screen of every application keeps, whatever its feature: no
 unnecessary or long text, and no scroll except through one list of the same
-elements.
+elements or a long text opened on purpose in its own viewer.
 
 Lives in: `docs/standards/05-frontend-architecture.md`
 
