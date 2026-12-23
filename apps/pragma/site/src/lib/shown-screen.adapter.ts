@@ -22,7 +22,7 @@ export function readShownScreen(asker: Asker): ShownScreen {
     isTypedIn = true;
   };
   const isSheetAsking = asker === 'sheet';
-  if (isSheetAsking) (sheet ?? document).addEventListener('input', noteTyping);
+  if (isSheetAsking) (sheet ?? document).addEventListener('input', noteTyping, { once: true });
   return { asker, pathname: location.pathname, sheet, isTypedIn: () => isTypedIn };
 }
 

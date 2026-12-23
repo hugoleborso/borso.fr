@@ -328,7 +328,9 @@ describe('song page', () => {
     renderSongPage('', client);
     void client.invalidateQueries({ queryKey: songKeys.byId(SONG.id) });
     expect(
-      await screen.findByText('The latest data could not be loaded. Check the connection.'),
+      await screen.findByText(
+        'Something on this page cannot be found. Another member may have deleted it.',
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('heading', { name: SONG.title })).toBeTruthy();
   });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isStillShown, lockForm, readShownScreen } from './shown-screen.adapter';
 
 function openSheet(): HTMLElement {
@@ -66,6 +66,13 @@ describe('the screen that asked for a change', () => {
     expect(isStillShown(screen)).toBe(true);
     openSheet();
     expect(isStillShown(screen)).toBe(false);
+  });
+
+  it('stops listening to the page at the first letter typed', () => {
+    const listen = vi.spyOn(document, 'addEventListener');
+    readShownScreen('sheet');
+    expect(listen).toHaveBeenCalledExactlyOnceWith('input', expect.any(Function), { once: true });
+    listen.mockRestore();
   });
 
   it('is left alone once the member types in the asking sheet, or in the page without one', () => {

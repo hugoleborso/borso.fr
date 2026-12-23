@@ -1,7 +1,7 @@
 import { isKeptWrite } from '@domain/kept-write.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { z } from 'zod';
-import { listTypedTexts } from './typed-texts.core';
+import { listTypedNumbers, listTypedTexts, type TypedNumbers } from './typed-texts.core';
 
 const storedChangeSchema = z.object({
   key: z.string().min(1),
@@ -256,6 +256,7 @@ export interface RefusedChange {
   readonly root: string;
   readonly isDeletion: boolean;
   readonly typedTexts: readonly string[];
+  readonly typedNumbers: readonly TypedNumbers[];
   readonly refusedWith?: unknown;
   readonly canSendAgain: boolean;
 }
@@ -274,6 +275,7 @@ function describeRefusal(change: KeptChange): RefusedChange {
     root: change.root,
     isDeletion: change.method === DELETE_METHOD,
     typedTexts: listTypedTexts(readBody(change)),
+    typedNumbers: listTypedNumbers(readBody(change)),
     refusedWith: change.refusedWith,
     canSendAgain: change.canSendAgain,
   };

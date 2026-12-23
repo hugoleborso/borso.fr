@@ -1,10 +1,12 @@
 import type { ParseKeys } from 'i18next';
 import { KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
+import { isRecordGone } from './missing-record.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
 import { readIdentifiers } from './outbox-rows.core';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 
+export type FailedReadKey = Extract<ParseKeys, 'common.readFailed' | 'common.readGone'>;
 export type FailedChangeKey = Extract<ParseKeys, 'common.writeFailed' | 'common.needsNetwork'>;
 
 export interface ReadProgress {
@@ -68,9 +70,19 @@ export function readKeptRefusals(errors: readonly object[]): string[] {
   return errors.flatMap((error) => (error instanceof KeptRefusalError ? error.refusalKey : []));
 }
 
-export function isReadFailureToTell(read: ShownRead, error: unknown, said: SaidFailures): boolean {
-  if (!read.isShown || !isReadUnanswered(read)) return false;
-  return !said.has(error);
+export function listReadFailures(
+  read: ShownRead,
+  error: unknown,
+  said: SaidFailures,
+): readonly unknown[] {
+  const isTold = !read.isShown || !isReadUnanswered(read) || said.has(error);
+  return isTold ? [] : [error];
+}
+
+// @FollowsBlueprint core-decision
+export function selectFailedReadKey(errors: readonly unknown[]): FailedReadKey | null {
+  if (errors.length === 0) return null;
+  return errors.every(isRecordGone) ? 'common.readGone' : 'common.readFailed';
 }
 
 export function selectUntoldChange(

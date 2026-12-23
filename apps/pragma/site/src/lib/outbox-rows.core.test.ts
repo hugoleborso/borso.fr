@@ -310,6 +310,35 @@ describe('toDeparture of a row named in the body', () => {
   });
 });
 
+const edit = (status: string, over: Partial<KeptChange>): KeptChange =>
+  buildKeptChange({ path: `/api/tasks/${ONE}`, body: JSON.stringify({ status }), ...over });
+
+describe('the refusal of an edit whose path names the row', () => {
+  it('goes once the row is saved, with another choice in it', () => {
+    const refused = edit('todo', { state: 'refused' });
+    const accepted = edit('done', { key: 'later', sequence: 2 });
+    expect(selectReplacedRefusals([refused], accepted)).toEqual([refused]);
+  });
+});
+
+describe('the refusal of a creation', () => {
+  it('goes once the same creation goes through, whatever was picked in between', () => {
+    const creation = { method: 'POST', path: '/api/tasks' };
+    const refused = buildKeptChange({
+      ...creation,
+      body: JSON.stringify({ id: 'task-1', status: 'todo' }),
+      state: 'refused',
+    });
+    const accepted = buildKeptChange({
+      ...creation,
+      key: 'later',
+      sequence: 2,
+      body: JSON.stringify({ id: 'task-1', status: 'done' }),
+    });
+    expect(selectReplacedRefusals([refused], accepted)).toEqual([refused]);
+  });
+});
+
 describe('selectSentAgain', () => {
   const refused = buildKeptChange({ state: 'refused' });
   const sent = buildKeptChange({ key: 'again', sequence: 2 });

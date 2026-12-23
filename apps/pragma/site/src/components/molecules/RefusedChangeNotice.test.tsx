@@ -11,6 +11,7 @@ const REFUSAL = {
   root: 'tasks',
   isDeletion: false,
   typedTexts: ['Strings', 'Two sets'],
+  typedNumbers: [],
   canSendAgain: false,
 } as const;
 
@@ -57,6 +58,21 @@ describe('the notice of a refused change', () => {
     expect(container.textContent).toContain('Tasks · Delete');
   });
 
+  it('names each number typed, so it can be entered again', () => {
+    const typedNumbers = [
+      { name: 'capacity', values: [321] },
+      { name: 'friendsCountPerMember', values: [2, 5] },
+    ] as const;
+    const { container } = render(
+      <RefusedChangeNotice
+        change={{ ...REFUSAL, typedNumbers }}
+        onSendAgain={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(container.textContent).toContain('Two sets\nCapacity 321\nFriends per member 2, 5');
+  });
+
   it.each([
     [
       'a Deezer track another song holds',
@@ -67,6 +83,11 @@ describe('the notice of a refused change', () => {
       'an inspiration another member deleted',
       { error: 'inspiration-not-found' },
       'Another member deleted this inspiration.',
+    ],
+    [
+      'a composition another member deleted',
+      { error: 'composition-not-found' },
+      'This composition cannot be found.',
     ],
     [
       'a lane another member removed',

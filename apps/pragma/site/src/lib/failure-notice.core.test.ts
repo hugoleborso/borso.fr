@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { KeptRefusalError } from './api.client';
+import { ApiError, KeptRefusalError } from './api.client';
 import { ChangeSetAsideError } from './change-set-aside.utils';
 import {
   type ChangeOutcome,
   type FailedChange,
-  isReadFailureToTell,
+  listReadFailures,
   isReadUnanswered,
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
+  selectFailedReadKey,
   selectUntoldChange,
   type SentChange,
 } from './failure-notice.core';
@@ -64,23 +65,24 @@ describe('isReadUnanswered', () => {
   });
 });
 
-describe('isReadFailureToTell', () => {
+describe('listReadFailures', () => {
   it('tells the failure of a read the shown screen waits for, by default', () => {
-    expect(isReadFailureToTell(FAILED_READ, REFUSAL, NOTHING_SAID)).toBe(true);
-    expect(isReadFailureToTell(FAILED_READ, null, NOTHING_SAID)).toBe(true);
+    expect(listReadFailures(FAILED_READ, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
+    expect(listReadFailures(FAILED_READ, null, NOTHING_SAID)).toEqual([null]);
   });
 
   it('stays quiet for a read no screen shows, and for one that did not fail', () => {
     const hidden = { ...FAILED_READ, isShown: false };
     const answered = { ...FAILED_READ, status: 'success' } as const;
-    expect(isReadFailureToTell(hidden, REFUSAL, NOTHING_SAID)).toBe(false);
-    expect(isReadFailureToTell(answered, REFUSAL, NOTHING_SAID)).toBe(false);
+    expect(listReadFailures(hidden, REFUSAL, NOTHING_SAID)).toEqual([]);
+    expect(listReadFailures(answered, REFUSAL, NOTHING_SAID)).toEqual([]);
   });
 
   it('stays quiet only for the very error a sentence said', () => {
     const said = new WeakSet([REFUSAL]);
-    expect(isReadFailureToTell(FAILED_READ, REFUSAL, said)).toBe(false);
-    expect(isReadFailureToTell(FAILED_READ, new Error('update 422'), said)).toBe(true);
+    const other = new Error('update 422');
+    expect(listReadFailures(FAILED_READ, REFUSAL, said)).toEqual([]);
+    expect(listReadFailures(FAILED_READ, other, said)).toEqual([other]);
   });
 });
 
@@ -188,5 +190,22 @@ describe('recordOutcome', () => {
 
   it('reads a change with no variable', () => {
     expect(recordOutcome(fail(undefined), sent(2, undefined), WENT_THROUGH)).toEqual([]);
+  });
+});
+
+describe('selectFailedReadKey', () => {
+  const gone = new ApiError(404, 'song 404', null);
+  const broken = new ApiError(500, 'song 500', null);
+
+  it.each([
+    ['nothing when every read was answered', [], null],
+    ['that the record is gone when the server says so', [gone, gone], 'common.readGone'],
+    [
+      'that the data is late as soon as one read may still come',
+      [gone, broken],
+      'common.readFailed',
+    ],
+  ])('says %s', (_what, errors, key) => {
+    expect(selectFailedReadKey(errors)).toBe(key);
   });
 });

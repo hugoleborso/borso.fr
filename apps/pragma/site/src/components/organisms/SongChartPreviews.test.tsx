@@ -29,7 +29,7 @@ describe('SongChartPreviews', () => {
   });
 
   it('says in a sentence that the chart could not be loaded', async () => {
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
         <FailureNotice />

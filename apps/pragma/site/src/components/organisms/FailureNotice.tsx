@@ -35,12 +35,12 @@ const LOOK_BY_PLACE = {
 export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.Element {
   const { t } = useTranslation();
   const notice = failureNoticeOf(useQueryClient());
-  const hasFailedRead = useSyncExternalStore(subscribeFailures, notice.hasFailedRead);
+  const failedReadKey = useSyncExternalStore(subscribeFailures, notice.readFailedRead);
   const failedChangeKey = useSyncExternalStore(subscribeFailures, notice.readFailedChange);
   const refused = useSyncExternalStore(subscribeFailures, readToldRefusals);
   const isSceneTelling = useSyncExternalStore(subscribeFailures, hasSceneNotice);
   const isLeftToScene = isSceneTelling && place === 'over-page';
-  const hasFailure = hasFailedRead || failedChangeKey !== null || refused.length > 0;
+  const hasFailure = failedReadKey !== null || failedChangeKey !== null || refused.length > 0;
   const hasSomethingToTell = !isLeftToScene && hasFailure;
   const look = LOOK_BY_PLACE[place];
   return (
@@ -55,11 +55,11 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
           ref={look.keepRoom}
           className="flex flex-col border-b border-rule bg-danger-soft pt-[env(safe-area-inset-top)] text-meta text-danger"
         >
-          {hasFailedRead ? (
+          {failedReadKey === null ? null : (
             <p role="alert" className={composeClassName(LINE_CLASS, 'px-4')}>
-              {t('common.readFailed')}
+              {t(failedReadKey)}
             </p>
-          ) : null}
+          )}
           <RefusedChanges
             refused={refused}
             onSendAgain={(key) => void outbox.sendAgain(key)}

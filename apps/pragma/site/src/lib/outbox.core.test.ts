@@ -281,7 +281,7 @@ describe('summariseOutbox', () => {
         key: 'b',
         state: 'refused',
         method: 'DELETE',
-        body: '{"title":" ","name":"Gala"}',
+        body: '{"title":" ","name":"Gala","capacity":80}',
       }),
       buildKeptChange({ key: 'c', state: 'refused', body: '"text"' }),
       buildKeptChange({ key: 'd', state: 'refused', memberId: 'member-2' }),
@@ -292,10 +292,25 @@ describe('summariseOutbox', () => {
         root: 'tasks',
         isDeletion: false,
         typedTexts: ['Strings'],
+        typedNumbers: [],
         canSendAgain: true,
       },
-      { key: 'b', root: 'tasks', isDeletion: true, typedTexts: ['Gala'], canSendAgain: false },
-      { key: 'c', root: 'tasks', isDeletion: false, typedTexts: [], canSendAgain: false },
+      {
+        key: 'b',
+        root: 'tasks',
+        isDeletion: true,
+        typedTexts: ['Gala'],
+        typedNumbers: [{ name: 'capacity', values: [80] }],
+        canSendAgain: false,
+      },
+      {
+        key: 'c',
+        root: 'tasks',
+        isDeletion: false,
+        typedTexts: [],
+        typedNumbers: [],
+        canSendAgain: false,
+      },
     ]);
   });
 });

@@ -145,10 +145,11 @@ describe('keepFocusInside', () => {
     const { dialog, save } = openSheet();
     const stop = keepFocusInside(dialog);
     save.focus();
+    const focus = vi.spyOn(dialog, 'focus');
     stop?.();
     save.disabled = true;
     await nextTask();
-    expect(document.activeElement).toBe(save);
+    expect(focus).not.toHaveBeenCalled();
     expect(keepFocusInside(null)).toBeUndefined();
   });
 

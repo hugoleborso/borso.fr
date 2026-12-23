@@ -1,5 +1,6 @@
 import type { WrittenApiRoot } from '@domain/stale-scope.core';
 import type { RefusedChange } from '../../lib/outbox.core';
+import type { TypedNumbers } from '../../lib/typed-texts.core';
 
 const SECTION_LABEL_KEYS = {
   audience: 'nav.sessions',
@@ -37,15 +38,25 @@ export function selectSectionLabelKey(root: string): SectionLabelKey {
   return hasSectionLabel(root) ? SECTION_LABEL_KEYS[root] : OTHER_SECTION_LABEL_KEY;
 }
 
+export const TYPED_NUMBER_LABEL_KEYS = {
+  capacity: 'sessions.capacity',
+  capo: 'setlist.capo',
+  targetSongCount: 'voting.targetSongCount',
+  friendsCountPerMember: 'sessions.friendsCountPerMember',
+  startSeconds: 'inspirations.fields.start',
+  endSeconds: 'inspirations.fields.end',
+} as const satisfies Record<TypedNumbers['name'], string>;
+
 const LONGEST_TEXT_SHOWN_WHOLE = 80;
 const MOST_TEXTS_SHOWN_WHOLE = 2;
 
 // @FollowsBlueprint core-decision
 export function isShortEnoughToShow(refused: readonly RefusedChange[]): boolean {
   const texts = refused.flatMap((change) => change.typedTexts);
+  const numbers = refused.flatMap((change) => change.typedNumbers);
   return (
     refused.length <= 1 &&
-    texts.length <= MOST_TEXTS_SHOWN_WHOLE &&
+    texts.length + numbers.length <= MOST_TEXTS_SHOWN_WHOLE &&
     texts.join('').length <= LONGEST_TEXT_SHOWN_WHOLE
   );
 }

@@ -8,6 +8,7 @@ import {
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ApiError } from '../../lib/api.client';
 import { i18next } from '../../i18n/i18n.setup';
 import { ChangeSetAsideError } from '../../lib/change-set-aside.utils';
 import {
@@ -81,6 +82,10 @@ function refuseRead(): Promise<never> {
   return Promise.reject(new Error('songs 500'));
 }
 
+function readDeletedSong(): Promise<never> {
+  return Promise.reject(new ApiError(404, 'song 404', null));
+}
+
 function readAlerts(): readonly (string | null)[] {
   return screen.queryAllByRole('alert').map((alert) => alert.textContent);
 }
@@ -115,6 +120,15 @@ describe('FailureNotice', () => {
     client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
     render(around(client, <SongsScreen read={refuseRead} />));
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
+  });
+
+  it('says that a deleted record cannot be found, without blaming the connection', async () => {
+    client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+    render(around(client, <SongsScreen read={readDeletedSong} />));
+    await screen.findByRole('alert');
+    expect(readAlerts()).toEqual([
+      'Something on this page cannot be found. Another member may have deleted it.',
+    ]);
   });
 
   it('forgets a failed read with the screen that waited for it', async () => {

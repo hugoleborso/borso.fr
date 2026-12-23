@@ -66,7 +66,11 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
         layout="stacked"
         onChange={props.onSectionChange}
       />
-      {props.takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={props.takenTrack} />}
+      {props.takenTrack === null ? null : (
+        <div className="mt-3">
+          <DeezerTrackTakenNotice takenTrack={props.takenTrack} />
+        </div>
+      )}
     </PageHeader>
   );
 }

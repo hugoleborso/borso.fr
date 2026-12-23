@@ -139,7 +139,7 @@ describe('the sessions list', () => {
 
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
     stub?.restore();
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
     renderSessionsPage();
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The latest data could not be loaded. Check the connection.',

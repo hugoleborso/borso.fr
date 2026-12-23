@@ -3,7 +3,7 @@ import type { RefusedChange } from '../../lib/outbox.core';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { RefusalReason } from './RefusalReason';
-import { selectSectionLabelKey } from './refused-change.core';
+import { selectSectionLabelKey, TYPED_NUMBER_LABEL_KEYS } from './refused-change.core';
 
 export interface RefusedChangeNoticeProps {
   readonly change: RefusedChange;
@@ -17,6 +17,9 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
   const { change } = props;
   const section = t(selectSectionLabelKey(change.root));
   const named = change.isDeletion ? [section, t('common.delete')] : [section];
+  const numbers = change.typedNumbers.map(
+    ({ name, values }) => `${t(TYPED_NUMBER_LABEL_KEYS[name])} ${values.join(', ')}`,
+  );
   return (
     <div className="flex items-start gap-2 pr-1 pl-4">
       <div className="min-w-0 flex-1 py-2">
@@ -25,7 +28,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
           <RefusalReason answer={change.refusedWith} />
         </p>
         <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">
-          {[named.join(' · '), ...change.typedTexts].join('\n')}
+          {[named.join(' · '), ...change.typedTexts, ...numbers].join('\n')}
         </p>
       </div>
       {change.canSendAgain ? (

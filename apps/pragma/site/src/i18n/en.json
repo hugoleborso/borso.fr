@@ -262,6 +262,7 @@
     "offlineHint": "Your changes are kept and sent when the network returns.",
     "offlineTitle": "Offline",
     "readFailed": "The latest data could not be loaded. Check the connection.",
+    "readGone": "Something on this page cannot be found. Another member may have deleted it.",
     "save": "Save",
     "search": "Search",
     "searchFailed": "The search could not be reached. Try again in a moment.",

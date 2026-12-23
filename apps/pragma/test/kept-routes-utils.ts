@@ -24,6 +24,7 @@ export interface KeptRoute {
   readonly method: string;
   readonly path: string;
   readonly fields: readonly KeptField[];
+  readonly numbers: readonly KeptField[];
 }
 
 interface FieldSchema {
@@ -41,22 +42,26 @@ interface FieldSchema {
 const EACH = '0';
 const ANY_NAME = 'any';
 
-function listTextFields(schema: FieldSchema, path: readonly string[] = []): readonly KeptField[] {
+function listFields(
+  schema: FieldSchema,
+  types: readonly string[],
+  path: readonly string[] = [],
+): readonly KeptField[] {
   const { properties = {}, items, additionalProperties } = schema;
-  const isText = schema.type === 'string';
+  const isAsked = types.includes(String(schema.type));
   const isChosen =
     schema.enum !== undefined || schema.const !== undefined || schema.format === 'uuid';
   return [
-    ...(isText ? [{ path, isChosen }] : []),
+    ...(isAsked ? [{ path, isChosen }] : []),
     ...Object.entries(properties).flatMap(([name, field]) =>
-      listTextFields(field, [...path, name]),
+      listFields(field, types, [...path, name]),
     ),
-    ...(items === undefined ? [] : listTextFields(items, [...path, EACH])),
+    ...(items === undefined ? [] : listFields(items, types, [...path, EACH])),
     ...(typeof additionalProperties === 'object'
-      ? listTextFields(additionalProperties, [...path, ANY_NAME])
+      ? listFields(additionalProperties, types, [...path, ANY_NAME])
       : []),
     ...[...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].flatMap((choice) =>
-      listTextFields(choice, path),
+      listFields(choice, types, path),
     ),
   ];
 }
@@ -69,7 +74,8 @@ export async function listKeptRoutes(): Promise<readonly KeptRoute[]> {
     const described: FieldSchema = JSON.parse(
       JSON.stringify(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })),
     );
-    return [{ method, path, fields: listTextFields(described) }];
+    const numbers = listFields(described, ['number', 'integer']);
+    return [{ method, path, fields: listFields(described, ['string']), numbers }];
   });
 }
 

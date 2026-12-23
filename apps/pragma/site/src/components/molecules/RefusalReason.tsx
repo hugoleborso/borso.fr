@@ -23,8 +23,10 @@ export function RefusalReason({ answer }: RefusalReasonProps): JSX.Element | nul
   }
   const refusal = readInspirationRefusalBody(answer);
   if (refusal === null) {
-    const isSketchChanged = readSketchRefusalBody(answer) !== null;
-    return isSketchChanged ? <span className="block">{t('sketch.reloaded')}</span> : null;
+    const sketchRefusal = readSketchRefusalBody(answer);
+    if (sketchRefusal === null) return null;
+    const isGone = sketchRefusal === 'composition-not-found';
+    return <span className="block">{t(isGone ? 'sketch.notFound' : 'sketch.reloaded')}</span>;
   }
   const { key, sketchTitles } = selectDeletionRefusalMessage(refusal);
   return <span className="block">{t(key, { sketches: sketchTitles })}</span>;

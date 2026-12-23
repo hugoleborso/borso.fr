@@ -3,7 +3,7 @@ import { buildBody, listKeptRoutes } from '../../../test/kept-routes-utils';
 import type { KeptChange } from './outbox.core';
 import { selectNextChange, selectReplacedRefusals } from './outbox-rows.core';
 import { buildKeptChange } from './outbox.test-utils';
-import { listTypedTexts } from './typed-texts.core';
+import { listTypedTexts, TYPED_NUMBERS } from './typed-texts.core';
 
 const WORDS = 'Words';
 const [ONE, TWO] = ['1', '2'].map((digit) => `${digit.repeat(8)}-0000-4000-8000-000000000000`);
@@ -21,6 +21,18 @@ const FREE_TEXTS_NEVER_SHOWN = {
   spotifyTrackId: 'the number of a track picked in a search',
   trackId: 'the number of a track picked in a search',
   wishedTrackId: 'the number of a track picked in a search',
+} as const;
+
+const NUMBERS_NEVER_SHOWN = {
+  atSeconds: 'the moment of the take the player is at',
+  baseEnergy: 'a level picked on a scale',
+  durationSeconds: 'the length of a track picked in a search',
+  energy: 'a level picked on a scale',
+  index: 'a place in a list',
+  offsetSeconds: 'a place on the timeline',
+  points: 'a vote picked on a scale',
+  position: 'a place in a list',
+  score: 'a level picked on a scale',
 } as const;
 
 function readName(path: readonly string[]): string {
@@ -41,6 +53,13 @@ describe('the texts of every change the site keeps', () => {
     const hidden = fields.filter(({ path, isChosen }) => !isChosen && !isShown(path));
     expect([...new Set(hidden.map(({ path }) => readName(path)))].toSorted()).toEqual(
       Object.keys(FREE_TEXTS_NEVER_SHOWN),
+    );
+  });
+
+  it('shows a number a member types, unless it is hidden with a reason', () => {
+    const names = routes.flatMap(({ numbers }) => numbers.map(({ path }) => String(path[0])));
+    expect([...new Set(names)].toSorted()).toEqual(
+      [...TYPED_NUMBERS, ...Object.keys(NUMBERS_NEVER_SHOWN)].toSorted(),
     );
   });
 
@@ -77,4 +96,26 @@ describe('the row a kept change names in its body', () => {
     expect(selectNextChange([refused, sameRow], 'member-1', 'tasks').kind).toBe('blocked');
     expect(selectNextChange([refused, otherRow], 'member-1', 'tasks').kind).toBe('next');
   });
+});
+
+describe('the row a kept change names in its path', () => {
+  const corrected = routes
+    .filter(({ method, path }) => method !== 'POST' && path.includes(':'))
+    .flatMap(({ method, path, fields }) =>
+      fields
+        .filter((field) => field.path.length === 1)
+        .map((field) => ({ method, path, name: readName(field.path) })),
+    );
+
+  it.each(corrected)(
+    'forgets the refusal of $method $path once the row is saved with another $name',
+    ({ method, path, name }) => {
+      const row = path.replaceAll(/:\w+/gu, String(ONE));
+      const build = (value: string, over: Partial<KeptChange>): KeptChange =>
+        buildKeptChange({ method, path: row, body: JSON.stringify({ [name]: value }), ...over });
+      const refused = build('one', { key: 'refused', state: 'refused' });
+      const accepted = build('two', { key: 'accepted', sequence: 2 });
+      expect(selectReplacedRefusals([refused], accepted)).toEqual([refused]);
+    },
+  );
 });

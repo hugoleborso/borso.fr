@@ -21,7 +21,6 @@ export function focusFirstField(dialog: HTMLElement | null): void {
   target?.focus(FOCUS_WITHOUT_SCROLLING);
 }
 
-// @FollowsBlueprint ref-callback-browser-api
 function showNewAlert(dialog: HTMLElement, changes: readonly MutationRecord[]): void {
   const added = changes.flatMap(({ addedNodes }) => [...addedNodes]);
   const alert = [...dialog.querySelectorAll(ALERT_SELECTOR)].find((sentence) =>
@@ -30,6 +29,7 @@ function showNewAlert(dialog: HTMLElement, changes: readonly MutationRecord[]): 
   alert?.scrollIntoView({ block: 'nearest' });
 }
 
+// @FollowsBlueprint ref-callback-browser-api
 export function keepFocusInside(dialog: HTMLElement | null): (() => void) | undefined {
   if (dialog === null) return undefined;
   focusFirstField(dialog);

@@ -12,16 +12,18 @@ import {
   type ChangeOutcome,
   type FailedChange,
   type FailedChangeKey,
-  isReadFailureToTell,
+  listReadFailures,
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
+  type FailedReadKey,
   type SaidFailures,
+  selectFailedReadKey,
   selectUntoldChange,
 } from './failure-notice.core';
 
 export interface FailureNoticeStore {
-  readonly hasFailedRead: () => boolean;
+  readonly readFailedRead: () => FailedReadKey | null;
   readonly readFailedChange: () => FailedChangeKey | null;
   readonly dismissFailedChanges: () => void;
 }
@@ -106,9 +108,9 @@ export function readToldRefusals(): readonly RefusedChange[] {
   return toldRefusals;
 }
 
-function isFailureToTell(query: Query): boolean {
+function listQueryFailures(query: Query): readonly unknown[] {
   const read = { ...query.state, isShown: query.isActive() };
-  return isReadFailureToTell(read, query.state.error ?? lastErrors.get(query), claimed);
+  return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
 }
 
 function noteRead({ query }: QueryCacheNotifyEvent): void {
@@ -136,7 +138,8 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   client.getMutationCache().subscribe(noteChange);
 
   return {
-    hasFailedRead: () => client.getQueryCache().getAll().some(isFailureToTell),
+    readFailedRead: () =>
+      selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),
     dismissFailedChanges: () => {
       failedChanges = [];

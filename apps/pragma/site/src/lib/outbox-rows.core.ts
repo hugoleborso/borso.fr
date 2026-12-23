@@ -24,7 +24,8 @@ function readRow(change: KeptChange): readonly string[] {
 }
 
 function readRowFields(change: KeptChange): Readonly<Record<string, unknown>> {
-  return change.method === 'POST' ? {} : selectNamingFields(readBody(change));
+  const isNamedByBody = change.method !== 'POST' && readRow(change).length === 0;
+  return isNamedByBody ? selectNamingFields(readBody(change)) : {};
 }
 
 function isWithin(identifiers: readonly string[], others: readonly string[]): boolean {

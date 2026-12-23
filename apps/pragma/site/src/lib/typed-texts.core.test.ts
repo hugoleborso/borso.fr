@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listTypedTexts } from './typed-texts.core';
+import { listTypedNumbers, listTypedTexts } from './typed-texts.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('listTypedTexts', () => {
@@ -55,5 +55,24 @@ describe('listTypedTexts', () => {
 
   it.each([[null], [undefined], [3], [{ title: '  ' }], [[]]])('finds nothing in %j', (value) => {
     expect(listTypedTexts(value)).toEqual([]);
+  });
+});
+
+describe('listTypedNumbers', () => {
+  it('finds a number a member types, a zero included, and none that is picked', () => {
+    expect(listTypedNumbers({ capo: 0, capacity: 321, score: 4, title: 'Naima' })).toEqual([
+      { name: 'capacity', values: [321] },
+      { name: 'capo', values: [0] },
+    ]);
+  });
+
+  it('finds the friends of each member', () => {
+    expect(listTypedNumbers({ friendsCountPerMember: { ada: 2, bo: 5, cy: null } })).toEqual([
+      { name: 'friendsCountPerMember', values: [2, 5] },
+    ]);
+  });
+
+  it('leaves a number that was emptied', () => {
+    expect(listTypedNumbers({ capo: null, friendsCountPerMember: {} })).toEqual([]);
   });
 });

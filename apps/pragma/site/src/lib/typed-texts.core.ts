@@ -49,6 +49,35 @@ export function listTypedTexts(value: unknown): readonly string[] {
     .flatMap(listFieldTexts);
 }
 
+export const TYPED_NUMBERS = [
+  'capacity',
+  'capo',
+  'targetSongCount',
+  'friendsCountPerMember',
+  'startSeconds',
+  'endSeconds',
+] as const;
+
+export interface TypedNumbers {
+  readonly name: (typeof TYPED_NUMBERS)[number];
+  readonly values: readonly number[];
+}
+
+function listNumbers(field: unknown): readonly number[] {
+  if (typeof field === 'number') return [field];
+  const isByMember = typeof field === 'object' && field !== null;
+  return isByMember ? Object.values(field).filter((value) => typeof value === 'number') : [];
+}
+
+// @FollowsBlueprint core-parse-untrusted
+export function listTypedNumbers(body: object): readonly TypedNumbers[] {
+  return TYPED_NUMBERS.flatMap((name) => {
+    const field: unknown = Reflect.get(body, name);
+    const values = listNumbers(field);
+    return values.length === 0 ? [] : [{ name, values }];
+  });
+}
+
 export function selectNamingFields(body: object): Readonly<Record<string, unknown>> {
   return Object.fromEntries(
     Object.entries(body)
