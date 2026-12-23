@@ -21,7 +21,6 @@ const GAPS: Readonly<Record<PlayerMarkSize, string>> = {
 const NAME_STYLES = {
   caption: 'text-xs font-semibold',
   label: 'text-sm font-semibold',
-  title: 'font-display text-3xl leading-none',
   headline: 'font-display text-4xl',
 } as const;
 
