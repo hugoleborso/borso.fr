@@ -75,7 +75,10 @@ case "$ACTION" in
       serves_site_alone "${other%.pgid}.log" && continue
       command="$SITE_ALONE"
       WHOLE_APP_LOG="${other%.pgid}.log"
-      until site_url "$WHOLE_APP_LOG" >/dev/null || ! GROUP_FILE="$other" running_group >/dev/null; do sleep 1; done
+      for ((waited = 0; waited < START_TIMEOUT_SECONDS; waited++)); do
+        site_url "$WHOLE_APP_LOG" >/dev/null || ! GROUP_FILE="$other" running_group >/dev/null && break
+        sleep 1
+      done
       echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), and its API ports and local database exist once. This starts your checkout's site alone, and all its /api calls go to that API, which runs the other checkout's code. A passkey made there works on that first site only." >&2
       grep -aE '^\[dev:db\]' "${other%.pgid}.log" >&2 || true
     done

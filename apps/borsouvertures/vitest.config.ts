@@ -5,7 +5,7 @@ import { coverageGate } from '../../scripts/vitest-coverage-gate';
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const FILES_THAT_RERUN_EVERY_TEST = [
-  '**/{vitest,vite}.config.*',
+  `${fromHere('./')}{vitest,vite}.config.*`,
   `${fromHere('./content')}/**/*.json`,
 ];
 
