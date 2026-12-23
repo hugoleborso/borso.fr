@@ -15,6 +15,13 @@
       "when": 1798015125710,
       "tag": "0001_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798015476459,
+      "tag": "0002_successes",
+      "breakpoints": true
     }
   ]
 }

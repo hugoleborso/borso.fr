@@ -20,3 +20,9 @@ Held by: `task-status.core.test.ts` › discards the task at the second refusal,
 - A vote stays open for 24 hours after the proposal, even when every admin has
   voted, so an admin can still change their mind.
 Held by: `task-status.core.test.ts` › keeps the vote open until 24 hours after the proposal, then adopts the task
+
+## Limit
+
+- A week is a Paris calendar one that starts on Monday, not the seven days
+  after a success.
+Held by: `task-limit.core.test.ts` › opens a new weekly period on Monday at the Paris midnight

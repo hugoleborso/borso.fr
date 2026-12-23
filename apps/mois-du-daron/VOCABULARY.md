@@ -114,7 +114,9 @@ often as they like.
 
 Lives in: `domain/`
 
-- Code: `TaskLimit`, `selectPeriodKey`
+Invariants: `domain/INVARIANTS.md`
+
+- Code: `TaskLimit`, `selectPeriodKey`, `isLimitReached`
 
 ## Vote
 
@@ -133,17 +135,24 @@ after the fact.
 ## Success
 
 A member's declaration that they did a task, worth the task's points. « C'est
-fait » is the action that makes one, and « Fil » the list of them.
+fait » is the action that makes one, and « Fil » the list of them. It counts
+until an admin refuses it, with a reason.
 
-Lives in: `domain/`
+Lives in: `api/src/successes/`
+
+Invariants: `api/src/successes/INVARIANTS.md`
+
+- Code: `SuccessView`, `declareSuccess`, `refuseSuccess`
 
 ## Proof
 
 The optional photo of a success. Its author may keep it to the admins.
 
-Lives in: `domain/`
+Lives in: `api/src/successes/`
 
-- Code: `ProofAccess`, `isProofAdminsOnly`
+Invariants: `api/src/successes/INVARIANTS.md`
+
+- Code: `ProofAccess`, `isProofAdminsOnly`, `selectProofAccess`
 
 Often confused with **portrait**, the photo of a member.
 

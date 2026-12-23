@@ -11,11 +11,13 @@ import { traceRequests } from './helpers/observability/request-tracing.middlewar
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
 import { buildMeRouter } from './me/me.controller';
 import { buildPhotosRouter, buildPortraitsRouter } from './photos/photos.controller';
+import { buildSuccessRouters } from './successes/successes.controller';
 import { buildTasksRouter } from './tasks/tasks.controller';
 import { buildTaskAdminRouter } from './tasks/votes.controller';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter() {
+  const successRouters = buildSuccessRouters();
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
@@ -38,7 +40,9 @@ function buildAppRouter() {
     .route('/api/photos', buildPhotosRouter())
     .route('/api/members', buildPortraitsRouter())
     .route('/api/tasks', buildTasksRouter())
-    .route('/api/tasks', buildTaskAdminRouter());
+    .route('/api/tasks', buildTaskAdminRouter())
+    .route('/api/successes', successRouters.adminRouter)
+    .route('/api/successes', successRouters.memberRouter);
 }
 
 export function createApp(): Hono {

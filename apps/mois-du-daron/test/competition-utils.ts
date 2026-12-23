@@ -33,15 +33,36 @@ const closedTaskSchema = z.strictObject({
   ),
 });
 const taskSchema = z.union([openTaskSchema, closedTaskSchema]);
+const successSchema = z.strictObject({
+  id: z.guid(),
+  task: z.strictObject({ id: z.guid(), title: z.string() }),
+  declaredBy: z.strictObject({ memberId: z.string(), pseudo: z.string() }),
+  declaredAt: z.iso.datetime(),
+  points: z.number(),
+  proof: z.enum(['none', 'visible', 'admins-only']),
+  isProofAdminsOnly: z.boolean(),
+  isRefused: z.boolean(),
+  refusalReason: z.string().optional(),
+});
+const successAnswerSchema = z.strictObject({ success: successSchema });
+const successListSchema = z.strictObject({ successes: z.array(successSchema) });
 const taskAnswerSchema = z.strictObject({ task: taskSchema });
 const taskListSchema = z.strictObject({ tasks: z.array(taskSchema) });
 
 export type TaskSnapshot = z.infer<typeof taskSchema>;
+export type SuccessSnapshot = z.infer<typeof successSchema>;
+
+const VOTED_AT = '2026-12-28T10:00:00+01:00';
 
 interface ProposalOverrides {
   readonly title?: string;
   readonly detail?: string;
   readonly limit?: TaskLimit;
+}
+
+interface DeclarationOverrides {
+  readonly proofKey?: string;
+  readonly isProofAdminsOnly?: boolean;
 }
 
 // @FollowsBlueprint test-fixtures-reading-through-a-schema
@@ -89,4 +110,53 @@ export async function signUpAdmin(pseudo: string) {
   const signedUp = await signUpAs(pseudo);
   await giveAdminRight(signedUp.member.id, true);
   return signedUp;
+}
+
+export async function adoptTask(
+  admin: Browser,
+  points: number,
+  overrides: ProposalOverrides = {},
+): Promise<TaskSnapshot> {
+  await admin.moveClock(VOTED_AT);
+  const task = await proposeTask(admin, overrides);
+  return await castVote(admin, task.id, { kind: 'points', points });
+}
+
+export async function askDeclaration(
+  browser: Browser,
+  taskId: string,
+  overrides: DeclarationOverrides = {},
+): Promise<Response> {
+  return await browser.request('POST', '/api/successes', {
+    taskId,
+    isProofAdminsOnly: false,
+    ...overrides,
+  });
+}
+
+export async function readSuccess(response: Response): Promise<SuccessSnapshot> {
+  const body: unknown = await response.json();
+  return successAnswerSchema.parse(body).success;
+}
+
+export async function readSuccesses(browser: Browser): Promise<readonly SuccessSnapshot[]> {
+  const response = await browser.request('GET', '/api/successes');
+  const body: unknown = await response.json();
+  return successListSchema.parse(body).successes;
+}
+
+export async function declareSuccess(
+  browser: Browser,
+  taskId: string,
+  overrides: DeclarationOverrides = {},
+): Promise<SuccessSnapshot> {
+  return await readSuccess(await askDeclaration(browser, taskId, overrides));
+}
+
+export async function askRefusal(
+  browser: Browser,
+  successId: string,
+  reason: string,
+): Promise<Response> {
+  return await browser.request('POST', `/api/successes/${successId}/refusal`, { reason });
 }
