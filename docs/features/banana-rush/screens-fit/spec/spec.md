@@ -29,8 +29,8 @@ In each *Video path* the site is `http://localhost:5177`. `<finished>` is the co
 2. **The end of the game starts with the winner.** « Partie terminée » is deleted, with its key `final.title` in both languages. The monkey and the sentence that names the winner stay. No test reads it.
    *Video path*: `/partie/<finished>`, tap « Récap », tap « Retour aux scores ».
 
-3. **The header is made for a thumb.** The « Banana Rush » link and each language button are at least 44 px high and wide. The page still does not scroll at either size.
-   *Video path*: `/`, tap « EN », tap « FR ».
+3. **The small buttons are made for a thumb.** The « Banana Rush » link, each language button and the six quick bids are at least 44 px high and wide. The page still does not scroll at either size.
+   *Video path*: `/`, tap « EN », tap « FR », then `/partie/<second>` in the browser of a player.
 
 4. **A spectator reads the end of the game.** A reader without a seat sees no « Rejouer », because it is always refused. « Récap » and « Accueil » stay.
    *Video path*: `/partie/<finished>` in a browser that holds no seat, tap « Récap », tap « Retour aux scores ».
@@ -49,7 +49,7 @@ In each *Video path* the site is `http://localhost:5177`. `<finished>` is the co
 
 ## Out of scope
 
-Every other screen conforms and does not change: the creation of a game, joining (with free seats, without a name and at a full table), the waiting room, the bid, the wait, the result of a round, the recap, a spectator's view and a missing game.
+Every other screen conforms and does not change: the creation of a game, joining (with free seats or without a name), the waiting room, the layout of the bid, the wait, the result of a round, the recap and a missing game.
 
 Names of 16 characters are cut with « … » beside the bananas on the phone.
 

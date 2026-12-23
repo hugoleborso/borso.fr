@@ -32,6 +32,7 @@ function drawWinnerPanel(winnerIds: string[]): HTMLElement | null {
   page.innerHTML = renderToStaticMarkup(
     <FinalScoreboard
       game={{ ...FINISHED_GAME, winnerIds }}
+      areYouSeated
       onHome={vi.fn()}
       onRecap={vi.fn()}
       onPlayAgain={vi.fn()}

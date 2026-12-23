@@ -4,6 +4,7 @@
     "bananas_one": "{{count}} banane",
     "bananas_other": "{{count}} bananes",
     "back": "Retour",
+    "home": "Accueil",
     "loading": "Ça charge…",
     "you": "toi"
   },
@@ -97,8 +98,7 @@
     "winner": "{{nickname}} gagne la partie",
     "winners": "Égalité au sommet",
     "playAgain": "Rejouer",
-    "recap": "Récap",
-    "home": "Accueil"
+    "recap": "Récap"
   },
   "recap": {
     "position": "Tour {{number}} sur {{total}}",

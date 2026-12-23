@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isJoinable, isRoundOver, isLastRoundShowing } from './game-phase.core';
+import { isJoinable, isRoundOver, isLastRoundShowing, isTurnedAway } from './game-phase.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('isRoundOver', () => {
@@ -43,6 +43,20 @@ describe('isJoinable', () => {
 
   it('is false once the game is over', () => {
     expect(isJoinable(false, 'finished')).toBe(false);
+  });
+});
+
+describe('isTurnedAway', () => {
+  it('is true for a newcomer when every seat is taken', () => {
+    expect(isTurnedAway(0, false)).toBe(true);
+  });
+
+  it('is false while a seat is free', () => {
+    expect(isTurnedAway(1, false)).toBe(false);
+  });
+
+  it('is false while the reader is taking what may be the last seat', () => {
+    expect(isTurnedAway(0, true)).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@
     "bananas_one": "{{count}} banana",
     "bananas_other": "{{count}} bananas",
     "back": "Back",
+    "home": "Home",
     "loading": "Loading…",
     "you": "you"
   },
@@ -97,8 +98,7 @@
     "winner": "{{nickname}} wins the game",
     "winners": "A tie at the top",
     "playAgain": "Rematch",
-    "recap": "Recap",
-    "home": "Home"
+    "recap": "Recap"
   },
   "recap": {
     "position": "Round {{number}} of {{total}}",

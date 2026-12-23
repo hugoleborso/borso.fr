@@ -24,7 +24,7 @@ import {
   useStartGame,
 } from '@site/lib/queries/game.queries';
 import { useRoundClock } from '@site/lib/round-clock.hook';
-import { isJoinable, isRoundOver } from '@site/lib/game-phase.core';
+import { isJoinable, isRoundOver, isTurnedAway } from '@site/lib/game-phase.core';
 
 /**
  * @Blueprint route-owning-its-live-connection
@@ -124,21 +124,39 @@ export function GamePage() {
     );
   }
 
-  if (isJoinable(areYouSeated, game.status)) {
+  const isNewcomer = isJoinable(areYouSeated, game.status);
+  const isTableClosed = isTurnedAway(game.freeSeats, joinGame.isPending);
+
+  if (isNewcomer) {
     return (
       <AppShell>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <h1 className="shrink-0 text-2xl font-black">
             {t('join.title', { code: game.joinCode })}
           </h1>
-          <ErrorNote code={readRejectionCode(joinGame.error)} />
-          <JoinGameForm
-            takenAvatars={game.players.map((player) => player.avatar)}
-            submitting={joinGame.isPending}
-            onSubmit={(values) => {
-              joinGame.mutate({ joinCode, body: values });
-            }}
-          />
+          {isTableClosed ? (
+            <>
+              <ErrorNote code="game-full" />
+              <ChunkyButton
+                onClick={() => {
+                  void navigate('/');
+                }}
+              >
+                {t('common.home')}
+              </ChunkyButton>
+            </>
+          ) : (
+            <>
+              <ErrorNote code={readRejectionCode(joinGame.error)} />
+              <JoinGameForm
+                takenAvatars={game.players.map((player) => player.avatar)}
+                submitting={joinGame.isPending}
+                onSubmit={(values) => {
+                  joinGame.mutate({ joinCode, body: values });
+                }}
+              />
+            </>
+          )}
         </div>
       </AppShell>
     );
@@ -165,6 +183,7 @@ export function GamePage() {
         {isPlaying ? (
           <GameBoard
             game={game}
+            areYouSeated={areYouSeated}
             secondsRemaining={secondsRemaining}
             submitting={placeBid.isPending}
             onBid={(amount) => {
@@ -183,6 +202,7 @@ export function GamePage() {
         {isFinished && !isRecapOpen ? (
           <FinalScoreboard
             game={game}
+            areYouSeated={areYouSeated}
             playingAgain={rematch.isPending || claimRematchSeat.isPending}
             onRecap={() => {
               setIsRecapOpen(true);
