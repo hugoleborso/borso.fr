@@ -86,6 +86,18 @@ describe('fitText', () => {
     expect(text.hasAttribute('data-cramped')).toBe(true);
   });
 
+  it('keeps the lines that fit of a text too long for its box, even at 12 px', () => {
+    const text = write(40, { width: 100, height: 30 });
+    text.style.lineHeight = '14px';
+    const readHeight = vi.spyOn(text, 'offsetHeight', 'get').mockReturnValue(42);
+    fitText(text, 28);
+    expect(text.hasAttribute('data-overfull')).toBe(true);
+    expect(text.style.getPropertyValue('--fitting-lines')).toBe('2');
+    readHeight.mockReturnValue(28);
+    fitText(text, 28);
+    expect(text.hasAttribute('data-overfull')).toBe(false);
+  });
+
   it('does nothing for a text that has no box', () => {
     expect(fitText(null, 28)).toBeUndefined();
     expect(fitText(document.createElement('p'), 28)).toBeUndefined();

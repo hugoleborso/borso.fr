@@ -27,7 +27,10 @@ export function PosterText({ children, variant }: PosterTextProps) {
       <p
         key={`${variant} ${children}`}
         ref={fit}
-        className={clsx('w-full whitespace-pre-line data-cramped:wrap-anywhere', text)}
+        className={clsx(
+          'w-full whitespace-pre-line data-cramped:wrap-anywhere data-overfull:line-clamp-(--fitting-lines)',
+          text,
+        )}
       >
         {children}
       </p>

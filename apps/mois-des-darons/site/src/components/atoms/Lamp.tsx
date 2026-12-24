@@ -47,10 +47,13 @@ export function Lamp({ state, place, label, detail }: LampProps) {
           <p
             key={`${label} ${detail}`}
             ref={look.fit}
-            className={clsx('group w-full leading-[1.15] data-cramped:wrap-anywhere', look.words)}
+            className={clsx(
+              'group w-full leading-[1.15] data-cramped:wrap-anywhere data-overfull:line-clamp-(--fitting-lines)',
+              look.words,
+            )}
           >
             <span className={clsx('block font-extrabold', labelClass)}>{label}</span>
-            <span className="block text-[length:max(0.75rem,0.75em)] font-medium whitespace-nowrap text-ink-mute group-data-cramped:whitespace-normal">
+            <span className="block text-[length:max(0.75rem,0.75em)] font-medium whitespace-nowrap text-ink-mute group-data-cramped:whitespace-normal group-data-overfull:hidden">
               {detail}
             </span>
           </p>
