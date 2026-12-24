@@ -194,6 +194,8 @@ describe('countInWideEvent', () => {
   });
 });
 
+const isRefused = (status: number): boolean => status >= 400;
+
 describe('measureOutboundCall', () => {
   it('adds the count, the time and the failures of each call to the event', async () => {
     const write = captureWrittenLines();
@@ -211,6 +213,22 @@ describe('measureOutboundCall', () => {
     expect(answer).toBe('rows');
     expect(readWrittenEvents(write)).toMatchObject([
       { 'database.calls': 2, 'database.duration_ms': 0, 'database.failures': 1 },
+    ]);
+  });
+
+  it('counts an answer that says it failed as a failure, and still answers it', async () => {
+    const write = captureWrittenLines();
+    const { measureOutboundCall, runInWideEvent } = await importFreshAdapter();
+
+    const answers = await runInWideEvent({}, async () => [
+      await measureOutboundCall('push_service', () => Promise.resolve(201), isRefused),
+      await measureOutboundCall('push_service', () => Promise.resolve(202), isRefused),
+      await measureOutboundCall('push_service', () => Promise.resolve(500), isRefused),
+    ]);
+
+    expect(answers).toEqual([201, 202, 500]);
+    expect(readWrittenEvents(write)).toMatchObject([
+      { 'push_service.calls': 3, 'push_service.failures': 1 },
     ]);
   });
 

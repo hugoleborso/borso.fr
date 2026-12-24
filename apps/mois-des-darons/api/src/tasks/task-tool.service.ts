@@ -32,9 +32,16 @@ export async function proposeTaskForTool(proposal: TaskProposal, reading: TaskRe
   return confirmProposal(await proposeTask(proposal, reading));
 }
 
-export async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {
+async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {
   const taskId = pickTaskId(await listTasks(reading), taskReference);
   return projectTaskForTool(await castVote(taskId, vote, reading));
+}
+
+export function runVoteTool<Input extends { readonly task: string }>(
+  readVote: (input: Input) => Vote,
+) {
+  return async (input: Input, reading: TaskReading) =>
+    await castVoteForTool(input.task, readVote(input), reading);
 }
 
 export async function changeTaskLimitForTool(

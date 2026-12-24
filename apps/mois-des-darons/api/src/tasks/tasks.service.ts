@@ -28,9 +28,9 @@ export async function getTask(taskId: string, reading: TaskReading): Promise<Tas
 
 // @FollowsBlueprint service-orchestration
 export async function proposeTask(proposal: TaskProposal, reading: TaskReading): Promise<TaskView> {
-  assertCompetitionIsOpen(reading.now);
   const id = randomUUID();
   addWideEventFields({ 'task.id': id, 'task.limit': proposal.limit });
+  assertCompetitionIsOpen(reading.now);
   await insertTask({
     id,
     title: proposal.title,
@@ -49,8 +49,8 @@ export async function changeTaskLimit(
   limit: TaskLimit,
   reading: TaskReading,
 ): Promise<TaskView> {
-  assertCompetitionIsOpen(reading.now);
   addWideEventFields({ 'task.id': taskId, 'task.limit': limit });
+  assertCompetitionIsOpen(reading.now);
   const isTaskKnown = await didUpdateTaskLimit(taskId, limit);
   if (!isTaskKnown) throw new CompetitionRefusalError('task-not-found');
   return await getTask(taskId, reading);

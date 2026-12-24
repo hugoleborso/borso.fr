@@ -120,7 +120,9 @@ export async function mintProofAddress(successId: string, viewerId: string): Pro
 }
 
 export async function listSuccessesForTool(page: SuccessListToolInput, reading: TaskReading) {
-  return projectFeedForTool(await listSuccesses(reading), page);
+  const feed = projectFeedForTool(await listSuccesses(reading), page);
+  addWideEventFields({ 'success.returned': feed.successes.length });
+  return feed;
 }
 
 export async function declareSuccessForTool(taskReference: string, reading: TaskReading) {

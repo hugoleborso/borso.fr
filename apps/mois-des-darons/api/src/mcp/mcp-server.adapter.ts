@@ -43,6 +43,7 @@ async function answerTool(
     addWideEventFields({
       'mcp.thrown_types': [failure.type],
       'mcp.thrown_codes': listKnownTexts(failure.code),
+      'mcp.thrown_failed_queries': listKnownTexts(failure.failedQuery),
       'mcp.thrown_stacks': listKnownTexts(failure.stack),
     });
     session.reportFailure(error);

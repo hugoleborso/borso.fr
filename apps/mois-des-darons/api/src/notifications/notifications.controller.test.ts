@@ -132,6 +132,8 @@ describe('the alert of a proposal', () => {
     const lines = write.mock.calls.map(([line]) => String(line)).join('');
     expect(await listKeptEndpoints()).toEqual([endpointOf('failing-phone')]);
     expect(lines).toContain('"push.pruned_count":1');
+    expect(lines).toContain('"push_service.calls":2');
+    expect(lines).toContain('"push_service.failures":2');
     expect(lines).toContain('"push.failed_hosts":["web.push.apple.com"]');
     expect(lines).not.toMatch(/-phone|Trier le garage/u);
   });
@@ -149,6 +151,7 @@ describe('the alert of a proposal', () => {
     }
     const lines = write.mock.calls.map(([line]) => String(line)).join('');
     expect(lines).toContain('push.alert_failure_type');
+    expect(lines).toMatch(/"push.alert_failure_queries":\[[^\]]*from \\"vapid_key_pair/u);
     expect(lines).not.toContain('Trier le garage');
     expect(send).not.toHaveBeenCalled();
     expect(await readTasks(browser)).toHaveLength(1);

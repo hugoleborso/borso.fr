@@ -78,12 +78,13 @@ function recordOutboundCall(call: OutboundCall): void {
 export async function measureOutboundCall<Answer>(
   dependency: string,
   call: () => Promise<Answer>,
+  isFailedAnswer?: (answer: Answer) => boolean,
 ): Promise<Answer> {
   const startedAt = performance.now();
   let hasFailed = true;
   try {
     const answer = await call();
-    hasFailed = false;
+    hasFailed = isFailedAnswer?.(answer) === true;
     return answer;
   } finally {
     recordOutboundCall({
