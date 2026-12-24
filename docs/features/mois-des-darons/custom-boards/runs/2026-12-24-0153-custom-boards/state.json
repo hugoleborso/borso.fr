@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/mois-des-darons/custom-boards/spec/spec.md",
-  "stage": "technical",
+  "stage": "visual",
   "slices": [
     "Store, propose and decide boards behind the API",
     "List the boards, create one and open them before January",
@@ -16,29 +16,13 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 9,
-    "technical-validation": 1
+    "technical-validation": 2
   },
   "technical": {
-    "runs": 1,
-    "verdict": "FAIL",
-    "report": "docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md",
-    "fixed": true,
-    "status": "failed",
-    "summary": "Technical validation run 1 is FAIL on one blocking finding, C03: the mutation gate exits 1 with 25 survivors and 71 uncovered mutants over 11 files, four of them hooks with no sibling test. The report is recorded, with seven non-blocking findings and no UNVERIFIABLE row. The validator's own friction log, docs/kaizen/worktree-wf_c2db6c51-e67-3.md, is still only in its worktree and was not copied.",
-    "artifacts": [
-      "docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md",
-      "docs/features/mois-des-darons/custom-boards/runs/2026-12-24-0153-custom-boards/agents/technical-validation-01.md"
-    ],
-    "sha": "935d313cdbfa32a1447729f23df804947cc96b80",
-    "disclosures": [
-      "B03 — the colour rule of `domain/INVARIANTS.md` names a test that holds half of it. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "B04 — the filter rule of `domain/INVARIANTS.md` names a test that ignores identifiers. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "B05 — the play rule of `board-data/INVARIANTS.md` names a test that asserts neither stop. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "B06 — a slider keeps its position and its timer when its dimension changes in the editor. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "B07 — two failed saves in a row leave the first one in the list cache as if it were stored. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "B08 — a list read in flight can take a board just created off the screen. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-      "E04 — two proposals of one board at the same instant have no test. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)"
-    ]
+    "runs": 2,
+    "verdict": "PASS",
+    "report": "docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md",
+    "fixed": false
   },
   "disclosures": [
     "B03 — the colour rule of `domain/INVARIANTS.md` names a test that holds half of it. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
@@ -47,6 +31,7 @@
     "B06 — a slider keeps its position and its timer when its dimension changes in the editor. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
     "B07 — two failed saves in a row leave the first one in the list cache as if it were stored. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
     "B08 — a list read in flight can take a board just created off the screen. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-    "E04 — two proposals of one board at the same instant have no test. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)"
+    "E04 — two proposals of one board at the same instant have no test. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "D03 — no test fails when an opened board loses the key that takes a slider back to its end. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md)"
   ]
 }
