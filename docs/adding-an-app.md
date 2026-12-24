@@ -12,7 +12,7 @@ The slug is what shows up in:
 - the prod URL (subdomain of `borso.fr`, or apex)
 - per-app DSQL cluster SSM path (`/borso/<slug>/dsql-cluster-{arn,endpoint}`)
 - IAM resource patterns (`*-prod-*` and `*-pr-*`)
-- the commitlint scope-enum
+- the commitlint scope, which `commitlint.config.js` reads from the folders of `apps/`
 - the prod S3 bucket (`<slug>-prod`)
 
 It must be lowercase kebab-case starting with a letter, max 32 chars (validated by `validateAppSlug` in `@borso/infra`).
@@ -37,7 +37,7 @@ two are gated by `scripts/check-app-registration.sh`, so forgetting either
 fails the commit rather than the deploy:
 
 1. **`.github/path-filters.yml`** — add `<slug>: 'apps/<slug>/**'`. Drives which apps the preview/deploy workflows see as changed.
-2. **`commitlint.config.js`** — add `<slug>` to the `scope-enum` array. Lets `git commit -m "feat(<slug>): …"` pass.
+2. **`SINGLE_PAGE_APPS`** in `infra/cdk/src/internal/cf-host-routing-function.code.js`: add `<slug>` when its stack composes `PreviewableApp`, then refresh the shared snapshot. Lets a preview answer a deep link, after a `shared-deploy`.
 3. **`pnpm-workspace.yaml`** — *no change needed for the workspace glob.* A dependency a second workspace already declares does have to move into the catalog there, and `scripts/dependencies/check-dependency-catalog.ts` fails the commit otherwise. See [`docs/standards/13-dependencies.md`](./standards/13-dependencies.md).
 4. **`knip.json`** — add a `workspaces` entry naming the app's entry points, or `pnpm exec knip` reports its whole tree as unused.
 5. **`apps/<slug>/VOCABULARY.md`** — the application's nouns, if it has a domain of its own, with each term's rules in an `INVARIANTS.md` in the folder it lives in, and a link added to [`docs/VOCABULARY.md`](./VOCABULARY.md). `scripts/check-vocabulary-paths.sh` gates the folder each term names and the test each rule names. See [`docs/standards/01-naming.md`](./standards/01-naming.md).
