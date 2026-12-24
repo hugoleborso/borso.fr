@@ -1,16 +1,14 @@
 # A member builds a board of charts and has it published
 
-> **Not approved yet.** The operator asked for this spec on 2026-12-24, answered what is dated below, then said he had little time for questions. Rows marked **proposed** are choices made in his place. He confirms or changes them before any code.
-
-> ⚠️ Missing client, tech-lead, developer and designer discussion. The open boxes below say what is left.
+> The operator asked for this spec, answered three questions, read a summary of the product choices proposed in his place, and answered « Construis les tableaux » on 2026-12-24. **Approved** marks a choice that summary, or the mockup's own message, named. **Delegated** marks a technical choice made in his place, which he was not shown.
 
 ## Perspectives confronted
 
-- [ ] **Client / business**: answered, success is that boards exist and are fun to look at (2026-12-24). Left, the proposed rules on the end of the month and on deletion.
-- [x] **Product**: answered, every member composes, an admin agrees before publication, a published board is frozen, and its author changes only their own version (2026-12-24).
-- [ ] **Tech-lead**: nothing asked. Every row is proposed.
-- [ ] **Developer**: nothing asked. Every row is proposed.
-- [ ] **Designer**: he asked for a mockup, then for this spec, without a remark on its look. One direction was shown, and he has not approved it by name.
+- [x] **Client / business**: success is that boards exist and are fun to look at. He approved the freeze on 1 February and the rule on deletion (2026-12-24).
+- [x] **Product**: every member composes, an admin agrees before publication, a published board is frozen, and its author changes only their own version (2026-12-24).
+- [x] **Tech-lead**: no dependency, no secret, no external service, so nothing needed his decision. The rows are delegated, by his go-ahead of 2026-12-24.
+- [x] **Developer**: delegated, by his go-ahead of 2026-12-24.
+- [x] **Designer**: he had the playable mockup, asked for the spec from it, then for the build, with no remark on its look (2026-12-24).
 
 ## Why
 
@@ -106,17 +104,17 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | Changing a published board | Live / through an admin | The author changes their own version. The published one never moves without an admin (operator, 2026-12-24) |
 | Changing somebody else's board | Allow / forbid | Forbidden (operator, 2026-12-24) |
 | What a board holds | Charts only / more | Charts in one, two and three dimensions, text, lights and numbers (operator, 2026-12-24). The nine types are those of the mockup |
-| How many admins agree | One / a vote | One, as for refusing a success (**proposed**) |
-| An admin's own board | Accept it alone / another admin | They may accept it, as their vote counts on their own task (**proposed**) |
-| Reason with a refusal | None / mandatory | None. The author sees `Refusé` (**proposed**) |
-| Telling the admins | Push / the list | The list, where waiting boards come first (**proposed**) |
-| After 31 January | Freeze / keep composing | Freeze, as every other screen (**proposed**) |
-| Deleting a board | Never / its author | Its author, while no version is published, with a confirmation (**proposed**) |
-| Fitting a board on a screen | Scroll / 8 cells | 8 cells, because `docs/standards/05-frontend-architecture.md` refuses a page that scrolls (**proposed**) |
-| Where the numbers are computed | API / browser | Browser. `GET /api/successes`, `/api/tasks` and `/api/standings` already give every member these data, so no route is added for them (**proposed**) |
-| Drawing the charts | A library / SVG by hand | SVG by hand, as `RaceChart.tsx` does. The mockup draws every chart that way (**proposed**) |
-| Storing a board | One table per component / one text | One JSON text checked by zod at write and at read, because DSQL has no `jsonb` (**proposed**) |
-| Assistants | Tools / none | None at first. The routes go in `TOOL_EXCLUSIONS` with the reason that a board is composed by eye (**proposed**) |
+| How many admins agree | One / a vote | One, as for refusing a success (approved, 2026-12-24) |
+| An admin's own board | Accept it alone / another admin | They may accept it, as their vote counts on their own task (approved, 2026-12-24) |
+| Reason with a refusal | None / mandatory | None. The author sees `Refusé` (approved, 2026-12-24) |
+| Telling the admins | Push / the list | The list, where waiting boards come first (approved, 2026-12-24) |
+| After 31 January | Freeze / keep composing | Freeze, as every other screen (approved, 2026-12-24) |
+| Deleting a board | Never / its author | Its author, while no version is published, with a confirmation (approved, 2026-12-24) |
+| Fitting a board on a screen | Scroll / 8 cells | 8 cells, because `docs/standards/05-frontend-architecture.md` refuses a page that scrolls (approved, 2026-12-24) |
+| Where the numbers are computed | API / browser | Browser. `GET /api/successes`, `/api/tasks` and `/api/standings` already give every member these data, so no route is added for them (delegated, 2026-12-24) |
+| Drawing the charts | A library / SVG by hand | SVG by hand, as `RaceChart.tsx` does. The mockup draws every chart that way (delegated, 2026-12-24) |
+| Storing a board | One table per component / one text | One JSON text checked by zod at write and at read, because DSQL has no `jsonb` (delegated, 2026-12-24) |
+| Assistants | Tools / none | None at first. The routes go in `TOOL_EXCLUSIONS` with the reason that a board is composed by eye (approved, 2026-12-24) |
 
 **Out of scope:** copying a board, featuring one, comments and reactions, sharing outside the application, free queries, photos in a board, votes and refusal reasons as data, removing a published board.
 
@@ -182,8 +180,8 @@ A version waits while `outcome` is null. The published one is the last accepted.
 
 | Record | Its own record, or part of what | Created from | Operator's answer |
 | --- | --- | --- | --- |
-| board | own record | Tableaux, `Créer` | "C'est ton dashboard", 2026-12-24. The screen is proposed, from the mockup |
-| board_version | part of board | a board, `Proposer` | "tu peux modifier ta version à toi, mais tu peux pas modifier la version publiée", 2026-12-24. The screen is proposed, from the mockup |
+| board | own record | Tableaux, `Créer` | "C'est ton dashboard", 2026-12-24. The screen is the one of the mockup, approved with the build |
+| board_version | part of board | a board, `Proposer` | "tu peux modifier ta version à toi, mais tu peux pas modifier la version publiée", 2026-12-24. The screen is the one of the mockup, approved with the build |
 
 ### Files to change
 
