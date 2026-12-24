@@ -14,10 +14,13 @@ interface OpponentPanelProps {
   readonly name: string;
   readonly label: string;
   readonly isOpen: boolean;
-  readonly isNameWhole: boolean;
+  readonly isWide: boolean;
   readonly isQuiet: boolean;
   readonly onPress: () => void;
 }
+
+const AWARD_SIZE = 15;
+const TWO_LINE_AWARD_SIZE = 13;
 
 // @FollowsBlueprint molecule-presentational
 export function OpponentPanel({
@@ -25,12 +28,14 @@ export function OpponentPanel({
   name,
   label,
   isOpen,
-  isNameWhole,
+  isWide,
   isQuiet,
   onPress,
 }: OpponentPanelProps) {
   const paint = paintPlayerColour(panel.colour);
   const status = selectPanelStatusIcon(panel);
+  const awards = listHeldAwards(panel);
+  const isOnTwoLines = !isWide && awards.length > 1;
   return (
     <button
       type="button"
@@ -57,9 +62,7 @@ export function OpponentPanel({
         {panel.botLevel === null ? null : (
           <GameIcon concept="marker.bot" size={12} className="shrink-0" />
         )}
-        <span className="min-w-0 flex-1 truncate">
-          {isNameWhole ? name : shortenNickname(name)}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{isWide ? name : shortenNickname(name)}</span>
         <span className="flex size-4 shrink-0" data-status-slot>
           {status === null ? null : (
             <span className="bg-parchment-light text-ink inline-flex size-4 items-center justify-center rounded-full">
@@ -73,10 +76,14 @@ export function OpponentPanel({
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-px">
           {panel.isActive ? (
             <span className="mr-auto flex">
-              <TurnMark />
+              <TurnMark isSmall={isOnTwoLines} />
             </span>
           ) : null}
-          <HeldAwardIcons awards={listHeldAwards(panel)} colour={panel.colour} size={15} />
+          <HeldAwardIcons
+            awards={awards}
+            colour={panel.colour}
+            size={isOnTwoLines ? TWO_LINE_AWARD_SIZE : AWARD_SIZE}
+          />
         </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 text-base">
           <GameIcon concept="marker.hand" size={16} />

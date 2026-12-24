@@ -36,6 +36,7 @@ const CHOSEN_TILE =
 const CORNER_ROUNDING = 2;
 const UNSEEN_DIFFERENCE = 1;
 const TURN_MARK_RING = 1;
+const PANEL_MARGIN = 1;
 const AWARD_COUNTS = [0, 1, 2, 3] as const;
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
@@ -138,49 +139,64 @@ async function listSpills(page: Page): Promise<string[]> {
 }
 
 async function measurePanels(page: Page) {
-  return await page.evaluate((ring) => {
-    const panels = [...document.querySelectorAll('button[data-seat]')];
-    return panels.map((panel) => {
-      const frame = panel.getBoundingClientRect();
-      const [header, row] = panel.children;
-      const parts = [
-        ...(header?.children ?? []),
-        ...[row?.firstElementChild, row?.lastElementChild].filter(
-          (part) => part instanceof Element,
-        ),
-        ...panel.querySelectorAll('[data-turn-mark], [data-award]'),
-      ].map((part) => {
-        const { left, right, top, bottom } = part.getBoundingClientRect();
-        const bleed = part.matches('[data-turn-mark]') ? ring : 0;
-        const name = part.outerHTML.slice(0, 60);
-        return { name, left: left - bleed, right: right + bleed, top, bottom: bottom + bleed };
+  return await page.evaluate(
+    ({ ring, margin }) => {
+      const panels = [...document.querySelectorAll('button[data-seat]')];
+      return panels.map((panel) => {
+        const frame = panel.getBoundingClientRect();
+        const [header, row] = panel.children;
+        const parts = [
+          ...(header?.children ?? []),
+          ...[row?.firstElementChild, row?.lastElementChild].filter(
+            (part) => part instanceof Element,
+          ),
+          ...panel.querySelectorAll('[data-turn-mark], [data-award]'),
+        ].map((part) => {
+          const { left, right, top, bottom } = part.getBoundingClientRect();
+          const bleed = part.matches('[data-turn-mark]') ? ring : 0;
+          const name = part.outerHTML.slice(0, 60);
+          return {
+            name,
+            isMark: part.matches('[data-turn-mark], [data-award]'),
+            left: left - bleed,
+            right: right + bleed,
+            top: top - bleed,
+            bottom: bottom + bleed,
+          };
+        });
+        const spilled = parts.filter(
+          ({ left, right, top, bottom }) =>
+            left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+        );
+        const line = row?.getBoundingClientRect() ?? frame;
+        const crowded = parts.filter(
+          ({ isMark, top, bottom }) =>
+            isMark && (top < line.top + margin || bottom > line.bottom - margin),
+        );
+        const overlaps = parts.flatMap((one, index) =>
+          parts
+            .slice(index + 1)
+            .filter(
+              (other) =>
+                one.left < other.right &&
+                other.left < one.right &&
+                one.top < other.bottom &&
+                other.top < one.bottom,
+            )
+            .map((other) => `${one.name} / ${other.name}`),
+        );
+        return {
+          seat: Number(panel.getAttribute('data-seat')),
+          size: [frame.x, frame.y, frame.width, frame.height],
+          cards: Number(row?.lastElementChild?.textContent),
+          awards: panel.querySelectorAll('[data-award]').length,
+          marks: panel.querySelectorAll('[data-turn-mark]').length,
+          faults: [...[...spilled, ...crowded].map(({ name }) => name), ...overlaps],
+        };
       });
-      const spilled = parts.filter(
-        ({ left, right, top, bottom }) =>
-          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
-      );
-      const overlaps = parts.flatMap((one, index) =>
-        parts
-          .slice(index + 1)
-          .filter(
-            (other) =>
-              one.left < other.right &&
-              other.left < one.right &&
-              one.top < other.bottom &&
-              other.top < one.bottom,
-          )
-          .map((other) => `${one.name} / ${other.name}`),
-      );
-      return {
-        seat: Number(panel.getAttribute('data-seat')),
-        size: [frame.x, frame.y, frame.width, frame.height],
-        cards: Number(row?.lastElementChild?.textContent),
-        awards: panel.querySelectorAll('[data-award]').length,
-        marks: panel.querySelectorAll('[data-turn-mark]').length,
-        faults: [...spilled.map(({ name }) => name), ...overlaps],
-      };
-    });
-  }, TURN_MARK_RING);
+    },
+    { ring: TURN_MARK_RING, margin: PANEL_MARGIN },
+  );
 }
 
 async function measureThrow(page: Page) {

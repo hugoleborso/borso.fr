@@ -58,7 +58,7 @@ export function OpponentStrip({
               listHeldAwards(panel),
             )}
             isOpen={panel.seat === openSeat}
-            isNameWhole={isStacked}
+            isWide={isStacked}
             isQuiet={isTurnHeld && !panel.isActive}
             onPress={() => onToggle(panel.seat)}
           />
