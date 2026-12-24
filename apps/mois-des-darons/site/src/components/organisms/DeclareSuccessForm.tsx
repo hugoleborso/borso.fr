@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../atoms/Icon';
 import { PageBody } from '../atoms/PageBody';
 import { Panel } from '../atoms/Panel';
 import { PosterBand } from '../atoms/PosterBand';
+import { selectTaskTitleFit, type TaskTitleFit } from '../atoms/task-title.core';
 import { CheckboxField } from '../molecules/CheckboxField';
 import { PageHeader } from '../molecules/PageHeader';
 import { PhotoField } from '../molecules/PhotoField';
@@ -22,6 +23,11 @@ import {
 } from './declare-success-form.core';
 
 const CHECK_WIDTH = 3;
+
+const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
+  short: 'text-3xl leading-tight lg:text-4xl lg:leading-tight',
+  long: 'text-xl leading-tight lg:text-3xl lg:leading-tight',
+};
 
 const SUBMIT_LOOKS = {
   ready: { icon: 'done', key: 'declare.submit' },
@@ -87,11 +93,11 @@ export function DeclareSuccessForm({
         </section>
         <section
           className={clsx(
-            'min-w-0 flex-auto flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
+            'min-h-120 min-w-0 flex-[1_1_0] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
             picked === null ? 'hidden' : 'flex',
           )}
         >
-          <div className="flex items-start pt-3 pr-5 pl-2 lg:min-h-14 lg:px-0 lg:pt-0">
+          <div className="flex shrink-0 items-start pt-3 pr-5 pl-2 lg:min-h-14 lg:px-0 lg:pt-0">
             <span className="lg:hidden">
               <Button
                 variant="bare"
@@ -105,7 +111,12 @@ export function DeclareSuccessForm({
                 <Icon name="back" className="size-8" />
               </Button>
             </span>
-            <h2 className="min-w-0 flex-1 pt-1 font-display text-3xl leading-tight wrap-break-word lg:pt-0 lg:text-4xl lg:leading-tight">
+            <h2
+              className={clsx(
+                'min-w-0 flex-1 pt-1 font-display wrap-break-word lg:pt-0',
+                CLASS_BY_TITLE_FIT[selectTaskTitleFit(picked?.title ?? '')],
+              )}
+            >
               {picked?.title}
             </h2>
           </div>

@@ -98,7 +98,11 @@
 }
 
 @utility text-poster-phone {
-  font-size: min(100vw / 37.5, 49svh / 39.8);
+  font-size: min(
+    100vw / 37.5,
+    49svh / 39.8,
+    max(36svh, var(--screen-height) - var(--entrance-form-height)) / 39.8
+  );
 }
 
 @utility text-poster-desktop {
@@ -107,10 +111,18 @@
 
 @layer base {
   :root {
+    --install-height: 0rem;
     --screen-height: calc(
-      100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+      100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) -
+        var(--install-height)
     );
-    --score-height: clamp(10.6875rem, var(--screen-height) * 0.2 + 2.6rem, 12.75rem);
+    --entrance-form-height: 25.25rem;
+    --score-height: clamp(
+      8.75rem,
+      min(var(--screen-height) * 0.2 + 2.6rem, var(--screen-height) - 30.6875rem),
+      12.75rem
+    );
+    --score-name-end: clamp(0rem, (10.6875rem - var(--score-height)) * 100, 8.5rem);
     --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
     --panel-padding: clamp(0.625rem, var(--screen-height) * 0.037 - 0.875rem, 1rem);
     --panel-gap: clamp(0.5rem, var(--screen-height) * 0.037 - 1rem, 0.875rem);
@@ -125,11 +137,15 @@
   @media (width >= 64rem) {
     :root {
       --score-height: 12.875rem;
-      --day-height: clamp(3.5rem, 10.6svh, 6rem);
+      --day-height: clamp(3.5rem, (var(--screen-height) - 23.625rem) / 5, 6rem);
       --panel-padding: 1rem;
       --panel-gap: 0.875rem;
       --record-height: 4.125rem;
     }
+  }
+
+  :root:has([data-install-invitation]) {
+    --install-height: 3rem;
   }
 
   body {

@@ -3,6 +3,7 @@ import {
   DAYS_BEFORE_THE_FIRST,
   DAYS_OF_A_WEEK,
   layOutCalendarCells,
+  selectDayFigureSize,
   selectShownDay,
 } from './day-calendar.core';
 
@@ -72,5 +73,18 @@ describe('selectShownDay', () => {
 
   it('shows nothing before the first day', () => {
     expect(selectShownDay([], null)).toBeNull();
+  });
+});
+
+describe('selectDayFigureSize', () => {
+  it.each([
+    [0, 'large'],
+    [999, 'large'],
+    [1_000, 'medium'],
+    [9_999, 'medium'],
+    [10_000, 'small'],
+    [99_999, 'small'],
+  ])('sets a day of %i points in the %s figure, so it stays in its cell', (points, size) => {
+    expect(selectDayFigureSize(points)).toBe(size);
   });
 });
