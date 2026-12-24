@@ -136,10 +136,10 @@ def curve_pts(pts, steps=8):
 
 ANG={'left':-30,'right':30,'up':90}
 def road_poly(name, width, inset=.012, L=1/math.sqrt(3), point=True):
-    """Footprint of a road from corner to corner, its ends cut to a 120 degree point so that three meet like a mitre. Board space, y up."""
+    """Footprint of a road from corner to corner, its ends cut to a 120 degree point so that three meet like a mitre. On the ground, y up: the camera foreshortens it as it does the board."""
     h=L/2-inset; w=width/2; c=w/math.sqrt(3) if point else 0
     p=[(-h,0),(-h+c,-w),(h-c,-w),(h,0),(h-c,w),(-h+c,w)] if point else [(-h,-w),(h,-w),(h,w),(-h,w)]
-    a=math.radians(ANG[name]); return [((x*math.cos(a)-y*math.sin(a)),(x*math.sin(a)+y*math.cos(a))/C) for x,y in p]
+    a=math.radians(ANG[name]); return [((x*math.cos(a)-y*math.sin(a)),(x*math.sin(a)+y*math.cos(a))) for x,y in p]
 
 def render(path, shadow=False):
     sc=bpy.context.scene

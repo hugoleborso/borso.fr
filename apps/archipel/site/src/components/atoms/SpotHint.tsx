@@ -1,4 +1,5 @@
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 
 interface SpotHintProps {
   readonly at: Point;
@@ -14,26 +15,29 @@ export function SpotHint({ at, isChosen }: SpotHintProps) {
     <g data-spot-hint={isChosen ? 'chosen' : 'open'}>
       {isChosen ? (
         <>
-          <circle
+          <ellipse
             cx={at.x}
             cy={at.y}
-            r={HEX_RADIUS * RING.radius}
+            rx={HEX_RADIUS * RING.radius}
+            ry={HEX_RADIUS * RING.radius * SEEN_DEPTH}
             strokeWidth={HEX_RADIUS * (RING.stroke + DOT.stroke)}
             className="stroke-piece-outline fill-none"
           />
-          <circle
+          <ellipse
             cx={at.x}
             cy={at.y}
-            r={HEX_RADIUS * RING.radius}
+            rx={HEX_RADIUS * RING.radius}
+            ry={HEX_RADIUS * RING.radius * SEEN_DEPTH}
             strokeWidth={HEX_RADIUS * RING.stroke}
             className="stroke-lamp fill-none"
           />
         </>
       ) : null}
-      <circle
+      <ellipse
         cx={at.x}
         cy={at.y}
-        r={HEX_RADIUS * DOT.radius}
+        rx={HEX_RADIUS * DOT.radius}
+        ry={HEX_RADIUS * DOT.radius * SEEN_DEPTH}
         strokeWidth={HEX_RADIUS * DOT.stroke}
         className="fill-brass-pale stroke-brass-edge"
       />

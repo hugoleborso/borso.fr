@@ -913,15 +913,28 @@ Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
 
 - Code: `Shoreline`, `formatShore`, `bendShore`
 
-## Port coin
+## Board tilt
 
-How the board draws a port: a round ship coin at sea beside its two
-corners, with a wake to each corner and its rate on a plate that always
-touches the coin. Coin and rate are one object, placed and moved whole.
+The angle the board is seen from, the same as the camera its pieces were
+pictured with. What lies on the ground (a tile, the coast, a number token, a
+mark, a road, a pier) is foreshortened by it. What stands up is a picture that
+already carries it, and is only placed. A layout point is already tilted.
 
 Lives in: `site/src/lib/board/`
 
-- Code: `standPorts`, `PortCoin`
+- Code: `projectGround`, `formatGroundPlane`, `SEEN_DEPTH`
+
+## Port ship
+
+How the board draws a port: a merchant ship moored at sea off its two
+corners, with a wooden pier to each. Its sail carries the resource and the
+rate, or the rate alone when the port takes any resource. It belongs to no
+seat, unlike the ships players build. Ship and rate are one object, placed and
+moved whole.
+
+Lives in: `site/src/lib/board/`
+
+- Code: `standPorts`, `PortShip`, `PortPiers`
 
 ## Seat paint
 

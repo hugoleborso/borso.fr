@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   isWithin,
   measureClash,
-  measureOverrun,
-  measureRoom,
   measureSpill,
+  moveShape,
   traceBox,
   traceDisc,
+  traceGroundDisc,
   traceRoundedBox,
   traceShape,
   traceTrimmedBox,
 } from './board-shape.utils';
+import { SEEN_DEPTH } from './board-tilt.utils';
 
 const PRECISION = 9;
 const boxAt = (across: number, down: number) =>
@@ -63,6 +64,39 @@ describe('tracing shapes', () => {
     }
     const [start] = traceRoundedBox({ centre: { x: 1, y: 1 }, width: 2, height: 2 }, 1).points;
     expect(start).toEqual(disc.points[0]);
+  });
+});
+
+describe('traceGroundDisc', () => {
+  it('lies on the tilted ground, as wide as a disc and as shallow as the ground', () => {
+    const disc = traceGroundDisc({ x: 2, y: 3 }, 1);
+    expect(disc.left).toBeCloseTo(1, PRECISION);
+    expect(disc.right).toBeCloseTo(3, PRECISION);
+    expect(disc.top).toBeCloseTo(3 - SEEN_DEPTH, PRECISION);
+    expect(disc.bottom).toBeCloseTo(3 + SEEN_DEPTH, PRECISION);
+  });
+});
+
+describe('moveShape', () => {
+  it('is the shape traced where it moved to', () => {
+    const trims = { topLeft: 0.1, topRight: 0.2, bottomLeft: 0.3, bottomRight: 0.4 };
+    const traceAt = (across: number, down: number) =>
+      traceTrimmedBox({ centre: { x: across, y: down }, width: 2, height: 1 }, trims);
+    const start = traceAt(1, 2);
+    const moved = moveShape(start, { x: 3, y: -5 });
+    const traced = traceAt(4, -3);
+    for (const side of ['left', 'right', 'top', 'bottom'] as const)
+      expect(moved[side]).toBeCloseTo(traced[side], PRECISION);
+    for (const [index, point] of traced.points.entries()) {
+      expect(moved.points[index]?.x).toBeCloseTo(point.x, PRECISION);
+      expect(moved.points[index]?.y).toBeCloseTo(point.y, PRECISION);
+    }
+    expect(moved.normals).toBe(start.normals);
+    expect(moved.sides).toHaveLength(traced.sides.length);
+    for (const [index, side] of traced.sides.entries()) {
+      expect(moved.sides[index]?.normal).toEqual(start.sides[index]?.normal);
+      expect(moved.sides[index]?.reach).toBeCloseTo(side.reach, PRECISION);
+    }
   });
 });
 
@@ -130,27 +164,5 @@ describe('measureSpill', () => {
     expect(measureSpill(boxAt(2.5, 0), hull)).toBeCloseTo(0.5, PRECISION);
     expect(measureSpill(boxAt(-2.5, 1.7), hull)).toBeCloseTo(0.5, PRECISION);
     expect(measureSpill(boxAt(0, -1.7), hull)).toBeCloseTo(0.2, PRECISION);
-  });
-});
-
-describe('the room a hull leaves to a shape', () => {
-  it('tells how far a shape spills from where its centre stands, as its outline would', () => {
-    const hull = traceShape([
-      { x: 0, y: 0 },
-      { x: 6, y: 0 },
-      { x: 0, y: 6 },
-    ]);
-    const room = measureRoom(boxAt(0, 0), hull);
-    expect(measureOverrun({ x: 2, y: 2 }, room)).toBe(0);
-    for (const [across, down] of [
-      [0.5, 2],
-      [2, 0.2],
-      [3, 3],
-      [5, 4],
-    ] as const) {
-      const spill = measureSpill(boxAt(across, down), hull);
-      expect(spill).toBeGreaterThan(0);
-      expect(measureOverrun({ x: across, y: down }, room)).toBeCloseTo(spill, PRECISION);
-    }
   });
 });

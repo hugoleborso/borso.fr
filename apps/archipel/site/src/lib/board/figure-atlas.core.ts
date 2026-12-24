@@ -1,6 +1,7 @@
 import type { PaintName } from '@site/styles/player-colours.utils';
 import { HEX_RADIUS, type Point } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
+import { measureRise, SEEN_DEPTH } from './board-tilt.utils';
 import { type Shape, traceShape, traceTrimmedBox, type Trims } from './board-shape.utils';
 
 export type RoadSprite = 'road-upright' | 'road-falling' | 'road-rising';
@@ -15,7 +16,7 @@ export type StandingSprite =
 
 export type BlockerSprite = 'blocker' | 'pirate';
 
-export type FigureSprite = RoadSprite | StandingSprite | BlockerSprite;
+export type FigureSprite = RoadSprite | StandingSprite | BlockerSprite | 'port-ship';
 
 export interface SheetSize {
   readonly width: number;
@@ -38,14 +39,13 @@ interface AtlasCell {
 }
 
 interface AtlasEntry {
-  readonly drop: number;
   readonly trims: Trims;
   readonly body: AtlasCell;
   readonly shadow: AtlasCell;
 }
 
-export const BODY_SHEET: SheetSize = { width: 1980, height: 2378 };
-export const SHADOW_SHEET: SheetSize = { width: 1469, height: 153 };
+export const BODY_SHEET: SheetSize = { width: 1740, height: 2184 };
+export const SHADOW_SHEET: SheetSize = { width: 1562, height: 147 };
 
 const BODY_PIXELS_PER_UNIT = 480;
 const SHADOW_PIXELS_PER_UNIT = 160;
@@ -56,70 +56,64 @@ const FIGURE_CLEARANCE = 0.04;
 
 const ATLAS: Readonly<Record<FigureSprite, AtlasEntry>> = {
   'road-upright': {
-    drop: 0.02,
-    trims: { topLeft: 28, topRight: 28, bottomLeft: 27, bottomRight: 27 },
-    body: { sheet: { x: 0, y: 0 }, fromFoot: { x: -35, y: -151 }, width: 70, height: 286 },
-    shadow: { sheet: { x: 0, y: 0 }, fromFoot: { x: -23, y: -60 }, width: 66, height: 118 },
+    trims: { topLeft: 26, topRight: 26, bottomLeft: 24, bottomRight: 24 },
+    body: { sheet: { x: 0, y: 0 }, fromFoot: { x: -35, y: -124 }, width: 70, height: 231 },
+    shadow: { sheet: { x: 0, y: 0 }, fromFoot: { x: -23, y: -52 }, width: 66, height: 102 },
   },
   'road-falling': {
-    drop: 0.02,
-    trims: { topLeft: 27, topRight: 126, bottomLeft: 126, bottomRight: 27 },
-    body: { sheet: { x: 0, y: 286 }, fromFoot: { x: -120, y: -101 }, width: 240, height: 187 },
-    shadow: { sheet: { x: 66, y: 0 }, fromFoot: { x: -51, y: -44 }, width: 109, height: 87 },
+    trims: { topLeft: 26, topRight: 103, bottomLeft: 101, bottomRight: 24 },
+    body: { sheet: { x: 0, y: 231 }, fromFoot: { x: -120, y: -85 }, width: 240, height: 153 },
+    shadow: { sheet: { x: 66, y: 0 }, fromFoot: { x: -51, y: -39 }, width: 109, height: 76 },
   },
   'road-rising': {
-    drop: 0.02,
-    trims: { topLeft: 126, topRight: 27, bottomLeft: 26, bottomRight: 124 },
-    body: { sheet: { x: 0, y: 473 }, fromFoot: { x: -120, y: -101 }, width: 240, height: 186 },
-    shadow: { sheet: { x: 175, y: 0 }, fromFoot: { x: -51, y: -44 }, width: 110, height: 87 },
+    trims: { topLeft: 103, topRight: 26, bottomLeft: 24, bottomRight: 101 },
+    body: { sheet: { x: 0, y: 384 }, fromFoot: { x: -120, y: -85 }, width: 240, height: 153 },
+    shadow: { sheet: { x: 175, y: 0 }, fromFoot: { x: -51, y: -39 }, width: 110, height: 77 },
   },
   settlement: {
-    drop: 0.075,
-    trims: { topLeft: 116, topRight: 84, bottomLeft: 73, bottomRight: 84 },
-    body: { sheet: { x: 0, y: 659 }, fromFoot: { x: -114, y: -167 }, width: 228, height: 241 },
-    shadow: { sheet: { x: 285, y: 0 }, fromFoot: { x: -55, y: -65 }, width: 144, height: 124 },
+    trims: { topLeft: 105, topRight: 77, bottomLeft: 66, bottomRight: 77 },
+    body: { sheet: { x: 0, y: 537 }, fromFoot: { x: -104, y: -151 }, width: 208, height: 218 },
+    shadow: { sheet: { x: 285, y: 0 }, fromFoot: { x: -53, y: -60 }, width: 135, height: 119 },
   },
   city: {
-    drop: 0.095,
-    trims: { topLeft: 190, topRight: 88, bottomLeft: 66, bottomRight: 125 },
-    body: { sheet: { x: 0, y: 900 }, fromFoot: { x: -165, y: -220 }, width: 321, height: 315 },
-    shadow: { sheet: { x: 429, y: 0 }, fromFoot: { x: -65, y: -83 }, width: 165, height: 153 },
+    trims: { topLeft: 132, topRight: 60, bottomLeft: 61, bottomRight: 114 },
+    body: { sheet: { x: 0, y: 755 }, fromFoot: { x: -149, y: -159 }, width: 290, height: 246 },
+    shadow: { sheet: { x: 420, y: 0 }, fromFoot: { x: -60, y: -63 }, width: 157, height: 122 },
   },
   'walled-city': {
-    drop: 0.095,
-    trims: { topLeft: 116, topRight: 102, bottomLeft: 84, bottomRight: 83 },
-    body: { sheet: { x: 0, y: 1215 }, fromFoot: { x: -165, y: -211 }, width: 330, height: 359 },
-    shadow: { sheet: { x: 594, y: 0 }, fromFoot: { x: -66, y: -80 }, width: 166, height: 147 },
+    trims: { topLeft: 72, topRight: 66, bottomLeft: 70, bottomRight: 70 },
+    body: { sheet: { x: 0, y: 1001 }, fromFoot: { x: -136, y: -150 }, width: 272, height: 271 },
+    shadow: { sheet: { x: 577, y: 0 }, fromFoot: { x: -56, y: -61 }, width: 150, height: 120 },
   },
   'active-defender': {
-    drop: 0.07,
     trims: { topLeft: 41, topRight: 68, bottomLeft: 53, bottomRight: 52 },
-    body: { sheet: { x: 0, y: 1574 }, fromFoot: { x: -90, y: -156 }, width: 179, height: 225 },
-    shadow: { sheet: { x: 760, y: 0 }, fromFoot: { x: -47, y: -63 }, width: 138, height: 130 },
+    body: { sheet: { x: 0, y: 1272 }, fromFoot: { x: -90, y: -156 }, width: 179, height: 225 },
+    shadow: { sheet: { x: 727, y: 0 }, fromFoot: { x: -48, y: -63 }, width: 139, height: 130 },
   },
   'idle-defender': {
-    drop: 0.07,
     trims: { topLeft: 40, topRight: 50, bottomLeft: 33, bottomRight: 36 },
-    body: { sheet: { x: 0, y: 1799 }, fromFoot: { x: -90, y: -147 }, width: 162, height: 205 },
-    shadow: { sheet: { x: 898, y: 0 }, fromFoot: { x: -48, y: -60 }, width: 136, height: 124 },
+    body: { sheet: { x: 0, y: 1497 }, fromFoot: { x: -90, y: -147 }, width: 162, height: 205 },
+    shadow: { sheet: { x: 866, y: 0 }, fromFoot: { x: -48, y: -60 }, width: 136, height: 124 },
   },
   ship: {
-    drop: 0.05,
     trims: { topLeft: 61, topRight: 108, bottomLeft: 36, bottomRight: 36 },
-    body: { sheet: { x: 0, y: 2004 }, fromFoot: { x: -106, y: -152 }, width: 212, height: 169 },
-    shadow: { sheet: { x: 1034, y: 0 }, fromFoot: { x: -52, y: -60 }, width: 140, height: 118 },
+    body: { sheet: { x: 0, y: 1702 }, fromFoot: { x: -106, y: -152 }, width: 212, height: 169 },
+    shadow: { sheet: { x: 1002, y: 0 }, fromFoot: { x: -53, y: -60 }, width: 141, height: 119 },
   },
   blocker: {
-    drop: 0.07,
-    trims: { topLeft: 73, topRight: 94, bottomLeft: 46, bottomRight: 80 },
-    body: { sheet: { x: 0, y: 2173 }, fromFoot: { x: -75, y: -146 }, width: 184, height: 205 },
-    shadow: { sheet: { x: 1174, y: 0 }, fromFoot: { x: -48, y: -59 }, width: 126, height: 118 },
+    trims: { topLeft: 57, topRight: 72, bottomLeft: 37, bottomRight: 62 },
+    body: { sheet: { x: 0, y: 1871 }, fromFoot: { x: -57, y: -109 }, width: 139, height: 154 },
+    shadow: { sheet: { x: 1143, y: 0 }, fromFoot: { x: -39, y: -46 }, width: 97, height: 93 },
   },
   pirate: {
-    drop: 0.05,
-    trims: { topLeft: 106, topRight: 93, bottomLeft: 92, bottomRight: 44 },
-    body: { sheet: { x: 184, y: 2173 }, fromFoot: { x: -199, y: -174 }, width: 339, height: 193 },
-    shadow: { sheet: { x: 1300, y: 0 }, fromFoot: { x: -75, y: -68 }, width: 169, height: 127 },
+    trims: { topLeft: 106, topRight: 93, bottomLeft: 90, bottomRight: 44 },
+    body: { sheet: { x: 139, y: 1871 }, fromFoot: { x: -198, y: -175 }, width: 338, height: 194 },
+    shadow: { sheet: { x: 1240, y: 0 }, fromFoot: { x: -75, y: -68 }, width: 169, height: 128 },
+  },
+  'port-ship': {
+    trims: { topLeft: 30, topRight: 30, bottomLeft: 63, bottomRight: 55 },
+    body: { sheet: { x: 477, y: 1871 }, fromFoot: { x: -125, y: -281 }, width: 246, height: 313 },
+    shadow: { sheet: { x: 1409, y: 0 }, fromFoot: { x: -54, y: -104 }, width: 153, height: 147 },
   },
 };
 
@@ -140,7 +134,13 @@ const PAINT_COLUMNS: Readonly<Record<PaintName, number>> = {
   black: 5,
 };
 
-function cutCell(from: AtlasCell, foot: Point, pixelsPerUnit: number, column: number): AtlasCut {
+interface CellPlace {
+  readonly foot: Point;
+  readonly pixelsPerUnit: number;
+  readonly column: number;
+}
+
+function cutCell(from: AtlasCell, { foot, pixelsPerUnit, column }: CellPlace): AtlasCut {
   return {
     x: foot.x + from.fromFoot.x / pixelsPerUnit,
     y: foot.y + from.fromFoot.y / pixelsPerUnit,
@@ -150,26 +150,26 @@ function cutCell(from: AtlasCell, foot: Point, pixelsPerUnit: number, column: nu
   };
 }
 
-function dropFoot(sprite: FigureSprite, spot: Point): Point {
-  return { x: spot.x, y: spot.y + ATLAS[sprite].drop };
-}
-
 // @FollowsBlueprint core-lookup-table
 export function cutFigureBody(
   sprite: FigureSprite,
   colour: PaintName | null,
-  spot: Point,
+  foot: Point,
+  scale = 1,
 ): AtlasCut {
-  return cutCell(
-    ATLAS[sprite].body,
-    dropFoot(sprite, spot),
-    BODY_PIXELS_PER_UNIT,
-    colour === null ? 0 : PAINT_COLUMNS[colour],
-  );
+  return cutCell(ATLAS[sprite].body, {
+    foot,
+    pixelsPerUnit: BODY_PIXELS_PER_UNIT / scale,
+    column: colour === null ? 0 : PAINT_COLUMNS[colour],
+  });
 }
 
-export function cutFigureShadow(sprite: FigureSprite, spot: Point): AtlasCut {
-  return cutCell(ATLAS[sprite].shadow, dropFoot(sprite, spot), SHADOW_PIXELS_PER_UNIT, 0);
+export function cutFigureShadow(sprite: FigureSprite, foot: Point, scale = 1): AtlasCut {
+  return cutCell(ATLAS[sprite].shadow, {
+    foot,
+    pixelsPerUnit: SHADOW_PIXELS_PER_UNIT / scale,
+    column: 0,
+  });
 }
 
 export function outlineFigure(sprite: FigureSprite, spot: Point): Shape {
@@ -187,18 +187,18 @@ export function outlineFigure(sprite: FigureSprite, spot: Point): Shape {
 }
 
 export function measureDisc(sprite: StandingSprite, isChosen: boolean) {
-  const { radius, chosenSpread, flatten } = MARK.disc;
+  const { radius, chosenSpread } = MARK.disc;
   const across = HEX_RADIUS * (radius[sprite] + (isChosen ? chosenSpread : 0));
-  return { across, down: across * flatten };
+  return { across, down: across * SEEN_DEPTH };
 }
 
 export function boxChosenDisc(sprite: StandingSprite): readonly Point[] {
-  const { drop, rim, thickness } = MARK.disc;
+  const { rim, thickness } = MARK.disc;
   const { across, down } = measureDisc(sprite, true);
   const line = (HEX_RADIUS * rim) / HALF;
   return [
-    { x: -across - line, y: HEX_RADIUS * drop - down - line },
-    { x: across + line, y: HEX_RADIUS * (drop + thickness) + down },
+    { x: -across - line, y: -down - line },
+    { x: across + line, y: down + line + measureRise(HEX_RADIUS * thickness) },
   ];
 }
 

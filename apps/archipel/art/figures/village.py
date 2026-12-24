@@ -15,18 +15,19 @@ def house(w,d,wall,rise,p,o,th=.035,door=True):
 YAW=-24
 def colony(rgb,c):
     p,o=P(rgb),O()
-    group(house(.27,.27,.12,.17,p,o)+[place(box(.055,.055,.12,.325,o,bevel=.007),at=(.075,.065,0))],(0,0,0),YAW,1.06)
+    group(house(.27,.27,.12,.17,p,o)+[place(box(.055,.055,.12,.325,o,bevel=.007),at=(.075,.065,0))],(0,0,0),YAW,.96)
 def town(rgb,at=(0,0,0),s=1):
     p,o=P(rgb),O()
     x,y,z=at
     group(house(.25,.33,.13,.17,p,o),(x-.115*s,y-.045*s,z),YAW,s)
-    keep=[box(.21,.21,0,.35,o,bevel=.01),pyramid(.30,.30,.34,.68,p,bevel=.010,seg=3)]
+    # low enough to leave the middle of the tile behind it to the robber
+    keep=[box(.21,.21,0,.28,o,bevel=.01),pyramid(.30,.30,.27,.515,p,bevel=.010,seg=3)]
     for k in (0,90):   # a window on both walls that show
-        w=place(prism_y([(-.026,.18),(.026,.18),(.026,.25),(0,.278),(-.026,.25)],.012,dark(),bevel=.003),at=(-.107 if k else 0,0 if k else -.107,0),yaw=-k); keep.append(w)
+        w=place(prism_y([(-.026,.14),(.026,.14),(.026,.21),(0,.238),(-.026,.21)],.012,dark(),bevel=.003),at=(-.107 if k else 0,0 if k else -.107,0),yaw=-k); keep.append(w)
     group(keep,(x+.125*s,y+.045*s,z),24,s)
-def city(rgb,c): town(rgb)
+def city(rgb,c): town(rgb,s=.9)
 def walled(rgb,c):
-    town(rgb,(0,0,.03),.92); battlements(6,.31,.09,.045,O('#c2b192'),merlon=.05,bevel=.008)
+    town(rgb,(0,.01,.03),.78); battlements(6,.252,.08,.04,O('#c2b192'),merlon=.05,bevel=.008)
 def road(n):
     def f(rgb,c):
         prism_z(road_poly(n,.125),0,.05,O(),bevel=.010,seg=3); prism_z(road_poly(n,.095,inset=.027),.045,.082,P(rgb),bevel=.014,seg=4)

@@ -1,33 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { HEX_RADIUS, measureDistance, type Point } from './board-geometry.core';
+import { HEX_RADIUS, type Point } from './board-geometry.core';
 import type { PortAnchor } from './board-layout.core';
 import { MARK } from './board-proportions.utils';
-import { measureClash, measureSpill, traceBox, traceDisc } from './board-shape.utils';
-import { traceWakes } from './board-wake.utils';
+import { measureClash, measureSpill, type Shape, traceBox } from './board-shape.utils';
+import { projectGround, SEEN_DEPTH } from './board-tilt.utils';
 import {
-  standPorts,
-  PORT_COIN_RADIUS,
   type PortLayout,
   type PortRoom,
-  traceCoin,
-  traceCornerDot,
+  standPorts,
+  traceCornerRoom,
   traceFrame,
-  traceTag,
+  traceHull,
+  traceSail,
   traceTile,
 } from './port-placing.core';
 
 const PRECISION = 9;
-const SEA: Point = { x: 0, y: HEX_RADIUS * 1.5 };
-const WOOD: PortAnchor = {
-  tile: 1,
-  trade: { kind: 'resource', resource: 'wood' },
-  corners: [
-    { x: -0.5, y: HEX_RADIUS },
-    { x: 0, y: HEX_RADIUS / 2 },
-  ],
-  sea: { x: -0.5, y: HEX_RADIUS * 2 - HEX_RADIUS / 2 },
-  outward: { x: -0.5, y: Math.sqrt(3) / 2 },
-};
+const NEAREST = 0.32;
+const { rig, hull, cornerRoom } = MARK.port;
+
 const FACING_DOWN: PortAnchor = {
   tile: 1,
   trade: { kind: 'resource', resource: 'wood' },
@@ -35,12 +26,22 @@ const FACING_DOWN: PortAnchor = {
     { x: -HEX_RADIUS / 2, y: 0 },
     { x: HEX_RADIUS / 2, y: 0 },
   ],
-  sea: SEA,
+  sea: { x: 0, y: 0.5 * SEEN_DEPTH },
   outward: { x: 0, y: 1 },
+};
+const FACING_RIGHT: PortAnchor = {
+  ...FACING_DOWN,
+  tile: 2,
+  corners: [
+    projectGround({ x: 0, y: -HEX_RADIUS / 2 }),
+    projectGround({ x: 0, y: HEX_RADIUS / 2 }),
+  ],
+  sea: { x: 0.5, y: 0 },
+  outward: { x: 1, y: 0 },
 };
 const OPEN_SEA: PortRoom = {
   frame: { left: -5, top: -5, width: 10, height: 10 },
-  tagScale: 1,
+  scale: 1,
   tokenRadius: 0.2,
   keepsToItsTile: false,
   landCentres: [],
@@ -49,281 +50,159 @@ const OPEN_SEA: PortRoom = {
   controls: [],
 };
 
-function placeOne(port: PortAnchor, room: Partial<PortRoom> = {}): PortLayout {
-  const [placed] = standPorts([port], { ...OPEN_SEA, ...room });
-  if (placed === undefined) throw new Error('no port');
-  return placed;
+function moor(ports: readonly PortAnchor[], room: Partial<PortRoom> = {}): PortLayout[] {
+  return standPorts(ports, { ...OPEN_SEA, ...room });
 }
 
-function measureGap({ coin, tag }: PortLayout): number {
-  const across = Math.max(0, Math.abs(coin.x - tag.centre.x) - tag.width / 2);
-  const down = Math.max(0, Math.abs(coin.y - tag.centre.y) - tag.height / 2);
-  return Math.hypot(across, down);
+function moorOne(port: PortAnchor, room: Partial<PortRoom> = {}): PortLayout {
+  const [moored] = moor([port], room);
+  if (moored === undefined) throw new Error('no port');
+  return moored;
 }
 
-function readSide({ coin, tag }: PortLayout): string {
-  const across = tag.centre.x - coin.x;
-  const down = tag.centre.y - coin.y;
-  if (Math.abs(across) > Math.abs(down)) return across > 0 ? 'right' : 'left';
-  return down > 0 ? 'below' : 'above';
+function measureCover(port: PortLayout, shape: Shape): number {
+  return Math.max(measureClash(traceSail(port), shape), measureClash(traceHull(port), shape));
+}
+
+function boxAround(centre: Point, width: number, height: number): Shape {
+  return traceBox({ centre, width, height });
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('the outlines of a port', () => {
-  it('traces the frame, a tile, a dot and the coin at the size each is drawn', () => {
+  it('traces the frame, a tile and the room of a corner as they are seen on the board', () => {
     const frame = traceFrame({ left: 1, top: 2, width: 4, height: 6 });
     expect([frame.left, frame.right, frame.top, frame.bottom]).toEqual([1, 5, 2, 8]);
     const tile = traceTile({ x: 1, y: 1 });
     expect(tile.right - tile.left).toBeCloseTo(1, PRECISION);
-    expect(tile.bottom - tile.top).toBeCloseTo(HEX_RADIUS * 2, PRECISION);
-    expect(traceCornerDot({ x: 0, y: 0 }).right).toBeCloseTo(
-      HEX_RADIUS * (MARK.port.dotOuter + MARK.port.dotStroke / 2),
-      PRECISION,
-    );
-    const coin = traceCoin({ ...placeOne(WOOD), coin: { x: 0, y: 0 } });
-    expect(coin.right).toBeCloseTo(PORT_COIN_RADIUS + HEX_RADIUS * MARK.port.rim, PRECISION);
+    expect(tile.bottom - tile.top).toBeCloseTo(HEX_RADIUS * 2 * SEEN_DEPTH, PRECISION);
+    const corner = traceCornerRoom({ x: 0, y: 0 });
+    expect(corner.right).toBeCloseTo(HEX_RADIUS * cornerRoom, PRECISION);
+    expect(corner.bottom).toBeCloseTo(HEX_RADIUS * cornerRoom * SEEN_DEPTH, PRECISION);
   });
 
-  it('traces the plate of the rate with its corners rounded at its own scale', () => {
-    const port = placeOne(WOOD, { tagScale: 2 });
-    const { points, left } = traceTag(port);
-    const trim = HEX_RADIUS * 2 * MARK.port.tagRadius * (2 - Math.SQRT2);
-    expect((points[0]?.x ?? 0) - left).toBeCloseTo(trim, PRECISION);
+  it('traces the sail above the hull, both at the scale of the ship', () => {
+    const moored = { ship: { x: 2, y: 3 }, scale: 2 };
+    const unit = HEX_RADIUS * 2;
+    const sail = traceSail(moored);
+    expect(sail.top).toBeCloseTo(3 + unit * (rig.drop - rig.height / 2), PRECISION);
+    expect(sail.right - 2).toBeCloseTo((unit * rig.width) / 2, PRECISION);
+    expect(sail.normals).toHaveLength(4);
+    const body = traceHull(moored);
+    expect(body.bottom).toBeCloseTo(3 + unit * (hull.drop + hull.height / 2), PRECISION);
+    expect(body.left - 2).toBeCloseTo((-unit * hull.width) / 2, PRECISION);
+    const [topLeft, topRight] = body.points;
+    expect((topLeft?.x ?? 0) - body.left).toBeCloseTo(unit * hull.topTrim, PRECISION);
+    expect(body.right - (topRight?.x ?? 0)).toBeCloseTo(unit * hull.topTrim, PRECISION);
+    const [bottomRight, bottomLeft] = body.points.slice(4);
+    expect(body.right - (bottomRight?.x ?? 0)).toBeCloseTo(unit * hull.bottomTrim, PRECISION);
+    expect((bottomLeft?.x ?? 0) - body.left).toBeCloseTo(unit * hull.bottomTrim, PRECISION);
   });
 });
+
+function measureHullSpill(port: PortLayout): number {
+  return measureSpill(traceHull(port), traceTile(port.sea));
+}
 
 describe('standPorts', () => {
-  it('stands the coin and the rate clear of the pirate, whichever port it stands before', () => {
-    const outline = traceDisc(placeOne(FACING_DOWN).coin, PORT_COIN_RADIUS);
-    for (const tile of [FACING_DOWN.tile, FACING_DOWN.tile + 1]) {
-      const port = placeOne(FACING_DOWN, { pirate: { tile, outline } });
-      expect(measureClash(traceCoin(port), outline)).toBe(0);
-      expect(measureClash(traceTag(port), outline)).toBe(0);
-    }
+  it('moors the ship off the middle of its coast at the first berth, on a free sea', () => {
+    const side = moorOne(FACING_RIGHT, { scale: 0.5 });
+    expect(side).toMatchObject({ tile: 2, trade: FACING_RIGHT.trade, scale: 0.5 });
+    expect(side.ship.x).toBeCloseTo(NEAREST, PRECISION);
+    expect(side.ship.y).toBeCloseTo(0, PRECISION);
   });
 
-  it('keeps the resource on the rate of the port the pirate stands before, until it no longer fits', () => {
-    const outline = traceDisc({ x: 100, y: 100 }, 0.1);
-    const hasGlyph = (tile: number, tagScale: number) =>
-      placeOne(WOOD, { tagScale, keepsToItsTile: true, pirate: { tile, outline } }).hasGlyph;
-    expect(hasGlyph(WOOD.tile, 2.5)).toBe(true);
-    expect(hasGlyph(WOOD.tile + 1, 2.5)).toBe(false);
-    expect(hasGlyph(WOOD.tile, 3.6)).toBe(false);
-    const generic = { ...WOOD, trade: { kind: 'generic' } } as const;
-    expect(placeOne(generic, { pirate: { tile: WOOD.tile, outline } }).hasGlyph).toBe(false);
+  it('walks out along the way its coast faces and aside along the coast, both on the ground', () => {
+    const around = boxAround({ x: 0.5, y: -0.1 }, 1, 0.5);
+    const { ship } = moorOne(FACING_RIGHT, { pieces: [around] });
+    const beyond = (ship.x - NEAREST) / 0.05;
+    const aside = ship.y / SEEN_DEPTH / 0.08;
+    expect(Math.abs(aside) + beyond).toBeGreaterThan(0);
+    for (const step of [beyond, aside]) expect(step).toBeCloseTo(Math.round(step), PRECISION);
   });
 
-  it('stands the coin off the middle of its coast, the rate below it, on a free sea', () => {
-    const port = placeOne(FACING_DOWN);
-    expect(port.coin.x).toBeCloseTo(0, PRECISION);
-    expect(port.coin.y).toBeCloseTo(0.37, PRECISION);
-    expect(port.tag.centre.x).toBeCloseTo(0, PRECISION);
-    expect(port.tag.centre.y).toBeGreaterThan(port.coin.y);
-    expect(port.hasGlyph).toBe(true);
-    expect(port).toMatchObject({ tile: 1, trade: FACING_DOWN.trade, tagScale: 1 });
-    const { tagWidth, tagMargin, tagGlyph, tagGlyphInset, tagHeight } = MARK.port;
-    expect(port.tag.width).toBeCloseTo(
-      HEX_RADIUS * (tagWidth + tagMargin + tagGlyph + tagGlyphInset),
-      PRECISION,
-    );
-    expect(port.tag.height).toBeCloseTo(HEX_RADIUS * tagHeight, PRECISION);
-  });
-
-  it('walks out along the way its coast faces, and aside along the coast', () => {
-    const { outward, corners } = WOOD;
-    const coast = { x: (corners[0].x + corners[1].x) / 2, y: (corners[0].y + corners[1].y) / 2 };
-    const measureWay = ({ coin }: PortLayout) => ({
-      beyond: (coin.x - coast.x) * outward.x + (coin.y - coast.y) * outward.y,
-      aside: (coin.y - coast.y) * outward.x - (coin.x - coast.x) * outward.y,
-    });
-    const free = measureWay(placeOne(WOOD));
-    const moved = measureWay(placeOne(WOOD, { pieces: [traceDisc(corners[0], 0.3)] }));
-    expect(free.beyond).toBeCloseTo(0.37, PRECISION);
-    expect(moved.aside).not.toBeCloseTo(free.aside, PRECISION);
-    for (const { beyond, aside } of [free, moved]) {
-      const steps = [(beyond - 0.37) / 0.05, aside / 0.08];
-      for (const step of steps) expect(step).toBeCloseTo(Math.round(step), PRECISION);
-    }
-  });
-
-  it('gives a generic port no icon and a plate as narrow as its rate', () => {
-    const port = placeOne({ ...FACING_DOWN, trade: { kind: 'generic' } }, { tagScale: 1.5 });
-    expect(port.hasGlyph).toBe(false);
-    expect(port.tag.width).toBeCloseTo(
-      HEX_RADIUS * (1.5 * MARK.port.tagWidth + MARK.port.tagMargin),
-      PRECISION,
-    );
-    expect(port.tag.height).toBeCloseTo(HEX_RADIUS * 1.5 * MARK.port.tagHeight, PRECISION);
-    const generic: PortAnchor = { ...FACING_DOWN, trade: { kind: 'generic' } };
-    const figure = traceDisc(FACING_DOWN.corners[0], 0.3);
-    expect(placeOne(generic, { pieces: [figure] }).coin).not.toEqual(placeOne(generic).coin);
-  });
-
-  it('keeps the rate against its coin on each of its four sides', () => {
-    const overlap = PORT_COIN_RADIUS + HEX_RADIUS * (MARK.port.rim - MARK.port.tagLap);
-    const corridorAcross = [
-      traceBox({ centre: { x: 0, y: -2.8 }, width: 9, height: 6 }),
-      traceBox({ centre: { x: 0, y: 3.6 }, width: 9, height: 6 }),
-    ];
-    const below = placeOne(FACING_DOWN);
-    const above = placeOne(
-      { ...FACING_DOWN, outward: { x: 0, y: -1 } },
-      {
-        frame: { left: -5, top: -5, width: 10, height: 4.85 },
-      },
-    );
-    const right = placeOne(FACING_DOWN, { controls: corridorAcross });
-    const left = placeOne(FACING_DOWN, {
-      controls: corridorAcross,
-      frame: { left: -5, top: -5, width: 5.25, height: 10 },
-    });
-    expect([below, above, right, left].map(readSide)).toEqual(['below', 'above', 'right', 'left']);
-    for (const port of [below, above, right, left])
-      expect(measureGap(port)).toBeCloseTo(overlap, PRECISION);
-  });
-
-  it('drops the icon before anything else when the object does not fit its sea tile', () => {
-    const wide = placeOne(WOOD, { keepsToItsTile: true });
-    const narrow = placeOne(WOOD, { keepsToItsTile: true, tagScale: 2.2 });
-    expect([wide.hasGlyph, narrow.hasGlyph]).toEqual([true, false]);
-    for (const port of [wide, narrow])
-      for (const part of [traceTag(port), traceCoin(port)])
-        expect(measureSpill(part, traceTile(WOOD.sea))).toBe(0);
-    expect(placeOne(WOOD, { tagScale: 2.2 }).hasGlyph).toBe(true);
-  });
-
-  it('steps aside whole from a piece on a corner it serves, never touching the rate', () => {
-    const free = placeOne(FACING_DOWN);
-    for (const corner of FACING_DOWN.corners) {
-      const figure = traceDisc(corner, 0.3);
-      const moved = placeOne(FACING_DOWN, { pieces: [figure] });
-      expect(moved.coin).not.toEqual(free.coin);
-      expect(measureClash(traceTag(moved), figure)).toBe(0);
-      expect(measureClash(traceCoin(moved), figure)).toBe(0);
-      expect(measureGap(moved)).toBeCloseTo(measureGap(free), PRECISION);
-    }
-  });
-
-  it('lets a piece touch the coin, not the rate, when nothing else is possible', () => {
-    const figure = traceBox({ centre: { x: 0, y: 0.45 }, width: 4, height: 0.6 });
-    const port = placeOne(FACING_DOWN, { pieces: [figure] });
-    expect(measureClash(traceTag(port), figure)).toBe(0);
-    expect(measureClash(traceCoin(port), figure)).toBeGreaterThan(0);
-  });
-
-  it('keeps clear of the land, the dots, its own wakes, the controls and the frame', () => {
-    const land = { x: 0, y: 0 };
-    const other = {
+  it('keeps clear of the land, its corners, the controls, the frame and its own piers', () => {
+    const land = { x: 0, y: -HEX_RADIUS * 0.75 * SEEN_DEPTH };
+    const left: PortAnchor = {
       ...FACING_DOWN,
-      tile: 2,
-      corners: [WOOD.corners[0], { x: -1, y: 0.3 }],
-    } as const;
-    const control = traceBox({ centre: { x: -1.2, y: 1.2 }, width: 1, height: 0.5 });
-    const frame = { left: -1.6, top: -1, width: 3, height: 2.6 };
-    const room = { frame, landCentres: [land], controls: [control] };
-    const [port] = standPorts([WOOD, other], { ...OPEN_SEA, ...room });
-    if (port === undefined) throw new Error('no port');
-    const dots = [...WOOD.corners, ...other.corners].map(traceCornerDot);
-    for (const part of [traceTag(port), traceCoin(port)]) {
-      for (const shape of [traceTile(land), control, ...dots])
-        expect(measureClash(part, shape)).toBe(0);
-      expect(measureSpill(part, traceFrame(frame))).toBe(0);
-    }
-    for (const wake of traceWakes(port)) expect(measureClash(traceTag(port), wake)).toBe(0);
-  });
-
-  it('never stands a port on one already placed', () => {
-    const beside = {
-      ...FACING_DOWN,
-      corners: FACING_DOWN.corners.map(({ x, y }) => ({ x: x + 0.3, y })),
+      corners: [
+        { x: 0, y: land.y + HEX_RADIUS * SEEN_DEPTH },
+        { x: 0.5, y: land.y + (HEX_RADIUS * SEEN_DEPTH) / 2 },
+      ],
+      outward: { x: 0.5, y: Math.sqrt(3) / 2 },
     };
-    const [left, right] = beside.corners;
-    if (left === undefined || right === undefined) throw new Error('no corner');
-    const [first, second] = standPorts(
-      [FACING_DOWN, { ...beside, corners: [left, right] }],
-      OPEN_SEA,
-    );
+    const control = boxAround({ x: 1.5, y: 1.2 }, 1, 0.5);
+    const frame = { left: -2, top: -2, width: 4, height: 3.4 };
+    const port = moorOne(left, { landCentres: [land], controls: [control], frame });
+    for (const shape of [control, traceTile(land), ...left.corners.map(traceCornerRoom)])
+      expect(measureCover(port, shape)).toBeLessThan(0.02);
+    expect(measureSpill(traceSail(port), traceFrame(frame))).toBe(0);
+    expect(measureSpill(traceHull(port), traceFrame(frame))).toBe(0);
+  });
+
+  it('never hides the rate behind a piece, and stands clear of the pirate', () => {
+    const free = moorOne(FACING_RIGHT);
+    const house = boxAround({ x: free.ship.x, y: free.ship.y - 0.3 }, 0.2, 0.2);
+    expect(measureClash(traceSail(free), house)).toBeGreaterThan(0);
+    const moved = moorOne(FACING_RIGHT, { pieces: [house] });
+    expect(measureClash(traceSail(moved), house)).toBe(0);
+    const pirate = { tile: 2, outline: house };
+    expect(measureCover(moorOne(FACING_RIGHT, { pirate }), house)).toBe(0);
+  });
+
+  it('never moors a ship on one already moored', () => {
+    const [first, second] = moor([FACING_RIGHT, { ...FACING_RIGHT, tile: 3 }], { scale: 0.6 });
     if (first === undefined || second === undefined) throw new Error('no port');
-    for (const part of [traceTag(second), traceCoin(second)])
-      for (const taken of [traceTag(first), traceCoin(first)])
-        expect(measureClash(part, taken)).toBe(0);
-    expect(measureDistance(first.coin, second.coin)).toBeGreaterThan(PORT_COIN_RADIUS * 2);
-  });
-});
-
-const partsOf = (port: PortLayout) => [traceTag(port), traceCoin(port)];
-
-describe('standPorts where no place is free', () => {
-  const LAND_ROW = [-1, 0, 1].map((across) => ({ x: across, y: 0.35 }));
-  const CROWDED: Partial<PortRoom> = { landCentres: LAND_ROW, tokenRadius: 0 };
-  const OFFSHORE = traceBox({ centre: { x: 0, y: 5.7 }, width: 20, height: 10 });
-  const clashWithLand = (port: PortLayout) =>
-    Math.max(
-      ...partsOf(port).flatMap((part) =>
-        LAND_ROW.map((land) => measureClash(part, traceTile(land))),
-      ),
-    );
-
-  it('covers land rather than leave the frame or stand under a control', () => {
-    const frame = { left: -5, top: -5, width: 10, height: 5.7 };
-    const framed = placeOne(FACING_DOWN, { ...CROWDED, frame });
-    const controlled = placeOne(FACING_DOWN, { ...CROWDED, controls: [OFFSHORE] });
-    expect(clashWithLand(framed)).toBeGreaterThan(0);
-    expect(clashWithLand(controlled)).toBeGreaterThan(0);
-    for (const part of partsOf(framed)) expect(measureSpill(part, traceFrame(frame))).toBe(0);
-    for (const part of partsOf(controlled)) expect(measureClash(part, OFFSHORE)).toBe(0);
+    expect(measureCover(second, traceSail(first))).toBe(0);
+    expect(measureCover(second, traceHull(first))).toBe(0);
   });
 
-  it('covers land rather than another port', () => {
-    const land = { x: 0, y: 0 };
-    const channel = [-1, 1].map((across) =>
-      traceBox({ centre: { x: across, y: 0 }, width: 1.1, height: 20 }),
+  it('faces its own coast and stays by it when nothing pushes it away', () => {
+    const { ship } = moorOne(FACING_DOWN);
+    expect(ship.x).toBeCloseTo(0, PRECISION);
+    expect(ship.y).toBeLessThan((NEAREST + 0.3) * SEEN_DEPTH);
+  });
+
+  it('keeps its hull in its own sea tile on a board that draws the sea', () => {
+    const far = { landCentres: [{ x: -0.5, y: 0 }], scale: 0.8 };
+    const kept = moorOne(FACING_RIGHT, { ...far, keepsToItsTile: true });
+    expect(measureHullSpill(kept)).toBeLessThanOrEqual(
+      measureHullSpill(moorOne(FACING_RIGHT, far)),
     );
-    const [first, second] = standPorts([FACING_DOWN, { ...FACING_DOWN, tile: 2 }], {
-      ...OPEN_SEA,
-      ...CROWDED,
+    expect(measureHullSpill(kept)).toBeLessThan(0.05);
+  });
+
+  it('covers land rather than leave the frame, hide a number or stand under a control', () => {
+    const land = { x: 0.7, y: 0 };
+    const tight = { left: -5, top: -0.8, width: 6, height: 1.2 };
+    const port = moorOne(FACING_RIGHT, { landCentres: [land], tokenRadius: 0, frame: tight });
+    expect(measureCover(port, traceTile(land))).toBeGreaterThan(0);
+    expect(measureSpill(traceHull(port), traceFrame(tight))).toBe(0);
+    const control = boxAround({ x: 1.6, y: 0 }, 1, 4);
+    const controlled = moorOne(FACING_RIGHT, {
       landCentres: [land],
-      controls: channel,
+      tokenRadius: 0,
+      controls: [control],
     });
-    if (first === undefined || second === undefined) throw new Error('no port');
-    expect(measureClash(traceTag(second), traceTile(land))).toBeGreaterThan(0);
-    for (const part of partsOf(second))
-      for (const taken of partsOf(first)) expect(measureClash(part, taken)).toBe(0);
+    expect(measureCover(controlled, control)).toBe(0);
   });
 
-  it('covers land rather than put its rate under a piece, but slips its coin under one', () => {
-    const port = placeOne(FACING_DOWN, { ...CROWDED, pieces: [OFFSHORE] });
-    expect(clashWithLand(port)).toBeGreaterThan(0);
-    expect(measureClash(traceTag(port), OFFSHORE)).toBe(0);
-    expect(measureClash(traceCoin(port), OFFSHORE)).toBeGreaterThan(0);
-  });
-
-  it('keeps the first of two places as good as each other', () => {
-    const post = traceBox({ centre: { x: 0, y: 0.6 }, width: 0.1, height: 2 });
-    const port = placeOne(FACING_DOWN, { ...CROWDED, controls: [post] });
-    expect(clashWithLand(port)).toBeGreaterThan(0);
-    expect(port.coin.x).toBeLessThan(0);
-  });
-
-  it('takes the stand listed first of two that cost the same, whichever side costs what', () => {
-    const post = traceBox({ centre: { x: 0, y: 0.359375 }, width: 0.265625, height: 1.484375 });
-    const [open, closed] = [8, 0.046875];
-    const standBetween = (wallSide: 1 | -1) => {
-      const wall = { x: wallSide * (closed + open / 2), y: 0 };
-      return placeOne(
-        { ...FACING_DOWN, trade: { kind: 'generic' } },
-        {
-          frame: {
-            left: wallSide === 1 ? -closed : -open,
-            top: -open,
-            width: open + closed,
-            height: open * 2,
-          },
-          controls: [traceBox({ centre: wall, width: open, height: open * 2 }), post],
-        },
-      );
+  it('is moved by nothing that lies out of its reach', () => {
+    const away = { x: 4, y: 0 };
+    const crowd = {
+      landCentres: [away],
+      pieces: [boxAround(away, 1, 1)],
+      controls: [boxAround(away, 1, 1)],
     };
-    expect(standBetween(-1).tag).toEqual(standBetween(1).tag);
-    expect(standBetween(-1).coin).toEqual(standBetween(1).coin);
+    expect(moorOne(FACING_RIGHT, crowd)).toEqual(moorOne(FACING_RIGHT));
+  });
+
+  it('sees every shape its ship could cover from its furthest berth', () => {
+    const wall = boxAround({ x: 0.6, y: 0 }, 0.9, 6);
+    const beyond = boxAround({ x: 1.4, y: 0 }, 0.2, 0.1);
+    const pushed = moorOne(FACING_RIGHT, { pieces: [wall] });
+    const held = moorOne(FACING_RIGHT, { pieces: [wall], controls: [beyond] });
+    expect(measureCover(held, beyond)).toBe(0);
+    expect(pushed.ship.x).toBeGreaterThanOrEqual(held.ship.x);
   });
 });

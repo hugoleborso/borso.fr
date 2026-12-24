@@ -1,4 +1,5 @@
 import { HEX_RADIUS, measureDistance, type Point } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH, unprojectGround } from '@site/lib/board/board-tilt.utils';
 import type { Bounds } from '@site/lib/board/board-layout.core';
 
 export interface Viewport {
@@ -44,11 +45,8 @@ export function boardToViewport(spot: Point, bounds: Bounds, viewport: Viewport)
 }
 
 export function measureTapReach(pixelsPerUnit: number, leastReach = HEX_RADIUS): number {
-  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / pixelsPerUnit, leastReach);
-}
-
-export function measureCornerSpacingPixels(pixelsPerUnit: number): number {
-  return HEX_RADIUS * pixelsPerUnit;
+  const shallowest = pixelsPerUnit * SEEN_DEPTH;
+  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / shallowest, leastReach);
 }
 
 export function pickNearest<TCandidate>(
@@ -78,9 +76,9 @@ export function pickTappedTarget<TTarget extends { readonly at: Point }>(
 ): TTarget | null {
   const reach = measureTapReach(computeFit(bounds, viewport).pixelsPerUnit, leastReach);
   return pickNearest(
-    clientToBoard(client, bounds, viewport),
+    unprojectGround(clientToBoard(client, bounds, viewport)),
     targets,
-    (target) => target.at,
+    (target) => unprojectGround(target.at),
     reach,
   );
 }

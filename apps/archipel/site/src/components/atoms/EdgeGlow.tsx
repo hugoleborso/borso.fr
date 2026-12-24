@@ -1,5 +1,5 @@
 import type { EdgeLayout } from '@site/lib/board/board-layout.core';
-import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 
 interface EdgeGlowProps {
@@ -10,24 +10,29 @@ interface EdgeGlowProps {
 // @FollowsBlueprint atom-plain
 export function EdgeGlow({ edge, reach }: EdgeGlowProps) {
   const { lampEdge } = MARK;
-  const half = HEX_RADIUS * lampEdge.half;
+  const reached = (end: Point): Point => ({
+    x: edge.middle.x + (end.x - edge.middle.x) * lampEdge.share,
+    y: edge.middle.y + (end.y - edge.middle.y) * lampEdge.share,
+  });
+  const start = reached(edge.start);
+  const end = reached(edge.end);
   const width = lampEdge[reach];
   return (
-    <g
-      transform={`translate(${edge.middle.x} ${edge.middle.y}) rotate(${edge.degrees})`}
-      strokeLinecap="round"
-      data-edge-mark={reach}
-    >
+    <g strokeLinecap="round" data-edge-mark={reach}>
       <line
-        x1={-half}
-        x2={half}
+        x1={start.x}
+        y1={start.y}
+        x2={end.x}
+        y2={end.y}
         strokeWidth={HEX_RADIUS * width.halo}
         strokeOpacity={lampEdge.haloOpacity}
         className="stroke-lamp-halo"
       />
       <line
-        x1={-half}
-        x2={half}
+        x1={start.x}
+        y1={start.y}
+        x2={end.x}
+        y2={end.y}
         strokeWidth={HEX_RADIUS * width.core}
         strokeOpacity={lampEdge.coreOpacity}
         className="stroke-lamp"

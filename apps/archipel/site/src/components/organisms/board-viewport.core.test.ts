@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 import {
   boardToViewport,
   clientToBoard,
   computeFit,
   MINIMUM_TAP_TARGET_PIXELS,
-  measureCornerSpacingPixels,
   measureTapReach,
   pickNearest,
   pickTappedTarget,
@@ -48,14 +48,13 @@ describe('boardToViewport', () => {
 });
 
 describe('measureTapReach', () => {
-  it('reaches half a minimum tap target on a small board and a corner spacing on a large one', () => {
-    expect(measureTapReach(10)).toBe(MINIMUM_TAP_TARGET_PIXELS / 2 / 10);
+  it('reaches half a minimum tap target on a small board, whichever way the finger is off, and a corner spacing on a large one', () => {
+    expect(measureTapReach(10)).toBeCloseTo(MINIMUM_TAP_TARGET_PIXELS / 2 / 10 / SEEN_DEPTH, 9);
     expect(measureTapReach(1000)).toBe(HEX_RADIUS);
-    expect(measureTapReach(1000, 0)).toBe(MINIMUM_TAP_TARGET_PIXELS / 2 / 1000);
-  });
-
-  it('measures the spacing between two corners in pixels', () => {
-    expect(measureCornerSpacingPixels(100)).toBeCloseTo(HEX_RADIUS * 100, 9);
+    expect(measureTapReach(1000, 0)).toBeCloseTo(
+      MINIMUM_TAP_TARGET_PIXELS / 2 / 1000 / SEEN_DEPTH,
+      9,
+    );
   });
 });
 
@@ -85,5 +84,11 @@ describe('pickTappedTarget', () => {
     const targets = [{ at: { x: 1, y: -1 } }, { at: { x: -1, y: -2 } }];
     expect(pickTappedTarget({ x: 205, y: 100 }, viewport, BOUNDS, targets)).toBe(targets[0]);
     expect(pickTappedTarget({ x: 120, y: 30 }, viewport, BOUNDS, targets)).toBeNull();
+  });
+
+  it('measures how near a target is on the tilted ground, not on the screen', () => {
+    const viewport = { left: 0, top: 0, width: 400, height: 200 };
+    const [across, away] = [{ at: { x: 1.45, y: -1 } }, { at: { x: 1, y: -1.4 } }];
+    expect(pickTappedTarget({ x: 200, y: 100 }, viewport, BOUNDS, [across, away])).toBe(across);
   });
 });

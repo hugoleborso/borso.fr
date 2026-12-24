@@ -15,6 +15,7 @@ const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const DRAWN = { developmentCard: 'knight' } as const;
 const SITE_CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url));
+const SITE_CACHE = fileURLToPath(new URL('../node_modules/.vite-browser', import.meta.url));
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -36,6 +37,7 @@ export interface ViewportSize {
 export async function startSite(): Promise<{ server: ViteDevServer; address: string }> {
   const server = await createServer({
     configFile: SITE_CONFIG,
+    cacheDir: SITE_CACHE,
     logLevel: 'error',
     server: { port: 0, proxy: {} },
   });

@@ -4,9 +4,9 @@ import type { GameState } from '@domain/game-state.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { layOutBoard } from '@site/lib/board/board-layout.core';
 import { formatShore } from '@site/lib/board/board-shore.utils';
+import { measureClash } from '@site/lib/board/board-shape.utils';
 import { cutFigureBody } from '@site/lib/board/figure-atlas.core';
 import { standPorts } from '@site/lib/board/port-placing.core';
-import { measureStrain } from '@site/lib/board/port-strain.core';
 import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
@@ -27,7 +27,7 @@ vi.mock('@site/lib/board/board-layout.core', { spy: true });
 vi.mock('@site/lib/board/board-shore.utils', { spy: true });
 vi.mock('@site/lib/board/figure-atlas.core', { spy: true });
 vi.mock('@site/lib/board/port-placing.core', { spy: true });
-vi.mock('@site/lib/board/port-strain.core', { spy: true });
+vi.mock('@site/lib/board/board-shape.utils', { spy: true });
 vi.mock('@site/lib/decision-moment.core', { spy: true });
 vi.mock('./board-figures.core', { spy: true });
 vi.mock('./board-opening.core', { spy: true });
@@ -192,9 +192,9 @@ describe('the work a board costs the game screen', () => {
 });
 
 describe('the search of the ports', () => {
-  const STANDS_OUTLINED_PER_PORT = 25;
+  const MOST_CLASHES_MEASURED_PER_PORT = 12_000;
 
-  it('outlines a few of the hundreds of stands of a port, with a city on every corner it serves', () => {
+  it('measures each port against the shapes near it alone, with a city on every corner it serves', () => {
     const view = buildFixtureView('large-sea', 'midgame');
     const cities = view.board.ports.flatMap(({ vertices }, index) =>
       vertices.map((vertex) => ({ vertex, seat: index % 6, kind: 'city' as const })),
@@ -208,9 +208,9 @@ describe('the search of the ports', () => {
     vi.clearAllMocks();
     const { ports } = openBoard(scene, { left: 0, top: 0, width: 359, height: 276 });
     expect(ports).toHaveLength(view.board.ports.length);
-    const outlined = vi.mocked(measureStrain).mock.calls.length;
-    expect(outlined).toBeGreaterThanOrEqual(ports.length);
-    expect(outlined).toBeLessThan(ports.length * STANDS_OUTLINED_PER_PORT);
+    const measured = vi.mocked(measureClash).mock.calls.length;
+    expect(measured).toBeGreaterThanOrEqual(ports.length);
+    expect(measured).toBeLessThan(ports.length * MOST_CLASHES_MEASURED_PER_PORT);
   });
 });
 

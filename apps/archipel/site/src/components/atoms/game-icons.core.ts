@@ -78,7 +78,6 @@ type MarkerConcept =
   | 'city-wall'
   | 'metropolis'
   | 'merchant'
-  | 'port'
   | 'gold-field'
   | 'desert'
   | 'hidden-tile'
@@ -244,7 +243,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.city-wall': game('stone-wall'),
   'marker.metropolis': game('castle'),
   'marker.merchant': game('wooden-sign'),
-  'marker.port': game('galleon'),
   'marker.gold-field': game('gold-nuggets'),
   'marker.desert': game('cactus'),
   'marker.hidden-tile': game('fog'),

@@ -1,8 +1,9 @@
 import type { Point } from '@site/lib/board/board-geometry.core';
 import type { PortAnchor } from '@site/lib/board/board-layout.core';
 import { measureSmallestFont, measureTokenRadius } from '@site/lib/board/board-legibility.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
 import { measureClash } from '@site/lib/board/board-shape.utils';
-import { traceTag } from '@site/lib/board/port-placing.core';
+import { traceSail } from '@site/lib/board/port-placing.core';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
 import { outlinePieces } from './board-obstacles.core';
@@ -129,7 +130,7 @@ describe('openBoard', () => {
     expect(unmeasured.opened).toEqual(scene.layout.bounds);
     expect(unmeasured.smallestFont).toBe(0);
     expect(unmeasured.ports).toHaveLength(scene.layout.ports.length);
-    expect(unmeasured.ports.every((port) => port.tagScale === 1)).toBe(true);
+    expect(unmeasured.ports.every((port) => port.scale === MARK.port.smallest)).toBe(true);
     expect(openBoard(scene, { ...VIEWPORT, height: 0 })).toEqual(unmeasured);
   });
 
@@ -141,11 +142,13 @@ describe('openBoard', () => {
     expect(measured.smallestFont).toBeGreaterThan(0);
   });
 
-  it('keeps each rate off the pieces drawn on the board', () => {
+  it('keeps each sail off the pieces drawn on the board', () => {
     const frame = { left: 0, top: 0, width: 374, height: 589 };
     const [free] = openBoard(scene, frame).ports;
     if (free === undefined) throw new Error('no port');
-    const merchant = { at: free.tag.centre, paint: { body: '', ink: '', fill: '', edge: '' } };
+    const sail = traceSail(free);
+    const middle = { x: (sail.left + sail.right) / 2, y: (sail.top + sail.bottom) / 2 };
+    const merchant = { at: middle, paint: { body: '', ink: '', fill: '', edge: '' } };
     const covered = { ...scene, merchant };
     const [moved] = openBoard(covered, frame).ports;
     const [coin] = outlinePieces({
@@ -153,7 +156,7 @@ describe('openBoard', () => {
       figures: { roads: [], standing: [], blockers: [] },
     });
     if (moved === undefined || coin === undefined) throw new Error('no port');
-    expect(moved.tag).not.toEqual(free.tag);
-    expect(measureClash(traceTag(moved), coin)).toBe(0);
+    expect(moved.ship).not.toEqual(free.ship);
+    expect(measureClash(traceSail(moved), coin)).toBe(0);
   });
 });

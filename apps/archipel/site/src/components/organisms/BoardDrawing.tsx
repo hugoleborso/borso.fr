@@ -10,8 +10,7 @@ import { LiftedTile } from '@site/components/atoms/LiftedTile';
 import { LitSea } from '@site/components/atoms/LitSea';
 import { NumberTokenMark } from '@site/components/atoms/NumberTokenMark';
 import { OffTokensClip } from '@site/components/atoms/OffTokensClip';
-import { PortCornerDots } from '@site/components/atoms/PortCornerDots';
-import { PortWakes } from '@site/components/atoms/PortWakes';
+import { PortPiers } from '@site/components/atoms/PortPiers';
 import { ShipFoam } from '@site/components/atoms/ShipFoam';
 import { Shoreline } from '@site/components/atoms/Shoreline';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
@@ -20,7 +19,7 @@ import { MerchantMark } from '@site/components/molecules/MerchantMark';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
 import { PlacedFigureMark } from '@site/components/molecules/PlacedFigureMark';
 import { FigureShadows } from '@site/components/molecules/FigureShadows';
-import { PortCoin } from '@site/components/molecules/PortCoin';
+import { PortShip } from '@site/components/molecules/PortShip';
 import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
 import { SpotHint } from '@site/components/atoms/SpotHint';
 import { TileFace } from '@site/components/molecules/TileFace';
@@ -28,9 +27,9 @@ import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
 import type { PortLayout } from '@site/lib/board/port-placing.core';
 import type { BoardTarget } from '@site/lib/board/board-targets.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
-import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';
+import { isLiftedFigure, listAfloat, listFarToNear, listUpright } from './board-figures.core';
 import { locateSpot } from './board-places.core';
-import { isPortCrossed, type TileMark } from './board-marks.core';
+import type { TileMark } from './board-marks.core';
 import type { BoardScene } from './board-scene.core';
 import { memo } from 'react';
 
@@ -75,9 +74,12 @@ export const BoardDrawing = memo(function BoardDrawing({
   const upright = listUpright(figures);
   const brassTiles = marks.tiles.filter((mark) => mark.treatment === 'brass');
   const lampTiles = marks.tiles.filter((mark) => mark.treatment === 'lamp');
-  const isCrossed = (port: PortLayout) => isPortCrossed(port, marks, figures);
-  const clearPorts = ports.filter((port) => !isCrossed(port));
-  const crossedPorts = ports.filter(isCrossed);
+  const moored = ports.map(({ tile, ship, scale }) => ({
+    key: `port-${tile}`,
+    sprite: 'port-ship' as const,
+    at: ship,
+    scale,
+  }));
   const refusedAt = locateSpot(scene.layout, refusal?.spot ?? null);
   return (
     <>
@@ -89,14 +91,14 @@ export const BoardDrawing = memo(function BoardDrawing({
         )}
       />
       <Shoreline landCentres={scene.layout.landCentres} />
-      {ports.map((port) => (
-        <PortWakes key={port.tile} port={port} />
-      ))}
       {scene.paintedTiles.map(({ tile, glyph }) => (
         <PaintedTile key={tile.id} centre={tile.centre} look={tile.look} glyph={glyph} />
       ))}
       {scene.hiddenTiles.map((tile) => (
         <HiddenTile key={tile.id} centre={tile.centre} />
+      ))}
+      {ports.map((port) => (
+        <PortPiers key={port.tile} port={port} />
       ))}
       {brassTiles.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
@@ -117,12 +119,6 @@ export const BoardDrawing = memo(function BoardDrawing({
       )}
       {listAfloat(figures).map((vessel) => (
         <ShipFoam key={vessel.key} at={vessel.at} />
-      ))}
-      {ports.map((port) => (
-        <PortCornerDots key={port.tile} port={port} />
-      ))}
-      {clearPorts.map((port) => (
-        <PortCoin key={port.tile} port={port} />
       ))}
       {marks.isDimmed ? <BoardVeil litTiles={lampTiles.map((mark) => mark.tile.centre)} /> : null}
       {lampTiles.map((mark) => (
@@ -149,17 +145,24 @@ export const BoardDrawing = memo(function BoardDrawing({
           <BrassDisc at={mark.at} sprite={mark.sprite} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
-      <FigureShadows figures={upright} />
-      {upright.map((figure) => (
-        <PlacedFigureMark
-          key={figure.key}
-          figure={figure}
-          isLifted={isLiftedFigure(figure, marks.chosenKey)}
-        />
-      ))}
-      {crossedPorts.map((port) => (
-        <PortCoin key={port.tile} port={port} />
-      ))}
+      <FigureShadows figures={[...figures.standing, ...moored]} />
+      <FigureShadows figures={figures.blockers} fallsOnTokens />
+      {listFarToNear(upright, ports).map((standing) => {
+        const isPort = standing.kind === 'port';
+        return isPort ? (
+          <PortShip
+            key={`port-${standing.port.tile}`}
+            port={standing.port}
+            smallestFont={smallestFont}
+          />
+        ) : (
+          <PlacedFigureMark
+            key={standing.figure.key}
+            figure={standing.figure}
+            isLifted={isLiftedFigure(standing.figure, marks.chosenKey)}
+          />
+        );
+      })}
       {marks.rounds.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassRound at={mark.at} />
