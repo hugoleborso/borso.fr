@@ -131,6 +131,30 @@ describe('estimateHand', () => {
     expect(estimateAfter({ kind: 'accept' }, 2)).toEqual({ wheat: 1, brick: 1 });
     expect(estimateAfter({ kind: 'accept' }, 1, { ore: 3 })).toEqual({ wheat: 1, brick: 1 });
   });
+
+  it('leaves out of a pledge what another seat answered to the same offer', () => {
+    const settled = withBuilding(makeMainPhase(0), 1, BRICK_WHEAT_CORNER);
+    const own = withHand(withHand(settled, 0, { wool: 1 }), 1, { ore: 2 });
+    const held = withHand(own, 2, { wood: 2, ore: 3 });
+    const estimateBeside = (receive: HandCardCounts, answerOfOther: TradeAnswer) => {
+      const offer: TradeOffer = {
+        id: 4,
+        from: 0,
+        give: { wool: 1 },
+        receive,
+        recipients: [1, 2],
+        answers: [
+          { seat: 1, answer: { kind: 'accept' } },
+          { seat: 2, answer: answerOfOther },
+        ],
+        expiresAt: null,
+      };
+      return estimateHand(viewOf({ ...held, trades: [offer] }, 0), 1);
+    };
+    const counter = { kind: 'counter', give: { wood: 2 }, receive: { wool: 1 } } as const;
+    expect(estimateBeside({ ore: 1 }, counter)).toEqual({ ore: 1, wheat: 1 });
+    expect(estimateBeside({ ore: 3 }, { kind: 'accept' })).toEqual({ wheat: 1, brick: 1 });
+  });
 });
 
 describe('measureChanceToHold', () => {

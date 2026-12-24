@@ -57,20 +57,24 @@ The operator lost clearly to Amateurs, which took none of their offers of two or
 
 The cause was mostly the style margins. An extra card is worth 0.25 to the greedy value, and the margins are 0.25, 0.5 and 1.0, so two for one never passed on its own. The penalty of a hand over seven cards came next. The cap of four counted cards of a kind touched 17 % of the two-for-one offers. So an answer now counts 0.5 per extra card, at every level, and the greedy value itself is unchanged, so no bot hoards.
 
-Amateur has its own rules since. It takes two cards or more for one unless that breaks a purchase it can pay other than a road, draws its corners among those of at least 65 % of the best harvest, blocks and steals without looking at the leader, and plays its second idea 30 % of the time. Confirmé and Expert keep the unweakened greedy move. In 25 games on each of plain, rush, sea and cities, with no Amateur at the table, every record is identical before and after, because bots only offer one for one.
+Amateur has its own rules since. It takes two cards or more for one unless that breaks a purchase it can make now other than a road or a ship, draws its corners among those of at least 65 % of the best harvest, blocks and steals without looking at the leader, and plays its second idea 30 % of the time. Confirmé and Expert keep the unweakened greedy move. In 25 games on each of plain, rush, sea and cities, with no Amateur at the table, every record is identical before and after, because bots only offer one for one.
 
-An offer to an Amateur is accepted this often, over 40 games. "Every offer" weighs each pair of cards, so large late hands count most.
+In a cities game those purchases include a defender and a city wall.
+
+An offer to an Amateur is accepted this often on the plain map, over 40 games. "Every offer" weighs each pair of cards, so large late hands count most.
 
 | Offer | One per seat and position | Every offer | Partner could not win that turn |
 |---|---|---|---|
 | three for one | 81.9 % | 76.6 % | 94.7 % |
 | two for one | 82.1 % | 76.9 % | 94.6 % |
 
-The Amateur of before wins this often against three new ones, where equal players win 25 %. One standard error is 1.6 points on the plain map, 2.0 at sea and 2.9 elsewhere. The sea stays just under the 40 % aimed at.
+Over 40 cities games, one offer per seat and position is accepted 87.3 % of the time at three for one and 87.5 % at two for one. Keeping the cards of a defender and a city wall costs about two points there. A seeded test in `bot-policy.core.test.ts` holds the floors of 80 % and 65 %, for partners who could not win that turn.
 
-| plain, 1000 games | rush, 300 | sea, 600 | cities, 300 |
+The Amateur of before wins this often against three new ones, where equal players win 25 %. One standard error is 1.6 points on the plain map, 2.9 in rush, 2.0 at sea and 1.4 in cities. The sea stays just under the 40 % aimed at.
+
+| plain, 1000 games | rush, 300 | sea, 600 | cities, 1200 |
 |---|---|---|---|
-| 42.8 % | 45.0 % | 39.2 % | 47.3 % |
+| 42.8 % | 45.0 % | 39.2 % | 42.3 % |
 
 Confirmé over Amateur, two seats each, on the same maps before and after:
 
@@ -79,9 +83,9 @@ Confirmé over Amateur, two seats each, on the same maps before and after:
 | plain | 400 | 62.5 % | 78.8 % |
 | rush | 400 | 57.3 % | 77.5 % |
 | sea | 200 | 54.0 % | 75.5 % |
-| cities | 200 | 69.0 % | 84.0 % |
+| cities | 200 | 69.0 % | 81.5 % |
 
-The rush, sea and cities rows, and the two sentences below, were measured while an Amateur still kept its road cards.
+The rush and sea rows, and the two sentences below, were measured while an Amateur still kept its road cards.
 
 Amateur still wins every game against Débutant, 1200 of 1200. Four Amateurs finish in 81.6 rolls against 81.7 before, over 200 games, and trade 6.4 times a game against 2.8.
 

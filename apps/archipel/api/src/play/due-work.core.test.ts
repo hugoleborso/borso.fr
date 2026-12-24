@@ -381,6 +381,18 @@ describe('selectDueWork', () => {
     }
   });
 
+  it('holds a bot until its own offer expires, whatever the expiry of an older offer', () => {
+    const table = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const older = makeOffer({ from: 3, recipients: [2], expiresAt: LATER });
+    const own = makeOffer({ id: 5, from: 1, recipients: [2], expiresAt: shift(LATER, 1) });
+    const state = { ...table, trades: [older, own] };
+    expect(listScheduledDeadlines(state, [], playedAt(EARLIER))).toContainEqual({
+      kind: 'bot-due',
+      seat: 1,
+      at: shift(LATER, 1),
+    });
+  });
+
   it('lets a bot trade with the seat that accepted, before its offer expires on a silent player', () => {
     const table = withHand(withHand(makeMainPhase(1), 1, { wood: 1 }), 2, { ore: 1 });
     const accepted = { seat: 2, answer: { kind: 'accept' } } as const;

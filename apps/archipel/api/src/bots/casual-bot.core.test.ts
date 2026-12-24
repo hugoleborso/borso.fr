@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '@domain/action.types';
 import type { GameState } from '@domain/game-state.types';
 import {
@@ -203,7 +203,7 @@ describe('chooseCasualMove', () => {
     expect(new Set(chosen).size).toBeGreaterThan(1);
   });
 
-  it('counts a corner of exactly the good share as a good one', () => {
+  it('counts a corner just above the good share as a good one', () => {
     const view = viewOf(inSetup(makeMainPhase(0)), 0);
     const corners = view.legalActions.flatMap((action) =>
       action.type === 'place-settlement'
@@ -218,6 +218,16 @@ describe('chooseCasualMove', () => {
     expect(chooseCasualMove({ ...view, legalActions }, 'merchant', NO_MISS)).toEqual(
       legalActions[1],
     );
+  });
+
+  it('draws among every corner when none of them harvests anything', () => {
+    const view = viewOf(inSetup(makeMainPhase(0)), 0);
+    const tiles = view.board.tiles.map((tile) => ({
+      ...tile,
+      face: { kind: 'revealed', terrain: 'desert', numberToken: null } as const,
+    }));
+    const barren = { ...view, board: { ...view.board, tiles } };
+    expect(chooseCasualMove(barren, 'merchant', NO_MISS)).toEqual(view.legalActions.at(-1));
   });
 
   it('lays its setup road where it is worth most', () => {
@@ -259,11 +269,13 @@ describe('chooseCasualMove', () => {
     expect(chooseCasualMove({ ...alone, legalActions: [] }, 'builder', NO_NOISE)).toBeNull();
   });
 
-  it('never misses its roll', () => {
+  it('never misses its roll, and spends no draw on it', () => {
     const holding = withDevelopmentCards(withBuilding(makeMainPhase(0), 0, 30), 0, { knight: 1 });
-    expect(chooseCasualMove(viewOf(rollPhase(holding, 0), 0), 'merchant', NO_NOISE)).toEqual({
+    const draw = vi.fn(NO_NOISE);
+    expect(chooseCasualMove(viewOf(rollPhase(holding, 0), 0), 'merchant', draw)).toEqual({
       type: 'roll',
     });
+    expect(draw).not.toHaveBeenCalled();
   });
 });
 

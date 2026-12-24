@@ -160,6 +160,7 @@ function findNeededTrade(hand: HandCardCounts): TradeTerms | null {
 
 function hasDeclinedLately(view: SeatView, seat: SeatIndex, terms: TradeTerms): boolean {
   const { rush, turn, seats } = view;
+  // Stryker disable next-line OptionalChaining: equivalent mutant, since canOffer lets a game with no rush through only on the turn of the seat
   const now = rush === null ? turn?.number : rush.interval;
   const turnsPerRound = rush === null ? seats.length : 1;
   return view.declinedTerms.some(

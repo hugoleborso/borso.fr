@@ -55,12 +55,25 @@ Held by: `bot-trade.core.test.ts` › is left out of the offer, and no offer goe
   kind and when they complete no purchase.
 Held by: `bot-trade.core.test.ts` › sees the worth of extra cards that complete no purchase, even past the fourth of a kind
 
-- An Amateur accepts two cards or more for one, unless the card asked breaks a purchase it
-  can pay now.
+- An Amateur accepts two cards or more for one, unless the card asked breaks a purchase
+  other than a road or a ship it can make now.
 Held by: `casual-trade.core.test.ts` › refuses extra cards when the card asked breaks a purchase it can make now
+
+- In a game with the city expansion, an Amateur keeps the card of a defender it can build now.
+Held by: `casual-trade.core.test.ts` › refuses extra cards for the card of a defender it can build now
+
+- In a game with the city expansion, an Amateur keeps the card of a city wall it can build now.
+Held by: `casual-trade.core.test.ts` › refuses extra cards for the card of a city wall it can build now
 
 - An Amateur gives away a card that pays for a road.
 Held by: `casual-trade.core.test.ts` › gives away a card that pays for a road
+
+- An Amateur gives away a card that pays for a ship.
+Held by: `casual-trade.core.test.ts` › gives away a card that pays for a ship it can place now
+
+- An Amateur accepts at least 80 % of the three-for-one offers and 65 % of the two-for-one
+  offers it can honour, from partners who could not win that turn.
+Held by: `bot-policy.core.test.ts` › accepts at least 80 % of three cards for one and 65 % of two for one in $label
 
 - An Amateur gives a card that breaks a purchase only when the trade completes a better one.
 Held by: `casual-trade.core.test.ts` › breaks a purchase only for a better one the trade completes

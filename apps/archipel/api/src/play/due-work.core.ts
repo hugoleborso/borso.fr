@@ -80,16 +80,12 @@ function isWaitingForAPlayer(state: GameState, offer: TradeOffer): boolean {
   );
 }
 
-function isHeldByItsOffer(state: GameState, seat: SeatIndex): boolean {
-  return state.trades.some(
-    (offer) => offer.from === seat && offer.expiresAt !== null && isWaitingForAPlayer(state, offer),
-  );
-}
-
 function fitToOwnOffer(state: GameState, seat: SeatIndex, restedAt: string): string {
-  const expiresAt = state.trades.find((offer) => offer.from === seat)?.expiresAt ?? null;
+  const offer = state.trades.find((candidate) => candidate.from === seat);
+  if (offer === undefined) return restedAt;
+  const { expiresAt } = offer;
   if (expiresAt === null) return restedAt;
-  if (isHeldByItsOffer(state, seat)) return expiresAt;
+  if (isWaitingForAPlayer(state, offer)) return expiresAt;
   return new Date(Math.min(Date.parse(restedAt), Date.parse(expiresAt))).toISOString();
 }
 

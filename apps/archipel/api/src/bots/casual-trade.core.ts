@@ -1,6 +1,14 @@
 import type { HandCardCounts } from '@domain/board/board.types';
 import { IMPROVEMENT_TRACKS } from '@domain/cities/cities.types';
-import { TOP_IMPROVEMENT_LEVEL } from '@domain/cities/improvement.core';
+import { listCitiesOf } from '@domain/cities/cities-access.core';
+import { WALL_COST, refuseWallSpot } from '@domain/cities/city-wall.core';
+import {
+  DEFENDERS_PER_LEVEL,
+  DEFENDER_COSTS,
+  countDefenders,
+  refuseFreeSpot,
+} from '@domain/cities/defender.core';
+import { TOP_IMPROVEMENT_LEVEL, readImprovement } from '@domain/cities/improvement.core';
 import type { BotStyle } from '@domain/game-settings.types';
 import type { TradeAnswer } from '@domain/game-state.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
@@ -18,6 +26,7 @@ import { readImprovementCost, readPosition } from './bot-position.core';
 import type { BotPosition } from './bot-position.types';
 import { answerByValue } from './bot-trade.core';
 import { listBuilds } from './build-plan.core';
+import { rebuildState } from './rebuilt-state.core';
 
 export const GENEROUS_RATE = 2;
 
@@ -29,18 +38,29 @@ function listNextCosts(position: BotPosition): HandCardCounts[] {
   );
 }
 
-function listImprovementCosts(view: SeatView, position: BotPosition): HandCardCounts[] {
-  const hasCity = position.buildings.some(
-    (building) => building.seat === position.seat && building.kind === 'city',
-  );
-  if (view.cities === null || !hasCity) return [];
-  return IMPROVEMENT_TRACKS.map((track) => readImprovementCost(view, track)).filter(
-    (cost) => countCards(cost) <= TOP_IMPROVEMENT_LEVEL,
-  );
+function listCityCosts(view: SeatView, { seat }: BotPosition): HandCardCounts[] {
+  const state = rebuildState(view);
+  const hasCity = listCitiesOf(state, seat).length > 0;
+  const improvements = IMPROVEMENT_TRACKS.map((track) => ({
+    cost: readImprovementCost(view, track),
+    isOpen: hasCity && readImprovement(state, seat, track) < TOP_IMPROVEMENT_LEVEL,
+  }));
+  const defender = {
+    cost: DEFENDER_COSTS.build,
+    isOpen:
+      countDefenders(state, seat, 'basic') < DEFENDERS_PER_LEVEL &&
+      state.board.vertices.some((vertex) => refuseFreeSpot(state, seat, vertex.id) === null),
+  };
+  const wall = {
+    cost: WALL_COST,
+    isOpen: state.buildings.some(({ vertex }) => refuseWallSpot(state, seat, vertex) === null),
+  };
+  return [...improvements, defender, wall].filter(({ isOpen }) => isOpen).map(({ cost }) => cost);
 }
 
 function listCosts(view: SeatView, position: BotPosition): HandCardCounts[] {
-  return [...listNextCosts(position), ...listImprovementCosts(view, position)];
+  const costs = listNextCosts(position);
+  return view.cities === null ? costs : [...costs, ...listCityCosts(view, position)];
 }
 
 function isBreakingPurchase(

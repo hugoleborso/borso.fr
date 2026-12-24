@@ -151,11 +151,11 @@ export function chooseCasualMove(view: SeatView, style: BotStyle, draw: RandomDr
 }
 
 function scoreCasualOption(view: SeatView, option: Action, style: BotStyle): number {
-  if (option.type === 'move-blocker' && option.blocker === 'blocker') {
-    return scoreBlockerTile(view, option.tile, EVEN_LEADER_SHARE);
-  }
   if (option.type === 'steal') return readPublicState(view, option.victim).handCount;
-  return scoreOption(view, option, style);
+  if (option.type !== 'move-blocker' || option.blocker === 'pirate') {
+    return scoreOption(view, option, style);
+  }
+  return scoreBlockerTile(view, option.tile, EVEN_LEADER_SHARE);
 }
 
 export function chooseCasualOption(
