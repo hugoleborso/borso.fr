@@ -27,6 +27,14 @@
   }
 }
 
+@custom-variant computer-with-strip {
+  @media (width >= 40rem) and (height < 48rem) {
+    html:has([data-top-strip]) & {
+      @slot;
+    }
+  }
+}
+
 @custom-variant short-screen {
   @media (height < 38rem) {
     @slot;

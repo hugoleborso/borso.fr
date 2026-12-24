@@ -103,7 +103,7 @@ function ChartPreviewCard({ chart, className, action }: ChartPreviewCardProps): 
       </div>
       <TextPreview
         name={t('catalog.previewTitle')}
-        className="min-h-0 flex-1 p-4"
+        className="min-h-0 flex-1 px-4 pt-2"
         firstLines={
           chordProText === null ? (
             uploadedPreview

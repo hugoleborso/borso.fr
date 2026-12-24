@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { VoteDeck } from './VoteDeck';
 
 const SONG = {
@@ -50,5 +51,15 @@ describe('the card of a vote', () => {
     fireEvent.pointerUp(card, { pointerId: 1 });
     expect(onScore).not.toHaveBeenCalled();
     expect(card.style.transform).toContain('translate(0px)');
+  });
+
+  it.each([
+    ['keeps every swipe while the page fits', 600, 'touch-none'],
+    ['leaves a vertical swipe to a page that is too tall', 900, 'touch-pan-y'],
+  ])('%s', (_case, scrollHeight, touchClass) => {
+    const restoreLayout = stubLayout({ clientHeight: 600, scrollHeight });
+    const { card } = showDeck();
+    restoreLayout();
+    expect(card.classList.contains(touchClass)).toBe(true);
   });
 });

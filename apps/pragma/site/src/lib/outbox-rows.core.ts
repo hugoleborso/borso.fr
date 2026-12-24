@@ -14,6 +14,7 @@ const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
 const IDENTIFIERS_IN_A_ROW = new RegExp(`(?:/${IDENTIFIER})+`, 'giu');
 const IDENTIFIERS_AT_THE_END = new RegExp(`(?:/${IDENTIFIER})+$`, 'iu');
+const ROW_OF_A_ROOT = new RegExp(`^/api/[^/]+/(${IDENTIFIER})$`, 'iu');
 
 export function readIdentifiers(text: string): readonly string[] {
   return text.match(ANY_IDENTIFIER) ?? [];
@@ -131,24 +132,36 @@ function identifySending(change: KeptChange): string {
   ]);
 }
 
-function identifyThing(change: KeptChange): string {
+function identifyThing(change: KeptChange, isOrderKept: boolean): string {
   const pathname = readPathname(change.path);
   const createdId = readCreatedId(change);
   const inPath = readEndingIdentifiers(pathname);
   const inBody = createdId === null ? readIdentifiers(String(change.body)) : [createdId];
   const named = inPath.length > 0 ? inPath : inBody;
-  const names = named.length > 0 ? named.toSorted() : Object.values(readRowFields(change));
-  return [pathname.replace(IDENTIFIERS_AT_THE_END, ''), ...names, ''].join('/');
+  const inOrder = isOrderKept ? named : named.toSorted();
+  const names = named.length > 0 ? inOrder : Object.values(readRowFields(change));
+  return JSON.stringify([pathname.replace(IDENTIFIERS_AT_THE_END, ''), names]);
+}
+
+function isNamedAtTheEnd(change: KeptChange): boolean {
+  return readEndingIdentifiers(readPathname(change.path)).length > 0;
+}
+
+function isHolderDeleted(refused: KeptChange, deletion: KeptChange): boolean {
+  const holder = String(ROW_OF_A_ROOT.exec(readPathname(deletion.path))?.[1]);
+  const path = readPathname(refused.path);
+  const isNamedByFields = refused.method === 'PUT' && readIdentifiers(path).length === 0;
+  const names = isNamedByFields ? Object.values(readBody(refused)) : path.split('/');
+  return names.includes(holder);
 }
 
 function isChangingSameThing(refused: KeptChange, accepted: KeptChange): boolean {
-  const [refusedThing, acceptedThing] = [identifyThing(refused), identifyThing(accepted)];
-  if (accepted.method === 'DELETE') return refusedThing.startsWith(acceptedThing);
+  const isOrderKept = isNamedAtTheEnd(refused) && isNamedAtTheEnd(accepted);
+  const isSameThing = identifyThing(refused, isOrderKept) === identifyThing(accepted, isOrderKept);
+  if (accepted.method === 'DELETE') return isSameThing || isHolderDeleted(refused, accepted);
   const isCreating = [refused, accepted].some(({ method }) => method === 'POST');
-  if (refusedThing !== acceptedThing || isCreating) return false;
-  if (refused.method === 'DELETE') {
-    return readEndingIdentifiers(readPathname(accepted.path)).length === 0;
-  }
+  if (!isSameThing || isCreating) return false;
+  if (refused.method === 'DELETE') return !isNamedAtTheEnd(accepted);
   return isWithin(readFieldNames(refused), readFieldNames(accepted));
 }
 

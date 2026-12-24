@@ -253,7 +253,9 @@ export function ChordChartViewer({
           <section
             key={sectionKey}
             className={composeClassName(
-              'mb-3 last:mb-0 rounded-md px-3 py-2',
+              'last:mb-0 rounded-md px-3',
+              isPreview ? 'mb-1' : 'mb-3',
+              isPreview && !isShaded ? null : 'py-2',
               isShaded ? SHADED_SECTION_CLASS_BY_TONE[tone] : undefined,
             )}
           >

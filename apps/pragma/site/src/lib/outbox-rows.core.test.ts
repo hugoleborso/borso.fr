@@ -346,6 +346,9 @@ describe('the refusal of a change made another way since', () => {
   const SCORES = '/api/mastery/defaults';
   const LINKS = `/api/setlists/${ONE}/sessions`;
   const MUTED = '/api/notifications/preferences';
+  const NOTE = `/api/transition-comments/${ONE}/${TWO}`;
+  const REVERSED_NOTE = `/api/transition-comments/${TWO}/${ONE}`;
+  const CLIP = `/api/sketches/${ONE}/clips/${TWO}`;
   const score = JSON.stringify({ instrumentId: TWO, memberId: ONE, score: 5 });
   const link = JSON.stringify({ sessionId: TWO });
   const muted = (category: string, over: object) => JSON.stringify({ category, ...over });
@@ -381,6 +384,26 @@ describe('the refusal of a change made another way since', () => {
       'the row that holds its own is deleted',
       ['PUT', `/api/setlists/${ONE}/entries/${TWO}`, '{"energy":3}'],
       ['DELETE', `/api/setlists/${ONE}`, null],
+    ],
+    [
+      'the composition that holds a clip is deleted',
+      ['PATCH', CLIP, '{"startSeconds":4}'],
+      ['DELETE', `/api/compositions/${ONE}`, null],
+    ],
+    [
+      'the session that holds an item of gear is deleted',
+      ['PUT', `/api/gear-items/${ONE}/${TWO}`, '{"label":"Amp"}'],
+      ['DELETE', `/api/sessions/${ONE}`, null],
+    ],
+    [
+      'the member a score is about is deleted',
+      ['PUT', SCORES, score],
+      ['DELETE', `/api/members/${ONE}`, null],
+    ],
+    [
+      'the same transition note is written again',
+      ['PUT', NOTE, '{"comment":"capo off"}'],
+      ['PUT', NOTE, '{"comment":"tune down"}'],
     ],
     ['a score is typed over a refused clearing', ['DELETE', CELL, null], ['PUT', SCORES, score]],
     ['a refused score is cleared', ['PUT', SCORES, score], ['DELETE', CELL, null]],
@@ -421,6 +444,31 @@ describe('the refusal of a change made another way since', () => {
       'another row is deleted',
       ['PUT', TASK, '{"title":"New"}'],
       ['DELETE', TASK.replace(ONE, TWO), null],
+    ],
+    [
+      'the note of the same two songs the other way round is saved',
+      ['PUT', NOTE, '{"comment":"capo off"}'],
+      ['PUT', REVERSED_NOTE, '{"comment":"tune down"}'],
+    ],
+    [
+      'the note of the same two songs the other way round is deleted',
+      ['PUT', NOTE, '{"comment":"capo off"}'],
+      ['DELETE', REVERSED_NOTE, null],
+    ],
+    [
+      'the row it belongs to is only taken out of another one',
+      ['PUT', TASK, '{"title":"New"}'],
+      ['DELETE', `/api/setlists/${TWO}/sessions/${ONE}`, null],
+    ],
+    [
+      'a row its body only mentions is deleted',
+      ['PUT', TASK, JSON.stringify({ title: 'New', assigneeId: TWO })],
+      ['DELETE', `/api/members/${TWO}`, null],
+    ],
+    [
+      'a row its creation only mentions is deleted',
+      ['POST', '/api/tasks', JSON.stringify({ title: 'New', assigneeId: TWO })],
+      ['DELETE', `/api/members/${TWO}`, null],
     ],
     [
       'only its vote is withdrawn',

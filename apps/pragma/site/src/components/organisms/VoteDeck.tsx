@@ -27,6 +27,8 @@ import {
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Badge } from '../atoms/Badge';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { useIsContentCut } from '../molecules/cut-content.hook';
+import { isCutBelow } from '../molecules/cut-content.utils';
 
 export interface DeckSong {
   readonly id: string;
@@ -49,6 +51,10 @@ export interface VoteDeckProps {
 
 const UNKNOWN_GEOMETRY: DeckGeometry = { width: 1, height: 1 };
 
+function isPageScrolling(): boolean {
+  return isCutBelow(document.documentElement);
+}
+
 // @FollowsBlueprint organism-mutation-panel
 export function VoteDeck({
   songs,
@@ -65,6 +71,9 @@ export function VoteDeck({
   const [offset, setOffset] = useState<{ x: number; y: number }>(IDLE_OFFSET);
   const [geometry, setGeometry] = useState<DeckGeometry>(UNKNOWN_GEOMETRY);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+
+  const [deck, setDeck] = useState<HTMLDivElement | null>(null);
+  const canScrollFromCard = useIsContentCut(deck, isPageScrolling);
 
   const song = songs[cardIndex];
   const hasDeckLeft = song !== undefined;
@@ -116,7 +125,10 @@ export function VoteDeck({
   }
 
   return (
-    <div className="relative mx-auto h-full max-h-60 min-h-40 w-full max-w-[320px] select-none">
+    <div
+      ref={setDeck}
+      className="relative mx-auto h-full max-h-60 min-h-40 w-full max-w-[320px] select-none"
+    >
       <div className="absolute inset-y-0 right-0 w-1/2 flex flex-col pointer-events-none">
         {SCORING_ZONES.map((scoring) => (
           <div
@@ -145,7 +157,8 @@ export function VoteDeck({
           role="group"
           aria-label={t('voting.cardLabel')}
           className={clsx(
-            'absolute inset-0 touch-pan-y rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
+            'absolute inset-0 rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
+            canScrollFromCard ? 'touch-pan-y' : 'touch-none',
             cardTransition,
           )}
           style={{
