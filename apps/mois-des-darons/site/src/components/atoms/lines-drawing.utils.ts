@@ -32,7 +32,11 @@ export function layoutLines(plot: SeriesPlot): LinesLayout {
     plot,
     POINT_ROOM,
   );
-  const band = (size.width - left) / categories.length;
+  const width = size.width - left;
+  const band = Math.min(
+    width / categories.length,
+    (width - POINT_ROOM) / (categories.length - HALF),
+  );
   const lines = series.flatMap(({ key, color, values }) => {
     const spots = values.flatMap((value, index) =>
       value === null ? [] : [{ x: left + band * (index + HALF), y: placeValue(value) }],
@@ -51,7 +55,7 @@ export function layoutLines(plot: SeriesPlot): LinesLayout {
       ...placeCategoryNames({
         categories,
         left,
-        right: size.width,
+        right: left + band * categories.length,
         baseline: namesBaseline,
         labelSize,
       }),

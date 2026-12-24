@@ -66,6 +66,21 @@ describe('layoutLines', () => {
   });
 });
 
+describe('the last point of a line', () => {
+  it('keeps the room of its dot when the days are narrower than it', () => {
+    const plot = { labelSize: 12, categories: DAYS, top: 1, writeValue: () => '' };
+    const series = [buildSeries(DAYS.map(() => 1))];
+    const place = (width: number) => {
+      const { lines, left } = layoutLines({ ...plot, series, size: { width, height: 90 } });
+      const spots = lines[0]?.spots ?? [];
+      return { left, first: spots[0]?.x ?? 0, last: spots.at(-1)?.x ?? 0 };
+    };
+    expect(place(120).last).toBeCloseTo(115);
+    const wide = place(1000);
+    expect(1000 - wide.last).toBeCloseTo(wide.first - wide.left);
+  });
+});
+
 describe('findTappedLine', () => {
   const FLAT = {
     key: 'flat',
