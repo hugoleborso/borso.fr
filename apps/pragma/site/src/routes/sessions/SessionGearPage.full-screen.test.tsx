@@ -26,6 +26,7 @@ const scene = vi.hoisted(() => ({
   close: vi.fn(),
 }));
 
+vi.mock('../../lib/second-touch.adapter', () => ({ absorbSecondTouch: vi.fn() }));
 vi.mock('../../lib/stage-scene.adapter', () => ({ openStageScene: scene.open }));
 
 const CONCERT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';

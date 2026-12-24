@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { type Location, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useNavigateTo } from '../../lib/navigation.hook';
+import { absorbSecondTouch } from '../../lib/second-touch.adapter';
 import {
   isOpenedByPicking,
   isOpenedFromThePage,
@@ -39,6 +40,7 @@ export function useStageFullScreen(): StageFullScreen {
   const enterWith = (state: object): void =>
     moveOnce(() => navigateTo({ search: selectStageSearch(search, true) }, { state }));
   const goBackToPage = (): void => {
+    absorbSecondTouch();
     if (isPageBehind) {
       void navigate(ONE_ENTRY_BACK);
       return;

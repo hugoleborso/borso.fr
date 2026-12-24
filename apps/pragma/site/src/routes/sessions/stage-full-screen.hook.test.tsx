@@ -96,6 +96,17 @@ describe('useStageFullScreen', () => {
     expect(readAddress()).toBe(`false POP ${GEAR}`);
   });
 
+  it('keeps a second touch from the page behind once it has left', () => {
+    renderAt(GEAR);
+    press('enter');
+    press('leave');
+    const isTouchLetThrough = screen
+      .getByRole('button', { name: 'enter' })
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(isTouchLetThrough).toBe(false);
+    expect(readAddress()).toBe(`false POP ${GEAR}`);
+  });
+
   it('stays on the concert when the full screen was opened from its address', () => {
     renderAt(`${GEAR}?view=stage&stage=full`);
     expect(readAddress()).toBe(`true POP ${GEAR}?view=stage&stage=full`);
