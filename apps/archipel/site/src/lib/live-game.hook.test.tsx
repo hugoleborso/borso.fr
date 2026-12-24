@@ -16,10 +16,13 @@ import {
 } from './live-game.core';
 import { gameKeys } from './queries/game.queries';
 import { useShownReaction } from './reaction.store';
-import { playTableSounds } from './table-sound.adapter';
+import { loadTableSounds, playTableSounds } from './table-sound.adapter';
 import { pulseForTurn } from './vibration.adapter';
 
-vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
+vi.mock('./table-sound.adapter', () => ({
+  loadTableSounds: vi.fn(),
+  playTableSounds: vi.fn(),
+}));
 vi.mock('./vibration.adapter', () => ({ pulseForTurn: vi.fn() }));
 
 declare global {
@@ -270,6 +273,18 @@ describe('useLiveGame', () => {
     mountProbe(SOCKET_URL);
     seedCache({ ...cache, log: [recordAt(50)] });
     expect(vi.mocked(playTableSounds)).toHaveBeenLastCalledWith(['dice']);
+  });
+
+  it('loads the sounds only once the table has a game to show', () => {
+    vi.mocked(loadTableSounds).mockClear();
+    mountProbe(SOCKET_URL);
+    expect(vi.mocked(loadTableSounds)).not.toHaveBeenCalled();
+    seedCache(makeFixtureCache());
+    expect(vi.mocked(loadTableSounds)).toHaveBeenCalled();
+    unmountProbe();
+    vi.mocked(loadTableSounds).mockClear();
+    mountProbe(SOCKET_URL);
+    expect(vi.mocked(loadTableSounds)).toHaveBeenCalledOnce();
   });
 
   it('leaves the cache empty when no game was fetched yet', () => {

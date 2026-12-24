@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import { selectActiveSeat } from './game-screen.core';
-import { listTableSounds, scheduleStrikes, type TableSound } from './table-sound.core';
+import { listTableSounds, scheduleSounds, type TableSound } from './table-sound.core';
 
 const ACTIVE = selectActiveSeat(makeFixtureView()) ?? 0;
 const OTHER = ACTIVE === 0 ? 1 : 0;
@@ -55,10 +55,6 @@ function offerTo(id: number, recipients: TradeOffer['recipients']): TradeOffer {
 const ROLL: Action = { type: 'roll' };
 const ROAD: Action = { type: 'place-road', edge: 0 };
 const END: Action = { type: 'end-turn' };
-
-function readStart(sounds: readonly TableSound[], from: number): number | undefined {
-  return scheduleStrikes(sounds, from)[0]?.startsAt;
-}
 
 // @FollowsBlueprint test-pure-unit
 describe('listTableSounds', () => {
@@ -144,36 +140,16 @@ describe('listTableSounds', () => {
   });
 });
 
-describe('scheduleStrikes', () => {
+describe('scheduleSounds', () => {
   it('starts a sound at the given time, and the second once the first has been heard', () => {
-    expect(readStart(['road'], 2)).toBe(2);
-    expect(scheduleStrikes([], 3)).toStrictEqual([]);
-    const own = scheduleStrikes(['road'], 2).length;
-    expect(scheduleStrikes(['road', 'turn'], 2)[own]?.startsAt).toBeCloseTo(2.35);
-    const dice = scheduleStrikes(['dice'], 2);
-    expect(scheduleStrikes(['dice', 'cards'], 2)[dice.length]?.startsAt).toBeCloseTo(3);
-    expect(Math.max(...dice.map((strike) => strike.startsAt))).toBeLessThan(3);
-  });
-
-  it('gives every sound its own strikes', () => {
-    const sounds: readonly TableSound[] = [
-      'dice',
-      'road',
-      'ship',
-      'settlement',
-      'city',
-      'card',
-      'cards',
-      'trade',
-      'blocker',
-      'refused',
-      'offer',
-      'turn',
-      'win',
-    ];
-    const heard = sounds.map((sound) => JSON.stringify(scheduleStrikes([sound], 0)));
-    expect(new Set(heard).size).toBe(sounds.length);
-    const knocks = scheduleStrikes(['road'], 0);
-    expect(knocks.map((strike) => strike.source)).toStrictEqual(['tone', 'noise']);
+    expect(scheduleSounds([], 3)).toStrictEqual([]);
+    expect(scheduleSounds(['road', 'turn'], 2)).toStrictEqual([
+      { sound: 'road', startsAt: 2 },
+      { sound: 'turn', startsAt: 2.35 },
+    ]);
+    expect(scheduleSounds(['dice', 'cards'], 2)).toStrictEqual([
+      { sound: 'dice', startsAt: 2 },
+      { sound: 'cards', startsAt: 3 },
+    ]);
   });
 });

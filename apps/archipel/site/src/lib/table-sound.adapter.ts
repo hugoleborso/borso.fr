@@ -1,46 +1,82 @@
 /** @DependsOnExternal browser-web-audio */
 
-import { mulberry32 } from '@borso/shared/random/seeded-generator';
+import blockerUrl from '@site/assets/sounds/blocker.mp3?no-inline';
+import cardUrl from '@site/assets/sounds/card.mp3?no-inline';
+import cardsUrl from '@site/assets/sounds/cards.mp3?no-inline';
+import cityUrl from '@site/assets/sounds/city.mp3?no-inline';
+import diceUrl from '@site/assets/sounds/dice.mp3?no-inline';
+import offerUrl from '@site/assets/sounds/offer.mp3?no-inline';
+import refusedUrl from '@site/assets/sounds/refused.mp3?no-inline';
+import roadUrl from '@site/assets/sounds/road.mp3?no-inline';
+import settlementUrl from '@site/assets/sounds/settlement.mp3?no-inline';
+import shipUrl from '@site/assets/sounds/ship.mp3?no-inline';
+import tradeUrl from '@site/assets/sounds/trade.mp3?no-inline';
+import turnUrl from '@site/assets/sounds/turn.mp3?no-inline';
+import winUrl from '@site/assets/sounds/win.mp3?no-inline';
 import { loadProfile } from './device-profile.store';
-import { type ScheduledStrike, scheduleStrikes, type TableSound } from './table-sound.core';
+import { scheduleSounds, type TableSound } from './table-sound.core';
 
 const UNLOCK_EVENTS = ['click', 'keydown', 'touchend'] as const;
-const NOISE_SECONDS = 1;
-const NOISE_SEED = 7;
-const NOISE_SPREAD = 2;
-const NOISE_SHARPNESS = 1.1;
-const SILENCE = 0.0001;
+const DECODING_SAMPLE_RATE = 44_100;
+const RUNNING_STATE = 'running';
+
+const SOUND_URLS: Readonly<Record<TableSound, string>> = {
+  blocker: blockerUrl,
+  card: cardUrl,
+  cards: cardsUrl,
+  city: cityUrl,
+  dice: diceUrl,
+  offer: offerUrl,
+  refused: refusedUrl,
+  road: roadUrl,
+  settlement: settlementUrl,
+  ship: shipUrl,
+  trade: tradeUrl,
+  turn: turnUrl,
+  win: winUrl,
+};
 
 interface GestureTarget {
   addEventListener: (type: string, listener: () => void) => void;
 }
 
-interface TableSpeaker {
-  readonly context: AudioContext;
-  readonly noise: AudioBuffer;
+interface TableAudio {
+  context: AudioContext | null;
+  readonly requested: Set<string>;
+  readonly recordings: Map<string, AudioBuffer>;
 }
 
-const audio: { speaker: TableSpeaker | null } = { speaker: null };
+const audio: TableAudio = { context: null, requested: new Set(), recordings: new Map() };
 
-function buildNoise(context: AudioContext): AudioBuffer {
-  const noise = context.createBuffer(1, context.sampleRate * NOISE_SECONDS, context.sampleRate);
-  const random = mulberry32(NOISE_SEED);
-  noise
-    .getChannelData(0)
-    .set(Float32Array.from({ length: noise.length }, () => random() * NOISE_SPREAD - 1));
-  return noise;
+async function loadRecording(decoder: BaseAudioContext, sound: string, url: string): Promise<void> {
+  try {
+    const response = await fetch(url, { priority: 'low' });
+    if (!response.ok) throw new Error(`the sound answered ${response.status}`);
+    audio.recordings.set(sound, await decoder.decodeAudioData(await response.arrayBuffer()));
+  } catch (error) {
+    audio.requested.delete(sound);
+    console.warn('table sound not loaded', sound, error);
+  }
 }
 
-function openSpeaker(): TableSpeaker | null {
-  if (typeof globalThis.AudioContext !== 'function') return null;
-  const context = new AudioContext();
-  return { context, noise: buildNoise(context) };
+// @FollowsBlueprint adapter-external-service
+export function loadTableSounds(isSoundOn: boolean = loadProfile().isSoundOn): void {
+  if (!isSoundOn || typeof globalThis.OfflineAudioContext !== 'function') return;
+  const missing = Object.entries(SOUND_URLS).filter(([sound]) => !audio.requested.has(sound));
+  if (missing.length === 0) return;
+  const decoder = new OfflineAudioContext(1, 1, DECODING_SAMPLE_RATE);
+  for (const [sound, url] of missing) {
+    audio.requested.add(sound);
+    // eslint-disable-next-line borso/no-request-fan-out-in-site -- the items are the fixed files of SOUND_URLS, served by the CDN and cached for good, and no request reaches the API
+    void loadRecording(decoder, sound, url);
+  }
 }
 
 // @FollowsBlueprint adapter-external-service
 export function unlockTableSound(): void {
-  audio.speaker ??= openSpeaker();
-  void audio.speaker?.context.resume();
+  if (typeof globalThis.AudioContext !== 'function') return;
+  audio.context ??= new AudioContext();
+  void audio.context.resume();
 }
 
 export function unlockTableSoundOnGestures(target: GestureTarget = window): void {
@@ -49,52 +85,18 @@ export function unlockTableSoundOnGestures(target: GestureTarget = window): void
   }
 }
 
-function glide(parameter: AudioParam, strike: ScheduledStrike, endsAt: number): void {
-  parameter.setValueAtTime(strike.frequency, strike.startsAt);
-  parameter.exponentialRampToValueAtTime(strike.endFrequency, endsAt);
-}
-
-function startTone({ context }: TableSpeaker, strike: ScheduledStrike, endsAt: number): AudioNode {
-  const oscillator = context.createOscillator();
-  glide(oscillator.frequency, strike, endsAt);
-  oscillator.start(strike.startsAt);
-  oscillator.stop(endsAt);
-  return oscillator;
-}
-
-function startNoise(speaker: TableSpeaker, strike: ScheduledStrike, endsAt: number): AudioNode {
-  const source = speaker.context.createBufferSource();
-  source.buffer = speaker.noise;
-  const band = speaker.context.createBiquadFilter();
-  band.type = 'bandpass';
-  band.Q.setValueAtTime(NOISE_SHARPNESS, strike.startsAt);
-  glide(band.frequency, strike, endsAt);
-  source.connect(band);
-  source.start(strike.startsAt);
-  source.stop(endsAt);
-  return band;
-}
-
-function playStrike(speaker: TableSpeaker, strike: ScheduledStrike): void {
-  const { context } = speaker;
-  const { startsAt, attack, decay, level } = strike;
-  const endsAt = startsAt + attack + decay;
-  const start = strike.source === 'noise' ? startNoise : startTone;
-  const envelope = context.createGain();
-  envelope.gain.setValueAtTime(0, startsAt);
-  envelope.gain.linearRampToValueAtTime(level, startsAt + attack);
-  envelope.gain.exponentialRampToValueAtTime(SILENCE, endsAt);
-  start(speaker, strike, endsAt).connect(envelope);
-  envelope.connect(context.destination);
-}
-
 export function playTableSounds(
   sounds: readonly TableSound[],
   isSoundOn: boolean = loadProfile().isSoundOn,
 ): void {
-  const { speaker } = audio;
-  if (speaker === null || !isSoundOn) return;
-  for (const strike of scheduleStrikes(sounds, speaker.context.currentTime)) {
-    playStrike(speaker, strike);
+  const { context } = audio;
+  if (context?.state !== RUNNING_STATE || !isSoundOn) return;
+  for (const { sound, startsAt } of scheduleSounds(sounds, context.currentTime)) {
+    const recording = audio.recordings.get(sound);
+    if (recording === undefined) continue;
+    const source = context.createBufferSource();
+    source.buffer = recording;
+    source.connect(context.destination);
+    source.start(startsAt);
   }
 }

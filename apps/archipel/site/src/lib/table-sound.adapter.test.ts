@@ -1,116 +1,91 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadTableSounds,
   playTableSounds,
   unlockTableSound,
   unlockTableSoundOnGestures,
 } from './table-sound.adapter';
 
-interface Played {
-  readonly calls: string[];
-  readonly noise: Float32Array;
-}
-
-const SAMPLE_RATE = 100;
-const played: Played = { calls: [], noise: new Float32Array(SAMPLE_RATE) };
-
-function record(call: string): void {
-  played.calls.push(call);
-}
+const EVERY_SOUND_COUNT = 13;
+const calls: string[] = [];
+const speaker = { state: 'suspended', opened: 0 };
 
 async function resumeAudio(): Promise<void> {
-  record('resume');
+  speaker.state = 'running';
   await Promise.resolve();
 }
 
-function fakeParameter(name: string) {
-  return {
-    setValueAtTime: (value: number, time: number) => {
-      record(`${name} ${value.toFixed(0)} at ${time.toFixed(2)}`);
-    },
-    linearRampToValueAtTime: (value: number, time: number) => {
-      record(`${name} up to ${value.toFixed(2)} at ${time.toFixed(3)}`);
-    },
-    exponentialRampToValueAtTime: (value: number, time: number) => {
-      record(`${name} down to ${value.toFixed(0)} at ${time.toFixed(2)}`);
-    },
-  };
-}
-
-function fakeNode(name: string) {
-  return {
-    name,
-    connect: (target: { readonly name: string }) => {
-      record(`${name} -> ${target.name}`);
-    },
-    start: (time: number) => {
-      record(`${name} starts ${time.toFixed(2)}`);
-    },
-    stop: (time: number) => {
-      record(`${name} stops ${time.toFixed(2)}`);
-    },
-  };
-}
-
 class FakeAudioContext {
-  static opened = 0;
   readonly currentTime = 1;
-  readonly sampleRate = SAMPLE_RATE;
-  readonly destination = { name: 'speakers' };
+  readonly destination = 'speakers';
   readonly resume = resumeAudio;
 
   constructor() {
-    FakeAudioContext.opened += 1;
+    speaker.opened += 1;
   }
 
-  createBuffer() {
-    return { length: SAMPLE_RATE, getChannelData: () => played.noise };
-  }
-
-  createOscillator() {
-    return { ...fakeNode('tone'), frequency: fakeParameter('pitch') };
+  get state() {
+    return speaker.state;
   }
 
   createBufferSource() {
-    return { ...fakeNode('noise'), buffer: null };
-  }
-
-  createBiquadFilter() {
-    return {
-      ...fakeNode('band'),
-      type: '',
-      frequency: fakeParameter('band'),
-      Q: fakeParameter('sharpness'),
+    const source = {
+      buffer: null,
+      connect: (target: string) => calls.push(`${String(source.buffer)} -> ${target}`),
+      start: (time: number) => calls.push(`${String(source.buffer)} at ${time.toFixed(2)}`),
     };
-  }
-
-  createGain() {
-    return { ...fakeNode('envelope'), gain: fakeParameter('level') };
+    return source;
   }
 }
 
+class FakeOfflineAudioContext {
+  readonly decodeAudioData = async (encoded: ArrayBuffer) =>
+    await Promise.resolve(new TextDecoder().decode(encoded));
+}
+
+function readSoundName(url: string): string {
+  return /(\w+)\.mp3/.exec(url)?.[1] ?? url;
+}
+
+function answerWithName(url: string): Response {
+  return new Response(readSoundName(url));
+}
+
+function stubFetch(answer: (url: string) => Response) {
+  const fetchStub = vi.fn(async (url: string) => await Promise.resolve(answer(url)));
+  vi.stubGlobal('fetch', fetchStub);
+  return fetchStub;
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
+}
+
 afterEach(() => {
-  played.calls.length = 0;
+  calls.length = 0;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 // @FollowsBlueprint test-node-adapter
 describe('table sounds, in order, because a page opens one audio context', () => {
-  it('plays nothing before a gesture has unlocked audio', () => {
-    expect(() => {
-      playTableSounds(['turn']);
-    }).not.toThrow();
-    expect(played.calls).toStrictEqual([]);
+  it('asks for no file on a browser without Web Audio, nor with the sound off', () => {
+    const fetchStub = stubFetch(answerWithName);
+    loadTableSounds(true);
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+    loadTableSounds(false);
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
-  it('opens no audio on a browser without Web Audio', () => {
-    expect(() => {
-      unlockTableSound();
-      playTableSounds(['turn']);
-    }).not.toThrow();
-    expect(played.calls).toStrictEqual([]);
+  it('plays nothing before a gesture has unlocked audio, nor without Web Audio', () => {
+    unlockTableSound();
+    playTableSounds(['turn'], true);
+    expect(calls).toStrictEqual([]);
   });
 
-  it('unlocks audio on the first click, key or touch, then plays a tone and a band of noise', () => {
+  it('unlocks one audio context on the first click, key or touch, and stays silent rather than late', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     const listeners = new Map<string, () => void>();
     unlockTableSoundOnGestures({
@@ -120,47 +95,46 @@ describe('table sounds, in order, because a page opens one audio context', () =>
     });
     expect([...listeners.keys()]).toStrictEqual(['click', 'keydown', 'touchend']);
     listeners.get('touchend')?.();
-    expect(played.calls).toStrictEqual(['resume']);
-    played.calls.length = 0;
-    playTableSounds(['road']);
-    expect(played.calls).toStrictEqual([
-      'level 0 at 1.00',
-      'level up to 0.20 at 1.003',
-      'level down to 0 at 1.09',
-      'pitch 430 at 1.00',
-      'pitch down to 301 at 1.09',
-      'tone starts 1.00',
-      'tone stops 1.09',
-      'tone -> envelope',
-      'envelope -> speakers',
-      'level 0 at 1.00',
-      'level up to 0.16 at 1.002',
-      'level down to 0 at 1.03',
-      'sharpness 1 at 1.00',
-      'band 2150 at 1.00',
-      'band down to 1290 at 1.03',
-      'noise -> band',
-      'noise starts 1.00',
-      'noise stops 1.03',
-      'band -> envelope',
-      'envelope -> speakers',
+    listeners.get('click')?.();
+    expect(speaker).toStrictEqual({ state: 'running', opened: 1 });
+    playTableSounds(['dice', 'cards'], true);
+    expect(calls).toStrictEqual([]);
+  });
+
+  it('downloads each recording once, and asks again only for one that failed', async () => {
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    const failing = stubFetch((url) =>
+      readSoundName(url) === 'win' ? new Response(null, { status: 503 }) : answerWithName(url),
+    );
+    loadTableSounds(true);
+    loadTableSounds(true);
+    await settle();
+    expect(failing).toHaveBeenCalledTimes(EVERY_SOUND_COUNT);
+    expect(new Set(failing.mock.calls.map(([url]) => url)).size).toBe(EVERY_SOUND_COUNT);
+    expect(warn).toHaveBeenCalledOnce();
+    playTableSounds(['win'], true);
+    expect(calls).toStrictEqual([]);
+    const retried = stubFetch(answerWithName);
+    loadTableSounds(true);
+    await settle();
+    expect(retried.mock.calls.map(([url]) => readSoundName(url))).toStrictEqual(['win']);
+  });
+
+  it('plays the recording of each sound, the second after the first', () => {
+    playTableSounds(['dice', 'win'], true);
+    expect(calls).toStrictEqual([
+      'dice -> speakers',
+      'dice at 1.00',
+      'win -> speakers',
+      'win at 2.00',
     ]);
   });
 
-  it('fills its noise with samples that never clip', () => {
-    expect(new Set(played.noise).size).toBeGreaterThan(SAMPLE_RATE / 2);
-    expect(played.noise.every((sample) => Math.abs(sample) <= 1)).toBe(true);
-  });
-
-  it('keeps the one audio context it opened and resumes it on the next gesture', () => {
-    vi.stubGlobal('AudioContext', FakeAudioContext);
-    unlockTableSound();
-    expect(FakeAudioContext.opened).toBe(1);
-    expect(played.calls).toStrictEqual(['resume']);
-  });
-
-  it('stays silent when the player turned the sound off', () => {
+  it('stays silent while the phone suspends its audio, or once the player turned the sound off', () => {
     playTableSounds(['win'], false);
-    expect(played.calls).toStrictEqual([]);
+    speaker.state = 'suspended';
+    playTableSounds(['win'], true);
+    expect(calls).toStrictEqual([]);
   });
 });

@@ -15,7 +15,7 @@ import {
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
-import { playTableSounds } from './table-sound.adapter';
+import { loadTableSounds, playTableSounds } from './table-sound.adapter';
 import { listTableSounds } from './table-sound.core';
 import { isTurnHandedToViewer } from './turn-pulse.core';
 import { pulseForTurn } from './vibration.adapter';
@@ -145,9 +145,11 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       const game = queryClient.getQueryData<GameCache>(key);
       playTableSounds(listTableSounds(heardGame, game));
       heardGame = game;
+      if (game !== undefined) loadTableSounds();
       scheduleWake();
     });
 
+    if (heardGame !== undefined) loadTableSounds();
     open();
     scheduleWake();
     document.addEventListener(VISIBILITY_EVENT, onVisibilityChange);

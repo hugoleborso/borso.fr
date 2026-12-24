@@ -15,3 +15,7 @@
 2026-12-24	worktree-dependencies	context	1
 2026-12-24	knowledge-triggers	context	1
 2026-12-24	no-broad-kill	refuse	1
+2026-12-24	no-discarding-reset	refuse	1
+2026-12-24	session-start	context	1
+2026-12-24	knowledge-triggers	context	1
+2026-12-24	session-start	context	1
