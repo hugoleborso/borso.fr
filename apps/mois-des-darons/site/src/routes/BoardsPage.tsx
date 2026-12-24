@@ -14,7 +14,7 @@ import type { ScreenPageProps } from './screen-page.types';
 export function BoardsPage({ competition }: ScreenPageProps) {
   const { t } = useTranslation();
   const place = usePlace();
-  const { boardId, boardVersion } = place;
+  const { boardId, boardVersion, componentId } = place;
   const boards = useBoards();
   const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion);
 
@@ -29,6 +29,13 @@ export function BoardsPage({ competition }: ScreenPageProps) {
           now={competition.now}
           onVersionChange={(version) => {
             replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
+          }}
+          enlargedId={componentId}
+          onEnlarge={(enlargedId) => {
+            openInPlace({ ...place, componentId: enlargedId });
+          }}
+          onReduce={() => {
+            closeInPlace({ ...place, componentId: null });
           }}
           onBack={() => {
             closeInPlace(openScreen('boards'));

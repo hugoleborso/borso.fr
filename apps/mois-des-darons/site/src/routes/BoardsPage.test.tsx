@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -137,6 +137,33 @@ const FULL = {
   },
   draft: { name: '', components: [buildLight({ threshold: 90 })] },
 };
+
+const MOVING = {
+  ...NOTHING,
+  id: 'moving',
+  author: MOUSTACHE,
+  published: {
+    name: 'Le film du mois',
+    components: [
+      buildNumber({ id: 'figure', slider: { dimension: 'day', mode: 'until' } }),
+      buildLine({ id: 'line', color: 'limit' }),
+      buildShares({ id: 'shares', by: 'task' }),
+      buildCrossing({ id: 'relief', kind: 'bars-3d', x: 'weekday' }),
+      buildText({ id: 'text', text: 'Qui bosse ?' }),
+    ],
+  },
+};
+const ON_5_JANUARY = '2027-01-05T11:00:00.000Z';
+
+function giveRoomToDraw() {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(210);
+}
+
+async function enlarge(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Agrandir ${name}` }));
+  return within(screen.getByRole('dialog'));
+}
 
 function visitBoards({
   boards = [PUBLISHED, WAITING],
@@ -344,6 +371,120 @@ describe('BoardsPage', () => {
     fireEvent.pointerDown(angle, { clientX: 100, clientY: 100 });
     fireEvent.pointerMove(angle, { clientX: 200, clientY: 100 });
     expect(angle.getAttribute('aria-valuetext')).toBe('340°');
+  });
+
+  it('moves the slider of a component, and opens it on its last position', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const slider = await screen.findByRole('slider', { name: 'Jour' });
+    expect(slider.getAttribute('aria-valuetext')).toBe("Jusqu'au 5 janvier");
+    const [tile] = screen.getAllByRole('listitem');
+    expect(tile?.textContent).toBe("Points du groupe40Jusqu'au 5 janvier");
+    fireEvent.change(slider, { target: { value: '3' } });
+    expect(tile?.textContent).toBe("Points du groupe0Jusqu'au 4 janvier");
+  });
+
+  it('plays a slider from its start, until a finger takes it', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    await userEvent.click(await screen.findByRole('button', { name: 'Lecture' }));
+    const slider = screen.getByRole('slider', { name: 'Jour' });
+    expect(slider.getAttribute('aria-valuetext')).toMatch(/^Jusqu'au 1(er)? janvier$/u);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    fireEvent.pointerDown(slider);
+    expect(screen.getByRole('button', { name: 'Lecture' })).toBeTruthy();
+  });
+
+  it('shows no slider that has nowhere to go', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    const slider = { dimension: 'hour', mode: 'until' } as const;
+    const published = { name: 'Le film du mois', components: [buildNumber({ slider })] };
+    visitBoards({ boards: [{ ...MOVING, published }] });
+    expect(await screen.findByText('Points du groupe')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lecture' })).toBeNull();
+  });
+
+  it('enlarges a component with its values, at the position its slider holds', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    fireEvent.change(await screen.findByRole('slider', { name: 'Jour' }), {
+      target: { value: '3' },
+    });
+    const sheet = await enlarge('Points du groupe');
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=moving&composant=figure');
+    expect(sheet.getByRole('slider').getAttribute('aria-valuetext')).toBe("Jusqu'au 4 janvier");
+    expect(sheet.getAllByRole('columnheader').map((one) => one.textContent)).toEqual([
+      'Jour',
+      'Points',
+    ]);
+    expect(sheet.getAllByRole('row').at(-1)?.textContent).toBe('5 janvier40');
+
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=moving');
+    expect(screen.getByRole('slider', { name: 'Jour' }).getAttribute('aria-valuetext')).toBe(
+      "Jusqu'au 4 janvier",
+    );
+  });
+
+  it('enlarges a text, which has no value', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const sheet = await enlarge('Qui bosse ?');
+    expect(sheet.getByRole('heading', { name: 'Texte' })).toBeTruthy();
+    expect(sheet.queryByRole('table')).toBeNull();
+  });
+
+  it('fades the other lines once a name is touched, and opens its values', async () => {
+    giveRoomToDraw();
+    replaceWith({ ...openScreen('boards'), boardId: 'moving', componentId: 'line' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const sheet = within(await screen.findByRole('dialog'));
+    const listFaded = () =>
+      [...sheet.getByRole('img').querySelectorAll('g')].map((line) =>
+        line.classList.contains('opacity-15'),
+      );
+    expect(listFaded()).not.toContain(true);
+    const [touched] = sheet.getAllByRole('row').slice(1);
+    await userEvent.click(within(touched!).getByRole('button'));
+    expect(listFaded().filter((isFaded) => !isFaded)).toHaveLength(1);
+    const opened = sheet.getByRole('button', { expanded: true });
+    expect(document.activeElement).toBe(opened);
+    expect(sheet.getAllByRole('row').at(-1)?.textContent).toBe('5 janvier40');
+    await userEvent.click(opened);
+    expect(listFaded()).not.toContain(true);
+
+    fireEvent.click(sheet.getByRole('img'), { clientX: 170, clientY: 5000 });
+    expect(sheet.queryByRole('button', { expanded: true })).toBeNull();
+  });
+
+  it('marks the share touched on the ring, and lets it go at a second touch', async () => {
+    giveRoomToDraw();
+    replaceWith({ ...openScreen('boards'), boardId: 'moving', componentId: 'shares' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const sheet = within(await screen.findByRole('dialog'));
+    const slice = sheet.getByRole('img').querySelector('path')!;
+    fireEvent.click(slice);
+    expect(sheet.getByRole('button', { name: 'Trier le garage', pressed: true })).toBeTruthy();
+    fireEvent.click(slice);
+    expect(sheet.getByRole('button', { name: 'Trier le garage', pressed: false })).toBeTruthy();
+  });
+
+  it('enlarges the 3D bars at a tap, and never at the end of a drag', async () => {
+    HTMLElement.prototype.setPointerCapture = () => undefined;
+    giveRoomToDraw();
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const drawing = await screen.findByRole('img', { name: /par jour de la semaine/u });
+    fireEvent.pointerDown(drawing, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(drawing, { clientX: 200, clientY: 100 });
+    fireEvent.pointerUp(drawing);
+    fireEvent.click(drawing);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(drawing);
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('switches between the published board and the version of its author', async () => {

@@ -1,6 +1,5 @@
-import { clsx } from 'clsx';
 import type { LegendLayout } from './chart-legend.utils';
-import { selectSeriesClass } from './series-color.core';
+import { SeriesSwatch } from './SeriesSwatch';
 
 interface ChartLegendProps {
   readonly layout: LegendLayout;
@@ -25,7 +24,7 @@ export function ChartLegend({ layout, labelSize, writeRest }: ChartLegendProps) 
     >
       {shown.map(({ key, name, color, value }) => (
         <li key={key} className="flex min-w-0 items-center gap-1.5">
-          <span className={clsx('size-2.5 shrink-0 bg-current', selectSeriesClass(color))} />
+          <SeriesSwatch color={color} />
           <span className="min-w-0 truncate leading-tight">{name}</span>
           {value === null ? null : (
             <span className="ml-auto pl-2 font-bold tabular-nums">{value}</span>

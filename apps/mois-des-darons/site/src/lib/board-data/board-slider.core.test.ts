@@ -1,11 +1,12 @@
+import { CLOSED_DIMENSION_VALUES } from '@domain/board-rules.core';
 import { describe, expect, it } from 'vitest';
 import { buildNumber, buildText } from '../../../../test/board-content-utils';
 import { buildBoardData, buildFact } from '../../../../test/board-data-utils';
 import {
+  composeSliderCourse,
   listSliderPositions,
   selectFactsAtPosition,
   selectLastPosition,
-  selectOpeningPosition,
   selectReachedValues,
 } from './board-slider.core';
 
@@ -41,10 +42,53 @@ describe('selectLastPosition', () => {
   });
 });
 
-describe('selectOpeningPosition', () => {
-  it('opens a component on its last position, and a text on its only one', () => {
-    expect(selectOpeningPosition(buildNumber(UNTIL_A_DAY), MONTH)).toBe(4);
-    expect(selectOpeningPosition(buildText(), MONTH)).toBe(0);
+describe('composeSliderCourse', () => {
+  it('lists the stops of the slider, one second each while they are few', () => {
+    const { slider } = UNTIL_A_DAY;
+    expect(composeSliderCourse(buildNumber(UNTIL_A_DAY), MONTH)).toEqual({
+      slider,
+      positions: MONTH.days,
+      stepMilliseconds: 1000,
+    });
+  });
+
+  it('plays a longer time in eight seconds, and never faster than the eye follows', () => {
+    const playOver = (count: number) =>
+      composeSliderCourse(
+        buildNumber(UNTIL_A_DAY),
+        buildBoardData({ days: CLOSED_DIMENSION_VALUES.day.slice(0, count) }),
+      )?.stepMilliseconds;
+    expect(playOver(20)).toBe(400);
+    expect(playOver(31)).toBeCloseTo(258, 0);
+    const everyHour = buildBoardData({
+      facts: [buildFact({ hour: '0' }), buildFact({ hour: '23' })],
+    });
+    const slider = { dimension: 'hour', mode: 'until' } as const;
+    expect(composeSliderCourse(buildNumber({ slider }), everyHour)?.stepMilliseconds).toBeCloseTo(
+      333,
+      0,
+    );
+  });
+
+  it('leaves a second to read a name, however many there are', () => {
+    const members = Array.from({ length: 20 }, (_, index) => ({
+      id: `m${index}`,
+      pseudo: `Daron ${index}`,
+      goalPoints: null,
+    }));
+    const slider = { dimension: 'member', mode: 'only' } as const;
+    const course = composeSliderCourse(buildNumber({ slider }), buildBoardData({ members }));
+    expect(course?.stepMilliseconds).toBe(1000);
+  });
+
+  it('has nothing to slide without a slider, or over fewer than two stops', () => {
+    expect(composeSliderCourse(buildText(), MONTH)).toBeNull();
+    expect(composeSliderCourse(buildNumber(), MONTH)).toBeNull();
+    const playOver = (days: typeof MONTH.days) =>
+      composeSliderCourse(buildNumber(UNTIL_A_DAY), buildBoardData({ days }));
+    expect(playOver([])).toBeNull();
+    expect(playOver(MONTH.days.slice(0, 1))).toBeNull();
+    expect(playOver(MONTH.days.slice(0, 2))).not.toBeNull();
   });
 });
 

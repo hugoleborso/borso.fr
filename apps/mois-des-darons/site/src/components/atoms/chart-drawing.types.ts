@@ -12,6 +12,16 @@ export interface ChartSeries {
   readonly values: readonly (number | null)[];
 }
 
+export interface SeriesFocus {
+  readonly focusedKey: string | null;
+  readonly onFocus: (key: string | null) => void;
+}
+
+export interface FocusableDrawing {
+  readonly label: string;
+  readonly focus: SeriesFocus | null;
+}
+
 export interface ChartWriting {
   readonly labelSize: number;
   readonly writeValue: (value: number) => string;

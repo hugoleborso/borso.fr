@@ -1,5 +1,6 @@
 /** @Feature boards */
 
+import { useMemo } from 'react';
 import type { Measure } from '@domain/board.types';
 import { composeBubblesFrame, readBubbles } from '../../lib/board-data/board-bubbles.core';
 import { selectChartAbsence } from '../../lib/board-data/board-series.core';
@@ -12,7 +13,7 @@ import type { DrawingProps } from './board-drawing.types';
 // @FollowsBlueprint organism-presentational
 export function BoardBubbles({ component, data, position }: DrawingProps<'bubbles'>) {
   const wording = useBoardWording(data);
-  const frame = composeBubblesFrame(component, data);
+  const frame = useMemo(() => composeBubblesFrame(component, data), [component, data]);
   const absence = selectChartAbsence(component, frame.values, data);
   if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
 

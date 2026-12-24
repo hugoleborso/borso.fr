@@ -1,26 +1,37 @@
 import { clsx } from 'clsx';
 import type { ElementSize } from '../../lib/element-size.core';
 import { centerBaseline } from './chart-labels.utils';
+import { ChartCanvas } from './ChartCanvas';
+import type { FocusableDrawing } from './chart-drawing.types';
 import { selectSeriesClass } from './series-color.core';
+import { selectFadeClass } from './series-focus.core';
 import { type ChartShare, layoutShares } from './shares-drawing.utils';
 
-interface SharesDrawingProps {
-  readonly label: string;
+interface SharesDrawingProps extends FocusableDrawing {
   readonly size: ElementSize;
   readonly shares: readonly ChartShare[];
   readonly total: string;
 }
 
 // @FollowsBlueprint atom-plain
-export function SharesDrawing({ label, size, shares, total }: SharesDrawingProps) {
+export function SharesDrawing({ label, focus, size, shares, total }: SharesDrawingProps) {
   const { shares: placed, middle, totalSize } = layoutShares(shares, size, total);
   return (
-    <svg role="img" aria-label={label} width={size.width} height={size.height}>
+    <ChartCanvas
+      label={label}
+      size={size}
+      onTap={focus === null ? undefined : ({ seriesKey }) => focus.onFocus(seriesKey)}
+    >
       {placed.map(({ key, color, path }) => (
         <path
           key={key}
           d={path}
-          className={clsx('fill-current stroke-paper stroke-2', selectSeriesClass(color))}
+          data-series={color}
+          className={clsx(
+            'fill-current stroke-paper stroke-2',
+            selectSeriesClass(color),
+            selectFadeClass(focus, color),
+          )}
         />
       ))}
       {totalSize === null ? null : (
@@ -34,6 +45,6 @@ export function SharesDrawing({ label, size, shares, total }: SharesDrawingProps
           {total}
         </text>
       )}
-    </svg>
+    </ChartCanvas>
   );
 }

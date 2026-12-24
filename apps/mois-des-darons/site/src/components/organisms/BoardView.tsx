@@ -12,12 +12,23 @@ import { LoadFailure } from './LoadFailure';
 interface BoardViewProps {
   readonly board: OpenedBoard;
   readonly now: string;
+  readonly enlargedId: string | null;
   readonly onVersionChange: (version: BoardVersion) => void;
+  readonly onEnlarge: (componentId: string) => void;
+  readonly onReduce: () => void;
   readonly onBack: () => void;
 }
 
 // @FollowsBlueprint organism-screen-that-cannot-scroll
-export function BoardView({ board, now, onVersionChange, onBack }: BoardViewProps) {
+export function BoardView({
+  board,
+  now,
+  enlargedId,
+  onVersionChange,
+  onEnlarge,
+  onReduce,
+  onBack,
+}: BoardViewProps) {
   const { t } = useTranslation();
   const { data, isError, refetch } = useBoardData(now);
   const { content, version, versions, authorPseudo } = board;
@@ -44,10 +55,21 @@ export function BoardView({ board, now, onVersionChange, onBack }: BoardViewProp
       {isError ? <LoadFailure onRetry={refetch} /> : null}
       {data === undefined ? null : (
         <BoardGrid
+          key={version}
           tiles={content.components.map((component) => ({
             id: component.id,
             cells: component.cells,
-            content: <BoardTile component={component} data={data} />,
+            content: (
+              <BoardTile
+                component={component}
+                data={data}
+                isEnlarged={component.id === enlargedId}
+                onEnlarge={() => {
+                  onEnlarge(component.id);
+                }}
+                onReduce={onReduce}
+              />
+            ),
           }))}
         />
       )}

@@ -5,21 +5,28 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 
-const WIDTH_CLASS = {
-  form: 'max-w-lg',
-  photo: 'max-w-lg lg:max-w-5xl',
+const SCROLLING_BODY = 'flex-auto gap-4 overflow-y-auto overscroll-contain px-5 pt-5 pb-safe';
+
+const LOOK_BY_WIDTH = {
+  form: { panel: 'max-h-[88dvh] max-w-lg lg:h-fit', body: SCROLLING_BODY },
+  photo: { panel: 'max-h-[88dvh] max-w-lg lg:h-fit lg:max-w-5xl', body: SCROLLING_BODY },
+  board: {
+    panel: 'h-[94dvh] max-w-7xl lg:h-[88dvh]',
+    body: 'flex-1 basis-0 pb-[env(safe-area-inset-bottom)]',
+  },
 } as const;
 
 interface SheetProps {
   readonly title: string;
   readonly onClose: () => void;
-  readonly width?: keyof typeof WIDTH_CLASS;
+  readonly width?: keyof typeof LOOK_BY_WIDTH;
   readonly children: ReactNode;
 }
 
 // @FollowsBlueprint molecule-presentational
 export function Sheet({ title, onClose, width = 'form', children }: SheetProps) {
   const { t } = useTranslation();
+  const { panel, body } = LOOK_BY_WIDTH[width];
   return (
     <dialog
       ref={openAsModalDialog}
@@ -40,8 +47,8 @@ export function Sheet({ title, onClose, width = 'form', children }: SheetProps) 
       />
       <div
         className={clsx(
-          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit',
-          WIDTH_CLASS[width],
+          'absolute inset-x-0 bottom-0 mx-auto flex w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto',
+          panel,
         )}
       >
         <header className="flex items-start gap-2 bg-butter py-2 pr-2 pl-5">
@@ -58,9 +65,7 @@ export function Sheet({ title, onClose, width = 'form', children }: SheetProps) 
             <Icon name="close" />
           </Button>
         </header>
-        <div className="flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-5 pb-safe">
-          {children}
-        </div>
+        <div className={clsx('flex min-h-0 flex-col', body)}>{children}</div>
       </div>
     </dialog>
   );

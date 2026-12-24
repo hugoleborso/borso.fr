@@ -1,22 +1,30 @@
-import type { SeriesPlot } from './chart-drawing.types';
-import { layoutLines } from './lines-drawing.utils';
+import { clsx } from 'clsx';
+import type { FocusableDrawing, SeriesPlot } from './chart-drawing.types';
+import { findTappedLine, layoutLines } from './lines-drawing.utils';
+import { ChartCanvas } from './ChartCanvas';
 import { ChartTexts } from './ChartTexts';
 import { selectSeriesClass } from './series-color.core';
+import { selectFadeClass } from './series-focus.core';
 
 const END_RADIUS = 4;
 
 // @FollowsBlueprint atom-plain
-export function LinesDrawing({ label, ...plot }: SeriesPlot & { readonly label: string }) {
+export function LinesDrawing({ label, focus, ...plot }: SeriesPlot & FocusableDrawing) {
   const { size, labelSize } = plot;
   const { left, baseline, ticks, lines, texts } = layoutLines(plot);
   return (
-    <svg role="img" aria-label={label} width={size.width} height={size.height} fontSize={labelSize}>
+    <ChartCanvas
+      label={label}
+      size={size}
+      labelSize={labelSize}
+      onTap={focus === null ? undefined : (tap) => focus.onFocus(findTappedLine(lines, tap))}
+    >
       {ticks.map(({ value, y }) => (
         <path key={value} d={`M${left} ${y}H${size.width}`} className="stroke-line" />
       ))}
       <path d={`M${left} ${baseline}H${size.width}`} className="stroke-ink" />
       {lines.toReversed().map(({ key, color, points, end }) => (
-        <g key={key} className={selectSeriesClass(color)}>
+        <g key={key} className={clsx(selectSeriesClass(color), selectFadeClass(focus, key))}>
           <polyline
             points={points}
             fill="none"
@@ -33,6 +41,6 @@ export function LinesDrawing({ label, ...plot }: SeriesPlot & { readonly label: 
         </g>
       ))}
       <ChartTexts texts={texts} />
-    </svg>
+    </ChartCanvas>
   );
 }

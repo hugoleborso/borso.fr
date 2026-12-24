@@ -181,7 +181,18 @@
     "bubble-size": "taille : {{measure}}",
     "view-angle": "Angle de vue",
     "rest_one": "et {{count}} autre",
-    "rest_other": "et {{count}} autres"
+    "rest_other": "et {{count}} autres",
+    "enlarge": "Agrandir {{title}}",
+    "kind": {
+      "text": "Texte"
+    },
+    "play": "Lecture",
+    "pause": "Pause",
+    "until": {
+      "day": "Jusqu'au {{name}}",
+      "hour": "Jusqu'à {{name}}"
+    },
+    "share": "Part"
   },
   "tasks": {
     "views": "Listes",

@@ -65,3 +65,20 @@ Held by: `board-bubbles.core.test.ts` › has no bubble for a value the slider h
 - A member without a goal has no bubble once any of the three measures is a share
   of the goal.
 Held by: `board-bubbles.core.test.ts` › leaves out who has no goal when %s is a share of it
+
+## Values
+
+- The table under an enlarged component writes what its drawing shows. A value its
+  slider has not reached is blank, never 0, and its rows never change place while the
+  slider moves.
+Held by: `board-values.core.test.ts` › gives bars of one colour a row each, blank past the slider
+- « Autres » opens on each value it groups, so no value of a ring is lost.
+Held by: `board-values.core.test.ts` › opens the others of the shares on each task they hold, the largest first
+
+## Slider
+
+- A slider with fewer than two positions does not show.
+Held by: `board-slider.core.test.ts` › has nothing to slide without a slider, or over fewer than two stops
+- A slider plays from its start once it is at its end, and stops when a finger takes it
+  or when its component leaves the page.
+Held by: `site/src/components/molecules/slider-play.hook.test.tsx` › starts over from the last position, and stops once back there

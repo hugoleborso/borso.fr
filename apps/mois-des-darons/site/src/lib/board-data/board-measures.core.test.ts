@@ -1,7 +1,7 @@
 import { MEASURES } from '@domain/board.types';
 import { describe, expect, it } from 'vitest';
 import { buildBoardData, buildFact } from '../../../../test/board-data-utils';
-import { computeMeasure, roundMeasure } from './board-measures.core';
+import { computeMeasure, readMeasure, roundMeasure } from './board-measures.core';
 
 const MONTH = buildBoardData({
   facts: [
@@ -52,5 +52,13 @@ describe('roundMeasure', () => {
   it('keeps one decimal of the points per success', () => {
     expect(roundMeasure('points-per-success', 143.75)).toBe(143.8);
     expect(roundMeasure('points-per-success', 143.74)).toBe(143.7);
+  });
+});
+
+describe('readMeasure', () => {
+  it('gives the value the screen shows, or none without a goal', () => {
+    expect(readMeasure('points-per-success', MONTH)).toBe(143.8);
+    expect(readMeasure('goal-share', MONTH)).toBe(46);
+    expect(readMeasure('goal-share', { facts: [], members: [] })).toBeNull();
   });
 });

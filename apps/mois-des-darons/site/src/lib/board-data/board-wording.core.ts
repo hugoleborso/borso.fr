@@ -1,4 +1,10 @@
-import type { BoardComponent, BoardFilter, Dimension, Measure } from '@domain/board.types';
+import type {
+  BoardComponent,
+  BoardFilter,
+  BoardSlider,
+  Dimension,
+  Measure,
+} from '@domain/board.types';
 import { TASK_LIMITS } from '@domain/task-limit.core';
 import type { TFunction } from 'i18next';
 import {
@@ -172,6 +178,10 @@ export function describeMeasure(measure: Measure, translate: TFunction): string 
   return translate(LABEL_KEY_BY_MEASURE[measure]);
 }
 
+export function describeDimension(dimension: Dimension, translate: TFunction): string {
+  return startInUpperCase(translate(GROUPING_KEY_BY_DIMENSION[dimension]));
+}
+
 export function describeBubbleSize(measure: Measure, translate: TFunction): string {
   return translate('boards.bubble-size', {
     measure: startInLowerCase(describeMeasure(measure, translate)),
@@ -210,6 +220,26 @@ export function listValueNames(
   return [name, ...shortenings.map((shorten) => shorten(value))].map(startInUpperCase);
 }
 
+export function describeValue(
+  dimension: Dimension,
+  value: string,
+  data: BoardData,
+  translate: TFunction,
+): string {
+  return listValueNames(dimension, value, data, translate).slice(0, 1).join();
+}
+
+export function describePosition(
+  { dimension, mode }: BoardSlider,
+  value: string,
+  data: BoardData,
+  translate: TFunction,
+): string {
+  const name = describeValue(dimension, value, data, translate);
+  if (mode === 'only') return name;
+  return translate(dimension === 'hour' ? 'boards.until.hour' : 'boards.until.day', { name });
+}
+
 export function describeValueGroup(
   dimension: Dimension,
   { color, values }: ValueGroup,
@@ -217,9 +247,7 @@ export function describeValueGroup(
   translate: TFunction,
 ): string {
   if (color === 'other') return translate('boards.others');
-  return values
-    .flatMap((value) => listValueNames(dimension, value, data, translate).slice(0, 1))
-    .join();
+  return values.map((value) => describeValue(dimension, value, data, translate)).join();
 }
 
 export function describeShare(value: number, total: number): string {

@@ -1,6 +1,6 @@
 import type { BoardComponent, BoardSlice, Measure } from '@domain/board.types';
 import type { BoardData } from './board-facts.core';
-import { computeMeasure, roundMeasure } from './board-measures.core';
+import { readMeasure } from './board-measures.core';
 import { selectFactsAtPosition, selectLastPosition } from './board-slider.core';
 
 export type LightComponent = Extract<BoardComponent, { kind: 'light' }>;
@@ -28,8 +28,7 @@ export function readFigure(
   data: BoardData,
   position: number = selectLastPosition(slice, data),
 ): number | null {
-  const value = computeMeasure(measure, selectFactsAtPosition(slice, data, position));
-  return value === null ? null : roundMeasure(measure, value);
+  return readMeasure(measure, selectFactsAtPosition(slice, data, position));
 }
 
 export function readLight(light: LightComponent, data: BoardData, position?: number): LightReading {

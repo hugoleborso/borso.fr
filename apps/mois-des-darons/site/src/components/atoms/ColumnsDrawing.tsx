@@ -1,23 +1,35 @@
 import { clsx } from 'clsx';
-import type { SeriesPlot } from './chart-drawing.types';
+import type { FocusableDrawing, SeriesPlot } from './chart-drawing.types';
 import { layoutColumns } from './columns-drawing.utils';
+import { ChartCanvas } from './ChartCanvas';
 import { ChartTexts } from './ChartTexts';
 import { selectSeriesClass } from './series-color.core';
+import { selectFadeClass } from './series-focus.core';
 
 // @FollowsBlueprint atom-plain
-export function ColumnsDrawing({ label, ...plot }: SeriesPlot & { readonly label: string }) {
+export function ColumnsDrawing({ label, focus, ...plot }: SeriesPlot & FocusableDrawing) {
   const { size, labelSize } = plot;
   const { left, baseline, ticks, bars, texts } = layoutColumns(plot);
   return (
-    <svg role="img" aria-label={label} width={size.width} height={size.height} fontSize={labelSize}>
+    <ChartCanvas
+      label={label}
+      size={size}
+      labelSize={labelSize}
+      onTap={focus === null ? undefined : ({ seriesKey }) => focus.onFocus(seriesKey)}
+    >
       {ticks.map(({ value, y }) => (
         <path key={value} d={`M${left} ${y}H${size.width}`} className="stroke-line" />
       ))}
       <path d={`M${left} ${baseline}H${size.width}`} className="stroke-ink" />
       {bars.map(({ key, color, ...box }) => (
-        <rect key={key} {...box} className={clsx('fill-current', selectSeriesClass(color))} />
+        <rect
+          key={key}
+          {...box}
+          data-series={color}
+          className={clsx('fill-current', selectSeriesClass(color), selectFadeClass(focus, color))}
+        />
       ))}
       <ChartTexts texts={texts} />
-    </svg>
+    </ChartCanvas>
   );
 }

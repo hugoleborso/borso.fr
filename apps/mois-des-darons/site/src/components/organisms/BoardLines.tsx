@@ -1,5 +1,6 @@
 /** @Feature boards */
 
+import { useMemo } from 'react';
 import {
   composeSeriesFrame,
   readSeries,
@@ -13,22 +14,24 @@ import { listChartSeries, listLinesLegend } from './board-chart.core';
 import type { DrawingProps } from './board-drawing.types';
 
 // @FollowsBlueprint organism-presentational
-export function BoardLines({ component, data, position }: DrawingProps<'line'>) {
+export function BoardLines({ component, data, position, focus }: DrawingProps<'line'>) {
   const wording = useBoardWording(data);
-  const frame = composeSeriesFrame(component, data);
+  const frame = useMemo(() => composeSeriesFrame(component, data), [component, data]);
   const absence = selectChartAbsence(component, frame.groups, data);
   if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
 
-  const { x, y } = component;
+  const { x, y, color } = component;
   const series = readSeries(component, frame, data, position);
   const writeValue = (value: number) => wording.writeFigure(y, value);
-  const legendEntries = listLinesLegend(component, series, wording.nameGroup, writeValue);
+  const legendEntries =
+    focus === null ? listLinesLegend(component, series, wording.nameGroup, writeValue) : [];
   return (
     <ChartFrame
       legend={{ shape: 'wide', entries: legendEntries, writeRest: wording.writeRest }}
       drawPlot={(size, labelSize) => (
         <LinesDrawing
           label={wording.nameComponent(component)}
+          focus={color === null ? null : focus}
           size={size}
           labelSize={labelSize}
           categories={frame.categories.map((key) => ({

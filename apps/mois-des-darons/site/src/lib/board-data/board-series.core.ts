@@ -8,7 +8,7 @@ import {
 import { SERIES_COLORS, type SeriesColor } from '../series-color.types';
 import { listDimensionValues, listKeptValues, selectFactGroup } from './board-dimensions.core';
 import type { BoardData, BoardFact } from './board-facts.core';
-import { computeMeasure, computeTotal, type FactGroup, roundMeasure } from './board-measures.core';
+import { computeMeasure, computeTotal, type FactGroup, readMeasure } from './board-measures.core';
 import {
   listSliderPositions,
   selectFactsAtPosition,
@@ -141,11 +141,10 @@ function readValues(
   const factsByCategory = indexFactsBy(x, facts);
   return categories.map((category, index) => {
     const counted = isCumulative ? categories.slice(0, index + 1) : [category];
-    const value = computeMeasure(y, {
+    return readMeasure(y, {
       facts: counted.flatMap((one) => factsByCategory.get(one) ?? []),
       members: x === 'member' ? members.filter(({ id }) => id === category) : members,
     });
-    return value === null ? null : roundMeasure(y, value);
   });
 }
 

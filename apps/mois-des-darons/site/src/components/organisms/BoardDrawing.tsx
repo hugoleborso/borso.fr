@@ -34,7 +34,8 @@ export function BoardDrawing<Kind extends ComponentKind>({
   component,
   data,
   position,
+  focus,
 }: BoardDrawingProps<Kind>) {
   const Drawing: DrawingByKind[Kind] = DRAWING_BY_KIND[kind];
-  return createElement<DrawingProps<Kind>>(Drawing, { component, data, position });
+  return createElement<DrawingProps<Kind>>(Drawing, { component, data, position, focus });
 }

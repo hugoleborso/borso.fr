@@ -199,9 +199,11 @@ Bubbles have one colour and carry their name. The 3D bars are drawn back to fron
 |---|---|
 | `site/src/components/molecules/slider-play.hook.ts` | `hook-timer-owned-by-handlers` |
 | `site/src/components/molecules/SliderBar.tsx` | `molecule-presentational` |
-| `site/src/lib/board-data/board-values.core.ts` (rows of the table) | `core-view-projection` |
+| `site/src/lib/board-data/board-values.core.ts` (rows of the table), `board-values.types.ts` | `core-view-projection`, `domain-types-module` |
 | `site/src/components/molecules/ValuesTable.tsx` | `molecule-presentational` |
-| `site/src/components/organisms/BoardComponentSheet.tsx` | `organism-presentational` |
+| `site/src/components/organisms/BoardComponentSheet.tsx`, `BoardValues.tsx` | `organism-presentational` |
+| `site/src/components/atoms/ChartCanvas.tsx`, `SeriesSwatch.tsx`, `series-focus.core.ts` | `atom-plain`, `core-decision` |
+| `site/src/lib/shown-focus.adapter.ts` | `ref-callback-browser-api` |
 
 A slider starts on its last position, and play from there starts over. The timer stops when a finger takes the slider and when the tile leaves the page, through the cleanup of a ref callback, since the repository has no `useEffect`. A slider with no position, before January, does not show. `Sheet.tsx` gains a `board` width whose body does not scroll.
 
@@ -249,7 +251,7 @@ Changed: `boards.queries.ts` (propose, decide, delete), `BoardView.tsx`, `BoardC
 | The install band hides the last cells on a phone browser | medium | The band is in the flow of the shell, so the grid shrinks above it. Slice 3 checks it with the band open | Screenshot at 375 x 667 before it is dismissed |
 | Labels lost or on top of each other | medium | The label rules above, asserted by the geometry tests | Eyes on the seeded boards at both widths, in `/visual-validation` |
 | Colours that a colour-blind reader mixes up | medium | Legend, table, and a touch that fades the others | Gate 3, run again if a colour changes |
-| Sliding is slow on an old phone | low | Scale computed once, one component redrawn | Unknown today. Measure one slide of the seeded 3D bars with the CPU slowed 4 times in slice 6 and write the number in the pull request |
+| Sliding is slow on an old phone | low | Scale computed once, one component redrawn | Measured in slice 6 on the built site, processor slowed 4 times: at most 77 ms from the move to the last change of a chart, on every slider of three test boards, at 375 px. The drawing follows the slider with `useDeferredValue`, so the slider itself answers first |
 | The last letters typed are lost when the browser closes within 600 ms | low | Tap saves are immediate, and leaving the composer saves | Accepted. The author sees the shorter text at the next visit |
 | Two devices of one author overwrite each other | low | Last save wins, as the spec says | Accepted |
 | The test clock moved back shows successes the ranking hides | low | None. `GET /api/successes` has no upper date, and production has no test clock | Only on a preview where the clock went back after a declaration |

@@ -271,7 +271,7 @@ Lives in: `domain/`
 
 Invariants: `domain/INVARIANTS.md`
 
-- Code: `Dimension`, `BoardFilter`, `BoardSlider`
+- Code: `Dimension`, `BoardFilter`
 
 Often confused with a **measure**, the number computed for each group.
 
@@ -323,6 +323,29 @@ Lives in: `site/src/lib/board-data/`
 Invariants: `site/src/lib/board-data/INVARIANTS.md`
 
 - Code: `composeBubblesFrame`, `readBubbles`
+
+## Values
+
+The numbers a component draws, as a table under or beside it once it is enlarged.
+A row with a colour or a crossing opens on its own values when it is touched.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `prepareValues`, `ReadValues`, `ValuesTable`
+
+## Slider
+
+The control under a component that walks through one dimension, by hand or by playing.
+Each stop is a **position**. It shows everything up to the position, or the position
+alone.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardSlider`, `SliderCourse`, `composeSliderCourse`, `useSliderPlay`
 
 ## Fact
 

@@ -1,4 +1,4 @@
-import type { BoardFilter } from '@domain/board.types';
+import type { BoardFilter, BoardSlider } from '@domain/board.types';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,9 +17,11 @@ import {
   composeComponentTitle,
   describeAbsence,
   describeBubbleSize,
+  describeDimension,
   describeFigure,
   describeLight,
   describeMeasure,
+  describePosition,
   describeShare,
   describeValueGroup,
   listValueNames,
@@ -173,5 +175,25 @@ describe('describeMeasure', () => {
   it('names the axes and the size of the bubbles', () => {
     expect(describeMeasure('active-days', i18next.t)).toBe('Jours actifs');
     expect(describeBubbleSize('active-days', i18next.t)).toBe('taille : jours actifs');
+  });
+});
+
+describe('describeDimension', () => {
+  it('names a column of the values', () => {
+    expect(describeDimension('weekday', i18next.t)).toBe('Jour de la semaine');
+  });
+});
+
+function writePosition({ dimension, mode }: BoardSlider, value: string): string {
+  return describePosition({ dimension, mode }, value, DATA, i18next.t);
+}
+
+describe('describePosition', () => {
+  it('says how far a slider has gone, or the one value it shows', () => {
+    const day = '2027-01-24';
+    expect(writePosition({ dimension: 'day', mode: 'until' }, day)).toBe("Jusqu'au 24 janvier");
+    expect(writePosition({ dimension: 'hour', mode: 'until' }, '14')).toMatch(/^Jusqu'à 14\sh$/u);
+    expect(writePosition({ dimension: 'day', mode: 'only' }, day)).toBe('24 janvier');
+    expect(writePosition({ dimension: 'member', mode: 'only' }, 'moustache')).toBe('Moustache');
   });
 });

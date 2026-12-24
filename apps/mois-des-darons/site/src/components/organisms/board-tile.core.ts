@@ -1,5 +1,10 @@
 import type { BoardComponent } from '@domain/board.types';
 
+export const TILE_TONE_CLASS = {
+  poster: 'bg-ink text-butter',
+  paper: 'bg-paper',
+} as const;
+
 // @FollowsBlueprint core-decision
 export function selectTileTone(component: BoardComponent): 'poster' | 'paper' {
   return component.kind === 'text' && component.isPoster ? 'poster' : 'paper';

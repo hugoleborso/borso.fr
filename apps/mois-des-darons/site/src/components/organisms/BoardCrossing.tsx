@@ -1,7 +1,7 @@
 /** @Feature boards */
 
 import type { Dimension } from '@domain/board.types';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { composeCrossingFrame, readCrossing } from '../../lib/board-data/board-crossing.core';
 import { selectChartAbsence } from '../../lib/board-data/board-series.core';
 import { useBoardWording } from '../../lib/board-data/board-wording.hook';
@@ -18,7 +18,7 @@ interface BoardCrossingProps extends DrawingProps<'heat' | 'bars-3d'> {
 // @FollowsBlueprint organism-presentational
 export function BoardCrossing({ component, data, position, drawCrossing }: BoardCrossingProps) {
   const wording = useBoardWording(data);
-  const frame = composeCrossingFrame(component, data);
+  const frame = useMemo(() => composeCrossingFrame(component, data), [component, data]);
   const absence = selectChartAbsence(component, frame.columns, data);
   if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
 

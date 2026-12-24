@@ -43,6 +43,11 @@ export function computeMeasure(measure: Measure, group: FactGroup): number | nul
   return COMPUTATION_BY_MEASURE[measure](group);
 }
 
+export function readMeasure(measure: Measure, group: FactGroup): number | null {
+  const value = computeMeasure(measure, group);
+  return value === null ? null : roundMeasure(measure, value);
+}
+
 export function computeTotal(measure: AdditiveMeasure, group: FactGroup): number {
   return TOTAL_BY_MEASURE[measure](group);
 }

@@ -1,7 +1,7 @@
 import type { BoardComponent } from '@domain/board.types';
 import { selectFactGroup } from './board-dimensions.core';
 import type { BoardData } from './board-facts.core';
-import { computeMeasure, roundMeasure } from './board-measures.core';
+import { readMeasure } from './board-measures.core';
 import { indexFactsBy, listAxisValues } from './board-series.core';
 import {
   listSliderPositions,
@@ -46,11 +46,10 @@ export function readCrossing(
     const factsByColumn = indexFactsBy(x, facts);
     return columns.map((column) => {
       if (!reachedRows.has(row) || !reachedColumns.has(column)) return null;
-      const value = computeMeasure(measure, {
+      return readMeasure(measure, {
         facts: factsByColumn.get(column) ?? [],
         members: x === 'member' ? members.filter(({ id }) => id === column) : members,
       });
-      return value === null ? null : roundMeasure(measure, value);
     });
   });
 }
