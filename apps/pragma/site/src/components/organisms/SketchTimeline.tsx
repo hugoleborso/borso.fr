@@ -32,7 +32,7 @@ export interface SketchTimelineProps {
 }
 
 const ROW_CLASS = 'border-t border-rule';
-const LANE_LABEL_CLASS = `flex scroll-mb-36 items-center gap-0.5 ${ROW_CLASS}`;
+const LANE_LABEL_CLASS = `flex scroll-mb-[calc(7.25rem+env(safe-area-inset-bottom))] items-center gap-0.5 lg:scroll-mb-21 ${ROW_CLASS}`;
 const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
 const DRAG_MODIFIERS = [keepOnTimeline];
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
