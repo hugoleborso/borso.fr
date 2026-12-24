@@ -137,8 +137,8 @@ export function SetlistEditor({
   );
 
   const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
-  const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
-  const removal = useSetlistRemoval(setlistId, setlistEntries, breakActions, setFailureKey);
+  const breakProps = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
+  const removal = useSetlistRemoval(setlistId, setlistEntries, breakProps.breaks, setFailureKey);
 
   const showEntry = (next: OpenEntry): void => {
     setFailureKey(null);
@@ -191,7 +191,7 @@ export function SetlistEditor({
       onOpen={(entryId) => showEntry({ entryId, focus: 'info' })}
       onRemove={removal.remove}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
-      {...breakActions.listProps}
+      {...breakProps}
     />
   );
 

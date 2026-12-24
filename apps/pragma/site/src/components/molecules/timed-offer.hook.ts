@@ -3,8 +3,7 @@ import { useRef, useState } from 'react';
 export interface TimedOffer<TValue> {
   readonly offered: TValue | null;
   readonly present: (value: TValue) => void;
-  readonly withdraw: () => void;
-  readonly withdrawOnly: (value: TValue) => void;
+  readonly withdraw: (value: TValue) => void;
 }
 
 /**
@@ -24,11 +23,7 @@ export function useTimedOffer<TValue>(durationMs: number): TimedOffer<TValue> {
       setOffered(value);
       pendingTimer.current = setTimeout(() => setOffered(null), durationMs);
     },
-    withdraw: () => {
-      clearTimeout(pendingTimer.current);
-      setOffered(null);
-    },
-    withdrawOnly: (value) => {
+    withdraw: (value) => {
       setOffered((current) => (current === value ? null : current));
     },
   };

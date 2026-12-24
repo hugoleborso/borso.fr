@@ -45,36 +45,20 @@ describe('useTimedOffer', () => {
     expect(result.current.offered).toBe('second');
   });
 
-  it('drops the offer at once when withdrawn, and no timer brings it back', () => {
-    const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
-    act(() => {
-      result.current.present('first');
-    });
-    act(() => {
-      result.current.withdraw();
-    });
-    expect(result.current.offered).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(OFFER_MS);
-    });
-    expect(result.current.offered).toBeNull();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it('withdraws the offer it is given, and leaves a later one', () => {
     const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
     act(() => {
       result.current.present('first');
     });
     act(() => {
-      result.current.withdrawOnly('first');
+      result.current.withdraw('first');
     });
     expect(result.current.offered).toBeNull();
     act(() => {
       result.current.present('second');
     });
     act(() => {
-      result.current.withdrawOnly('first');
+      result.current.withdraw('first');
     });
     expect(result.current.offered).toBe('second');
   });

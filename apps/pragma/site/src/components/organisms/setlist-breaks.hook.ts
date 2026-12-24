@@ -1,7 +1,6 @@
 /** @Feature setlists */
 
 import {
-  useBreaksFollowingEntries,
   useDeleteSetlistBreak,
   useInsertSetlistBreak,
   useRenameSetlistBreak,
@@ -18,38 +17,21 @@ export interface SetlistBreakListProps {
   readonly onRemoveBreak: (breakId: string) => void;
 }
 
-export interface SetlistBreakActions {
-  readonly listProps: SetlistBreakListProps;
-  readonly withdrawSong: (songIndex: number, onFailure: () => void) => () => void;
-  readonly returnSong: (
-    songIndex: number,
-    precedingIds: readonly string[],
-    onFailure: () => void,
-  ) => () => void;
-}
-
 export function useSetlistBreakActions(
   setlistId: string,
   onFailure: () => void,
-): SetlistBreakActions {
+): SetlistBreakListProps {
   const breaksQuery = useSetlistBreaks(setlistId);
   const insertBreak = useInsertSetlistBreak();
   const renameBreak = useRenameSetlistBreak();
   const deleteBreak = useDeleteSetlistBreak();
-  const following = useBreaksFollowingEntries();
   return {
-    listProps: {
-      breaks: breaksQuery.data?.breaks ?? NO_BREAK,
-      onAddBreakAfter: (afterEntryId) =>
-        void insertBreak.mutateAsync({ setlistId, afterEntryId }).catch(onFailure),
-      onRenameBreak: (breakId, label) =>
-        void renameBreak.mutateAsync({ setlistId, breakId, label }).catch(onFailure),
-      onRemoveBreak: (breakId) =>
-        void deleteBreak.mutateAsync({ setlistId, breakId }).catch(onFailure),
-    },
-    withdrawSong: (songIndex, onRemoveFailed) =>
-      following.withdrawSong(setlistId, songIndex, onRemoveFailed),
-    returnSong: (songIndex, precedingIds, onReturnFailed) =>
-      following.returnSong(setlistId, songIndex, precedingIds, onReturnFailed),
+    breaks: breaksQuery.data?.breaks ?? NO_BREAK,
+    onAddBreakAfter: (afterEntryId) =>
+      void insertBreak.mutateAsync({ setlistId, afterEntryId }).catch(onFailure),
+    onRenameBreak: (breakId, label) =>
+      void renameBreak.mutateAsync({ setlistId, breakId, label }).catch(onFailure),
+    onRemoveBreak: (breakId) =>
+      void deleteBreak.mutateAsync({ setlistId, breakId }).catch(onFailure),
   };
 }

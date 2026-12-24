@@ -1,13 +1,13 @@
 /** @Feature setlists */
 
+import { useBreaksFollowingEntries } from '../../lib/queries/setlist-breaks.queries';
 import {
   useDeleteSetlistEntry,
   useRestoreSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
 import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
 import { useTimedOffer } from '../molecules/timed-offer.hook';
-import { listItemIds } from './setlist-breaks.core';
-import type { SetlistBreakActions } from './setlist-breaks.hook';
+import { listItemIds, type PlacedBreak } from './setlist-breaks.core';
 
 const UNDO_WINDOW_MS = 6_000;
 
@@ -29,29 +29,32 @@ export interface SetlistRemoval {
 export function useSetlistRemoval(
   setlistId: string,
   entries: readonly MinimalSetlistEntry[],
-  breakActions: SetlistBreakActions,
+  breaks: readonly PlacedBreak[],
   onFailure: (key: SetlistRemovalFailureKey) => void,
 ): SetlistRemoval {
   const removeEntry = useDeleteSetlistEntry();
   const restoreEntry = useRestoreSetlistEntry();
+  const following = useBreaksFollowingEntries();
   const offer = useTimedOffer<RemovedEntry>(UNDO_WINDOW_MS);
 
   const remove = (entryId: string): void => {
     const index = entries.findIndex((entry) => entry.id === entryId);
     const entry = entries[index];
     if (entry === undefined) return;
-    const failRemoval = breakActions.withdrawSong(index, () => onFailure('setlist.failure.remove'));
+    const failRemoval = following.withdrawSong(setlistId, index, () =>
+      onFailure('setlist.failure.remove'),
+    );
     const wasRemoved = removeEntry.mutateAsync({ setlistId, entryId }).then(
       () => true,
       () => {
         failRemoval();
-        offer.withdrawOnly(removed);
+        offer.withdraw(removed);
         return false;
       },
     );
     const itemIds = listItemIds(
       entries.map((existing) => existing.id),
-      breakActions.listProps.breaks,
+      breaks,
     );
     const removed: RemovedEntry = {
       entry,
@@ -61,10 +64,12 @@ export function useSetlistRemoval(
     offer.present(removed);
   };
 
-  const undo = ({ entry, precedingIds, wasRemoved }: RemovedEntry): void => {
-    offer.withdraw();
+  const undo = (removed: RemovedEntry): void => {
+    const { entry, precedingIds, wasRemoved } = removed;
+    offer.withdraw(removed);
     const songIndex = entries.findLastIndex(({ id }) => precedingIds.includes(id)) + 1;
-    const failReturn = breakActions.returnSong(
+    const failReturn = following.returnSong(
+      setlistId,
       songIndex,
       precedingIds,
       () =>

@@ -11,9 +11,14 @@ import {
   mountWithClient,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import {
+  type BreaksFollowingEntries,
+  useBreaksFollowingEntries,
+  useSetlistBreaks,
+} from '../../lib/queries/setlist-breaks.queries';
 import { useDeleteSetlistEntry } from '../../lib/queries/setlist-entries.queries';
 import { setlistKeys } from '../../lib/queries/setlists.queries';
-import { type SetlistBreakActions, useSetlistBreakActions } from './setlist-breaks.hook';
+import { type SetlistBreakListProps, useSetlistBreakActions } from './setlist-breaks.hook';
 
 const SETLIST_ID = '00000000-0000-4000-8000-000000000001';
 const INTERMISSION = {
@@ -24,18 +29,24 @@ const INTERMISSION = {
   songsBefore: 2,
 };
 
-function ProbeBreakActions({ sink }: { sink: (actions: SetlistBreakActions) => void }): null {
+function ProbeBreakActions({ sink }: { sink: (actions: SetlistBreakListProps) => void }): null {
   sink(useSetlistBreakActions(SETLIST_ID, () => undefined));
+  return null;
+}
+
+function ProbeFollowing({ sink }: { sink: (following: BreaksFollowingEntries) => void }): null {
+  sink(useBreaksFollowingEntries());
   return null;
 }
 
 type RemoveSong = (entryId: string, songIndex: number, onFailure: () => void) => void;
 
 function ProbeRemoval({ sink }: { sink: (remove: RemoveSong) => void }): null {
-  const actions = useSetlistBreakActions(SETLIST_ID, () => undefined);
+  useSetlistBreaks(SETLIST_ID);
+  const following = useBreaksFollowingEntries();
   const removeEntry = useDeleteSetlistEntry();
   sink((entryId, songIndex, onFailure) => {
-    const failRemoval = actions.withdrawSong(songIndex, onFailure);
+    const failRemoval = following.withdrawSong(SETLIST_ID, songIndex, onFailure);
     removeEntry.mutateAsync({ setlistId: SETLIST_ID, entryId }).catch(failRemoval);
   });
   return null;
@@ -93,7 +104,7 @@ describe('useSetlistBreakActions', () => {
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       ),
     });
-    const { listProps } = result.current;
+    const listProps = result.current;
 
     expect(listProps.breaks).toEqual([INTERMISSION]);
     listProps.onAddBreakAfter('a');
@@ -113,13 +124,13 @@ describe('useSetlistBreakActions', () => {
 
   it('offers no break before they load', () => {
     stub = stubFetch(async () => await new Promise<Response>(() => undefined));
-    const slot = createMutateSlot<SetlistBreakActions>();
+    const slot = createMutateSlot<SetlistBreakListProps>();
     const tree = mountWithClient(
       createIsolatedQueryClient(),
       <ProbeBreakActions sink={slot.sink} />,
     );
 
-    expect(slot.read().listProps.breaks).toEqual([]);
+    expect(slot.read().breaks).toEqual([]);
     tree.unmount();
   });
 
@@ -136,7 +147,7 @@ describe('useSetlistBreakActions', () => {
         : jsonResponse({ breaks: [added, atThree] });
     });
     const remove = createMutateSlot<RemoveSong>();
-    const actions = createMutateSlot<SetlistBreakActions>();
+    const actions = createMutateSlot<SetlistBreakListProps>();
     const tree = mountWithClient(
       queryClient,
       <>
@@ -149,7 +160,7 @@ describe('useSetlistBreakActions', () => {
     const onFailure = vi.fn();
 
     remove.read()('a', 0, onFailure);
-    actions.read().listProps.onAddBreakAfter('b');
+    actions.read().onAddBreakAfter('b');
     await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
     await vi.waitFor(() => expect(listMethods()).toContain('POST'));
     await flushMicrotasks();
@@ -191,12 +202,12 @@ describe('useSetlistBreakActions', () => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
     stub = stubFetch(async () => jsonResponse({ breaks: [INTERMISSION] }));
-    const slot = createMutateSlot<SetlistBreakActions>();
-    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+    const slot = createMutateSlot<BreaksFollowingEntries>();
+    const tree = mountWithClient(queryClient, <ProbeFollowing sink={slot.sink} />);
     await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     const onFailure = vi.fn();
 
-    const failReturn = slot.read().returnSong(1, ['a'], onFailure);
+    const failReturn = slot.read().returnSong(SETLIST_ID, 1, ['a'], onFailure);
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(3);
     failReturn();
 
