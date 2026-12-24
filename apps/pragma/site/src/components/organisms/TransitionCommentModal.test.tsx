@@ -58,7 +58,7 @@ describe('a transition comment draft', () => {
           comment: { songAId: SONG_A, songBId: 'respect', comment, updatedAt: '2026-10-27' },
         });
       }
-      return new Response(null, { status: 404 });
+      return jsonResponse({ comments: [] });
     });
   });
 
@@ -100,7 +100,7 @@ describe('a transition comment draft', () => {
     const answer = deferred<Response>();
     stub?.restore();
     stub = stubFetch(async (request) =>
-      request.method === 'PUT' ? await answer.promise : new Response(null, { status: 404 }),
+      request.method === 'PUT' ? await answer.promise : jsonResponse({ comments: [] }),
     );
     const first = renderModal('typed-during');
     const field = await screen.findByRole('textbox');
@@ -122,7 +122,7 @@ describe('a transition comment draft', () => {
       Promise.resolve(
         request.method === 'PUT'
           ? jsonResponse({ error: 'refused' }, 400)
-          : jsonResponse({ comment: { songAId: SONG_A, songBId: 'refused', comment: '' } }),
+          : jsonResponse({ comments: [] }),
       ),
     );
     const { onClose } = renderModal('refused');

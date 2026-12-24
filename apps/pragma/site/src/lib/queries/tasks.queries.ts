@@ -1,6 +1,6 @@
 /** @Feature tasks */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
@@ -37,9 +37,8 @@ function buildOptimisticTask(id: string, input: TaskCreateVariables): TaskRow {
   return { ...NEW_TASK_DEFAULTS, ...input, id };
 }
 
-// @FollowsBlueprint query-module
-export function useTasksList() {
-  return useQuery({
+export function tasksListQueryOptions() {
+  return queryOptions({
     queryKey: taskKeys.list(),
     queryFn: async () => {
       const response = await api.api.tasks.$get();
@@ -47,6 +46,11 @@ export function useTasksList() {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useTasksList() {
+  return useQuery(tasksListQueryOptions());
 }
 
 // @FollowsBlueprint query-optimistic-insert

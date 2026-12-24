@@ -2,6 +2,7 @@
 
 import { selectNextSession } from '@domain/session-schedule.core';
 import type { QueryClient } from '@tanstack/react-query';
+import { NetworkDropError } from '../read-batch.core';
 import { hasSessionMarker } from '../session-marker.adapter';
 import { isSignedIn } from './auth.queries';
 import {
@@ -16,6 +17,7 @@ import { signedInMemberQueryOptions } from './me.queries';
 import { membersListQueryOptions } from './members.queries';
 import { isSongDetailBehindList } from './offline-reading.utils';
 import { mapBreaksOfSetlists } from './setlist-breaks.queries';
+import { tasksListQueryOptions } from './tasks.queries';
 import { transitionCommentsQueryOptions } from './transitions.queries';
 import {
   mapSetlists,
@@ -25,18 +27,36 @@ import {
 import { songKeys, songsListQueryOptions } from './songs.queries';
 import { writeKeepingStaleness } from './cache-write.queries';
 
-async function readSessionsList(queryClient: QueryClient): Promise<readonly ListedSession[]> {
-  const listOptions = sessionsListQueryOptions();
-  const list = await queryClient
-    .query(listOptions)
-    .catch(() => queryClient.getQueryData(listOptions.queryKey));
-  return list?.sessions ?? [];
+interface Preload {
+  readonly queryClient: QueryClient;
+  readonly staleTime: number;
+  readonly cuts: NetworkDropError[];
 }
 
-async function seedSongDetails(queryClient: QueryClient): Promise<void> {
-  const listOptions = songsListQueryOptions();
-  const list = await queryClient.query(listOptions).catch(() => undefined);
-  const listedAt = queryClient.getQueryState(listOptions.queryKey)?.dataUpdatedAt ?? 0;
+async function attempt<Data>(
+  { cuts }: Preload,
+  read: () => Promise<Data>,
+): Promise<Data | undefined> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof NetworkDropError) cuts.push(error);
+    return undefined;
+  }
+}
+
+async function readSessionsList(preload: Preload): Promise<readonly ListedSession[]> {
+  const { queryClient, staleTime } = preload;
+  const options = sessionsListQueryOptions();
+  await attempt(preload, () => queryClient.query({ ...options, staleTime }));
+  return queryClient.getQueryData(options.queryKey)?.sessions ?? [];
+}
+
+async function seedSongDetails(preload: Preload): Promise<void> {
+  const { queryClient, staleTime } = preload;
+  const options = songsListQueryOptions();
+  const list = await attempt(preload, () => queryClient.query({ ...options, staleTime }));
+  const listedAt = queryClient.getQueryState(options.queryKey)?.dataUpdatedAt ?? 0;
   for (const song of list?.songs ?? []) {
     const detail = queryClient.getQueryState(songKeys.byId(song.id));
     const isBehindList = isSongDetailBehindList(detail, listedAt);
@@ -44,43 +64,63 @@ async function seedSongDetails(queryClient: QueryClient): Promise<void> {
   }
 }
 
-async function loadSharedLists(queryClient: QueryClient): Promise<void> {
-  await Promise.allSettled([
-    queryClient.query(membersListQueryOptions()),
-    queryClient.query(instrumentsListQueryOptions()),
-    queryClient.query(signedInMemberQueryOptions()),
-    queryClient.query(transitionCommentsQueryOptions()),
-    queryClient.query(setlistsListQueryOptions()),
+async function loadSharedLists(preload: Preload): Promise<void> {
+  const { queryClient, staleTime } = preload;
+  await Promise.all([
+    attempt(preload, () => queryClient.query({ ...membersListQueryOptions(), staleTime })),
+    attempt(preload, () => queryClient.query({ ...instrumentsListQueryOptions(), staleTime })),
+    attempt(preload, () => queryClient.query({ ...signedInMemberQueryOptions(), staleTime })),
+    attempt(preload, () => queryClient.query({ ...transitionCommentsQueryOptions(), staleTime })),
+    attempt(preload, () => queryClient.query({ ...setlistsListQueryOptions(), staleTime })),
+    attempt(preload, () => queryClient.query({ ...tasksListQueryOptions(), staleTime })),
   ]);
 }
 
-async function loadSetlistsOfSession(queryClient: QueryClient, sessionId: string): Promise<void> {
-  const setlistsOfSession = await queryClient.query(setlistsOfSessionQueryOptions(sessionId));
-  const setlistIds = setlistsOfSession.setlists.map((setlist) => setlist.id);
-  await Promise.allSettled([
-    ...mapSetlists(setlistIds, (options) => queryClient.query(options)),
-    ...mapEntriesOfSetlists(setlistIds, (options) => queryClient.query(options)),
-    ...mapBreaksOfSetlists(setlistIds, (options) => queryClient.query(options)),
+async function loadSetlistsOfSession(preload: Preload, sessionId: string): Promise<void> {
+  const { queryClient, staleTime } = preload;
+  const options = setlistsOfSessionQueryOptions(sessionId);
+  await attempt(preload, () => queryClient.query({ ...options, staleTime }));
+  const setlists = queryClient.getQueryData(options.queryKey)?.setlists ?? [];
+  const setlistIds = setlists.map((setlist) => setlist.id);
+  await Promise.all([
+    ...mapSetlists(setlistIds, (setlist) =>
+      attempt(preload, () => queryClient.query({ ...setlist, staleTime })),
+    ),
+    ...mapEntriesOfSetlists(setlistIds, (entries) =>
+      attempt(preload, () => queryClient.query({ ...entries, staleTime })),
+    ),
+    ...mapBreaksOfSetlists(setlistIds, (breaks) =>
+      attempt(preload, () => queryClient.query({ ...breaks, staleTime })),
+    ),
   ]);
 }
 
-async function loadNextSession(queryClient: QueryClient, sessionId: string): Promise<void> {
-  await Promise.allSettled([
-    queryClient.query(sessionQueryOptions(sessionId)),
-    queryClient.query(gearChecklistQueryOptions(sessionId)),
-    loadSetlistsOfSession(queryClient, sessionId),
+async function loadNextSession(preload: Preload, sessionId: string): Promise<void> {
+  const { queryClient, staleTime } = preload;
+  await Promise.all([
+    attempt(preload, () => queryClient.query({ ...sessionQueryOptions(sessionId), staleTime })),
+    attempt(preload, () =>
+      queryClient.query({ ...gearChecklistQueryOptions(sessionId), staleTime }),
+    ),
+    loadSetlistsOfSession(preload, sessionId),
   ]);
 }
+
+export type OfflineReadingOutcome = 'done' | 'cut';
 
 // @FollowsBlueprint query-module
-export async function loadOfflineReadingWhenSignedIn(queryClient: QueryClient): Promise<void> {
-  if (!hasSessionMarker() || !isSignedIn(queryClient)) return;
+export async function loadOfflineReadingWhenSignedIn(
+  queryClient: QueryClient,
+  staleTime: number,
+): Promise<OfflineReadingOutcome> {
+  if (!hasSessionMarker() || !isSignedIn(queryClient)) return 'done';
+  const preload: Preload = { queryClient, staleTime, cuts: [] };
   const [sessions] = await Promise.all([
-    readSessionsList(queryClient),
-    seedSongDetails(queryClient),
-    loadSharedLists(queryClient),
+    readSessionsList(preload),
+    seedSongDetails(preload),
+    loadSharedLists(preload),
   ]);
   const nextSession = selectNextSession(sessions, new Date());
-  if (nextSession === null) return;
-  await loadNextSession(queryClient, nextSession.id);
+  if (nextSession !== null) await loadNextSession(preload, nextSession.id);
+  return preload.cuts.length === 0 ? 'done' : 'cut';
 }

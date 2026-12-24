@@ -129,3 +129,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-23 23:47] `hook:no-broad-kill` reached for `pkill -f "agent-ad76edad589a63ffc.*vitest"` on a machine other agents share (where: Bash cd /home/user/borso.fr/.claude/worktrees/agent-ad76edad589a63ffc/apps/pragma; pkill -f "agent-ad76ed … -gate.core.ts; ls site/src/routes/setlists/*.test.tsx; cat ../../docs/standards/README.md | head -40)
 - [2026-12-24 00:01] `visual-validator` three scripts opening the sign-in page at the same time each hit a 8 to 9 s navigation timeout; the same scripts passed when started one after the other (where: http://localhost:5174/login)
 - [2026-12-24 00:14] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-24 00:28] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git restore --worktree -- apps/pragma packages/shared)

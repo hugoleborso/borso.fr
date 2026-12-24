@@ -5,6 +5,7 @@ const SHELL_ASSETS = ['/', ENTRY_POINT_URL, '/manifest.webmanifest'];
 const READ_METHOD = 'GET';
 const HTML_CONTENT_TYPE = 'text/html';
 const CONTENT_TYPE_PARAMETER_SEPARATOR = ';';
+const FIRST_SERVER_ERROR_STATUS = 500;
 const ENTRY_POINT_WAIT_MS = 3000;
 const SERVER_PATH_PATTERN =
   /^\/(?:api|mcp|\.well-known|oauth\/(?:authorize|token|register|revoke))(?:\/|$)/;
@@ -50,6 +51,7 @@ async function precacheShell() {
 
 async function loadWholeEntryPoint(loading) {
   const response = await loading;
+  if (response.status >= FIRST_SERVER_ERROR_STATUS) throw new Error('the site did not answer');
   await keepEntryPoint(response.clone());
   return response;
 }

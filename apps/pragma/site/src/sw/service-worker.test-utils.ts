@@ -32,6 +32,7 @@ export interface ServiceWorkerHarness {
   readonly notifications: FakeNotification[];
   readonly openedWindows: string[];
   readonly respondTo: (request: FakeRequest) => Promise<FakeResponse | undefined>;
+  readonly finishWork: () => Promise<unknown>;
   readonly dispatch: (name: string, event: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -156,6 +157,7 @@ export function loadServiceWorker(
   const cacheStorage = new FakeCacheStorage(fetchStub);
   const notifications: FakeNotification[] = [];
   const openedWindows: string[] = [];
+  const keptAliveFor: Promise<unknown>[] = [];
   const serviceWorkerScope = {
     addEventListener: (name: string, listener: ServiceWorkerListener) => {
       listeners.set(name, listener);
@@ -211,7 +213,9 @@ export function loadServiceWorker(
     let answered: Promise<FakeResponse> | undefined;
     fetchListener({
       request: { method: 'GET', mode: 'no-cors', ...request },
-      waitUntil: () => undefined,
+      waitUntil: (work: Promise<unknown>) => {
+        keptAliveFor.push(work);
+      },
       respondWith: (response: Promise<FakeResponse>) => {
         answered = response;
       },
@@ -225,6 +229,7 @@ export function loadServiceWorker(
     notifications,
     openedWindows,
     respondTo,
+    finishWork: () => Promise.all(keptAliveFor),
     dispatch,
   };
 }

@@ -67,7 +67,7 @@ The library's own `Query.setState` for an error keeps the data and says so (`que
 
 - `isQueryPersisted` keeps every read that holds data.
 - `reopenKeptReads` opens a copy kept by an earlier version and marks it to be read again.
-- The preload loads everything the session, the gear, the setlist and the stage view read, and reads again what is stale, also when the member comes back.
+- The preload loads everything the session, the gear, the setlist and the stage view read. It reads again what is stale at each opening and at each change, and starts again by itself after a cut.
 - The worker replaces its entry page only once the bundles are kept, and opens on what it holds after three seconds.
 
 Verified with the same two runs on the new builds: the stage view and the setlist show in each case (measured).

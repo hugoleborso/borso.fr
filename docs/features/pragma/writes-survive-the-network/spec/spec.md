@@ -47,11 +47,11 @@ The operator added this on 2026-12-24, after the concert of 2026-12-17: the setl
 | The app is opened, its reads fail, and it is opened again | The setlist is gone. A read that failed took its copy off the phone |
 | The stage view of a setlist never opened at home | No note between two songs, and no name of who changes instrument |
 
-13. **Everything the evening shows is on the phone.** Once signed in, the app loads the next session, its gear, its setlists with their entries and breaks, every song, the transition notes, the members, the instruments and the profile. The session, its gear, its setlist and the stage view then need no network, even when they were never opened. The stage view reads its notes from the same list as the setlist.
-14. **The copy follows the band.** What another member changed is read again when the app opens and when the member comes back to it, not only the first time.
-15. **A failed read erases nothing.** The copy stays on the phone through any number of openings without network. It is read again as soon as the network answers.
+13. **Everything the evening shows is on the phone.** Once signed in, the app loads the next session, its gear, its setlists with their entries and breaks, every song, the transition notes, the members, the instruments, the tasks and the profile. The session with its tasks, its gear, its setlist and the stage view then need no network, even when they were never opened. The stage view reads its notes from the same list as the setlist, and so does the sheet that changes one.
+14. **The copy follows the band.** What another member changed is read again when the app opens, when a change arrives over the live connection, and when that connection reopens after the phone was locked, whether or not a screen shows it.
+15. **A failed read erases nothing.** The copy stays on the phone through any number of openings without network. It is read again as soon as the network answers, by itself, whether or not a screen shows it. The wait between two attempts doubles from one second, up to the ceiling the live connection uses.
 16. **A new version erases nothing.** The app opens on the copy the earlier version kept, and reads everything again. The "reset" button of the crash screen forgets that copy.
-17. **The app itself opens.** A new version replaces the one on the phone only once it is there in full. After three seconds without a full answer, the app opens on the version it holds, and takes the new one at the next opening. Addresses the server answers itself, such as `/api`, are left alone.
+17. **The app itself opens.** A new version replaces the one on the phone only once it is there in full. After three seconds without a full answer, or when the site itself is down, the app opens on the version it holds, and takes the new one at the next opening. Addresses the server answers itself, such as `/api`, are left alone.
 
 ## Data shapes
 
@@ -80,6 +80,7 @@ The operator added this on 2026-12-24, after the concert of 2026-12-17: the setl
 - When the browser refuses `localStorage` alone, an alert not yet delivered is lost if the app closes.
 - When it refuses the disk too, these notes last only as long as the tab. An older value can then still win between two tabs, and an alert is lost if the app closes.
 - While a later change waits behind one set aside, the screens reading the same data keep the copy they hold, so what the member typed stays visible. What others change there shows once the member sends or drops the change set aside.
+- The friends signed up, the public page, the vote and the takes of a session need the network, unless they were opened before.
 - Only the next session is loaded ahead, as the first spec decided. An older or later setlist is on the phone once it was opened there.
 - A chart in PDF or image, the covers and the recorded takes need the network. The text charts are kept.
 - The copy is forgotten seven days after the app last saved it.

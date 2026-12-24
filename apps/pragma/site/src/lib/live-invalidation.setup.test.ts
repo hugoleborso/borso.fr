@@ -24,6 +24,7 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
   const presenceListeners: (() => void)[] = [];
   const waits: { readonly milliseconds: number; readonly callback: () => void }[] = [];
   const page = { isVisible: true, isOnline: true, isMemberPresent: true };
+  const onOutdated = vi.fn();
   const requestTicket = vi.fn(() =>
     Promise.resolve(options.grant === undefined ? GRANT : options.grant),
   );
@@ -52,6 +53,7 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     onPresenceChange: (listener) => {
       presenceListeners.push(listener);
     },
+    onOutdated,
     wait: (milliseconds, callback) => {
       const wait = { milliseconds, callback };
       waits.push(wait);
@@ -66,6 +68,7 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     queryClient,
     sockets,
     waits,
+    onOutdated,
     requestTicket,
     signIn: () => {
       queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
@@ -132,7 +135,9 @@ describe('the live invalidation of one tab', () => {
     });
     const socket = lastSocket(harness.sockets);
     socket.listeners.onOpen();
+    expect(harness.onOutdated).not.toHaveBeenCalled();
     socket.listeners.onMessage('{"kind":"stale","written":["setlists"]}');
+    expect(harness.onOutdated).toHaveBeenCalledOnce();
     expect(isInvalidated(harness.queryClient, ['setlists', 'list'])).toBe(true);
     expect(isInvalidated(harness.queryClient, ['studies', 'overview'])).toBe(true);
     expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(false);

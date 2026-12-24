@@ -24,6 +24,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/instruments': { instruments: [] },
   '/api/me': { memberId: 'member-1' },
   '/api/members': { members: [] },
+  '/api/tasks': { tasks: [] },
   '/api/transition-comments': { comments: [] },
 };
 
@@ -33,6 +34,7 @@ function readTwice(paths: readonly string[]): string[] {
   return paths.flatMap((path) => [path, path]);
 }
 
+const STALE_TIME = 10_000;
 const NOT_FOUND_STATUS = 404;
 
 function answerFrom(answers: Readonly<Record<string, unknown>>): ReturnType<typeof stubFetch> {
@@ -73,7 +75,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(listRequestedPaths(stub)).toEqual([
       '/api/gear-items/session-next',
@@ -86,6 +88,7 @@ describe('loading what a member reads offline', () => {
       '/api/setlists/setlist-next/breaks',
       '/api/setlists/setlist-next/entries',
       '/api/songs',
+      '/api/tasks',
       '/api/transition-comments',
     ]);
     expect(queryClient.getQueryData(setlistKeys.detail('setlist-next'))).toEqual({
@@ -119,7 +122,7 @@ describe('loading what a member reads offline', () => {
       },
     });
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(listRequestedPaths(stub)).not.toContainEqual(expect.stringMatching(/^\/api\/songs\//));
     expect(queryClient.getQueryData(songKeys.byId('song-listed'))).toEqual({
@@ -140,16 +143,29 @@ describe('loading what a member reads offline', () => {
     await queryClient.invalidateQueries({ queryKey: key });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(queryClient.getQueryData(key)).toEqual({ entries: [] });
+  });
+
+  it('reads again only what is older than it was told', async () => {
+    const queryClient = createSignedInQueryClient();
+    const now = Date.now();
+    queryClient.setQueryData(setlistKeys.list(), { setlists: [] }, { updatedAt: now });
+    queryClient.setQueryData(songKeys.list(), { songs: [] }, { updatedAt: now - STALE_TIME - 1 });
+    stub = answerFrom(ANSWERS);
+
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+
+    expect(listRequestedPaths(stub)).toContain('/api/songs');
+    expect(listRequestedPaths(stub)).not.toContain('/api/setlists');
   });
 
   it('keeps the setlist when the gear cannot be read', async () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/gear-items/session-next': undefined });
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    expect(await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME)).toBe('done');
 
     expect(queryClient.getQueryData(setlistKeys.entriesOf('setlist-next'))).toEqual({
       entries: [],
@@ -163,7 +179,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/sessions': { sessions: [LATER_SESSION, startedToday] } });
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(listRequestedPaths(stub)).toContain('/api/sessions/session-next');
     expect(listRequestedPaths(stub)).not.toContain('/api/sessions/session-later');
@@ -173,13 +189,14 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/sessions': { sessions: [] } });
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(listRequestedPaths(stub)).toEqual([
       ...SHARED_PATHS,
       '/api/sessions',
       '/api/setlists',
       '/api/songs',
+      '/api/tasks',
       '/api/transition-comments',
     ]);
   });
@@ -189,7 +206,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createIsolatedQueryClient();
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(stub.calls).toEqual([]);
   });
@@ -200,7 +217,7 @@ describe('loading what a member reads offline', () => {
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(stub.calls).toEqual([]);
   });
@@ -211,21 +228,25 @@ describe('loading what a member reads offline', () => {
     queryClient.setQueryData(authKeys.session(), { authenticated: false });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
 
     expect(stub.calls).toEqual([]);
   });
 
   it('picks the next session from the list it last held when the network is gone', async () => {
     const queryClient = createSignedInQueryClient();
-    queryClient.setQueryData(sessionKeys.list(), { sessions: [NEXT_SESSION] });
+    queryClient.setQueryData(
+      sessionKeys.list(),
+      { sessions: [NEXT_SESSION] },
+      { updatedAt: Date.now() - STALE_TIME - 1 },
+    );
     stub = stubFetch(() => Promise.reject(new TypeError('offline')));
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const loading = loadOfflineReadingWhenSignedIn(queryClient);
+    const loading = loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
     await vi.runAllTimersAsync();
 
-    await expect(loading).resolves.toBeUndefined();
+    await expect(loading).resolves.toBe('cut');
 
     expect(listRequestedPaths(stub)).toEqual(
       readTwice([
@@ -236,6 +257,7 @@ describe('loading what a member reads offline', () => {
         '/api/setlists',
         '/api/setlists/by-session/session-next',
         '/api/songs',
+        '/api/tasks',
         '/api/transition-comments',
       ]),
     );
@@ -246,10 +268,10 @@ describe('loading what a member reads offline', () => {
     stub = stubFetch(() => Promise.reject(new TypeError('offline')));
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const loading = loadOfflineReadingWhenSignedIn(queryClient);
+    const loading = loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
     await vi.runAllTimersAsync();
 
-    await expect(loading).resolves.toBeUndefined();
+    await expect(loading).resolves.toBe('cut');
 
     expect(listRequestedPaths(stub)).toEqual(
       readTwice([
@@ -257,6 +279,7 @@ describe('loading what a member reads offline', () => {
         '/api/sessions',
         '/api/setlists',
         '/api/songs',
+        '/api/tasks',
         '/api/transition-comments',
       ]),
     );

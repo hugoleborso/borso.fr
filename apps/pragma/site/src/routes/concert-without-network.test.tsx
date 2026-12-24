@@ -93,6 +93,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/sessions/concert-1': { session: CONCERT },
   '/api/gear-items/concert-1': { items: [], copySource: null },
   '/api/setlists/by-session/concert-1': { setlists: [SETLIST] },
+  '/api/tasks': { tasks: [] },
   '/api/setlists': { setlists: [SETLIST] },
   '/api/setlists/setlist-1': { setlist: SETLIST },
   '/api/setlists/setlist-1/entries': {
@@ -155,7 +156,7 @@ describe('an evening at a concert with no network', () => {
     rememberSessionMarker();
     network.stub = stubFetch(answerFromServer);
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
-    await loadOfflineReadingWhenSignedIn(queryClient);
+    await loadOfflineReadingWhenSignedIn(queryClient, 0);
     network.stub.restore();
     network.stub = stubFetch(() => Promise.reject(new TypeError('network')));
   });
@@ -207,11 +208,21 @@ describe('an evening at a concert with no network', () => {
     '/setlists/setlist-1/scene',
     '/setlists/setlist-1',
     '/sessions/concert-1',
+    '/sessions/concert-1?view=tasks',
     '/sessions/concert-1/gear',
   ])('%s asks for nothing the phone does not hold', async (path) => {
     await closeAndOpenAgain();
     await show(path);
 
+    expect(listReadsWithNothingToShow()).toEqual([]);
+  });
+
+  it('opens the note of a transition, ready to be changed', async () => {
+    await closeAndOpenAgain();
+    await show('/setlists/setlist-1');
+    fireEvent.click(screen.getByText('Straight into it'));
+
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'Straight into it');
     expect(listReadsWithNothingToShow()).toEqual([]);
   });
 });

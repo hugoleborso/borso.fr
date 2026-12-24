@@ -12,8 +12,9 @@ import { recordProductEvent } from '../../observability/product-event.adapter';
 import { useTransitionDraft } from '../../lib/transition-draft.store';
 import {
   useSaveTransitionComment,
-  useTransitionComment,
+  useTransitionCommentsList,
 } from '../../lib/queries/transitions.queries';
+import { findTransitionNote } from '../../lib/queries/transitions.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 
 const TRANSITION_NOTE_ROWS = 3;
@@ -35,11 +36,12 @@ export function TransitionCommentModal({
   onClose,
 }: TransitionCommentModalProps): JSX.Element {
   const { t } = useTranslation();
-  const existing = useTransitionComment(songAId, songBId);
+  const notes = useTransitionCommentsList();
   const save = useSaveTransitionComment();
   const kept = useTransitionDraft(songAId, songBId);
 
-  const saved = existing.data === undefined ? null : (existing.data?.comment.comment ?? '');
+  const saved =
+    notes.data === undefined ? null : findTransitionNote(notes.data.comments, songAId, songBId);
   const draft = kept.text ?? saved;
 
   const saveComment = (): void => {
@@ -75,7 +77,7 @@ export function TransitionCommentModal({
           {songATitle} <span className="text-ink-faint">▸</span> {songBTitle}
         </p>
         {draft === null ? (
-          <ReadStatus outcome={selectReadOutcome([existing])} />
+          <ReadStatus outcome={selectReadOutcome([notes])} />
         ) : (
           <AutoGrowTextarea
             size="md"

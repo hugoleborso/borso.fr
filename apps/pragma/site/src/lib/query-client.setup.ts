@@ -11,6 +11,7 @@ import { PERSISTED_CACHE_KEY } from './recovery.adapter';
 import { onSessionEnded, outbox } from './api.client';
 import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
 import { readMemberPresence } from './member-presence.setup';
+import { createOfflineReadingLoop } from './offline-reading-loop.adapter';
 import { limitRollback } from './rollback-limits.setup';
 import { MutationCacheInFiringOrder } from './mutation-order.setup';
 import { waitForKeptChanges } from './outbox-reads.setup';
@@ -30,6 +31,7 @@ import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-
 import { isQueryPersisted, reopenKeptReads } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
+const OPENING_STALE_TIME_MS = 10_000;
 const PERSISTED_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ENDED_SESSION: SessionProbeResult = { authenticated: false };
@@ -66,7 +68,7 @@ export function readAgainWhenMemberReturns(): void {
   presence.onChange(() => {
     const isBack = presence.isPresent();
     if (!isBack) return;
-    startOfflineReading();
+    refreshOfflineReading();
     const isKeptLive = isSignedIn(queryClient);
     void queryClient.refetchQueries(
       { type: 'active', predicate: (query) => isReadAgainOnReturn(query, isKeptLive) },
@@ -99,8 +101,18 @@ export const queryCachePersistOptions = {
   },
 } satisfies PersistQueryClientProviderProps['persistOptions'];
 
+const loadOfflineReading = createOfflineReadingLoop({
+  load: (staleTime) => loadOfflineReadingWhenSignedIn(queryClient, staleTime),
+  isMemberPresent: () => readMemberPresence().isPresent(),
+  retryStaleTime: DEFAULT_STALE_TIME_MS,
+});
+
 export function startOfflineReading(): void {
-  void loadOfflineReadingWhenSignedIn(queryClient);
+  loadOfflineReading(OPENING_STALE_TIME_MS);
+}
+
+export function refreshOfflineReading(): void {
+  loadOfflineReading(DEFAULT_STALE_TIME_MS);
 }
 
 const SESSION_QUERY_HASH = hashKey(authKeys.session());

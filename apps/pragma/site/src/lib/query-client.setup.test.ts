@@ -15,6 +15,7 @@ import {
   queryCachePersistOptions,
   queryClient,
   readAgainWhenMemberReturns,
+  refreshOfflineReading,
   startOfflineReading,
 } from './query-client.setup';
 import { hasSessionMarker, rememberSessionMarker } from './session-marker.adapter';
@@ -175,6 +176,78 @@ describe('a song preview address', () => {
   });
 });
 
+function describeRequests(): string {
+  return vi
+    .mocked(fetch)
+    .mock.calls.map(([request, init]) =>
+      [
+        request instanceof Request ? request.url : JSON.stringify(request),
+        typeof init?.body === 'string' ? init.body : '',
+      ].join(' '),
+    )
+    .join('\n');
+}
+
+describe('what the phone keeps for the evening', () => {
+  const TWO_MINUTES_MS = 120_000;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    window.dispatchEvent(new Event('pointerdown'));
+    rememberSessionMarker();
+    answerWith(200, {});
+    queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
+    await vi.advanceTimersByTimeAsync(60_000);
+    queryClient.setQueryData(setlistKeys.list(), { setlists: [] });
+    await vi.advanceTimersByTimeAsync(TWO_MINUTES_MS);
+    vi.mocked(fetch).mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    queryClient.clear();
+    localStorage.clear();
+    vi.useRealTimers();
+  });
+
+  it('is read again when the app opens, even two minutes after the last read', async () => {
+    startOfflineReading();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(describeRequests()).toContain('/api/setlists');
+  });
+
+  it('is left alone on a refresh while nothing says it changed', async () => {
+    refreshOfflineReading();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(describeRequests()).not.toContain('/api/setlists');
+  });
+
+  it('is read again on a refresh once a change made it outdated, though no screen shows it', async () => {
+    await queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
+    expect(describeRequests()).toBe('');
+    refreshOfflineReading();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(describeRequests()).toContain('/api/setlists');
+  });
+
+  it('is read again when the member comes back after nine minutes', async () => {
+    await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS + 1);
+    vi.mocked(fetch).mockClear();
+    window.dispatchEvent(new Event('pointerdown'));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(describeRequests()).toContain('/api/setlists');
+  });
+
+  it('is read again by itself once the network answers, though no screen shows it', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    startOfflineReading();
+    await vi.advanceTimersByTimeAsync(10_000);
+    answerWith(200, {});
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(describeRequests()).toContain('/api/setlists');
+  });
+});
+
 describe('a member who signs in', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -189,16 +262,7 @@ describe('a member who signs in', () => {
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
 
     await vi.waitFor(() => {
-      expect(
-        vi
-          .mocked(fetch)
-          .mock.calls.map(([request, init]) =>
-            [
-              request instanceof Request ? request.url : JSON.stringify(request),
-              typeof init?.body === 'string' ? init.body : '',
-            ].join(' '),
-          ),
-      ).toContainEqual(expect.stringContaining('/api/sessions'));
+      expect(describeRequests()).toContain('/api/sessions');
     });
   });
 

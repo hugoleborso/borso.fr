@@ -252,8 +252,37 @@ describe('sw.js, opening the app in a concert hall', () => {
     expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(NEW_ENTRY);
   });
 
-  it('hands over an error page without keeping it', async () => {
-    const refusal = buildResponse('<!doctype html>', 'text/html', 503);
+  it('stays alive after the three seconds, and keeps the version that arrived late', async () => {
+    vi.useFakeTimers();
+    const worker = loadServiceWorker(
+      (request) =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(typeof request === 'string' ? BUNDLE : NEW_ENTRY), 4_000);
+        }),
+    );
+    worker.caches.seed(SHELL_CACHE, '/index.html', OLD_ENTRY);
+    const opening = worker.respondTo({ url: PAGE_URL, mode: 'navigate' });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await opening).toBe(OLD_ENTRY);
+
+    const finishing = worker.finishWork();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await finishing;
+    vi.useRealTimers();
+
+    expect(await worker.caches.match('/index.html')).toBe(NEW_ENTRY);
+    expect(await worker.caches.match('/assets/new.js')).toBe(BUNDLE);
+  });
+
+  it('opens the version it has when the site answers 500', async () => {
+    const outage = buildResponse('<!doctype html>', 'text/html', 500);
+    const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE), outage);
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(OLD_ENTRY);
+  });
+
+  it('hands over a refusal without keeping it', async () => {
+    const refusal = buildResponse('<!doctype html>', 'text/html', 499);
     const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE), refusal);
 
     expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(refusal);
