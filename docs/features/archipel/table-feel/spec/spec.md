@@ -126,7 +126,9 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     the game's own rendered pieces, not by a drawn icon: on the build tiles, in
     the bubble of the board, on the main round button, in the setup steps, in the
     log and in the seat panels. The longest road and the length of a road are
-    shown by the same rendered road. They take the colour of the player concerned,
+    shown by the same rendered road. A card that gives a road, a wall or a city is
+    shown by that piece in the bubble and in the log; the face of the card itself
+    keeps its printed symbol. They take the colour of the player concerned,
     the viewer's own where the choice is theirs. A piece that cannot be built now
     is quieter but still recognisable.
 

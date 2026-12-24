@@ -35,3 +35,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 10:01] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash python3 - <<'E' p='docs/features/archipel/table-feel/spec/spec.md' s=open(p).read() a="19. A bot rem … it push -q origin claude/wonderful-keller-ooqrm9 >/dev/null 2>&1; echo push $?; git log --oneline -1)
 - [2026-12-24 10:57] `polish` The file listed three glyphs the icon registry no longer holds and lacked seventeen bundled ones, and no check failed. (where: apps/archipel/CREDITS.md)
 - [2026-12-24 10:57] `polish` With an empty file list, oxfmt formatted the whole repository instead of doing nothing. (where: pnpm exec oxfmt $F)
+- [2026-12-24 11:06] `hook:validation-runs-as-its-agent` a visual recheck in docs/features/archipel/table-feel/validation does not name its test data (where: Agent)
