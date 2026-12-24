@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { selectRetryDelay } from '../live-invalidation.core';
 import { NetworkDropError } from '../read-batch.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './network-retry.core';
 
@@ -8,12 +7,10 @@ const DROP = new NetworkDropError(new TypeError('Failed to fetch'));
 // @FollowsBlueprint test-pure-unit
 describe('selectNetworkRetryDelay', () => {
   it('reads again after a network drop, later at each failure', () => {
-    expect(selectNetworkRetryDelay({ state: { error: DROP, errorUpdateCount: 1 } }, true)).toBe(
-      selectRetryDelay(1),
+    const delays = [1, 2, 3, 20].map((errorUpdateCount) =>
+      selectNetworkRetryDelay({ state: { error: DROP, errorUpdateCount } }, true),
     );
-    expect(selectNetworkRetryDelay({ state: { error: DROP, errorUpdateCount: 3 } }, true)).toBe(
-      selectRetryDelay(3),
-    );
+    expect(delays).toEqual([1_000, 2_000, 4_000, 30_000]);
   });
 
   it('leaves alone a read that succeeded or that the server refused', () => {

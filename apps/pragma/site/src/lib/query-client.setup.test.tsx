@@ -273,6 +273,50 @@ describe('a read whose answer the network cuts', () => {
   });
 });
 
+describe('a poor signal that cuts the same read again and again', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    vi.useRealTimers();
+  });
+
+  it('waits one second again at each new cut, however many cuts came before', async () => {
+    const signal = { isCut: false };
+    const startedAt: number[] = [];
+    const observer = new QueryObserver(queryClient, {
+      queryKey: setlistKeys.list(),
+      queryFn: () => {
+        startedAt.push(Date.now());
+        return signal.isCut
+          ? Promise.reject(new NetworkDropError(new TypeError('Failed to fetch')))
+          : Promise.resolve({ setlists: [] });
+      },
+    });
+    const stop = observer.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    const waitsOfEachCut: number[][] = [];
+    for (let cut = 0; cut < 4; cut += 1) {
+      signal.isCut = true;
+      startedAt.length = 0;
+      await observer.refetch();
+      await vi.advanceTimersByTimeAsync(2_500);
+      signal.isCut = false;
+      await vi.advanceTimersByTimeAsync(10_000);
+      waitsOfEachCut.push(startedAt.slice(1).map((time, index) => time - (startedAt[index] ?? 0)));
+    }
+    stop();
+    expect(waitsOfEachCut).toEqual([
+      [1_000, 2_000],
+      [1_000, 2_000],
+      [1_000, 2_000],
+      [1_000, 2_000],
+    ]);
+  });
+});
+
 describe('a read the server refused', () => {
   it('is not asked again when the member comes back', async () => {
     vi.useFakeTimers();

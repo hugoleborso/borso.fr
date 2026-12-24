@@ -45,6 +45,10 @@ declare module '@tanstack/react-query' {
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => query.meta?.reportFailure?.(error),
+    onSuccess: (_data, query) => {
+      if (query.state.errorUpdateCount === 0) return;
+      query.setState({ ...query.state, errorUpdateCount: 0 });
+    },
   }),
   mutationCache: new MutationCacheInFiringOrder({
     onError: (_error, _variables, _context, mutation, { client }) => {

@@ -73,7 +73,13 @@ describe('reopenKeptReads', () => {
     expect(reopened).toMatchObject({ timestamp: 7, buster: 'build-1' });
     expect(reopened.clientState.queries.map(({ state }) => state)).toMatchObject([
       { status: 'success', isInvalidated: false, data: { songs: ['read'] } },
-      { status: 'success', error: null, isInvalidated: true, data: { song: 'cut' } },
+      {
+        status: 'success',
+        error: null,
+        errorUpdateCount: 0,
+        isInvalidated: true,
+        data: { song: 'cut' },
+      },
     ]);
   });
 

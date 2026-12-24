@@ -23,5 +23,5 @@ export function isReadAgainOnReturn(read: ReturnRead, isKeptLive: boolean): bool
 // @FollowsBlueprint core-decision
 export function selectNetworkRetryDelay(read: ReadState, isMemberPresent: boolean): number | false {
   if (!isMemberPresent || !isDroppedByNetwork(read)) return false;
-  return selectRetryDelay(read.state.errorUpdateCount);
+  return selectRetryDelay(read.state.errorUpdateCount - 1);
 }

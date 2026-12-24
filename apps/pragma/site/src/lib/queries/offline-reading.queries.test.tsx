@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetSessionMarker, rememberSessionMarker } from '../session-marker.adapter';
+import { isShownOnScreen } from '../failure-notice.core';
 import { authKeys } from './auth.queries';
 import { useOfflineReading } from './offline-reading.queries';
 import {
@@ -292,6 +293,18 @@ describe('loading what a member reads offline', () => {
         '/api/transition-comments',
       ]),
     );
+  });
+
+  it('counts none of its reads as shown on the screen, so a cut raises no notice', async () => {
+    const queryClient = createSignedInQueryClient();
+    stub = answerFrom(ANSWERS);
+
+    await openApp(queryClient);
+
+    const reads = queryClient.getQueryCache().findAll({ type: 'active' });
+    const shown = reads.filter((read) => isShownOnScreen(read)).map((read) => read.queryKey);
+    expect(reads.length).toBeGreaterThan(SHARED_PATHS.length);
+    expect(shown).toEqual([]);
   });
 
   it('stops quietly when the network is gone and no list was ever held', async () => {

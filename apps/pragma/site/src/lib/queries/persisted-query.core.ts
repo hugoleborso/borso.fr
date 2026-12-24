@@ -33,6 +33,7 @@ function reopenQuery(query: KeptQuery, isSameBuild: boolean): KeptQuery {
       ...state,
       status: 'success',
       error: null,
+      errorUpdateCount: 0,
       isInvalidated: state.isInvalidated || !isSameBuild,
     },
   };
