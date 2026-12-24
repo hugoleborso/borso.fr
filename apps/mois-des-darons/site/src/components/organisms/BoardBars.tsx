@@ -22,18 +22,18 @@ export function BoardBars({ component, data, position, focus }: DrawingProps<'ba
   if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
 
   const { x, y, color } = component;
+  const series = readSeries(component, frame, data, position);
   const Drawing = hasOrderedCategories(x) ? ColumnsDrawing : NamedBarsDrawing;
   const plot = {
     label: wording.nameComponent(component),
     categories: frame.categories.map((key) => ({ key, names: wording.listCategoryNames(x, key) })),
-    series: listChartSeries(readSeries(component, frame, data, position)),
+    series: listChartSeries(series),
     top: frame.top,
     focus: color === null ? null : focus,
     writeValue: (value: number) => wording.writeFigure(y, value),
     writeRest: wording.writeRest,
   };
-  const legendEntries =
-    focus === null ? listBarsLegend(component, frame.groups, wording.nameGroup) : [];
+  const legendEntries = focus === null ? listBarsLegend(component, series, wording.nameGroup) : [];
   return (
     <ChartFrame
       legend={{ shape: 'wide', entries: legendEntries, writeRest: wording.writeRest }}

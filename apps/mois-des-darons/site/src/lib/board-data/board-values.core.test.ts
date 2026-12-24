@@ -96,7 +96,8 @@ describe('prepareValues', () => {
       tapEffects: ['pick', 'pick'],
       pickedKey: null,
     });
-    expect(read(shares, 0).rows).toEqual(['#2 pantoufle 0 0%', '#1 moustache 10 100%']);
+    expect(read(shares, 0).rows).toEqual(['#1 moustache 10 100%']);
+    expect(read(shares, 0, '2').rows).toEqual(['#2 pantoufle 0 0%', '#1 moustache 10 100%']);
   });
 
   it('keeps the list when a share is touched, and marks it', () => {
@@ -108,10 +109,29 @@ describe('prepareValues', () => {
 
   it('writes no part of nothing at a position without a success', () => {
     const slider = { dimension: 'day', mode: 'only' } as const;
-    expect(read(buildShares({ by: 'member', slider })).rows).toEqual([
-      '#2 pantoufle 0 0%',
-      '#1 moustache 0 0%',
-    ]);
+    const shares = buildShares({ by: 'member', slider });
+    expect(read(shares).rows).toEqual([]);
+    expect(read(shares, LAST, '2').rows).toEqual(['#2 pantoufle 0 0%']);
+  });
+
+  it('leaves out of stacked bars who has no part at a position, unless touched', () => {
+    const bars = buildBars({ x: 'task', color: 'member', slider: UNTIL_A_DAY });
+    expect(read(bars).rows).toEqual(['#2 pantoufle 30', '#1 moustache 15']);
+    expect(read(bars, 0).rows).toEqual(['#1 moustache 10']);
+    expect(read(bars, 0, '2')).toMatchObject({ opened: 'pantoufle' });
+  });
+
+  it('opens the others of the shares on those worth something at a position', () => {
+    const tasks = Array.from({ length: 10 }, (_, index) => ({ id: `t${index}`, title: '' }));
+    const facts = tasks.map(({ id }, index) =>
+      buildFact({ task: id, points: 10 + index, day: index === 1 ? '2027-01-01' : '2027-01-02' }),
+    );
+    const { table } = prepareValues(
+      buildShares({ by: 'task', slider: UNTIL_A_DAY }),
+      buildBoardData({ tasks, facts }),
+      WRITING,
+    )!(0, 'other');
+    expect(listRows(table)).toEqual(['t1 11 100%']);
   });
 
   it('opens the others of the shares on each task they hold, the largest first', () => {

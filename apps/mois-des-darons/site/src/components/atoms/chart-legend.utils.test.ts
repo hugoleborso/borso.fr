@@ -153,6 +153,18 @@ describe('layoutLegend', () => {
     expect(shown.map(({ value }) => value)).toEqual([null, null]);
   });
 
+  it('leaves out who has no part, in the room of every name so the chart never moves', () => {
+    const size = { width: 340, height: 210 };
+    const whole = layOut(size, TASK_ENTRIES);
+    const drawn = TASK_ENTRIES.map((entry, index) => ({
+      ...entry,
+      nameCount: index === 2 || index === 5 ? 1 : 0,
+    }));
+    const { shown, restCount, rows, plot, legend } = layOut(size, drawn);
+    expect(shown.map(({ key }) => key)).toEqual(['3', '6']);
+    expect([restCount, rows, plot, legend]).toEqual([0, 1, whole.plot, whole.legend]);
+  });
+
   it('shows a value that fits exactly', () => {
     const entry = { ...PAIR[0]!, name: 'Ali', value: '4' };
     const width = 18 + measureText('Ali', 12) + (17 + measureText('4', 12));

@@ -15,7 +15,11 @@ import {
 const LIGHT: ValueGroup = { color: '1', values: ['garage'], weight: 5 };
 const HEAVY: ValueGroup = { color: '2', values: ['bedtime'], weight: 20 };
 const OTHERS: ValueGroup = { color: 'other', values: ['a', 'b'], weight: 90 };
-const GROUPS = [LIGHT, HEAVY, OTHERS];
+const SERIES = [
+  { group: LIGHT, values: [5], drawnCount: 1 },
+  { group: HEAVY, values: [20], drawnCount: 1 },
+  { group: OTHERS, values: [90], drawnCount: 2 },
+];
 
 const nameFirst = (group: ValueGroup) => group.values.join();
 const nameColored = (color: string, group: ValueGroup) => `${color} ${nameFirst(group)}`;
@@ -29,7 +33,7 @@ describe('hasOrderedCategories', () => {
 
 describe('listChartSeries', () => {
   it('keeps the colour and the values, and nothing of who they are', () => {
-    expect(listChartSeries([{ group: LIGHT, values: [1, null] }])).toEqual([
+    expect(listChartSeries([{ group: LIGHT, values: [1, null], drawnCount: 1 }])).toEqual([
       { key: '1', color: '1', values: [1, null] },
     ]);
   });
@@ -37,7 +41,7 @@ describe('listChartSeries', () => {
 
 describe('listChartShares', () => {
   it('keeps the colour and the value of a part', () => {
-    expect(listChartShares([{ group: OTHERS, value: 3 }])).toEqual([
+    expect(listChartShares([{ group: OTHERS, value: 3, drawnCount: 1 }])).toEqual([
       { key: 'other', color: 'other', value: 3 },
     ]);
   });
@@ -45,7 +49,7 @@ describe('listChartShares', () => {
 
 describe('listBarsLegend', () => {
   it('names the largest first and the others last, without a value', () => {
-    const legend = listBarsLegend(buildBars({ x: 'day', color: 'task' }), GROUPS, nameColored);
+    const legend = listBarsLegend(buildBars({ x: 'day', color: 'task' }), SERIES, nameColored);
     expect(legend).toEqual([
       { key: '2', color: '2', name: 'task bedtime', value: null, nameCount: 1 },
       { key: '1', color: '1', name: 'task garage', value: null, nameCount: 1 },
@@ -54,15 +58,15 @@ describe('listBarsLegend', () => {
   });
 
   it('has no legend over one colour', () => {
-    expect(listBarsLegend(buildBars(), GROUPS, nameColored)).toEqual([]);
+    expect(listBarsLegend(buildBars(), SERIES, nameColored)).toEqual([]);
   });
 });
 
 describe('listLinesLegend', () => {
   const series = [
-    { group: LIGHT, values: [1, 40, null] },
-    { group: HEAVY, values: [2, 30, null] },
-    { group: OTHERS, values: [null, null, null] },
+    { group: LIGHT, values: [1, 40, null], drawnCount: 1 },
+    { group: HEAVY, values: [2, 30, null], drawnCount: 1 },
+    { group: OTHERS, values: [null, null, null], drawnCount: 1 },
   ];
   const write = (line: Parameters<typeof listLinesLegend>[0]) =>
     listLinesLegend(line, series, nameColored, String).map(({ key, value }) => [key, value]);
@@ -102,8 +106,8 @@ describe('listLinesLegend', () => {
 describe('listSharesLegend', () => {
   it('gives each part its share of what is on screen, in an order the slider never moves', () => {
     const shares = [
-      { group: LIGHT, value: 3 },
-      { group: HEAVY, value: 1 },
+      { group: LIGHT, value: 3, drawnCount: 1 },
+      { group: HEAVY, value: 1, drawnCount: 1 },
     ];
     expect(addUpShares(shares)).toBe(4);
     expect(listSharesLegend(shares, nameFirst).map(({ name, value }) => [name, value])).toEqual([

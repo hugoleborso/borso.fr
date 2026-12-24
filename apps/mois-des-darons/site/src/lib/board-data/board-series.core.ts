@@ -31,6 +31,7 @@ export interface ValueGroup {
 export interface BoardSeries {
   readonly group: ValueGroup;
   readonly values: readonly (number | null)[];
+  readonly drawnCount: number;
 }
 
 export interface SeriesFrame {
@@ -42,6 +43,7 @@ export interface SeriesFrame {
 export interface BoardShare {
   readonly group: ValueGroup;
   readonly value: number;
+  readonly drawnCount: number;
 }
 
 export type ChartAbsence = 'no-success' | 'no-goal';
@@ -155,7 +157,7 @@ export function readSeries(
   data: BoardData,
   position: number,
 ): readonly BoardSeries[] {
-  const { x, color, slider } = component;
+  const { kind, x, color, slider } = component;
   const facts = selectFactsAtPosition(component, data, position);
   const reached = slider?.dimension === x ? selectReachedValues(component, data, position) : null;
   return groups.map((group) => {
@@ -169,6 +171,10 @@ export function readSeries(
           ? value
           : null,
       ),
+      drawnCount:
+        kind === 'line' || color === null
+          ? group.values.length
+          : indexFactsBy(color, colored.facts).size,
     };
   });
 }
@@ -212,13 +218,14 @@ export function readShares(
   position: number,
 ): readonly BoardShare[] {
   const facts = selectFactsAtPosition(component, data, position);
-  return groups.map((group) => ({
-    group,
-    value: computeTotal(
-      component.measure,
-      selectFactGroup(facts, [{ dimension: component.by, values: group.values }]),
-    ),
-  }));
+  return groups.map((group) => {
+    const own = selectFactGroup(facts, [{ dimension: component.by, values: group.values }]);
+    return {
+      group,
+      value: computeTotal(component.measure, own),
+      drawnCount: indexFactsBy(component.by, own.facts).size,
+    };
+  });
 }
 
 export function selectChartAbsence(

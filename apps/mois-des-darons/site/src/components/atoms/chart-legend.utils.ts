@@ -105,8 +105,9 @@ export function layoutLegend(
     ? Math.min(columnsFitting, Math.ceil(entries.length / rowsFitting))
     : Math.min(columnsFitting, entries.length);
   const rows = Math.min(rowsFitting, Math.ceil(entries.length / columns));
-  const isWhole = entries.length <= rows * columns;
-  const shownCount = isWhole ? entries.length : rows * columns - 1;
+  const drawn = entries.filter(({ nameCount }) => nameCount > 0);
+  const isWhole = drawn.length <= rows * columns;
+  const shownCount = isWhole ? drawn.length : rows * columns - 1;
   const legend = {
     width: isBeside ? columns * (entryWidth + COLUMN_GAP) - COLUMN_GAP : size.width,
     height: isBeside ? size.height : rows * line,
@@ -118,11 +119,11 @@ export function layoutLegend(
       ? { width: size.width - legend.width - PLOT_GAP, height: size.height }
       : { width: size.width, height: size.height - legend.height - PLOT_GAP },
     columns,
-    rows,
+    rows: Math.min(rows, Math.ceil(drawn.length / columns)),
     lineHeight: line,
-    shown: entries
+    shown: drawn
       .slice(0, shownCount)
       .map((entry) => ({ ...entry, value: areValuesShown ? entry.value : null })),
-    restCount: countNames(entries.slice(shownCount)),
+    restCount: countNames(drawn.slice(shownCount)),
   };
 }

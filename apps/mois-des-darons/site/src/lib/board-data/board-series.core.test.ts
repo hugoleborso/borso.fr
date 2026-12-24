@@ -32,6 +32,11 @@ function readValuesAt(component: SeriesComponent, position: number, data = MONTH
   return readSeries(component, frame, data, position).map(({ values }) => values);
 }
 
+function countDrawn(component: SeriesComponent, position: number) {
+  const frame = composeSeriesFrame(component, MANY_TASKS);
+  return readSeries(component, frame, MANY_TASKS, position).map(({ drawnCount }) => drawnCount);
+}
+
 function explain(component: SeriesComponent) {
   return selectChartAbsence(component, composeSeriesFrame(component, MONTH).groups, MONTH);
 }
@@ -183,22 +188,45 @@ describe('readSeries', () => {
   });
 });
 
+describe('the values a series draws at a position', () => {
+  const slider = { dimension: 'task', mode: 'only' } as const;
+
+  it('counts in stacked bars only those that have a part', () => {
+    const bars = buildBars({ x: 'day', color: 'task' });
+    expect(countDrawn(bars, 0)).toEqual([1, 1, 1, 1, 1, 1, 1, 2]);
+    expect(countDrawn({ ...bars, slider }, 0)).toEqual([0, 0, 0, 0, 0, 0, 0, 1]);
+  });
+
+  it('counts nobody in bars of one colour', () => {
+    expect(countDrawn(buildBars({ x: 'day' }), 0)).toEqual([0]);
+  });
+
+  it('counts every line, flat ones too', () => {
+    const line = buildLine({ color: 'task', slider });
+    expect(countDrawn(line, 0)).toEqual([1, 1, 1, 1, 1, 1, 1, 3]);
+  });
+});
+
 describe('readShares', () => {
   it('reads each part at a position, without moving a colour', () => {
     const slider = { dimension: 'day', mode: 'until' } as const;
     const shares = buildShares({ by: 'member', slider });
     const groups = listShareGroups(shares, MONTH);
     const read = (position: number) =>
-      readShares(shares, groups, MONTH, position).map(({ group, value }) => [group.color, value]);
+      readShares(shares, groups, MONTH, position).map(({ group, value, drawnCount }) => [
+        group.color,
+        value,
+        drawnCount,
+      ]);
     expect(read(0)).toEqual([
-      ['1', 10],
-      ['2', 0],
-      ['3', 0],
+      ['1', 10, 1],
+      ['2', 0, 0],
+      ['3', 0, 0],
     ]);
     expect(read(4)).toEqual([
-      ['1', 15],
-      ['2', 30],
-      ['3', 7],
+      ['1', 15, 1],
+      ['2', 30, 1],
+      ['3', 7, 1],
     ]);
   });
 });

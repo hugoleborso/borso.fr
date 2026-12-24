@@ -29,11 +29,11 @@ type CrossingComponent = Extract<BoardComponent, { measure: unknown; x: unknown 
 type FigureComponent = ComponentOf<'number' | 'light'>;
 
 function composeReader(
-  readList: (position: number) => ValuesTable,
+  readList: (position: number, tappedKey: string | null) => ValuesTable,
   readDetails: (openedKey: string, position: number) => ValuesTable,
 ): ValuesReader {
   return (position, tappedKey) => {
-    const list = readList(position);
+    const list = readList(position, tappedKey);
     const tapped = list.rows.find(({ key }) => key === tappedKey);
     if (tapped?.tapEffect === 'open') {
       return { opened: tapped, pickedKey: null, table: readDetails(tapped.key, position) };
@@ -90,17 +90,19 @@ function prepareShares(
     writing.writeShare(value, Math.max(1, total)),
   ];
   return composeReader(
-    (position) => {
+    (position, tappedKey) => {
       const total = readTotal(position);
       return {
         headings,
-        rows: readShares(component, groups, data, position).map(({ group, value }) => ({
-          key: group.color,
-          color: group.color,
-          name: writing.nameGroup(by, group),
-          figures: writeFigures(value, total),
-          tapEffect: group.color === 'other' ? 'open' : 'pick',
-        })),
+        rows: readShares(component, groups, data, position)
+          .filter(({ group, value }) => value > 0 || group.color === tappedKey)
+          .map(({ group, value }) => ({
+            key: group.color,
+            color: group.color,
+            name: writing.nameGroup(by, group),
+            figures: writeFigures(value, total),
+            tapEffect: group.color === 'other' ? 'open' : 'pick',
+          })),
       };
     },
     (openedKey, position) => {
@@ -111,6 +113,7 @@ function prepareShares(
       return {
         headings,
         rows: readShares(component, parts, data, position)
+          .filter(({ value }) => value > 0)
           .toSorted((left, right) => right.value - left.value)
           .map(({ group, value }) => {
             const key = group.values.join();
@@ -126,7 +129,7 @@ function prepareSeries(
   data: BoardData,
   writing: ValuesWriting,
 ): ValuesReader | null {
-  const { x, y, color } = component;
+  const { kind, x, y, color } = component;
   const { categories, groups } = composeSeriesFrame(component, data);
   if (selectChartAbsence(component, groups, data) !== null) return null;
   const measureName = writing.nameMeasure(y);
@@ -150,19 +153,23 @@ function prepareSeries(
     });
   const ordered = sortNamedFirst(groups);
   return composeReader(
-    (position) => {
+    (position, tappedKey) => {
       const whole = selectFactsAtPosition(component, data, position);
       return {
         headings: [writing.nameDimension(color), measureName],
-        rows: ordered.map((group) => {
+        rows: ordered.flatMap((group) => {
           const own = selectFactGroup(whole, [{ dimension: color, values: group.values }]);
-          return {
-            key: group.color,
-            color: group.color,
-            name: writing.nameGroup(color, group),
-            figures: [writing.writeFigure(y, readMeasure(y, own))],
-            tapEffect: 'open',
-          };
+          const isDrawn = kind === 'line' || own.facts.length > 0;
+          if (!isDrawn && group.color !== tappedKey) return [];
+          return [
+            {
+              key: group.color,
+              color: group.color,
+              name: writing.nameGroup(color, group),
+              figures: [writing.writeFigure(y, readMeasure(y, own))],
+              tapEffect: 'open' as const,
+            },
+          ];
         }),
       };
     },

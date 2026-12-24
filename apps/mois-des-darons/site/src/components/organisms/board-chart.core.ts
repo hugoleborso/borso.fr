@@ -28,8 +28,7 @@ export function addUpShares(shares: readonly BoardShare[]): number {
   return shares.reduce((total, { value }) => total + value, 0);
 }
 
-interface WrittenGroup {
-  readonly group: ValueGroup;
+interface WrittenGroup extends Pick<BoardSeries, 'group' | 'drawnCount'> {
   readonly rank: number;
   readonly value: string | null;
 }
@@ -42,31 +41,36 @@ function composeLegend(
   return [
     ...byRank.filter(({ group }) => group.color !== 'other'),
     ...byRank.filter(({ group }) => group.color === 'other'),
-  ].map(({ group, value }) => ({
+  ].map(({ group, value, drawnCount }) => ({
     key: group.color,
     name: nameGroup(group),
     color: group.color,
     value,
-    nameCount: group.values.length,
+    nameCount: drawnCount,
   }));
 }
 
 function listHeaviestFirst(
-  groups: readonly ValueGroup[],
+  series: readonly BoardSeries[],
   nameGroup: GroupNaming,
 ): readonly LegendEntry[] {
   return composeLegend(
-    groups.map((group) => ({ group, rank: group.weight, value: null })),
+    series.map(({ group, drawnCount }) => ({
+      group,
+      drawnCount,
+      rank: group.weight,
+      value: null,
+    })),
     nameGroup,
   );
 }
 
 export function listBarsLegend(
   { color }: ComponentOf<'bars'>,
-  groups: readonly ValueGroup[],
+  series: readonly BoardSeries[],
   nameGroup: ColoredNaming,
 ): readonly LegendEntry[] {
-  return color === null ? [] : listHeaviestFirst(groups, (group) => nameGroup(color, group));
+  return color === null ? [] : listHeaviestFirst(series, (group) => nameGroup(color, group));
 }
 
 export function listLinesLegend(
@@ -78,14 +82,11 @@ export function listLinesLegend(
   if (color === null) return [];
   const nameColored = (group: ValueGroup) => nameGroup(color, group);
   if (!isCumulative) {
-    return listHeaviestFirst(
-      series.map(({ group }) => group),
-      nameColored,
-    );
+    return listHeaviestFirst(series, nameColored);
   }
-  const written = series.map(({ group, values }) => {
+  const written = series.map(({ group, drawnCount, values }) => {
     const reached = values.findLast((value) => value !== null) ?? 0;
-    return { group, rank: reached, value: writeValue(reached) };
+    return { group, drawnCount, rank: reached, value: writeValue(reached) };
   });
   return composeLegend(written, nameColored);
 }
@@ -95,8 +96,9 @@ export function listSharesLegend(
   nameGroup: GroupNaming,
 ): readonly LegendEntry[] {
   const total = addUpShares(shares);
-  const written = shares.map(({ group, value }) => ({
+  const written = shares.map(({ group, value, drawnCount }) => ({
     group,
+    drawnCount,
     rank: group.weight,
     value: describeShare(value, total),
   }));
