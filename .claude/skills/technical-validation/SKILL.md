@@ -13,7 +13,7 @@ Skip the gate when there is no spec and no ADR stands in for one, when the branc
 
 Dispatch the `technical-validator` agent in a fresh `Agent` call with `isolation: "worktree"`, and pass the brief of [`template.md`](./template.md) with its inputs and nothing else. The implementer has already convinced itself the code is fine, and a summary of the implementation carries that bias into the review.
 
-Commit and push first, then run `pnpm exec tsx scripts/pr/check-feature-records.ts`, which names each changed application still lacking a spec or a report. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
+Run `scripts/mutate-changed.sh origin/main apps/<app>` first, and kill each survivor, which costs a round if the review finds it. Then commit and push, and run `pnpm exec tsx scripts/pr/check-feature-records.ts`, which names each changed application still lacking a spec or a report. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
 
 The inputs:
 
@@ -39,7 +39,7 @@ Take each finding, blocking or not, and do one of three things.
 
 Be skeptical. A reviewer that read the diff cold is often wrong about intent.
 
-After round 1 with blocking findings, fix them and run round 2. After round 2, any blocking finding still open goes to the operator with the report. There is no round 3, because each round rereads code nobody changed.
+After round 1 with blocking findings, fix them, rerun the mutation, then round 2. After round 2, any blocking finding still open goes to the operator with the report. There is no round 3, because each round rereads code nobody changed.
 
 ## Verdict acceptance + PR disclosure
 

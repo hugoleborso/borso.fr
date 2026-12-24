@@ -13,7 +13,7 @@ Skip the gate when there is no spec at the expected path or the feature has no v
 
 ## One full run, then rechecks
 
-The first run of a feature walks the whole spec, at the end. Every later run is a recheck. Its `rows_to_check` lists each FAIL and UNVERIFIABLE row of the latest report in `validation/`, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. Derive that list here and never ask the operator. `test_data` names the report whose *Test data* section the first run wrote, and a recheck tries no other data.
+The first run of a feature walks the whole spec, at the end. Every later run is a recheck. Its `rows_to_check` lists each FAIL and UNVERIFIABLE row of the latest report in `validation/`, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. Derive that list here. `test_data` names the report whose *Test data* section the first run wrote and that run's `work_dir`, and a recheck tries no other data.
 
 ## How this phase works
 

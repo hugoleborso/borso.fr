@@ -22,6 +22,8 @@
 # and docs/adr/2026-09-21T0819-validation-screenshots-leave-git-for-the-previews-cdn.md.
 set -euo pipefail
 
+export AWS_REGION="${AWS_REGION:-eu-west-3}"
+
 header() {
   sed -n '2,/^set -euo pipefail$/{/^set /d;s/^# \{0,1\}//;p;}' "$0"
 }

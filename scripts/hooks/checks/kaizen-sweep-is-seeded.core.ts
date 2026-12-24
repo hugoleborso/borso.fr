@@ -3,6 +3,7 @@ import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check
 
 const RULE = 'kaizen-sweep-is-seeded';
 const DESKTOP_START = 'mcp__ccd_session__start_session';
+const END_OF_TURN_BOX = 'mcp__ccd_turn__wrap_up';
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -14,8 +15,17 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 
 export const kaizenSweepIsSeeded: Check = {
   name: RULE,
-  tools: /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session)$/u,
+  tools:
+    /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session|mcp__ccd_turn__wrap_up)$/u,
   run(input, world): Verdict {
+    if (input.tool_name === END_OF_TURN_BOX) {
+      const ask = String(input.tool_input?.['ask']);
+      if (!/kaizen/iu.test(ask) || /\b(merge|fusionne)\b/iu.test(ask)) return PASS;
+      return refuse(RULE, 'asked the operator whether to run a kaizen sweep', [
+        'refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
+        "Decide by /after-task-kaizen's When to invoke. Start the sweep when it is due, say « No kaizen » with the evidence when it is not, then send the box without the question.",
+      ]);
+    }
     const prompt = input.tool_input?.['prompt'];
     if (input.tool_name === DESKTOP_START) {
       const isCard = input.tool_input?.['initiation'] === 'own_initiative';

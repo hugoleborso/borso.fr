@@ -9,6 +9,7 @@ import {
   decideReadTarget,
   isAgentReaderFunctionName,
   READER_NOT_PROVISIONED_REFUSAL,
+  READABLE_TARGETS_LABEL,
   readMisplacedApplication,
   readQueryArguments,
 } from './read-target.utils';
@@ -56,7 +57,7 @@ const query = readQueryArguments(process.argv.slice(2));
 if (query === '') {
   fail(
     'usage: scripts/db-read.sh "<one SELECT or WITH … SELECT statement>"\n' +
-      `  APP (pragma, last-loop-lepin, banana-rush or borsouvertures; default ${DEFAULT_APP}) and STAGE (default ${DEFAULT_STAGE}) pick the schema.\n` +
+      `  APP and STAGE pick the schema, ${DEFAULT_APP} and ${DEFAULT_STAGE} by default. Readable: ${READABLE_TARGETS_LABEL}.\n` +
       "  The statement is assessed and run inside the application's reader Lambda (ADR-2026-10-28T2126), never here.",
     USAGE_EXIT_CODE,
   );

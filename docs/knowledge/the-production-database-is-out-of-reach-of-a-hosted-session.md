@@ -1,5 +1,5 @@
 ---
-summary: 'A hosted session reads the prod schema of every full-stack app but talos only through scripts/db-read.sh, as a SELECT-only role that cannot see credential, key or token tables; talos goes through its agent API, the admin token stays refused, and every other stage or write goes to a local session.'
+summary: 'A hosted session reads the prod schema of the apps scripts/db-read.sh prints when run bare, and only through it, as a SELECT-only role that cannot see credential, key or token tables; talos goes through its agent API, the admin token stays refused, and every other stage or write goes to a local session.'
 triggers:
   commands:
     - 'dsql-shell\.sh'
