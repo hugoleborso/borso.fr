@@ -27,7 +27,7 @@ export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
       <h1
         className={clsx(
           isOver
-            ? 'mb-[calc(0.5rem-var(--shell-shortage)*0.045)] font-display text-[length:calc(var(--score-height)*0.245)] leading-none uppercase'
+            ? 'mb-[calc(0.5rem-var(--shell-shortage)*0.045)] pt-[calc(var(--shell-shortage)*0.016)] font-display text-[length:calc(var(--score-height)*0.245-var(--shell-shortage)*0.016)] leading-none uppercase'
             : 'sr-only',
         )}
       >

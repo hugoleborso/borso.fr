@@ -51,7 +51,13 @@ export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalS
         className="relative transition-transform hover:rotate-6"
       >
         <Starburst label={t('goal.label')}>
-          {goalPoints ?? <Icon name="add" className="size-11" strokeWidth={3} />}
+          {goalPoints ?? (
+            <Icon
+              name="add"
+              className="size-[min(2.75rem,var(--burst-size)*0.38)]"
+              strokeWidth={3}
+            />
+          )}
         </Starburst>
         {isMissing ? null : (
           <span className="absolute -right-2 -bottom-2 grid size-[min(2.25rem,var(--burst-size)*0.291)] place-items-center bg-paper">

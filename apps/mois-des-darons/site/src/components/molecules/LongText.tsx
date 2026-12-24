@@ -12,6 +12,12 @@ const LINES_CLASS = {
     'line-clamp-1 leading-snug [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
 } as const;
 
+const TAP_ROOM_CLASS = {
+  'two-lines': '-top-1.5 bottom-0 pt-1.5',
+  'by-height': 'inset-y-0',
+  'beside-a-choice': '-top-1.5 -bottom-4 pb-2.5',
+} as const satisfies Record<keyof typeof LINES_CLASS, string>;
+
 interface LongTextProps {
   readonly title: string;
   readonly text: string;
@@ -44,7 +50,10 @@ export function LongText({ title, text, fit }: LongTextProps) {
           onClick={() => {
             setIsOpen(true);
           }}
-          className="absolute inset-x-0 -top-1.5 -bottom-4 flex items-center justify-end pb-2.5 transition-colors hover:text-brick"
+          className={clsx(
+            'absolute inset-x-0 flex items-center justify-end transition-colors hover:text-brick',
+            TAP_ROOM_CLASS[fit],
+          )}
         >
           <Icon name="open" className="size-6" strokeWidth={3} />
         </button>

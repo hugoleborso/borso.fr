@@ -37,4 +37,14 @@ describe('LongText', () => {
     await userEvent.click(within(viewer).getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it.each(['two-lines', 'by-height'] as const)(
+    'keeps the tap area of a %s text off what stands below',
+    (fit) => {
+      stubTextBoxes({ boxHeight: 48, textHeight: 480 });
+      render(<LongText title="Motif" text={TEXT} fit={fit} />);
+      const { classList } = screen.getByRole('button', { name: 'Tout lire' });
+      expect([...classList].filter((name) => name.startsWith('-bottom-'))).toEqual([]);
+    },
+  );
 });

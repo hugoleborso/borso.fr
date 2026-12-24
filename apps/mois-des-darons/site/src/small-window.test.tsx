@@ -5,7 +5,9 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { SegmentedChoice } from './components/atoms/SegmentedChoice';
+import { Button } from './components/atoms/Button';
 import { Starburst } from './components/atoms/Starburst';
+import { GoalStarburst } from './components/organisms/GoalStarburst';
 import { DeclareSuccessForm } from './components/organisms/DeclareSuccessForm';
 import { OwnPoster } from './components/organisms/OwnPoster';
 import { ProofSheet } from './components/organisms/ProofSheet';
@@ -227,6 +229,7 @@ describe('a small phone in Safari, its bars shown', () => {
   it('keeps every shrunk button at 44 pixels and every shrunk label at 11', () => {
     renderScreen(
       <>
+        <Button size="lg">Valider</Button>
         <Starburst label="objectif">500</Starburst>
         <Starburst size="poster" label="du 1er au 31">
           Janvier
@@ -254,5 +257,19 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(
       measureClassLength(screen.getByText('Une fois'), 'min-h', SAFARI),
     ).toBeGreaterThanOrEqual(SMALLEST_TAP_TARGET);
+    expect(
+      measureClassLength(screen.getByRole('button', { name: 'Valider' }), 'min-h', SAFARI),
+    ).toBeGreaterThanOrEqual(SMALLEST_TAP_TARGET);
+  });
+
+  it('keeps the label and the sign of a missing goal inside the badge', () => {
+    renderScreen(<GoalStarburst goalPoints={null} phase="running" />);
+    const sign = screen.getByRole('button').querySelector('.lucide-plus');
+    if (sign === null) throw new Error('the badge holds no sign');
+    const content =
+      TITLE_LEADING * measureClassLength(screen.getByText('objectif'), 'text', INVITED) +
+      measureClassLength(sign, 'size', INVITED);
+    const roomInsideTheSpikes = 0.8 * token('--burst-size', INVITED);
+    expect(content).toBeLessThanOrEqual(roomInsideTheSpikes);
   });
 });
