@@ -42,34 +42,36 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
   const automaticTitle = nameComponent({ ...component, title: '' });
   return (
     <>
-      <NameHeader
-        label={t('boards.component-title')}
-        value={component.title}
-        placeholder={automaticTitle === '' ? t('boards.component-title') : automaticTitle}
-        maxLength={INPUT_BOUNDS.componentTitleLength.maximum}
-        onType={(title) => {
-          onChange({ title });
-        }}
-        onBack={onBack}
-      >
-        <Button
-          variant="bare"
-          size="icon"
-          aria-label={t('boards.remove-component')}
-          title={t('boards.remove-component')}
-          onClick={() => {
-            setIsRemoving(true);
+      <div className="flex shrink-0 flex-col low-sideways:mr-[min(22rem,56.5%)]">
+        <NameHeader
+          label={t('boards.component-title')}
+          value={component.title}
+          placeholder={automaticTitle === '' ? t('boards.component-title') : automaticTitle}
+          maxLength={INPUT_BOUNDS.componentTitleLength.maximum}
+          onType={(title) => {
+            onChange({ title });
           }}
+          onBack={onBack}
         >
-          <Icon name="remove" />
-        </Button>
-      </NameHeader>
-      {saveFailure}
+          <Button
+            variant="bare"
+            size="icon"
+            aria-label={t('boards.remove-component')}
+            title={t('boards.remove-component')}
+            onClick={() => {
+              setIsRemoving(true);
+            }}
+          >
+            <Icon name="remove" />
+          </Button>
+        </NameHeader>
+        {saveFailure}
+      </div>
       <div className="flex min-h-0 flex-1 basis-0 flex-col sideways:flex-row lg:flex-row lg:gap-2.5">
         <div className="flex min-h-0 min-w-0 flex-1 basis-0 justify-center px-2.5 pb-2.5 lg:items-stretch lg:p-0">
           <ComponentPreview key={composeCourseKey(component)} component={component} data={data} />
         </div>
-        <div className="flex h-(--settings-height) shrink-0 flex-col bg-paper sideways:h-auto sideways:w-[min(22rem,56.5%)] lg:h-auto lg:w-104">
+        <div className="flex h-(--settings-height) shrink-0 flex-col bg-paper sideways:h-auto low-sideways:-mt-12 sideways:w-[min(22rem,56.5%)] lg:h-auto lg:w-104">
           <SegmentedChoice
             variant="tabs"
             legend={t('boards.settings')}

@@ -28,7 +28,7 @@ export function LightSettings({
   return (
     <>
       <FieldRow label={t('boards.field.condition')}>
-        <div className="min-w-24 basis-34">
+        <div className="min-w-22 basis-34">
           <SegmentedChoice
             legend={t('boards.field.condition')}
             options={COMPARISON_OPTIONS}

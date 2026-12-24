@@ -5,7 +5,7 @@ const CLASS_BY_VARIANT = {
   field: {
     row: 'bg-sunk text-[0.9375rem] lg:text-base',
     segment:
-      'min-h-11 px-[min(0.875rem,5vw-0.3rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink sideways:px-1.5',
+      'min-h-11 px-[min(0.875rem,5vw-0.5rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink sideways:px-1.5',
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },

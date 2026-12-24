@@ -96,6 +96,12 @@
   }
 }
 
+@custom-variant low-sideways {
+  @media (35rem <= width < 64rem) and (height < 21.5rem) {
+    @slot;
+  }
+}
+
 @custom-variant beside-sideways-board {
   @media (35rem <= width < 64rem) and (height < 30rem) {
     :root:has([data-open-board]) & {

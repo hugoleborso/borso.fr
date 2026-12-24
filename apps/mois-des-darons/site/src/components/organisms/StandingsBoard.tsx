@@ -104,7 +104,14 @@ export function StandingsBoard({
               onChange={onViewChange}
             />
           </div>
-          <div className="flex flex-auto flex-col bg-paper">{panels[panel]}</div>
+          <div
+            className={clsx(
+              'flex flex-auto flex-col bg-paper',
+              panel === 'boards' ? 'surface-cream' : null,
+            )}
+          >
+            {panels[panel]}
+          </div>
         </section>
       </div>
     </PageBody>
