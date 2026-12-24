@@ -18,6 +18,14 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 - On the wide table an offer adds a line between the board and the hand, so the
   board shrinks, then grows back (behaviour 8 of the desktop-table spec, which
   this spec replaces).
+- A refused offer stays on the screen of the seat that refused it until every
+  other seat has answered (`selectTradeMoment` in
+  `site/src/lib/game-screen.core.ts`), so the refusal looks ignored. Each bot
+  also offers after each of its rolls, with no memory of what was refused
+  (`proposeOneOffer` in `api/src/bots/bot-trade.core.ts`), so the same offer
+  comes back every round.
+- Cards cannot be pressed while the player's own offer is open
+  (`canLiftHandCards` in `site/src/lib/game-hand.core.ts`).
 
 ## Behaviours
 
@@ -29,9 +37,10 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
    tiles and join at the corners.
 2. Tiles and number tokens have a visible thickness, lit from the upper left as
    the pieces are.
-3. The robber stands on the number token of its tile, at the back of it, so that
-   the number stays readable. On a tile with no number it stands in the middle.
-   The pirate is unchanged.
+3. The robber stands in the middle of its tile, on the number token when there is
+   one. It covers no settlement, city, defender or road of any corner or edge of
+   the tile, and none covers it. Hiding part of the number is accepted (operator,
+   2026-12-24). The pirate is unchanged.
 4. A port is one object in the same style as the pieces, not a coin with a label
    under it: a moored merchant ship whose sail carries the resource and the rate.
    A 3:1 port carries only its rate. Wooden piers lead from the ship to the two
@@ -90,8 +99,23 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     hand and the round buttons are larger: dice at least 52 px, main button at
     least 88 px, build icons at least 32 px. Below 1024 px their size is unchanged.
 
+### Trading
+
+18. Refusing an offer takes one press: the offer leaves the viewer's screen at
+    once and does not come back, even while other seats have yet to answer. An
+    offer the viewer accepted or countered stays, marked as such, as today.
+19. A bot remembers a refusal. For the two rounds that follow, it does not
+    address to a player the same card asked for the same card given that the
+    player refused. It may address it to the others. Two rounds is a guess to
+    tune, kept as a named constant.
+20. A player edits their open offer by pressing a card of their hand or of the
+    offer itself. The offer opens again as a draft holding its terms with that
+    change, and nobody can accept the old terms from then on. Sending the draft
+    replaces the offer. Cancelling it leaves no offer open.
+
 ## Out of scope
 
-- The rules, the bots' choices and the look of the hand's cards.
+- The rules, the bots' choices other than behaviour 19, and the look of the
+  hand's cards.
 - The replay's controls. Its board follows behaviours 1 to 4, being the same one.
 - Recorded or downloaded sounds, and music.
