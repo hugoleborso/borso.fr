@@ -1,5 +1,6 @@
 /** @Feature sketches */
 
+import type { Modifier } from '@dnd-kit/core';
 import { selectTimelineLengthSeconds, snapOffsetSeconds } from '@domain/sketch.core';
 import { formatDuration } from '../../components/molecules/song-duration.utils';
 import type { SketchClipShape, SketchShape } from '../../lib/queries/sketch-cache.core';
@@ -227,4 +228,18 @@ export function buildClipDragAnnouncements(
     onDragEnd: ({ active, over }) => announce('sketch.drag.dropped', active.id, over?.id ?? null),
     onDragCancel: ({ active }) => announce('sketch.drag.cancelled', active.id, null),
   };
+}
+
+// @FollowsBlueprint core-decision
+export function keepInTimelineHeight({
+  transform,
+  activeNodeRect: clip,
+  scrollableAncestorRects: [timeline],
+}: Pick<
+  Parameters<Modifier>[0],
+  'transform' | 'activeNodeRect' | 'scrollableAncestorRects'
+>): ReturnType<Modifier> {
+  if (clip === null || timeline === undefined) return transform;
+  const lowest = Math.min(transform.y, timeline.bottom - clip.bottom);
+  return { ...transform, y: Math.max(timeline.top - clip.top, lowest) };
 }

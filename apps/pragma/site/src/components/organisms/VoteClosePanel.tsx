@@ -1,6 +1,6 @@
 /** @Feature setlist-voting */
 
-import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core';
+import { closestCenter, DndContext } from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
@@ -14,8 +14,8 @@ import type { SongTally } from '../../lib/queries/voting.utils';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { BottomActions } from '../atoms/BottomActions';
+import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
-import { projectOrder } from '../molecules/energy-curve.utils';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
 import { VoteProposalRow } from './VoteProposalRow';
@@ -43,10 +43,11 @@ export function VoteClosePanel({
   onCancel,
 }: VoteClosePanelProps): JSX.Element {
   const { t } = useTranslation();
-  const [keptSongIds, setKeptSongIds] = useState<string[]>(() =>
+  const [keptSongIds, setKeptSongIds] = useState<readonly string[]>(() =>
     proposal.map((tally) => tally.songId),
   );
   const [shownPart, setShownPart] = useState<ProposalPart>('kept');
+  const { drop } = useDroppedOrder(keptSongIds, setKeptSongIds);
   const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
   const isOverTarget = keptSongIds.length > targetSongCount;
@@ -87,20 +88,8 @@ export function VoteClosePanel({
       {
         {
           kept: (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={(event: DragEndEvent) => {
-                setKeptSongIds(
-                  projectOrder(
-                    keptSongIds,
-                    String(event.active.id),
-                    event.over === null ? null : String(event.over.id),
-                  ),
-                );
-              }}
-            >
-              <SortableContext items={keptSongIds} strategy={verticalListSortingStrategy}>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
+              <SortableContext items={[...keptSongIds]} strategy={verticalListSortingStrategy}>
                 <ol className="list-none p-0 m-0 flex flex-col gap-2">
                   {keptSongIds.map((songId, position) => (
                     <VoteProposalRow
@@ -112,10 +101,10 @@ export function VoteClosePanel({
                       isFirst={position === 0}
                       isLast={position === keptSongIds.length - 1}
                       onMoveUp={() =>
-                        setKeptSongIds(arrayMove(keptSongIds, position, position - 1))
+                        setKeptSongIds(arrayMove([...keptSongIds], position, position - 1))
                       }
                       onMoveDown={() =>
-                        setKeptSongIds(arrayMove(keptSongIds, position, position + 1))
+                        setKeptSongIds(arrayMove([...keptSongIds], position, position + 1))
                       }
                       onRemove={() =>
                         setKeptSongIds(keptSongIds.filter((candidate) => candidate !== songId))

@@ -14,6 +14,7 @@ import {
   selectNewClipOffsetSeconds,
   selectNextLanePosition,
   selectPlayedPassage,
+  keepInTimelineHeight,
 } from './sketch-timeline.core';
 
 const COMPOSITION = {
@@ -223,5 +224,43 @@ describe('buildClipDragAnnouncements', () => {
   it('says nothing for a clip or a lane the sketch no longer holds', () => {
     expect(announcements.onDragStart({ active: { id: 'gone' } })).toBeUndefined();
     expect(announcements.onDragOver({ active: clip, over: { id: 'lane-gone' } })).toBeUndefined();
+  });
+});
+
+function rowFrom(top: number, height: number) {
+  return { top, height, bottom: top + height, left: 0, right: 100, width: 100 };
+}
+
+describe('keepInTimelineHeight', () => {
+  const transform = { x: 40, y: 0, scaleX: 1, scaleY: 1 };
+  const clip = rowFrom(180, 40);
+  const timeline = rowFrom(150, 130);
+
+  it.each([
+    ['stops at the top', -98, -30],
+    ['follows the finger inside', 50, 50],
+    ['stops at the bottom', 200, 60],
+  ])('%s of the timeline', (_name, travel, kept) => {
+    expect(
+      keepInTimelineHeight({
+        transform: { ...transform, y: travel },
+        activeNodeRect: clip,
+        scrollableAncestorRects: [timeline],
+      }),
+    ).toEqual({ ...transform, y: kept });
+  });
+
+  it.each([
+    ['clip', null, [timeline]],
+    ['timeline', clip, []],
+  ])('leaves the drag alone before the %s is measured', (_name, activeNodeRect, rects) => {
+    const far = { ...transform, y: 500 };
+    expect(
+      keepInTimelineHeight({
+        transform: far,
+        activeNodeRect,
+        scrollableAncestorRects: rects,
+      }),
+    ).toEqual(far);
   });
 });

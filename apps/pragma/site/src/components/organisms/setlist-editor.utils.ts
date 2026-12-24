@@ -1,20 +1,13 @@
 /** @Feature setlists */
 
+import type { Modifier } from '@dnd-kit/core';
+import type { Transform } from '@dnd-kit/utilities';
 import type { InstrumentFamily } from '@domain/instrument.core';
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import type { SongStatus } from '@domain/song-status.core';
 import type { EntrySheetSong } from './SetlistEntrySheet';
 
-export interface DragTransform {
-  readonly x: number;
-  readonly y: number;
-  readonly scaleX: number;
-  readonly scaleY: number;
-}
-
-export interface DragModifierArgument {
-  readonly transform: DragTransform;
-}
+type DragModifierArgument = Parameters<Modifier>[0];
 
 export interface SetlistEditorSong {
   readonly id: string;
@@ -139,6 +132,8 @@ export function toEntrySheetSong(song: EntrySheetSongSource): EntrySheetSong {
   };
 }
 
-export function restrictToVerticalAxis({ transform }: DragModifierArgument): DragTransform {
+export function restrictToVerticalAxis({
+  transform,
+}: Pick<DragModifierArgument, 'transform'>): Transform {
   return { ...transform, x: 0 };
 }
