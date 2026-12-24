@@ -99,6 +99,18 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     hand and the round buttons are larger: dice at least 52 px, main button at
     least 88 px, build icons at least 32 px. Below 1024 px their size is unchanged.
 
+### Whose turn it is
+
+22. One glance tells who is playing. The frame of the board takes the colour of
+    the player whose turn it is. Their panel is lit and marked by a turn icon,
+    and the others are quieter. On the viewer's own turn, the frame and the
+    viewer's own tile are lit the same way, with a glow no opponent's turn has.
+    The change of player is animated once, and shows at once with reduced motion.
+    A seat that owes an answer out of its turn (a discard, an offer) has a mark
+    of its own, different from the turn's. In a rush game, where nobody has the
+    turn, the frame is neutral. None of it resizes or moves anything
+    (behaviours 12 and 13), adds a word, or relies on colour alone.
+
 ### Trading
 
 18. Refusing an offer takes one press: the offer leaves the viewer's screen at
