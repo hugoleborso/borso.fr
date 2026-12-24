@@ -3,6 +3,7 @@
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 import { createElement, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { composeCourseKey } from '../../lib/board-data/board-slider.core';
 import { useBoardWording } from '../../lib/board-data/board-wording.hook';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
@@ -66,7 +67,7 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
       {saveFailure}
       <div className="flex min-h-0 flex-1 basis-0 flex-col lg:flex-row lg:gap-2.5">
         <div className="flex min-h-0 flex-1 basis-0 justify-center px-2.5 pb-2.5 lg:items-stretch lg:p-0">
-          <ComponentPreview component={component} data={data} />
+          <ComponentPreview key={composeCourseKey(component)} component={component} data={data} />
         </div>
         <div className="flex h-85 shrink-0 flex-col bg-paper lg:h-auto lg:w-104">
           <SegmentedChoice

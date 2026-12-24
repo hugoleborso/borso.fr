@@ -79,6 +79,12 @@ Held by: `board-values.core.test.ts` › opens the others of the shares on each 
 
 - A slider with fewer than two positions does not show.
 Held by: `board-slider.core.test.ts` › has nothing to slide without a slider, or over fewer than two stops
-- A slider plays from its start once it is at its end, and stops when a finger takes it
-  or when its component leaves the page.
+- A slider that runs over something else goes back to its last position, and no longer
+  plays.
+Held by: `site/src/components/organisms/BoardComposer.test.tsx` › takes a slider back to its end, still, once it runs over something else
+- A slider plays from its start once it is at its end, and stops once back there.
 Held by: `site/src/components/molecules/slider-play.hook.test.tsx` › starts over from the last position, and stops once back there
+- A slider stops playing when a finger takes it.
+Held by: `site/src/components/molecules/slider-play.hook.test.tsx` › stops when a finger takes the slider or moves it
+- A slider stops playing when its component leaves the page.
+Held by: `site/src/components/molecules/slider-play.hook.test.tsx` › stops when the component leaves the page

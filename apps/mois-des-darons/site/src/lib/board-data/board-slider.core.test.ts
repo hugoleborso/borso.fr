@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildNumber, buildText } from '../../../../test/board-content-utils';
 import { buildBoardData, buildFact } from '../../../../test/board-data-utils';
 import {
+  composeCourseKey,
   composeSliderCourse,
   listSliderPositions,
   selectFactsAtPosition,
@@ -89,6 +90,28 @@ describe('composeSliderCourse', () => {
     expect(playOver([])).toBeNull();
     expect(playOver(MONTH.days.slice(0, 1))).toBeNull();
     expect(playOver(MONTH.days.slice(0, 2))).not.toBeNull();
+  });
+});
+
+describe('composeCourseKey', () => {
+  const byMember = { dimension: 'member', values: ['pantoufle', 'moustache'] } as const;
+  const byDay = { dimension: 'day', values: ['2027-01-02', '2027-01-05'] } as const;
+
+  it('changes with what the slider runs over', () => {
+    expect(composeCourseKey(buildNumber(UNTIL_A_DAY))).toBe('day');
+    expect(composeCourseKey(buildNumber({ ...UNTIL_A_DAY, filters: [byMember, byDay] }))).toBe(
+      'day 2027-01-02 2027-01-05',
+    );
+  });
+
+  it('stays the same when the values the slider runs over do', () => {
+    const slid = buildNumber({ ...ONE_DAY, title: 'Un jour', filters: [byMember] });
+    expect(composeCourseKey(slid)).toBe('day');
+  });
+
+  it('is empty without a slider', () => {
+    expect(composeCourseKey(buildNumber())).toBe('');
+    expect(composeCourseKey(buildText())).toBe('');
   });
 });
 

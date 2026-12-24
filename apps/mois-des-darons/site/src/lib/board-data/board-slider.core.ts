@@ -56,6 +56,13 @@ export function composeSliderCourse(
   };
 }
 
+export function composeCourseKey(component: BoardComponent): string {
+  if (component.kind === 'text' || component.slider === null) return '';
+  const { dimension } = component.slider;
+  const kept = component.filters.find((filter) => filter.dimension === dimension)?.values ?? [];
+  return [dimension, ...kept].join(' ');
+}
+
 export function selectReachedValues(
   slice: BoardSlice,
   data: BoardData,

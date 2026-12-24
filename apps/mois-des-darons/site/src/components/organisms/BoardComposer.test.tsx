@@ -227,6 +227,19 @@ describe('BoardComposer', () => {
     });
   });
 
+  it('takes a slider back to its end, still, once it runs over something else', async () => {
+    const slider = { dimension: 'day', mode: 'only' } as const;
+    compose({ components: [buildNumber({ id: 'number', slider })], editedId: 'number' });
+    fireEvent.change(await screen.findByRole('slider', { name: 'Jour' }), {
+      target: { value: '0' },
+    });
+    await press('Lecture');
+    await openTab('Curseur');
+    await pick('Faire défiler', 'Daron');
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Daron' }).value).toBe('1');
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+  });
+
   it('writes the condition of a light, and keeps the last number it could read', async () => {
     const light = buildLight({ id: 'light' });
     const { saved } = compose({ components: [light], editedId: 'light' });

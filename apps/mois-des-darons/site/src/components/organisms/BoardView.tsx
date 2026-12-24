@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { useBoardData } from '../../lib/board-data/board-data.hook';
+import { composeCourseKey } from '../../lib/board-data/board-slider.core';
 import type { Board } from '../../lib/queries/boards.queries';
 import { BoardGrid } from '../atoms/BoardGrid';
 import { FailureNote } from '../atoms/FailureNote';
@@ -61,6 +62,7 @@ export function BoardView({
             cells: component.cells,
             content: (
               <BoardTile
+                key={composeCourseKey(component)}
                 component={component}
                 data={data}
                 isEnlarged={component.id === enlargedId}
