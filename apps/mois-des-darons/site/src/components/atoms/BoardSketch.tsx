@@ -24,7 +24,7 @@ export function BoardSketch({ blocks }: BoardSketchProps) {
   return (
     <span
       aria-hidden="true"
-      className="my-1.5 grid h-14 w-11 shrink-0 grid-flow-dense grid-cols-2 grid-rows-4 gap-0.5 bg-butter p-0.75 lg:h-11 lg:w-21 lg:grid-cols-4 lg:grid-rows-2"
+      className="my-1.5 grid h-14 w-11 shrink-0 grid-flow-dense grid-cols-2 grid-rows-4 gap-0.5 bg-butter p-0.75 wide-board:h-11 wide-board:w-21 wide-board:grid-cols-4 wide-board:grid-rows-2"
     >
       {blocks.map(({ id, cells, tone }) => (
         <span key={id} className={clsx(selectCellsClass(cells), CLASS_BY_TONE[tone])} />

@@ -27,7 +27,7 @@ Mockups: https://claude.ai/artifact/1WS6LwpNkboMd8eJ3kKbg5, playable at phone an
 | Screen | What it holds |
 | --- | --- |
 | **Tableaux** | The list of boards: title, author, a drawing of the layout, a state. `Créer` starts one. |
-| **A board** | Up to 8 cells that fit the screen, 2 by 4 on a phone and 4 by 2 on a desktop. A component takes 1, 2 or 4 cells. A tap enlarges one, with its values as a table beside or under it. |
+| **A board** | Up to 8 cells that fit the screen, 2 by 4 on a phone and 4 by 2 on a desktop or a phone held sideways. A component takes 1, 2 or 4 cells. A tap enlarges one, with its values as a table beside or under it. |
 | **Its versions** | `Publié`, `En attente` and `Ma version`, a switch shown when the reader has two of them or more. |
 | **Composing** | `Ma version`: the same grid, with a `+` in each free cell, arrows to reorder, and `Proposer`. |
 | **A component** | A live preview above four tabs: `Type`, `Données`, `Filtres`, `Curseur`. |
@@ -126,6 +126,7 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | State of a published board in the list | No word / `Publié` | `Publié`, as on the switch inside. A row without a word leaves the reader to guess whether everyone sees it (delegated, 2026-12-24) |
 | Place of the state in a row | Centred in its column / at the right edge | At the right edge, all on one line down the list, so the eye compares them without searching (delegated, 2026-12-24) |
 | Order of the list after the waiting boards | By date / by state | Refusals, then published boards, then drafts, newest first in each. A refusal is an answer its author has not read, and drafts would push down what the group comes to look at (delegated, 2026-12-24) |
+| Grid of a phone held sideways | 2 by 4, as upright / 4 by 2 | 4 by 2, as on a desktop. Upright rows left 15 px to a drawing there, and lines were one stroke. The arrows and the drawing in the list follow the same grid. The installed application stays upright, so this serves a page opened in the browser (delegated, 2026-12-24) |
 | Drawing of a board in the list | One shape / the shape of the screen | The shape of the screen, 2 by 4 on a phone and 4 by 2 on a desktop, with its free cells. The reader recognises the board that opens, and the phone keeps the width for the name (delegated, 2026-12-24) |
 | Switching between versions | An edit button / a switch | A switch, `Publié`, `En attente`, `Ma version`. One control shows which versions exist and which one is on screen (delegated, 2026-12-24) |
 | Chart and values, enlarged | One or the other / both | Both, so the reader checks a mark against its number without losing the chart. The table is the one list that scrolls (delegated, 2026-12-24) |

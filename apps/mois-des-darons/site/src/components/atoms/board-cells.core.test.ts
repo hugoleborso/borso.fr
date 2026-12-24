@@ -8,7 +8,7 @@ describe('selectCellsClass', () => {
     expect(COMPONENT_CELLS.map(selectCellsClass)).toEqual([
       '',
       'col-span-2',
-      'col-span-2 row-span-2 lg:-order-1',
+      'col-span-2 row-span-2 wide-board:-order-1',
     ]);
   });
 });

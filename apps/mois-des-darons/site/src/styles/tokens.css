@@ -84,6 +84,12 @@
   }
 }
 
+@custom-variant wide-board {
+  @media (width >= 64rem) or ((width >= 35rem) and (height < 30rem)) {
+    @slot;
+  }
+}
+
 @custom-variant low-tile {
   @media (width < 64rem) {
     @container tile (height < 5.5rem) {

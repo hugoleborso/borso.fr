@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBoardData } from '../../lib/board-data/board-data.hook';
 import { useProposeBoard, useUnsavedDraft } from '../../lib/queries/boards.queries';
-import { useIsWideScreen } from '../../lib/wide-screen.hook';
+import { useIsWideBoard } from '../../lib/wide-board.hook';
 import { BoardGrid } from '../atoms/BoardGrid';
 import { FreeCell } from '../molecules/FreeCell';
 import { NameHeader } from '../molecules/NameHeader';
@@ -59,7 +59,7 @@ export function BoardComposer({
   const proposal = useProposeBoard(boardId);
   const [draft, setDraft] = useState(() => openDraft(unsaved?.content ?? storedContent));
   const [isAdding, setIsAdding] = useState(false);
-  const columns = selectColumnCount(useIsWideScreen());
+  const columns = selectColumnCount(useIsWideBoard());
   const { content } = draft;
   const freeCells = countFreeCells(content);
   const edited = content.components.find(({ id }) => id === editedId);
