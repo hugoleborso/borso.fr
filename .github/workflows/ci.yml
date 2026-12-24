@@ -508,7 +508,7 @@ jobs:
   # sits on the steps, as above, so another app's pull request pays nothing.
   archipel-table:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4

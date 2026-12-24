@@ -389,27 +389,14 @@
   }
 }
 
-@utility turn-edge {
-  box-shadow:
-    0 0 0 1.5px currentColor,
-    inset 0 0 0 1.5px currentColor;
-}
-
-@utility turn-glow-inner {
-  box-shadow:
-    0 0 0 1.5px var(--color-piece-outline),
-    0 0 0 4px var(--color-gold),
-    0 0 14px 6px var(--color-brass-shine),
-    inset 0 0 0 1.5px currentColor,
-    inset 0 0 18px 6px var(--color-brass-shine);
-}
-
 @utility turn-glow {
   box-shadow:
-    0 0 0 1.5px var(--color-piece-outline),
-    0 0 0 4px var(--color-gold),
-    0 0 14px 6px var(--color-brass-shine),
-    inset 0 0 0 1.5px currentColor;
+    0 0 0 3px var(--color-gold),
+    0 0 14px 6px var(--color-brass-shine);
+}
+
+@utility turn-warmth {
+  filter: drop-shadow(0 0 5px var(--color-brass-shine)) drop-shadow(0 0 1px var(--color-gold));
 }
 
 @utility bg-paper {

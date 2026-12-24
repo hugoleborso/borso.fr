@@ -1,3 +1,4 @@
+import type { PlayerColour } from '@domain/game-settings.types';
 import type { Refusal } from '@domain/action.types';
 import { BoardDefs } from '@site/components/atoms/BoardDefs';
 import { BoardVeil } from '@site/components/atoms/BoardVeil';
@@ -44,6 +45,7 @@ interface BoardDrawingProps {
   readonly ports: readonly PortLayout[];
   readonly smallestFont: number;
   readonly refusal: BoardRefusal | null;
+  readonly ownColour: PlayerColour | null;
   readonly labelOf: (target: BoardTarget) => string;
 }
 
@@ -68,6 +70,7 @@ export const BoardDrawing = memo(function BoardDrawing({
   ports,
   smallestFont,
   refusal,
+  ownColour,
   labelOf,
 }: BoardDrawingProps) {
   const { figures, marks, merchant } = scene;
@@ -175,7 +178,12 @@ export const BoardDrawing = memo(function BoardDrawing({
         </MarkedSpot>
       ))}
       {refusedAt === null || refusal === null ? null : (
-        <RefusedSpotMark key={`refused-${refusal.id}`} at={refusedAt} refusal={refusal.refusal} />
+        <RefusedSpotMark
+          key={`refused-${refusal.id}`}
+          at={refusedAt}
+          refusal={refusal.refusal}
+          colour={ownColour}
+        />
       )}
     </>
   );

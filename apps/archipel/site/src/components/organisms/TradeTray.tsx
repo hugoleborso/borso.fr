@@ -13,7 +13,6 @@ interface TradeTrayProps {
   readonly onCycleReceived?: (card: HandCard) => void;
   readonly onDropGiven?: (card: HandCard) => void;
   readonly aside?: ReactNode;
-  readonly accent?: string;
   readonly offered?: readonly HandCard[];
   readonly party?: ReactNode;
   readonly sent?: ReactNode;
@@ -29,7 +28,6 @@ export function TradeTray({
   onCycleReceived,
   onDropGiven,
   aside,
-  accent,
   offered,
   party,
   sent,
@@ -44,8 +42,7 @@ export function TradeTray({
   const receivedCards = listTrayCards(received, offered);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex w-full max-w-md shrink-0 flex-col gap-2 border-l-8 p-2 lg:mt-auto"
-      style={{ borderLeftColor: accent ?? 'var(--color-parchment-edge)' }}
+      className="bg-parchment-light rounded-panel shadow-tile flex w-full max-w-md shrink-0 flex-col gap-2 px-3 py-2 lg:mt-auto"
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"

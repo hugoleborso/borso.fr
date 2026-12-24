@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeFixtureCache } from './game-cache.test-utils';
+import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import { type PanelState, projectPanels } from './game-screen.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
-import { paintSeat, selectPanelStatusIcon } from './panel-status.core';
+import { paintSeat, selectOwnColour, selectPanelStatusIcon } from './panel-status.core';
 
 function makePanel(change: Partial<PanelState>): PanelState {
   const [panel] = projectPanels(makeFixtureCache());
@@ -59,5 +59,13 @@ describe('paintSeat', () => {
     const panels = projectPanels(makeFixtureCache());
     expect(paintSeat(panels, 1)).toEqual(paintPlayerColour('blue'));
     expect(paintSeat(panels, 5)).toBeNull();
+  });
+});
+
+describe('selectOwnColour', () => {
+  it('reads the colour of the viewer, and none for a spectator', () => {
+    const colours = ['white', 'blue'] as const;
+    expect(selectOwnColour(makeFixtureView(), colours)).toBe('white');
+    expect(selectOwnColour(makeFixtureView({}, { kind: 'spectator' }), colours)).toBeNull();
   });
 });

@@ -6,7 +6,9 @@ import type { Reaction } from '@domain/views/live-message.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { IconConcept, ShownConcept } from '@site/components/atoms/game-icons.core';
+import { isFigureConcept } from '@site/components/atoms/figure-icons.core';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { CornerButton } from '@site/components/molecules/CornerButton';
 import { DiceFaces } from '@site/components/molecules/DiceFaces';
 import { IconButton } from '@site/components/molecules/IconButton';
@@ -14,6 +16,7 @@ import { TumblingDice } from '@site/components/molecules/TumblingDice';
 import { Board } from '@site/components/organisms/Board';
 import { selectCornerLabelKey, selectEventDieLabelKey } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
+import { selectOwnColour } from '@site/lib/panel-status.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
 import type { PressManner } from '@site/lib/board/board-targets.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
@@ -69,7 +72,7 @@ const CORNER_CONCEPTS = {
   voted: 'action.answer-trade',
   paused: 'ui.pause',
   wait: 'ui.waiting',
-} as const satisfies Readonly<Record<CornerAction['kind'], IconConcept>>;
+} as const satisfies Readonly<Record<CornerAction['kind'], ShownConcept>>;
 
 const EVENT_DIE_CONCEPTS = {
   barbarians: 'marker.barbarians',
@@ -87,6 +90,7 @@ const WIDE_EVENT_ICON_SIZE = 38;
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
   const { refusal, reaction, lastRoll, corner, eventDie, isPaused } = props;
+  const ownColour = selectOwnColour(props.view, props.seatColours);
   const isWide = useIsWideTable();
   const roll = props.view.diceHistory.at(-1) ?? null;
   const rollRevision = roll?.revision ?? null;
@@ -190,6 +194,7 @@ export function BoardStage(props: BoardStageProps) {
         <div className="absolute right-2 bottom-2">
           <CornerButton
             concept={CORNER_CONCEPTS[corner.kind]}
+            colour={ownColour}
             label={t(selectCornerLabelKey(corner.kind))}
             clock={props.clock}
             tally={readCornerTally(corner)}
@@ -205,13 +210,16 @@ export function BoardStage(props: BoardStageProps) {
         >
           <span
             className={clsx(
-              'animate-pop bg-no text-on-dark flex h-16 w-16 items-center justify-center rounded-full',
+              'animate-pop flex h-16 w-16 items-center justify-center rounded-full',
+              isFigureConcept(`refusal.${refusal.refusal}`)
+                ? 'bg-parchment-light border-no border-4'
+                : 'bg-no text-on-dark',
               { 'sr-only': refusal.spot !== null },
             )}
             role="status"
             aria-label={refusal.label}
           >
-            <GameIcon concept={`refusal.${refusal.refusal}`} size={34} />
+            <ConceptIcon concept={`refusal.${refusal.refusal}`} colour={ownColour} size={34} />
           </span>
         </span>
       )}

@@ -141,9 +141,10 @@ describe('LobbyScreen', () => {
     press(translate('bots'));
     const rows = [...document.querySelectorAll<HTMLElement>('[role="dialog"] li')];
     expect(rows[0]?.textContent).toContain('Hugo');
-    expect(rows.slice(1).map((row) => row.style.borderLeft)).toStrictEqual([
-      '5px solid var(--color-player-orange)',
-      '5px solid var(--color-player-blue)',
+    const swatches = rows.map((row) => row.querySelector<HTMLElement>('button > span'));
+    expect(swatches.slice(1).map((swatch) => swatch?.style.backgroundColor)).toStrictEqual([
+      'var(--color-player-orange)',
+      'var(--color-player-blue)',
     ]);
   });
 

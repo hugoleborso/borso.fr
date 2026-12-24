@@ -1,5 +1,5 @@
 import type { Action } from '@domain/action.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { IconConcept, ShownConcept } from '@site/components/atoms/game-icons.core';
 import { type BoardActionType, type BoardTarget, readReach } from './board-targets.core';
 
 export type TargetLabelKey =
@@ -56,7 +56,7 @@ export function readSecondStep(actions: readonly Action[]): SecondStep {
     : { concept: 'action.move-defender', labelKey: 'board.startMove' };
 }
 
-export function readChoiceConcept(action: Action): IconConcept {
+export function readChoiceConcept(action: Action): ShownConcept {
   return action.type === 'play-progress-card'
     ? `progress-card.${action.card.kind}`
     : `action.${action.type}`;

@@ -1,12 +1,15 @@
 import { clsx } from 'clsx';
+import type { PlayerColour } from '@domain/game-settings.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import { RESOURCES } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PriceCard } from '@site/components/atoms/PriceCard';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 
 interface BuildTileProps {
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
+  readonly colour: PlayerColour | null;
   readonly cost: HandCardCounts;
   readonly label: string;
   readonly left: number | null;
@@ -19,6 +22,7 @@ interface BuildTileProps {
 // @FollowsBlueprint molecule-presentational
 export function BuildTile({
   concept,
+  colour,
   cost,
   label,
   left,
@@ -43,7 +47,12 @@ export function BuildTile({
       )}
     >
       <span className="flex items-center gap-1 text-base leading-5 lg:max-xl:gap-0">
-        <GameIcon concept={concept} size={22} className="lg:size-8" />
+        <ConceptIcon
+          concept={concept}
+          colour={colour}
+          size={22}
+          className={clsx('lg:size-8', { 'opacity-55': !isAvailable })}
+        />
         {left === null ? null : <span>{left}</span>}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-px">

@@ -164,6 +164,12 @@ export function cutFigureBody(
   });
 }
 
+export function frameFigure(sprite: FigureSprite): string {
+  const { x, y, width, height } = cutFigureBody(sprite, null, { x: 0, y: 0 });
+  const side = Math.max(width, height);
+  return `${x - (side - width) / HALF} ${y - (side - height) / HALF} ${side} ${side}`;
+}
+
 export function cutFigureShadow(sprite: FigureSprite, foot: Point, scale = 1): AtlasCut {
   return cutCell(ATLAS[sprite].shadow, {
     foot,

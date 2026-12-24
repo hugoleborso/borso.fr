@@ -6,6 +6,7 @@ import { selectCardConcept } from '@site/lib/game-hand.core';
 import type { LogPart } from '@site/lib/log-entries.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { ConceptIcon } from './ConceptIcon';
 import { DiceFaces } from './DiceFaces';
 import { MiniCards } from './MiniCards';
 
@@ -56,8 +57,14 @@ function renderSeatName(seat: LogSeat | null, place: NamePlace) {
   );
 }
 
-function renderPart(part: LogPart, seatOf: LogLineProps['seatOf'], isCompact: boolean) {
-  if (part.kind === 'icon') return <GameIcon concept={part.concept} size={18} />;
+function renderPart(
+  part: LogPart,
+  actor: LogSeat | null,
+  seatOf: LogLineProps['seatOf'],
+  isCompact: boolean,
+) {
+  if (part.kind === 'icon')
+    return <ConceptIcon concept={part.concept} colour={actor?.colour ?? null} size={18} />;
   if (part.kind === 'dice')
     return <DiceFaces dice={part.dice} size={16} label={String(part.dice[0] + part.dice[1])} />;
   if (part.kind === 'swap') return <GameIcon concept="action.trade-with-bank" size={14} />;
@@ -68,8 +75,7 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf'], isCompact: bo
         className={clsx(
           'inline-flex items-center gap-1',
           isCompact ? 'shrink-0 whitespace-nowrap' : 'min-w-0 flex-wrap',
-          { 'border-parchment-edge border-l': part.seat !== null },
-          part.seat !== null && (isCompact ? 'pl-1' : 'ml-1 pl-2'),
+          part.seat !== null && (isCompact ? 'pl-1' : 'pl-3'),
         )}
         data-testid="log-gain"
       >
@@ -114,7 +120,7 @@ export function LogLine({
       {actor === null ? null : renderSeatName(actor, isCompact ? 'bar' : 'log')}
       {parts.map((part, index) => (
         <span key={index} className="inline-flex min-w-0 items-center">
-          {renderPart(part, seatOf, isCompact)}
+          {renderPart(part, actor, seatOf, isCompact)}
         </span>
       ))}
       {isRefusal ? (

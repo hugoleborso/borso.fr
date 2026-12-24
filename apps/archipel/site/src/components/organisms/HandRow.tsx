@@ -10,11 +10,13 @@ import {
   selectRemainingCount,
 } from '@site/lib/game-hand.core';
 import { selectCardLabelKey, selectStackLabelKey } from '@site/lib/game-labels.core';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface HandRowProps {
   readonly cards: readonly HandCardState[];
   readonly stack: CardStack;
+  readonly isLit: boolean;
   readonly onCardTap: (card: HandCard) => void;
   readonly onOpenStack: () => void;
 }
@@ -25,11 +27,15 @@ const STACK_ICONS = {
 } as const;
 
 // @FollowsBlueprint organism-presentational
-export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) {
+export function HandRow({ cards, stack, isLit, onCardTap, onOpenStack }: HandRowProps) {
   const { t } = useTranslation('game');
   const isEmpty = isStackEmpty(stack);
   return (
-    <div className="flex shrink-0 items-end gap-1 pt-2" data-testid="hand">
+    <div
+      className={clsx('flex shrink-0 items-end gap-1 pt-2', { 'turn-warmth': isLit })}
+      data-testid="hand"
+      data-lit={isLit}
+    >
       {cards.map((card) => {
         const remaining = selectRemainingCount(card.count, card.lifted);
         return (

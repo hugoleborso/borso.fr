@@ -190,7 +190,7 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
     const turn = { seat: 0, number: 1, hasRolled: false, buildWindow: null } as const;
     const revision = setup.revision + 1;
     await table.show({ ...setup, phase: 'roll', setup: null, turn, revision });
-    expect(await measureOnce(table, '[data-turn-frame=own]')).toEqual(before);
+    expect(await measureOnce(table, '[data-own-tile] [data-turn-mark]')).toEqual(before);
     await table.close();
   });
 

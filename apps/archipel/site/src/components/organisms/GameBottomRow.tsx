@@ -1,6 +1,7 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { BuildTile } from '@site/components/molecules/BuildTile';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { OwnTile } from '@site/components/molecules/OwnTile';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
@@ -10,7 +11,6 @@ import { type PanelState, SETUP_STEPS } from '@site/lib/game-screen.core';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
-import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,6 @@ interface GameBottomRowProps {
   readonly setupStep: number;
   readonly ownPoints: number;
   readonly ownCards: number;
-  readonly ownPaint: SeatPaint | null;
   readonly ownPanel: PanelState | null;
   readonly canSendCounter: boolean;
   readonly canTradeWithBank: boolean;
@@ -94,7 +93,7 @@ function DraftControls(props: GameBottomRowProps) {
   );
 }
 
-function SetupSteps({ setupStep: current }: GameBottomRowProps) {
+function SetupSteps({ setupStep: current, ownPanel }: GameBottomRowProps) {
   const { t } = useTranslation('game');
   return (
     <div className="flex min-w-0 flex-1 gap-1" role="group" aria-label={t('setup.label')}>
@@ -106,7 +105,12 @@ function SetupSteps({ setupStep: current }: GameBottomRowProps) {
             SETUP_STEP_CLASS[selectSetupStepState(index, current)],
           )}
         >
-          <GameIcon concept={`action.place-${step}`} size={24} className="lg:size-8" />
+          <ConceptIcon
+            concept={`action.place-${step}`}
+            colour={ownPanel?.colour ?? null}
+            size={28}
+            className="lg:size-9"
+          />
         </span>
       ))}
     </div>
@@ -122,6 +126,7 @@ function BuildTiles(props: GameBottomRowProps) {
       <BuildTile
         key={tile.choice}
         concept={tile.concept}
+        colour={props.ownPanel?.colour ?? null}
         cost={tile.cost}
         label={canPlan ? t('plan.tile', { build: name }) : name}
         left={tile.left}
@@ -155,7 +160,6 @@ export function GameBottomRow(props: GameBottomRowProps) {
         panel={ownPanel}
         points={props.ownPoints}
         cards={props.ownCards}
-        paint={props.ownPaint}
         label={withAwards(
           t('panel.own', {
             points: t('panel.points', { count: props.ownPoints }),

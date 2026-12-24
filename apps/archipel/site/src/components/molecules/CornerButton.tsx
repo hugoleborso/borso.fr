@@ -1,12 +1,14 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
-import { GameIcon } from '@site/components/atoms/GameIcon';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { PlayerColour } from '@domain/game-settings.types';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 
 const ICON_SIZES = { plain: 30, plainWide: 44, tally: 24, tallyWide: 34 } as const;
 
 interface CornerButtonProps {
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
+  readonly colour: PlayerColour | null;
   readonly label: string;
   readonly clock: ReactNode;
   readonly tally?: string | null;
@@ -17,6 +19,7 @@ interface CornerButtonProps {
 // @FollowsBlueprint molecule-presentational
 export function CornerButton({
   concept,
+  colour,
   label,
   clock,
   tally = null,
@@ -42,7 +45,11 @@ export function CornerButton({
         )}
       >
         <span className="flex flex-col items-center leading-none">
-          <GameIcon concept={concept} size={tally === null ? plainSize : tallySize} />
+          <ConceptIcon
+            concept={concept}
+            colour={colour}
+            size={tally === null ? plainSize : tallySize}
+          />
           {tally === null ? null : (
             <span className="text-sm font-semibold" data-testid="corner-tally">
               {tally}

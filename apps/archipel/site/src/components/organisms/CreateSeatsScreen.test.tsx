@@ -156,27 +156,27 @@ describe('CreateSeatsScreen', () => {
     );
     mount(withQueries(<CreateSeatsScreen />));
     await settle();
-    const borders = [...document.querySelectorAll<HTMLElement>('[style]')]
-      .map((element) => element.style.borderLeft)
-      .filter((border) => border !== '');
-    expect(borders).toStrictEqual([
-      '5px solid var(--color-player-blue)',
-      '5px solid var(--color-player-red)',
-      '5px solid var(--color-player-orange)',
-      '5px solid var(--color-player-white)',
+    const swatches = [...document.querySelectorAll<HTMLElement>('[style]')]
+      .map((element) => element.style.backgroundColor)
+      .filter((colour) => colour !== '');
+    expect(swatches).toStrictEqual([
+      'var(--color-player-blue)',
+      'var(--color-player-red)',
+      'var(--color-player-orange)',
+      'var(--color-player-white)',
     ]);
   });
 
   it('paints a guest host red, and the seats in the order of the colours', () => {
     mount(withQueries(<CreateSeatsScreen />));
-    const borders = [...document.querySelectorAll<HTMLElement>('[style]')]
-      .map((element) => element.style.borderLeft)
-      .filter((border) => border !== '');
-    expect(borders).toStrictEqual([
-      '5px solid var(--color-player-red)',
-      '5px solid var(--color-player-blue)',
-      '5px solid var(--color-player-orange)',
-      '5px solid var(--color-player-white)',
+    const swatches = [...document.querySelectorAll<HTMLElement>('[style]')]
+      .map((element) => element.style.backgroundColor)
+      .filter((colour) => colour !== '');
+    expect(swatches).toStrictEqual([
+      'var(--color-player-red)',
+      'var(--color-player-blue)',
+      'var(--color-player-orange)',
+      'var(--color-player-white)',
     ]);
   });
 

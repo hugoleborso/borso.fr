@@ -1,8 +1,8 @@
 import type { Action } from '@domain/action.types';
 import type { HandCard } from '@domain/board/board.types';
-import type { SeatIndex } from '@domain/game-settings.types';
+import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { TradeOffer } from '@domain/game-state.types';
-import { GameIcon } from '@site/components/atoms/GameIcon';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
@@ -27,6 +27,7 @@ interface GameDockProps {
   readonly pending: Action | null;
   readonly offer: TradeOffer | null;
   readonly own: SeatIndex | null;
+  readonly ownColour: PlayerColour | null;
   readonly proposer: OfferParty | null;
   readonly draft: TradeDraft;
   readonly isSending: boolean;
@@ -56,7 +57,7 @@ export function GameDock(props: GameDockProps) {
         className="bg-parchment-light shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
         data-testid="confirm-bar"
       >
-        <GameIcon concept={`action.${pending.type}`} size={30} />
+        <ConceptIcon concept={`action.${pending.type}`} colour={props.ownColour} size={30} />
         <span className="flex-1" />
         <IconButton
           concept="marker.refuse"
@@ -97,7 +98,6 @@ export function GameDock(props: GameDockProps) {
         given={draft.give}
         onCycleReceived={props.onCycleReceived}
         onDropGiven={props.onDropGiven}
-        accent={proposer?.body}
         offered={props.offered}
       />
     );
@@ -107,7 +107,6 @@ export function GameDock(props: GameDockProps) {
       <TradeTray
         received={offer.give}
         given={offer.receive}
-        accent={proposer?.body}
         sent={
           sent.counter === null ? null : (
             <span className="border-parchment-edge border-t pt-1.5" data-testid="sent-counter">
@@ -123,7 +122,7 @@ export function GameDock(props: GameDockProps) {
         }
         party={
           <span
-            className="ml-auto shrink-0 rounded-chip px-1.5 text-sm font-semibold whitespace-nowrap"
+            className="ml-auto shrink-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-sm font-semibold whitespace-nowrap"
             style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
             data-testid="offer-proposer"
           >

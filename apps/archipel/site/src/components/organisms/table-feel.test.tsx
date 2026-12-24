@@ -117,6 +117,11 @@ const listQuiet = () =>
   [...document.querySelectorAll<HTMLElement>('[data-quiet=true]')].map(
     (panel) => panel.dataset.seat,
   );
+const isHandLit = () => screen.getByTestId('hand').dataset.lit;
+const listFigures = (within: string) =>
+  [...document.querySelectorAll<HTMLElement>(`${within} [data-figure-icon]`)].map(
+    (figure) => `${figure.dataset.figureColour ?? ''} ${figure.dataset.figureIcon ?? ''}`,
+  );
 const findBubble = () => screen.queryByTestId('board-choice');
 // @FollowsBlueprint test-component-render
 describe('the feel of the table', () => {
@@ -337,20 +342,70 @@ describe('the feel of the table', () => {
     expect(screen.queryByRole('dialog')).not.toBeNull();
   });
 
-  it('lights the frame, the panel and the own tile of the seat that plays, and nobody in a rush', () => {
+  it('lights the panel of the seat that plays, or the own tile and hand, and nobody in a rush', () => {
     const { show } = mountTable(viewOf(startMain(1)));
     const blue = findFrame()?.style.borderColor;
-    expect(findFrame()?.dataset.turnFrame).toBe('other');
+    expect(isHandLit()).toBe('false');
     expect(listMarked()).toEqual(['1']);
     expect(listQuiet()).toEqual(['2', '3']);
     show(viewOf(startMain(0)));
-    expect(findFrame()?.dataset.turnFrame).toBe('own');
+    expect(isHandLit()).toBe('true');
     expect(findFrame()?.style.borderColor).not.toBe(blue);
     expect(listMarked()).toEqual(['own']);
     show({ ...viewOf(startMain(0)), phase: 'rush-live', turn: null, legalActions: [] });
     expect(findFrame()).toBeNull();
     expect(listMarked()).toEqual([]);
     expect(listQuiet()).toEqual([]);
+  });
+
+  it('frames the board with a hairline at most, and no glow, whoever plays', () => {
+    for (const seat of [0, 1] as const) {
+      mountTable(viewOf(startMain(seat)));
+      const classes = findFrame()?.className.split(' ') ?? [];
+      expect(classes).toContain('border-2');
+      expect(classes.filter((name) => /shadow|glow|ring|outline/u.test(name))).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it.each([
+    { name: 'base', figures: ['road-rising', 'settlement', 'city'] },
+    { name: 'base-sea', figures: ['road-rising', 'ship', 'settlement', 'city'] },
+    {
+      name: 'cities',
+      figures: ['road-rising', 'settlement', 'city', 'walled-city', 'idle-defender'],
+    },
+  ] as const)(
+    'shows the builds of a $name game by their pieces, in the colour of the viewer',
+    ({ name, figures }) => {
+      mountTable(viewOf(startMain(0, name)));
+      const tiles = '[data-testid=bottom-row] > button:not([data-own-tile])';
+      expect(listFigures(tiles)).toEqual(figures.map((figure) => `red ${figure}`));
+      expect(listFigures('[data-own-tile]')).toEqual(['red settlement']);
+    },
+  );
+
+  it('shows the setup by its pieces, on the steps and on the main button', () => {
+    const setup = driveFixtureGame(makeFixtureSettings('base'), 'setup');
+    const view = viewOf(setup);
+    const legalActions = [{ type: 'place-road', edge: view.board.edges[0]?.id ?? 0 }] as const;
+    mountTable({ ...view, legalActions });
+    const steps = ['settlement', 'road-rising', 'settlement', 'road-rising'];
+    const group = `[aria-label="${translate('setup.label')}"]`;
+    expect(listFigures(group)).toEqual(steps.map((figure) => `red ${figure}`));
+    expect(listFigures('[data-corner]')).toEqual(['red road-rising']);
+  });
+
+  it('shows the pieces of the bubble in the colour of the viewer, and those of a seat in its own', () => {
+    mountTable(viewOf(startMain(0)));
+    pressSpot('place-road');
+    expect(listFigures('[data-testid=board-choice]')).toEqual(['red road-rising']);
+    fireEvent.click(document.querySelector('button[data-seat="1"]') ?? document.body);
+    expect(listFigures('[data-seat-detail]')).toEqual([
+      'blue settlement',
+      'blue city',
+      'blue road-rising',
+    ]);
   });
 
   it('marks a seat that owes an answer out of its turn apart from the seat that plays', () => {

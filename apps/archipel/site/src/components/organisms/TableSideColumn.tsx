@@ -26,6 +26,7 @@ export function TableSideColumn({
   entries,
   pinned,
   reactions,
+  ownColour,
   seatOf,
   sentenceOf,
 }: TableSideColumnProps) {
@@ -45,7 +46,7 @@ export function TableSideColumn({
         isStacked={isWide}
         isTurnHeld={selectTurnSeat(view) !== null}
       />
-      {barbarians === null ? null : <BarbarianTrack barbarians={barbarians} />}
+      {barbarians === null ? null : <BarbarianTrack barbarians={barbarians} colour={ownColour} />}
       {isWide ? <BankRow view={view} /> : null}
       {isWide ? (
         <section
@@ -56,6 +57,7 @@ export function TableSideColumn({
             entries={entries}
             pinned={pinned}
             reactions={reactions}
+            ownColour={ownColour}
             seatOf={seatOf}
             sentenceOf={sentenceOf}
             onDismiss={null}

@@ -5,7 +5,7 @@ import { CornerButton } from './CornerButton';
 // @FollowsBlueprint test-component-render
 describe('CornerButton', () => {
   it('measures 88 px from the wide table up and 64 px below, with a larger mark on the wide one', () => {
-    const base = { concept: 'die.1', label: 'roll', clock: null } as const;
+    const base = { concept: 'die.1', label: 'roll', colour: null, clock: null } as const;
     const narrow = renderToStaticMarkup(<CornerButton {...base} />);
     const wide = renderToStaticMarkup(<CornerButton {...base} isWide />);
     for (const markup of [narrow, wide]) expect(markup).toMatch(/h-16 w-16 .*lg:h-22 lg:w-22/);

@@ -19,6 +19,7 @@ import {
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAreFigureImagesReady } from '@site/lib/board/figure-images.store';
+import { selectOwnColour } from '@site/lib/panel-status.core';
 import { useKeptValue } from '@site/lib/kept-value.hook';
 import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
@@ -102,6 +103,7 @@ export function Board({
     routeTap(decideTapOn(picked?.target ?? null, manner), handlers);
   };
   const secondStep = readSecondStep(choice?.actions ?? []);
+  const ownColour = selectOwnColour(view, seatColours);
   const light = lightTurn(view, seatColours);
   return (
     <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5">
@@ -122,6 +124,7 @@ export function Board({
               : ({ visible, viewport }) => (
                   <BoardChoice
                     actions={choice.actions}
+                    colour={ownColour}
                     place={placeBubble(
                       locateAddress(scene.layout, choice.address),
                       choice.actions.length + Number(choice.canStartMove),
@@ -144,12 +147,13 @@ export function Board({
               ports={ports}
               smallestFont={smallestFont}
               refusal={shownRefusal}
+              ownColour={ownColour}
               labelOf={labelOf}
             />
           ) : null}
         </BoardFrame>
       </div>
-      {light === null ? null : <TurnFrame key={light.seat} light={light} />}
+      {light === null ? null : <TurnFrame key={light.seat} fill={light.fill} />}
     </div>
   );
 }

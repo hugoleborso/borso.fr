@@ -88,6 +88,11 @@ function sentenceOf(entry: LogEntry): string {
   return entry.key;
 }
 
+const listFigures = (root: Element | null) =>
+  [...(root?.querySelectorAll<HTMLElement>('[data-figure-icon]') ?? [])].map(
+    (figure) => `${figure.dataset.figureColour ?? ''} ${figure.dataset.figureIcon ?? ''}`,
+  );
+
 // @FollowsBlueprint test-component-render
 describe('LogSheet', () => {
   it('holds the hidden sentences of its lines inside the list, so the sheet around it never scrolls', () => {
@@ -95,6 +100,7 @@ describe('LogSheet', () => {
       <LogSheet
         entries={ENTRIES}
         reactions={[]}
+        ownColour="red"
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onDismiss={vi.fn()}
@@ -110,6 +116,7 @@ describe('LogSheet', () => {
       <LogSheet
         entries={ENTRIES}
         reactions={[]}
+        ownColour="red"
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onDismiss={vi.fn()}
@@ -129,6 +136,7 @@ describe('LogSheet', () => {
           { id: 2, from: null, reaction: 'wow', target: 1 },
           { id: 1, from: 0, reaction: 'cheer', target: null },
         ]}
+        ownColour="red"
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onDismiss={vi.fn()}
@@ -147,12 +155,28 @@ describe('LogSheet', () => {
     expect(document.querySelectorAll('ol li')).toHaveLength(3);
   });
 
+  it('shows a build by its piece, in the colour of who built, and its filter in the own colour', () => {
+    mount(
+      <LogSheet
+        entries={ENTRIES}
+        reactions={[]}
+        ownColour="red"
+        seatOf={seatOf}
+        sentenceOf={sentenceOf}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(listFigures(document.querySelector('ol'))).toEqual(['blue road-rising']);
+    expect(listFigures(getButton(translate('filter.builds')))).toEqual(['red settlement']);
+  });
+
   it('closes from its close button', () => {
     const onDismiss = vi.fn();
     mount(
       <LogSheet
         entries={ENTRIES}
         reactions={[]}
+        ownColour="red"
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onDismiss={onDismiss}

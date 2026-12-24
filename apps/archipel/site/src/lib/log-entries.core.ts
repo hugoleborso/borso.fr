@@ -3,13 +3,13 @@ import { type HandCard, type HandCardCounts } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { RollHarvest } from './game-cache.core';
 import type { RefusedSpot } from './refused-spot.core';
 import { describeProgressRecord, type ProgressSentence } from './progress-log.core';
 
 export type LogPart =
-  | { readonly kind: 'icon'; readonly concept: IconConcept }
+  | { readonly kind: 'icon'; readonly concept: ShownConcept }
   | { readonly kind: 'dice'; readonly dice: DicePair }
   | { readonly kind: 'cards'; readonly cards: HandCardCounts }
   | { readonly kind: 'seat'; readonly seat: SeatIndex }
@@ -88,7 +88,7 @@ export function readActorSeat(record: ActionRecord): SeatIndex | null {
   return record.actor.kind === 'clock' ? null : record.actor.seat;
 }
 
-const icon = (concept: IconConcept): LogPart => ({ kind: 'icon', concept });
+const icon = (concept: ShownConcept): LogPart => ({ kind: 'icon', concept });
 
 export interface Described {
   readonly sentence: LogSentence;

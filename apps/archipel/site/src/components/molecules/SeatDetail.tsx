@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { selectBotLabelKey } from '@site/lib/game-labels.core';
 import type { PanelState } from '@site/lib/game-screen.core';
@@ -51,7 +52,7 @@ export function SeatDetail({ panel, name }: SeatDetailProps) {
               cell.isGold === true ? 'bg-gold text-gold-ink' : 'bg-paper-row/70',
             )}
           >
-            <GameIcon concept={cell.concept} size={18} />
+            <ConceptIcon concept={cell.concept} colour={panel.colour} size={18} />
             {cell.value}
           </span>
         ))}

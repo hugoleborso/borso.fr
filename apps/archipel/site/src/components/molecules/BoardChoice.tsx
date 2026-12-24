@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import type { PlayerColour } from '@domain/game-settings.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { readChoiceConcept } from '@site/lib/board/board-labels.core';
@@ -14,6 +15,7 @@ export interface BoardChoicePlace {
 
 interface BoardChoiceProps {
   readonly actions: readonly Action[];
+  readonly colour: PlayerColour | null;
   readonly place: BoardChoicePlace;
   readonly canStartMove: boolean;
   readonly labelOf: (action: Action) => string;
@@ -29,6 +31,7 @@ const BOARD_SURFACE = '[data-board]';
 // @FollowsBlueprint molecule-presentational
 export function BoardChoice({
   actions,
+  colour,
   place,
   canStartMove,
   labelOf,
@@ -51,6 +54,7 @@ export function BoardChoice({
           key={index}
           concept={readChoiceConcept(action)}
           label={labelOf(action)}
+          figureColour={colour}
           size="square"
           iconSize={BUBBLE_ICON_SIZE}
           onPress={() => onPick(action)}

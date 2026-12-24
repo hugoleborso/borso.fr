@@ -147,6 +147,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         entries={logLines}
         pinned={lastRefusal === null ? null : projectRefusalEntry(lastRefusal)}
         reactions={cache.reactions}
+        ownColour={ownPanel?.colour ?? null}
         seatOf={seatOf}
         sentenceOf={sentenceOf}
       />
@@ -202,6 +203,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               pending={pending}
               offer={offer}
               own={own}
+              ownColour={ownPanel?.colour ?? null}
               proposer={screen.nameOfferParty(offer?.from ?? null, paintOf, nameOf)}
               draft={draft}
               isSending={play.isPending}
@@ -245,6 +247,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
                 <HandRow
                   cards={handCards}
                   stack={handStack}
+                  isLit={ownPanel?.isActive === true}
                   onCardTap={desk.liftCard}
                   onOpenStack={() => {
                     aim.cancel();
@@ -261,7 +264,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
                   setupStep={setup?.current ?? 0}
                   ownPoints={screen.countOwnPoints(view)}
                   ownCards={screen.countOwnCards(shown.view)}
-                  ownPaint={ownPaint}
                   ownPanel={ownPanel}
                   canSendCounter={desk.canSend}
                   canTradeWithBank={bankTrade !== null}

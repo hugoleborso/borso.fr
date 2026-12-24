@@ -83,6 +83,7 @@ function dockProps(
     pending: null,
     offer: null,
     own: 0,
+    ownColour: 'red',
     proposer: { name: 'Hugo', body: '#2563eb', ink: '#fff' },
     draft: EMPTY_DRAFT,
     isSending: false,

@@ -1,5 +1,4 @@
 import '@site/i18n/i18n.setup';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { projectPanels } from '@site/lib/game-screen.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import i18next from 'i18next';
@@ -86,7 +85,6 @@ function rowProps(
     setupStep: 0,
     ownPoints: 2,
     ownCards: 5,
-    ownPaint: paintPlayerColour('red'),
     ownPanel: null,
     canSendCounter: false,
     canTradeWithBank: false,

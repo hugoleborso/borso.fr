@@ -13,15 +13,14 @@ function turnOf(seat: 0 | 1) {
 
 // @FollowsBlueprint test-pure-unit
 describe('lightTurn', () => {
-  it('takes the colour of the seat whose turn it is, and tells the own turn apart', () => {
-    const blue = paintPlayerColour('blue');
+  it('takes the colour of the seat whose turn it is', () => {
     expect(lightTurn(makeFixtureView({ ...PLAYED, turn: turnOf(1) }), COLOURS)).toEqual({
       seat: 1,
-      fill: blue.fill,
-      edge: blue.edge,
-      isOwn: false,
+      fill: paintPlayerColour('blue').fill,
     });
-    expect(lightTurn(makeFixtureView({ ...PLAYED, turn: turnOf(0) }), COLOURS)?.isOwn).toBe(true);
+    expect(lightTurn(makeFixtureView({ ...PLAYED, turn: turnOf(0) }), COLOURS)?.fill).toBe(
+      paintPlayerColour('red').fill,
+    );
   });
 
   it('follows the seat placing during the setup', () => {

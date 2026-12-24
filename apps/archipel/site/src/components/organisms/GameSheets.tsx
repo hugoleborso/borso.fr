@@ -96,6 +96,7 @@ export function GameSheets(props: GameSheetsProps) {
         <LogSheet
           entries={props.logLines}
           reactions={props.reactions}
+          ownColour={ownPanel?.colour ?? null}
           seatOf={props.seatOf}
           sentenceOf={props.sentenceOf}
           onDismiss={close}

@@ -32,6 +32,7 @@ import noImpureCallsInCoreFiles from './no-impure-calls-in-core-files.js';
 import noInlineRefCallback from './no-inline-ref-callback.js';
 import noInlineSubscribeInUseSyncExternalStore from './no-inline-subscribe-in-use-sync-external-store.js';
 import noLiteralJsxText from './no-literal-jsx-text.js';
+import noOneSidedStripe from './no-one-sided-stripe.js';
 import noOutboundCallOutsideAdapter from './no-outbound-call-outside-adapter.js';
 import noQueryHooksOutsideOrganisms from './no-query-hooks-outside-organisms.js';
 import noRawInteractiveElement from './no-raw-interactive-element.js';
@@ -91,6 +92,7 @@ export const borsoPlugin = {
     'no-inline-ref-callback': noInlineRefCallback,
     'no-inline-subscribe-in-use-sync-external-store': noInlineSubscribeInUseSyncExternalStore,
     'no-literal-jsx-text': noLiteralJsxText,
+    'no-one-sided-stripe': noOneSidedStripe,
     'no-outbound-call-outside-adapter': noOutboundCallOutsideAdapter,
     'no-query-hooks-outside-organisms': noQueryHooksOutsideOrganisms,
     'no-raw-interactive-element': noRawInteractiveElement,

@@ -11,6 +11,7 @@ import {
   BODY_SHEET,
   cutFigureBody,
   cutFigureShadow,
+  frameFigure,
   type FigureSprite,
   measureDisc,
   measureFigureReach,
@@ -121,6 +122,18 @@ describe('the figure atlas', () => {
       expect(cut.y).toBeLessThan(0);
       expect(cut.y + cut.height).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('frameFigure', () => {
+  it.each([
+    { sprite: 'road-rising', side: 240, left: -120, top: -85 - 43.5 },
+    { sprite: 'settlement', side: 218, left: -104 - 5, top: -151 },
+  ] as const)('centres $sprite in the square of its longer side', ({ sprite, side, left, top }) => {
+    const [x, y, width, height] = frameFigure(sprite).split(' ').map(Number);
+    expect(x).toBeCloseTo(left / 480, PIXEL_DIGITS);
+    expect(y).toBeCloseTo(top / 480, PIXEL_DIGITS);
+    expect([width, height]).toEqual([side / 480, side / 480]);
   });
 });
 

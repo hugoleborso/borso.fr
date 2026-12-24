@@ -185,6 +185,14 @@ describe('BoardStage', () => {
     expect(findLabelled('taken')?.className).not.toContain('sr-only');
   });
 
+  it('shows the piece a refusal is about on a light badge, where every player colour reads', () => {
+    const refusal = { id: 4, refusal: 'distance-rule', label: 'close', spot: null } as const;
+    mount(<BoardStage {...stageProps({ refusal })} />);
+    const badge = findLabelled('close');
+    expect(badge?.className).toContain('bg-parchment-light');
+    expect(badge?.querySelector('[data-figure-icon=settlement]')).not.toBeNull();
+  });
+
   it('keeps the board, its zoom and its place through two refusals', () => {
     const refuse = (id: number) =>
       stageProps({ refusal: { id, refusal: 'spot-taken', label: 'taken', spot: null } });
