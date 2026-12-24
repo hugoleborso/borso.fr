@@ -16,7 +16,7 @@ const taskFacts = {
 };
 const openTaskSchema = z.strictObject({
   ...taskFacts,
-  status: z.strictObject({ kind: z.literal('voting'), closesAt: z.iso.datetime() }),
+  status: z.strictObject({ kind: z.literal('voting'), closesAt: z.iso.datetime().nullable() }),
   ownVote: voteSchema.nullable(),
 });
 const closedTaskSchema = z.strictObject({

@@ -29,11 +29,13 @@ fail() {
   exit "${2:-1}"
 }
 
-cdp_port() {
-  # No session makes agent-browser exit non-zero, and pipefail would end the
-  # script here, before the caller's fail names the missing session.
-  { agent-browser --session "$SESSION" get cdp-url 2>/dev/null || true; } |
-    sed -n 's#^ws://[^:]*:\([0-9]*\)/.*#\1#p'
+active_tab_socket() {
+  local browser tab
+  browser="$(agent-browser --session "$SESSION" get cdp-url 2>/dev/null)" &&
+    tab="$(agent-browser --session "$SESSION" tab list --json |
+      jq -er '.data.tabs[] | select(.active).targetId')" ||
+    fail "no '$SESSION' session — scripts/phone.sh start <url>"
+  printf '%s/devtools/page/%s' "${browser%%/devtools/*}" "$tab"
 }
 
 case "${1:-}" in
@@ -44,9 +46,8 @@ case "${1:-}" in
     ;;
   touch)
     [ $# -eq 2 ] || [ $# -eq 3 ] || fail "usage: scripts/phone.sh touch '<target>' [<hold ms>]"
-    port="$(cdp_port)"
-    [ -n "$port" ] || fail "no '$SESSION' session — scripts/phone.sh start <url>"
-    pnpm exec tsx scripts/browser/touch-tap.ts --selector "$2" --port "$port" --hold "${3:-60}"
+    socket="$(active_tab_socket)"
+    pnpm exec tsx scripts/browser/touch-tap.ts --selector "$2" --socket "$socket" --hold "${3:-60}"
     ;;
   drag | swipe)
     if [ "$1" = drag ]; then
@@ -56,9 +57,8 @@ case "${1:-}" in
       [ $# -eq 4 ] || [ $# -eq 5 ] || fail "usage: scripts/phone.sh swipe '<from target>' <dx px> <dy px> [<hold ms>]" 2
       destination=(--by "$3,$4" --hold "${5:-60}")
     fi
-    port="$(cdp_port)"
-    [ -n "$port" ] || fail "no '$SESSION' session — scripts/phone.sh start <url>"
-    pnpm exec tsx scripts/browser/touch-drag.ts --from "$2" "${destination[@]}" --port "$port"
+    socket="$(active_tab_socket)"
+    pnpm exec tsx scripts/browser/touch-drag.ts --from "$2" "${destination[@]}" --socket "$socket"
     ;;
   stop)
     agent-browser --session "$SESSION" close

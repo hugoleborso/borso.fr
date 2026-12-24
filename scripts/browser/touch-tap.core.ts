@@ -33,22 +33,6 @@ export function parseTapPoint(value: unknown): TapPoint | null {
   return tapPointSchema.nullable().parse(value);
 }
 
-const pageTargetSchema = z
-  .object({ type: z.literal('page'), url: z.string(), webSocketDebuggerUrl: z.string() })
-  .readonly();
-
-export type PageTarget = z.infer<typeof pageTargetSchema>;
-
-const targetListingSchema = z.array(z.unknown());
-
-export function findPageTarget(listing: unknown, pageUrlPart: string): PageTarget | null {
-  const pages = targetListingSchema
-    .parse(listing)
-    .map((entry) => pageTargetSchema.safeParse(entry))
-    .flatMap((outcome) => (outcome.success ? [outcome.data] : []));
-  return pages.find((page) => page.url.includes(pageUrlPart)) ?? null;
-}
-
 const cdpReplySchema = z
   .object({
     id: z.number().optional(),
@@ -102,17 +86,11 @@ export function judgeTouchTap(
 
 export interface TouchTapOptions {
   readonly selector: string;
-  readonly port: number;
-  readonly pageUrlPart: string;
+  readonly socketUrl: string;
   readonly holdMilliseconds: number;
 }
 
 export const TAP_HOLD_MILLISECONDS = 60;
-const DEFAULT_OPTIONS: Omit<TouchTapOptions, 'selector'> = {
-  port: 9222,
-  pageUrlPart: '',
-  holdMilliseconds: TAP_HOLD_MILLISECONDS,
-};
 
 export function readFlag(argumentsGiven: readonly string[], name: string): string | undefined {
   const flagIndex = argumentsGiven.indexOf(`--${name}`);
@@ -129,12 +107,12 @@ export function readNumberFlag(
 }
 
 export function parseTouchTapArguments(argumentsGiven: readonly string[]): TouchTapOptions | null {
-  const selector = readFlag(argumentsGiven, 'selector');
-  if (selector === undefined || selector.length === 0) return null;
+  const selector = readFlag(argumentsGiven, 'selector') ?? '';
+  const socketUrl = readFlag(argumentsGiven, 'socket') ?? '';
+  if (selector.length === 0 || socketUrl.length === 0) return null;
   return {
     selector,
-    port: readNumberFlag(argumentsGiven, 'port', DEFAULT_OPTIONS.port),
-    pageUrlPart: readFlag(argumentsGiven, 'page') ?? DEFAULT_OPTIONS.pageUrlPart,
-    holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', DEFAULT_OPTIONS.holdMilliseconds),
+    socketUrl,
+    holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', TAP_HOLD_MILLISECONDS),
   };
 }

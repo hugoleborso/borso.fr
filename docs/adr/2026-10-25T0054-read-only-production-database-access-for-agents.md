@@ -41,6 +41,8 @@ talos is left out on purpose. Its data is the owner's private memory, and [ADR-2
 | pragma | `assistant_authorization_code`, `assistant_client`, `assistant_grant` | hashed authorization codes and assistant tokens, and the clients they were issued to ([ADR-2026-10-23T0228](./2026-10-23T0228-pragma-is-its-own-oauth-authorization-server.md)) |
 | last-loop-lepin | `admin_credentials`, `admin_sessions`, `auth_attempts` | the admin PIN's scrypt hash, live admin session ids, raw client addresses |
 | banana-rush | none | players are known by `player.token_hash` only; `game.join_code` is shared with every player by design |
+| mois-des-darons | `auth_account`, `auth_passkey`, `auth_session`, `auth_signing_secret`, `auth_verification`, `account_attempt` | password hashes, passkey public keys, live session tokens, the session signing key, pending verifications, sign-in attempt counters |
+| mois-des-darons | `auth_oauth_access_token`, `auth_oauth_client`, `auth_oauth_refresh_token`, `push_subscription`, `vapid_key_pair` | assistant tokens and client secrets, device push secrets, the push signing key |
 
 The first two pragma rows and the last-loop-lepin row are the same constants the preview clone uses (`tablesToReplace` and `tableBlocklist`), so a credential table added to the preview decision reaches the reader too. The ballot tables are blocked from the reader only: a preview still copies them. `DsqlSchema` refuses to synthesise when a blocklisted name is not created by any migration, so a misspelt name cannot leave the real table readable.
 
@@ -144,3 +146,9 @@ Implication for the original decision: still valid. The mechanism is unchanged; 
 What changed: the widened scope surfaced that `SELECT` on every table reached rows that are secrets. The operator decided the same day, before merge, that the reader gets every table except a per-application blocklist, which the runner revokes; the script refuses a query naming one of those tables. *Tables the reader never sees* records the lists.
 Why: a read of a session id or a signing key is a write through the application, which the SELECT-only role alone does not prevent.
 Implication for the original decision: still valid, and closer to its intent that a read cannot become a write.
+
+### Revision 2026-12-24: mois-des-darons gets a reader
+
+What changed: the production stack of mois-des-darons lists `AI-Dev-ReadOnly` as its schema reader, with the blocklist above. A test compares the tables of its migrations with the ones the reader sees, so a new table fails it until someone decides.
+Why: operator decision of 2026-12-24. A session on PR #576 needed the production rows and was refused.
+Implication for the original decision: still valid. Members' pseudonyms, tasks, votes and successes become readable by any session of this repository. The rows hold the storage keys of the photos, never the photos.

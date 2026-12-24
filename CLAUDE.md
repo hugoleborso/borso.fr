@@ -110,7 +110,7 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 ## AWS and production data
 
 - SessionStart prints the AWS identity the session runs as, `Borso-Admin` in the "Borso Admin" environment and read-only elsewhere (`docs/aws-setup.md` §12.8). `AWS unavailable` means placeholder credentials, so do not debug the account. `iam:*` is denied, so probe the one call you need.
-- Read production with `APP=<app> scripts/db-read.sh "<one SELECT>"` for the apps its header lists. `talos` is read through its own `POST /api/agent/sql`.
+- Read production with `APP=<app> scripts/db-read.sh "<one SELECT>"` for the apps it prints when run with no statement. `talos` is read through its own `POST /api/agent/sql`.
 
 ## Deeper references
 

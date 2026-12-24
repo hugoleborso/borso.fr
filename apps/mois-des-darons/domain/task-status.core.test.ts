@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Vote } from './competition.types';
 import { decideTaskStatus } from './task-status.core';
 
-const SUBMITTED_AT = new Date('2026-12-28T10:00:00.000Z');
+const FIRST_POINTS_AT = new Date('2026-12-28T10:00:00.000Z');
 const ONE_MILLISECOND_BEFORE_THE_CLOSE = new Date('2026-12-29T09:59:59.999Z');
 const CLOSES_AT = new Date('2026-12-29T10:00:00.000Z');
+const A_MONTH_LATER = new Date('2027-01-28T10:00:00.000Z');
 
 const REFUSAL: Vote = { kind: 'refusal' };
 
@@ -14,13 +15,13 @@ function voteOf(points: number): Vote {
 
 // @FollowsBlueprint test-pure-unit
 describe('decideTaskStatus', () => {
-  it('keeps the vote open until 24 hours after the proposal, then adopts the task', () => {
+  it('keeps the vote open until 24 hours after the first points, then adopts the task', () => {
     const votes = [voteOf(30)];
-    expect(decideTaskStatus(votes, SUBMITTED_AT, ONE_MILLISECOND_BEFORE_THE_CLOSE)).toEqual({
+    expect(decideTaskStatus(votes, FIRST_POINTS_AT, ONE_MILLISECOND_BEFORE_THE_CLOSE)).toEqual({
       kind: 'voting',
       closesAt: CLOSES_AT,
     });
-    expect(decideTaskStatus(votes, SUBMITTED_AT, CLOSES_AT)).toEqual({
+    expect(decideTaskStatus(votes, FIRST_POINTS_AT, CLOSES_AT)).toEqual({
       kind: 'adopted',
       points: 30,
     });
@@ -33,45 +34,55 @@ describe('decideTaskStatus', () => {
     { amounts: [10, 20, 60], mean: 30 },
     { amounts: [100], mean: 100 },
   ])('values the votes $amounts at $mean, their mean rounded half up', ({ amounts, mean }) => {
-    expect(decideTaskStatus(amounts.map(voteOf), SUBMITTED_AT, CLOSES_AT)).toEqual({
+    expect(decideTaskStatus(amounts.map(voteOf), FIRST_POINTS_AT, CLOSES_AT)).toEqual({
       kind: 'adopted',
       points: mean,
     });
   });
 
   it('leaves a single refusal out of the mean', () => {
-    expect(decideTaskStatus([voteOf(10), REFUSAL, voteOf(20)], SUBMITTED_AT, CLOSES_AT)).toEqual({
-      kind: 'adopted',
-      points: 15,
-    });
+    expect(decideTaskStatus([voteOf(10), REFUSAL, voteOf(20)], FIRST_POINTS_AT, CLOSES_AT)).toEqual(
+      {
+        kind: 'adopted',
+        points: 15,
+      },
+    );
   });
 
-  it('keeps the vote open after a single refusal', () => {
-    expect(decideTaskStatus([REFUSAL], SUBMITTED_AT, SUBMITTED_AT)).toEqual({
-      kind: 'voting',
-      closesAt: CLOSES_AT,
+  it('keeps the vote open without a closing time until someone gives points', () => {
+    for (const votes of [[], [REFUSAL]]) {
+      expect(decideTaskStatus(votes, null, A_MONTH_LATER)).toEqual({
+        kind: 'voting',
+        closesAt: null,
+      });
+    }
+  });
+
+  it('discards the task at the second refusal when nobody gave points', () => {
+    expect(decideTaskStatus([REFUSAL, REFUSAL], null, FIRST_POINTS_AT)).toEqual({
+      kind: 'discarded',
+      reason: 'refused',
     });
   });
 
   it('discards the task at the second refusal, without waiting for the 24 hours', () => {
-    expect(decideTaskStatus([REFUSAL, voteOf(50), REFUSAL], SUBMITTED_AT, SUBMITTED_AT)).toEqual({
+    expect(
+      decideTaskStatus([REFUSAL, voteOf(50), REFUSAL], FIRST_POINTS_AT, FIRST_POINTS_AT),
+    ).toEqual({
       kind: 'discarded',
       reason: 'refused',
     });
   });
 
   it('still names the refusals as the reason once the 24 hours have passed', () => {
-    expect(decideTaskStatus([REFUSAL, REFUSAL], SUBMITTED_AT, CLOSES_AT)).toEqual({
+    expect(decideTaskStatus([REFUSAL, REFUSAL], FIRST_POINTS_AT, CLOSES_AT)).toEqual({
       kind: 'discarded',
       reason: 'refused',
     });
   });
 
-  it.each([
-    { situation: 'no vote', votes: [] },
-    { situation: 'one refusal alone', votes: [REFUSAL] },
-  ])('discards the task after 24 hours with $situation', ({ votes }) => {
-    expect(decideTaskStatus(votes, SUBMITTED_AT, CLOSES_AT)).toEqual({
+  it('discards the task after 24 hours when its only points became a refusal', () => {
+    expect(decideTaskStatus([REFUSAL], FIRST_POINTS_AT, CLOSES_AT)).toEqual({
       kind: 'discarded',
       reason: 'no-points-vote',
     });

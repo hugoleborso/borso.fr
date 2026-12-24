@@ -13,12 +13,17 @@ function computeMeanRoundedHalfUp(amounts: readonly number[]): number {
 }
 
 // @FollowsBlueprint core-decision
-export function decideTaskStatus(votes: readonly Vote[], submittedAt: Date, now: Date): TaskStatus {
+export function decideTaskStatus(
+  votes: readonly Vote[],
+  firstPointsAt: Date | null,
+  now: Date,
+): TaskStatus {
   const pointsVoted = listPointsVoted(votes);
   const refusalCount = votes.length - pointsVoted.length;
   if (refusalCount >= REFUSALS_THAT_DISCARD) return { kind: 'discarded', reason: 'refused' };
 
-  const closesAt = new Date(submittedAt.getTime() + VOTE_DURATION_MILLISECONDS);
+  if (firstPointsAt === null) return { kind: 'voting', closesAt: null };
+  const closesAt = new Date(firstPointsAt.getTime() + VOTE_DURATION_MILLISECONDS);
   if (now.getTime() < closesAt.getTime()) return { kind: 'voting', closesAt };
 
   if (pointsVoted.length === 0) return { kind: 'discarded', reason: 'no-points-vote' };

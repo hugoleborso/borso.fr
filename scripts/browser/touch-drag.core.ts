@@ -83,15 +83,15 @@ export interface TouchDragOptions {
   readonly offset: TapPoint | null;
   readonly steps: number;
   readonly holdMilliseconds: number;
-  readonly port: number;
-  readonly pageUrlPart: string;
+  readonly socketUrl: string;
 }
 
-const DEFAULT_OPTIONS: Omit<TouchDragOptions, 'fromSelector' | 'toSelector' | 'offset'> = {
+const DEFAULT_OPTIONS: Omit<
+  TouchDragOptions,
+  'fromSelector' | 'toSelector' | 'offset' | 'socketUrl'
+> = {
   steps: 8,
   holdMilliseconds: 60,
-  port: 9222,
-  pageUrlPart: '',
 };
 
 export function parseTouchDragArguments(
@@ -99,16 +99,16 @@ export function parseTouchDragArguments(
 ): TouchDragOptions | null {
   const fromSelector = readFlag(argumentsGiven, 'from') ?? '';
   const toSelector = readFlag(argumentsGiven, 'to') ?? '';
+  const socketUrl = readFlag(argumentsGiven, 'socket') ?? '';
   const offset = parseDragOffset(readFlag(argumentsGiven, 'by'));
   const hasOneDestination = toSelector.length > 0 !== (offset !== null);
-  if (fromSelector.length === 0 || !hasOneDestination) return null;
+  if (fromSelector.length === 0 || socketUrl.length === 0 || !hasOneDestination) return null;
   return {
     fromSelector,
     toSelector,
     offset,
     steps: readNumberFlag(argumentsGiven, 'steps', DEFAULT_OPTIONS.steps),
     holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', DEFAULT_OPTIONS.holdMilliseconds),
-    port: readNumberFlag(argumentsGiven, 'port', DEFAULT_OPTIONS.port),
-    pageUrlPart: readFlag(argumentsGiven, 'page') ?? DEFAULT_OPTIONS.pageUrlPart,
+    socketUrl,
   };
 }
