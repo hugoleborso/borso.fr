@@ -1,6 +1,6 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { EdgeId, TileId, VertexId } from '@domain/board/board.types';
-import { readProgressReach } from './progress-reach.core';
+import { isPlacingCard, readProgressReach } from './progress-reach.core';
 
 export type BoardAddress =
   | { readonly kind: 'vertex'; readonly vertex: VertexId }
@@ -259,12 +259,25 @@ export const PLACEMENT_TYPES: ReadonlySet<ActionType> = new Set<ActionType>([
   'build-defender',
 ]);
 
+export function isBlockerMove(action: Action): boolean {
+  if (action.type === 'move-blocker') return true;
+  return action.type === 'play-progress-card' && action.card.kind === 'blocker-sweep';
+}
+
+function shouldAskFirst(action: Action, manner?: PressManner): boolean {
+  return (
+    isBlockerMove(action) ||
+    isPlacingCard(action) ||
+    (manner !== 'plan' && PLACEMENT_TYPES.has(action.type))
+  );
+}
+
 export function decideTap(target: BoardTarget, manner?: PressManner): TapOutcome {
   if (target.role === 'move-in-progress') return { kind: 'cancel-move' };
   if (target.role === 'move-source') return { kind: 'start-move', from: target.address };
   const [only, ...others] = target.actions;
   const isAlone = others.length === 0 && !target.canStartMove;
-  if (only !== undefined && isAlone && (manner === 'plan' || !PLACEMENT_TYPES.has(only.type))) {
+  if (only !== undefined && isAlone && !shouldAskFirst(only, manner)) {
     return { kind: 'act', action: only };
   }
   return { kind: 'choose', target };

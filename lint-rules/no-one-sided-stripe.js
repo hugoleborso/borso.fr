@@ -4,20 +4,24 @@ const MESSAGE =
   'dashed ticket edge stay allowed. See docs/standards/08-styling.md.';
 
 const WIDEST_DIVIDER = 2;
-const ONE_SIDED_WIDTH = /^border-[lrtbse]-(?:\[)?(\d+(?:\.\d+)?)(?:px\])?$/u;
+const PIXELS_PER_EM = 16;
+const ONE_SIDED_WIDTH = /^!?border-[lrtbse]-\[?(\d*\.?\d+)(px|r?em)?\]?!?$/u;
 const BROKEN_LINE = /\b(?:border-)?(?:dashed|dotted)\b/u;
-const PIXEL_WIDTH = /(\d+(?:\.\d+)?)px/u;
+const WRITTEN_WIDTH = /(\d*\.?\d+)(px|r?em)/u;
+const BARE_WIDTH = /^(\d+)/u;
 const SIDE_PROPERTY = /^border(?:Left|Right|Top|Bottom|InlineStart|InlineEnd)(Color|Width)?$/u;
 
-function isThick(width) {
-  return width !== undefined && Number(width) > WIDEST_DIVIDER;
+function isThick(found) {
+  if (found === null) return false;
+  const [, size, unit = 'px'] = found;
+  return Number(size) * (unit === 'px' ? 1 : PIXELS_PER_EM) > WIDEST_DIVIDER;
 }
 
 function findStripeClass(value) {
   if (BROKEN_LINE.test(value)) return null;
   const found = value
     .split(/\s+/u)
-    .find((token) => isThick(ONE_SIDED_WIDTH.exec(token.slice(token.lastIndexOf(':') + 1))?.[1]));
+    .find((token) => isThick(ONE_SIDED_WIDTH.exec(token.slice(token.lastIndexOf(':') + 1))));
   return found ?? null;
 }
 
@@ -36,7 +40,7 @@ function isStripeProperty(property) {
   if (side[1] === 'Color') return true;
   const text = readText(property.value);
   if (BROKEN_LINE.test(text)) return false;
-  return isThick(PIXEL_WIDTH.exec(text)?.[1] ?? (/^\d/u.test(text) ? text : undefined));
+  return isThick(WRITTEN_WIDTH.exec(text) ?? BARE_WIDTH.exec(text));
 }
 
 // @FollowsBlueprint lint-rule

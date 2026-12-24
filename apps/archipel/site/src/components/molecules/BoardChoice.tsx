@@ -3,6 +3,7 @@ import type { PlayerColour } from '@domain/game-settings.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { readChoiceConcept } from '@site/lib/board/board-labels.core';
+import { isBlockerMove } from '@site/lib/board/board-targets.core';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
 import { useOutsidePress } from '@site/lib/outside-press.hook';
 
@@ -54,7 +55,7 @@ export function BoardChoice({
           key={index}
           concept={readChoiceConcept(action)}
           label={labelOf(action)}
-          figureColour={colour}
+          figureColour={isBlockerMove(action) ? null : colour}
           size="square"
           iconSize={BUBBLE_ICON_SIZE}
           onPress={() => onPick(action)}

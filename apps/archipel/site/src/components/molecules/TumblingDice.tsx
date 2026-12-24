@@ -72,11 +72,11 @@ export function TumblingDice({ dice, eventFace, onRest }: TumblingDiceProps) {
   return (
     <div
       className={clsx(
-        'animate-dice-rest pointer-events-none absolute inset-0 z-10 flex items-center justify-center motion-reduce:hidden',
-        '[--dice-rest-scale:0.375] [--dice-rest-top:1.4375rem] lg:[--dice-rest-scale:0.52] lg:[--dice-rest-top:2.125rem]',
+        'animate-dice-rest pointer-events-none absolute inset-0 z-10 flex items-center justify-center @container-size motion-reduce:hidden',
+        '[--dice-rest-scale:0.375] [--dice-rest-top:1.6875rem] lg:[--dice-rest-top:2.375rem]',
         eventFace === null
-          ? '[--dice-rest-right:2.5rem] lg:[--dice-rest-right:3.875rem]'
-          : '[--dice-rest-right:3.5625rem] lg:[--dice-rest-right:5.625rem]',
+          ? '[--dice-rest-right:2.75rem] lg:[--dice-rest-right:4.125rem] lg:[--dice-rest-scale:0.52]'
+          : '[--dice-rest-right:3.8125rem] lg:[--dice-rest-right:5.875rem] lg:[--dice-rest-scale:0.49]',
       )}
       aria-hidden="true"
       data-tumbling-dice
@@ -85,7 +85,15 @@ export function TumblingDice({ dice, eventFace, onRest }: TumblingDiceProps) {
         onRest();
       }}
     >
-      <div className="flex gap-4 perspective-distant lg:scale-125">
+      <div
+        className={clsx(
+          'flex gap-4 perspective-distant lg:scale-125',
+          '[--throw-up:clamp(0rem,50cqh_-_5.8rem,8rem)] lg:[--throw-up:clamp(0rem,40cqh_-_5.8rem,8rem)]',
+          eventFace === null
+            ? '[--throw-across:clamp(0rem,50cqw_-_8.8rem,9rem)] lg:[--throw-across:clamp(0rem,40cqw_-_8.8rem,9rem)]'
+            : '[--throw-across:clamp(0rem,50cqw_-_11.8rem,9rem)] lg:[--throw-across:clamp(0rem,40cqw_-_11.8rem,9rem)]',
+        )}
+      >
         <Cube
           faces={putInFront(`die.${first}`, numbered)}
           tumble="animate-die-tumble"

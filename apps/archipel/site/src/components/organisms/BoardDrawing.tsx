@@ -134,7 +134,6 @@ export const BoardDrawing = memo(function BoardDrawing({
           <EdgeGlow edge={mark.edge} reach={mark.reach} />
         </MarkedSpot>
       ))}
-      {merchant === null ? null : <MerchantMark at={merchant.at} paint={merchant.paint} />}
       <FigureShadows figures={figures.roads} />
       {figures.roads.map((road) => (
         <PlacedFigureMark
@@ -166,6 +165,7 @@ export const BoardDrawing = memo(function BoardDrawing({
           />
         );
       })}
+      {merchant === null ? null : <MerchantMark at={merchant.at} paint={merchant.paint} />}
       {marks.rounds.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassRound at={mark.at} />

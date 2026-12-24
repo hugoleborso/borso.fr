@@ -54,7 +54,7 @@ export function OwnTile({ panel, points, cards, label, isNarrow, onPress }: OwnT
       </span>
       {awards.length === 0 ? null : (
         <span className="flex items-center gap-px">
-          <HeldAwardIcons awards={awards} size={14} />
+          <HeldAwardIcons awards={awards} colour={panel?.colour ?? null} size={14} />
         </span>
       )}
       <span className="absolute -top-1 -right-1 flex">

@@ -40,26 +40,30 @@ export function BuildTile({
       data-planning={isPlanning}
       onClick={onPress}
       className={clsx(
-        'pressable focus-ring rounded-tile flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border py-1 off-face',
+        'pressable focus-ring rounded-tile @container relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border py-1 off-face',
         isChosen ? 'brass-fill' : 'bg-parchment shadow-button border-parchment-edge/40',
         isChosen && (isPlanning ? 'border-brass-rim' : 'border-transparent'),
         isPlanning && 'border-2 border-dashed',
       )}
     >
-      <span className="flex items-center gap-1 text-base leading-5 lg:max-xl:gap-0">
+      <span className="flex items-center gap-1 text-base leading-5 @max-[4rem]:gap-0.5">
         <ConceptIcon
           concept={concept}
           colour={colour}
           size={22}
           className={clsx('lg:size-8', { 'opacity-55': !isAvailable })}
         />
-        {left === null ? null : <span>{left}</span>}
+        {left === null ? null : (
+          <span className="lg:@max-[3.375rem]:corner-count" data-left>
+            {left}
+          </span>
+        )}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-px">
         {RESOURCES.flatMap((resource) =>
           Array.from({ length: cost[resource] ?? 0 }, (_, index) => (
             <PriceCard key={`${resource}-${index}`} ink={resource}>
-              <GameIcon concept={`resource.${resource}`} size={12} className="xl:size-3.5" />
+              <GameIcon concept={`resource.${resource}`} size={12} className="size-price-icon" />
             </PriceCard>
           )),
         )}

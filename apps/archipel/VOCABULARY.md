@@ -1045,8 +1045,10 @@ Vigies were working names, dropped by the operator on 2026-12-19.
 ## Build bubble
 
 The small panel that opens next to a pressed spot of the board, with one button
-per thing the player can build there. Its button sends the placement, with no
-confirmation after it. It stays whole inside the board.
+per thing the player can build there. Moving the robber or the pirate goes
+through it too, with the piece on its one button. Its button sends the
+placement or the move, with no confirmation after it. It stays whole inside the
+board.
 
 Lives in: `site/src/components/organisms/board-bubble.core.ts`, `site/src/components/molecules/BoardChoice.tsx`
 
@@ -1075,8 +1077,9 @@ Lives in: `site/src/lib/bank.core.ts`, `site/src/components/organisms/BankRow.ts
 
 ## Turn light
 
-The colour of the seat that plays, on the frame of the board, with a glow on the
-player's own turn. The turn mark is the small arrow on the panel or the own tile
+The colour of the seat that plays, as a hairline on the frame of the board. On the
+player's own turn their own tile and hand are lit too, and no light leaves them.
+The turn mark is the small arrow on the panel or the own tile
 of that seat. A seat that owes an answer out of its turn has an hourglass.
 
 Lives in: `site/src/lib/turn-light.core.ts`, `site/src/components/atoms/TurnFrame.tsx`

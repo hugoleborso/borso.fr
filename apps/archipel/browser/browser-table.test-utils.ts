@@ -5,12 +5,21 @@ import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
 import { reduceRecord } from '@domain/reduce.core';
 import { act, makeRecord, withHand } from '@domain/rules/game-fixture.test-utils';
+import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
 import type { TableSeat } from '@domain/views/live-message.types';
 import { buildSeatView } from '@domain/views/seat-view.core';
+import {
+  type BoardFixtureName,
+  driveFixtureGame,
+  makeFixtureSettings,
+} from '@site/components/organisms/board-fixtures.core';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
 import type { Browser, Page, Route } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
 
+export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
+const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
+const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const DRAWN = { developmentCard: 'knight' } as const;
@@ -78,6 +87,7 @@ export async function openTable(
   opening: GameState,
   viewport: ViewportSize,
   colours: readonly PlayerColour[] = TABLE_COLOURS,
+  reducedMotion: 'reduce' | 'no-preference' = 'reduce',
 ): Promise<BrowserTable> {
   let state = opening;
   let log: readonly ActionRecord[] = [];
@@ -85,7 +95,7 @@ export async function openTable(
   const context = await browser.newContext({
     viewport,
     serviceWorkers: 'block',
-    reducedMotion: 'reduce',
+    reducedMotion,
     locale: 'fr-FR',
   });
   const page = await context.newPage();
@@ -157,4 +167,22 @@ export async function openTable(
 export function dealTo(state: GameState, hand: HandCardCounts): GameState {
   const dealt = state.seats.reduce((current, { seat }) => withHand(current, seat, hand), state);
   return { ...dealt, revision: state.revision + 1 };
+}
+
+export function startMain(name: BoardFixtureName, seat: SeatIndex): GameState {
+  const midgame = driveFixtureGame(makeFixtureSettings(name), 'midgame');
+  const turn = { seat, number: 40, hasRolled: true, buildWindow: null };
+  return dealTo({ ...midgame, phase: 'main', pending: [], turn }, HAND);
+}
+
+export function startRush(): GameState {
+  const opening = startMain('base', 0);
+  const settings = { ...opening.settings, mode: 'rush' } as const;
+  const rush = { interval: 9, votedDone: [], nextBlockerMover: 0 } as const;
+  return scheduleRushRoll({ ...opening, settings }, rush, LATER_THAN_THE_TEST);
+}
+
+export function offer(from: SeatIndex): Action {
+  const recipients = ([0, 1, 2, 3] as const).filter((seat) => seat !== from);
+  return { type: 'offer-trade', ...TERMS, recipients };
 }

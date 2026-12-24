@@ -1,3 +1,4 @@
+import { HEX_HALF_WIDTH, type Point } from '@site/lib/board/board-geometry.core';
 import type { FigureSprite } from '@site/lib/board/figure-atlas.core';
 
 // @FollowsBlueprint core-lookup-table
@@ -17,9 +18,26 @@ export const FIGURE_OF_CONCEPT = {
   'refusal.defender-inactive': 'idle-defender',
   'refusal.ship-not-movable': 'ship',
   'marker.defender': 'idle-defender',
+  'marker.road-length': 'road-rising',
+  'award.longest-road': 'road-rising',
+  'piece.blocker': 'blocker',
+  'piece.pirate': 'pirate',
 } as const satisfies Readonly<Record<string, FigureSprite>>;
 
 export type FigureConcept = keyof typeof FIGURE_OF_CONCEPT;
+
+export interface IconFigure {
+  readonly sprite: FigureSprite;
+  readonly at: Point;
+}
+
+const FOOT: Point = { x: 0, y: 0 };
+const NEXT_ROAD: IconFigure = { sprite: 'road-falling', at: { x: HEX_HALF_WIDTH, y: 0 } };
+
+export function listIconFigures(concept: FigureConcept): readonly IconFigure[] {
+  const figure = { sprite: FIGURE_OF_CONCEPT[concept], at: FOOT };
+  return concept === 'marker.road-length' ? [figure, NEXT_ROAD] : [figure];
+}
 
 export function isFigureConcept(concept: string): concept is FigureConcept {
   return concept in FIGURE_OF_CONCEPT;

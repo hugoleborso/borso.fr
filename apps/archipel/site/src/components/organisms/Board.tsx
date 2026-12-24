@@ -130,6 +130,7 @@ export function Board({
                       choice.actions.length + Number(choice.canStartMove),
                       visible,
                       viewport,
+                      choice.address.kind,
                     )}
                     canStartMove={choice.canStartMove}
                     labelOf={(action) => t(readChoiceLabelKey(action))}

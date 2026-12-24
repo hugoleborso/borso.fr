@@ -4,6 +4,7 @@ import type { BoardLayout, EdgeLayout, TileLayout } from '@site/lib/board/board-
 import {
   type BoardAddress,
   type BoardTarget,
+  isBlockerMove,
   keyOfAddress,
 } from '@site/lib/board/board-targets.core';
 import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
@@ -66,11 +67,6 @@ interface MarkedSpot {
   readonly address: BoardAddress;
   readonly target: BoardTarget | null;
   readonly actions: readonly Action[];
-}
-
-function isBlockerMove(action: Action): boolean {
-  if (action.type === 'move-blocker') return true;
-  return action.type === 'play-progress-card' && action.card.kind === 'blocker-sweep';
 }
 
 // @FollowsBlueprint core-decision

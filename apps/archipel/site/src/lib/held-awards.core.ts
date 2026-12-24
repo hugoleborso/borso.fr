@@ -1,11 +1,11 @@
 import { POINTS_PER_AWARD } from '@domain/rules/victory.core';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { PanelState } from './game-screen.core';
 
 export type AwardHolder = Pick<PanelState, 'hasLongestRoad' | 'hasLargestArmy' | 'merchantPoints'>;
 
 export interface HeldAward {
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
   readonly nameKey: 'award.longest-road' | 'award.largest-army' | 'award.merchant';
   readonly sheetKey: 'sheet.longestRoad' | 'sheet.largestArmy' | 'sheet.merchant';
   readonly points: number;

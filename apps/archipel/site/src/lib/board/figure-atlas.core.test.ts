@@ -11,7 +11,7 @@ import {
   BODY_SHEET,
   cutFigureBody,
   cutFigureShadow,
-  frameFigure,
+  frameFigures,
   type FigureSprite,
   measureDisc,
   measureFigureReach,
@@ -125,15 +125,42 @@ describe('the figure atlas', () => {
   });
 });
 
-describe('frameFigure', () => {
+describe('frameFigures', () => {
   it.each([
     { sprite: 'road-rising', side: 240, left: -120, top: -85 - 43.5 },
     { sprite: 'settlement', side: 218, left: -104 - 5, top: -151 },
   ] as const)('centres $sprite in the square of its longer side', ({ sprite, side, left, top }) => {
-    const [x, y, width, height] = frameFigure(sprite).split(' ').map(Number);
+    const [x, y, width, height] = frameFigures([{ sprite, at: ORIGIN }])
+      .split(' ')
+      .map(Number);
     expect(x).toBeCloseTo(left / 480, PIXEL_DIGITS);
     expect(y).toBeCloseTo(top / 480, PIXEL_DIGITS);
     expect([width, height]).toEqual([side / 480, side / 480]);
+  });
+
+  it('gives two joined roads a frame of two squares, so each keeps its size', () => {
+    const step = { x: 0.5, y: 0 };
+    const [x, y, width = 0, height = 0] = frameFigures([
+      { sprite: 'road-rising', at: ORIGIN },
+      { sprite: 'road-falling', at: step },
+    ])
+      .split(' ')
+      .map(Number);
+    expect(x).toBeCloseTo(-0.25, PIXEL_DIGITS);
+    expect(y).toBeCloseTo((-85 - 43.5) / 480, PIXEL_DIGITS);
+    expect(width).toBeCloseTo(1, PIXEL_DIGITS);
+    expect(height).toBeCloseTo(0.5, PIXEL_DIGITS);
+  });
+
+  it('frames figures above one another by the lowest and the highest', () => {
+    const [, y = 0, , height = 0] = frameFigures([
+      { sprite: 'settlement', at: { x: 0, y: 1 } },
+      { sprite: 'settlement', at: ORIGIN },
+    ])
+      .split(' ')
+      .map(Number);
+    expect(y).toBeCloseTo(-151 / 480, PIXEL_DIGITS);
+    expect(height).toBeCloseTo(1 + 218 / 480, PIXEL_DIGITS);
   });
 });
 

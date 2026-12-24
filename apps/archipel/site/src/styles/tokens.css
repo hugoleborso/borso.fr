@@ -210,12 +210,16 @@
 
   @keyframes die-tumble {
     from {
-      transform: translate3d(-9rem, 7rem, 0) scale(0.7) rotateX(-560deg) rotateY(430deg)
-        rotateZ(-80deg);
+      transform: translate3d(calc(-1 * var(--throw-across)), var(--throw-up), 0) scale(0.7)
+        rotateX(-560deg) rotateY(430deg) rotateZ(-80deg);
     }
     35% {
-      transform: translate3d(-3rem, -2.5rem, 0) scale(1.15) rotateX(-250deg) rotateY(190deg)
-        rotateZ(-35deg);
+      transform: translate3d(
+          max(-3rem, -1 * var(--throw-across)),
+          max(-2.5rem, -1 * var(--throw-up)),
+          0
+        )
+        scale(1.15) rotateX(-250deg) rotateY(190deg) rotateZ(-35deg);
     }
     60% {
       transform: translate3d(-0.5rem, 0.5rem, 0) scale(1) rotateX(-90deg) rotateY(70deg)
@@ -231,12 +235,12 @@
 
   @keyframes die-tumble-late {
     from {
-      transform: translate3d(-12rem, 9rem, 0) scale(0.7) rotateX(480deg) rotateY(-520deg)
-        rotateZ(70deg);
+      transform: translate3d(calc(-3rem - var(--throw-across)), var(--throw-up), 0) scale(0.7)
+        rotateX(480deg) rotateY(-520deg) rotateZ(70deg);
     }
     40% {
-      transform: translate3d(-3.5rem, -3rem, 0) scale(1.15) rotateX(220deg) rotateY(-230deg)
-        rotateZ(40deg);
+      transform: translate3d(-3.5rem, max(-3rem, -1 * var(--throw-up)), 0) scale(1.15)
+        rotateX(220deg) rotateY(-230deg) rotateZ(40deg);
     }
     68% {
       transform: translate3d(0.5rem, 0.5rem, 0) scale(1) rotateX(80deg) rotateY(-75deg)
@@ -391,12 +395,47 @@
 
 @utility turn-glow {
   box-shadow:
-    0 0 0 3px var(--color-gold),
-    0 0 14px 6px var(--color-brass-shine);
+    inset 0 0 0 3px var(--color-gold),
+    inset 0 0 14px 5px var(--color-gold),
+    0 3px 0 var(--color-parchment-drop);
 }
 
 @utility turn-warmth {
-  filter: drop-shadow(0 0 5px var(--color-brass-shine)) drop-shadow(0 0 1px var(--color-gold));
+  filter: drop-shadow(0 0 1px var(--color-gold)) drop-shadow(0 0 1px var(--color-gold));
+}
+
+@utility corner-count {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  padding-inline: 0.1875rem;
+  border-radius: var(--radius-chip);
+  background-color: var(--color-ink-chip);
+  color: var(--color-on-dark);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+@utility price-card {
+  width: min(0.875rem, 31cqw);
+  height: 1rem;
+  @variant xl {
+    @container (min-width: 3.5rem) {
+      width: 1.125rem;
+      height: 1.25rem;
+    }
+  }
+}
+
+@utility size-price-icon {
+  width: min(0.75rem, 28cqw);
+  height: min(0.75rem, 28cqw);
+  @variant xl {
+    @container (min-width: 3.5rem) {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
 }
 
 @utility bg-paper {

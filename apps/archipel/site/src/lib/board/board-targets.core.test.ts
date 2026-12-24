@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type BoardAddress,
@@ -256,13 +257,41 @@ describe('decideTap', () => {
   });
 
   it('plays the only action on a target', () => {
-    const action: Action = { type: 'move-blocker', blocker: 'blocker', tile: 3 };
+    const action: Action = { type: 'chase-blocker', defender: 3 };
     expect(decideTap(makeTarget({ actions: [action] }))).toEqual({
       kind: 'act',
       action,
     });
     const empty = makeTarget({ actions: [] });
     expect(decideTap(empty)).toEqual({ kind: 'choose', target: empty });
+  });
+
+  it('asks before any move of the robber or the pirate, whatever the manner', () => {
+    const moves: readonly Action[] = [
+      { type: 'move-blocker', blocker: 'blocker', tile: 3 },
+      { type: 'move-blocker', blocker: 'pirate', tile: 3 },
+      { type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 3 } },
+    ];
+    for (const action of moves) {
+      const target = makeTarget({ actions: [action] });
+      for (const manner of ['hint', 'place', 'plan'] as const) {
+        expect(decideTap(target, manner)).toEqual({ kind: 'choose', target });
+      }
+    }
+  });
+
+  it('asks before a card places the merchant, a wall or a city, and plays the others at once', () => {
+    const placing: readonly ProgressCardPlay[] = [
+      { kind: 'place-merchant', tile: 3 },
+      { kind: 'free-city-wall', vertex: 1 },
+      { kind: 'cheaper-city', vertex: 1 },
+    ];
+    for (const card of placing) {
+      const target = makeTarget({ actions: [{ type: 'play-progress-card', card }] });
+      expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    }
+    const removal: Action = { type: 'play-progress-card', card: { kind: 'remove-road', edge: 6 } };
+    expect(decideTap(makeTarget({ actions: [removal] }))).toEqual({ kind: 'act', action: removal });
   });
 
   it('asks for a choice when a target carries several actions', () => {

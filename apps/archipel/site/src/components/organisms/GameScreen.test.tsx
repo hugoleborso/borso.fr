@@ -403,6 +403,9 @@ describe('GameScreen, a decision the seat owes', () => {
 
   async function sendFromTheBoard(answer: Action): Promise<unknown> {
     activateFirstTarget(translate(readChoiceLabelKey(answer)));
+    act(() =>
+      document.querySelector<HTMLButtonElement>('[data-testid=board-choice] button')?.click(),
+    );
     await settle();
     return readSent();
   }

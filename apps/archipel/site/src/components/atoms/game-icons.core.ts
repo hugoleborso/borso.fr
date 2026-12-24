@@ -2,6 +2,7 @@ import type { ActionType, Refusal } from '@domain/action.types';
 import type { Commodity, Resource } from '@domain/board/board.types';
 import type { ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
+import type { BlockerKind } from '@domain/sea/sea.types';
 import type { GameIconName } from './game-icon-paths.core';
 import type { FigureConcept } from './figure-icons.core';
 import { TABLE_ICON_OF_CONCEPT, type TableConcept } from './table-icons.core';
@@ -43,7 +44,6 @@ export const LUCIDE_ICON_NAMES = [
   'repeat',
   'rewind',
   'rotate-ccw',
-  'route',
   'sailboat',
   'scroll-text',
   'send',
@@ -109,6 +109,7 @@ export type ShownConcept =
   | `action.${ActionType}`
   | `refusal.${Refusal}`
   | `marker.${MarkerConcept}`
+  | `piece.${BlockerKind}`
   | TableConcept;
 
 export type IconConcept = Exclude<ShownConcept, FigureConcept>;
@@ -159,7 +160,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'track.science': game('aqueduct'),
   'track.trade': game('coins-pile'),
   'track.politics': game('military-fort'),
-  'award.longest-road': game('road'),
   'award.largest-army': game('checked-shield'),
   'action.buy-development-card': game('card-random'),
   'action.play-development-card': game('card-play'),
@@ -237,7 +237,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.island-bonus': game('island'),
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),
-  'marker.road-length': lucide('route'),
   'marker.barbarians': game('drakkar'),
   'marker.bot': game('vintage-robot'),
   'marker.clock': game('sands-of-time'),

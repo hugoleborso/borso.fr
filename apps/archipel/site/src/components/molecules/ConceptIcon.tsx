@@ -2,9 +2,9 @@ import { memo } from 'react';
 import type { PlayerColour } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
-import { isFigureConcept, FIGURE_OF_CONCEPT } from '@site/components/atoms/figure-icons.core';
+import { isFigureConcept, listIconFigures } from '@site/components/atoms/figure-icons.core';
 import { FigureBody } from '@site/components/molecules/FigureBody';
-import { frameFigure } from '@site/lib/board/figure-atlas.core';
+import { frameFigures } from '@site/lib/board/figure-atlas.core';
 import { readPaintName } from '@site/styles/player-colours.utils';
 
 interface ConceptIconProps {
@@ -16,8 +16,6 @@ interface ConceptIconProps {
   readonly iconColor?: string;
   readonly className?: string;
 }
-
-const FOOT = { x: 0, y: 0 };
 
 // @FollowsBlueprint molecule-presentational
 export const ConceptIcon = memo(function ConceptIcon({
@@ -34,24 +32,23 @@ export const ConceptIcon = memo(function ConceptIcon({
       <GameIcon concept={concept} size={size} x={x} y={y} color={iconColor} className={className} />
     );
   }
-  const sprite = FIGURE_OF_CONCEPT[concept];
+  const figures = listIconFigures(concept);
+  const paint = colour === null ? null : readPaintName(colour);
   return (
     <svg
-      width={size}
+      width={size * figures.length}
       height={size}
       x={x}
       y={y}
-      viewBox={frameFigure(sprite)}
+      viewBox={frameFigures(figures)}
       className={className}
       aria-hidden="true"
-      data-figure-icon={sprite}
+      data-figure-icon={figures.map(({ sprite }) => sprite).join(' ')}
       data-figure-colour={colour}
     >
-      <FigureBody
-        sprite={sprite}
-        colour={colour === null ? null : readPaintName(colour)}
-        at={FOOT}
-      />
+      {figures.map(({ sprite, at }) => (
+        <FigureBody key={sprite} sprite={sprite} colour={paint} at={at} />
+      ))}
     </svg>
   );
 });

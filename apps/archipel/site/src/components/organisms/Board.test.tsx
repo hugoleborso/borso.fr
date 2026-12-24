@@ -479,6 +479,8 @@ describe('Board', () => {
     expect(document.querySelectorAll('[data-merchant] [data-icon="marker.merchant"]')).toHaveLength(
       1,
     );
+    const drawn = [...document.querySelectorAll('[data-merchant], [data-figure]')];
+    expect(drawn.at(-1)?.hasAttribute('data-merchant')).toBe(true);
     expect(document.querySelectorAll('[data-figure$=defender]').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('[data-figure=walled-city]')).toHaveLength(1);
   });

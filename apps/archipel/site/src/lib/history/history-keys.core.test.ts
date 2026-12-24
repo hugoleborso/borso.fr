@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ROW_MODE_KEY, selectRowStateKey, selectRowStatusKey } from './history-keys.core';
+import {
+  ROW_MODE_KEY,
+  selectMomentAward,
+  selectRowStateKey,
+  selectRowStatusKey,
+} from './history-keys.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('the line under a game in the history', () => {
@@ -28,5 +33,13 @@ describe('the state a history row says aloud', () => {
 
   it('names the mode in the words of the spoken row', () => {
     expect(ROW_MODE_KEY).toStrictEqual({ classic: 'row.mode.classic', rush: 'row.mode.rush' });
+  });
+});
+
+describe('the award a key moment shows', () => {
+  it('names the award that was won, and none for the victory', () => {
+    expect(selectMomentAward('longest-road')).toBe('award.longest-road');
+    expect(selectMomentAward('largest-army')).toBe('award.largest-army');
+    expect(selectMomentAward('victory')).toBeNull();
   });
 });

@@ -74,7 +74,7 @@ export function OpponentPanel({
           <span className="absolute -top-1 -right-3">{panel.isActive ? <TurnMark /> : null}</span>
         </span>
         <span className="flex min-w-0 flex-1 justify-end gap-px">
-          <HeldAwardIcons awards={listHeldAwards(panel)} size={16} />
+          <HeldAwardIcons awards={listHeldAwards(panel)} colour={panel.colour} size={16} />
         </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 text-base">
           <GameIcon concept="marker.hand" size={16} />

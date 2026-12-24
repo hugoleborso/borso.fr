@@ -164,10 +164,17 @@ export function cutFigureBody(
   });
 }
 
-export function frameFigure(sprite: FigureSprite): string {
-  const { x, y, width, height } = cutFigureBody(sprite, null, { x: 0, y: 0 });
-  const side = Math.max(width, height);
-  return `${x - (side - width) / HALF} ${y - (side - height) / HALF} ${side} ${side}`;
+export function frameFigures(
+  figures: readonly { readonly sprite: FigureSprite; readonly at: Point }[],
+): string {
+  const cuts = figures.map(({ sprite, at }) => cutFigureBody(sprite, null, at));
+  const left = Math.min(...cuts.map((cut) => cut.x));
+  const top = Math.min(...cuts.map((cut) => cut.y));
+  const width = Math.max(...cuts.map((cut) => cut.x + cut.width)) - left;
+  const height = Math.max(...cuts.map((cut) => cut.y + cut.height)) - top;
+  const side = Math.max(width / figures.length, height);
+  const across = side * figures.length;
+  return `${left - (across - width) / HALF} ${top - (side - height) / HALF} ${across} ${side}`;
 }
 
 export function cutFigureShadow(sprite: FigureSprite, foot: Point, scale = 1): AtlasCut {

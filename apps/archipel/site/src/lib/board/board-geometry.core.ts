@@ -28,6 +28,7 @@ const HEX_RADIUS_SQUARED_INVERSE = 3;
 const CORNER_TOLERANCE = 1e-6;
 
 export const HEX_RADIUS = 1 / Math.sqrt(HEX_RADIUS_SQUARED_INVERSE);
+export const HEX_HALF_WIDTH = 0.5;
 
 // @FollowsBlueprint utils-geometry
 export function listGroundHexCorners(centre: Point, radius: number): Point[] {

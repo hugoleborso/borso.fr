@@ -1,21 +1,24 @@
-import type { Action } from '@domain/action.types';
 import type { DicePair } from '@domain/dice.types';
-import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
-import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
 import {
   BOARD_FIXTURE_NAMES,
-  type BoardFixtureName,
   driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
 import { type Browser, chromium, type Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type BrowserTable, dealTo, openTable, startSite } from './browser-table.test-utils';
+import {
+  type BrowserTable,
+  dealTo,
+  HAND,
+  offer,
+  openTable,
+  startMain,
+  startRush,
+  startSite,
+} from './browser-table.test-utils';
 
-const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
-const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
@@ -36,29 +39,10 @@ const ROLLS: readonly DicePair[] = [
   [5, 6],
   [6, 6],
 ];
-const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'log-strip'];
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
   { site: null, browser: null };
-
-function startMain(name: BoardFixtureName, seat: SeatIndex): GameState {
-  const midgame = driveFixtureGame(makeFixtureSettings(name), 'midgame');
-  const turn = { seat, number: 40, hasRolled: true, buildWindow: null };
-  return dealTo({ ...midgame, phase: 'main', pending: [], turn }, HAND);
-}
-
-function startRush(): GameState {
-  const opening = startMain('base', 0);
-  const settings = { ...opening.settings, mode: 'rush' } as const;
-  const rush = { interval: 9, votedDone: [], nextBlockerMover: 0 } as const;
-  return scheduleRushRoll({ ...opening, settings }, rush, LATER_THAN_THE_TEST);
-}
-
-function offer(from: SeatIndex): Action {
-  const recipients = ([0, 1, 2, 3] as const).filter((seat) => seat !== from);
-  return { type: 'offer-trade', ...TERMS, recipients };
-}
 
 async function measureTable(page: Page): Promise<Record<string, unknown>> {
   return await page.evaluate((parts) => {

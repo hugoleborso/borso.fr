@@ -62,10 +62,23 @@ describe('readTargetLabelKey', () => {
 });
 
 describe('readChoiceConcept', () => {
+  it('draws every move of the robber or the pirate by its piece', () => {
+    const moves: readonly Action[] = [
+      { type: 'move-blocker', blocker: 'blocker', tile: 2 },
+      { type: 'move-blocker', blocker: 'pirate', tile: 2 },
+      { type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 2 } },
+    ];
+    expect(moves.map(readChoiceConcept)).toEqual([
+      'piece.blocker',
+      'piece.pirate',
+      'piece.blocker',
+    ]);
+  });
+
   it('draws a progress card by its kind and any other action by its type', () => {
     expect(
-      readChoiceConcept({ type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 2 } }),
-    ).toBe('progress-card.blocker-sweep');
+      readChoiceConcept({ type: 'play-progress-card', card: { kind: 'place-merchant', tile: 2 } }),
+    ).toBe('progress-card.place-merchant');
     expect(readChoiceConcept({ type: 'chase-blocker', defender: 3 })).toBe('action.chase-blocker');
   });
 });

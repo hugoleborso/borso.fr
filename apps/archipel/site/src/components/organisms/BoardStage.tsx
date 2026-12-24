@@ -133,7 +133,7 @@ export function BoardStage(props: BoardStageProps) {
       {lastRoll === null ? null : (
         <div
           key={rollRevision}
-          className={clsx('absolute top-2 right-2 flex items-center gap-1', {
+          className={clsx('absolute top-3 right-3 flex items-center gap-1', {
             'animate-dice-arrive': isTumbling,
           })}
         >

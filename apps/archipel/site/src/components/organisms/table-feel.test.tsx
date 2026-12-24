@@ -100,7 +100,7 @@ function pressCard(card: string): void {
   fireEvent.click(found);
 }
 
-function pressSpot(kind: BoardActionType): void {
+function pressSpot(kind: BoardActionType | 'move-pirate'): void {
   const label = translate(`board.target.${kind}`);
   const [spot] = screen.getAllByRole('button', { name: label });
   if (spot === undefined) throw new Error('no spot');
@@ -381,7 +381,7 @@ describe('the feel of the table', () => {
       mountTable(viewOf(startMain(0, name)));
       const tiles = '[data-testid=bottom-row] > button:not([data-own-tile])';
       expect(listFigures(tiles)).toEqual(figures.map((figure) => `red ${figure}`));
-      expect(listFigures('[data-own-tile]')).toEqual(['red settlement']);
+      expect(listFigures('[data-own-tile]')[0]).toBe('red settlement');
     },
   );
 
@@ -402,10 +402,47 @@ describe('the feel of the table', () => {
     expect(listFigures('[data-testid=board-choice]')).toEqual(['red road-rising']);
     fireEvent.click(document.querySelector('button[data-seat="1"]') ?? document.body);
     expect(listFigures('[data-seat-detail]')).toEqual([
+      'blue road-rising road-falling',
       'blue settlement',
       'blue city',
       'blue road-rising',
     ]);
+  });
+
+  it.each([
+    { name: 'base', blocker: 'blocker', spot: 'move-blocker' },
+    { name: 'base-sea', blocker: 'pirate', spot: 'move-pirate' },
+  ] as const)(
+    'moves the $blocker by the one button of its bubble alone',
+    async ({ name, blocker, spot }) => {
+      const midgame = startMain(1, name);
+      const pending = [{ kind: 'move-blocker', seat: 0, blockers: [blocker] }] as const;
+      const view = viewOf({ ...midgame, phase: 'awaiting-decisions', pending });
+      mountTable(view);
+      pressSpot(spot);
+      await settle();
+      expect(listSent()).toEqual([]);
+      expect(listFigures('[data-testid=board-choice]')).toEqual([` ${blocker}`]);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(findBubble()).toBeNull();
+      pressSpot(spot);
+      const buttons = within(screen.getByTestId('board-choice')).getAllByRole('button');
+      expect(buttons).toHaveLength(1);
+      fireEvent.click(buttons[0] ?? document.body);
+      await settle();
+      expect(listSent()).toEqual([expect.objectContaining({ type: 'move-blocker', blocker })]);
+      expect(findBubble()).toBeNull();
+    },
+  );
+
+  it('shows the longest road by a road in the colour of its holder, on the gold of an award', () => {
+    const state = startMain(0);
+    mountTable(viewOf({ ...state, awards: { ...state.awards, longestRoad: 1 } }));
+    expect(listFigures('button[data-seat="1"] [data-award="award.longest-road"]')).toEqual([
+      'blue road-rising',
+    ]);
+    const award = document.querySelector('[data-award="award.longest-road"]');
+    expect(award?.className.split(' ')).toContain('bg-gold');
   });
 
   it('marks a seat that owes an answer out of its turn apart from the seat that plays', () => {

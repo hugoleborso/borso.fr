@@ -21,7 +21,7 @@ export function PriceCard({ ink, children }: PriceCardProps) {
   return (
     <span
       className={clsx(
-        'inline-flex h-4 w-3.5 items-center justify-center rounded-chip bg-white ring-1 ring-ink/25 ring-inset xl:h-5 xl:w-4.5',
+        'price-card inline-flex items-center justify-center rounded-chip bg-white ring-1 ring-ink/25 ring-inset',
         PRICE_INK_CLASS[ink],
       )}
       data-price={ink}

@@ -42,7 +42,7 @@ export function TradeTray({
   const receivedCards = listTrayCards(received, offered);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex w-full max-w-md shrink-0 flex-col gap-2 px-3 py-2 lg:mt-auto"
+      className="bg-parchment-light rounded-panel shadow-tile flex w-full shrink-0 flex-col gap-2 px-3 py-2 lg:mt-auto lg:max-w-md"
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
