@@ -8,8 +8,6 @@ import {
   startErrorReporting,
   traceIncomingRequest,
 } from './error-reporting.adapter';
-import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
-import { redactErrorEvent } from '@borso/shared/observability/failed-query';
 
 const requestSpan = vi.hoisted(() => ({
   setAttribute: vi.fn(),
@@ -34,6 +32,14 @@ const sentry = vi.hoisted(() => ({
 
 vi.mock('@sentry/aws-serverless', () => sentry);
 
+async function importFreshModules() {
+  vi.resetModules();
+  const reporting = await import('./error-reporting.adapter');
+  const { redactDatabaseSpan } = await import('@borso/shared/observability/database-span');
+  const { redactErrorEvent } = await import('@borso/shared/observability/failed-query');
+  return { ...reporting, redactDatabaseSpan, redactErrorEvent };
+}
+
 const DSN = 'https://public-key@o1.ingest.de.sentry.io/2';
 const SENTRY_TRACE = '0123456789abcdef0123456789abcdef-0123456789abcdef-1';
 const BAGGAGE = 'sentry-trace_id=0123456789abcdef0123456789abcdef';
@@ -49,8 +55,9 @@ describe('startErrorReporting', () => {
     expect(sentry.init).not.toHaveBeenCalled();
   });
 
-  it('traces under the release with every personal data category off, no trace header sent outward and no SQL on a database span, and no span per middleware', () => {
-    startErrorReporting({
+  it('traces under the release with every personal data category off, no trace header sent outward and no SQL on a database span, and no span per middleware', async () => {
+    const fresh = await importFreshModules();
+    fresh.startErrorReporting({
       dsn: DSN,
       environment: 'preview',
       tracesSampleRate: 1,
@@ -76,8 +83,8 @@ describe('startErrorReporting', () => {
       enableRuntimeChannelInjection: false,
       ignoreSpans: [{ op: 'middleware' }],
       integrations: [{ name: 'PostgresJs' }],
-      beforeSend: redactErrorEvent,
-      beforeSendSpan: redactDatabaseSpan,
+      beforeSend: fresh.redactErrorEvent,
+      beforeSendSpan: fresh.redactDatabaseSpan,
     });
   });
 
@@ -177,10 +184,11 @@ describe('traceIncomingRequest', () => {
   });
 
   it('answers inside a server span continuing the caller trace, named after the route', async () => {
+    const fresh = await importFreshModules();
     sentry.isInitialized.mockReturnValueOnce(true);
     const answer = vi.fn(() => Promise.resolve({ route: '/api/tasks/:id', status: 404 }));
 
-    await traceIncomingRequest(request, answer);
+    await fresh.traceIncomingRequest(request, answer);
 
     expect(sentry.continueTrace).toHaveBeenCalledWith(
       { sentryTrace: SENTRY_TRACE, baggage: BAGGAGE },
