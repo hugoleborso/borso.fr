@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -150,6 +152,30 @@ describe('the bars page', () => {
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('keeps the name typed in the next bar when the one saved before it is accepted', async () => {
+    const accepted = deferred<Response>();
+    stub?.restore();
+    stub = stubFetch((request) =>
+      request.method === 'POST' ? accepted.promise : Promise.resolve(answerBarsApi(request)),
+    );
+    renderBarsPage();
+    const typeNewBar = async (name: string): Promise<void> => {
+      fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Type the name' }));
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
+    };
+    await typeNewBar('Le Klub');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(stub?.calls.some((call) => call.method === 'POST')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await typeNewBar('Next');
+    accepted.resolve(jsonResponse({ bar: CREATED_BAR }, 201));
+
+    await screen.findByText('Le Klub');
+    await flushTasks();
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Next');
   });
 
   it('says the owner of a bar is a former member once that member left the band', async () => {

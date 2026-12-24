@@ -217,12 +217,12 @@ export function useDeleteSetlist() {
       if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables) => {
-      const written = await writeSummariesOptimistically(queryClient, (cache) =>
+    onMutate: async (variables) =>
+      await writeSummariesOptimistically(queryClient, (cache) =>
         removeSetlistFromCache(cache, variables.setlistId),
-      );
+      ),
+    onSuccess: (_deleted, variables) => {
       queryClient.removeQueries({ queryKey: setlistKeys.detail(variables.setlistId) });
-      return written;
     },
     onError: (_error, _variables, context) => {
       for (const undo of context?.undos ?? []) undo();

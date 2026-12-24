@@ -170,6 +170,21 @@ describe('a task sheet draft', () => {
     expect(readTitle()).toBe('');
   });
 
+  it('is gone once saved, though it was put aside before and completed since', async () => {
+    const first = renderTaskForm('completed');
+    typeTitle('Acheter');
+    closeByEscape();
+    first.unmount();
+    const second = renderTaskForm('completed');
+    expect(readTitle()).toBe('Acheter');
+    typeTitle('Acheter des cordes');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(second.onSubmit).toHaveBeenCalled());
+    second.unmount();
+    renderTaskForm('completed');
+    expect(readTitle()).toBe('');
+  });
+
   it('belongs to one task: an edited task closed does not fill another one', () => {
     const first = renderTaskForm('task-a', { ...BLANK, title: 'Task A' });
     typeTitle('Task A, changed');

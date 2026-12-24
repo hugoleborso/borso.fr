@@ -116,7 +116,13 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     onFailure: FailureHandler,
   ): FailureHandler => {
     const key = setlistKeys.breaksOf(setlistId);
-    void queryClient.cancelQueries({ queryKey: key });
+    const isReadInterrupted = queryClient.isFetching({ queryKey: key }) > 0;
+    if (isReadInterrupted) {
+      void queryClient.cancelQueries({ queryKey: key });
+      queueMicrotask(() => {
+        refetchOnceWritesSettle(queryClient, setlistKeys.entryMutation(), key);
+      });
+    }
     const undo = writeOptimistically<BreaksCache>(queryClient, key, (old) =>
       old === undefined ? old : { breaks: move(old.breaks) },
     );

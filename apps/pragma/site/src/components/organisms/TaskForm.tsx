@@ -67,8 +67,9 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
   const form = useForm({
     defaultValues: kept.draft ?? props.values,
     onSubmit: async ({ value }) => {
+      const keptAtSave = kept.draft;
       await props.onSubmit(value);
-      kept.discardSaved(value);
+      kept.discardSaved(value, keptAtSave);
     },
   });
 

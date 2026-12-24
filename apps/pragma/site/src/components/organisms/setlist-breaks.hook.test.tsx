@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
+  deferred,
   flushMicrotasks,
   jsonResponse,
   mountWithClient,
@@ -67,6 +68,10 @@ describe('useSetlistBreakActions', () => {
     stub?.restore();
     stub = null;
   });
+
+  function listMethods(): readonly string[] {
+    return (stub?.calls ?? []).map((request) => request.method);
+  }
 
   it('puts a break back after the song before it, once that song is restored', async () => {
     const queryClient = createIsolatedQueryClient();
@@ -221,17 +226,17 @@ describe('useSetlistBreakActions', () => {
     tree.unmount();
   });
 
-  it('keeps a break accepted after a refused removal, and a removal made while the breaks are read', async () => {
+  it('reads the breaks again only once a break sent after a refused removal is stored', async () => {
     const queryClient = createIsolatedQueryClient();
     const atThree = { ...INTERMISSION, songsBefore: 3 };
     const added = { ...INTERMISSION, id: 'q', songsBefore: 1 };
     queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [atThree] });
-    let stored = [atThree];
+    const stored = deferred<Response>();
     stub = stubFetch(async (request) => {
-      if (request.method === 'GET') return jsonResponse({ breaks: stored });
       if (request.method === 'DELETE') return jsonResponse({}, 500);
-      stored = [added, atThree];
-      return jsonResponse({ breaks: stored });
+      return request.method === 'POST'
+        ? await stored.promise
+        : jsonResponse({ breaks: [added, atThree] });
     });
     const remove = createMutateSlot<RemoveSong>();
     const actions = createMutateSlot<SetlistBreakActions>();
@@ -242,18 +247,46 @@ describe('useSetlistBreakActions', () => {
         <ProbeBreakActions sink={actions.sink} />
       </>,
     );
-    await flushMicrotasks();
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     stub.calls.splice(0);
+    const onFailure = vi.fn();
 
-    remove.read()('a', 0, vi.fn());
+    remove.read()('a', 0, onFailure);
     actions.read().listProps.onAddBreakAfter('b');
-    await vi.waitFor(() => expect(stub?.calls.at(-1)?.method).toBe('GET'));
+    await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
+    await vi.waitFor(() => expect(listMethods()).toContain('POST'));
+    await flushMicrotasks();
+    expect(listMethods()).toEqual(['DELETE', 'POST']);
+    stored.resolve(jsonResponse({ breaks: [added, atThree] }));
 
-    expect(stub.calls.map((request) => request.method)).toEqual(['DELETE', 'POST', 'GET']);
-    await vi.waitFor(() => expect(readBreaks(queryClient)).toEqual([added, atThree]));
-    const cancel = vi.spyOn(queryClient, 'cancelQueries');
-    actions.read().withdrawSong(0, vi.fn());
-    expect(cancel).toHaveBeenCalledWith({ queryKey: setlistKeys.breaksOf(SETLIST_ID) });
+    await vi.waitFor(() => expect(listMethods()).toEqual(['DELETE', 'POST', 'GET']));
+    expect(readBreaks(queryClient)).toEqual([added, atThree]);
+    tree.unmount();
+  });
+
+  it.each([
+    ['loaded', { breaks: [INTERMISSION] }],
+    ['never loaded', undefined],
+  ])('reads breaks %s again when a removal interrupts their read', async (_name, cached) => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), cached);
+    const interrupted = deferred<Response>();
+    const reads = [interrupted.promise].values();
+    const afterRemoval = { ...INTERMISSION, songsBefore: 1 };
+    stub = stubFetch(async (request) =>
+      request.method === 'GET'
+        ? await (reads.next().value ?? jsonResponse({ breaks: [afterRemoval] }))
+        : jsonResponse({ ok: true }),
+    );
+    const slot = createMutateSlot<RemoveSong>();
+    const tree = mountWithClient(queryClient, <ProbeRemoval sink={slot.sink} />);
+    await vi.waitFor(() => expect(listMethods()).toEqual(['GET']));
+
+    slot.read()('a', 0, vi.fn());
+    interrupted.resolve(jsonResponse({ breaks: [INTERMISSION] }));
+
+    await vi.waitFor(() => expect(listMethods()).toEqual(['GET', 'DELETE', 'GET']));
+    await vi.waitFor(() => expect(readBreaks(queryClient)).toEqual([afterRemoval]));
     tree.unmount();
   });
 

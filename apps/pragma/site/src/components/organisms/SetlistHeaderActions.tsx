@@ -59,7 +59,7 @@ export function SetlistHeaderActions({
 
   const confirmDeletion = (): void => {
     setIsConfirmingDeletion(false);
-    deleteSetlist.mutate({ setlistId }, { onSuccess: onDeleted });
+    deleteSetlist.mutateAsync({ setlistId }).then(onDeleted, () => undefined);
   };
 
   return (

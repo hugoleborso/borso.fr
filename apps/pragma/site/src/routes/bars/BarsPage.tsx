@@ -143,12 +143,11 @@ export function BarsPage(): JSX.Element {
 
   const openForm = (initial: BarFormInitial): void => {
     setWriteFailure(null);
-    setFormInitial(initial);
+    setFormInitial({ ...initial });
   };
 
   const showSaved = (): void => {
     setFormInitial((current) => (current === formInitial ? null : current));
-    setWriteCount((current) => current + 1);
   };
 
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
