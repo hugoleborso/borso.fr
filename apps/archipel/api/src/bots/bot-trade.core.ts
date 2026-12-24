@@ -4,7 +4,7 @@ import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import type { TradeAnswer, TradeAnswerEntry, TradeOffer } from '@domain/game-state.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
 import { countCards, readCount } from '@domain/rules/hand.core';
-import type { TradeTerms } from '@domain/rules/trade.core';
+import { isSameExchange, type TradeTerms } from '@domain/rules/trade.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
@@ -24,6 +24,8 @@ export const TRADE_MARGINS: Readonly<Record<BotStyle, number>> = {
   builder: 0.5,
   cautious: 1.0,
 };
+
+export const DECLINED_TERMS_MEMORY_ROUNDS = 2;
 
 const PROPOSAL_TARGETS: readonly Purchase[] = ['city', 'settlement', 'development-card'];
 
@@ -148,6 +150,18 @@ function findNeededTrade(hand: HandCardCounts): TradeTerms | null {
   }, null);
 }
 
+function hasDeclinedLately(view: SeatView, seat: SeatIndex, terms: TradeTerms): boolean {
+  const { rush, turn, seats } = view;
+  const now = rush === null ? turn?.number : rush.interval;
+  const turnsPerRound = rush === null ? seats.length : 1;
+  return view.declinedTerms.some(
+    (declined) =>
+      declined.seat === seat &&
+      Number(now) - declined.turn <= DECLINED_TERMS_MEMORY_ROUNDS * turnsPerRound &&
+      isSameExchange(declined, terms),
+  );
+}
+
 export function proposeOneOffer(view: SeatView): Action | null {
   if (!canOffer(view) || !hasRolledJustNow(view)) return null;
   const terms = findNeededTrade(readOwnHand(view).hand);
@@ -156,6 +170,7 @@ export function proposeOneOffer(view: SeatView): Action | null {
   const recipients = view.seats
     .map((current) => current.seat)
     .filter((other) => other !== readOwnSeat(view))
+    .filter((other) => !hasDeclinedLately(view, other, terms))
     .filter((other) => !canPartnerWinAfter(view, other, { give: receive, receive: give }));
   return recipients.length === 0 ? null : { type: 'offer-trade', give, receive, recipients };
 }

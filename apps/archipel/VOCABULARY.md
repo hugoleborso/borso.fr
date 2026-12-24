@@ -254,7 +254,7 @@ Lives in: `domain/game-state.types.ts`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `BOT_THINK_MILLISECONDS`
+- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `selectBotMoment`, `BOT_REST_MILLISECONDS`
 
 ## Absence
 
@@ -439,6 +439,26 @@ Lives in: `domain/game-state.types.ts`, `domain/rules/`
 Invariants: `domain/rules/INVARIANTS.md`
 
 - Code: `TradeOffer`, `TradeAnswer`, `OfferId`, `prepareOffer`, `prepareConfirm`
+
+## Declined terms
+
+The cards a player refused to give for the cards they refused to receive, kept
+with the turn. Bots read them to stop asking the same player the same thing.
+
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `api/src/bots/`
+
+- Code: `DeclinedTerms`, `isSameExchange`, `DECLINED_TERMS_MEMORY_ROUNDS`
+
+## Forced steal
+
+A steal with one possible victim. The server makes it for the seat, because
+nothing is left to choose.
+
+Lives in: `api/src/play/`
+
+Invariants: `api/src/play/INVARIANTS.md`
+
+- Code: `ForcedSteal`, `findForcedSteal`, `chooseForcedSteal`
 
 ## Map
 

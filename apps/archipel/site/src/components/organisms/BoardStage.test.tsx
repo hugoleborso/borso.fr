@@ -1,5 +1,6 @@
 import '@site/i18n/i18n.setup';
 import { makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import i18next from 'i18next';
 import { act, type ComponentProps, type ReactNode } from 'react';
@@ -61,6 +62,8 @@ afterEach(() => {
   stage.container?.remove();
 });
 
+const JSDOM_ANIMATION_END = 'webkitAnimationEnd';
+
 const translate = i18next.getFixedT(null, 'game');
 
 function measureLaidOutBoard(): DOMRect {
@@ -95,6 +98,29 @@ function stageProps(
     onOpenMenu: vi.fn(),
     ...change,
   };
+}
+
+function rolledProps(
+  revision: number,
+  eventDie: 'trade' | null = null,
+): ComponentProps<typeof BoardStage> {
+  return stageProps({
+    lastRoll: [2, 5],
+    eventDie,
+    view: makeFixtureView({ diceHistory: [{ revision, dice: [2, 5], eventDie, roller: 3 }] }),
+  });
+}
+
+function findTumble(): Element | null {
+  return document.querySelector('[data-tumbling-dice]');
+}
+
+function findCornerDice(): HTMLElement | null {
+  return findLabelled(translate('dice.last', { total: 7 }));
+}
+
+function readCornerDieSize(): string | null | undefined {
+  return findCornerDice()?.querySelector('[data-icon]')?.getAttribute('width');
 }
 
 // @FollowsBlueprint test-component-render
@@ -195,6 +221,43 @@ describe('BoardStage', () => {
     );
     const mover = document.querySelector('[data-pause] [data-testid=blocker-mover] span');
     expect(mover?.getAttribute('style')).toContain('background-color');
+  });
+
+  it('tumbles a new roll of anyone over the board on its faces, then lets the corner keep it', () => {
+    mount(<BoardStage {...rolledProps(4)} />);
+    expect(findTumble()).toBeNull();
+    mount(<BoardStage {...rolledProps(9, 'trade')} />);
+    const tumble = findTumble();
+    expect(tumble?.className).toContain('motion-reduce:hidden');
+    expect(tumble?.getAttribute('aria-hidden')).toBe('true');
+    const fronts = [...(tumble?.querySelectorAll('[class*=animate-die-tumble]') ?? [])].map(
+      (cube) => cube.querySelector('[data-icon]')?.getAttribute('data-icon'),
+    );
+    expect(fronts).toStrictEqual(['die.2', 'die.5', 'track.trade']);
+    expect(findCornerDice()?.closest('.animate-dice-arrive')).not.toBeNull();
+    const cube = tumble?.querySelector('[class*=animate-die-tumble]');
+    act(() => {
+      cube?.dispatchEvent(new Event(JSDOM_ANIMATION_END, { bubbles: true }));
+    });
+    expect(findTumble()).not.toBeNull();
+    act(() => {
+      tumble?.dispatchEvent(new Event(JSDOM_ANIMATION_END, { bubbles: true }));
+    });
+    expect(findTumble()).toBeNull();
+    expect(findCornerDice()?.closest('.animate-dice-arrive')).toBeNull();
+    mount(<BoardStage {...rolledProps(12)} />);
+    expect(findTumble()).not.toBeNull();
+  });
+
+  it('shows the last roll at 52 px on a wide table and at 30 px on a phone', () => {
+    stubWindowWidth(1023);
+    mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
+    expect(readCornerDieSize()).toBe('30');
+    mount(null);
+    stubWindowWidth(1024);
+    mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
+    expect(readCornerDieSize()).toBe('52');
+    vi.unstubAllGlobals();
   });
 
   it('counts the spectators for the players, and only when someone watches', () => {

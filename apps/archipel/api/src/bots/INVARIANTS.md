@@ -27,6 +27,13 @@ Held by: `bot-policy.core.test.ts` › answers every offer made to it before any
 - A bot proposes at most one offer a turn, just after its roll.
 Held by: `bot-trade.core.test.ts` › proposes once a turn, on its own turn or in a live rush
 
+- For two rounds after a player declines an exchange, no bot offers that player the same
+  cards for the same cards, whatever the counts. The other seats still hear it.
+Held by: `bot-trade.core.test.ts` › is not proposed to them for two rounds, while the others still hear it
+
+- In a rush, a bot counts the rounds since a declined exchange by the rolls.
+Held by: `bot-trade.core.test.ts` › counts the rounds of a rush by its rolls
+
 - A Débutant never proposes an offer.
 Held by: `bot-policy.core.test.ts` › lets an Amateur, a Confirmé and an Expert propose one offer after rolling, and never a Débutant
 

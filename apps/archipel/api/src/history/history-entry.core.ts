@@ -35,7 +35,9 @@ export interface TableSeat {
   readonly botLevel: BotLevel | null;
 }
 
-const snapshotSchema = z.custom<GameState>(
+type StoredState = Omit<GameState, 'declinedTerms'> & Partial<Pick<GameState, 'declinedTerms'>>;
+
+const snapshotSchema = z.custom<StoredState>(
   (value) =>
     typeof value === 'object' &&
     value !== null &&
@@ -46,7 +48,8 @@ const snapshotSchema = z.custom<GameState>(
 // @FollowsBlueprint core-projection
 export function readSnapshot(snapshot: string): GameState {
   const storedState: unknown = JSON.parse(snapshot);
-  return snapshotSchema.parse(storedState);
+  const { declinedTerms = [], ...state } = snapshotSchema.parse(storedState);
+  return { ...state, declinedTerms };
 }
 
 export interface FinalScore {

@@ -7,6 +7,7 @@ import {
   answerByCount,
   answerByValue,
   canPartnerWinAfter,
+  DECLINED_TERMS_MEMORY_ROUNDS,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
@@ -354,5 +355,55 @@ describe('proposeOneOffer', () => {
       type: 'offer-trade',
       recipients: [0, 1, 3],
     });
+  });
+});
+
+function readRecipients(state: GameState): readonly number[] | null {
+  const offer = proposeOneOffer(viewOf(justRolled(state), 0));
+  return offer?.type === 'offer-trade' ? offer.recipients : null;
+}
+
+describe('an exchange a player declined', () => {
+  const TURN = 5;
+  const HAND = { wheat: 2, ore: 2, wood: 3 };
+  const declinedBy = (seat: number, turn = TURN) => ({
+    seat,
+    give: { wood: 1 },
+    receive: { ore: 1 },
+    turn,
+  });
+  const atTurn = (number: number, declinedTerms: GameState['declinedTerms']): GameState => ({
+    ...withHand(makeMainPhase(0), 0, HAND),
+    turn: { seat: 0, number, hasRolled: true, buildWindow: null },
+    declinedTerms,
+  });
+
+  it('is not proposed to them for two rounds, while the others still hear it', () => {
+    const lastTurn = TURN + DECLINED_TERMS_MEMORY_ROUNDS * makeMainPhase(0).seats.length;
+    expect(DECLINED_TERMS_MEMORY_ROUNDS).toBe(2);
+    expect(readRecipients(atTurn(TURN, [declinedBy(1)]))).toEqual([2, 3]);
+    expect(readRecipients(atTurn(lastTurn, [declinedBy(1)]))).toEqual([2, 3]);
+    expect(readRecipients(atTurn(lastTurn + 1, [declinedBy(1)]))).toEqual([1, 2, 3]);
+    expect(
+      readRecipients(
+        atTurn(
+          TURN,
+          [1, 2, 3].map((seat) => declinedBy(seat)),
+        ),
+      ),
+    ).toBeNull();
+    const otherCards = { ...declinedBy(1), give: { wool: 1 } };
+    expect(readRecipients(atTurn(TURN, [otherCards]))).toEqual([1, 2, 3]);
+  });
+
+  it('counts the rounds of a rush by its rolls', () => {
+    const rush = withHand(makeRushGame(), 0, HAND);
+    const atRoll = (interval: number): GameState => ({
+      ...rush,
+      rush: { ...makeRushGame().rush, interval },
+      declinedTerms: [declinedBy(1)],
+    });
+    expect(readRecipients(atRoll(TURN + DECLINED_TERMS_MEMORY_ROUNDS))).toEqual([2, 3]);
+    expect(readRecipients(atRoll(TURN + DECLINED_TERMS_MEMORY_ROUNDS + 1))).toEqual([1, 2, 3]);
   });
 });

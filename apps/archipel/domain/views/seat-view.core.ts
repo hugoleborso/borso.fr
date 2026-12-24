@@ -162,6 +162,7 @@ export function buildSeatView(
     bank: state.bank,
     awards: state.awards,
     trades: state.trades,
+    declinedTerms: state.declinedTerms,
     pending: state.pending,
     sea: state.sea === null ? null : projectSea(state.sea),
     cities: state.cities === null ? null : projectCities(state, state.cities),

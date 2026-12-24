@@ -6,6 +6,7 @@ import { parseTableEntryFrame } from '@domain/table-entry.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+import { MAXIMUM_WAKE_ATTEMPTS, WAKE_RETRY_MILLISECONDS } from './deadline-wake.core';
 import { useLiveGame } from './live-game.hook';
 import {
   ENTRY_TIMEOUT_MILLISECONDS,
@@ -267,8 +268,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache();
     seedCache(cache);
     mountProbe(SOCKET_URL);
-    const roll = { revision: 50, dice: [3, 4], eventDie: null, roller: 1 } as const;
-    seedCache({ ...cache, view: { ...cache.view, diceHistory: [roll] } });
+    seedCache({ ...cache, log: [recordAt(50)] });
     expect(vi.mocked(playTableSounds)).toHaveBeenLastCalledWith(['dice']);
   });
 
@@ -541,7 +541,7 @@ describe('useLiveGame', () => {
     expect(FakeSocket.opened).toHaveLength(1);
   });
 
-  it('wakes the server once at the earliest deadline, after its own stagger', async () => {
+  it('wakes the server at the earliest deadline, then again a bounded number of times while nothing moves', async () => {
     const view = makeFixtureView({
       deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:10.000Z' }],
     });
@@ -552,8 +552,18 @@ describe('useLiveGame', () => {
     await advance(1);
     expect(listFetched('POST')).toEqual([`/api/games/${CODE}/advance`]);
     seedCache(makeFixtureCache({ view, connectedSeats: [0] }));
-    await advance(10_000);
+    await advance(WAKE_RETRY_MILLISECONDS - 1);
     expect(listFetched('POST')).toHaveLength(1);
+    await advance(1);
+    expect(listFetched('POST')).toHaveLength(2);
+    await advance(60_000);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS);
+    seedCache(makeFixtureCache({ view: { ...view, revision: view.revision + 1 } }));
+    await advance(1);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS + 1);
+    unmountProbe();
+    await advance(60_000);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS + 1);
   });
 
   it('wakes the server when the grace delay of an absent seat runs out, with no new view pushed', async () => {

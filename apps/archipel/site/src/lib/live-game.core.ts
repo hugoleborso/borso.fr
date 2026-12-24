@@ -23,10 +23,6 @@ export function isPageShown(visibility: DocumentVisibilityState): boolean {
   return visibility === 'visible';
 }
 
-export function shouldWake(planKey: string, firedKey: string | null): boolean {
-  return planKey !== firedKey;
-}
-
 export function isLogBehind(lastRecordRevision: number | null, viewRevision: number): boolean {
   return (lastRecordRevision ?? -1) < viewRevision;
 }

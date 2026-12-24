@@ -10,15 +10,17 @@ import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { CornerButton } from '@site/components/molecules/CornerButton';
 import { DiceFaces } from '@site/components/molecules/DiceFaces';
 import { IconButton } from '@site/components/molecules/IconButton';
+import { TumblingDice } from '@site/components/molecules/TumblingDice';
 import { Board } from '@site/components/organisms/Board';
 import { selectCornerLabelKey, selectEventDieLabelKey } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { readCornerTally } from '@site/lib/rush-screen.core';
+import { useIsWideTable } from '@site/lib/wide-table.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface ShownRefusal {
@@ -74,10 +76,20 @@ const EVENT_DIE_CONCEPTS = {
   politics: 'track.politics',
 } as const satisfies Readonly<Record<EventDieFace, IconConcept>>;
 
+const CORNER_DIE_SIZE = 30;
+const WIDE_CORNER_DIE_SIZE = 52;
+const EVENT_ICON_SIZE = 22;
+const WIDE_EVENT_ICON_SIZE = 38;
+
 // @FollowsBlueprint organism-presentational
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
   const { refusal, reaction, lastRoll, corner, eventDie, isPaused } = props;
+  const isWide = useIsWideTable();
+  const roll = props.view.diceHistory.at(-1) ?? null;
+  const rollRevision = roll?.revision ?? null;
+  const [restedRevision, setRestedRevision] = useState(rollRevision);
+  const isTumbling = roll !== null && rollRevision !== restedRevision;
   const isWaiting = readCornerAction(corner) === null;
   const isWatchedByOthers = !props.isSpectating && props.spectatorCount > 0;
   return (
@@ -112,24 +124,40 @@ export function BoardStage(props: BoardStageProps) {
         </span>
       ) : null}
       {lastRoll === null ? null : (
-        <div className="absolute top-2 right-2 flex items-center gap-1">
+        <div
+          key={rollRevision}
+          className={clsx('absolute top-2 right-2 flex items-center gap-1', {
+            'animate-dice-arrive': isTumbling,
+          })}
+        >
           <DiceFaces
             dice={lastRoll}
-            size={30}
+            size={isWide ? WIDE_CORNER_DIE_SIZE : CORNER_DIE_SIZE}
             label={t('dice.last', { total: lastRoll[0] + lastRoll[1] })}
           />
           {eventDie === null ? null : (
             <span
-              className="bg-no text-on-dark shadow-card inline-flex h-[30px] w-[30px] items-center justify-center rounded-[20%]"
+              className="bg-no text-on-dark shadow-card inline-flex h-[30px] w-[30px] items-center justify-center rounded-[20%] lg:h-13 lg:w-13"
               role="img"
               aria-label={t(selectEventDieLabelKey(eventDie))}
               data-event-die={eventDie}
             >
-              <GameIcon concept={EVENT_DIE_CONCEPTS[eventDie]} size={22} />
+              <GameIcon
+                concept={EVENT_DIE_CONCEPTS[eventDie]}
+                size={isWide ? WIDE_EVENT_ICON_SIZE : EVENT_ICON_SIZE}
+              />
             </span>
           )}
         </div>
       )}
+      {isTumbling ? (
+        <TumblingDice
+          key={`tumble-${roll.revision}`}
+          dice={roll.dice}
+          eventFace={roll.eventDie === null ? null : EVENT_DIE_CONCEPTS[roll.eventDie]}
+          onRest={() => setRestedRevision(roll.revision)}
+        />
+      ) : null}
       {isPaused ? (
         <span
           className="bg-parchment-light shadow-panel pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
@@ -162,6 +190,7 @@ export function BoardStage(props: BoardStageProps) {
             label={t(selectCornerLabelKey(corner.kind))}
             clock={props.clock}
             tally={readCornerTally(corner)}
+            isWide={isWide}
             onPress={isWaiting ? undefined : props.onCorner}
           />
         </div>
