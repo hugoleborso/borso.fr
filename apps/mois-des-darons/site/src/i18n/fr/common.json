@@ -175,7 +175,11 @@
       "shortened_one": "{{name}} et {{count}} autre",
       "shortened_other": "{{name}} et {{count}} autres"
     },
-    "no-goal": "Sans objectif"
+    "no-goal": "Sans objectif",
+    "no-success": "Aucune réussite",
+    "others": "Autres",
+    "rest_one": "et {{count}} autre",
+    "rest_other": "et {{count}} autres"
   },
   "tasks": {
     "views": "Listes",

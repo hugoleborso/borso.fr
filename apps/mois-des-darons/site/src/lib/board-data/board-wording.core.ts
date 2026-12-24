@@ -1,10 +1,18 @@
 import type { BoardComponent, BoardFilter, Dimension, Measure } from '@domain/board.types';
 import { TASK_LIMITS } from '@domain/task-limit.core';
 import type { TFunction } from 'i18next';
-import { formatHourOfDay, formatMonthDay, formatWeekdayName } from '../day-label.utils';
+import {
+  formatDayNumber,
+  formatHourOfDay,
+  formatMonthDay,
+  formatShortWeekdayName,
+  formatWeekdayName,
+  formatWeekdayNameInitial,
+} from '../day-label.utils';
 import { selectLimitLabelKey } from '../task-limit-label.core';
 import type { BoardData } from './board-facts.core';
 import type { LightComponent, LightReading } from './board-reading.core';
+import type { ChartAbsence, ValueGroup } from './board-series.core';
 
 const FRENCH = 'fr';
 const numberFormat = new Intl.NumberFormat(FRENCH, { maximumFractionDigits: 1 });
@@ -34,6 +42,11 @@ const GROUPING_KEY_BY_DIMENSION = {
 } as const satisfies Readonly<Record<Dimension, string>>;
 
 const SYMBOL_BY_COMPARISON = { '>=': '≥', '<=': '≤', '=': '=' } as const;
+
+const LABEL_KEY_BY_ABSENCE = {
+  'no-success': 'boards.no-success',
+  'no-goal': 'boards.no-goal',
+} as const satisfies Readonly<Record<ChartAbsence, string>>;
 
 export interface LightWording {
   readonly label: string;
@@ -71,6 +84,10 @@ function listGroupings(component: ChartedComponent): readonly Dimension[] {
   return [component.x, component.y];
 }
 
+function startInUpperCase(label: string): string {
+  return `${label.charAt(0).toLocaleUpperCase(FRENCH)}${label.slice(1)}`;
+}
+
 type ValueNaming = (value: string, data: BoardData, translate: TFunction) => string | undefined;
 
 const nameMember: ValueNaming = (value, { members }) =>
@@ -89,6 +106,14 @@ const NAMING_BY_DIMENSION: Readonly<Record<Dimension, ValueNaming>> = {
   proof: (value, _data, translate) =>
     startInLowerCase(translate(value === 'with' ? 'boards.proof.with' : 'boards.proof.without')),
   proposer: nameMember,
+};
+
+const SHORTENING_BY_DIMENSION: Readonly<
+  Partial<Record<Dimension, readonly ((value: string) => string)[]>>
+> = {
+  day: [formatDayNumber],
+  weekday: [formatShortWeekdayName, formatWeekdayNameInitial],
+  hour: [(hour) => hour],
 };
 
 function describeFilter(
@@ -162,4 +187,35 @@ export function describeLight(
     label: isOn ? light.onText : light.offText,
     detail: `${figure} (${formatCondition(light)})`,
   };
+}
+
+export function listValueNames(
+  dimension: Dimension,
+  value: string,
+  data: BoardData,
+  translate: TFunction,
+): readonly string[] {
+  const name = NAMING_BY_DIMENSION[dimension](value, data, translate) ?? '';
+  const shortenings = SHORTENING_BY_DIMENSION[dimension] ?? [];
+  return [name, ...shortenings.map((shorten) => shorten(value))].map(startInUpperCase);
+}
+
+export function describeValueGroup(
+  dimension: Dimension,
+  { color, values }: ValueGroup,
+  data: BoardData,
+  translate: TFunction,
+): string {
+  if (color === 'other') return translate('boards.others');
+  return values
+    .flatMap((value) => listValueNames(dimension, value, data, translate).slice(0, 1))
+    .join();
+}
+
+export function describeShare(value: number, total: number): string {
+  return formatValue('goal-share', Math.round((value * PERCENT) / total));
+}
+
+export function describeAbsence(absence: ChartAbsence, translate: TFunction): string {
+  return translate(LABEL_KEY_BY_ABSENCE[absence]);
 }

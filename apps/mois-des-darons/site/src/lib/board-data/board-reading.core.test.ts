@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLight, buildNumber } from '../../../../test/board-content-utils';
 import { buildBoardData, buildFact } from '../../../../test/board-data-utils';
-import { readFigure, readLight, selectFactGroup } from './board-reading.core';
+import { readFigure, readLight } from './board-reading.core';
 
 const MONTH = buildBoardData({
   facts: [
@@ -14,23 +14,6 @@ const ONLY_PANTOUFLE = { dimension: 'member', values: ['pantoufle'] } as const;
 const ONLY_BEDTIMES = { dimension: 'task', values: ['bedtime'] } as const;
 
 // @FollowsBlueprint test-pure-unit
-describe('selectFactGroup', () => {
-  it('keeps every success and every member without a filter', () => {
-    expect(selectFactGroup(MONTH, [])).toEqual({ facts: MONTH.facts, members: MONTH.members });
-  });
-
-  it('keeps what each filter keeps', () => {
-    const { facts, members } = selectFactGroup(MONTH, [ONLY_PANTOUFLE, ONLY_BEDTIMES]);
-    expect(facts.map(({ points }) => points)).toEqual([20]);
-    expect(members.map(({ pseudo }) => pseudo)).toEqual(['Pantoufle']);
-  });
-
-  it('keeps any of the values of one filter', () => {
-    const filter = { dimension: 'member', values: ['pantoufle', 'moustache'] } as const;
-    expect(selectFactGroup(MONTH, [filter]).facts).toHaveLength(3);
-  });
-});
-
 describe('readFigure', () => {
   it('reads the measure of what the filters keep', () => {
     expect(readFigure(buildNumber({ filters: [ONLY_BEDTIMES] }), MONTH)).toBe(35);
@@ -44,6 +27,12 @@ describe('readFigure', () => {
   it('divides by the goals of the members the filters keep', () => {
     const figure = buildNumber({ measure: 'goal-share', filters: [ONLY_PANTOUFLE] });
     expect(readFigure(figure, MONTH)).toBe(33);
+  });
+
+  it('reads one position of its slider, the last one unless told', () => {
+    const figure = buildNumber({ slider: { dimension: 'member', mode: 'only' } });
+    expect(readFigure(figure, MONTH, 1)).toBe(20);
+    expect(readFigure(figure, MONTH)).toBe(0);
   });
 });
 

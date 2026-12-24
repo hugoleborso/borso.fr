@@ -29,3 +29,21 @@ Held by: `board-wording.core.test.ts` › names the first value of a filter that
 - The day and the hour of a success are those of Paris, whatever the time zone of
   the phone.
 Held by: `board-facts.core.test.ts` › reads the day and the hour in Paris, whatever the time zone of the phone
+
+## Series
+
+- A colour never moves to another value while a slider moves. With 8 values or
+  fewer, it is the rank of the value in the whole dimension, whatever the filters.
+Held by: `board-series.core.test.ts` › gives a value the colour of its rank among all, whatever the filters keep
+- Past 8 values, the 7 largest over the whole slider keep a colour and the rest
+  is one group, « Autres ».
+Held by: `board-series.core.test.ts` › names the 7 largest past 8 values, and groups the others
+- The scale is that of the highest position of the slider, so it stays still.
+Held by: `board-series.core.test.ts` › keeps the scale of the highest position of the slider
+- A cumulated value counts its successes anew and never adds values up, so a member
+  active on two days counts once.
+Held by: `board-series.core.test.ts` › counts a member active before once, because it never adds values up
+- A member without a goal leaves the chart of a share of the goal.
+Held by: `board-series.core.test.ts` › leaves out a member without a goal
+- A component with a slider reads its last position until somebody moves it.
+Held by: `board-reading.core.test.ts` › reads one position of its slider, the last one unless told

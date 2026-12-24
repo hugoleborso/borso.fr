@@ -1,3 +1,4 @@
+import { CLOSED_DIMENSION_VALUES } from '@domain/board-rules.core';
 import type { Dimension } from '@domain/board.types';
 import { type CalendarDay, selectParisDay } from '@domain/paris-calendar.core';
 import type { BoardMember } from '../queries/boards.queries';
@@ -17,6 +18,7 @@ export interface BoardFact extends Readonly<Record<Dimension, string>> {
 }
 
 export interface BoardData {
+  readonly days: readonly CalendarDay[];
   readonly facts: readonly BoardFact[];
   readonly members: readonly BoardMember[];
   readonly tasks: readonly Pick<Task, 'id' | 'title'>[];
@@ -56,4 +58,24 @@ export function buildBoardFacts(
       },
     ];
   });
+}
+
+interface BoardSources {
+  readonly successes: readonly Success[];
+  readonly tasks: readonly Task[];
+  readonly members: readonly BoardMember[];
+  readonly now: string;
+}
+
+export function buildBoardData({ successes, tasks, members, now }: BoardSources): BoardData {
+  const facts = buildBoardFacts(successes, tasks);
+  const today = selectParisDay(new Date(now));
+  return {
+    facts,
+    days: CLOSED_DIMENSION_VALUES.day.filter(
+      (day) => day <= today || facts.some((fact) => fact.day >= day),
+    ),
+    members,
+    tasks: tasks.filter(({ status }) => status.kind === 'adopted'),
+  };
 }

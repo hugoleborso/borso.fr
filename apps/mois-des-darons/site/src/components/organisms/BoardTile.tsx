@@ -3,6 +3,7 @@
 import type { BoardComponent } from '@domain/board.types';
 import { clsx } from 'clsx';
 import type { BoardData } from '../../lib/board-data/board-facts.core';
+import { selectOpeningPosition } from '../../lib/board-data/board-slider.core';
 import { useBoardWording } from '../../lib/board-data/board-wording.hook';
 import { selectTileTone } from './board-tile.core';
 import { BoardDrawing } from './BoardDrawing';
@@ -19,6 +20,7 @@ interface BoardTileProps {
 
 // @FollowsBlueprint organism-presentational
 export function BoardTile({ component, data }: BoardTileProps) {
+  const position = selectOpeningPosition(component, data);
   const title = useBoardWording(data).nameComponent(component);
   return (
     <section
@@ -33,7 +35,7 @@ export function BoardTile({ component, data }: BoardTileProps) {
         </h2>
       )}
       <div className="relative min-h-0 flex-1">
-        <BoardDrawing kind={component.kind} component={component} data={data} />
+        <BoardDrawing kind={component.kind} component={component} data={data} position={position} />
       </div>
     </section>
   );

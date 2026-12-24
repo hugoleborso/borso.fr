@@ -80,7 +80,7 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 - Shares, text, number and light fit one cell. Every other chart takes two or four.
 - A colour or a share on more than 8 tasks or members shows the 7 largest and groups the others as `Autres`. A colour never moves to somebody else while the slider moves.
 - A colour takes any dimension but the day and the hour. Bars take one only for points and successes, the measures that add up.
-- A name too long for its place on a phone goes above its bar or slants. One that is still cut reads whole once the component is enlarged.
+- A name too long for its place goes above its bar, and a day of the week shortens. One that is still cut reads whole once the component is enlarged.
 - Filters that leave no success show `Aucune réussite` in a chart, and a number shows 0.
 - The scale of a chart stays still while its slider moves.
 - Before 1 January a board can be composed and proposed. Its charts are empty. Every member can be picked in a filter, even one with neither a goal nor a success.
@@ -136,6 +136,14 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | Version a board opens on | Always the published one / the one its row showed | The one its row showed, so the name touched in the list is the name that opens (delegated, 2026-12-24) |
 | Size of a text or a number | Fixed / the largest that fits its cell | The largest that fits, never under 12 px, so a board reads from afar on a computer and nothing is cut in a cell of a phone. A plain text stops at 28 px, because it is read and not looked at (delegated, 2026-12-24) |
 | More than 8 tasks or members in colours | A ninth colour / `Autres` | The 7 largest and `Autres`, chosen over the whole slider, so no colour changes owner on the way (delegated, 2026-12-24) |
+| Order of bars that carry a name | As stored / largest first | Largest first, over the whole slider. The eye finds who leads at once, and a bar never changes place while the slider moves, so it can be followed. Days, days of the week and hours keep their own order (delegated, 2026-12-24) |
+| A name too long for its bar or column | Slanted / shorter or above the bar | Beside the bars when every name shown fits, else each on its own line above its bar. A column writes `Lun.`, then `L`. Slanted text takes the height a phone lacks and is hard to read (delegated, 2026-12-24) |
+| Reading a value on bars | An axis / the value on each bar | The value on each bar, and the axis only when the values do not fit. The reader gets the number without measuring against a line (delegated, 2026-12-24) |
+| What a legend says | Names alone / with a value | The percentage beside each share, the total in the middle, and the value reached beside each cumulated line. Other lines and bars give names alone, because the last hour of a line sums up nothing. In a cell of a phone the values go before the names do (delegated, 2026-12-24) |
+| Order of a legend | That of the colours / largest first | Largest first, `Autres` last. The names a small cell cannot hold are then the smallest, and `et 4 autres` counts every task or member left out, those inside `Autres` included (delegated, 2026-12-24) |
+| Parts worth nothing | Listed / left out | Left out of shares and stacked bars, where they have no mark to find. A line stays, because a flat line says somebody did nothing (delegated, 2026-12-24) |
+| Component with a slider, before anybody moves it | First position / last position | The last one, for a number and a light too. The board then opens on the state of today (delegated, 2026-12-24) |
+| A line or bars whose slider moves their own axis | Hide the axis / stop the drawing | The drawing stops at the slider and the axis stays whole, so the month still to come stays visible (delegated, 2026-12-24) |
 | Where a colour is offered | Everywhere / where it reads | Never on a day or an hour, which have too many values, and on bars only for measures that add up, because stacked parts must make the total (delegated, 2026-12-24) |
 | A stranger's write | 403 / 404 | 404 for everyone, admins included, so the answer never reveals that a draft exists (delegated, 2026-12-24) |
 | Two devices of one author | Refuse the older / keep the last | Keep the last save. Refusing would lose what the author just typed, for a case one person controls (delegated, 2026-12-24) |

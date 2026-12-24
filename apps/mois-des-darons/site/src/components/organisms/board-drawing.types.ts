@@ -7,6 +7,7 @@ export type ComponentKind = BoardComponent['kind'];
 export interface DrawingProps<Kind extends ComponentKind> {
   readonly component: BoardComponent & { readonly kind: Kind };
   readonly data: BoardData;
+  readonly position: number;
 }
 
 // @FollowsBlueprint component-lookup-table

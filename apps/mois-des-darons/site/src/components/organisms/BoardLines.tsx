@@ -1,0 +1,45 @@
+/** @Feature boards */
+
+import {
+  composeSeriesFrame,
+  readSeries,
+  selectChartAbsence,
+} from '../../lib/board-data/board-series.core';
+import { useBoardWording } from '../../lib/board-data/board-wording.hook';
+import { LinesDrawing } from '../atoms/LinesDrawing';
+import { PlotNote } from '../atoms/PlotNote';
+import { ChartFrame } from '../molecules/ChartFrame';
+import { listChartSeries, listLinesLegend } from './board-chart.core';
+import type { DrawingProps } from './board-drawing.types';
+
+// @FollowsBlueprint organism-presentational
+export function BoardLines({ component, data, position }: DrawingProps<'line'>) {
+  const wording = useBoardWording(data);
+  const frame = composeSeriesFrame(component, data);
+  const absence = selectChartAbsence(component, frame, data);
+  if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
+
+  const { x, y } = component;
+  const series = readSeries(component, frame, data, position);
+  const writeValue = (value: number) => wording.writeFigure(y, value);
+  const legendEntries = listLinesLegend(component, series, wording.nameGroup, writeValue);
+  return (
+    <ChartFrame
+      legend={{ shape: 'wide', entries: legendEntries, writeRest: wording.writeRest }}
+      drawPlot={(size, labelSize) => (
+        <LinesDrawing
+          label={wording.nameComponent(component)}
+          size={size}
+          labelSize={labelSize}
+          categories={frame.categories.map((key) => ({
+            key,
+            names: wording.listCategoryNames(x, key),
+          }))}
+          series={listChartSeries(series)}
+          top={frame.top}
+          writeValue={writeValue}
+        />
+      )}
+    />
+  );
+}

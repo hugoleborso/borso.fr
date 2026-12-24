@@ -27,6 +27,16 @@
   --color-heat-4: #b8432f;
   --color-heat-5: #7e2a1e;
 
+  --color-series-1: #b8432f;
+  --color-series-2: #257de0;
+  --color-series-3: #c98a00;
+  --color-series-4: #7a3b8f;
+  --color-series-5: #7f8f1e;
+  --color-series-6: #ee7fac;
+  --color-series-7: #2f5fae;
+  --color-series-8: #00a080;
+  --color-series-other: #a89aa1;
+
   --animate-sheet-up: sheet-up 280ms cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-band-in: band-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;

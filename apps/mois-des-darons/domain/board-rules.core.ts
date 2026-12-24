@@ -32,14 +32,18 @@ const SIZES_BY_KIND: Readonly<Record<BoardComponent['kind'], readonly ComponentC
   'bars-3d': WIDE_SIZES,
 };
 
-const VALUES_BY_DIMENSION: Readonly<Record<Dimension, readonly string[] | 'identifiers'>> = {
+export const CLOSED_DIMENSION_VALUES = {
   day: listDaysThrough(selectParisDay(COMPETITION_STARTS_AT), selectParisDay(LAST_INSTANT)),
   weekday: Array.from({ length: DAYS_PER_WEEK }, (_, index) => String(index + 1)),
   hour: Array.from({ length: HOURS_PER_DAY }, (_, index) => String(index)),
-  member: 'identifiers',
-  task: 'identifiers',
   limit: TASK_LIMITS,
   proof: ['with', 'without'],
+} as const satisfies Readonly<Partial<Record<Dimension, readonly string[]>>>;
+
+const VALUES_BY_DIMENSION: Readonly<Record<Dimension, readonly string[] | 'identifiers'>> = {
+  ...CLOSED_DIMENSION_VALUES,
+  member: 'identifiers',
+  task: 'identifiers',
   proposer: 'identifiers',
 };
 

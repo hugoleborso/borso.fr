@@ -11,14 +11,15 @@ import { LoadFailure } from './LoadFailure';
 
 interface BoardViewProps {
   readonly board: OpenedBoard;
+  readonly now: string;
   readonly onVersionChange: (version: BoardVersion) => void;
   readonly onBack: () => void;
 }
 
 // @FollowsBlueprint organism-screen-that-cannot-scroll
-export function BoardView({ board, onVersionChange, onBack }: BoardViewProps) {
+export function BoardView({ board, now, onVersionChange, onBack }: BoardViewProps) {
   const { t } = useTranslation();
-  const { data, isError, refetch } = useBoardData();
+  const { data, isError, refetch } = useBoardData(now);
   const { content, version, versions, authorPseudo } = board;
   const hasSeveralVersions = versions.length > 1;
 

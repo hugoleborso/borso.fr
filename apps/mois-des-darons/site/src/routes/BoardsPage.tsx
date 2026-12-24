@@ -26,6 +26,7 @@ export function BoardsPage({ competition }: ScreenPageProps) {
       <PageBody>
         <BoardView
           board={opened}
+          now={competition.now}
           onVersionChange={(version) => {
             replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
           }}

@@ -6,7 +6,14 @@ import '../i18n/i18n.setup';
 import { openScreen } from '../lib/navigation.core';
 import { openInPlace, replaceWith } from '../lib/navigation.store';
 import type { Competition } from '../lib/queries/account.queries';
-import { buildLight, buildNumber, buildText } from '../../../test/board-content-utils';
+import {
+  buildBars,
+  buildLight,
+  buildLine,
+  buildNumber,
+  buildShares,
+  buildText,
+} from '../../../test/board-content-utils';
 import { BoardsPage } from './BoardsPage';
 
 const MEMBER = {
@@ -49,6 +56,8 @@ interface Visit {
   readonly listStatus?: number;
   readonly creation?: readonly [status: number, body: unknown];
   readonly successesStatus?: number;
+  readonly now?: string;
+  readonly goalPoints?: number | null;
 }
 
 const MOUSTACHE = { memberId: 'm2', pseudo: 'Moustache' };
@@ -77,6 +86,24 @@ const SUCCESSES = [
   },
 ];
 const MEMBERS = [{ id: 'm2', pseudo: 'Moustache', goalPoints: 60 }];
+const ONLY_NOBODY = [{ dimension: 'member', values: ['gone'] }] as const;
+const CHARTS = {
+  ...NOTHING,
+  id: 'charts',
+  author: MOUSTACHE,
+  published: {
+    name: 'Les courbes',
+    components: [
+      buildShares({ by: 'task' }),
+      buildBars({ x: 'member' }),
+      buildBars({ x: 'weekday', color: 'limit' }),
+      buildLine(),
+      buildShares({ filters: ONLY_NOBODY }),
+      buildLine({ filters: ONLY_NOBODY }),
+      buildBars({ y: 'goal-share', x: 'member' }),
+    ].map((component, index) => ({ ...component, id: `chart-${index}` })),
+  },
+};
 const FULL = {
   ...NOTHING,
   id: 'full',
@@ -98,11 +125,17 @@ function visitBoards({
   listStatus = 200,
   creation = [201, { board: CREATED }],
   successesStatus = 200,
+  now = BEFORE.now,
+  goalPoints = 60,
 }: Visit = {}) {
   const answers = [
     ['/api/successes', { successes: SUCCESSES }, successesStatus],
     ['/api/tasks', { tasks: TASKS }, 200],
-    ['/api/boards', { boards, members: MEMBERS }, listStatus],
+    [
+      '/api/boards',
+      { boards, members: MEMBERS.map((one) => ({ ...one, goalPoints })) },
+      listStatus,
+    ],
   ] as const;
   const send = vi.fn<typeof fetch>((input, init) => {
     if (init?.method === 'POST') {
@@ -119,7 +152,7 @@ function visitBoards({
         new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
       }
     >
-      <BoardsPage member={MEMBER} competition={{ ...BEFORE, phase }} />
+      <BoardsPage member={MEMBER} competition={{ ...BEFORE, phase, now }} />
     </QueryClientProvider>,
   );
   return {
@@ -145,6 +178,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 // @FollowsBlueprint test-component-render
@@ -240,6 +274,23 @@ describe('BoardsPage', () => {
       'Points du groupe40',
       'ObjectifsMi-\u{2060}chemin66\u{A0}% (≥\u{A0}50\u{A0}%)',
     ]);
+  });
+
+  it('draws the shares, the bars and the lines of a board, or says why it cannot', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(120);
+    replaceWith({ ...openScreen('boards'), boardId: 'charts' });
+    visitBoards({ boards: [CHARTS], now: '2027-01-05T11:00:00.000Z', goalPoints: null });
+    const drawings = await screen.findAllByRole('img');
+    expect(drawings.map((drawing) => drawing.getAttribute('aria-label'))).toEqual([
+      'Points par tâche',
+      'Points par daron',
+      'Points par jour de la semaine et par limite',
+      'Points par jour et par daron, cumul',
+    ]);
+    expect(screen.getAllByText('Aucune réussite')).toHaveLength(2);
+    expect(screen.getAllByText('Sans objectif')).toHaveLength(1);
+    expect(screen.getAllByText('100 %')).toHaveLength(1);
   });
 
   it('switches between the published board and the version of its author', async () => {

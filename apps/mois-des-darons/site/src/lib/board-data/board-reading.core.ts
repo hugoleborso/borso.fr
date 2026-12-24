@@ -1,6 +1,7 @@
-import type { BoardComponent, BoardFilter, Measure } from '@domain/board.types';
+import type { BoardComponent, BoardSlice, Measure } from '@domain/board.types';
 import type { BoardData } from './board-facts.core';
-import { computeMeasure, type FactGroup, roundMeasure } from './board-measures.core';
+import { computeMeasure, roundMeasure } from './board-measures.core';
+import { selectFactsAtPosition, selectLastPosition } from './board-slider.core';
 
 export type LightComponent = Extract<BoardComponent, { kind: 'light' }>;
 
@@ -17,31 +18,22 @@ const HOLDS_BY_COMPARISON: Readonly<
   '=': (value, threshold) => value === threshold,
 };
 
-// @FollowsBlueprint core-view-projection
-export function selectFactGroup(
-  { facts, members }: FactGroup,
-  filters: readonly BoardFilter[],
-): FactGroup {
-  return {
-    facts: facts.filter((fact) =>
-      filters.every(({ dimension, values }) => values.includes(fact[dimension])),
-    ),
-    members: members.filter(({ id }) =>
-      filters.every(({ dimension, values }) => dimension !== 'member' || values.includes(id)),
-    ),
-  };
+interface FigureRequest extends BoardSlice {
+  readonly measure: Measure;
 }
 
+// @FollowsBlueprint core-view-projection
 export function readFigure(
-  { measure, filters }: { readonly measure: Measure; readonly filters: readonly BoardFilter[] },
+  { measure, ...slice }: FigureRequest,
   data: BoardData,
+  position: number = selectLastPosition(slice, data),
 ): number | null {
-  const value = computeMeasure(measure, selectFactGroup(data, filters));
+  const value = computeMeasure(measure, selectFactsAtPosition(slice, data, position));
   return value === null ? null : roundMeasure(measure, value);
 }
 
-export function readLight(light: LightComponent, data: BoardData): LightReading {
-  const value = readFigure(light, data);
+export function readLight(light: LightComponent, data: BoardData, position?: number): LightReading {
+  const value = readFigure(light, data, position);
   return {
     value,
     isOn: value !== null && HOLDS_BY_COMPARISON[light.comparison](value, light.threshold),

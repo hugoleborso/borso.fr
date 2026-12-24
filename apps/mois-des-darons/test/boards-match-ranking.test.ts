@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { readFigure } from '@site/lib/board-data/board-reading.core';
-import { type BoardData, buildBoardFacts } from '@site/lib/board-data/board-facts.core';
+import { type BoardData, buildBoardData } from '@site/lib/board-data/board-facts.core';
 import { Browser } from './account-utils';
 import { buildNumber } from './board-content-utils';
 import { readBoardList } from './board-utils';
@@ -32,11 +32,8 @@ describe('the numbers of a board over the seeded month', () => {
     const successes = await readSuccesses(browser);
     const tasks = await readTasks(browser);
     hasRefusedSuccess = successes.some(({ isRefused }) => isRefused);
-    month = {
-      facts: buildBoardFacts(successes, tasks),
-      members: (await readBoardList(browser)).members,
-      tasks,
-    };
+    const { members } = await readBoardList(browser);
+    month = buildBoardData({ successes, tasks, members, now: SEEDED_NOW });
   });
 
   it('gives each member the points of the ranking, refused successes left out', async () => {

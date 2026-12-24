@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatDayNumber,
+  formatShortWeekdayName,
+  formatWeekdayNameInitial,
   formatHour,
   formatHourOfDay,
   formatMonthDay,
@@ -55,6 +58,17 @@ describe('formatWeekdayName', () => {
       'samedi',
       'dimanche',
     ]);
+  });
+});
+
+describe('shorter names of a day', () => {
+  it('shortens a day of the week, down to its initial', () => {
+    expect(['3', '6'].map(formatShortWeekdayName)).toEqual(['mer.', 'sam.']);
+    expect(['3', '6'].map(formatWeekdayNameInitial)).toEqual(['M', 'S']);
+  });
+
+  it('keeps the number of a day of the month', () => {
+    expect(['2027-01-05', '2027-01-31'].map(formatDayNumber)).toEqual(['5', '31']);
   });
 });
 

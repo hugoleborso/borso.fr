@@ -19,6 +19,7 @@ export function buildFact(overrides: Partial<BoardFact> = {}): BoardFact {
 export function buildBoardData(overrides: Partial<BoardData> = {}): BoardData {
   return {
     facts: [],
+    days: ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'],
     members: [
       { id: 'moustache', pseudo: 'Moustache', goalPoints: 100 },
       { id: 'pantoufle', pseudo: 'Pantoufle', goalPoints: 60 },

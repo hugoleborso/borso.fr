@@ -13,7 +13,15 @@ import {
 } from '../../../../test/board-content-utils';
 import { buildBoardData } from '../../../../test/board-data-utils';
 import '../../i18n/i18n.setup';
-import { composeComponentTitle, describeFigure, describeLight } from './board-wording.core';
+import {
+  composeComponentTitle,
+  describeAbsence,
+  describeFigure,
+  describeLight,
+  describeShare,
+  describeValueGroup,
+  listValueNames,
+} from './board-wording.core';
 
 const DATA = buildBoardData();
 
@@ -115,5 +123,46 @@ describe('describeLight', () => {
       label: 'Sans objectif',
       detail: '',
     });
+  });
+});
+
+describe('listValueNames', () => {
+  it.each([
+    ['day', '2027-01-05', ['5 janvier', '5']],
+    ['weekday', '3', ['Mercredi', 'Mer.', 'M']],
+    ['hour', '9', ['9\u{202F}h', '9']],
+    ['member', 'pantoufle', ['Pantoufle']],
+    ['limit', 'daily', ['Chaque jour']],
+    ['proof', 'with', ['Avec photo']],
+    ['task', 'gone', ['']],
+  ] as const)(
+    'names a value of %s, from the longest to the shortest',
+    (dimension, value, names) => {
+      expect(listValueNames(dimension, value, DATA, i18next.t)).toEqual(names);
+    },
+  );
+});
+
+describe('describeValueGroup', () => {
+  it('names a value, or the others together', () => {
+    const group = { color: '1', values: ['garage'], weight: 1 } as const;
+    expect(describeValueGroup('task', group, DATA, i18next.t)).toBe('Trier le garage');
+    const wednesday = { color: '1', values: ['3'], weight: 1 } as const;
+    expect(describeValueGroup('weekday', wednesday, DATA, i18next.t)).toBe('Mercredi');
+    const others = { color: 'other', values: ['garage', 'bedtime'], weight: 1 } as const;
+    expect(describeValueGroup('task', others, DATA, i18next.t)).toBe('Autres');
+  });
+});
+
+describe('describeShare', () => {
+  it('writes a share of the whole, rounded', () => {
+    expect(describeShare(2, 3)).toBe('67\u{A0}%');
+  });
+});
+
+describe('describeAbsence', () => {
+  it('says why there is no chart', () => {
+    expect(describeAbsence('no-success', i18next.t)).toBe('Aucune réussite');
+    expect(describeAbsence('no-goal', i18next.t)).toBe('Sans objectif');
   });
 });

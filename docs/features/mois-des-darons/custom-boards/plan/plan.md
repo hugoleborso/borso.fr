@@ -80,7 +80,7 @@ CREATE TABLE board_version (id uuid PRIMARY KEY, board_id uuid NOT NULL, content
 - Eight series colours and one grey join `site/src/styles/tokens.css` as `--color-series-1` to `-8` and `--color-series-other`, with the values of the mockup's `PAL` and `GREY`. The heat map and the 3D bars reuse `--color-heat-*`.
 - Two of the eight are under 3:1 on paper and the lightest heat step too (gate 3), so a legend and the table of values always go with them, and a colour is never the only clue.
 - Drawings are in real pixels, from `element-size.hook.ts`, because labels must be placed against each other. No `preserveAspectRatio="none"`.
-- **No label disappears on a phone.** Bars by name are horizontal, and under 420 px the name goes on its own line above its bar. Columns whose names do not fit slant. Only days and hours skip labels, evenly. What does not fit counts itself, `et 5 autres`. The smallest text is 12 px. Each geometry test asserts it at 155 x 90, 340 x 90, 340 x 210 and 960 x 400.
+- **No label disappears on a phone.** Bars by name are horizontal. A name sits beside its bar when every name shown fits in 46 % of the width, else on its own line above its bar. Columns whose names do not fit shorten them, `Lun.` then `L`. Only days and hours skip labels, evenly. What does not fit counts itself, `et 5 autres`. The smallest text is 12 px. Each geometry test asserts it at 155 x 90, 340 x 90, 340 x 210 and 960 x 400.
 - A tile is a picture with one tap, to enlarge or to edit. Its slider is a band below, outside the button. A sideways drag on 3D bars turns them and cancels the tap.
 - Every tap target is 44 px or more. The mockup's 36 by 32 px arrows are not.
 - Site slices start with the `impeccable` skill, and slices 4 and 5 with `dataviz`.

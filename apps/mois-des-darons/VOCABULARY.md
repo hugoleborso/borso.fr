@@ -286,6 +286,21 @@ Invariants: `site/src/lib/board-data/INVARIANTS.md`
 
 - Code: `Measure`, `computeMeasure`, `readFigure`
 
+## Series
+
+The values of one colour of a chart, one per category of its axis. Its colour
+belongs to one value of a dimension, or to « Autres », the values past the 7
+largest.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardSeries`, `ValueGroup`, `composeSeriesFrame`, `readSeries`
+
+Often confused with a **share**, `BoardShare`, one part of a whole and a single
+number.
+
 ## Fact
 
 One valid success as a board reads it: its points and its value in each
@@ -295,7 +310,7 @@ Lives in: `site/src/lib/board-data/`
 
 Invariants: `site/src/lib/board-data/INVARIANTS.md`
 
-- Code: `BoardFact`, `buildBoardFacts`
+- Code: `BoardFact`, `BoardData`, `buildBoardData`
 
 Often confused with a **success**, which may be refused and names its photo and
 its author.
