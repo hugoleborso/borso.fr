@@ -4,11 +4,12 @@ import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 const RULE = 'no-relayed-merge-clearance';
 
 const CLEARANCE =
-  /(operator|hugo|hugoleborso|user|he|they)[^.]{0,40}\b(says?|said|asks?|asked|approves?|approved|cleared|wants?|ok(ay)?s?|green-?lights?)\b[^.]{0,60}\bmerg(e|ing)\b|\b(go ahead and|please|you (may|can|are cleared to)|cleared to|ok(ay)? to)\s+merge\b|\bmerge (it|this|the (pull request|pr)|#?[0-9]+)[^.]{0,20}\bnow\b/iu;
+  /(operator|hugo|hugoleborso|user|he|they)[^.]{0,40}\b(says?|said|asks?|asked|approves?|approved|cleared|wants?|ok(ay)?s?|green-?lights?)\b[^.]{0,60}\bmerg(e|ing)\b|\b(go ahead and|please|you (may|can|are cleared to)|cleared to|ok(ay)? to)\s+merge\b|\bmerge (it|this|the (pull request|pr)|#?[0-9]+)[^.]{0,20}\bnow\b|\b(op[ée]rateur|hugo|utilisateur|il)[^.]{0,40}\b(approuve|autorise|valide|accepte|demande|donne son accord|a dit)[^.]{0,60}\bfusion/iu;
 
 export const noRelayedMergeClearance: Check = {
   name: RULE,
-  tools: /^mcp__claude-code-remote__send_message$/u,
+  tools:
+    /^(mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage)$/u,
   run(input): Verdict {
     const message = input.tool_input?.['message'];
     if (typeof message !== 'string') return PASS;

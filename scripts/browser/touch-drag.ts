@@ -23,11 +23,10 @@ import { readReportedEvent, type RecordedInputEvent, type TapPoint } from './tou
 
 const USAGE = [
   'usage: pnpm exec tsx scripts/browser/touch-drag.ts --from <target> (--to <target> | --by <dx>,<dy>)',
-  '         [--steps 8] [--hold 60]',
-  '         [--page <url part>] [--port 9222]',
+  '         --socket <ws url of the page> [--steps 8] [--hold 60]',
   '',
-  'Drags with a real touch through CDP Input.dispatchTouchEvent, on the Chromium',
-  'listening on --port (scripts/phone.sh passes its agent-browser session), with',
+  'Drags with a real touch through CDP Input.dispatchTouchEvent, on the page',
+  'of --socket (scripts/phone.sh passes the active tab of its session), with',
   'touch emulation on at the session viewport: touchStart at the centre of the first',
   'visible --from match, --steps touchMove events, touchEnd at the centre of the',
   'first visible --to match, or --by CSS pixels away from where it started (a',
@@ -114,7 +113,7 @@ function describeMissingEnd(isFromMissing: boolean, options: TouchDragOptions): 
 }
 
 async function didDragArriveAsTouch(options: TouchDragOptions): Promise<boolean> {
-  const socket = await openSession(options);
+  const socket = await openSession(options.socketUrl);
   const send = createSender(socket);
   const reported: RecordedInputEvent[] = [];
   socket.addEventListener('message', (message) => {

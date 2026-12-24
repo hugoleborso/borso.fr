@@ -388,7 +388,7 @@ several collapses them into one templated answer that tells you nothing:
 
 ```bash
 for f in pragma-prod-agent-reader last-loop-lepin-prod-agent-reader borsouvertures-prod-agent-reader \
-         banana-rush-prod-agent-reader skull-king-prod-agent-reader pragma-prod-api; do
+         banana-rush-prod-agent-reader skull-king-prod-agent-reader mois-des-darons-prod-agent-reader pragma-prod-api; do
   printf '%s -> %s\n' "$f" "$(aws --profile borso-admin iam simulate-principal-policy \
     --policy-source-arn arn:aws:iam::756586757578:user/AI-Dev-ReadOnly \
     --action-names lambda:InvokeFunction \

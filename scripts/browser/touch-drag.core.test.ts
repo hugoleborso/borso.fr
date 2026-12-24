@@ -156,65 +156,57 @@ describe('isOverDestination', () => {
 });
 
 describe('parseTouchDragArguments', () => {
-  it('needs a from selector and exactly one of a to selector or an offset', () => {
+  const PAGE_SOCKET = 'ws://127.0.0.1:9222/devtools/page/A';
+  const ON_PAGE = ['--socket', PAGE_SOCKET];
+
+  it('needs an origin, one destination and the socket of the page', () => {
     expect(parseTouchDragArguments([])).toBeNull();
-    expect(parseTouchDragArguments(['--from', '#a'])).toBeNull();
-    expect(parseTouchDragArguments(['--to', '#b'])).toBeNull();
-    expect(parseTouchDragArguments(['--by', '-120,0'])).toBeNull();
-    expect(parseTouchDragArguments(['--from', '', '--to', '#b'])).toBeNull();
-    expect(parseTouchDragArguments(['--from', '#a', '--to', ''])).toBeNull();
-    expect(parseTouchDragArguments(['--from', '#a', '--by', 'left'])).toBeNull();
-    expect(parseTouchDragArguments(['--from', '#a', '--to', '#b', '--by', '-120,0'])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--from', '#a'])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--to', '#b'])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--by', '-120,0'])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--from', '', '--to', '#b'])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--from', '#a', '--to', ''])).toBeNull();
+    expect(parseTouchDragArguments([...ON_PAGE, '--from', '#a', '--by', 'left'])).toBeNull();
+    expect(
+      parseTouchDragArguments([...ON_PAGE, '--from', '#a', '--to', '#b', '--by', '-120,0']),
+    ).toBeNull();
+    expect(parseTouchDragArguments(['--from', '#a', '--to', '#b'])).toBeNull();
+    expect(parseTouchDragArguments(['--from', '#a', '--to', '#b', '--socket', ''])).toBeNull();
   });
 
-  it('reads a swipe given as an offset from the start, with no to selector', () => {
-    expect(parseTouchDragArguments(['--from', '#chart', '--by', '-120,8'])).toStrictEqual({
+  it('reads a swipe, with eight steps and a 60 ms hold by default', () => {
+    expect(
+      parseTouchDragArguments([...ON_PAGE, '--from', '#chart', '--by', '-120,8']),
+    ).toStrictEqual({
       fromSelector: '#chart',
       toSelector: '',
       offset: { x: -120, y: 8 },
       steps: 8,
       holdMilliseconds: 60,
-      port: 9222,
-      pageUrlPart: '',
+      socketUrl: PAGE_SOCKET,
     });
   });
 
-  it('defaults to eight steps and a 60 ms hold on CDP 9222, on whichever page comes first', () => {
-    expect(parseTouchDragArguments(['--from', '#a', '--to', '#b'])).toStrictEqual({
+  it('reads a drag and every flag', () => {
+    expect(
+      parseTouchDragArguments([
+        ...ON_PAGE,
+        '--from',
+        '#a',
+        '--to',
+        '#b',
+        '--steps',
+        '20',
+        '--hold',
+        '1500',
+      ]),
+    ).toStrictEqual({
       fromSelector: '#a',
       toSelector: '#b',
       offset: null,
-      steps: 8,
-      holdMilliseconds: 60,
-      port: 9222,
-      pageUrlPart: '',
-    });
-  });
-
-  it('reads every flag', () => {
-    expect(
-      parseTouchDragArguments([
-        '--from',
-        '[data-square="e2"] [data-piece]',
-        '--to',
-        '[data-square="e4"]',
-        '--steps',
-        '12',
-        '--hold',
-        '3000',
-        '--port',
-        '9333',
-        '--page',
-        'localhost:5173',
-      ]),
-    ).toStrictEqual({
-      fromSelector: '[data-square="e2"] [data-piece]',
-      toSelector: '[data-square="e4"]',
-      offset: null,
-      steps: 12,
-      holdMilliseconds: 3000,
-      port: 9333,
-      pageUrlPart: 'localhost:5173',
+      steps: 20,
+      holdMilliseconds: 1500,
+      socketUrl: PAGE_SOCKET,
     });
   });
 });

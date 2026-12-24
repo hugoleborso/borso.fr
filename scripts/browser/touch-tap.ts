@@ -22,15 +22,15 @@ import {
 } from './touch-tap.core';
 
 const USAGE = [
-  'usage: pnpm exec tsx scripts/browser/touch-tap.ts --selector <css | text=name> [--page <url part>]',
-  '         [--port 9222] [--hold <ms>]',
+  'usage: pnpm exec tsx scripts/browser/touch-tap.ts --selector <css | text=name>',
+  '         --socket <ws url of the page> [--hold <ms>]',
   '',
   'Taps the first visible element matching the CSS selector, or, given text=<name>,',
   'the control (button, link, label, role) around the innermost element whose aria-label',
   'or text, as written or as rendered (CSS uppercase), is exactly <name>, a control before a',
   'heading of the same name. It scrolls only to a target off screen, and waits until nothing',
   "covers the target's centre, then taps with a real touch",
-  'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
+  'through CDP Input.dispatchTouchEvent on --socket (phone.sh passes its active tab),',
   'with touch emulation at the current viewport, and prints which events reached it.',
   'coverBeforeScroll is what covered the target where the page stood, null when nothing did.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
@@ -91,7 +91,7 @@ async function waitUntilUncovered(send: CdpSend): Promise<void> {
 }
 
 async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
-  const socket = await openSession(options);
+  const socket = await openSession(options.socketUrl);
   const send = createSender(socket);
   const readPage = () =>
     send('Runtime.evaluate', { expression: READ_PAGE_SCRIPT, returnByValue: true }).catch(

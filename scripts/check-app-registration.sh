@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Every directory under apps/ is declared where the workflows and the commit
+# Every application git tracks under apps/ is declared where the workflows and the commit
 # gate look for it.
 #
 # A missing path-filters key is silent in the way that matters: the app never
 # gets a preview deploy and no workflow reports an error.
 #
-# A directory read and two greps, so it costs nothing and belongs on the commit.
+# An index read and two greps, so it costs nothing and belongs on the commit.
 
 set -euo pipefail
 
@@ -18,9 +18,10 @@ EDGE_FUNCTION=infra/cdk/src/internal/cf-host-routing-function.code.js
 
 missing=0
 
-for app_directory in apps/*/; do
-  [ -d "$app_directory" ] || continue
-  slug=$(basename "$app_directory")
+apps=$(git ls-files apps | cut -d/ -f2 | sort -u)
+
+for slug in $apps; do
+  app_directory="apps/$slug/"
 
   if ! grep -qE "^${slug}: 'apps/${slug}/\*\*'\$" "$PATH_FILTERS"; then
     echo "[check-app-registration] $slug has no filter in $PATH_FILTERS." >&2
@@ -115,11 +116,11 @@ while IFS= read -r declared; do
   # resolves. Both mean "all of them" to the workflows that read this file.
   # `shared` is packages/shared, and means the apps that depend on it.
   case "$declared" in infra | deps | shared) continue ;; esac
-  if [ ! -d "apps/$declared" ]; then
+  if ! grep -qxF "$declared" <<< "$apps"; then
     echo "[check-app-registration] $PATH_FILTERS declares '$declared' and apps/$declared does not exist." >&2
     missing=$((missing + 1))
   fi
-done < <(grep -oE "^[a-z0-9-]+(?=:)" -P "$PATH_FILTERS" 2>/dev/null || grep -oE "^[a-z0-9-]+:" "$PATH_FILTERS" | tr -d ':')
+done < <(grep -oE "^[a-z0-9-]+:" "$PATH_FILTERS" | tr -d ':')
 
 if [ "$missing" -gt 0 ]; then
   echo "[check-app-registration] $missing registration problem(s)." >&2
