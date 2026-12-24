@@ -24,6 +24,8 @@ const SOLID: BotProfile = { level: 'solid', style: 'cautious' };
 const EXPERT: BotProfile = { level: 'expert', style: 'merchant' };
 const EVERY_LEVEL: readonly BotProfile[] = [BEGINNER, CASUAL, SOLID, EXPERT];
 const RECORD_BUDGET = 4000;
+const WHEAT_SIX = 23;
+const ORE_FIVE = 26;
 const SAME_DRAW = (): number => 0.4;
 
 function awaiting(state: GameState, decision: PendingDecision): GameState {
@@ -78,6 +80,15 @@ function makeThreePointsAway(): {
   );
   const offer = makeOffer({ give: { wood: 1 }, receive: { ore: 1 } });
   return { state: { ...held, trades: [offer] }, road: edges.at(-1) ?? 0 };
+}
+
+function playAmateurs(seed: number) {
+  return playBotGame({
+    settings: makeBotSettings({ mapSeed: 'replay' }),
+    profiles: [CASUAL],
+    seed,
+    recordBudget: 120,
+  }).records;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -136,17 +147,60 @@ describe('decideBotAction', () => {
       offer: 3,
       answer: { kind: 'accept' },
     });
-    expect(decideBotAction(viewOf(state, 0), CASUAL, SAME_DRAW)).toEqual({
+    expect(decideBotAction(viewOf(state, 0), SOLID, SAME_DRAW)).toEqual({
       type: 'answer-trade',
       offer: 3,
       answer: { kind: 'refuse' },
     });
     const cityShort = withBuilding(withHand(state, 0, { wheat: 2, ore: 2, wood: 1 }), 0, 30);
-    expect(decideBotAction(viewOf(cityShort, 0), CASUAL, SAME_DRAW)).toEqual({
+    expect(decideBotAction(viewOf(cityShort, 0), SOLID, SAME_DRAW)).toEqual({
       type: 'answer-trade',
       offer: 3,
       answer: { kind: 'accept' },
     });
+  });
+
+  it.each(EVERY_LEVEL)(
+    'accepts at $level three cards that complete no purchase for one',
+    (profile) => {
+      const offer = makeOffer({ give: { ore: 3 } });
+      const state = { ...withHand(makeMainPhase(1), 0, { wood: 1 }), trades: [offer] };
+      expect(decideBotAction(viewOf(state, 0), profile, SAME_DRAW)).toEqual({
+        type: 'answer-trade',
+        offer: 3,
+        answer: { kind: 'accept' },
+      });
+    },
+  );
+
+  it('confirms with an Amateur a counter-offer it would have accepted as an offer', () => {
+    const counter = { kind: 'counter', give: { brick: 1, wool: 1 }, receive: { ore: 1 } } as const;
+    const offer = makeOffer({ from: 0, recipients: [1], answers: [{ seat: 1, answer: counter }] });
+    const table = { ...makeMainPhase(0), trades: [offer] };
+    const held = withHand(withHand(table, 0, { ore: 1 }), 1, { brick: 1, wool: 1 });
+    expect(decideBotAction(viewOf(held, 0), CASUAL, SAME_DRAW)).toEqual({
+      type: 'confirm-trade',
+      offer: 3,
+      partner: 1,
+    });
+  });
+
+  it('hunts the leader with the blocker of a Confirmé and an Expert, never of an Amateur', () => {
+    const table = withHand(
+      withBuilding(withBuilding(withBuilding(makeMainPhase(0), 1, 30), 2, 41), 3, 33),
+      3,
+      { wood: 2 },
+    );
+    const state = awaiting(table, { kind: 'move-blocker', seat: 0, blockers: ['blocker'] });
+    const legalActions = [WHEAT_SIX, ORE_FIVE].map(
+      (tile) => ({ type: 'move-blocker', blocker: 'blocker', tile }) as const,
+    );
+    const tileOf = (profile: BotProfile) => {
+      const view = { ...viewOf(state, 0), legalActions };
+      const action = decideBotAction(view, profile, SAME_DRAW);
+      return action?.type === 'move-blocker' ? action.tile : null;
+    };
+    expect([CASUAL, SOLID, EXPERT].map(tileOf)).toEqual([WHEAT_SIX, ORE_FIVE, ORE_FIVE]);
   });
 
   it.each(EVERY_LEVEL)(
@@ -251,6 +305,11 @@ describe('decideBotAction', () => {
         vertex: 30,
       });
     }
+  });
+
+  it('replays the same Amateur game from the same seed', () => {
+    expect(playAmateurs(5)).toEqual(playAmateurs(5));
+    expect(playAmateurs(5)).not.toEqual(playAmateurs(6));
   });
 
   it('decides the same move whatever the hidden cards of the other seats hold', () => {
@@ -369,7 +428,7 @@ const CITIES_PAIRINGS: readonly (GameCase & { readonly level: BotProfile['level'
     label: 'rush, 4 amateurs',
     level: 'casual',
     settings: { expansions: ['cities'], mode: 'rush' },
-    seed: 4,
+    seed: 10,
   },
   {
     label: 'rush and balanced dice, 3 seasoned bots',
@@ -400,9 +459,9 @@ describe('a whole game of the city expansion paired with another option', () => 
 
   it('waits on decisions while the clock of a rush runs', () => {
     const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's4' }),
+      settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's10' }),
       profiles: STYLED('casual'),
-      seed: 4,
+      seed: 10,
       recordBudget: RECORD_BUDGET,
     });
     const waiting = listStates(game).filter(
@@ -413,9 +472,9 @@ describe('a whole game of the city expansion paired with another option', () => 
 
   it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
     const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's14' }),
+      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's6' }),
       profiles: STYLED('casual'),
-      seed: 14,
+      seed: 6,
       recordBudget: RECORD_BUDGET,
     });
     const chosen = game.records.flatMap(({ action, revision }) =>

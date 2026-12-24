@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { HandCardCounts } from '@domain/board/board.types';
+import { BOT_STYLES } from '@domain/game-settings.types';
 import type { GameState, TradeAnswerEntry, TradeOffer } from '@domain/game-state.types';
 import { makeMainPhase, withBuilding, withHand } from '@domain/rules/game-fixture.test-utils';
 import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
@@ -44,6 +46,17 @@ function offerFor(hand: Partial<Record<'wheat' | 'brick', number>>) {
 
 const ACCEPT: TradeAnswerEntry['answer'] = { kind: 'accept' };
 const REFUSE: TradeAnswerEntry['answer'] = { kind: 'refuse' };
+
+function settleByValue(state: GameState) {
+  const view = viewOf(state, 0);
+  return settleOwnOffers(view, (terms) => answerByValue(view, terms, 'merchant'));
+}
+
+function answerInEveryStyle(held: HandCardCounts, given: number) {
+  const view = viewOf(withHand(makeMainPhase(0), 1, held), 1);
+  const offer = makeOffer({ give: { ore: given } });
+  return BOT_STYLES.map((style) => answerByValue(view, offer, style));
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('selectListedAnswer', () => {
@@ -112,6 +125,19 @@ describe('answerByValue', () => {
     expect(answerByValue(viewOf(hand, 1), swap, 'merchant')).toBe('accept');
     expect(answerByValue(viewOf(hand, 1), swap, 'cautious')).toBe('refuse');
   });
+
+  it('sees the worth of extra cards that complete no purchase, even past the fourth of a kind', () => {
+    expect(answerInEveryStyle({ wood: 1 }, 1)).toEqual(['refuse', 'refuse', 'refuse']);
+    expect(answerInEveryStyle({ wood: 1 }, 2)).toEqual(['accept', 'accept', 'refuse']);
+    expect(answerInEveryStyle({ wood: 1 }, 3)).toEqual(['accept', 'accept', 'accept']);
+    expect(answerInEveryStyle({ wood: 1, ore: 4 }, 3)).toEqual(['accept', 'accept', 'refuse']);
+  });
+
+  it('gives no extra card away for nothing, even with a hand over the limit', () => {
+    const crowded = viewOf(withHand(makeMainPhase(0), 1, { wood: 4, brick: 4 }), 1);
+    const greedy = makeOffer({ give: { ore: 1 }, receive: { wood: 2 } });
+    expect(answerByValue(crowded, greedy, 'merchant')).toBe('refuse');
+  });
 });
 
 describe('settleOwnOffers', () => {
@@ -120,7 +146,7 @@ describe('settleOwnOffers', () => {
     const state = withHand(withHand(withOffers(makeMainPhase(0), offer), 0, { ore: 1 }), 2, {
       wood: 1,
     });
-    expect(settleOwnOffers(viewOf(state, 0), 'merchant')).toEqual({
+    expect(settleByValue(state)).toEqual({
       type: 'confirm-trade',
       offer: 7,
       partner: 2,
@@ -134,20 +160,18 @@ describe('settleOwnOffers', () => {
         { seat: 2, answer: REFUSE },
       ],
     });
-    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), refused), 0), 'merchant')).toEqual({
+    expect(settleByValue(withOffers(makeMainPhase(0), refused))).toEqual({
       type: 'withdraw-trade',
       offer: 7,
     });
     const open = makeOffer({ answers: [{ seat: 1, answer: REFUSE }] });
-    expect(settleOwnOffers(viewOf(withOffers(makeMainPhase(0), open), 0), 'merchant')).toBeNull();
+    expect(settleByValue(withOffers(makeMainPhase(0), open))).toBeNull();
     const foreign = makeOffer({
       from: 1,
       recipients: [0],
       answers: [{ seat: 0, answer: ACCEPT }],
     });
-    expect(
-      settleOwnOffers(viewOf(withOffers(makeMainPhase(1), foreign), 0), 'merchant'),
-    ).toBeNull();
+    expect(settleByValue(withOffers(makeMainPhase(1), foreign))).toBeNull();
   });
 });
 
@@ -164,7 +188,7 @@ describe('settleOwnOffers with a counter-offer', () => {
       0,
       { wheat: 2, ore: 2, wood: 1 },
     );
-    expect(settleOwnOffers(viewOf(short, 0), 'merchant')).toEqual({
+    expect(settleByValue(short)).toEqual({
       type: 'confirm-trade',
       offer: 7,
       partner: 1,
@@ -173,7 +197,7 @@ describe('settleOwnOffers with a counter-offer', () => {
 
   it('withdraws rather than confirm a counter-offer that breaks its city', () => {
     const greedy = counteredBy(1, { kind: 'counter', give: { wool: 1 }, receive: { ore: 3 } });
-    expect(settleOwnOffers(viewOf(greedy, 0), 'merchant')).toEqual({
+    expect(settleByValue(greedy)).toEqual({
       type: 'withdraw-trade',
       offer: 7,
     });
@@ -188,7 +212,7 @@ describe('settleOwnOffers with a counter-offer', () => {
     });
     const table = withBuilding(withOffers(makeMainPhase(0), offer), 0, 30);
     const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 1, { wool: 1 });
-    expect(settleOwnOffers(viewOf(withHand(held, 2, { wood: 1 }), 0), 'merchant')).toEqual({
+    expect(settleByValue(withHand(held, 2, { wood: 1 }))).toEqual({
       type: 'confirm-trade',
       offer: 7,
       partner: 2,
@@ -208,7 +232,7 @@ describe('settleOwnOffers with several answers', () => {
     });
     const table = withBuilding(withOffers(makeMainPhase(0), offer), 0, 30);
     const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 2, { wool: 1 });
-    expect(settleOwnOffers(viewOf(held, 0), 'merchant')?.type).toBe('withdraw-trade');
+    expect(settleByValue(held)?.type).toBe('withdraw-trade');
   });
 
   it('confirms the good one, and never the bad one on the terms of the other', () => {
@@ -219,7 +243,7 @@ describe('settleOwnOffers with several answers', () => {
     ];
     const table = withBuilding(withOffers(makeMainPhase(0), ...offers), 0, 30);
     const held = withHand(withHand(table, 0, { wheat: 2, ore: 3 }), 2, { wool: 1, wood: 1 });
-    expect(settleOwnOffers(viewOf(held, 0), 'merchant')).toEqual({
+    expect(settleByValue(held)).toEqual({
       type: 'confirm-trade',
       offer: 8,
       partner: 2,
@@ -239,7 +263,7 @@ describe('a partner who could win in one turn', () => {
   it('is never the one its own offer is confirmed with', () => {
     const offer = makeOffer({ recipients: [2], answers: [{ seat: 2, answer: ACCEPT }] });
     const held = withHand(withOffers(makeMainPhase(0), offer), 0, { ore: 1 });
-    expect(settleOwnOffers(viewOf(readyToWin(held, [2]), 0), 'merchant')).toEqual({
+    expect(settleByValue(readyToWin(held, [2]))).toEqual({
       type: 'withdraw-trade',
       offer: 7,
     });
@@ -257,7 +281,7 @@ describe('a partner who could win in one turn', () => {
       });
       const placed = withBuilding(withBuilding(withOffers(table, offer), 2, 12), 0, 30);
       const paid = withHand(placed, 0, { wheat: 2, ore: 2, wood: 3 });
-      return settleOwnOffers(viewOf(withHand(paid, 2, { ore: 2 }), 0), 'merchant')?.type;
+      return settleByValue(withHand(paid, 2, { ore: 2 }))?.type;
     };
     expect(confirmWith(1)).toBe('confirm-trade');
     expect(confirmWith(2)).toBe('withdraw-trade');

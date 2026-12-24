@@ -51,6 +51,24 @@ Held by: `bot-trade.core.test.ts` › is never the one its own offer is confirme
 - A bot addresses no offer to a partner who could win in one turn.
 Held by: `bot-trade.core.test.ts` › is left out of the offer, and no offer goes out when every seat could win
 
+- A bot of any level counts the worth of extra cards in an offer, even past the fourth of a
+  kind and when they complete no purchase.
+Held by: `bot-trade.core.test.ts` › sees the worth of extra cards that complete no purchase, even past the fourth of a kind
+
+- An Amateur accepts two cards or more for one, unless the card asked breaks a purchase it
+  can pay now.
+Held by: `casual-trade.core.test.ts` › refuses extra cards when the card asked breaks a purchase it can make now
+
+- An Amateur gives away a card that pays for a road.
+Held by: `casual-trade.core.test.ts` › gives away a card that pays for a road
+
+- An Amateur gives a card that breaks a purchase only when the trade completes a better one.
+Held by: `casual-trade.core.test.ts` › breaks a purchase only for a better one the trade completes
+
+- An Amateur accepts one card for one when the card received serves its next purchase and
+  the card asked does not.
+Held by: `casual-trade.core.test.ts` › accepts one for one when it serves its next purchase and the card asked does not
+
 - A bot confirms a counter-offer only when it would have accepted the same terms as an
   offer, so a bad counter is never taken because it was answered first.
 Held by: `bot-trade.core.test.ts` › withdraws rather than confirm a counter-offer that breaks its city
@@ -63,11 +81,31 @@ Held by: `casual-bot.core.test.ts` › ends its turn when no move is worth more 
   position, because setup has no move that ends the turn.
 Held by: `casual-bot.core.test.ts` › lays a setup road even when no road raises its position
 
-- An Amateur sets its first settlement on a corner of best harvest score.
-Held by: `casual-bot.core.test.ts` › sets its first settlement on the corner of best harvest
+- An Amateur sets its first corners on one drawn among those of at least
+  65 % of the best harvest score, so they are good and not always the best.
+Held by: `casual-bot.core.test.ts` › sets its first corners on one of the good ones, not always on the best
 
-- An Amateur moves the blocker onto the best tile of the leader, never onto its own.
-Held by: `bot-decision.core.test.ts` › moves the blocker onto the leader best tile and off its own
+- An Amateur moves the blocker where it stops the most harvest, whoever leads, and off its
+  own tiles.
+Held by: `casual-bot.core.test.ts` › moves the blocker where it stops the most, whoever leads, and never onto its own tile
+
+- An Amateur steals from the fullest hand, not from the leader.
+Held by: `casual-bot.core.test.ts` › steals from the fullest hand rather than from the leader
+
+- A Confirmé and an Expert move the blocker onto the best tile of the leader, never onto
+  their own.
+Held by: `bot-policy.core.test.ts` › hunts the leader with the blocker of a Confirmé and an Expert, never of an Amateur
+
+- An Amateur misses its best move from time to time, and then plays its best move of
+  another kind, which is still worth more than its position.
+Held by: `casual-bot.core.test.ts` › misses its best move from time to time for its second idea
+
+- An Amateur never misses the move that wins the game.
+Held by: `casual-bot.core.test.ts` › never misses the move that wins the game
+
+- An Amateur draws its corners and its misses from the bot's own draw, so the same draw
+  gives the same game.
+Held by: `bot-policy.core.test.ts` › replays the same Amateur game from the same seed
 
 - An Amateur gives away the cards it values least and takes the ones it values most.
 Held by: `bot-decision.core.test.ts` › gives away the cards it values least and takes the ones it values most
@@ -208,6 +246,10 @@ Held by: `rebuilt-state.core.test.ts` › lists the moves its view lists, in $la
 - The rebuilt state keeps the card count of every other seat, so a search never
   spends cards a seat does not hold.
 Held by: `rebuilt-state.core.test.ts` › keeps its own cards and the card count of every other seat
+
+- The rebuilt state gives a seat the cards it pledged by its answer to an offer, so the
+  confirmation the view lists stays legal in it.
+Held by: `hidden-estimate.core.test.ts` › holds the cards a seat pledged by its answer to an offer it can still honour
 
 ## Greedy value
 

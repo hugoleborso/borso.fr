@@ -24,7 +24,7 @@ import {
 import type { StyleWeights } from './bot-styles.core';
 import { readOwnSeat } from './bot-view.core';
 import { measureChanceToHold } from './hidden-estimate.core';
-import { readLeader, scoreBlockerTile } from './bot-decision.core';
+import { LEADER_SHARE, readLeader, scoreBlockerTile } from './bot-decision.core';
 import { addIslandPoints, addLongestRoadPoints } from './point-gain.core';
 
 export const BARBARIAN_ALERT_STEPS = 2;
@@ -216,7 +216,10 @@ function projectProgress(
     case 'activate-all-defenders':
       return reward(position, scoreDefenderNeed(view));
     case 'blocker-sweep':
-      return reward(position, BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, card.tile));
+      return reward(
+        position,
+        BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, card.tile, LEADER_SHARE),
+      );
     case 'place-merchant':
       return projectMerchant(view, position, card.tile);
     case 'cheap-trades':

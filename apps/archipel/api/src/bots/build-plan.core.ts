@@ -50,7 +50,7 @@ function listReachableSpots(position: BotPosition): Action[] {
     .map((vertex) => ({ type: 'place-settlement', vertex }));
 }
 
-function listBuilds(position: BotPosition, target: Purchase): Action[] {
+export function listBuilds(position: BotPosition, target: Purchase): Action[] {
   switch (target) {
     case 'city':
       return position.supply.cities > 0 ? listOwnSettlements(position) : [];

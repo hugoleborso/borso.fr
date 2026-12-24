@@ -830,8 +830,9 @@ Invariants: `domain/views/INVARIANTS.md`
 
 A program that plays a seat, at one of four levels and in one of three styles.
 It decides from its own seat view only, and every move it returns is one the
-rules allow. Débutant plays at random, Amateur plays the move of best greedy
-value, Confirmé adds a weighted opening, a build plan, timed development cards
+rules allow. Débutant plays at random. Amateur plays the move of best greedy
+value, misses it from time to time and is an easy trading partner. Confirmé never
+misses it and adds a weighted opening, a build plan, timed development cards
 and the points a move takes, and Expert adds a planned opening, the worth of
 commodities and a bounded search over its own turn for a line that wins.
 
@@ -839,7 +840,7 @@ Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseCasualMove`, `chooseSolidMove`, `chooseExpertMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
+- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseGreedyMove`, `chooseCasualMove`, `answerCasually`, `chooseSolidMove`, `chooseExpertMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
 
 Often confused with a **takeover**, which is a bot playing a human seat for a while.
 
@@ -847,8 +848,8 @@ Often confused with a **takeover**, which is a bot playing a human seat for a wh
 
 How good a position looks to a bot: ten per victory point, plus its
 production, its reach, its cards and how close it is to its next build, minus
-the average production of its opponents. An Amateur plays the move that raises
-it most.
+the average production of its opponents. A bot above Débutant plays the move that
+raises it most, except when an Amateur misses it.
 
 Lives in: `api/src/bots/`
 
@@ -945,7 +946,7 @@ Lives in: `site/src/components/organisms/`
 ## Opening
 
 Where a bot sets its two first settlements and its setup roads. An Amateur
-counts the pips of a corner. A Confirmé weighs each resource and cares a little
+draws one of the corners of good harvest score. A Confirmé weighs each resource and cares a little
 for variety. An Expert cares a lot for variety and points its road at the corner
 it wants next.
 

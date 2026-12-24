@@ -8,13 +8,23 @@ import { countPips, scoreHarvest } from '@domain/board/harvest-score.core';
 import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import { LARGEST_ARMY_MINIMUM } from '@domain/rules/award.core';
 import type { SeatView } from '@domain/views/seat-view.types';
+import {
+  pickAtRandom,
+  scoreBlockerTile,
+  scoreOption,
+  selectHighestScore,
+} from './bot-decision.core';
 import { projectAction, readPosition } from './bot-position.core';
+import type { BotPosition } from './bot-position.types';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { chooseDiceBeforeRoll } from './expansion-value.core';
 import { canVoteDone, listLegalOfType, readOwnSeat, readPublicState } from './bot-view.core';
 import { scoreGreedyValue } from './greedy-value.core';
 
 export const TIE_BREAK_NOISE = 1e-3;
+export const GOOD_CORNER_SHARE = 0.65;
+export const MISSED_MOVE_CHANCE = 0.3;
+const EVEN_LEADER_SHARE = 1;
 
 const ENDING_MOVES: ReadonlySet<ActionType> = new Set<ActionType>([
   'end-turn',
@@ -59,16 +69,6 @@ export function listEndingMoves(view: SeatView): Action[] {
   return canVoteDone(view) ? [...listed, { type: 'vote-done' }] : listed;
 }
 
-function readHarvest(view: SeatView, action: Action): number {
-  return action.type === 'place-settlement' ? scoreHarvest(view.board, action.vertex) : 0;
-}
-
-function listValuedMoves(view: SeatView): readonly Action[] {
-  if (view.phase !== 'setup') return view.legalActions;
-  const best = Math.max(...view.legalActions.map((action) => readHarvest(view, action)));
-  return view.legalActions.filter((action) => readHarvest(view, action) === best);
-}
-
 export interface ValuedMove<TMove extends Action> {
   readonly action: TMove;
   readonly value: number;
@@ -91,18 +91,77 @@ export function selectBestMove<TMove extends Action>(
     );
 }
 
-// @FollowsBlueprint core-decision
-export function chooseCasualMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
-  if (view.phase === 'roll') return chooseBeforeRoll(view);
+interface Valuer {
+  readonly baseline: number;
+  readonly project: (action: Action) => BotPosition;
+  readonly valueOf: (action: Action) => number;
+}
+
+function readValuer(view: SeatView, style: BotStyle): Valuer {
   const weights = STYLE_WEIGHTS[style];
   const position = readPosition(view);
-  const baseline = scoreGreedyValue(position, weights);
-  const best = selectBestMove(
-    listValuedMoves(view),
-    (action) => scoreGreedyValue(projectAction(view, position, action, weights), weights),
-    draw,
-  );
+  const project = (action: Action): BotPosition => projectAction(view, position, action, weights);
+  return {
+    baseline: scoreGreedyValue(position, weights),
+    project,
+    valueOf: (action) => scoreGreedyValue(project(action), weights),
+  };
+}
+
+// @FollowsBlueprint core-decision
+export function chooseGreedyMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
+  if (view.phase === 'roll') return chooseBeforeRoll(view);
+  const { baseline, valueOf } = readValuer(view, style);
+  const best = selectBestMove(view.legalActions, valueOf, draw);
   const requiresPlacement = view.phase === 'setup';
   if (best !== undefined && (requiresPlacement || best.value > baseline)) return best.action;
   return listEndingMoves(view)[0] ?? null;
+}
+
+function chooseGoodCorner(view: SeatView, draw: RandomDraw): Action | undefined {
+  const corners = listLegalOfType(view, 'place-settlement').map((action) => ({
+    action,
+    harvest: scoreHarvest(view.board, action.vertex),
+  }));
+  const best = Math.max(...corners.map((corner) => corner.harvest));
+  const good = corners.filter((corner) => corner.harvest >= GOOD_CORNER_SHARE * best);
+  return pickAtRandom(good, draw)?.action;
+}
+
+function chooseSecondIdea(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
+  const { baseline, project, valueOf } = readValuer(view, style);
+  const best = selectBestMove(view.legalActions, valueOf, draw)?.action;
+  if (best === undefined || project(best).victoryPoints >= view.settings.pointTarget) return null;
+  const second = selectBestMove(
+    view.legalActions.filter((action) => action.type !== best.type),
+    valueOf,
+    draw,
+  );
+  return second !== undefined && second.value > baseline ? second.action : null;
+}
+
+// @FollowsBlueprint core-decision
+export function chooseCasualMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
+  if (view.phase === 'setup') {
+    return chooseGoodCorner(view, draw) ?? chooseGreedyMove(view, style, draw);
+  }
+  const isMissing = view.phase !== 'roll' && draw() < MISSED_MOVE_CHANCE;
+  const missed = isMissing ? chooseSecondIdea(view, style, draw) : null;
+  return missed ?? chooseGreedyMove(view, style, draw);
+}
+
+function scoreCasualOption(view: SeatView, option: Action, style: BotStyle): number {
+  if (option.type === 'move-blocker' && option.blocker === 'blocker') {
+    return scoreBlockerTile(view, option.tile, EVEN_LEADER_SHARE);
+  }
+  if (option.type === 'steal') return readPublicState(view, option.victim).handCount;
+  return scoreOption(view, option, style);
+}
+
+export function chooseCasualOption(
+  view: SeatView,
+  options: readonly Action[],
+  style: BotStyle,
+): Action | undefined {
+  return selectHighestScore(options, (option) => scoreCasualOption(view, option, style));
 }

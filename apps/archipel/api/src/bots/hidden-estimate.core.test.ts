@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { HandCardCounts } from '@domain/board/board.types';
 import type { DicePair } from '@domain/dice.types';
-import type { GameState } from '@domain/game-state.types';
+import type { GameState, TradeAnswer, TradeOffer } from '@domain/game-state.types';
 import {
   changeSeat,
   makeMainPhase,
@@ -102,12 +103,33 @@ describe('estimateHand', () => {
       paper: 1,
     });
     expect(estimateHand(viewOf(settled, 0), 1)).toEqual({
-      wood: 0,
       brick: 2,
       wheat: 5,
-      wool: 0,
-      ore: 0,
     });
+  });
+
+  it('holds the cards a seat pledged by its answer to an offer it can still honour', () => {
+    const settled = withBuilding(makeMainPhase(0), 1, BRICK_WHEAT_CORNER);
+    const held = withHand(withHand(settled, 0, { wool: 1 }), 1, { ore: 2 });
+    const estimateAfter = (answer: TradeAnswer, seat = 1, receive: HandCardCounts = { ore: 1 }) => {
+      const offer: TradeOffer = {
+        id: 4,
+        from: 0,
+        give: { wool: 1 },
+        receive,
+        recipients: [1, 2],
+        answers: [{ seat, answer }],
+        expiresAt: null,
+      };
+      return estimateHand(viewOf({ ...held, trades: [offer] }, 0), 1);
+    };
+    expect(estimateAfter({ kind: 'accept' })).toEqual({ ore: 1, wheat: 1 });
+    expect(estimateAfter({ kind: 'counter', give: { ore: 2 }, receive: { wool: 1 } })).toEqual({
+      ore: 2,
+    });
+    expect(estimateAfter({ kind: 'refuse' })).toEqual({ wheat: 1, brick: 1 });
+    expect(estimateAfter({ kind: 'accept' }, 2)).toEqual({ wheat: 1, brick: 1 });
+    expect(estimateAfter({ kind: 'accept' }, 1, { ore: 3 })).toEqual({ wheat: 1, brick: 1 });
   });
 });
 

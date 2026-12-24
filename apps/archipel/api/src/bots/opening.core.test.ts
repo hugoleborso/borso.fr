@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Action } from '@domain/action.types';
 import { getEdgeBetween, makeMainPhase, withBuilding } from '@domain/rules/game-fixture.test-utils';
 import type { GameState, SetupState } from '@domain/game-state.types';
-import { chooseCasualMove } from './casual-bot.core';
+import { chooseGreedyMove } from './casual-bot.core';
 import { drawFrom, inSetup, viewOf } from './bot-game.test-utils';
 import {
   PLANNED_VARIETY_VALUE,
@@ -107,7 +107,7 @@ describe('choosePlannedOpening', () => {
     const view = viewOf(table, 0);
     const [toward, along] = [14, 1].map((next) => getEdgeBetween(table, WOOD_BRICK_CORNER, next));
     expect(choosePlannedOpening(view, NO_NOISE)).toEqual({ type: 'place-road', edge: toward });
-    expect(chooseCasualMove(view, 'merchant', NO_NOISE)).toEqual({
+    expect(chooseGreedyMove(view, 'merchant', NO_NOISE)).toEqual({
       type: 'place-road',
       edge: along,
     });
