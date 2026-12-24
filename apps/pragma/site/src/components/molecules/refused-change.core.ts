@@ -70,9 +70,11 @@ export type RefusalSentenceKey =
   | 'common.changeRefused';
 
 // @FollowsBlueprint core-label-key
-export function selectRefusalSentenceKey(refused: readonly RefusedChange[]): RefusalSentenceKey {
-  if (refused.length > 1) return 'common.changesRefused';
-  const canSendAgain = refused.some((change) => change.canSendAgain);
+export function selectRefusalSentenceKey(
+  { canSendAgain }: Pick<RefusedChange, 'canSendAgain'>,
+  isAlone: boolean,
+): RefusalSentenceKey {
+  if (!isAlone) return 'common.changesRefused';
   return canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused';
 }
 

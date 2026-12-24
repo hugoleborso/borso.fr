@@ -100,14 +100,18 @@ export function VoteDeck({
     },
   };
 
+  function dropDrag() {
+    setIsDragging(false);
+    setOffset(IDLE_OFFSET);
+  }
+
   function endDrag() {
     const intent = judgeRelease(
       selectZoneForOffset(offset, geometry),
       remainingPoints,
       givenPoints,
     );
-    setIsDragging(false);
-    setOffset(IDLE_OFFSET);
+    dropDrag();
     applyRelease[intent.kind](readIntentPoints(intent));
   }
 
@@ -141,7 +145,7 @@ export function VoteDeck({
           role="group"
           aria-label={t('voting.cardLabel')}
           className={clsx(
-            'absolute inset-0 touch-none rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
+            'absolute inset-0 touch-none short-screen:touch-pan-y rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
             cardTransition,
           )}
           style={{
@@ -150,7 +154,7 @@ export function VoteDeck({
           onPointerDown={startDrag}
           onPointerMove={trackDrag}
           onPointerUp={endDrag}
-          onPointerCancel={endDrag}
+          onPointerCancel={dropDrag}
         >
           <div className="flex items-start gap-3 min-w-0">
             <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="lg" />

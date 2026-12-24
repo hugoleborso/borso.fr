@@ -2,12 +2,20 @@ import { type KeptChange, readBody, readCreatedId, readPathname } from './outbox
 import { readEndingIdentifiers, readIdentifiers } from './outbox-rows.core';
 import { selectNamingFields } from './typed-texts.core';
 
+function isNamedInOrder(row: object, identifiers: readonly string[]): boolean {
+  const fields: readonly [string, unknown][] = Object.entries(row);
+  const others = fields.filter(([field]) => field !== 'id').map(([, value]) => value);
+  const named = [...others, Reflect.get(row, 'id')].filter((value) =>
+    identifiers.some((identifier) => identifier === value),
+  );
+  return JSON.stringify(named) === JSON.stringify(identifiers);
+}
+
 function isNamedByPath(row: object, change: KeptChange): boolean {
   const pathname = readPathname(change.path);
   const identifiers = readEndingIdentifiers(pathname);
-  const fields: readonly unknown[] = Object.values(row);
   return identifiers.length > 1
-    ? identifiers.every((identifier) => fields.includes(identifier))
+    ? isNamedInOrder(row, identifiers)
     : Reflect.get(row, 'id') === pathname.split('/').at(-1);
 }
 

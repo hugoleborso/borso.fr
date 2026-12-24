@@ -69,4 +69,20 @@ describe('VoteClosePanel', () => {
     await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
     expect(screen.getByText('Two').classList.contains('break-words')).toBe(true);
   });
+
+  it('leaves a finger on a row to the scroll of the list, and drags by the grip alone', () => {
+    render(
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={SONGS_BY_ID}
+        addableSongs={SONGS}
+        targetSongCount={1}
+        isClosing={false}
+        onClose={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('listitem').className).not.toContain('touch-none');
+    expect(screen.getByLabelText('Reorder').className).toContain('touch-none');
+  });
 });

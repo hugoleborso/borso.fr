@@ -69,13 +69,14 @@ describe('applyKeptChanges', () => {
     const comments = [
       { id: THIRD, songAId: FIRST, songBId: SECOND, comment: 'Old' },
       { id: FIRST, songAId: FIRST, songBId: THIRD, comment: 'Other pair' },
+      { id: SECOND, songAId: SECOND, songBId: FIRST, comment: 'Way back' },
     ];
     const path = `/api/transition-comments/${FIRST}/${SECOND}`;
     const renamed = applyKeptChanges({ comments }, [change('PUT', path, '{"comment":"New"}')]);
-    expect(renamed.comments).toEqual([{ ...comments[0], comment: 'New' }, comments[1]]);
-    expect(applyKeptChanges({ comments }, [change('DELETE', path)]).comments).toEqual([
-      comments[1],
-    ]);
+    expect(renamed.comments).toEqual([{ ...comments[0], comment: 'New' }, ...comments.slice(1)]);
+    expect(applyKeptChanges({ comments }, [change('DELETE', path)]).comments).toEqual(
+      comments.slice(1),
+    );
   });
 
   it('follows a change that names its row in its body, such as a score', () => {
@@ -135,7 +136,8 @@ describe('isReadingUnsentRow', () => {
   const creation = change('POST', '/api/songs', JSON.stringify({ id: FIRST, title: 'New' }));
 
   it('holds for a read of the row a creation that waits will make', () => {
-    expect(isReadingUnsentRow(['songs', 'preview', FIRST], [creation])).toBe(true);
+    const other = change('DELETE', `/api/songs/${SECOND}`);
+    expect(isReadingUnsentRow(['songs', 'preview', FIRST], [other, creation])).toBe(true);
   });
 
   it.each([

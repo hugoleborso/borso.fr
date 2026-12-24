@@ -140,7 +140,10 @@ describe('the refusals of the outbox in the failure notice', () => {
     show(<RenameForm title={typed} />);
     press(typed);
     expect((await screen.findByRole('alert')).textContent).toBe(`${REFUSED} Tasks`);
-    expect(readUnfolded()).toContain(typed);
+    const unfolded = readUnfolded();
+    expect(unfolded).toContain(typed);
+    expect(unfolded.split(REFUSED)).toHaveLength(2);
+    expect(unfolded.split('Tasks')).toHaveLength(2);
   });
 
   it('folds several refusals into one line until the member asks for them', async () => {

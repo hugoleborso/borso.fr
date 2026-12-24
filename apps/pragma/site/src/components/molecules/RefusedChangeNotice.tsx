@@ -7,6 +7,7 @@ import { selectNumberLabelKey, selectSectionLabelKey } from './refused-change.co
 
 export interface RefusedChangeNoticeProps {
   readonly change: RefusedChange;
+  readonly isToldAbove?: boolean;
   readonly onSendAgain: (key: string) => void;
   readonly onDismiss: (key: string) => void;
 }
@@ -14,9 +15,10 @@ export interface RefusedChangeNoticeProps {
 // @FollowsBlueprint molecule-presentational
 export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Element {
   const { t } = useTranslation();
-  const { change } = props;
+  const { change, isToldAbove = false } = props;
   const section = t(selectSectionLabelKey(change.root));
-  const named = change.isDeletion ? [section, t('common.delete')] : [section];
+  const place = change.isDeletion ? [section, t('common.delete')] : [section];
+  const named = isToldAbove ? [] : place;
   const numbers = change.typedNumbers.map(
     ({ name, values }) => `${t(selectNumberLabelKey(change.root, name))} ${values.join(', ')}`,
   );
@@ -25,10 +27,12 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
   return (
     <div className="flex items-start gap-2 pr-1 pl-4">
       <div className="min-w-0 flex-1 py-2">
-        <p className="m-0">
-          {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
-          <RefusalReason answer={change.refusedWith} />
-        </p>
+        {isToldAbove ? null : (
+          <p className="m-0">
+            {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}
+            <RefusalReason answer={change.refusedWith} />
+          </p>
+        )}
         <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">
           {[firstLine, ...otherLines].join('\n')}
         </p>

@@ -6,7 +6,10 @@ import { RefusedChangePlace } from './RefusedChangePlace';
 import { RefusalReason } from './RefusalReason';
 import { hasRefusalReason, selectRefusalSentenceKey } from './refused-change.core';
 
-export interface RefusedChangesProps extends Omit<RefusedChangeNoticeProps, 'change'> {
+export interface RefusedChangesProps extends Omit<
+  RefusedChangeNoticeProps,
+  'change' | 'isToldAbove'
+> {
   readonly refused: readonly RefusedChangeNoticeProps['change'][];
 }
 
@@ -17,13 +20,13 @@ const LIST_CLASS =
 export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isUnfolded, setIsUnfolded] = useState(false);
-  const lines = refused.map((change) => (
-    <RefusedChangeNotice key={change.key} change={change} {...controls} />
-  ));
   const [first, ...others] = refused;
   if (first === undefined) return null;
   const isAlone = others.length === 0;
-  const isReasonTold = isAlone && !isUnfolded && hasRefusalReason(first.refusedWith);
+  const lines = refused.map((change) => (
+    <RefusedChangeNotice key={change.key} change={change} isToldAbove={isAlone} {...controls} />
+  ));
+  const isReasonTold = isAlone && hasRefusalReason(first.refusedWith);
   return (
     <div>
       <div className="flex items-center gap-2 pr-1 pl-4">
@@ -32,7 +35,7 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
             <RefusalReason answer={first.refusedWith} />
           ) : (
             <>
-              {t(isUnfolded ? 'common.changesRefused' : selectRefusalSentenceKey(refused), {
+              {t(selectRefusalSentenceKey(first, isAlone), {
                 count: refused.length,
               })}{' '}
               {isAlone ? <RefusedChangePlace change={first} /> : null}

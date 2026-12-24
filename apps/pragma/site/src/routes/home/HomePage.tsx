@@ -188,11 +188,11 @@ export function HomePage(): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[640px] flex-col gap-5 px-4 py-4 sm:px-9 sm:py-7">
+    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 sm:px-9 sm:py-7">
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}
-        className="mb-0 sm:mb-0"
+        className="mb-0 lg:mb-0"
         actions={
           <>
             {streaks === undefined ? null : (

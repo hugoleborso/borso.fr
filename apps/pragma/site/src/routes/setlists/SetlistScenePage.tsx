@@ -284,20 +284,22 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         )}
       </div>
 
-      {transitionPreview === null || transitionCard.isCardInView ? null : (
-        <SceneTransitionStrip key={entry?.id} {...transitionPreview} />
-      )}
+      <div className="sticky bottom-0 z-10 shrink-0">
+        {transitionPreview === null || transitionCard.isCardInView ? null : (
+          <SceneTransitionStrip key={entry?.id} {...transitionPreview} />
+        )}
 
-      {setlistEntries.length === 0 ? null : (
-        <SceneTransport
-          pills={songsById === undefined ? NO_ROWS : pills}
-          hasPrevious={currentIndex > 0}
-          hasNext={currentIndex < setlistEntries.length - 1}
-          onPrevious={() => goToIndex(currentIndex - 1)}
-          onNext={() => goToIndex(currentIndex + 1)}
-          onSelect={goToIndex}
-        />
-      )}
+        {setlistEntries.length === 0 ? null : (
+          <SceneTransport
+            pills={songsById === undefined ? NO_ROWS : pills}
+            hasPrevious={currentIndex > 0}
+            hasNext={currentIndex < setlistEntries.length - 1}
+            onPrevious={() => goToIndex(currentIndex - 1)}
+            onNext={() => goToIndex(currentIndex + 1)}
+            onSelect={goToIndex}
+          />
+        )}
+      </div>
     </SceneStage>
   );
 }

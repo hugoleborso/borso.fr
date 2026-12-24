@@ -13,6 +13,7 @@ interface ServerTask {
   readonly title: string;
 }
 
+const SONG_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
 const FIRST_TASK: ServerTask = { id: 'task-1', title: 'Old title' };
 
 function readTask(body: unknown): ServerTask {
@@ -372,6 +373,43 @@ describe('a change made on the tasks screen', () => {
 
     expect(answers).toEqual(['POST', 'GET', 'GET']);
     expect(reopened.titles()).toEqual(['Old title', 'Strings']);
+  });
+
+  it.each([
+    ['accepted', 201],
+    ['refused', 400],
+  ])('never says that a new song was deleted, once late and %s', async (_answer, status) => {
+    const { queryClient } = await openApp(database, server);
+    const { useCreateSong, useSongPreview } = await import('./queries/songs.queries');
+    const { failureNoticeOf } = await import('./failure-notice.store');
+    const handle = server.handle;
+    const previews: number[] = [];
+    let isCreated = false;
+    server.handle = async (request) => {
+      const isPreview = request.url.endsWith('/preview');
+      if (request.method === 'GET' && !isPreview) return await handle(request);
+      if (isPreview) {
+        previews.push(isCreated ? 200 : 404);
+        return Response.json({ previewUrl: null }, { status: isCreated ? 200 : 404 });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 3_500));
+      isCreated = status === 201;
+      return Response.json({ song: { id: SONG_ID, title: 'New' } }, { status });
+    };
+    const said = new Set<string | null>();
+    const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const form = renderHook(() => useCreateSong(), { wrapper });
+    act(() => form.result.current.mutate({ id: SONG_ID, title: 'New', status: 'idea' }));
+    await settle();
+    renderHook(() => useSongPreview(SONG_ID, true), { wrapper });
+    for (let elapsed = 0; elapsed < 12_000; elapsed += 500) {
+      await settle(500);
+      said.add(failureNoticeOf(queryClient).readFailedRead());
+    }
+    expect(previews.length).toBeGreaterThan(0);
+    expect([...said]).toEqual([null]);
   });
 
   it('is on the first answer of its list, which opens after one read', async () => {

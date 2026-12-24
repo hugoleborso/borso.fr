@@ -3,8 +3,10 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { VotingRoundPanel } from '../../components/organisms/VotingRoundPanel';
+import { isRecordGone } from '../../lib/missing-record.utils';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { selectConcertSessionId } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
@@ -18,6 +20,16 @@ export function SetlistAudiencePage(): JSX.Element {
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const sessions = useSetlistSessions(setlistId);
   const concertSessionId = sessions && selectConcertSessionId(sessions);
+  if (setlist.data === undefined && isRecordGone(setlist.error)) {
+    return (
+      <NotFoundNotice
+        message={t('setlist.notFound')}
+        error={setlist.error}
+        backTo="/setlists"
+        backLabel={t('setlist.title')}
+      />
+    );
+  }
   const setlistName =
     setlist.data === undefined
       ? t('setlist.title')
@@ -32,7 +44,7 @@ export function SetlistAudiencePage(): JSX.Element {
         <div ref={setPinnedArea} />
       </PageHeader>
       {concertSessionId === undefined ? null : concertSessionId === null ? (
-        <p className="text-ink-soft italic text-meta">{t('setlist.noSession')}</p>
+        <p className="text-ink-soft italic text-meta">{t('setlist.noConcert')}</p>
       ) : (
         <VotingRoundPanel sessionId={concertSessionId} pinnedArea={pinnedArea} />
       )}

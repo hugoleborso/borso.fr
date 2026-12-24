@@ -349,7 +349,7 @@ describe('the gear page of a concert', () => {
   it('shows the missing session notice for a practice, which holds no gear', async () => {
     stubGearApi({ items: [], copySource: null, gearStatus: 404 });
     await renderSettledGearPage();
-    expect(screen.getByText('This session is no longer in the schedule.')).toBeTruthy();
+    expect(screen.getByText('This session cannot be found.')).toBeTruthy();
   });
 
   describe('with gear placed on the stage', () => {

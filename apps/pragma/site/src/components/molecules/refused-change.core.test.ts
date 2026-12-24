@@ -1,5 +1,7 @@
+import { SKETCH_REFUSALS } from '@domain/sketch.core';
 import { describe, expect, it } from 'vitest';
 import {
+  hasRefusalReason,
   selectNumberLabelKey,
   selectRefusalSentenceKey,
   selectSectionLabelKey,
@@ -27,21 +29,25 @@ describe('selectNumberLabelKey', () => {
 });
 
 describe('selectRefusalSentenceKey', () => {
-  const refusal = {
-    key: 'a',
-    root: 'tasks',
-    isDeletion: false,
-    typedTexts: [],
-    typedNumbers: [],
-    canSendAgain: false,
-  };
-  const setAside = { ...refusal, canSendAgain: true };
-
   it.each([
-    ['common.changeRefused', [refusal]],
-    ['common.changeNotSaved', [setAside]],
-    ['common.changesRefused', [refusal, setAside]],
-  ])('says %s', (key, refused) => {
-    expect(selectRefusalSentenceKey(refused)).toBe(key);
+    ['common.changeRefused', false, true],
+    ['common.changeNotSaved', true, true],
+    ['common.changesRefused', true, false],
+  ])('says %s', (key, canSendAgain, isAlone) => {
+    expect(selectRefusalSentenceKey({ canSendAgain }, isAlone)).toBe(key);
+  });
+});
+
+describe('hasRefusalReason', () => {
+  it.each([
+    ['another song holds the track', { error: 'deezer-track-taken', songId: 'a', songTitle: 'b' }],
+    ['the inspiration is gone', { error: 'inspiration-not-found' }],
+    ['the sketch refuses it', { error: SKETCH_REFUSALS[0] }],
+  ])('holds when the server says that %s', (_reason, answer) => {
+    expect(hasRefusalReason(answer)).toBe(true);
+  });
+
+  it.each([undefined, null, { error: 'no' }])('does not hold for %o', (answer) => {
+    expect(hasRefusalReason(answer)).toBe(false);
   });
 });
