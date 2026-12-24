@@ -739,6 +739,7 @@
     },
     "capo": "Capo",
     "copyOrder": "Copier l'ordre",
+    "copyOrderOnItsPage": "Copier",
     "create": {
       "title": "Nouvelle setlist",
       "nameLabel": "Nom",
@@ -818,6 +819,7 @@
     "viewLineup": "Line-up",
     "viewMyPart": "Ma partie",
     "addSongs": "Ajouter des morceaux",
+    "addSongsBesideOrder": "Ajouter",
     "addSongsTitle": "Ajouter des morceaux à {{name}}",
     "addSongsSearch": "Chercher un morceau, ou taper un nouveau titre",
     "addSongsFilterLabel": "Afficher",

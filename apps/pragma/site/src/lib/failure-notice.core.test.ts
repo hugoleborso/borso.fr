@@ -12,6 +12,7 @@ import {
   selectFailedReadKey,
   selectUntoldChange,
   type SentChange,
+  isShownOnScreen,
 } from './failure-notice.core';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 import { NetworkDropError } from './read-batch.core';
@@ -207,5 +208,20 @@ describe('selectFailedReadKey', () => {
     ],
   ])('says %s', (_what, errors, key) => {
     expect(selectFailedReadKey(errors)).toBe(key);
+  });
+});
+
+describe('isShownOnScreen', () => {
+  const SCREEN = { options: {} };
+  const AHEAD = { options: { meta: { isReadAhead: true } } };
+
+  it.each([
+    ['a screen reads it', [SCREEN], true, true],
+    ['a screen reads what is also read ahead', [AHEAD, SCREEN], true, true],
+    ['it is only read ahead', [AHEAD], true, false],
+    ['nothing reads it', [], false, false],
+    ['the screen that holds it waits to read', [SCREEN], false, false],
+  ])('when %s', (_case, observers, isActive, isShown) => {
+    expect(isShownOnScreen({ observers, isActive: () => isActive })).toBe(isShown);
   });
 });

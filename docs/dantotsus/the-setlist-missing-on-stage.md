@@ -67,7 +67,7 @@ The library's own `Query.setState` for an error keeps the data and says so (`que
 
 - `isQueryPersisted` keeps every read that holds data.
 - `reopenKeptReads` opens a copy kept by an earlier version and marks it to be read again.
-- The preload loads everything the session, the gear, the setlist and the stage view read. It reads again what is stale at each opening and at each change, and starts again by itself after a cut.
+- `useOfflineReading` keeps a TanStack Query observer on every read the session, the gear, the setlist and the stage view make, for as long as the app is open. The library then reads them again at each opening, at each change the live connection reports and after a cut, as it does for a read on screen. A loader written by hand for this first missed a change made between two openings, then lost its retry when two loads overlapped (measured by probe in `technical-validation-2026-12-24-0049.md`).
 - The worker replaces its entry page only once the bundles are kept, and opens on what it holds after three seconds.
 
 Verified with the same two runs on the new builds: the stage view and the setlist show in each case (measured).

@@ -70,6 +70,18 @@ export function readKeptRefusals(errors: readonly object[]): string[] {
   return errors.flatMap((error) => (error instanceof KeptRefusalError ? error.refusalKey : []));
 }
 
+export interface WatchedRead {
+  readonly observers: readonly {
+    readonly options: { readonly meta?: { isReadAhead?: boolean } };
+  }[];
+  readonly isActive: () => boolean;
+}
+
+export function isShownOnScreen(read: WatchedRead): boolean {
+  const isReadByScreen = read.observers.some(({ options }) => options.meta?.isReadAhead !== true);
+  return isReadByScreen && read.isActive();
+}
+
 export function listReadFailures(
   read: ShownRead,
   error: unknown,

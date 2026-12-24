@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
+import type { QueryClient } from '@tanstack/react-query';
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetSessionMarker, rememberSessionMarker } from '../session-marker.adapter';
 import { authKeys } from './auth.queries';
-import { loadOfflineReadingWhenSignedIn } from './offline-reading.queries';
-import { createIsolatedQueryClient, jsonResponse, stubFetch } from './queries.test-utils';
+import { useOfflineReading } from './offline-reading.queries';
+import {
+  createIsolatedQueryClient,
+  jsonResponse,
+  type MountedTree,
+  mountWithClient,
+  stubFetch,
+} from './queries.test-utils';
 import { sessionKeys } from './sessions.queries';
 import { setlistKeys } from './setlists.queries';
 import { songKeys } from './songs.queries';
@@ -34,7 +42,6 @@ function readTwice(paths: readonly string[]): string[] {
   return paths.flatMap((path) => [path, path]);
 }
 
-const STALE_TIME = 10_000;
 const NOT_FOUND_STATUS = 404;
 
 function answerFrom(answers: Readonly<Record<string, unknown>>): ReturnType<typeof stubFetch> {
@@ -57,15 +64,29 @@ function createSignedInQueryClient() {
   return queryClient;
 }
 
+function OpenApp(): null {
+  useOfflineReading();
+  return null;
+}
+
 // @FollowsBlueprint test-query-hook
 describe('loading what a member reads offline', () => {
   let stub: ReturnType<typeof stubFetch> | null = null;
+  let app: MountedTree | null = null;
+
+  async function openApp(queryClient: QueryClient): Promise<void> {
+    app = mountWithClient(queryClient, <OpenApp />);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+  }
 
   beforeEach(() => {
+    vi.useFakeTimers();
     localStorage.clear();
   });
 
   afterEach(() => {
+    app?.unmount();
+    app = null;
     stub?.restore();
     stub = null;
     vi.useRealTimers();
@@ -75,7 +96,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toEqual([
       '/api/gear-items/session-next',
@@ -122,7 +143,7 @@ describe('loading what a member reads offline', () => {
       },
     });
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).not.toContainEqual(expect.stringMatching(/^\/api\/songs\//));
     expect(queryClient.getQueryData(songKeys.byId('song-listed'))).toEqual({
@@ -143,29 +164,48 @@ describe('loading what a member reads offline', () => {
     await queryClient.invalidateQueries({ queryKey: key });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(queryClient.getQueryData(key)).toEqual({ entries: [] });
   });
 
-  it('reads again only what is older than it was told', async () => {
+  it('reads again at each opening what was read a moment before', async () => {
     const queryClient = createSignedInQueryClient();
-    const now = Date.now();
-    queryClient.setQueryData(setlistKeys.list(), { setlists: [] }, { updatedAt: now });
-    queryClient.setQueryData(songKeys.list(), { songs: [] }, { updatedAt: now - STALE_TIME - 1 });
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 300_000 } });
+    queryClient.setQueryData(setlistKeys.entriesOf('setlist-next'), { entries: [{ id: 'old' }] });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
-    expect(listRequestedPaths(stub)).toContain('/api/songs');
-    expect(listRequestedPaths(stub)).not.toContain('/api/setlists');
+    expect(queryClient.getQueryData(setlistKeys.entriesOf('setlist-next'))).toEqual({
+      entries: [],
+    });
+  });
+
+  it('starts as soon as the member signs in, and stops when the session ends', async () => {
+    rememberSessionMarker();
+    const queryClient = createIsolatedQueryClient();
+    stub = answerFrom(ANSWERS);
+    await openApp(queryClient);
+    expect(stub.calls).toEqual([]);
+
+    queryClient.setQueryData(authKeys.session(), { authenticated: true });
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(listRequestedPaths(stub)).toContain('/api/setlists/setlist-next/entries');
+
+    queryClient.setQueryData(authKeys.session(), { authenticated: false });
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    const readsBefore = stub.calls.length;
+    await queryClient.invalidateQueries();
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(stub.calls).toHaveLength(readsBefore);
   });
 
   it('keeps the setlist when the gear cannot be read', async () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/gear-items/session-next': undefined });
 
-    expect(await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME)).toBe('done');
+    await openApp(queryClient);
 
     expect(queryClient.getQueryData(setlistKeys.entriesOf('setlist-next'))).toEqual({
       entries: [],
@@ -173,13 +213,12 @@ describe('loading what a member reads offline', () => {
   });
 
   it('preloads a session that started earlier today, as home shows it', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-05T20:00:00.000Z'));
     const startedToday = { id: 'session-next', date: '2026-11-05T17:00:00.000Z' };
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/sessions': { sessions: [LATER_SESSION, startedToday] } });
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toContain('/api/sessions/session-next');
     expect(listRequestedPaths(stub)).not.toContain('/api/sessions/session-later');
@@ -189,7 +228,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom({ ...ANSWERS, '/api/sessions': { sessions: [] } });
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toEqual([
       ...SHARED_PATHS,
@@ -206,7 +245,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createIsolatedQueryClient();
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(stub.calls).toEqual([]);
   });
@@ -217,7 +256,7 @@ describe('loading what a member reads offline', () => {
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(stub.calls).toEqual([]);
   });
@@ -228,25 +267,17 @@ describe('loading what a member reads offline', () => {
     queryClient.setQueryData(authKeys.session(), { authenticated: false });
     stub = answerFrom(ANSWERS);
 
-    await loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
+    await openApp(queryClient);
 
     expect(stub.calls).toEqual([]);
   });
 
   it('picks the next session from the list it last held when the network is gone', async () => {
     const queryClient = createSignedInQueryClient();
-    queryClient.setQueryData(
-      sessionKeys.list(),
-      { sessions: [NEXT_SESSION] },
-      { updatedAt: Date.now() - STALE_TIME - 1 },
-    );
+    queryClient.setQueryData(sessionKeys.list(), { sessions: [NEXT_SESSION] });
     stub = stubFetch(() => Promise.reject(new TypeError('offline')));
 
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const loading = loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
-    await vi.runAllTimersAsync();
-
-    await expect(loading).resolves.toBe('cut');
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toEqual(
       readTwice([
@@ -267,11 +298,7 @@ describe('loading what a member reads offline', () => {
     const queryClient = createSignedInQueryClient();
     stub = stubFetch(() => Promise.reject(new TypeError('offline')));
 
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const loading = loadOfflineReadingWhenSignedIn(queryClient, STALE_TIME);
-    await vi.runAllTimersAsync();
-
-    await expect(loading).resolves.toBe('cut');
+    await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toEqual(
       readTwice([

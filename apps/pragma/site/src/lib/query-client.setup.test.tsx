@@ -4,19 +4,20 @@ import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
+import { act } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.client';
 import { ABSENCE_DELAY_MS } from './member-presence.adapter';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { setlistKeys } from './queries/setlists.queries';
+import { useOfflineReading } from './queries/offline-reading.queries';
+import { type MountedTree, mountWithClient } from './queries/queries.test-utils';
 import { songKeys } from './queries/songs.queries';
 import {
   queryCachePersistOptions,
   queryClient,
   readAgainWhenMemberReturns,
-  refreshOfflineReading,
-  startOfflineReading,
 } from './query-client.setup';
 import { hasSessionMarker, rememberSessionMarker } from './session-marker.adapter';
 
@@ -188,8 +189,13 @@ function describeRequests(): string {
     .join('\n');
 }
 
+function OpenApp(): null {
+  useOfflineReading();
+  return null;
+}
+
 describe('what the phone keeps for the evening', () => {
-  const TWO_MINUTES_MS = 120_000;
+  let app: MountedTree | null = null;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -197,95 +203,38 @@ describe('what the phone keeps for the evening', () => {
     rememberSessionMarker();
     answerWith(200, {});
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
-    await vi.advanceTimersByTimeAsync(60_000);
     queryClient.setQueryData(setlistKeys.list(), { setlists: [] });
-    await vi.advanceTimersByTimeAsync(TWO_MINUTES_MS);
-    vi.mocked(fetch).mockClear();
+    app = mountWithClient(queryClient, <OpenApp />);
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
   });
 
   afterEach(() => {
+    app?.unmount();
     vi.unstubAllGlobals();
     queryClient.clear();
     localStorage.clear();
     vi.useRealTimers();
   });
 
-  it('is read again when the app opens, even two minutes after the last read', async () => {
-    startOfflineReading();
-    await vi.advanceTimersByTimeAsync(1_000);
+  it('is read when the app opens, even right after the last read', () => {
     expect(describeRequests()).toContain('/api/setlists');
   });
 
-  it('is left alone on a refresh while nothing says it changed', async () => {
-    refreshOfflineReading();
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(describeRequests()).not.toContain('/api/setlists');
-  });
-
-  it('is read again on a refresh once a change made it outdated, though no screen shows it', async () => {
-    await queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
-    expect(describeRequests()).toBe('');
-    refreshOfflineReading();
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(describeRequests()).toContain('/api/setlists');
-  });
-
-  it('is read again when the member comes back after nine minutes', async () => {
-    await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS + 1);
+  it('is read again once a change made it outdated, though no screen shows it', async () => {
     vi.mocked(fetch).mockClear();
-    window.dispatchEvent(new Event('pointerdown'));
-    await vi.advanceTimersByTimeAsync(1_000);
+    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
     expect(describeRequests()).toContain('/api/setlists');
   });
 
-  it('is read again by itself once the network answers, though no screen shows it', async () => {
+  it('is read again by itself once the network answers, though no screen shows it and other reads went through', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
-    startOfflineReading();
-    await vi.advanceTimersByTimeAsync(10_000);
+    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(queryClient.getQueryState(setlistKeys.list())?.status).toBe('error');
     answerWith(200, {});
-    await vi.advanceTimersByTimeAsync(60_000);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(describeRequests()).toContain('/api/setlists');
-  });
-});
-
-describe('a member who signs in', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    queryClient.clear();
-    localStorage.clear();
-  });
-
-  it('starts loading the offline reading at once, without waiting for the next start of the app', async () => {
-    rememberSessionMarker();
-    answerWith(200, { songs: [], sessions: [] });
-
-    queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
-
-    await vi.waitFor(() => {
-      expect(describeRequests()).toContain('/api/sessions');
-    });
-  });
-
-  it('loads nothing on a restore that holds no probe answer, and never probes for one', async () => {
-    rememberSessionMarker();
-    answerWith(200, { songs: [], sessions: [] });
-
-    startOfflineReading();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
-
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('loads nothing when the probe says the session is gone', async () => {
-    rememberSessionMarker();
-    answerWith(200, {});
-
-    queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: false });
-    await Promise.resolve();
-
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
+  PersistQueryClientProvider,
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
@@ -9,7 +10,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
 import { authKeys } from '../lib/queries/auth.queries';
-import { loadOfflineReadingWhenSignedIn } from '../lib/queries/offline-reading.queries';
+import { startOutbox } from '../lib/outbox.setup';
+import { useOfflineReading } from '../lib/queries/offline-reading.queries';
 import { type FetchStub, jsonResponse, stubFetch } from '../lib/queries/queries.test-utils';
 import { queryCachePersistOptions, queryClient } from '../lib/query-client.setup';
 import { rememberSessionMarker } from '../lib/session-marker.adapter';
@@ -108,6 +110,23 @@ function answerFromServer(request: Request): Promise<Response> {
   return Promise.resolve(jsonResponse(ANSWERS[new URL(request.url).pathname]));
 }
 
+function OpenApp(): null {
+  useOfflineReading();
+  return null;
+}
+
+async function openAppAtHome(): Promise<void> {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const app = render(
+    <QueryClientProvider client={queryClient}>
+      <OpenApp />
+    </QueryClientProvider>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(5_000));
+  app.unmount();
+  vi.useRealTimers();
+}
+
 async function closeAndOpenAgain(build?: string): Promise<void> {
   await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
   queryClient.clear();
@@ -156,7 +175,7 @@ describe('an evening at a concert with no network', () => {
     rememberSessionMarker();
     network.stub = stubFetch(answerFromServer);
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
-    await loadOfflineReadingWhenSignedIn(queryClient, 0);
+    await openAppAtHome();
     network.stub.restore();
     network.stub = stubFetch(() => Promise.reject(new TypeError('network')));
   });
@@ -224,5 +243,24 @@ describe('an evening at a concert with no network', () => {
 
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'Straight into it');
     expect(listReadsWithNothingToShow()).toEqual([]);
+  });
+
+  it('reads everything again when the app opens on a copy saved a moment ago', async () => {
+    await closeAndOpenAgain();
+    queryClient.clear();
+    network.stub?.restore();
+    const reads = stubFetch(answerFromServer);
+    network.stub = reads;
+    startOutbox();
+    render(
+      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
+        <OpenApp />
+      </PersistQueryClientProvider>,
+    );
+
+    await vi.waitFor(() => {
+      const paths = new Set(reads.calls.map((request) => new URL(request.url).pathname));
+      expect([...paths].toSorted()).toEqual(Object.keys(ANSWERS).toSorted());
+    });
   });
 });

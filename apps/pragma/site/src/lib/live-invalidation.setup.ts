@@ -13,7 +13,7 @@ import {
 import { readMemberPresence } from './member-presence.setup';
 import { isSignedIn } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
-import { queryClient, refreshOfflineReading } from './query-client.setup';
+import { queryClient } from './query-client.setup';
 
 const VISIBLE = 'visible';
 const VISIBILITY_CHANGE_EVENT = 'visibilitychange';
@@ -40,7 +40,6 @@ export interface LiveInvalidationSettings {
   readonly onConnectivityChange: (listener: () => void) => void;
   readonly isMemberPresent: () => boolean;
   readonly onPresenceChange: (listener: () => void) => void;
-  readonly onOutdated: () => void;
   readonly wait: (milliseconds: number, callback: () => void) => () => void;
 }
 
@@ -106,7 +105,6 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
     for (const filter of selectInvalidationFilters(effects.writtenRootsToInvalidate)) {
       void client.invalidateQueries(filter);
     }
-    if (effects.writtenRootsToInvalidate.length > 0) settings.onOutdated();
   }
 
   function dispatch(event: LiveConnectionEvent): void {
@@ -180,7 +178,6 @@ export function startLiveInvalidation(): void {
     onConnectivityChange: listenToConnectivity,
     isMemberPresent: presence.isPresent,
     onPresenceChange: presence.onChange,
-    onOutdated: refreshOfflineReading,
     wait: waitInBrowser,
   }).refresh();
 }

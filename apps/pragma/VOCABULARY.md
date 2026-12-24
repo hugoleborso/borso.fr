@@ -561,8 +561,8 @@ key and address rather than the stage's.
 
 ## Offline reading
 
-What the app loads ahead once signed in, so the phone answers with no network
-(`loadOfflineReadingWhenSignedIn`): the next session, its gear, its setlists
+What the app keeps reading while a member is signed in, on screen or not, so the
+phone answers with no network (`useOfflineReading`): the next session, its gear, its setlists
 with their entries and breaks, every song, and the lists those screens share.
 The service worker caches no API read. A read that fails, or a new version of
 the app, never takes a copy off the phone.

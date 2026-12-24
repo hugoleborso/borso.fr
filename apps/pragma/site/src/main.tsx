@@ -16,7 +16,6 @@ import {
   queryCachePersistOptions,
   queryClient,
   readAgainWhenMemberReturns,
-  startOfflineReading,
 } from './lib/query-client.setup';
 import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
 import { startOutbox } from './lib/outbox.setup';
@@ -51,11 +50,7 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={queryCachePersistOptions}
-        onSuccess={startOfflineReading}
-      >
+      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
         <App />
       </PersistQueryClientProvider>
     </AppErrorBoundary>

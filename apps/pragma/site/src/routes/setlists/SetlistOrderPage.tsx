@@ -145,7 +145,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
       )}
       <BottomActions>
         <Button variant="secondary" icon="copy" size="lg" onClick={copyOrder.copy}>
-          {t('setlist.copyOrder')}
+          {t('setlist.copyOrderOnItsPage')}
         </Button>
         <ButtonLink
           to={exitPath}

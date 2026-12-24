@@ -265,7 +265,12 @@ describe('sw.js, opening the app in a concert hall', () => {
     await vi.advanceTimersByTimeAsync(3_000);
     expect(await opening).toBe(OLD_ENTRY);
 
-    const finishing = worker.finishWork();
+    let isWorkDone = false;
+    const finishing = worker.finishWork().then(() => {
+      isWorkDone = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isWorkDone).toBe(false);
     await vi.advanceTimersByTimeAsync(5_000);
     await finishing;
     vi.useRealTimers();

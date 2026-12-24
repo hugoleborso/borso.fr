@@ -257,7 +257,7 @@ export function SetlistEditor({
           {t('setlist.order')}
         </ButtonLink>
         <Button variant="primary" icon="plus" size="lg" onClick={() => setPickerOpen(true)}>
-          {t('setlist.addSongs')}
+          {t('setlist.addSongsBesideOrder')}
         </Button>
       </BottomActions>
       <SetlistSongPicker

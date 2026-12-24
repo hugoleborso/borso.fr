@@ -80,7 +80,6 @@ export function ConsentPage(): JSX.Element {
       />
     ),
   } as const;
-  const View = VIEW_BY_CONSENT_STATE[view];
 
   return (
     <main className="min-h-dvh flex items-center justify-center bg-paper px-4 py-8">
@@ -91,7 +90,7 @@ export function ConsentPage(): JSX.Element {
         <h1 className="font-display text-display leading-none tracking-[-0.015em] text-ink m-0 mb-5">
           {t('consent.title')}
         </h1>
-        <View />
+        {VIEW_BY_CONSENT_STATE[view]()}
       </Card>
     </main>
   );

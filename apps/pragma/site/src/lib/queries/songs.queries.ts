@@ -3,6 +3,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
+import { isSongDetailBehindList } from './offline-reading.utils';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
 import { writeKeepingStaleness } from './cache-write.queries';
@@ -39,10 +40,19 @@ type SongUpdateVariables = { id: string } & Parameters<
 export function songsListQueryOptions() {
   return queryOptions({
     queryKey: songKeys.list(),
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
+      const askedAt = Date.now();
       const response = await api.api.songs.$get();
       if (!response.ok) throw new ApiError(response.status, `songs ${response.status}`, null);
-      return response.json();
+      const list = await response.json();
+      for (const song of list.songs) {
+        const isBehindList = isSongDetailBehindList(
+          client.getQueryState(songKeys.byId(song.id)),
+          askedAt,
+        );
+        if (isBehindList) writeKeepingStaleness(client, songKeys.byId(song.id), { song });
+      }
+      return list;
     },
   });
 }
