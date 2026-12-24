@@ -100,19 +100,31 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     reverse of the cards in hand, whose look does not change.
 17. From 1024 px wide the last roll, the main round button, the build tiles, the
     hand and the round buttons are larger: dice at least 52 px, main button at
-    least 88 px, build icons at least 32 px. Below 1024 px their size is unchanged.
+    least 88 px, build pieces at least 32 px. Below 1024 px their size is unchanged.
 
 ### Whose turn it is
 
-22. One glance tells who is playing. The frame of the board takes the colour of
-    the player whose turn it is. Their panel is lit and marked by a turn icon,
-    and the others are quieter. On the viewer's own turn, the frame and the
-    viewer's own tile are lit the same way, with a glow no opponent's turn has.
-    The change of player is animated once, and shows at once with reduced motion.
-    A seat that owes an answer out of its turn (a discard, an offer) has a mark
-    of its own, different from the turn's. In a rush game, where nobody has the
-    turn, the frame is neutral. None of it resizes or moves anything
-    (behaviours 12 and 13), adds a word, or relies on colour alone.
+22. One glance tells who is playing. Their panel is lit and marked by a turn
+    icon, and the others are quieter. The board keeps its own wooden frame, with
+    at most a hairline of 2 px in the colour of the player whose turn it is: no
+    thick coloured border and no glow over the board, which draw the eye away
+    from the game (operator, 2026-12-24). On the viewer's own turn, the viewer's
+    own tile and hand are lit in a way no opponent's turn is. The change of
+    player is animated once, and shows at once with reduced motion. A seat that
+    owes an answer out of its turn (a discard, an offer) has a mark of its own,
+    different from the turn's. In a rush game, where nobody has the turn, no seat
+    is lit as playing. None of it resizes or moves anything (behaviours 12 and
+    13), adds a word, or relies on colour alone.
+27. No card, tray, row or notice carries a coloured stripe on one side
+    (operator, 2026-12-24). The player a trade comes from is told by the name
+    chip it already shows, and a seat in a list by a swatch or a piece. A lint
+    rule refuses the stripe.
+28. A road, a settlement, a city, a ship, a city wall and a defender are shown by
+    the game's own rendered pieces, not by a drawn icon: on the build tiles, in
+    the bubble of the board, on the main round button, in the setup steps, in the
+    log and in the seat panels. They take the colour of the player concerned,
+    the viewer's own where the choice is theirs. A piece that cannot be built now
+    is quieter but still recognisable.
 
 ### Trading
 
