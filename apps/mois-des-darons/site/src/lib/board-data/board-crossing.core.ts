@@ -2,12 +2,8 @@ import type { BoardComponent } from '@domain/board.types';
 import { selectFactGroup } from './board-dimensions.core';
 import type { BoardData } from './board-facts.core';
 import { readMeasure } from './board-measures.core';
-import { indexFactsBy, listAxisValues } from './board-series.core';
-import {
-  listSliderPositions,
-  selectFactsAtPosition,
-  selectReachedValues,
-} from './board-slider.core';
+import { indexFactsBy, listAxisValues, readEachPosition } from './board-series.core';
+import { selectFactsAtPosition, selectReachedValues } from './board-slider.core';
 
 type CrossingComponent = Extract<BoardComponent, { measure: unknown; x: unknown }>;
 type CrossingAxis = 'x' | 'y';
@@ -57,10 +53,9 @@ export function readCrossing(
 export function composeCrossingFrame(component: CrossingComponent, data: BoardData): CrossingFrame {
   const columns = listAxisValues({ ...component, dimension: component.x }, data);
   const rows = listAxisValues({ ...component, dimension: component.y }, data);
-  const positions = [0, ...listSliderPositions(component, data).keys()];
-  const values = positions.flatMap((position) =>
+  const values = readEachPosition(component, data, (position) =>
     readCrossing(component, { columns, rows }, data, position).flat(),
-  );
+  ).flat();
   return {
     columns,
     rows,

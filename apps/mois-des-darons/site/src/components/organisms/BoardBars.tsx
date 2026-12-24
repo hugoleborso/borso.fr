@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import {
+  type BoardSeries,
   composeSeriesFrame,
   readSeries,
   selectChartAbsence,
@@ -28,15 +29,22 @@ export function BoardBars({ component, data, position, focus }: DrawingProps<'ba
     label: wording.nameComponent(component),
     categories: frame.categories.map((key) => ({ key, names: wording.listCategoryNames(x, key) })),
     series: listChartSeries(series),
+    seriesByPosition: frame.seriesByPosition.map(listChartSeries),
     top: frame.top,
     focus: color === null ? null : focus,
     writeValue: (value: number) => wording.writeFigure(y, value),
     writeRest: wording.writeRest,
   };
-  const legendEntries = focus === null ? listBarsLegend(component, series, wording.nameGroup) : [];
+  const listLegend = (read: readonly BoardSeries[]) =>
+    focus === null ? listBarsLegend(component, read, wording.nameGroup) : [];
   return (
     <ChartFrame
-      legend={{ shape: 'wide', entries: legendEntries, writeRest: wording.writeRest }}
+      legend={{
+        shape: 'wide',
+        entries: listLegend(series),
+        entriesByPosition: frame.seriesByPosition.map(listLegend),
+        writeRest: wording.writeRest,
+      }}
       drawPlot={(size, labelSize) => <Drawing {...plot} size={size} labelSize={labelSize} />}
     />
   );

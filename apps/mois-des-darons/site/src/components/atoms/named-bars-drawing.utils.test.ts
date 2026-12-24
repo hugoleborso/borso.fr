@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { buildSeries, CHART_SIZES, expectReadableTexts, TASKS } from './chart-drawing.test-utils';
+import {
+  buildSeries,
+  CHART_SIZES,
+  expectReadableTexts,
+  LOW_SIZES,
+  TASKS,
+} from './chart-drawing.test-utils';
 import { measureText, selectLabelSize } from './chart-labels.utils';
 import { layoutNamedBars, type NamedBarsPlot } from './named-bars-drawing.utils';
 
 const VALUES = [400, 288, 210, 210, 110, 80, 75, 56, 0];
 const SHORT = ['Ali', 'Bob', 'Cid'].map((name) => ({ key: name, names: [name] }));
+const FIVE = TASKS.slice(0, 5).map(({ key }, index) => ({ key, names: [`n${index}`] }));
 
 function buildPlot(overrides: Partial<NamedBarsPlot> = {}): NamedBarsPlot {
   return {
@@ -12,6 +19,7 @@ function buildPlot(overrides: Partial<NamedBarsPlot> = {}): NamedBarsPlot {
     labelSize: 12,
     categories: SHORT,
     series: [buildSeries([100, 50, 0])],
+    seriesByPosition: [],
     top: 100,
     writeValue: String,
     writeRest: (count) => `et ${count} autres`,
@@ -81,10 +89,20 @@ describe('layoutNamedBars', () => {
   });
 
   it('counts the rows that do not fit under the last one', () => {
-    const { texts } = layoutNamedBars(buildPlot({ size: { width: 340, height: 40 } }));
-    expect(texts.map(({ text }) => text)).toEqual(['Ali', '100', 'et 2 autres']);
+    const { texts } = layoutNamedBars(
+      buildPlot({ size: { width: 340, height: 54 }, categories: FIVE }),
+    );
+    expect(texts.map(({ text }) => text)).toEqual([
+      'n0',
+      '100',
+      'n1',
+      '50',
+      'n2',
+      '0',
+      'et 2 autres',
+    ]);
     expect(texts.at(-1)).toMatchObject({ x: 0, anchor: 'start', tone: 'name' });
-    expect(texts.at(-1)?.y).toBe(36);
+    expect(texts.at(-1)?.y).toBe(52);
   });
 
   it('separates the parts of a bar, and never loses a small one', () => {
@@ -112,15 +130,14 @@ describe('layoutNamedBars', () => {
   });
 
   it('shows as many rows as fit exactly', () => {
-    const five = TASKS.slice(0, 5).map(({ key }, index) => ({ key, names: [`n${index}`] }));
-    const plot = buildPlot({ size: { width: 340, height: 80 }, categories: five });
+    const plot = buildPlot({ size: { width: 340, height: 80 }, categories: FIVE });
     const { texts } = layoutNamedBars(plot);
     expect(texts.filter(({ key }) => key.startsWith('name'))).toHaveLength(5);
   });
 
   it('chooses the place of the names from those it shows', () => {
-    const categories = [...SHORT, ...TASKS.slice(1, 2)];
-    const size = { width: 200, height: 40 };
+    const categories = [...SHORT, ...TASKS.slice(1, 3)];
+    const size = { width: 200, height: 66 };
     expect(layoutNamedBars(buildPlot({ size, categories })).bars[0]?.x).toBeGreaterThan(0);
   });
 
@@ -128,5 +145,38 @@ describe('layoutNamedBars', () => {
     const categories = SHORT.slice(0, 1);
     const size = { width: measureText('Ali', 12) / 0.46, height: 90 };
     expect(layoutNamedBars(buildPlot({ size, categories })).bars[0]?.x).toBeGreaterThan(0);
+  });
+
+  it.each(LOW_SIZES)('keeps names beside their bars in a low tile, $width x $height', (size) => {
+    const plot = buildPlot({ size, categories: TASKS, series: [buildSeries(VALUES)], top: 400 });
+    const { texts, bars } = layoutNamedBars(plot);
+    expectReadableTexts(texts, size, 12);
+    expect(bars.length).toBeGreaterThan(1);
+    expect(bars[0]?.x).toBeGreaterThan(0);
+  });
+
+  it('gives the place of the count to a row in the lowest tiles', () => {
+    const [lowest, low, named] = [10, 43, 44].map((height) =>
+      layoutNamedBars(buildPlot({ size: { width: 340, height }, categories: FIVE })).texts.map(
+        ({ key }) => key,
+      ),
+    );
+    expect(low).not.toContain('rest');
+    expect(named).toContain('rest');
+    expect(lowest?.filter((key) => key.startsWith('name'))).toHaveLength(1);
+  });
+
+  it('shows the rows that hold something, and never moves the bars sideways for them', () => {
+    const categories = ['Ali', 'Bob', 'Maximilien'].map((name) => ({ key: name, names: [name] }));
+    const early = [buildSeries([10, 0, 0])];
+    const late = [buildSeries([10, 0, 5])];
+    const size = { width: 340, height: 32 };
+    const layOut = (series: typeof early) =>
+      layoutNamedBars(buildPlot({ size, categories, series, seriesByPosition: [early, late] }));
+    const listNames = ({ texts }: ReturnType<typeof layOut>) =>
+      texts.filter(({ tone }) => tone === 'name').map(({ text }) => text);
+    expect(listNames(layOut(early))).toEqual(['Ali', 'Bob']);
+    expect(listNames(layOut(late))).toEqual(['Ali', 'Maximilien']);
+    expect(layOut(early).bars[0]?.x).toBe(layOut(late).bars[0]?.x);
   });
 });

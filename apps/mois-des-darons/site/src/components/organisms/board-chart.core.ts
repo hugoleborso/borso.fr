@@ -1,5 +1,10 @@
 import { type BoardComponent, type Dimension, TIME_DIMENSIONS } from '@domain/board.types';
-import type { BoardSeries, BoardShare, ValueGroup } from '../../lib/board-data/board-series.core';
+import {
+  type BoardSeries,
+  type BoardShare,
+  sortLargestFirst,
+  type ValueGroup,
+} from '../../lib/board-data/board-series.core';
 import { describeShare } from '../../lib/board-data/board-wording.core';
 import type { ChartSeries } from '../atoms/chart-drawing.types';
 import type { LegendEntry } from '../atoms/chart-legend.utils';
@@ -28,8 +33,7 @@ export function addUpShares(shares: readonly BoardShare[]): number {
   return shares.reduce((total, { value }) => total + value, 0);
 }
 
-interface WrittenGroup extends Pick<BoardSeries, 'group' | 'drawnCount'> {
-  readonly rank: number;
+interface WrittenGroup extends Pick<BoardSeries, 'group' | 'total' | 'drawnCount'> {
   readonly value: string | null;
 }
 
@@ -37,11 +41,7 @@ function composeLegend(
   written: readonly WrittenGroup[],
   nameGroup: GroupNaming,
 ): readonly LegendEntry[] {
-  const byRank = written.toSorted((left, right) => right.rank - left.rank);
-  return [
-    ...byRank.filter(({ group }) => group.color !== 'other'),
-    ...byRank.filter(({ group }) => group.color === 'other'),
-  ].map(({ group, value, drawnCount }) => ({
+  return sortLargestFirst(written, ({ total }) => total).map(({ group, value, drawnCount }) => ({
     key: group.color,
     name: nameGroup(group),
     color: group.color,
@@ -50,27 +50,16 @@ function composeLegend(
   }));
 }
 
-function listHeaviestFirst(
-  series: readonly BoardSeries[],
-  nameGroup: GroupNaming,
-): readonly LegendEntry[] {
-  return composeLegend(
-    series.map(({ group, drawnCount }) => ({
-      group,
-      drawnCount,
-      rank: group.weight,
-      value: null,
-    })),
-    nameGroup,
-  );
-}
-
 export function listBarsLegend(
   { color }: ComponentOf<'bars'>,
   series: readonly BoardSeries[],
   nameGroup: ColoredNaming,
 ): readonly LegendEntry[] {
-  return color === null ? [] : listHeaviestFirst(series, (group) => nameGroup(color, group));
+  if (color === null) return [];
+  return composeLegend(
+    series.map((one) => ({ ...one, value: null })),
+    (group) => nameGroup(color, group),
+  );
 }
 
 export function listLinesLegend(
@@ -80,15 +69,12 @@ export function listLinesLegend(
   writeValue: (value: number) => string,
 ): readonly LegendEntry[] {
   if (color === null) return [];
-  const nameColored = (group: ValueGroup) => nameGroup(color, group);
-  if (!isCumulative) {
-    return listHeaviestFirst(series, nameColored);
-  }
-  const written = series.map(({ group, drawnCount, values }) => {
-    const reached = values.findLast((value) => value !== null) ?? 0;
-    return { group, drawnCount, rank: reached, value: writeValue(reached) };
-  });
-  return composeLegend(written, nameColored);
+  const writeReached = (values: BoardSeries['values']): string =>
+    writeValue(values.findLast((value) => value !== null) ?? 0);
+  return composeLegend(
+    series.map((one) => ({ ...one, value: isCumulative ? writeReached(one.values) : null })),
+    (group) => nameGroup(color, group),
+  );
 }
 
 export function listSharesLegend(
@@ -96,11 +82,13 @@ export function listSharesLegend(
   nameGroup: GroupNaming,
 ): readonly LegendEntry[] {
   const total = addUpShares(shares);
-  const written = shares.map(({ group, value, drawnCount }) => ({
-    group,
-    drawnCount,
-    rank: group.weight,
-    value: describeShare(value, total),
-  }));
-  return composeLegend(written, nameGroup);
+  if (total === 0) return [];
+  return composeLegend(
+    shares.map(({ value, ...share }) => ({
+      ...share,
+      total: value,
+      value: describeShare(value, total),
+    })),
+    nameGroup,
+  );
 }

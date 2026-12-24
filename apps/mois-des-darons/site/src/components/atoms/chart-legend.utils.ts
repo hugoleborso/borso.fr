@@ -1,6 +1,6 @@
 import type { ElementSize } from '../../lib/element-size.core';
 import type { SeriesColor } from '../../lib/series-color.types';
-import { measureText } from './chart-labels.utils';
+import { hasRoomForNames, measureText, measureWidest } from './chart-labels.utils';
 
 export interface LegendEntry {
   readonly key: string;
@@ -12,6 +12,7 @@ export interface LegendEntry {
 
 export interface LegendRequest {
   readonly entries: readonly LegendEntry[];
+  readonly entriesByPosition: readonly (readonly LegendEntry[])[];
   readonly shape: 'wide' | 'round';
   readonly writeRest: (count: number) => string;
 }
@@ -43,6 +44,10 @@ function countNames(entries: readonly LegendEntry[]): number {
   return entries.reduce((count, { nameCount }) => count + nameCount, 0);
 }
 
+function countDrawn(entries: readonly LegendEntry[]): number {
+  return entries.filter(({ nameCount }) => nameCount > 0).length;
+}
+
 function composeNoLegend(plot: ElementSize): LegendLayout {
   return {
     placement: 'beside',
@@ -56,13 +61,18 @@ function composeNoLegend(plot: ElementSize): LegendLayout {
   };
 }
 
+export function hasLegend({ columns }: LegendLayout): boolean {
+  return columns > 0;
+}
+
 // @FollowsBlueprint utils-geometry
 export function layoutLegend(
   size: ElementSize,
-  { entries, shape, writeRest }: LegendRequest,
+  { entries, entriesByPosition, shape, writeRest }: LegendRequest,
   labelSize: number,
 ): LegendLayout {
   if (entries.length === 0) return composeNoLegend(size);
+  const lists = [entries, ...entriesByPosition];
   const { besideFromAspect, most } = ROOM_BY_SHAPE[shape];
   const isBeside = size.width > size.height * besideFromAspect;
   const line = labelSize + LINE_GAP;
@@ -80,19 +90,26 @@ export function layoutLegend(
   const widestEntry = shouldPair ? (room.width - COLUMN_GAP) * HALF : room.width;
   const measureEntries = (measureName: (name: string) => number, isValueShown: boolean): number =>
     Math.max(
-      ...entries.map(
-        ({ name, value }) =>
-          SWATCH_ROOM +
-          measureName(name) +
-          (value !== null && isValueShown ? VALUE_GAP + measureText(value, labelSize) : 0),
-      ),
+      ...lists
+        .flat()
+        .map(
+          ({ name, value }) =>
+            SWATCH_ROOM +
+            measureName(name) +
+            (value !== null && isValueShown ? VALUE_GAP + measureText(value, labelSize) : 0),
+        ),
     );
   const measureName = (name: string): number => measureText(name, labelSize);
   const measureCutName = (name: string): number =>
     Math.min(measureName(name), SHORTEST_NAME_SHARE * labelSize);
   const areValuesShown = measureEntries(measureCutName, true) <= widestEntry;
   const restWidth =
-    entries.length > rowsFitting ? measureText(writeRest(countNames(entries)), labelSize) : 0;
+    entries.length > rowsFitting
+      ? measureWidest(
+          lists.map((list) => writeRest(countNames(list))),
+          labelSize,
+        )
+      : 0;
   const entryWidth = Math.min(
     widestEntry,
     Math.max(restWidth, measureEntries(measureName, areValuesShown)),
@@ -105,6 +122,9 @@ export function layoutLegend(
     ? Math.min(columnsFitting, Math.ceil(entries.length / rowsFitting))
     : Math.min(columnsFitting, entries.length);
   const rows = Math.min(rowsFitting, Math.ceil(entries.length / columns));
+  const mostShown = rows * columns;
+  const isLosingNames = lists.some((list) => countDrawn(list) > mostShown);
+  if (isLosingNames && !hasRoomForNames(size)) return composeNoLegend(size);
   const drawn = entries.filter(({ nameCount }) => nameCount > 0);
   const isWhole = drawn.length <= rows * columns;
   const shownCount = isWhole ? drawn.length : rows * columns - 1;

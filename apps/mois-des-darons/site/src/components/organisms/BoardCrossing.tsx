@@ -38,7 +38,7 @@ export function BoardCrossing({ component, data, position, drawCrossing }: Board
   const label = wording.nameComponent(component);
   return (
     <ChartFrame
-      legend={{ shape: 'wide', entries: [], writeRest }}
+      legend={{ shape: 'wide', entries: [], entriesByPosition: [], writeRest }}
       drawPlot={(size, labelSize) => drawCrossing({ ...plot, size, labelSize }, label)}
     />
   );

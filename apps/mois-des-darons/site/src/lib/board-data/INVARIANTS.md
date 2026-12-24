@@ -69,9 +69,11 @@ Held by: `board-bubbles.core.test.ts` › leaves out who has no goal when %s is 
 ## Values
 
 - The table under an enlarged component writes what its drawing shows. A value its
-  slider has not reached is blank, never 0, and its rows never swap places while the
-  slider moves.
+  slider has not reached is blank, never 0.
 Held by: `board-values.core.test.ts` › gives bars of one colour a row each, blank past the slider
+- Its rows go largest first at the position of the slider, « Autres » last. Time keeps
+  its own order.
+Held by: `board-values.core.test.ts` › puts first who is the largest at the position, and keeps time in its order
 - A share or a stacked bar worth nothing at a position has no row there, unless it is
   the one touched.
 Held by: `board-values.core.test.ts` › leaves out of stacked bars who has no part at a position, unless touched

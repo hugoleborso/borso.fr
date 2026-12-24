@@ -16,9 +16,9 @@ const LIGHT: ValueGroup = { color: '1', values: ['garage'], weight: 5 };
 const HEAVY: ValueGroup = { color: '2', values: ['bedtime'], weight: 20 };
 const OTHERS: ValueGroup = { color: 'other', values: ['a', 'b'], weight: 90 };
 const SERIES = [
-  { group: LIGHT, values: [5], drawnCount: 1 },
-  { group: HEAVY, values: [20], drawnCount: 1 },
-  { group: OTHERS, values: [90], drawnCount: 2 },
+  { group: LIGHT, values: [5], total: 5, drawnCount: 1 },
+  { group: HEAVY, values: [20], total: 20, drawnCount: 1 },
+  { group: OTHERS, values: [90], total: 90, drawnCount: 2 },
 ];
 
 const nameFirst = (group: ValueGroup) => group.values.join();
@@ -33,9 +33,9 @@ describe('hasOrderedCategories', () => {
 
 describe('listChartSeries', () => {
   it('keeps the colour and the values, and nothing of who they are', () => {
-    expect(listChartSeries([{ group: LIGHT, values: [1, null], drawnCount: 1 }])).toEqual([
-      { key: '1', color: '1', values: [1, null] },
-    ]);
+    expect(listChartSeries([{ group: LIGHT, values: [1, null], total: 1, drawnCount: 1 }])).toEqual(
+      [{ key: '1', color: '1', values: [1, null] }],
+    );
   });
 });
 
@@ -64,9 +64,9 @@ describe('listBarsLegend', () => {
 
 describe('listLinesLegend', () => {
   const series = [
-    { group: LIGHT, values: [1, 40, null], drawnCount: 1 },
-    { group: HEAVY, values: [2, 30, null], drawnCount: 1 },
-    { group: OTHERS, values: [null, null, null], drawnCount: 1 },
+    { group: LIGHT, values: [1, 40, null], total: 40, drawnCount: 1 },
+    { group: HEAVY, values: [2, 30, null], total: 30, drawnCount: 1 },
+    { group: OTHERS, values: [null, null, null], total: 0, drawnCount: 1 },
   ];
   const write = (line: Parameters<typeof listLinesLegend>[0]) =>
     listLinesLegend(line, series, nameColored, String).map(({ key, value }) => [key, value]);
@@ -87,13 +87,13 @@ describe('listLinesLegend', () => {
       'member a,b',
     ]);
     const still = listLinesLegend(buildLine({ isCumulative: false }), series, nameColored, String);
-    expect(still[0]?.name).toBe('member bedtime');
+    expect(still[0]?.name).toBe('member garage');
   });
 
   it('gives no value to a line whose last point is one hour among others', () => {
     expect(write(buildLine({ isCumulative: false }))).toEqual([
-      ['2', null],
       ['1', null],
+      ['2', null],
       ['other', null],
     ]);
   });
@@ -104,15 +104,19 @@ describe('listLinesLegend', () => {
 });
 
 describe('listSharesLegend', () => {
-  it('gives each part its share of what is on screen, in an order the slider never moves', () => {
+  it('gives each part its share of what is on screen, the largest there first', () => {
     const shares = [
       { group: LIGHT, value: 3, drawnCount: 1 },
       { group: HEAVY, value: 1, drawnCount: 1 },
     ];
     expect(addUpShares(shares)).toBe(4);
     expect(listSharesLegend(shares, nameFirst).map(({ name, value }) => [name, value])).toEqual([
-      ['bedtime', '25\u{A0}%'],
       ['garage', '75\u{A0}%'],
+      ['bedtime', '25\u{A0}%'],
     ]);
+  });
+
+  it('has no legend at a position where nothing is shared', () => {
+    expect(listSharesLegend([{ group: LIGHT, value: 0, drawnCount: 0 }], nameFirst)).toEqual([]);
   });
 });

@@ -97,7 +97,7 @@ describe('prepareValues', () => {
       pickedKey: null,
     });
     expect(read(shares, 0).rows).toEqual(['#1 moustache 10 100%']);
-    expect(read(shares, 0, '2').rows).toEqual(['#2 pantoufle 0 0%', '#1 moustache 10 100%']);
+    expect(read(shares, 0, '2').rows).toEqual(['#1 moustache 10 100%', '#2 pantoufle 0 0%']);
   });
 
   it('keeps the list when a share is touched, and marks it', () => {
@@ -206,7 +206,30 @@ describe('prepareValues', () => {
       tapEffects: [null, null],
       pickedKey: null,
     });
-    expect(read(bubbles, 0).rows).toEqual(['pantoufle   ', 'moustache 10 1 1']);
+    expect(read(bubbles, 0).rows).toEqual(['moustache 10 1 1', 'pantoufle   ']);
+  });
+
+  it('puts first who is the largest at the position, and keeps time in its order', () => {
+    const slider = UNTIL_A_DAY;
+    const bars = buildBars({ x: 'member', slider });
+    expect(read(bars, 0).rows).toEqual(['moustache 10', 'pantoufle 0', 'tondeuse 0']);
+    expect(read(bars).rows).toEqual(['pantoufle 30', 'moustache 15', 'tondeuse 0']);
+    const line = buildLine({ slider });
+    expect(read(line, 0).rows[0]).toBe('#1 moustache 10');
+    const crossing = buildCrossing({ x: 'day', measure: 'points', slider });
+    expect(read(crossing, 0).rows[0]).toBe('moustache 10');
+    const turned = buildCrossing({ x: 'member', y: 'day', measure: 'points' });
+    expect(read(turned, 0, '2027-01-01').rows[0]).toBe('moustache 10');
+  });
+
+  it('writes no figure for a line over nobody with a goal, and puts it last', () => {
+    const line = buildLine({
+      x: 'weekday',
+      y: 'goal-share',
+      slider: { dimension: 'member', mode: 'only' },
+      isCumulative: false,
+    });
+    expect(read(line, 0).rows).toEqual(['#1 moustache 15', '#2 pantoufle no goal']);
   });
 
   it('writes once a measure a bubble uses twice', () => {

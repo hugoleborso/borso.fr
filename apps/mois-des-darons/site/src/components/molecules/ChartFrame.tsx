@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { type ElementSize, hasRoomToDraw } from '../../lib/element-size.core';
 import { useElementSize } from '../../lib/element-size.hook';
 import { selectLabelSize } from '../atoms/chart-labels.utils';
-import { layoutLegend, type LegendRequest } from '../atoms/chart-legend.utils';
+import { hasLegend, layoutLegend, type LegendRequest } from '../atoms/chart-legend.utils';
 import { ChartLegend } from '../atoms/ChartLegend';
 
 interface ChartFrameProps {
@@ -18,6 +18,7 @@ export function ChartFrame({ legend, drawPlot }: ChartFrameProps) {
 
   const labelSize = selectLabelSize(size);
   const layout = layoutLegend(size, legend, labelSize);
+  const isLegendShown = hasLegend(layout);
   return (
     <div
       ref={attach}
@@ -27,9 +28,9 @@ export function ChartFrame({ legend, drawPlot }: ChartFrameProps) {
       )}
     >
       {drawPlot(layout.plot, labelSize)}
-      {legend.entries.length === 0 ? null : (
+      {isLegendShown ? (
         <ChartLegend layout={layout} labelSize={labelSize} writeRest={legend.writeRest} />
-      )}
+      ) : null}
     </div>
   );
 }

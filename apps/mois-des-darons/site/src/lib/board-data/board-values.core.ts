@@ -1,4 +1,4 @@
-import type { BoardComponent } from '@domain/board.types';
+import { type BoardComponent, type Dimension, TIME_DIMENSIONS } from '@domain/board.types';
 import { composeBubblesFrame, readBubbles } from './board-bubbles.core';
 import { composeCrossingFrame, readCrossing } from './board-crossing.core';
 import { selectFactGroup } from './board-dimensions.core';
@@ -6,12 +6,14 @@ import type { BoardData } from './board-facts.core';
 import { readMeasure } from './board-measures.core';
 import { readFigure } from './board-reading.core';
 import {
+  compareLargestFirst,
   composeSeriesFrame,
   listAxisValues,
   listShareGroups,
   readSeries,
   readShares,
   selectChartAbsence,
+  sortLargestFirst,
   type ValueGroup,
 } from './board-series.core';
 import {
@@ -22,6 +24,7 @@ import {
 import type { ValuesReader, ValuesRow, ValuesTable, ValuesWriting } from './board-values.types';
 
 const NOT_REACHED = '';
+const TIME = new Set<Dimension>(TIME_DIMENSIONS);
 
 type ComponentOf<Kind> = Extract<BoardComponent, { kind: Kind }>;
 type SeriesComponent = ComponentOf<'bars' | 'line'>;
@@ -65,13 +68,16 @@ function prepareFigures(
   return () => ({ opened: null, pickedKey: null, table });
 }
 
-function sortNamedFirst(groups: readonly ValueGroup[]): readonly ValueGroup[] {
-  return [
-    ...groups
-      .filter(({ color }) => color !== 'other')
-      .toSorted((left, right) => right.weight - left.weight),
-    ...groups.filter(({ color }) => color === 'other'),
-  ];
+interface MeasuredRow {
+  readonly row: ValuesRow;
+  readonly value: number | null;
+}
+
+function orderRows(dimension: Dimension, measured: readonly MeasuredRow[]): readonly ValuesRow[] {
+  const ordered = TIME.has(dimension)
+    ? measured
+    : measured.toSorted((left, right) => compareLargestFirst(left.value, right.value));
+  return ordered.map(({ row }) => row);
 }
 
 function prepareShares(
@@ -80,7 +86,7 @@ function prepareShares(
   writing: ValuesWriting,
 ): ValuesReader | null {
   const { by, measure } = component;
-  const groups = sortNamedFirst(listShareGroups(component, data));
+  const groups = listShareGroups(component, data);
   if (selectChartAbsence(component, groups, data) !== null) return null;
   const headings = [writing.nameDimension(by), writing.nameMeasure(measure), writing.nameShare()];
   const readTotal = (position: number): number =>
@@ -94,7 +100,7 @@ function prepareShares(
       const total = readTotal(position);
       return {
         headings,
-        rows: readShares(component, groups, data, position)
+        rows: sortLargestFirst(readShares(component, groups, data, position), ({ value }) => value)
           .filter(({ group, value }) => value > 0 || group.color === tappedKey)
           .map(({ group, value }) => ({
             key: group.color,
@@ -112,13 +118,16 @@ function prepareShares(
         .flatMap((group) => group.values.map((value) => ({ ...group, values: [value] })));
       return {
         headings,
-        rows: readShares(component, parts, data, position)
-          .filter(({ value }) => value > 0)
-          .toSorted((left, right) => right.value - left.value)
-          .map(({ group, value }) => {
-            const key = group.values.join();
-            return composePlainRow(writing.nameValue(by, key), key, writeFigures(value, total));
-          }),
+        rows: orderRows(
+          by,
+          readShares(component, parts, data, position)
+            .filter(({ value }) => value > 0)
+            .map(({ group, value }) => {
+              const key = group.values.join();
+              const figures = writeFigures(value, total);
+              return { value, row: composePlainRow(writing.nameValue(by, key), key, figures) };
+            }),
+        ),
       };
     },
   );
@@ -137,12 +146,17 @@ function prepareSeries(
     headings: [writing.nameDimension(x), measureName],
     rows: readSeries(component, { categories, groups: readGroups }, data, position).flatMap(
       ({ values }) =>
-        categories.map((category, index) => {
-          const value = values[index] ?? null;
-          return composePlainRow(writing.nameValue(x, category), category, [
-            value === null ? NOT_REACHED : writing.writeFigure(y, value),
-          ]);
-        }),
+        orderRows(
+          x,
+          categories.map((category, index) => {
+            const value = values[index] ?? null;
+            const figure = value === null ? NOT_REACHED : writing.writeFigure(y, value);
+            return {
+              value,
+              row: composePlainRow(writing.nameValue(x, category), category, [figure]),
+            };
+          }),
+        ),
     ),
   });
   if (color === null)
@@ -151,26 +165,23 @@ function prepareSeries(
       pickedKey: null,
       table: readCategories(groups, position),
     });
-  const ordered = sortNamedFirst(groups);
   return composeReader(
     (position, tappedKey) => {
-      const whole = selectFactsAtPosition(component, data, position);
+      const series = readSeries(component, { categories, groups }, data, position);
       return {
         headings: [writing.nameDimension(color), measureName],
-        rows: ordered.flatMap((group) => {
-          const own = selectFactGroup(whole, [{ dimension: color, values: group.values }]);
-          const isDrawn = kind === 'line' || own.facts.length > 0;
-          if (!isDrawn && group.color !== tappedKey) return [];
-          return [
-            {
-              key: group.color,
-              color: group.color,
-              name: writing.nameGroup(color, group),
-              figures: [writing.writeFigure(y, readMeasure(y, own))],
-              tapEffect: 'open' as const,
-            },
-          ];
-        }),
+        rows: sortLargestFirst(series, ({ total }) => total)
+          .filter(
+            ({ group, drawnCount }) =>
+              kind === 'line' || drawnCount > 0 || group.color === tappedKey,
+          )
+          .map(({ group, total }) => ({
+            key: group.color,
+            color: group.color,
+            name: writing.nameGroup(color, group),
+            figures: [writing.writeFigure(y, total)],
+            tapEffect: 'open' as const,
+          })),
       };
     },
     (openedKey, position) =>
@@ -209,16 +220,17 @@ function prepareBubbles(
           writing.nameDimension(by),
           ...columns.map(({ measure }) => writing.nameMeasure(measure)),
         ],
-        rows: values.map((value) => {
-          const bubble = bubbles.find((one) => one.value === value);
-          return composePlainRow(
-            writing.nameValue(by, value),
-            value,
-            columns.map(({ measure, axis }) =>
+        rows: orderRows(
+          by,
+          values.map((value) => {
+            const bubble = bubbles.find((one) => one.value === value);
+            const figures = columns.map(({ measure, axis }) =>
               bubble === undefined ? NOT_REACHED : writing.writeFigure(measure, bubble[axis]),
-            ),
-          );
-        }),
+            );
+            const row = composePlainRow(writing.nameValue(by, value), value, figures);
+            return { value: bubble?.y ?? null, row };
+          }),
+        ),
       },
     };
   };
@@ -244,23 +256,27 @@ function prepareCrossing(
         slider?.dimension === y ? selectReachedValues(component, data, position) : rows;
       return {
         headings: [writing.nameDimension(y), measureName],
-        rows: rows.map((row) => {
-          const own = selectFactGroup(whole, [{ dimension: y, values: [row] }]);
-          const total = reached.includes(row) ? readMeasure(measure, own) : null;
-          return {
-            ...composePlainRow(writing.nameValue(y, row), row, [writeValue(total)]),
-            tapEffect: 'open' as const,
-          };
-        }),
+        rows: orderRows(
+          y,
+          rows.map((row) => {
+            const own = selectFactGroup(whole, [{ dimension: y, values: [row] }]);
+            const value = reached.includes(row) ? readMeasure(measure, own) : null;
+            const plain = composePlainRow(writing.nameValue(y, row), row, [writeValue(value)]);
+            return { value, row: { ...plain, tapEffect: 'open' as const } };
+          }),
+        ),
       };
     },
     (openedKey, position) => ({
       headings: [writing.nameDimension(x), measureName],
       rows: readRows([openedKey], position).flatMap((values) =>
-        columns.map((column, index) =>
-          composePlainRow(writing.nameValue(x, column), column, [
-            writeValue(values[index] ?? null),
-          ]),
+        orderRows(
+          x,
+          columns.map((column, index) => {
+            const value = values[index] ?? null;
+            const row = composePlainRow(writing.nameValue(x, column), column, [writeValue(value)]);
+            return { value, row };
+          }),
         ),
       ),
     }),

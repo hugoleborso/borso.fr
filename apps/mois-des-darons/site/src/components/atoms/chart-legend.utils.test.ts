@@ -21,8 +21,9 @@ function layOut(
   size: { width: number; height: number },
   entries: readonly LegendEntry[],
   shape: LegendRequest['shape'] = 'wide',
+  entriesByPosition: LegendRequest['entriesByPosition'] = [],
 ) {
-  return layoutLegend(size, { entries, shape, writeRest }, 12);
+  return layoutLegend(size, { entries, entriesByPosition, shape, writeRest }, 12);
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -100,7 +101,7 @@ describe('layoutLegend', () => {
 
   it('keeps the legend wide enough to count what it hides', () => {
     const shortNamed = TASK_ENTRIES.map((entry) => ({ ...entry, name: 'Ali', value: null }));
-    const { legend, shown, restCount } = layOut({ width: 340, height: 40 }, shortNamed);
+    const { legend, shown, restCount } = layOut({ width: 340, height: 50 }, shortNamed);
     expect([shown.length, restCount]).toEqual([1, 11]);
     expect(legend.width).toBeGreaterThan(60);
   });
@@ -169,5 +170,32 @@ describe('layoutLegend', () => {
     const entry = { ...PAIR[0]!, name: 'Ali', value: '4' };
     const width = 18 + measureText('Ali', 12) + (17 + measureText('4', 12));
     expect(layOut({ width, height: 200 }, [entry]).shown[0]?.value).toBe('4');
+  });
+
+  it('names nobody in a tile too low for every name', () => {
+    const none = { columns: 0, plot: { width: 340, height: 43 } };
+    expect(layOut({ width: 340, height: 43 }, TASK_ENTRIES)).toMatchObject(none);
+    expect(layOut({ width: 340, height: 43 }, PAIR).shown).toHaveLength(2);
+  });
+
+  it('names the one part each position holds, in a tile of one line', () => {
+    const [first, last = []] = [0, 2].map((kept) =>
+      TASK_ENTRIES.map((entry, index) => ({ ...entry, nameCount: index === kept ? 1 : 0 })),
+    );
+    const { shown, restCount } = layOut({ width: 340, height: 30 }, last, 'wide', [
+      first ?? [],
+      last,
+    ]);
+    expect([shown.map(({ key }) => key), restCount]).toEqual([['3'], 0]);
+  });
+
+  it('keeps one room for the widest name, value and count of the whole slider', () => {
+    const size = { width: 340, height: 50 };
+    const later = TASK_ENTRIES.map((entry) => ({ ...entry, name: 'Ali', nameCount: 90 }));
+    const early = TASK_ENTRIES.map((entry) => ({ ...entry, name: 'Ali', value: '1' }));
+    const positions = [early, later];
+    const [first, last] = positions.map((entries) => layOut(size, entries, 'wide', positions));
+    expect([first?.plot, first?.legend]).toEqual([last?.plot, last?.legend]);
+    expect(layOut(size, early).legend.width).toBeLessThan(first?.legend.width ?? 0);
   });
 });

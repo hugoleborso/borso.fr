@@ -10,8 +10,8 @@ import { listDimensionValues, listKeptValues, selectFactGroup } from './board-di
 import type { BoardData, BoardFact } from './board-facts.core';
 import { computeMeasure, computeTotal, type FactGroup, readMeasure } from './board-measures.core';
 import {
-  listSliderPositions,
   selectFactsAtPosition,
+  selectLastPosition,
   selectReachedValues,
 } from './board-slider.core';
 
@@ -31,6 +31,7 @@ export interface ValueGroup {
 export interface BoardSeries {
   readonly group: ValueGroup;
   readonly values: readonly (number | null)[];
+  readonly total: number | null;
   readonly drawnCount: number;
 }
 
@@ -38,12 +39,18 @@ export interface SeriesFrame {
   readonly categories: readonly string[];
   readonly groups: readonly ValueGroup[];
   readonly top: number;
+  readonly seriesByPosition: readonly (readonly BoardSeries[])[];
 }
 
 export interface BoardShare {
   readonly group: ValueGroup;
   readonly value: number;
   readonly drawnCount: number;
+}
+
+export interface SharesFrame {
+  readonly groups: readonly ValueGroup[];
+  readonly sharesByPosition: readonly (readonly BoardShare[])[];
 }
 
 export type ChartAbsence = 'no-success' | 'no-goal';
@@ -69,6 +76,24 @@ function weighValues(
     const weight = computeMeasure(measure, group);
     return weight === null ? [] : [{ value, weight, hasFacts: group.facts.length > 0 }];
   });
+}
+
+export function compareLargestFirst(left: number | null, right: number | null): number {
+  if (left === right) return 0;
+  return (right ?? Number.NEGATIVE_INFINITY) - (left ?? Number.NEGATIVE_INFINITY);
+}
+
+export function sortLargestFirst<Item extends { readonly group: ValueGroup }>(
+  items: readonly Item[],
+  readValue: (item: Item) => number | null,
+): readonly Item[] {
+  const rankGroup = ({ group }: Item): number => Number(group.color === 'other');
+  return items.toSorted(
+    (left, right) =>
+      rankGroup(left) - rankGroup(right) ||
+      compareLargestFirst(readValue(left), readValue(right)) ||
+      right.group.weight - left.group.weight,
+  );
 }
 
 function sortHeaviestFirst(weighed: readonly WeighedValue[]): readonly WeighedValue[] {
@@ -157,7 +182,7 @@ export function readSeries(
   data: BoardData,
   position: number,
 ): readonly BoardSeries[] {
-  const { kind, x, color, slider } = component;
+  const { kind, x, y, color, slider } = component;
   const facts = selectFactsAtPosition(component, data, position);
   const reached = slider?.dimension === x ? selectReachedValues(component, data, position) : null;
   return groups.map((group) => {
@@ -171,12 +196,22 @@ export function readSeries(
           ? value
           : null,
       ),
+      total: readMeasure(y, colored),
       drawnCount:
         kind === 'line' || color === null
           ? group.values.length
           : indexFactsBy(color, colored.facts).size,
     };
   });
+}
+
+export function readEachPosition<Reading>(
+  slice: BoardSlice,
+  data: BoardData,
+  read: (position: number) => Reading,
+): readonly Reading[] {
+  const lastPosition = selectLastPosition(slice, data);
+  return Array.from({ length: lastPosition + 1 }, (_, position) => read(position));
 }
 
 function selectHighest(component: SeriesComponent, series: readonly BoardSeries[]): number {
@@ -195,13 +230,11 @@ export function composeSeriesFrame(component: SeriesComponent, data: BoardData):
   const groups = listSeriesGroups(component, data);
   const { x: dimension, y: measure } = component;
   const categories = listAxisValues({ ...component, dimension, measure }, data);
-  const positions = [0, ...listSliderPositions(component, data).keys()];
-  const top = Math.max(
-    ...positions.map((position) =>
-      selectHighest(component, readSeries(component, { categories, groups }, data, position)),
-    ),
+  const seriesByPosition = readEachPosition(component, data, (position) =>
+    readSeries(component, { categories, groups }, data, position),
   );
-  return { categories, groups, top };
+  const top = Math.max(...seriesByPosition.map((series) => selectHighest(component, series)));
+  return { categories, groups, top, seriesByPosition };
 }
 
 export function listShareGroups(
@@ -226,6 +259,14 @@ export function readShares(
       drawnCount: indexFactsBy(component.by, own.facts).size,
     };
   });
+}
+
+export function composeSharesFrame(component: SharesComponent, data: BoardData): SharesFrame {
+  const groups = listShareGroups(component, data);
+  const sharesByPosition = readEachPosition(component, data, (position) =>
+    readShares(component, groups, data, position),
+  );
+  return { groups, sharesByPosition };
 }
 
 export function selectChartAbsence(

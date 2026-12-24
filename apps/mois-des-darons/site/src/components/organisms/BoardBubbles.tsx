@@ -30,7 +30,7 @@ export function BoardBubbles({ component, data, position }: DrawingProps<'bubble
   });
   return (
     <ChartFrame
-      legend={{ shape: 'wide', entries: [], writeRest }}
+      legend={{ shape: 'wide', entries: [], entriesByPosition: [], writeRest }}
       drawPlot={(size, labelSize) => (
         <BubblesDrawing
           label={wording.nameComponent(component)}
