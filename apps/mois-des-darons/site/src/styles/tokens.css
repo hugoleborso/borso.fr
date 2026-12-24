@@ -103,6 +103,12 @@
   }
 }
 
+@utility surface-cream {
+  --color-paper: #fdf5e0;
+  --color-sunk: #f6ead0;
+  --color-line: #ebddbf;
+}
+
 @utility scroll-shadows {
   background:
     linear-gradient(var(--color-paper) 40%, transparent) top / 100% 2.5rem local,

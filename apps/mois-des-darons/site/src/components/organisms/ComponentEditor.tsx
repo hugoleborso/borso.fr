@@ -69,7 +69,7 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
         <div className="flex min-h-0 flex-1 basis-0 justify-center px-2.5 pb-2.5 lg:items-stretch lg:p-0">
           <ComponentPreview key={composeCourseKey(component)} component={component} data={data} />
         </div>
-        <div className="flex h-(--settings-height) shrink-0 flex-col bg-paper lg:h-auto lg:w-104">
+        <div className="flex h-(--settings-height) shrink-0 flex-col surface-cream bg-paper lg:h-auto lg:w-104">
           <SegmentedChoice
             variant="tabs"
             legend={t('boards.settings')}

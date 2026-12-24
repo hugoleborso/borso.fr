@@ -2,7 +2,7 @@ import type { BoardComponent } from '@domain/board.types';
 
 export const TILE_TONE_CLASS = {
   poster: 'bg-ink text-butter',
-  paper: 'bg-paper',
+  paper: 'surface-cream bg-paper',
 } as const;
 
 // @FollowsBlueprint core-decision
