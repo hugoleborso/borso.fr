@@ -17,7 +17,7 @@
     "technical-conception": 1,
     "implementation": 10,
     "technical-validation": 2,
-    "visual-validation": 1
+    "visual-validation": 2
   },
   "technical": {
     "runs": 2,
@@ -37,18 +37,9 @@
     "Note without a row number — an enlarged light keeps its bulb at the left with a small text beside it, and more than half of the sheet is empty at 1280 px; the validator asks whether it should be centred and larger, as an enlarged number is. (docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md)"
   ],
   "visual": {
-    "runs": 1,
+    "runs": 2,
     "verdict": "FAIL",
-    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md",
-    "fixed": true,
-    "status": "failed",
-    "summary": "Visual validation run 1 is FAIL, with 81 rows PASS, 7 FAIL (03, 29, 54, 65, D1, D2, D3) and none UNVERIFIABLE.",
-    "artifacts": [
-      "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md"
-    ],
-    "sha": "7ad5c13af05d92211a224e748584516385eefe07",
-    "disclosures": [
-      "Note without a row number — an enlarged light keeps its bulb at the left with a small text beside it, and more than half of the sheet is empty at 1280 px; the validator asks whether it should be centred and larger, as an enlarged number is. (docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md)"
-    ]
+    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0705.md",
+    "fixed": false
   }
 }
