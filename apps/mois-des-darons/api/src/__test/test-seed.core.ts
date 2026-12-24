@@ -77,10 +77,14 @@ function selectEarliest(left: Date, right: Date): Date {
   return new Date(Math.min(left.getTime(), right.getTime()));
 }
 
+function getSeededId(idByName: ReadonlyMap<string, string>, name: string): string {
+  const id = idByName.get(name);
+  if (id === undefined) throw new Error(`${name} is not in the seeded month`);
+  return id;
+}
+
 function getMemberId({ memberIdByPseudo }: SeedMonthRequest, pseudo: string): string {
-  const memberId = memberIdByPseudo.get(pseudo);
-  if (memberId === undefined) throw new Error(`${pseudo} has no account in the seeded month`);
-  return memberId;
+  return getSeededId(memberIdByPseudo, pseudo);
 }
 
 function planTask(request: SeedMonthRequest, task: SeedTask, submittedAt: Date): PlannedTask {
@@ -196,7 +200,7 @@ export function planSeedMonth(request: SeedMonthRequest): SeedMonth {
     proposedBefore: selectEarliest(request.now, COMPETITION_ENDS_AT),
     drawId: request.drawId,
     getMemberId: (pseudo) => getMemberId(request, pseudo),
-    getTaskId: (name) => taskIdByName.get(name) ?? '',
+    getTaskId: (name) => getSeededId(taskIdByName, name),
   });
   return {
     ...boards,

@@ -38,7 +38,7 @@ describe('the members of the seeded month', () => {
   it('all need an account before the month is planned', () => {
     const memberIdByPseudo = new Map<string, string>();
     expect(() => planSeedMonth({ now: DECEMBER, memberIdByPseudo, drawId: () => '' })).toThrow(
-      'Moustache has no account in the seeded month',
+      'Moustache is not in the seeded month',
     );
   });
 });

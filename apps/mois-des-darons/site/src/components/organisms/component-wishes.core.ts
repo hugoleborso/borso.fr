@@ -199,12 +199,10 @@ function readSettings(component: BoardComponent): SettingsPatch {
   return { title, cells, ...slice, ...readKindSettings(component) };
 }
 
-function giveWay(shown: SettingsPatch, patch: SettingsPatch): SettingsPatch {
-  if (patch.by !== undefined && patch.by === shown.second)
-    return { ...patch, second: shown.by ?? null };
-  if (shown.second && patch.second === shown.by) {
-    return { ...patch, by: shown.second };
-  }
+function giveWay({ by, second }: SettingsPatch, patch: SettingsPatch): SettingsPatch {
+  if (!second) return patch;
+  if (patch.by === second) return { ...patch, second: by };
+  if (patch.second === by) return { ...patch, by: second };
   return patch;
 }
 
