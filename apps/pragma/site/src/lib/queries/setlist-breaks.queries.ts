@@ -46,6 +46,7 @@ function useSettleBreaksFromResponse() {
 export function useInsertSetlistBreak() {
   return useMutation({
     scope: BREAK_WRITE_SCOPE,
+    mutationKey: setlistKeys.entryMutation(),
     mutationFn: async (variables: { setlistId: string; afterEntryId: string }) => {
       const response = await api.api.setlists[':id'].breaks.$post({
         param: { id: variables.setlistId },
@@ -63,6 +64,7 @@ export function useInsertSetlistBreak() {
 export function useRenameSetlistBreak() {
   return useMutation({
     scope: BREAK_WRITE_SCOPE,
+    mutationKey: setlistKeys.entryMutation(),
     mutationFn: async (variables: { setlistId: string; breakId: string; label: string }) => {
       const response = await api.api.setlists[':id'].breaks[':breakId'].$put({
         param: { id: variables.setlistId, breakId: variables.breakId },
@@ -79,6 +81,7 @@ export function useRenameSetlistBreak() {
 export function useDeleteSetlistBreak() {
   return useMutation({
     scope: BREAK_WRITE_SCOPE,
+    mutationKey: setlistKeys.entryMutation(),
     mutationFn: async (variables: { setlistId: string; breakId: string }) => {
       const response = await api.api.setlists[':id'].breaks[':breakId'].$delete({
         param: { id: variables.setlistId, breakId: variables.breakId },
@@ -113,6 +116,7 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     onFailure: FailureHandler,
   ): FailureHandler => {
     const key = setlistKeys.breaksOf(setlistId);
+    void queryClient.cancelQueries({ queryKey: key });
     const undo = writeOptimistically<BreaksCache>(queryClient, key, (old) =>
       old === undefined ? old : { breaks: move(old.breaks) },
     );

@@ -8,6 +8,7 @@ export interface SheetDraft<TDraft> {
   readonly keep: (draft: TDraft) => void;
   readonly revise: (change: (kept: TDraft | null) => TDraft) => void;
   readonly discard: () => void;
+  readonly discardSaved: (saved: TDraft) => void;
 }
 
 export type SheetDraftHook<TDraft> = (key: string) => SheetDraft<TDraft>;
@@ -40,6 +41,11 @@ export function createSheetDraftStore<TDraft>(): SheetDraftHook<TDraft> {
         publish(putDraft(store.drafts, key, change(takeDraft(store.drafts, key))));
       },
       discard: () => {
+        publish(clearDraft(store.drafts, key));
+      },
+      discardSaved: (saved) => {
+        const isRetyped = JSON.stringify(takeDraft(store.drafts, key)) !== JSON.stringify(saved);
+        if (isRetyped) return;
         publish(clearDraft(store.drafts, key));
       },
     };

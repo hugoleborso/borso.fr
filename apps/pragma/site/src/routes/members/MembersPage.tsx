@@ -1,7 +1,7 @@
 /** @Feature members */
 
 import type { JSX } from 'react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Avatar } from '../../components/atoms/Avatar';
@@ -57,7 +57,8 @@ export function MembersPage(): JSX.Element {
   const deleteMember = useDeleteMember();
   const assignInstruments = useAssignMemberInstruments();
   const [selected, setSelected] = useState<MemberSelection | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [openForm, setOpenForm] = useState<symbol | null>(null);
+  const isFormOpen = openForm !== null;
   const [saveFailure, setSaveFailure] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const view = readMembersView(searchParams.get(MEMBERS_VIEW_PARAM));
@@ -67,14 +68,13 @@ export function MembersPage(): JSX.Element {
   const openMember = (selection: MemberSelection | null): void => {
     setSaveFailure(null);
     setSelected(selection);
-    setIsFormOpen(true);
+    setOpenForm(Symbol('member form'));
   };
   const closeForm = (): void => {
-    setIsFormOpen(false);
+    setOpenForm(null);
     setSelected(null);
   };
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
   const selectedInstruments = useMemberInstruments(selected?.id ?? '', selected !== null);
 
   const members = useMemo<readonly MemberRow[]>(
@@ -97,29 +97,31 @@ export function MembersPage(): JSX.Element {
 
   const firstError =
     (isFormOpen ? null : saveFailure) ??
-    localError ??
     (membersQuery.error instanceof ApiError ? membersQuery.error.message : null) ??
     (instrumentsQuery.error instanceof ApiError ? instrumentsQuery.error.message : null);
 
-  const reportRefusedSave = (): void => {
+  const reportRefusedSave = useCallback((): void => {
     setSaveFailure(t('gear.writeFailed'));
+  }, [t]);
+
+  const closeSavedForm = (): void => {
+    setOpenForm((current) => (current === openForm ? null : current));
   };
 
   const saveMember = (values: MemberFormValues): void => {
     setSaveFailure(null);
-    const mutationOptions = {
-      onSuccess: closeForm,
-      onError: reportRefusedSave,
-    };
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
-      create: (input) => createMember.mutate(input, mutationOptions),
-      update: (input) => updateMember.mutate(input, mutationOptions),
+      create: (input) =>
+        void createMember.mutateAsync(input).then(closeSavedForm, reportRefusedSave),
+      update: (input) =>
+        void updateMember.mutateAsync(input).then(closeSavedForm, reportRefusedSave),
     });
   };
 
   const removeMember = (memberId: string): void => {
-    deleteMember.mutate({ id: memberId });
+    setSaveFailure(null);
+    deleteMember.mutateAsync({ id: memberId }).catch(reportRefusedSave);
     setSelected((current) => selectSelectionAfterDeletion(current, memberId));
   };
 
@@ -176,7 +178,7 @@ export function MembersPage(): JSX.Element {
       <MasteryMatrix
         members={sortedMembers}
         instruments={sortedInstruments}
-        onError={setLocalError}
+        onError={reportRefusedSave}
       />
     ),
   };

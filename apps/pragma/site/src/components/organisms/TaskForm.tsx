@@ -68,7 +68,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
     defaultValues: kept.draft ?? props.values,
     onSubmit: async ({ value }) => {
       await props.onSubmit(value);
-      kept.discard();
+      kept.discardSaved(value);
     },
   });
 
@@ -88,7 +88,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>

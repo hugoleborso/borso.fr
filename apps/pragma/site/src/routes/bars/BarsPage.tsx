@@ -146,19 +146,17 @@ export function BarsPage(): JSX.Element {
     setFormInitial(initial);
   };
 
+  const showSaved = (): void => {
+    setFormInitial((current) => (current === formInitial ? null : current));
+    setWriteCount((current) => current + 1);
+  };
+
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
     setWriteFailure(null);
-    const mutationOptions = {
-      onSuccess: () => {
-        setFormInitial(null);
-        setWriteCount((current) => current + 1);
-      },
-      onError: reportError,
-    };
     applyBarWriteIntent(selectBarWriteIntent(id, payload), {
       skip: (): void => undefined,
-      create: (input) => createBar.mutate(input, mutationOptions),
-      update: (input) => updateBar.mutate(input, mutationOptions),
+      create: (input) => void createBar.mutateAsync(input).then(showSaved, reportError),
+      update: (input) => void updateBar.mutateAsync(input).then(showSaved, reportError),
     });
   };
 
@@ -182,7 +180,10 @@ export function BarsPage(): JSX.Element {
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
     const dropByIntent = {
       ignore: (): void => undefined,
-      move: (): void => updateBar.mutate({ id: draggedId, status }),
+      move: (): void => {
+        setWriteFailure(null);
+        updateBar.mutateAsync({ id: draggedId, status }).catch(reportError);
+      },
     } as const;
     dropByIntent[selectDragDropIntent(draggedId)]();
   };

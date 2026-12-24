@@ -1,6 +1,6 @@
 /** @Feature sessions */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type SetlistSummary,
@@ -28,9 +28,14 @@ export function SessionSetlistPreviews({
 }: SessionSetlistPreviewsProps): JSX.Element {
   const { t } = useTranslation();
   const unlinkSetlist = useUnlinkSetlistFromSession();
+  const [hasDetachFailed, setHasDetachFailed] = useState(false);
+  const detach = (setlistId: string): void => {
+    setHasDetachFailed(false);
+    unlinkSetlist.mutateAsync({ setlistId, sessionId }).catch(() => setHasDetachFailed(true));
+  };
   return (
     <>
-      {unlinkSetlist.isError ? (
+      {hasDetachFailed ? (
         <p className="m-0 text-meta text-danger" role="alert">
           {t('setlist.failure.detach')}
         </p>
@@ -65,7 +70,7 @@ export function SessionSetlistPreviews({
                     label: t('setlist.detach.button'),
                     icon: 'unlink',
                     tone: 'default',
-                    onSelect: () => unlinkSetlist.mutate({ setlistId: setlist.id, sessionId }),
+                    onSelect: () => detach(setlist.id),
                   },
                 ]}
               />

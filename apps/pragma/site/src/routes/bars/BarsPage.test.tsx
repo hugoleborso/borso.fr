@@ -125,6 +125,33 @@ describe('the bars page', () => {
     });
   });
 
+  it('says a refused save beside a later one, and keeps the bar opened since', async () => {
+    listedBars.current = ['Alpha', 'Beta'].map((name) => ({ ...CREATED_BAR, id: name, name }));
+    const answers = new Map<string, (response: Response) => void>();
+    stub?.restore();
+    stub = stubFetch((request) =>
+      request.method === 'PUT'
+        ? new Promise((resolve) => answers.set(request.url.split('/').at(-1) ?? '', resolve))
+        : Promise.resolve(answerBarsApi(request)),
+    );
+    renderBarsPage();
+    for (const name of ['Alpha', 'Beta']) {
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`, 'u') }));
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: `${name} 2` } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy());
+      if (name === 'Alpha') fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    }
+    await waitFor(() => expect(answers.has('Alpha')).toBe(true));
+    answers.get('Alpha')?.(jsonResponse({}, 500));
+    await waitFor(() => expect(answers.has('Beta')).toBe(true));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    answers.get('Beta')?.(jsonResponse({ bar: { ...CREATED_BAR, id: 'Beta', name: 'Beta 2' } }));
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('says the owner of a bar is a former member once that member left the band', async () => {
     listedBars.current = [{ ...CREATED_BAR, ownerMemberId: 'member-gone' }];
     renderBarsPage();

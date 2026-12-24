@@ -11,7 +11,6 @@ import {
 import type { JSX } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import {
   cellKey,
   clampScore,
@@ -49,7 +48,7 @@ export interface MasteryMatrixInstrument {
 interface MasteryMatrixProps {
   readonly members: readonly MasteryMatrixMember[];
   readonly instruments: readonly MasteryMatrixInstrument[];
-  readonly onError: (message: string) => void;
+  readonly onError: () => void;
 }
 
 interface MatrixRow {
@@ -97,18 +96,14 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
 
   const writeScore = useCallback(
     (memberId: string, instrumentId: string, score: number): void => {
-      save.mutateAsync({ memberId, instrumentId, score }).catch((error: unknown) => {
-        onError(error instanceof ApiError ? error.message : 'unknown-error');
-      });
+      save.mutateAsync({ memberId, instrumentId, score }).catch(onError);
     },
     [save, onError],
   );
 
   const clearScore = useCallback(
     (memberId: string, instrumentId: string): void => {
-      remove.mutateAsync({ memberId, instrumentId }).catch((error: unknown) => {
-        onError(error instanceof ApiError ? error.message : 'unknown-error');
-      });
+      remove.mutateAsync({ memberId, instrumentId }).catch(onError);
     },
     [remove, onError],
   );

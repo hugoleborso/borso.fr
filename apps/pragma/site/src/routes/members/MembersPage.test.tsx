@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -36,6 +37,12 @@ function renderMembersPage(): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+function saveFirstName(value: string): void {
+  const sheet = within(screen.getByRole('dialog'));
+  fireEvent.change(sheet.getByLabelText('First name'), { target: { value } });
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
 }
 
 // @FollowsBlueprint test-component-render
@@ -87,6 +94,46 @@ describe('the members page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Bo' }));
     const sheet = screen.getByRole('dialog', { name: 'Edit member' });
     expect(within(sheet).getByLabelText('First name')).toHaveProperty('value', 'Bo');
+  });
+
+  it('says a refused save though the member saved after it is accepted', async () => {
+    const refusal = deferred<Response>();
+    const answers = [
+      refusal.promise,
+      Promise.resolve(jsonResponse({ member: MEMBERS[1] })),
+    ].values();
+    stub?.restore();
+    stub = stubFetch((request) =>
+      request.method === 'PUT'
+        ? (answers.next().value ?? refusal.promise)
+        : Promise.resolve(answerApi(request)),
+    );
+    renderMembersPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }));
+    saveFirstName('Ada 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bo' }));
+    saveFirstName('Bo 2');
+    refusal.resolve(jsonResponse({}, 500));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('says a refused deletion', async () => {
+    stub?.restore();
+    stub = stubFetch(async (request) =>
+      request.method === 'DELETE' ? jsonResponse({}, 500) : answerApi(request),
+    );
+    renderMembersPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Ada' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getAllByRole('button').at(-1) ?? document.body,
+    );
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
   });
 
   it('shows the mastery matrix alone on its tab, with no New member action', async () => {

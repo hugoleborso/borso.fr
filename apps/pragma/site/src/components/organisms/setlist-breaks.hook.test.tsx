@@ -1,3 +1,6 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
@@ -154,6 +157,103 @@ describe('useSetlistBreakActions', () => {
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(0);
     await vi.waitFor(() => expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(1));
     expect(onFailure).toHaveBeenCalledOnce();
+    tree.unmount();
+  });
+
+  it('writes a break added, renamed or removed, and says each refusal', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    stub = stubFetch(async (request) =>
+      request.method === 'GET' ? jsonResponse({ breaks: [INTERMISSION] }) : jsonResponse({}, 500),
+    );
+    const onFailure = vi.fn();
+    const { result } = renderHook(() => useSetlistBreakActions(SETLIST_ID, onFailure), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    const { listProps } = result.current;
+
+    expect(listProps.breaks).toEqual([INTERMISSION]);
+    listProps.onAddBreakAfter('a');
+    listProps.onRenameBreak('p', 'Pause');
+    listProps.onRemoveBreak('p');
+    await vi.waitFor(() => expect(onFailure).toHaveBeenCalledTimes(3));
+
+    const writes = stub.calls.filter((request) => request.method !== 'GET');
+    const bodies = await Promise.all(writes.map(async (request) => await request.clone().text()));
+    expect(writes.map(({ method, url }) => [method, new URL(url).pathname])).toEqual([
+      ['POST', `/api/setlists/${SETLIST_ID}/breaks`],
+      ['PUT', `/api/setlists/${SETLIST_ID}/breaks/p`],
+      ['DELETE', `/api/setlists/${SETLIST_ID}/breaks/p`],
+    ]);
+    expect(bodies).toEqual(['{"afterEntryId":"a","label":""}', '{"label":"Pause"}', '']);
+  });
+
+  it('puts the breaks it remembers back when the cache was emptied since', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    stub = stubFetch(async (request) =>
+      request.method === 'PUT' ? jsonResponse({}) : await new Promise<Response>(() => undefined),
+    );
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+    const putBreaksBack = slot.read().rememberPlacement(1);
+    queryClient.removeQueries({ queryKey: setlistKeys.all });
+
+    putBreaksBack();
+    await flushMicrotasks();
+
+    const reorder = stub.calls.find((request) => request.method === 'PUT');
+    expect(await reorder?.clone().json()).toEqual({ entryIds: ['p'] });
+    tree.unmount();
+  });
+
+  it('offers no break before they load', () => {
+    stub = stubFetch(async () => await new Promise<Response>(() => undefined));
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(
+      createIsolatedQueryClient(),
+      <ProbeBreakActions sink={slot.sink} />,
+    );
+
+    expect(slot.read().listProps.breaks).toEqual([]);
+    tree.unmount();
+  });
+
+  it('keeps a break accepted after a refused removal, and a removal made while the breaks are read', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const atThree = { ...INTERMISSION, songsBefore: 3 };
+    const added = { ...INTERMISSION, id: 'q', songsBefore: 1 };
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [atThree] });
+    let stored = [atThree];
+    stub = stubFetch(async (request) => {
+      if (request.method === 'GET') return jsonResponse({ breaks: stored });
+      if (request.method === 'DELETE') return jsonResponse({}, 500);
+      stored = [added, atThree];
+      return jsonResponse({ breaks: stored });
+    });
+    const remove = createMutateSlot<RemoveSong>();
+    const actions = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(
+      queryClient,
+      <>
+        <ProbeRemoval sink={remove.sink} />
+        <ProbeBreakActions sink={actions.sink} />
+      </>,
+    );
+    await flushMicrotasks();
+    stub.calls.splice(0);
+
+    remove.read()('a', 0, vi.fn());
+    actions.read().listProps.onAddBreakAfter('b');
+    await vi.waitFor(() => expect(stub?.calls.at(-1)?.method).toBe('GET'));
+
+    expect(stub.calls.map((request) => request.method)).toEqual(['DELETE', 'POST', 'GET']);
+    await vi.waitFor(() => expect(readBreaks(queryClient)).toEqual([added, atThree]));
+    const cancel = vi.spyOn(queryClient, 'cancelQueries');
+    actions.read().withdrawSong(0, vi.fn());
+    expect(cancel).toHaveBeenCalledWith({ queryKey: setlistKeys.breaksOf(SETLIST_ID) });
     tree.unmount();
   });
 

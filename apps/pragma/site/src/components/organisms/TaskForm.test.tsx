@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { pressEscapeInSheet, tapSheetScrim } from '../molecules/sheet.test-utils';
+import { deferred } from '../../lib/queries/queries.test-utils';
 import { TaskForm, type TaskFormValues } from './TaskForm';
 
 const BLANK: TaskFormValues = {
@@ -64,6 +65,26 @@ function closeByEscape(): void {
 describe('the task sheet links', () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it('keeps a task put aside while the one saved before it waited', async () => {
+    const accepted = deferred<undefined>();
+    const first = renderTaskForm('waiting');
+    first.onSubmit.mockReturnValue(accepted.promise);
+    typeTitle('Premier');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(first.onSubmit).toHaveBeenCalled());
+    closeByEscape();
+    first.unmount();
+    const second = renderTaskForm('waiting');
+    typeTitle(TYPED_TITLE);
+    closeByEscape();
+    second.unmount();
+    accepted.resolve(undefined);
+    await accepted.promise;
+
+    renderTaskForm('waiting');
+    expect(readTitle()).toBe(TYPED_TITLE);
   });
 
   it('scrolls the members alone when a large band does not fit, never the fields', () => {

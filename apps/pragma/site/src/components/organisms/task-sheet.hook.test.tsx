@@ -70,6 +70,7 @@ describe('useTaskSheet', () => {
   it('opens a blank task, tied to a session only when one is given', () => {
     const { result } = renderWithClient(useTaskSheet);
     expect(result.current.openSheet).toBeNull();
+    expect(result.current.pageFailure).toBeNull();
     act(() => result.current.openNewTask());
     expect(result.current.openSheet).toStrictEqual({
       draftKey: 'new',
@@ -209,6 +210,14 @@ describe('useTaskSheet', () => {
     act(() => result.current.confirmDeletion());
     expect(result.current.openSheet?.draftKey).toBe(OTHER_TASK.id);
     await waitFor(() => expect(listWrites()).toHaveLength(1));
+    expect(result.current.sheetFailure).toBeNull();
+  });
+
+  it('says nothing while a toggle waits or once it is saved', async () => {
+    const { result } = renderWithClient(useTaskSheet);
+    act(() => result.current.toggleDone(TASK));
+    await waitFor(() => expect(listWrites()).toHaveLength(1));
+    expect(result.current.pageFailure).toBeNull();
   });
 });
 

@@ -153,7 +153,6 @@ const SHEETS: readonly {
   },
   {
     sheet: 'a task',
-    isSubmitRejectionUncaught: true,
     drawn: <TasksPage />,
     refuse: async () => {
       await openRow(/^Book the room/);
