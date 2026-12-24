@@ -90,6 +90,21 @@ describe('the tasks page', () => {
     expect(within(myTasks).queryByText(OTHER_TASK.title)).toBe(null);
   });
 
+  it('counts no task of anyone on Everyone when the tasks alone could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/tasks')
+          ? new Response(null, { status: 503 })
+          : answerBandApi(request),
+      ),
+    );
+    renderTasksPage('/tasks?view=everyone');
+    await screen.findByRole('alert');
+    await waitFor(() => expect(screen.queryAllByText('0')).toHaveLength(0));
+    expect(document.body.textContent).not.toContain(OTHER_MEMBER.firstName);
+  });
+
   it('shows one member at a time on Everyone, picked from the pinned row', async () => {
     renderTasksPage('/tasks?view=everyone');
     const header = screen.getByRole('heading', { level: 1, name: 'Tasks' }).closest('header');

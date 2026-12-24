@@ -72,6 +72,6 @@ export function isShortEnoughToShow(refused: readonly RefusedChange[]): boolean 
   return (
     refused.length <= 1 &&
     lines.length + numbers.length <= MOST_LINES_SHOWN_WHOLE &&
-    texts.join('').length <= LONGEST_TEXT_SHOWN_WHOLE
+    lines.every((line) => line.length <= LONGEST_TEXT_SHOWN_WHOLE)
   );
 }
