@@ -22,3 +22,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 06:17] `bots` the rebuilt state listed no confirm-trade that its view listed, seen only once Amateurs accepted more offers (where: apps/archipel/api/src/bots/rebuilt-state.core.test.ts:53)
 - [2026-12-24 06:20] `board3d` every fault list passed while two ports crossed piers on the base board at 1440x900; only the screenshot showed it (where: apps/archipel/site/src/components/organisms/opened-boards.test.ts)
 - [2026-12-24 06:20] `board3d` the screenshot was one flat brown colour when taken before the page had finished loading (where: agent-browser screenshot http://localhost:5181/?board=large-sea)
+- [2026-12-24 07:27] `technical-archipel-2026-12-24-0700` One local run took 23 minutes (07:03 to 07:26 UTC) for 64 changed files, 6 of them a dry run over 235 files that started after the survivors were already printed (where: scripts/mutate-changed.sh d011c159d apps/archipel)

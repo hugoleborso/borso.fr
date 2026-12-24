@@ -147,8 +147,8 @@ Archipel cannot be read from a session, so the measures below are simulated.
     one were refused unless they completed a purchase (measured, ADR
     2026-12-20T1000).
 24. An Amateur is an easy trading partner. It accepts two cards or more for one,
-    except when the card asked breaks a purchase other than a road it can make
-    now or when the partner could win in one turn. It accepts one for one when the card received
+    except when the card asked breaks a purchase other than a road or a ship it
+    can make now or when the partner could win in one turn. It accepts one for one when the card received
     serves its next purchase and the card asked does not. Measured over simulated
     positions, it accepts at least 80 % of the three-for-one offers and 65 % of
     the two-for-one offers it can honour.
