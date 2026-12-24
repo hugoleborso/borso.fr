@@ -80,7 +80,7 @@ export function TaskDetailSheet({
   };
 
   return (
-    <Sheet title={task.title} onClose={onClose}>
+    <Sheet title={task.title} onClose={onClose} spacing={isChangingLimit ? 'tight' : 'regular'}>
       <div className="flex items-center gap-5">
         <div className="shrink-0">{renderOutcome()}</div>
         <div className="min-w-0 flex-1">

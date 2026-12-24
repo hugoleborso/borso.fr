@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 const CLASS_BY_SIZE = {
   panel: {
-    box: 'h-54 min-h-32 lg:h-60',
+    box: 'h-54 min-h-20 lg:h-60',
     band: 'h-[78%] lg:h-[80%]',
     value: 'text-[66.7cqh] lg:text-[73.4cqh]',
   },

@@ -74,7 +74,7 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
         }}
         error={isRefused ? t('tasks.vote.error') : undefined}
       />
-      <FailureNote failure={castVote.error} />
+      <FailureNote failure={isRefused ? null : castVote.error} />
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="quiet"

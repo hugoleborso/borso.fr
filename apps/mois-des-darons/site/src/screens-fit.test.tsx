@@ -154,6 +154,26 @@ describe('every screen fits', () => {
     expect(description.closest('[class*=":hidden"]')).toBeNull();
   });
 
+  it('says one thing about a vote, the refused number before the last failure', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    renderScreen(
+      <TaskDetailSheet
+        task={VOTING}
+        isDone={false}
+        reader={ADMIN}
+        onDeclare={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Points'), '12');
+    await userEvent.click(screen.getByRole('button', { name: 'Voter' }));
+    await screen.findByText(/Pas de réseau/u);
+    await userEvent.clear(screen.getByLabelText('Points'));
+    await userEvent.click(screen.getByRole('button', { name: 'Voter' }));
+    expect(screen.queryByText(/Pas de réseau/u)).toBeNull();
+    expect(screen.getByLabelText('Points').getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('opens a long refusal reason whole from its first two lines', async () => {
     stubTextBoxes({ boxHeight: 46, textHeight: 230 });
     renderScreen(

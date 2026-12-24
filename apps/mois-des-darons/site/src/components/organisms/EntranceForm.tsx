@@ -42,11 +42,7 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
     defaultValues: EMPTY_ENTRANCE_VALUES,
     onSubmit: ({ value }) => {
       const submission = readEntranceSubmission(value);
-      if (submission === null) {
-        signUp.reset();
-        signIn.reset();
-        return;
-      }
+      if (submission === null) return;
       const { mode, pseudo, password } = submission;
       const isReturning = mode === 'sign-in';
       if (isReturning) {
@@ -61,7 +57,8 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   const errorKeys = selectEntranceErrorKeys(values, submittedMode);
   const isSignUp = values.mode === 'sign-up';
   const isPending = signUp.isPending || signIn.isPending;
-  const failure = signUp.error ?? signIn.error;
+  const areFieldsRefused = Object.keys(errorKeys).length > 0;
+  const failure = areFieldsRefused ? null : (signUp.error ?? signIn.error);
 
   const sayError = (key: EntranceErrorKey | undefined) =>
     key === undefined ? undefined : t(key, ENTRANCE_BOUNDS);

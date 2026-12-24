@@ -16,11 +16,18 @@ const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
   long: 'text-xl leading-tight',
 };
 
+const SPACING_CLASS = {
+  regular: 'gap-4 pt-5',
+  tight:
+    'gap-4 pt-5 max-lg:[@media(height<48rem)]:gap-1.5 max-lg:[@media(height<48rem)]:pt-2 max-lg:[@media(height<48rem)]:[&_form]:gap-2',
+} as const;
+
 interface SheetProps {
   readonly title: string;
   readonly onClose: () => void;
   readonly width?: keyof typeof WIDTH_CLASS;
   readonly titleLines?: 'all' | 'two';
+  readonly spacing?: keyof typeof SPACING_CLASS;
   readonly isTextViewer?: boolean;
   readonly children: ReactNode;
 }
@@ -31,6 +38,7 @@ export function Sheet({
   onClose,
   width = 'form',
   titleLines = 'all',
+  spacing = 'regular',
   isTextViewer = false,
   children,
 }: SheetProps) {
@@ -82,7 +90,10 @@ export function Sheet({
         </header>
         <div
           data-text-viewer={isTextViewer ? '' : undefined}
-          className="flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-5 pb-safe"
+          className={clsx(
+            'flex min-h-0 flex-auto flex-col overflow-y-auto overscroll-contain px-5 pb-safe',
+            SPACING_CLASS[spacing],
+          )}
         >
           {children}
         </div>
