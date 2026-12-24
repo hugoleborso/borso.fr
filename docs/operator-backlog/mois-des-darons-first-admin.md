@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 found-in: 'PR #568'
 right: 'AWS write on SSM, `ssm:PutParameter` on `/mois-des-darons/first-admin-pseudo`'
 ---
