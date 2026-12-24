@@ -1,4 +1,5 @@
 import {
+  agentReaderPrincipalArn,
   apiPublicOrigin,
   frontendOrigin,
   type IDsqlCluster,
@@ -20,6 +21,20 @@ import type { Construct } from 'constructs';
 const APP_SLUG = 'mois-des-darons';
 const FIRST_ADMIN_PARAMETER = `/${APP_SLUG}/first-admin-pseudo`;
 const PREVIEW_FIRST_ADMIN_PSEUDO = 'Grand Daron';
+
+const READER_TABLE_BLOCKLIST = [
+  'account_attempt',
+  'auth_account',
+  'auth_oauth_access_token',
+  'auth_oauth_client',
+  'auth_oauth_refresh_token',
+  'auth_passkey',
+  'auth_session',
+  'auth_signing_secret',
+  'auth_verification',
+  'push_subscription',
+  'vapid_key_pair',
+];
 
 const ASSISTANT_PATH_PATTERNS = [
   '/mcp',
@@ -138,7 +153,16 @@ export function buildMoisDesDaronsAppStack(props: BuildMoisDesDaronsAppStackProp
         ...buildErrorReportingEnvironment(props.errorReporting),
       },
     },
-    database: { migrationsPath: props.migrationsPath, cluster: props.cluster },
+    database: {
+      migrationsPath: props.migrationsPath,
+      cluster: props.cluster,
+      ...(isProduction
+        ? {
+            readerPrincipalArns: [agentReaderPrincipalArn(props.scope)],
+            readerTableBlocklist: READER_TABLE_BLOCKLIST,
+          }
+        : {}),
+    },
   });
 
   const handler = previewableApp.api?.handler;
