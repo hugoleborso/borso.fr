@@ -28,7 +28,6 @@ type Workflow = (
 
 const SCRIPT_PATH = '.claude/workflows/feature-pipeline.js';
 const SPEC = 'docs/features/pragma/sign-up/spec/spec.md';
-const BASE_REF = 'b'.repeat(40);
 const BODY_START = '\nconst input';
 const source = readFileSync(SCRIPT_PATH, 'utf8');
 
@@ -94,7 +93,6 @@ function answerByDefault(label: string, count: number): Answer {
     return finish({
       sha: `integrated-${String(count)}`,
       stamp: '2026-12-13-1700',
-      baseRef: BASE_REF,
     });
   }
   if (label.startsWith('technical-conception'))
@@ -106,6 +104,7 @@ function answerByDefault(label: string, count: number): Answer {
       reportPath: 'docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
       evidenceDir: 'docs/features/pragma/sign-up/validation/.pending-upload/2026-12-13-1701',
       rowsToCheck: 'all',
+      testData: 'round-0.md',
       failUrl: 'https://fail',
     });
   }
@@ -239,11 +238,11 @@ describe('the feature-pipeline workflow script', () => {
     });
     expect(technical.options['schema']).toBeUndefined();
     expect(technical.prompt).toContain('.claude/skills/technical-validation/template.md');
-    expect(technical.prompt).toContain(`- base_ref: ${BASE_REF}`);
     expect(technical.prompt).toContain('validation/technical-validation-2026-12-13-1700.md');
-    expect(technical.prompt).toContain('- round: 1');
+    expect(technical.prompt).toContain('- work_dir: <scratchpad>/technical-validation-01');
+    expect(visual.prompt).toContain('- work_dir: <scratchpad>/visual-validation-01');
     expect(visual.options).toMatchObject({ agentType: 'visual-validator', isolation: 'worktree' });
-    expect(visual.prompt).toContain('- rows_to_check: all');
+    expect(visual.prompt).toContain('- rows_to_check: all\n- test_data: round-0.md');
     expect(visual.prompt).toContain(
       '- report_path: docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
     );
@@ -280,8 +279,6 @@ describe('the feature-pipeline workflow script', () => {
     expect(fix.prompt).toContain('Previous report: round-1.md');
     expect(fix.prompt).toContain('let a member sign up');
     expect(fix.prompt).toContain('(1) keep the form to one field');
-    expect(find(run, 'technical-validation-02').prompt).toContain('- round: 2');
-    expect(find(run, 'technical-validation-02').prompt).toContain('- previous_report: round-1.md');
     expect(find(run, 'open-pr-01').prompt).toContain('not-applicable');
   });
 
@@ -424,7 +421,6 @@ describe('the feature-pipeline workflow script', () => {
         artifacts: [],
         sha: '',
         stamp: '',
-        baseRef: '',
       },
     });
 

@@ -4,9 +4,8 @@
 
 Vitest runs every test in this repository. Every `.core.ts` and `.utils.ts`
 file reaches full coverage and survives mutation testing with no surviving
-mutants. Mutation runs in CI on each pull request, scoped to what it changed;
-coverage runs in CI, because a per-file threshold cannot be read off a
-changed-only selection. A `.hook.ts` file a pull request changes also survives
+mutants. Mutation runs in CI on each pull request, scoped to what it changed.
+Coverage runs at push time over the changed files, and in CI over all of them. A `.hook.ts` file a pull request changes also survives
 mutation testing, through its sibling `.hook.test.ts(x)`.
 
 ## Reason
@@ -104,7 +103,7 @@ SDK clients and the network calls to third-party services.
 statement, branch, function, and line coverage. Every `vitest.config.ts` takes
 its coverage block from `coverageGate()` in `scripts/vitest-coverage-gate.ts`,
 whose `GATED_FILE_SUFFIXES` is also the list `borso/test-file-has-sibling-source`
-reads. Pre-push and CI pass `--coverage` to `test:core`; no package script
+reads. Pre-push and CI pass `--coverage` to every Vitest run; no package script
 carries it.
 
 The first two are pure. The third is not, and it is on the list anyway: an

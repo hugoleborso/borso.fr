@@ -47,8 +47,7 @@ $push_lines
 EOF
 
 # Git runs this hook with no ref line when everything is up to date, and the
-# empty base below would then gate the whole branch: eight minutes after a
-# failed commit on the sweep of PR #395.
+# empty base below would then gate the whole branch.
 if [ -z "$pushes_a_commit" ]; then
   echo "[pre-push] no commit to push, no gate to run"
   exit 0
@@ -65,16 +64,12 @@ if [ -n "$push_base" ] && ! git cat-file -e "$push_base^{commit}" 2>/dev/null; t
   exit 1
 fi
 
-# Both bases below are read off the local `origin/main`, and nothing in an
-# ordinary session updates that ref. A hosted container clones once and never
-# fetches again. Twenty-five commits behind, on 2026-08-20, a one-line change
-# gated 520 files, and 1 file once main was fetched. This hook is about to open
-# a connection to the same remote either way, so the refresh costs one
-# round-trip and buys back the scoping this file exists for.
+# Both bases below are read off the local `origin/main`, which a hosted
+# container never fetches again. Twenty-five commits behind, on 2026-08-20, a
+# one-line change gated 520 files, and 1 file once main was fetched.
 git fetch --quiet origin main 2>/dev/null || true
 
-# A sweep removes at least as much as it adds. CI ran this only once the pull
-# request was open, and the sweep of PR #395 answered its red with "as expected".
+# A sweep removes at least as much as it adds.
 case "$(git branch --show-current)" in
   claude/lessons-from-*) scripts/kaizen.sh balance || exit 1 ;;
 esac
@@ -197,12 +192,9 @@ wait_for_gates() {
   fi
 }
 
-# One pre-push at a time on this machine. Parallel agents each push from their
-# own worktree, and a limit inside one hook cannot see the others: the load
-# average reached 40 with three of them pushing, and their gates timed out on
-# each other. The lock is per machine, so a second push waits for the first
-# instead of racing it. The gates are started with the lock's descriptor
-# closed, so nothing they leave running can hold it.
+# One pre-push at a time on this machine, because parallel agents push from
+# worktrees of their own and their gates timed each other out. The gates start
+# with the lock's descriptor closed, so nothing they leave running can hold it.
 if command -v flock >/dev/null 2>&1; then
   exec 8>"${TMPDIR:-/tmp}/borso-pre-push.lock"
   if ! flock -n 8; then
@@ -219,10 +211,7 @@ fi
 scripts/ensure-installed.sh pre-push
 
 # The type checker, per changed app, started before anything else because it is
-# the slowest gate: pragma's measured 47 s on 2026-10-24, and the push budget in
-# docs/standards/14-tool-runtime-budgets.md is 60 s for a change confined to one
-# application. Vitest strips types without checking them, so a test passing a
-# value its props do not accept ran green here and failed CI's typecheck. See
+# the slowest gate. Vitest strips types without checking them. See
 # docs/dantotsus/the-test-only-ci-typechecked.md.
 changed_app_slugs=$(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u)
 # A change to packages/shared moves every app that imports it, so those apps
@@ -275,22 +264,15 @@ fi
 # import a source file that changed, however deep the chain. Measured on
 # borso-fr against a one-line change to labours.core.ts: 2 files and 53 tests
 # in 2.9 s, against 16 files and 318 tests in about 40 s for the whole suite.
-# It picked App.test.tsx, which reaches the changed file transitively — the
-# graph is doing the work, not a filename convention.
 #
-# Every app's `test:core` is the suite that needs no Postgres: `--project core`
-# on the full-stack apps, the whole suite on the others. CI's coverage gate runs
-# the same script, so one name answers both. The back-e2e suites run in CI, per
-# changed app. See docs/dantotsus/two-coverage-gates-answered-to-one-name.md.
+# Every app's `test:core` is the suite that needs no Postgres, and CI's coverage
+# gate runs the same script. The back-e2e suites run in CI, per changed app. See
+# docs/dantotsus/two-coverage-gates-answered-to-one-name.md.
 #
-# The same run carries the per-file coverage gate. Vitest's `coverage.changed`
-# follows `--changed`, so it measures only the changed files the coverage
-# include names, and the graph above selected every test that executes them.
-# This comment used to say a changed-only run would report every untouched
-# pure file at 0 %. It does not, and PR #238 met CI's coverage gate on
-# calendar-feeds.schema.ts after this hook had passed; with `--coverage` the
-# hook refuses that tree in 7 s (measured). See
-# docs/dantotsus/the-coverage-gate-a-wrong-comment-kept-in-ci.md.
+# Every Vitest run of this hook carries the per-file coverage gate. Vitest's
+# `coverage.changed` follows `--changed`, so it measures only the changed files
+# the coverage include names. See
+# docs/dantotsus/the-coverage-gap-its-own-entry-had-named.md.
 for app in $changed_app_slugs; do
   start_gate "tests-$app" \
     pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
@@ -298,32 +280,28 @@ done
 
 # CI lints every commit of the branch, and the scopes are the folders of apps/,
 # so renaming an app refuses its earlier commits.
-start_gate commitlint pnpm exec commitlint --from origin/main --to HEAD
+# Which session wrote a commit is commit-msg's to judge: the branch may hold a
+# commit another session pushed, such as the seed of a sweep.
+start_gate commitlint env -u CLAUDE_CODE_REMOTE_SESSION_ID pnpm exec commitlint --from origin/main --to HEAD
 
-# The tests of infra/cdk, infra/shared and the tooling this push affects. Their
-# coverage gate runs in CI.
+# The tests of infra/cdk, infra/shared and the tooling this push affects.
 if echo "$changed" | grep -q '^infra/cdk/'; then
-  start_gate infra-cdk pnpm --filter @borso/infra exec vitest run --changed "$push_base"
+  start_gate infra-cdk pnpm --filter @borso/infra exec vitest run --changed "$push_base" --coverage
 fi
 
 # infra/shared's tests import `@borso/infra` from its source, so a change to
 # either folder can move them.
 if echo "$changed" | grep -qE '^infra/(cdk|shared)/'; then
-  start_gate infra-shared pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base"
+  start_gate infra-shared pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base" --coverage
 fi
 
 if echo "$changed" | grep -qE '^(scripts|lint-rules)/'; then
-  start_gate tooling pnpm exec vitest run --changed "$push_base"
+  start_gate tooling pnpm exec vitest run --changed "$push_base" --coverage
 fi
 
-# The 3S board's page, rendered in a real Chromium. It ships to a dashboard
-# artifact rather than to a site, so no preview deploy, dev server or visual
-# validation ever draws it and the operator's phone was its first renderer:
-# three of PR #281's defects were found there. Push time rather than commit
-# time, because launching a browser costs 4.2 s measured on 2026-11-09, which
-# is over the 300 ms a pre-commit check gets in
-# docs/standards/14-tool-runtime-budgets.md and well inside the 60 s this hook
-# gets. CI runs the same check behind its own paths filter. See
+# The 3S board's page, rendered in a real Chromium, because no preview deploy,
+# dev server or visual validation draws it. At push time, because launching a
+# browser cost 4.2 s (measured on 2026-11-09), over a commit's budget. See
 # docs/dantotsus/the-page-nobody-rendered-before-the-operator.md.
 if echo "$changed" | grep -qE '^scripts/quality/(dashboard/|dashboard-page\.core\.ts|check-dashboard-page\.ts)'; then
   start_gate dashboard-page pnpm exec tsx scripts/quality/check-dashboard-page.ts
@@ -341,10 +319,7 @@ exec 8>&-
 # binary that is not always installed. Rung-2 eradication of
 # docs/dantotsus/paths-filter-base-head1-on-push.md.
 #
-# The skip is only tolerable when the push does not touch a workflow. It was
-# not: this branch changed ci.yml and preview.yml, the binary had silently
-# never been installed, and the push went through on a WARN. A gate that
-# excuses itself on exactly the pushes that need it is not a gate.
+# The skip is only tolerable when the push does not touch a workflow.
 if command -v actionlint >/dev/null 2>&1; then
   echo "[pre-push] running actionlint"
   actionlint
@@ -372,10 +347,8 @@ case "$current_branch" in
     # docs/dantotsus/one-sample-could-not-tell-the-hook-from-the-runner.md.
     printf '   CI has not run on %s yet. Call the branch passing only once\n' "$(git rev-parse --short HEAD)" >&2
     printf '   get_check_runs for this sha is green.\n\n' >&2
-    # The validation gate reads a pull request only when it opens, and PR #354
-    # gained its API after opening, so it merged unreviewed. The operator chose
-    # a notice over a refusal on 2026-11-15: run the review before the last
-    # push and its report rides with it, at no extra CI run. See
+    # The validation gate reads a pull request only when it opens. The operator
+    # chose a notice over a refusal for a later push, on 2026-11-15. See
     # docs/dantotsus/the-review-gate-that-only-watched-the-door.md.
     branch_changes=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
     api_changes=$(printf '%s\n' "$branch_changes" | grep -cE '^apps/[^/]+/api/' || true)

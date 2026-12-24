@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -12,6 +13,7 @@ const openingsCacheName = `openings-cache-${OPENINGS_CACHE_VERSION}`;
 const stockfishCacheName = `stockfish-${STOCKFISH_DISTRIBUTION.version}`;
 
 const LOCAL_API_PORT = 3005;
+const LOCAL_SITE_PORT = 5173;
 
 export default defineConfig({
   root: fromHere('./site'),
@@ -99,9 +101,9 @@ export default defineConfig({
     }),
   ],
   server: {
-    port: 5173,
+    port: LOCAL_SITE_PORT,
     proxy: {
-      '/api': `http://localhost:${LOCAL_API_PORT}`,
+      '/api': proxyToLocalApi(LOCAL_API_PORT, LOCAL_SITE_PORT),
     },
   },
 });

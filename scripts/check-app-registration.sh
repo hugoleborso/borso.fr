@@ -63,7 +63,7 @@ for app_directory in apps/*/; do
   # See docs/dantotsus/the-read-every-deploy-could-break.md.
   client="${app_directory}api/src/database/client.ts"
   if [ -f "$client" ] && grep -q 'drizzle(' "$client" &&
-    grep 'drizzle(' "$client" | grep -vq 'drizzle(retryingConflictAbortsOf('; then
+    grep 'drizzle(' "$client" | grep -vq 'drizzle(.*retryingConflictAbortsOf('; then
     echo "[check-app-registration] $slug's database client hands its connection to Drizzle without retryingConflictAbortsOf." >&2
     echo "    Write drizzle(retryingConflictAbortsOf(client, waitFor), { schema }), importing it from @borso/shared/persistence/database/conflict-abort." >&2
     missing=$((missing + 1))

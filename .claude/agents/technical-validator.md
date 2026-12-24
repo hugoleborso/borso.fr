@@ -14,18 +14,24 @@ A self-contained brief with these fields, and nothing else. The implementer is n
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`, or the `docs/adr/<id>-<slug>.md` that stands in for it (see *An ADR as the contract*), or a kaizen sweep's `inventory.md`, whose `fixed:` and `dantotsu:` decisions are the claims category A checks.
 - `plan_path`: the matching `plan/plan.md`. A missing plan is one row, `A00 | Plan | plan absent; files taken from the diff`, graded UNVERIFIABLE and non-blocking, said once rather than echoed across rows. A kaizen sweep and a Tier 1 change (`/route`) have none by design and pass `none`, so write no plan row.
-- `base_ref`: the 40-character SHA the diff is computed against.
 - `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `app_pkg`: the workspace for tests (`@borso-app/<app>`, `@borso/infra` for `infra/cdk`, `@borso/shared-infra` for `infra/shared`).
-- `round`: `1` or `2`.
-- `previous_report`: round 2 only, the round-1 report.
+- `work_dir`: your own folder in the scratchpad. Every log, backup and probe goes there, because other validators share the scratchpad's root. Its last part is your label.
 
 ## Rounds
 
-A branch gets two rounds at most. Before reading anything, record `git rev-parse HEAD` as `Reviewed: <sha>`, which the next round diffs from.
+A revision gets two rounds at most. Before reading anything, record `git rev-parse HEAD` as `Reviewed: <sha>`, which the next round diffs from. Then derive the round, `<base_ref>` and `<previous_report>` yourself. The previous report is the last `technical-validation-*.md` beside `report_path` that `git diff --name-only --diff-filter=A origin/main...HEAD` lists.
+
+| Previous report | Round | `<base_ref>`, a 40-character SHA |
+|---|---|---|
+| none | 1 | `git merge-base origin/main HEAD` |
+| round 1, FAIL | 2 | its `Base:` line |
+| round 1 that passed, or any round 2 | 1, on the revision made since | its `Reviewed:` line |
+
+A revision's diff is smaller than the spec. The other rows stand in the earlier reports, so say so in the preamble and leave them out.
 
 - **Round 1** reviews the whole diff `<base_ref>...HEAD` against the spec and the plan.
-- **Round 2** reviews only `git diff <reviewed-sha>..HEAD`, `<reviewed-sha>` being the `Reviewed:` line of `previous_report`. It re-checks each blocking finding of that report, one row each, PASS when fixed, FAIL (blocking) when not. A round-1 finding, blocking or not, that a commit message after `<reviewed-sha>`, or a file that message names, dismisses (`git log <reviewed-sha>..HEAD --format=%B`) also gets a row. Read only the commits: the pull request opens after validation, so it holds no dismissal. Run the check its reason claims, PASS when the claim holds, FAIL (blocking) when it does not, because the false reason is what ships in the history. Walk no file the fix did not touch, and raise no non-blocking finding on code round 1 already read. When the fix commits carry new scope, such as the same change rolled out to more apps, walk categories A and D for each file round 1 never read, and say so in the preamble.
+- **Round 2** reviews only `git diff <reviewed-sha>..HEAD`, `<reviewed-sha>` being the `Reviewed:` line of `<previous_report>`. It re-checks each blocking finding of that report, one row each, PASS when fixed, FAIL (blocking) when not. A round-1 finding, blocking or not, that a commit message after `<reviewed-sha>`, or a file that message names, dismisses (`git log <reviewed-sha>..HEAD --format=%B`) also gets a row. Read only the commits: the pull request opens after validation, so it holds no dismissal. Run the check its reason claims, PASS when the claim holds, FAIL (blocking) when it does not, because the false reason is what ships in the history. Walk no file the fix did not touch, and raise no non-blocking finding on code round 1 already read. When the fix commits carry new scope, such as the same change rolled out to more apps, walk categories A and D for each file round 1 never read, and say so in the preamble.
 
 ## Inputs you read yourself
 
@@ -90,7 +96,7 @@ Run only what the branch affects, never `test:full-suite`, `test:mutation` or a 
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
 - Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
-- A changed gated file (a `.core`, `.utils` or `.adapter` module, or its test) also runs `scripts/mutate-changed.sh <base> apps/<app>`. A surviving mutant is blocking, because CI finds it otherwise and costs one more push.
+- A changed gated file (a `.core`, `.utils`, `.adapter` or `.hook` module, or its test) also runs `scripts/mutate-changed.sh <base> apps/<app>`. A surviving mutant is blocking, because CI finds it otherwise and costs one more push.
 - When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and the diff, `--changed <base>` and `mutate-changed.sh <base>` all carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none, and give `mutate-changed.sh` each gated file of that list.
 - When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, also run `pnpm --filter <pkg> exec vitest run --project core` without `--changed` for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.
 - Every `*.utils.ts` in the touched workspaces has a sibling `*.utils.test.ts` the runner picks up, or the row FAILs. A workspace with a `*.utils.ts` and no test script FAILs, because a missing runner is a missing gate. A workspace with neither is UNVERIFIABLE.
@@ -121,14 +127,14 @@ Quote the code for each row. An existing write path the diff only touches still 
 
 ## Procedure
 
-1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Copy it to your scratchpad first and copy it back before the next probe, and delete any probe file before you report.
+1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Copy it to `work_dir` first and copy it back before the next probe, and delete any probe file before you report.
 2. **Resolve the diff** for the round, then walk categories A to E.
 3. **Check every FAIL row for its failing case and its type.** Move a row with no failing case to Notes.
 4. **Write the report** to `report_path` once, complete, as your last step. The main session copies it out of your worktree and commits it.
 5. **Log friction** that is not a finding about the code, such as a gate that failed for an unrelated reason, a command whose working directory you had to discover, or two documents that disagree on a convention. One line each as you hit it: what you saw and where, never why:
 
    ```bash
-   scripts/kaizen.sh log --from technical-validator --where "<command, URL or file:line>" "<what you saw>"
+   scripts/kaizen.sh log --from <your label> --where "<command, URL or file:line>" "<what you saw>"
    ```
 
 6. **Return only the report path.** Do not summarise the findings.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CommandResult, HookInput, HookWorld } from '../check.core.ts';
-import { PASS } from '../check.core.ts';
+import { ACTED } from '../check.core.ts';
 import { sessionEnv } from './session-env.core.ts';
 
 const INPUT: HookInput = { hook_event_name: 'SessionStart' };
@@ -27,7 +27,7 @@ describe('sessionEnv gives the session shell a TMPDIR, so no $TMPDIR file lands 
   it('makes a session folder and exports it when TMPDIR is empty', () => {
     const { world, calls } = createWorld({ CLAUDE_ENV_FILE: '/env', TMPDIR: '' });
 
-    expect(sessionEnv.run(INPUT, world)).toBe(PASS);
+    expect(sessionEnv.run(INPUT, world)).toBe(ACTED);
     expect(calls).toEqual([
       ['mktemp', '-d', '/tmp/claude-session.XXXXXX', undefined],
       ['tee', '-a', '/env', 'export TMPDIR=/tmp/claude-session.Ab12Cd\n'],

@@ -121,10 +121,10 @@ const PLAN_SCHEMA = verdictSchema(
   ['sha', 'slices'],
 );
 const WORK_SCHEMA = verdictSchema({ sha: { type: 'string' } }, ['sha']);
-const INTEGRATE_SCHEMA = verdictSchema(
-  { sha: { type: 'string' }, stamp: { type: 'string' }, baseRef: { type: 'string' } },
-  ['sha', 'stamp', 'baseRef'],
-);
+const INTEGRATE_SCHEMA = verdictSchema({ sha: { type: 'string' }, stamp: { type: 'string' } }, [
+  'sha',
+  'stamp',
+]);
 const VISUAL_SETUP_SCHEMA = verdictSchema(
   {
     devUrl: { type: 'string' },
@@ -132,6 +132,7 @@ const VISUAL_SETUP_SCHEMA = verdictSchema(
     evidenceDir: { type: 'string' },
     failUrl: { type: 'string' },
     rowsToCheck: { type: 'string' },
+    testData: { type: 'string' },
     designPath: { type: 'string' },
   },
   ['devUrl', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
@@ -252,7 +253,7 @@ async function integrate(phaseTitle) {
       '',
       `- Run \`git merge --ff-only ${work.head}\`. When it refuses because the branch moved, cherry-pick onto the branch the commits of ${work.head} it lacks, oldest first.`,
       '- Run `git push -u origin HEAD` alone in its Bash call and read what pre-push prints. A refused push is status failed, with the gate and its message as summary. Fix nothing yourself.',
-      '- Return sha (`git rev-parse HEAD`), stamp (`date -u +%Y-%m-%d-%H%M`, printed, never typed) and baseRef (`git merge-base origin/main HEAD`, 40 characters).',
+      '- Return sha (`git rev-parse HEAD`) and stamp (`date -u +%Y-%m-%d-%H%M`, printed, never typed).',
       'Add, commit and change no file.',
     ].join('\n'),
     { label, phase: phaseTitle, schema: INTEGRATE_SCHEMA, effort: 'low' },
@@ -369,11 +370,9 @@ async function review(kind, run, previousReport) {
   let inputs = [
     `- spec_path: ${specPath}`,
     `- plan_path: ${planPath}`,
-    `- base_ref: ${integrated.baseRef}`,
     `- app_pkg: ${workspace}`,
     `- report_path: ${validationDir}/technical-validation-${integrated.stamp}.md`,
-    `- round: ${run}`,
-    `- previous_report: ${previousReport || 'none'}`,
+    `- work_dir: <scratchpad>/${label}`,
   ];
   let found = `the report is in the validator's worktree, which \`git worktree list\` names, at the report_path above. Copy it to the same path in yours.`;
   if (kind === 'visual') {
@@ -384,7 +383,7 @@ async function review(kind, run, previousReport) {
           '',
           `- Start the dev server of each app the spec asserts on, with \`scripts/dev-server.sh start <app> --as ${label}\`. Return as devUrl every URL it prints with the seeded sign-in.`,
           `- Build the run paths under ${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir relative to the repository root, and failUrl. Create neither: the validator writes them in its own worktree.`,
-          `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody.`,
+          `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody. Then also return testData, the report under ${validationDir} that holds a "## Test data" section.`,
           '- When the spec links a design artifact, save it and return designPath.',
           'Commit nothing.',
         ].join('\n'),
@@ -396,8 +395,10 @@ async function review(kind, run, previousReport) {
       `- dev_url: ${setup.devUrl}`,
       `- report_path: ${setup.reportPath}`,
       `- evidence_dir: ${setup.evidenceDir}`,
+      `- work_dir: <scratchpad>/${label}`,
       `- fail_url: ${setup.failUrl}`,
       `- rows_to_check: ${setup.rowsToCheck}`,
+      ...(setup.testData ? [`- test_data: ${setup.testData}`] : []),
       ...(setup.designPath ? [`- design_path: ${setup.designPath}`] : []),
       ...(start.hasDesignBundle
         ? [
