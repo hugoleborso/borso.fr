@@ -13,7 +13,7 @@ import {
   selectNewClipOffsetSeconds,
   selectNextLanePosition,
   selectPlayedPassage,
-  keepInTimelineHeight,
+  keepOnTimeline,
 } from './sketch-timeline.core';
 
 const COMPOSITION = {
@@ -227,40 +227,48 @@ describe('buildClipDragAnnouncements', () => {
   });
 });
 
-function rowFrom(top: number, height: number) {
-  return { top, height, bottom: top + height, left: 0, right: 100, width: 100 };
+function boxFrom(left: number, top: number, width: number, height: number) {
+  return { left, top, width, height, right: left + width, bottom: top + height };
 }
 
-describe('keepInTimelineHeight', () => {
-  const transform = { x: 40, y: 0, scaleX: 1, scaleY: 1 };
-  const clip = rowFrom(180, 40);
-  const timeline = rowFrom(150, 130);
+describe('keepOnTimeline', () => {
+  const still = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  const timeline = boxFrom(150, 150, 200, 130);
+  const clip = boxFrom(200, 180, 100, 40);
 
   it.each([
-    ['stops at the top', -98, -30],
-    ['follows the finger inside', 50, 50],
-    ['stops at the bottom', 200, 60],
-  ])('%s of the timeline', (_name, travel, kept) => {
+    ['follows the finger inside', { x: -20, y: 50 }, { x: -20, y: 50 }],
+    ['stops at the top', { x: 0, y: -98 }, { x: 0, y: -30 }],
+    ['stops at the bottom', { x: 0, y: 200 }, { x: 0, y: 60 }],
+    ['keeps 44 px in view on the left', { x: -300, y: 0 }, { x: -106, y: 0 }],
+    ['keeps 44 px in view on the right', { x: 300, y: 0 }, { x: 106, y: 0 }],
+  ])('%s', (_name, travel, kept) => {
     expect(
-      keepInTimelineHeight({
-        transform: { ...transform, y: travel },
+      keepOnTimeline({
+        transform: { ...still, ...travel },
         activeNodeRect: clip,
         scrollableAncestorRects: [timeline],
       }),
-    ).toEqual({ ...transform, y: kept });
+    ).toEqual({ ...still, ...kept });
+  });
+
+  it('keeps the whole of a clip narrower than 44 px in view', () => {
+    const narrow = boxFrom(200, 180, 16, 40);
+    const kept = keepOnTimeline({
+      transform: { ...still, x: 300 },
+      activeNodeRect: narrow,
+      scrollableAncestorRects: [timeline],
+    });
+    expect(kept.x).toBe(134);
   });
 
   it.each([
     ['clip', null, [timeline]],
     ['timeline', clip, []],
   ])('leaves the drag alone before the %s is measured', (_name, activeNodeRect, rects) => {
-    const far = { ...transform, y: 500 };
+    const far = { ...still, x: 500, y: 500 };
     expect(
-      keepInTimelineHeight({
-        transform: far,
-        activeNodeRect,
-        scrollableAncestorRects: rects,
-      }),
+      keepOnTimeline({ transform: far, activeNodeRect, scrollableAncestorRects: rects }),
     ).toEqual(far);
   });
 });

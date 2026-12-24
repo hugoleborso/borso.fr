@@ -1,5 +1,6 @@
 /** @Feature practice-mode */
 
+import { clamp } from '../../lib/clamp.utils';
 import type { Lineup } from '@domain/lineup.core';
 import { bandDayOf } from '@domain/session-schedule.core';
 import { z } from 'zod';
@@ -114,21 +115,17 @@ export function selectPracticeAnchor(
   return arrival;
 }
 
-function clampIndex(index: number, songCount: number): number {
-  return Math.min(Math.max(index, FIRST_INDEX), songCount - 1);
-}
-
 // @FollowsBlueprint core-decision
 export function resolvePracticeIndex(
   songs: readonly PracticeSong[],
   stored: StoredPracticePosition | null,
   now: Date,
 ): number {
-  if (songs.length === 0 || stored === null) return FIRST_INDEX;
+  if (stored === null) return FIRST_INDEX;
   if (stored.day !== bandDayOf(now)) return FIRST_INDEX;
   const storedSongIndex = songs.findIndex((song) => song.entryId === stored.entryId);
   if (storedSongIndex >= FIRST_INDEX) return storedSongIndex;
-  return clampIndex(stored.index, songs.length);
+  return clamp(stored.index, FIRST_INDEX, songs.length - 1);
 }
 
 export interface PracticePosition {

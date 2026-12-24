@@ -8,7 +8,7 @@ import {
   buildClipDragAnnouncements,
   type ClipPosition,
   isTapRightAfterDrag,
-  keepInTimelineHeight,
+  keepOnTimeline,
   NEVER_DRAGGED_AT_MS,
   type SketchTimelineView,
   selectDroppedClip,
@@ -33,7 +33,7 @@ export interface SketchTimelineProps {
 
 const ROW_CLASS = 'border-t border-rule';
 const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
-const DRAG_MODIFIERS = [keepInTimelineHeight];
+const DRAG_MODIFIERS = [keepOnTimeline];
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
 
 interface SketchLaneTrackProps {

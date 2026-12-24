@@ -1,5 +1,7 @@
 /** @Feature setlists */
 
+import { clamp } from '../../lib/clamp.utils';
+
 const STEP_BY_KEY: Readonly<Record<string, number>> = {
   ArrowRight: 1,
   ArrowUp: 1,
@@ -9,10 +11,6 @@ const STEP_BY_KEY: Readonly<Record<string, number>> = {
 
 const HOME_KEY = 'Home';
 const END_KEY = 'End';
-
-function clampLevel(level: number, minimum: number, maximum: number): number {
-  return Math.min(Math.max(level, minimum), maximum);
-}
 
 // @FollowsBlueprint utils-pure-module
 export function buildEnergyLevels(minimum: number, maximum: number): readonly number[] {
@@ -30,5 +28,5 @@ export function levelFromKey(
   if (key === END_KEY) return maximum;
   const step = STEP_BY_KEY[key];
   if (step === undefined) return null;
-  return clampLevel(current + step, minimum, maximum);
+  return clamp(current + step, minimum, maximum);
 }

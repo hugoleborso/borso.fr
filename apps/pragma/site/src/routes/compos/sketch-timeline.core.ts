@@ -1,5 +1,6 @@
 /** @Feature sketches */
 
+import { clamp } from '../../lib/clamp.utils';
 import type { Modifier } from '@dnd-kit/core';
 import { selectTimelineLengthSeconds, snapOffsetSeconds } from '@domain/sketch.core';
 import { formatDuration } from '../../components/molecules/song-duration.utils';
@@ -8,6 +9,7 @@ import { DETAIL_SEPARATOR, formatPassageRange } from '../inspirations/inspiratio
 
 export const PIXELS_PER_SECOND = 8;
 export const RULER_TICK_SECONDS = 10;
+export const HELD_CLIP_SHOWN_PIXELS = 44;
 export const TAP_AFTER_DRAG_MILLISECONDS = 400;
 
 export interface PassageSource {
@@ -233,7 +235,7 @@ export function buildClipDragAnnouncements(
 }
 
 // @FollowsBlueprint core-decision
-export function keepInTimelineHeight({
+export function keepOnTimeline({
   transform,
   activeNodeRect: clip,
   scrollableAncestorRects: [timeline],
@@ -242,6 +244,10 @@ export function keepInTimelineHeight({
   'transform' | 'activeNodeRect' | 'scrollableAncestorRects'
 >): ReturnType<Modifier> {
   if (clip === null || timeline === undefined) return transform;
-  const lowest = Math.min(transform.y, timeline.bottom - clip.bottom);
-  return { ...transform, y: Math.max(timeline.top - clip.top, lowest) };
+  const shown = Math.min(clip.width, HELD_CLIP_SHOWN_PIXELS);
+  return {
+    ...transform,
+    x: clamp(transform.x, timeline.left + shown - clip.right, timeline.right - shown - clip.left),
+    y: clamp(transform.y, timeline.top - clip.top, timeline.bottom - clip.bottom),
+  };
 }
