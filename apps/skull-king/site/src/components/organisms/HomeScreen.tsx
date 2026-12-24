@@ -28,11 +28,13 @@ import { loadLastPirate, loadRegulars, saveLastPirate, saveRegulars } from '@sit
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
+import { ScrollList } from '../atoms/ScrollList';
+import { ShipWindow } from '../atoms/ShipWindow';
 import { TextInput } from '../atoms/TextInput';
-import { MyGamesStrip } from '../molecules/MyGamesStrip';
 import { RosterMark } from '../molecules/RosterMark';
 import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
 import { AccountSheet } from './AccountSheet';
+import { MyGamesSheet } from './MyGamesSheet';
 import { PirateSheet } from './PirateSheet';
 
 // @FollowsBlueprint organism-form-of-closed-choices
@@ -46,6 +48,7 @@ export function HomeScreen() {
   const [isNaming, setIsNaming] = useState(false);
   const [editedSeat, setEditedSeat] = useState<number | null>(null);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [isGamesOpen, setIsGamesOpen] = useState(false);
   const account = useMe().data ?? null;
   const myGames = useMyGames(account !== null);
 
@@ -54,14 +57,18 @@ export function HomeScreen() {
   const absentRegulars = selectAbsentRegulars(regulars, seated);
   const canAdd = canSeatAnother(seated);
   const recentGames = sortNewestFirst(myGames.data ?? []);
+  const shownRejection = isNaming ? null : readRejectionCode(createGame.error);
   const edited = editedSeat === null ? undefined : table[editedSeat];
 
   const nameForm = useForm({
     defaultValues: { name: '' },
     onSubmit: ({ value, formApi }) => {
-      setTable(seatPlayer(table, selectTypedSeat(value.name, regulars, lastPirate, seated)));
+      const typed = selectTypedSeat(value.name, regulars, lastPirate, seated);
+      setTable(seatPlayer(table, typed));
+      focusWhenPainted(`[aria-label="${CSS.escape(t('home.editPlayer', { name: typed.name }))}"]`);
       formApi.reset();
       setIsNaming(false);
+      if (createGame.isError) createGame.reset();
     },
   });
 
@@ -81,70 +88,75 @@ export function HomeScreen() {
           saveRegulars(seated);
           void navigate(buildGameSearch(game.joinCode, 'invite'));
         },
+        onError: () => {
+          setIsNaming(false);
+        },
       },
     );
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-8 px-4 pt-14 pb-6">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6">
       <h1 className="m-0 text-center font-display text-6xl leading-none font-normal text-gilt">
         {t('appName')}
       </h1>
 
-      <ul className="m-0 grid list-none grid-cols-4 gap-x-2 gap-y-4 p-0">
-        {accountSeat === null ? null : (
-          <RosterMark
-            player={accountSeat}
-            isSeated
-            label={t('account.title')}
-            onPress={() => {
-              setIsAccountOpen(true);
-            }}
-          />
-        )}
-        {table.map((player, seat) => (
-          <RosterMark
-            key={seat}
-            player={player}
-            isSeated
-            label={t('home.editPlayer', { name: player.name })}
-            onPress={() => {
-              setEditedSeat(seat);
-            }}
-          />
-        ))}
-        {canAdd
-          ? absentRegulars.map((regular) => (
-              <RosterMark
-                key={regular.name}
-                player={regular}
-                isSeated={false}
-                label={t('home.addRegular', { name: regular.name })}
-                onPress={() => {
-                  setTable(seatPlayer(table, regular));
-                }}
-              />
-            ))
-          : null}
-        {canAdd ? (
-          <li className="flex flex-col items-center">
-            <Button
-              variant="dashed"
-              aria-label={t('home.addPlayer')}
-              aria-expanded={isNaming}
-              onClick={() => {
-                setIsNaming(true);
+      <ShipWindow>
+        <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
+          {accountSeat === null ? null : (
+            <RosterMark
+              player={accountSeat}
+              isSeated
+              label={t('account.title')}
+              onPress={() => {
+                setIsAccountOpen(true);
               }}
-            >
-              <Glyph name="plus" className="size-6.5" />
-            </Button>
-          </li>
-        ) : null}
-      </ul>
+            />
+          )}
+          {table.map((player, seat) => (
+            <RosterMark
+              key={seat}
+              player={player}
+              isSeated
+              label={t('home.editPlayer', { name: player.name })}
+              onPress={() => {
+                setEditedSeat(seat);
+              }}
+            />
+          ))}
+          {canAdd
+            ? absentRegulars.map((regular) => (
+                <RosterMark
+                  key={regular.name}
+                  player={regular}
+                  isSeated={false}
+                  label={t('home.addRegular', { name: regular.name })}
+                  onPress={() => {
+                    setTable(seatPlayer(table, regular));
+                  }}
+                />
+              ))
+            : null}
+          {canAdd ? (
+            <li className="flex min-h-22.5 flex-col items-center">
+              <Button
+                variant="dashed"
+                aria-label={t('home.addPlayer')}
+                aria-expanded={isNaming}
+                onClick={() => {
+                  setIsNaming(true);
+                }}
+              >
+                <Glyph name="plus" className="size-6.5" />
+              </Button>
+            </li>
+          ) : null}
+        </ScrollList>
+      </ShipWindow>
 
       {isNaming ? (
         <form
-          className="m-0 flex gap-2"
+          className="m-0 flex gap-2 px-4"
           onSubmit={(event) => {
             event.preventDefault();
             void nameForm.handleSubmit();
@@ -174,17 +186,8 @@ export function HomeScreen() {
         </form>
       ) : null}
 
-      {recentGames.length === 0 ? null : (
-        <MyGamesStrip
-          games={recentGames}
-          onOpen={(code) => {
-            void navigate(buildGameSearch(code, null));
-          }}
-        />
-      )}
-
-      <div className="mt-auto flex flex-col gap-4">
-        <ErrorNote code={readRejectionCode(createGame.error)} selectKey={selectCreateErrorKey} />
+      <div className="flex flex-col gap-4 px-4">
+        <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
         <Button
           variant="primary"
           disabled={!canStartGame(seated) || createGame.isPending}
@@ -231,6 +234,19 @@ export function HomeScreen() {
               <Glyph name="key" />
             </Button>
           ) : null}
+          {recentGames.length === 0 ? null : (
+            <Button
+              variant="surface"
+              size="large"
+              aria-label={t('account.myGames')}
+              title={t('account.myGames')}
+              onClick={() => {
+                setIsGamesOpen(true);
+              }}
+            >
+              <Glyph name="history" />
+            </Button>
+          )}
           <joinForm.Subscribe selector={(state) => isCompleteJoinCode(state.values.code)}>
             {(canJoin) => (
               <Button
@@ -257,6 +273,19 @@ export function HomeScreen() {
           onClose={() => {
             setIsAccountOpen(false);
             focusWhenPainted(`[aria-label="${CSS.escape(t('account.title'))}"]`);
+          }}
+        />
+      ) : null}
+
+      {isGamesOpen ? (
+        <MyGamesSheet
+          games={recentGames}
+          onOpen={(code) => {
+            void navigate(buildGameSearch(code, null));
+          }}
+          onClose={() => {
+            setIsGamesOpen(false);
+            focusWhenPainted(`[aria-label="${CSS.escape(t('account.myGames'))}"]`);
           }}
         />
       ) : null}

@@ -20,6 +20,7 @@ import {
   requireDiscoverableCredential,
 } from './account-answer.core';
 import { sendingAccountEmailFrom } from './account-email.setup';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { isCookieSecure, readGoogleClientId, readRelyingParty } from './accounts.environment';
 import { lendAccountHandlingDatabase, movePlayerRecords } from './accounts.repository';
 import { authUserTable } from './accounts.schema';
@@ -81,6 +82,7 @@ function buildSettings(): AccountHandlingOptions<ArchipelPlugins, typeof PLAYER_
     },
     allowsPasswordSignUp: true,
     sendAccountEmail: sendingAccountEmailFrom(relyingParty.origin),
+    recordFailure: addWideEventFields,
     ...buildGoogle(),
     userAdditionalFields: PLAYER_FIELDS,
     plugins: [

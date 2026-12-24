@@ -22,7 +22,7 @@ import { joinSummaryItems } from '../molecules/summary-line.utils';
 const MOBILE_HIDDEN_COLUMN_IDS = new Set(['city', 'capacity', 'owner', 'mood']);
 
 const ROW_OPENING_BUTTON_CLASS =
-  'flex-col items-start justify-center gap-0 text-meta after:absolute after:inset-0';
+  'flex-col items-start justify-center gap-0 text-meta wrap-anywhere after:absolute after:inset-0';
 
 const ROW_OVERLAY_ESCAPING_CLASS = 'relative z-10';
 const UNSORTED_ICON_CLASS = 'ml-1 inline-block text-ink-faint';
@@ -209,7 +209,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
                 key={cell.id}
                 className={composeClassName(
                   isName && 'flex-1 min-w-0',
-                  isHiddenOnMobile && 'hidden md:inline',
+                  isHiddenOnMobile && 'hidden max-w-1/5 wrap-anywhere md:inline',
                 )}
               >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

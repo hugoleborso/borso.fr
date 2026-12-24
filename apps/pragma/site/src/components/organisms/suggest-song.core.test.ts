@@ -10,9 +10,9 @@ const QUIET = {
 
 // @FollowsBlueprint test-pure-unit
 describe('choosing the one line the suggestion field shows', () => {
-  it('invites the visitor to type before anything has been searched', () => {
+  it('stays quiet before anything has been searched', () => {
     expect(selectSuggestionOutcome(QUIET)).toEqual({
-      messageKey: 'audience.suggestHint',
+      messageKey: null,
       isFailure: false,
     });
   });
@@ -59,7 +59,7 @@ describe('choosing the one line the suggestion field shows', () => {
 
   it('reads an absent error the same way whether it is null or undefined', () => {
     expect(selectSuggestionOutcome({ ...QUIET, searchError: undefined })).toEqual({
-      messageKey: 'audience.suggestHint',
+      messageKey: null,
       isFailure: false,
     });
   });

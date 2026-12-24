@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { WeatherDot } from '../atoms/WeatherDot';
 import { GraphListRow } from '../molecules/GraphListRow';
 import { QueryState } from '../molecules/QueryState';
@@ -32,7 +33,7 @@ export function TopicsView({ today, onCentre }: TopicsViewProps): JSX.Element {
   return (
     <>
       {peopleState}
-      <ul className="min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
+      <ScrollingList className="flex-1">
         {topics.data.topics.map((topic) => {
           const wordsKey = selectWeatherWordsKey(topic.weather);
           const people =
@@ -50,7 +51,7 @@ export function TopicsView({ today, onCentre }: TopicsViewProps): JSX.Element {
             />
           );
         })}
-      </ul>
+      </ScrollingList>
     </>
   );
 }

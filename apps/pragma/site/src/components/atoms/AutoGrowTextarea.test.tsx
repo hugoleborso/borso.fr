@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoGrowTextarea } from './AutoGrowTextarea';
 
 const BORDER_HEIGHT_PX = 2;
@@ -58,6 +58,42 @@ describe('a textarea that grows to fit its text', () => {
     await finishLoadingFonts();
 
     expect(notes.style.height).toBe(`${String(WEB_FONT_TEXT_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
+  });
+
+  it('fits its text once the tab that hid it is shown', () => {
+    const observed: { notify: () => void } = { notify: DO_NOTHING };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(notify: () => void) {
+          observed.notify = notify;
+        }
+        observe = DO_NOTHING;
+        disconnect = DO_NOTHING;
+      },
+    );
+    layout.textHeightPx = 0;
+    render(<AutoGrowTextarea aria-label="Notes" defaultValue={NOTE} />);
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+
+    layout.textHeightPx = TYPED_TEXT_HEIGHT_PX;
+    Object.defineProperty(notes, 'clientWidth', { value: 300 });
+    observed.notify();
+
+    expect(notes.style.height).toBe(`${String(TYPED_TEXT_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
+    vi.unstubAllGlobals();
+  });
+
+  it('fits a note that arrives after the sheet is open, and goes back to its rows once emptied', () => {
+    layout.textHeightPx = WEB_FONT_TEXT_HEIGHT_PX;
+    const view = render(<AutoGrowTextarea aria-label="Notes" value="" onChange={DO_NOTHING} />);
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    expect(notes.style.height).toBe('');
+    layout.textHeightPx = TYPED_TEXT_HEIGHT_PX;
+    view.rerender(<AutoGrowTextarea aria-label="Notes" value={NOTE} onChange={DO_NOTHING} />);
+    expect(notes.style.height).toBe(`${String(TYPED_TEXT_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
+    view.rerender(<AutoGrowTextarea aria-label="Notes" value="" onChange={DO_NOTHING} />);
+    expect(notes.style.height).toBe('');
   });
 
   it('grows with what the member types', () => {

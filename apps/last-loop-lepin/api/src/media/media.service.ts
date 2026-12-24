@@ -1,4 +1,5 @@
 import { createPresignedUpload, type PresignedUpload } from './media.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 
@@ -15,5 +16,6 @@ export async function presignRunnerPhotoUpload(
   input: PresignAdminInput,
   now: Date,
 ): Promise<PresignedUpload> {
+  addWideEventFields({ 'media.content_type': input.contentType });
   return createPresignedUpload(input, now);
 }

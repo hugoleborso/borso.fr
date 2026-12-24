@@ -57,7 +57,7 @@ describe('the export job handler', () => {
     expect(reportUnhandledError).toHaveBeenCalledExactlyOnceWith(failure);
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { 'scheduled.job': 'export', outcome: 'failed', 'error.message': 'the export answered 503' },
+      { 'scheduled.job': 'export', outcome: 'failed', 'error.type': 'Error' },
     ]);
   });
 });

@@ -4,8 +4,8 @@
   "you": "(toi)",
   "list": {
     "title": "Mes groupes",
-    "empty": "Aucun groupe. Crée-en un, ou crée-le depuis la table d’une partie finie.",
-    "emptyWithoutSession": "Aucun groupe pour l’instant. Joue une partie, puis touche « Garder ce groupe » sur l’écran de fin.",
+    "empty": "Aucun groupe.",
+    "emptyWithoutSession": "Aucun groupe. « Garder ce groupe » en crée un en fin de partie.",
     "failed": "Impossible de charger tes groupes.",
     "open": "Ouvrir le groupe {{name}}",
     "games_one": "{{count}} partie",
@@ -15,7 +15,6 @@
   },
   "create": {
     "open": "Créer un groupe",
-    "close": "Fermer",
     "label": "Nom du nouveau groupe",
     "fromTable": "Nom du groupe pour cette table",
     "placeholder": "Les Bâtisseurs",
@@ -44,8 +43,6 @@
     "points_other": "{{count}} points au total"
   },
   "games": {
-    "recent": "Dernières parties",
-    "all": "Toutes les parties",
     "empty": "Aucune partie finie pour l’instant.",
     "winner": "Gagnant : {{name}}",
     "replayToday": "Revoir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
@@ -58,7 +55,6 @@
   },
   "members": {
     "title": "Membres",
-    "howToJoin": "Toute personne qui s’assoit à une partie du groupe le rejoint.",
     "leave": "Quitter le groupe",
     "confirmLeave": "Oui, quitter",
     "stay": "Rester",
@@ -73,7 +69,7 @@
     "notMember": "Tu ne fais pas partie de ce groupe.",
     "withoutSession": "Tu ne fais pas partie de ce groupe sur ce téléphone.",
     "notFound": "Ce groupe n’existe pas.",
-    "howToJoin": "On rejoint un groupe en s’asseyant à l’une de ses parties. Demande son lien à un membre.",
+    "howToJoin": "Demande à un membre le lien d’une partie du groupe.",
     "home": "Retour à l’accueil"
   }
 }

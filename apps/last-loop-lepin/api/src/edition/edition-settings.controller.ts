@@ -17,7 +17,8 @@ const adminEditionSettingsRouter = new Hono()
       const settings = await getEditionSettingsOfExistingEdition(context.req.param('slug'));
       return context.json({ settings });
     } catch (error) {
-      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       throw error;
     }
   })
@@ -35,7 +36,7 @@ const adminEditionSettingsRouter = new Hono()
         return context.json({ settings });
       } catch (error) {
         if (error instanceof EditionNotFoundError) {
-          return context.json({ error: error.message }, 404);
+          return context.json({ error: 'edition-not-found' }, 404);
         }
         throw error;
       }

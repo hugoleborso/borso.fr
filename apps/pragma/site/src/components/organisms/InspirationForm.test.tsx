@@ -119,9 +119,19 @@ describe('the inspiration form', () => {
     );
   });
 
+  it('keeps the message of a refused save out of the part that scrolls', async () => {
+    renderForm();
+    type('Title', 'Call me');
+    type('YouTube link', 'https://vimeo.com/1234');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const message = await screen.findByRole('alert');
+    expect(message.closest('[data-sheet-body]')).toBeNull();
+  });
+
   it('sets the start and end from the player’s current second', async () => {
     renderForm();
     type('YouTube link', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    fireEvent.click(screen.getByRole('tab', { name: 'Passage' }));
     await waitFor(() => expect(document.querySelector('[data-fake-player="true"]')).not.toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Set start here' }));
@@ -149,6 +159,18 @@ describe('the inspiration form', () => {
       expect(screen.getByRole('alert').textContent).toBe('The end has to come after the start.'),
     );
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('shows the song or the passage, never both, and comes back to the step a refusal is about', async () => {
+    renderForm();
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeTruthy();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Passage' }));
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Give the song a title.');
   });
 
   it('links to a YouTube search for the artist and the title', () => {

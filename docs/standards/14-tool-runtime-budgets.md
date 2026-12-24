@@ -197,13 +197,14 @@ for a push that changes a pure file. Cost is the product, not either factor.
 | --- | --- | --- |
 | oxfmt | staged files | `ci.yml`, `pnpm run format:check` |
 | oxlint, every rule, type-aware ones and unused directives included | staged files, in a program of the staged files | pre-push over the changed files; `ci.yml` |
-| Tooling type check | when `scripts/`, `.claude/skills/`, `eslint-rules/` or `tsconfig.json` change | `ci.yml` |
+| Tooling type check | when `scripts/`, `.claude/skills/`, `lint-rules/` or `tsconfig.json` change | `ci.yml` |
 | Blueprint index, convention drift | when source changes | `ci.yml` |
 | Dantotsu front matter | when the record changes or a path is removed; the staged entries only | `ci.yml` |
 | Architecture maps and the other reports | not run | not run: on demand only, through `scripts/reports.sh` or by dispatching `architecture.yml` or `pages.yml` |
 | Doc links | staged documents, and every document naming a removed path | `ci.yml` |
 | Named paths exist | staged files, and every file naming a removed path | `ci.yml` |
 | NUL bytes, package scripts, negative claims, racy pipelines, migration SQL, manifests, instruction tools | staged files only | `ci.yml` |
+| Copy length | staged translation catalogues, the texts the commit adds or edits | `ci.yml`, over the branch's changes |
 | Vocabulary paths | when a glossary or an `INVARIANTS.md` changes, a path under `apps/` is removed, or a test a `Held by` line names is edited | `ci.yml` |
 | Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except pragma's database suites, which run in `app-tests (pragma-e2e)` and `app-tests (pragma-assistants)`, each with a Postgres of its own; `full-suite.yml` runs them all on `main` |
 | Every other check in the hook | whole tree, when the commit touches its scope | `ci.yml` |

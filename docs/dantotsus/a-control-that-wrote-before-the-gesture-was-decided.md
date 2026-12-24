@@ -83,7 +83,7 @@ The first version of this entry called it level 4. A written bullet a reviewer r
 
 The same standard also explains why React Aria's `Slider` is not the fix: it "maps the pointer to an absolute spot on the track and writes on `pointerdown`, the defect of" this entry. React Aria 3.53.1 is in `apps/pragma/package.json`, so its primitives were checked and rejected for this reason.
 
-**Proposed:** one gesture primitive per site, such as a `useSlideGesture` hook holding `isDragIntent`, capture and `pointercancel`, and a rule under `eslint-rules/` that refuses `onPointerDown` and `onPointerMove` in JSX outside it. Every drag or slide would then wait for the browser's decision by construction, and a control that commits on press could not be written outside the primitive. `VoteDeck.tsx` and `EnergyMeter.tsx` would move onto it. `BidPad.tsx` holds a press-to-talk button, which acts on press by design, so the rule would need one named exception for it.
+**Proposed:** one gesture primitive per site, such as a `useSlideGesture` hook holding `isDragIntent`, capture and `pointercancel`, and a rule under `lint-rules/` that refuses `onPointerDown` and `onPointerMove` in JSX outside it. Every drag or slide would then wait for the browser's decision by construction, and a control that commits on press could not be written outside the primitive. `VoteDeck.tsx` and `EnergyMeter.tsx` would move onto it. `BidPad.tsx` holds a press-to-talk button, which acts on press by design, so the rule would need one named exception for it.
 
 **Proof it can fail:** `EnergyBar.test.tsx` replayed the scroll-then-cancel sequence and failed before `3b7b123`. That file went with `EnergyBar.tsx`. No check refuses the defect today.
 

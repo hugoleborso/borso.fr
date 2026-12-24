@@ -78,6 +78,17 @@ describe('MasteryMatrix', () => {
     expect(screen.getByRole('img', { name: 'Kazoo' }).textContent).toBe('Kazoo');
   });
 
+  it('shares the width of the phone between the members, so no column leaves the frame', async () => {
+    renderMatrix();
+    const table = await screen.findByRole('table');
+    expect(table.classList.contains('table-fixed')).toBe(true);
+    expect(table.closest('[class*="overflow-x"]')).toBeNull();
+    for (const score of screen.getAllByRole('textbox')) {
+      expect(score.classList.contains('w-full')).toBe(true);
+      expect(score.classList.contains('max-w-11')).toBe(true);
+    }
+  });
+
   it('closes on each member average in the footer', async () => {
     renderMatrix();
     await waitFor(() => expect(screen.getByLabelText('Ada Bass')).toHaveProperty('value', '4'));

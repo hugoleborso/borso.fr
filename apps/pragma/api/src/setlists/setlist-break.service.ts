@@ -25,6 +25,7 @@ import {
 import { didClaimSetlistWithin, runInOneSetlistTransaction } from './setlists.repository';
 import type { setlistBreakCreateSchema } from './setlists.schema';
 import { notifySetlistChangedById } from './setlists.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type BreakCreateInput = z.infer<typeof setlistBreakCreateSchema>;
 
@@ -34,6 +35,7 @@ export interface SetlistBreakView extends SetlistBreakRow {
 
 export async function getBreaks(setlistId: string): Promise<SetlistBreakView[]> {
   const [entries, breaks] = await Promise.all([listEntries(setlistId), listBreaks(setlistId)]);
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist.breaks': breaks.length });
   const songsBefore = countSongsBeforeEachBreak(mergeSetlistItems(entries, breaks));
   return breaks.map((row) => ({ ...row, songsBefore: songsBefore.get(row.id) ?? 0 }));
 }
@@ -50,6 +52,7 @@ export async function insertBreak(
   input: BreakCreateInput,
   actor: WriteActor,
 ): Promise<InsertBreakOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist_entry.id': input.afterEntryId });
   const { outcome, isNewBreak } = await runInOneSetlistTransaction(
     async (executor): Promise<{ outcome: InsertBreakOutcome; isNewBreak: boolean }> => {
       const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
@@ -77,6 +80,7 @@ export async function insertBreak(
       });
       const placed: SetlistItem = { id: breakId, kind: 'break', position: setlistBreak.position };
       await writeItemOrderWithin(executor, [...runningOrder, placed], orderedIds);
+      addWideEventFields({ 'setlist_break.id': breakId });
       return { outcome: { kind: 'ok', setlistBreak, breaks: [] }, isNewBreak: true };
     },
   );
@@ -94,6 +98,7 @@ export async function renameBreak(
 ): Promise<
   { kind: 'ok'; setlistBreak: SetlistBreakRow; breaks: SetlistBreakView[] } | { kind: 'not-found' }
 > {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist_break.id': breakId });
   const setlistBreak = await updateBreakLabel(setlistId, breakId, label);
   if (setlistBreak === null) return { kind: 'not-found' };
   await notifySetlistChangedById(setlistId, actor);
@@ -105,6 +110,7 @@ export async function removeBreakAndCompact(
   breakId: string,
   actor: WriteActor,
 ): Promise<{ kind: 'deleted'; breaks: SetlistBreakView[] } | { kind: 'not-found' }> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist_break.id': breakId });
   const outcome = await runInOneSetlistTransaction(async (executor): Promise<DeletionOutcome> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return 'not-found';

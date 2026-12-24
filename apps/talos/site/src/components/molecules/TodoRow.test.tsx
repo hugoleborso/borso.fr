@@ -144,6 +144,8 @@ describe('TodoRow', () => {
     const text = screen.getByText('Envoyer le CV');
     expect(text.className).toContain('line-through');
     expect(screen.getByText('taff').closest('.line-through')).toBeNull();
+    expect(text.parentElement?.textContent).toBe('Envoyer le CV taff prêt');
+    expect(screen.getByText('taff').className).not.toMatch(/\bml-/);
     expect(screen.getByText('prêt').closest('button')).not.toBeNull();
     expect(screen.getByText('en retard · mer. 2 déc.').className).toContain('text-danger');
     expect(screen.getByText('Revue Atlas').className).toContain('text-ink-muted');
@@ -163,6 +165,7 @@ describe('TodoRow', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     expect(link.closest('button')).toBeNull();
+    expect(link.className).not.toContain('-ml-2.5');
     expect(screen.getByText('Formulaire pré-rempli').closest('button')).toBeNull();
     link.addEventListener('click', (event) => event.preventDefault());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -181,5 +184,19 @@ describe('TodoRow', () => {
     renderRow({ readyLink: { href: 'https://example.com/salle', label: 'Ouvrir la démarche' } });
     const link = screen.getByRole('link', { name: 'Ouvrir la démarche' });
     expect(link.parentElement?.textContent).toBe('');
+    expect(link.className).toContain('-ml-2.5');
+  });
+
+  it('keeps the colour of its row in the circle, which hides the line behind it, and in the gap of its ring', () => {
+    renderRow({ emphasis: 'overdue' });
+    const { className } = screen.getByRole('checkbox');
+    expect(className).toContain('bg-surface in-[dialog]:not-checked:bg-surface-raised');
+    expect(className).toContain('ring-offset-surface in-[dialog]:ring-offset-surface-raised');
+  });
+
+  it('takes the colour of the sheet that holds it, since it covers its swipe layers', () => {
+    renderRow({});
+    const surface = screen.getByText('Envoyer le CV').closest('[style]');
+    expect(surface?.className).toContain('bg-surface in-[dialog]:bg-surface-raised');
   });
 });

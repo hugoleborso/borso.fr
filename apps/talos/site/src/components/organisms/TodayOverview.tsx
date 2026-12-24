@@ -1,5 +1,6 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { DayHeader } from './DayHeader';
 import { DayTodos } from './DayTodos';
@@ -8,27 +9,40 @@ import { PendingLearningsLink } from './PendingLearningsLink';
 import { WeekFocus } from './WeekFocus';
 import { WeekLoadPanel } from './WeekLoadPanel';
 
-type DayMode = 'today' | 'week';
+type DayMode = 'today' | 'week' | 'focus';
 
-const DAY_MODES: readonly DayMode[] = ['today', 'week'];
+const DAY_MODES: readonly DayMode[] = ['today', 'week', 'focus'];
 
-const MODE_LABEL_KEY = { today: 'today.mode.today', week: 'today.mode.week' } as const;
+const MODE_LABEL_KEY = {
+  today: 'today.mode.today',
+  week: 'today.mode.week',
+  focus: 'today.mode.focus',
+} as const;
+
+function TodayBody(): JSX.Element {
+  return (
+    <>
+      <PendingLearningsLink />
+      <NextMeeting />
+      <DayTodos />
+    </>
+  );
+}
 
 const MODE_BODY: Readonly<Record<DayMode, () => JSX.Element>> = {
-  today: DayTodos,
+  today: TodayBody,
   week: WeekLoadPanel,
+  focus: WeekFocus,
 };
 
-// @FollowsBlueprint organism-shell
+// @FollowsBlueprint organism-screen-that-cannot-scroll
 export function TodayOverview(): JSX.Element {
   const { t } = useTranslation();
   const [mode, setMode] = useState<DayMode>('today');
   const ModeBody = MODE_BODY[mode];
   return (
-    <div className="flex flex-col gap-3 min-h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-3">
+    <ScreenFrame className="gap-3 pb-3">
       <DayHeader />
-      <PendingLearningsLink />
-      <NextMeeting />
       <SegmentedFilter
         label={t('today.mode.label')}
         options={DAY_MODES.map((value) => ({ value, label: t(MODE_LABEL_KEY[value]) }))}
@@ -36,9 +50,6 @@ export function TodayOverview(): JSX.Element {
         onSelected={setMode}
       />
       <ModeBody />
-      <div className="mt-auto">
-        <WeekFocus />
-      </div>
-    </div>
+    </ScreenFrame>
   );
 }

@@ -60,6 +60,7 @@ vi.mock('../lib/queries/registration.queries', async (importOriginal) => ({
 const { AccountPage } = await import('./AccountPage');
 const { SignInPanel } = await import('../components/organisms/SignInPanel');
 
+const NO_REGISTRATION = "Tu n'as pas d'inscription pour cette édition.";
 const FORGOTTEN = 'Mot de passe oublié ?';
 const SIGNED_IN_ACCOUNT = {
   id: 'account-lou',
@@ -143,7 +144,7 @@ describe('AccountPage, a forgotten password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
     const message = (await screen.findByRole('status')).textContent;
     expect(server.resetRequest).toHaveBeenCalledWith({ json: { email: 'lou@example.fr' } });
-    expect(message).toMatch(/^Si un compte avec mot de passe existe pour cette adresse/);
+    expect(message).toMatch(/^Si ce compte existe/);
     expect(message).toContain('une heure');
     expect(message).toContain('indésirables');
   });
@@ -163,6 +164,8 @@ describe('AccountPage, a forgotten password', () => {
     server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
     globalThis.history.pushState({}, '', '/compte?reset=the-token');
     renderWithQueries(<AccountPage />);
+    const title = screen.getByRole('heading', { name: 'Nouveau mot de passe' });
+    expect(title.className).toBe('sr-only');
     const field = screen.getByLabelText('Nouveau mot de passe');
     expect(field.getAttribute('minlength')).toBe('8');
     expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -202,11 +205,11 @@ describe('AccountPage, a forgotten password', () => {
     cachedRegistration.isSuccess = true;
     server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
     renderWithQueries(<AccountPage />);
-    expect(await screen.findByText('Mon inscription')).toBeDefined();
+    expect(await screen.findByText(NO_REGISTRATION)).toBeDefined();
     server.me.mockResolvedValue(answering(200, { account: null }));
     await userEvent.click(screen.getByRole('button', { name: 'Déconnexion' }));
     expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
-    expect(screen.queryByText('Mon inscription')).toBeNull();
+    expect(screen.queryByText(NO_REGISTRATION)).toBeNull();
   });
 
   it('keeps the sign-in form when an account read before the sign-out answers after it', async () => {

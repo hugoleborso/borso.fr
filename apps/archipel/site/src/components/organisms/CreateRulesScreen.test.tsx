@@ -59,10 +59,24 @@ function readSwitch(label: string): string | null | undefined {
     ?.getAttribute('aria-checked');
 }
 
+function readStepperClasses(value: string): readonly string[] | undefined {
+  return [...document.querySelectorAll('[aria-live]')]
+    .find((shown) => shown.textContent === value)
+    ?.className.split(' ');
+}
+
 // @FollowsBlueprint test-component-render
 describe('CreateRulesScreen', () => {
   beforeEach(() => {
     resetDraft();
+  });
+
+  it('holds no scrolling area of its own, so a short phone scrolls the page alone', () => {
+    mount(<CreateRulesScreen />);
+    expect(document.querySelectorAll('[class*=overflow-y-auto]')).toHaveLength(0);
+    expect(document.querySelector('[data-page-shell]')?.className.split(' ')).toContain(
+      'min-h-full',
+    );
   });
 
   it('turns an expansion and the friendly robber on', () => {
@@ -83,6 +97,15 @@ describe('CreateRulesScreen', () => {
     expect(getButton(translate('rules.shorter')).disabled).toBe(true);
     press(translate('rules.longer'));
     expect(document.body.textContent).toContain(translate('seconds', { count: 60 }));
+  });
+
+  it('writes the points in the font of the big numbers, and a turn with no limit as a word', () => {
+    mount(<CreateRulesScreen />);
+    expect(readStepperClasses('10')).toContain('font-display');
+    expect(readStepperClasses(translate('rules.noTimer'))).toContain('text-lg');
+    expect(readStepperClasses(translate('rules.noTimer'))).not.toContain('font-display');
+    press(translate('rules.longer'));
+    expect(readStepperClasses(translate('seconds', { count: 60 }))).toContain('font-display');
   });
 
   it('swaps the turn timer for the rush clock in rush mode', () => {

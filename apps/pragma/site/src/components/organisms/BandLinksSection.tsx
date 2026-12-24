@@ -3,9 +3,11 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { PinnedControls } from '../atoms/PinnedControls';
 import {
   type BandLinkRecord,
   useAddBandLink,
@@ -20,8 +22,13 @@ import { useNewRecordId } from '../molecules/new-record-id.hook';
 const ROW_LINK_CLASS =
   'flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-body text-ink no-underline ' +
   'hover:bg-hover focus-visible:outline-3 focus-visible:outline-focus';
+
+export interface BandLinksSectionProps {
+  readonly pinnedArea: HTMLElement | null;
+}
+
 // @FollowsBlueprint organism-query-owning
-export function BandLinksSection(): JSX.Element {
+export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Element {
   const { t } = useTranslation();
   const list = useBandLinks();
   const add = useAddBandLink();
@@ -37,21 +44,20 @@ export function BandLinksSection(): JSX.Element {
   };
 
   return (
-    <section className="mt-6 sm:mt-8" aria-labelledby="band-links-title">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="band-links-title" className="m-0 font-sans text-heading text-ink">
-          {t('bandLinks.title')}
-        </h2>
-        <IconButton
+    <section>
+      <PinnedControls area={pinnedArea}>
+        <Button
           icon="plus"
           variant="secondary"
-          label={t('bandLinks.add')}
+          className="self-start"
           onClick={() => {
             newLink.renew();
             setIsAdding(true);
           }}
-        />
-      </div>
+        >
+          {t('bandLinks.add')}
+        </Button>
+      </PinnedControls>
       <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={t('bandLinks.title')}>
         {list.data?.bandLinks.map((bandLink) => (
           <li key={bandLink.id} className="flex items-center gap-2">
@@ -63,8 +69,8 @@ export function BandLinksSection(): JSX.Element {
             >
               <Icon name="link" className="text-accent" />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate">{bandLink.label}</span>
-                <span className="truncate text-meta text-ink-soft">
+                <span className="break-words">{bandLink.label}</span>
+                <span className="break-words text-meta text-ink-soft">
                   {readAddressHost(bandLink.url)}
                 </span>
               </span>

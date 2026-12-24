@@ -3,6 +3,7 @@ import type { QueuedTake } from '../../lib/take-queue.core';
 import {
   describeTakeRow,
   describeTakeSession,
+  isSessionNamedInRow,
   mergePendingTakes,
   selectPracticeTakes,
 } from './take-list.core';
@@ -108,6 +109,15 @@ describe('describeTakeSession', () => {
 });
 
 describe('describeTakeRow', () => {
+  it.each([
+    [0, null],
+    [1, 1],
+  ])('counts the comments of a take only when it has some, %i as %s', (commentCount, shown) => {
+    const [row] = mergePendingTakes([{ ...LISTED_OCTOBER_18, commentCount }], [], 'song-1');
+    if (row === undefined) throw new Error('the take is not listed');
+    expect(describeTakeRow(row, []).commentCount).toBe(shown);
+  });
+
   it('shows a listed take with its author, length and comment count', () => {
     const [row] = mergePendingTakes([LISTED_OCTOBER_18], [], 'song-1');
     if (row === undefined) throw new Error('expected one row');
@@ -182,5 +192,12 @@ describe('selectPracticeTakes', () => {
       selectedTakeId: 'e',
     });
     expect(takes.selectedTake).toBeNull();
+  });
+});
+
+describe('isSessionNamedInRow', () => {
+  it('names the session on the page of a song, not on the page of that session', () => {
+    expect(isSessionNamedInRow('song')).toBe(true);
+    expect(isSessionNamedInRow('session')).toBe(false);
   });
 });

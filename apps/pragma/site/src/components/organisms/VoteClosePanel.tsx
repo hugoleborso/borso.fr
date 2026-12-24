@@ -24,6 +24,7 @@ import { moveWithin, reorderByDrop } from '../../routes/setlists/vote-proposal.c
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { BottomActions } from '../atoms/BottomActions';
+import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
 import { VoteProposalRow } from './VoteProposalRow';
 
@@ -36,6 +37,8 @@ export interface VoteClosePanelProps {
   readonly onClose: (songIds: readonly string[]) => void;
   readonly onCancel: () => void;
 }
+
+type ProposalPart = 'kept' | 'left-out';
 
 const DRAG_ACTIVATION_DISTANCE_PX = 6;
 const DRAG_TOUCH_DELAY_MS = 200;
@@ -55,6 +58,7 @@ export function VoteClosePanel({
   const [keptSongIds, setKeptSongIds] = useState<string[]>(() =>
     proposal.map((tally) => tally.songId),
   );
+  const [shownPart, setShownPart] = useState<ProposalPart>('kept');
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
     useSensor(TouchSensor, {
@@ -67,70 +71,94 @@ export function VoteClosePanel({
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
 
   return (
-    <section className="flex flex-col gap-3 px-4 py-4">
-      <header className="flex items-baseline justify-between">
-        <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>
-        <span className="text-meta tabular-nums text-ink-soft">
-          {keptSongIds.length} / {targetSongCount}
-        </span>
-      </header>
-      {isOverTarget ? (
-        <p className="text-meta text-ink-soft m-0" role="status">
-          {t('voting.closeOverTarget')}
-        </p>
-      ) : null}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={(event: DragEndEvent) => {
-          setKeptSongIds(
-            reorderByDrop(keptSongIds, String(event.active.id), event.over?.id ?? null),
-          );
-        }}
-      >
-        <SortableContext items={keptSongIds} strategy={verticalListSortingStrategy}>
-          <ol className="list-none p-0 m-0 flex flex-col gap-2">
-            {keptSongIds.map((songId, position) => (
-              <VoteProposalRow
-                key={songId}
-                songId={songId}
-                title={findKnown(songsById, songId)?.title ?? ''}
-                points={proposal.find((tally) => tally.songId === songId)?.points ?? 0}
-                position={position}
-                isFirst={position === 0}
-                isLast={position === keptSongIds.length - 1}
-                onMoveUp={() => setKeptSongIds(moveWithin(keptSongIds, position, position - 1))}
-                onMoveDown={() => setKeptSongIds(moveWithin(keptSongIds, position, position + 1))}
-                onRemove={() =>
-                  setKeptSongIds(keptSongIds.filter((candidate) => candidate !== songId))
-                }
-              />
-            ))}
-          </ol>
-        </SortableContext>
-      </DndContext>
-      {leftOutSongs.length === 0 ? null : (
-        <div className="flex flex-col gap-2">
-          <span className="text-label tracking-wider uppercase text-ink-soft">
-            {t('voting.closeAddLabel')}
+    <section className="flex flex-col gap-3 px-4 sm:px-9">
+      <div className="sticky top-(--below-page-header) z-10 flex flex-col gap-2 bg-paper pt-4 lg:-mt-4">
+        <header className="flex items-baseline justify-between">
+          <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>
+          <span className="text-meta tabular-nums text-ink-soft">
+            {keptSongIds.length} / {targetSongCount}
           </span>
-          <ul className="list-none p-0 m-0 flex flex-col gap-2">
-            {leftOutSongs.map((song) => (
-              <li
-                key={song.id}
-                className="flex items-center gap-2 rounded-lg border border-dashed border-rule px-3 py-2"
-              >
-                <span className="flex-1 min-w-0 truncate text-ink-soft">{song.title}</span>
-                <IconButton
-                  icon="plus"
-                  label={t('voting.addToProposal')}
-                  onClick={() => setKeptSongIds([...keptSongIds, song.id])}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        </header>
+        {isOverTarget ? (
+          <p className="text-meta text-ink-soft m-0" role="status">
+            {t('voting.closeOverTarget')}
+          </p>
+        ) : null}
+        <SectionTabs
+          label={t('voting.closeTitle')}
+          tabs={[
+            {
+              value: 'kept',
+              label: t('voting.closeKept', { count: keptSongIds.length }),
+              icon: 'check',
+            },
+            {
+              value: 'left-out',
+              label: t('voting.closeLeftOut', { count: leftOutSongs.length }),
+              icon: 'close',
+            },
+          ]}
+          value={shownPart}
+          onChange={setShownPart}
+        />
+      </div>
+      {
+        {
+          kept: (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={(event: DragEndEvent) => {
+                setKeptSongIds(
+                  reorderByDrop(keptSongIds, String(event.active.id), event.over?.id ?? null),
+                );
+              }}
+            >
+              <SortableContext items={keptSongIds} strategy={verticalListSortingStrategy}>
+                <ol className="list-none p-0 m-0 flex flex-col gap-2">
+                  {keptSongIds.map((songId, position) => (
+                    <VoteProposalRow
+                      key={songId}
+                      songId={songId}
+                      title={findKnown(songsById, songId)?.title ?? ''}
+                      points={proposal.find((tally) => tally.songId === songId)?.points ?? 0}
+                      position={position}
+                      isFirst={position === 0}
+                      isLast={position === keptSongIds.length - 1}
+                      onMoveUp={() =>
+                        setKeptSongIds(moveWithin(keptSongIds, position, position - 1))
+                      }
+                      onMoveDown={() =>
+                        setKeptSongIds(moveWithin(keptSongIds, position, position + 1))
+                      }
+                      onRemove={() =>
+                        setKeptSongIds(keptSongIds.filter((candidate) => candidate !== songId))
+                      }
+                    />
+                  ))}
+                </ol>
+              </SortableContext>
+            </DndContext>
+          ),
+          'left-out': (
+            <ul className="list-none p-0 m-0 flex flex-col gap-2">
+              {leftOutSongs.map((song) => (
+                <li
+                  key={song.id}
+                  className="flex items-center gap-2 rounded-lg border border-dashed border-rule px-3 py-2"
+                >
+                  <span className="flex-1 min-w-0 break-words text-ink-soft">{song.title}</span>
+                  <IconButton
+                    icon="plus"
+                    label={t('voting.addToProposal')}
+                    onClick={() => setKeptSongIds([...keptSongIds, song.id])}
+                  />
+                </li>
+              ))}
+            </ul>
+          ),
+        }[shownPart]
+      }
       <BottomActions>
         <Button icon="close" type="button" variant="quiet" onClick={onCancel}>
           {t('common.cancel')}

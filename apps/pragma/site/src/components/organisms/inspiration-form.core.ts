@@ -37,6 +37,20 @@ export const INSPIRATION_FORM_REFUSAL_KEY = {
   'passage-too-long': 'inspirations.form.passageTooLong',
 } as const satisfies Readonly<Record<InspirationFormRefusal, ParseKeys>>;
 
+export const INSPIRATION_FORM_STEPS = [
+  { value: 'song', labelKey: 'inspirations.steps.song', icon: 'song' },
+  { value: 'passage', labelKey: 'inspirations.steps.passage', icon: 'play' },
+] as const;
+
+export type InspirationFormStep = (typeof INSPIRATION_FORM_STEPS)[number]['value'];
+
+export const STEP_BY_REFUSAL = {
+  'title-missing': 'song',
+  'not-a-youtube-link': 'song',
+  'end-not-after-start': 'passage',
+  'passage-too-long': 'passage',
+} as const satisfies Readonly<Record<InspirationFormRefusal, InspirationFormStep>>;
+
 const DEFAULT_PASSAGE_SECONDS = 10;
 
 export const EMPTY_INSPIRATION_FORM: InspirationFormValues = {

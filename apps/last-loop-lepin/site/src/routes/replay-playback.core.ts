@@ -28,6 +28,13 @@ export function clampToBounds(instantMs: number, bounds: ReplayBounds): number {
   return Math.min(bounds.endMs, Math.max(bounds.startMs, instantMs));
 }
 
+export const REPLAY_SEEK_STEP_MS = 1_000;
+
+function selectSoughtInstant(instantMs: number, bounds: ReplayBounds): number {
+  const isLastStopOfCursor = instantMs > bounds.endMs - REPLAY_SEEK_STEP_MS;
+  return isLastStopOfCursor ? bounds.endMs : clampToBounds(instantMs, bounds);
+}
+
 const WHOLE_SPAN = 1;
 
 export function replayFractionAt(instantMs: number, bounds: ReplayBounds): number {
@@ -92,7 +99,7 @@ export function seekPlayback(
   return {
     ...playback,
     isPlaying: isPlaybackRunning(playback, bounds, wallMs),
-    anchorReplayMs: clampToBounds(instantMs, bounds),
+    anchorReplayMs: selectSoughtInstant(instantMs, bounds),
     anchorWallMs: wallMs,
   };
 }

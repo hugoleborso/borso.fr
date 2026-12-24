@@ -7,19 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { readTextFromClipboard } from '../../lib/clipboard.adapter';
 import { readPdfTextItems } from '../../lib/pdf-text.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
-import { hasChosenChart } from '../../routes/catalog/chart-kind.utils';
+import { hasChosenChart, isChordTextKind } from '../../routes/catalog/chart-kind.utils';
 import { describeChordChartAdded } from '../../routes/catalog/chords-above-lyrics.core';
 import { layOutPdfText } from '../../routes/catalog/pdf-text-layout.core';
 import {
   canMoveChartCard,
   type SongChartCardDraft,
 } from '../../routes/catalog/song-chart-cards.core';
-import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
-import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { Input } from '../atoms/Input';
-import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
+import { inputVariants } from '../atoms/input.variants';
+import { composeClassName } from '../atoms/class-name.utils';
+import { FIELD_LABEL_CLASS, LabelledField } from '../atoms/LabelledField';
 import {
   type InstrumentToggleOption,
   InstrumentToggleGroup,
@@ -43,7 +43,6 @@ export interface SongChartCardProps {
 
 const CHORD_TEXT_ID_PREFIX = 'song-chord-text';
 const CHART_LABEL_ID_PREFIX = 'song-chart-label';
-const CHORD_TEXT_ROWS = 6;
 const IMAGE_ACCEPT = CHART_IMAGE_CONTENT_TYPES.join(',');
 const MOVE_UP = -1;
 const MOVE_DOWN = 1;
@@ -61,6 +60,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
   const [isReadingPdf, setIsReadingPdf] = useState(false);
   const isBusy = isReadingPdf || chartUpload.isBusy;
   const isChartChosen = hasChosenChart(props.card.kind);
+  const isChordText = isChordTextKind(props.card.kind);
   const canMoveUp = canMoveChartCard(props.index, props.cardCount, MOVE_UP);
   const canMoveDown = canMoveChartCard(props.index, props.cardCount, MOVE_DOWN);
   const labelId = `${CHART_LABEL_ID_PREFIX}-${String(props.index)}`;
@@ -107,52 +107,43 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-md bg-sunk p-3"
+      className="flex min-h-0 flex-1 flex-col gap-2 rounded-md bg-sunk p-2"
       aria-label={t('catalog.chordChartNumbered', { number: props.index + 1 })}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={composeClassName(FIELD_LABEL_CLASS, 'm-0')}>
-          {t('catalog.chordChartNumbered', { number: props.index + 1 })}
-        </h3>
-        <div className="flex items-center gap-1">
-          <IconButton
-            icon="chevU"
-            label={t('catalog.chartMoveUp')}
-            disabled={!canMoveUp}
-            onClick={() => props.onMove(MOVE_UP)}
-          />
-          <IconButton
-            icon="chevD"
-            label={t('catalog.chartMoveDown')}
-            disabled={!canMoveDown}
-            onClick={() => props.onMove(MOVE_DOWN)}
-          />
-          <IconButton icon="trash" label={t('catalog.chordsRemove')} onClick={props.onRemove} />
+      <div className="flex items-end gap-1">
+        <div className="min-w-0 flex-1">
+          <LabelledField id={labelId} label={t('catalog.chartLabel')}>
+            <Input
+              id={labelId}
+              type="text"
+              value={props.card.label}
+              placeholder={t('catalog.chartLabelPlaceholder')}
+              maxLength={SONG_CHART_LABEL_MAX_LENGTH}
+              onChange={(event) => props.onChange({ label: event.target.value })}
+            />
+          </LabelledField>
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <span className={FIELD_LABEL_CLASS}>{t('catalog.chartInstruments')}</span>
-        <InstrumentToggleGroup
-          label={t('catalog.chartInstruments')}
-          instruments={props.instruments}
-          selectedIds={props.card.instrumentIds}
-          onChange={(instrumentIds) => props.onChange({ instrumentIds })}
+        <IconButton
+          icon="chevU"
+          label={t('catalog.chartMoveUp')}
+          disabled={!canMoveUp}
+          onClick={() => props.onMove(MOVE_UP)}
         />
-        <p className="m-0 text-meta text-ink-soft">{t('catalog.chartInstrumentsHint')}</p>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label className={FIELD_LABEL_CLASS} htmlFor={labelId}>
-          {t('catalog.chartLabel')}
-        </label>
-        <Input
-          id={labelId}
-          type="text"
-          value={props.card.label}
-          placeholder={t('catalog.chartLabelPlaceholder')}
-          maxLength={SONG_CHART_LABEL_MAX_LENGTH}
-          onChange={(event) => props.onChange({ label: event.target.value })}
+        <IconButton
+          icon="chevD"
+          label={t('catalog.chartMoveDown')}
+          disabled={!canMoveDown}
+          onClick={() => props.onMove(MOVE_DOWN)}
         />
+        <IconButton icon="trash" label={t('catalog.chordsRemove')} onClick={props.onRemove} />
       </div>
+      <InstrumentToggleGroup
+        label={t('catalog.chartInstruments')}
+        everyoneLabel={t('catalog.chartInstrumentsAll')}
+        instruments={props.instruments}
+        selectedIds={props.card.instrumentIds}
+        onChange={(instrumentIds) => props.onChange({ instrumentIds })}
+      />
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
@@ -176,6 +167,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
           disabled={isBusy}
           onClick={() => pdfInput.current?.click()}
         />
+        {isChordText ? <SongChordPreview chordText={props.card.chordproText} /> : null}
         <input
           ref={photoInput}
           type="file"
@@ -220,20 +212,21 @@ function SongChartEditor(props: SongChartCardProps): JSX.Element | null {
   const chordTextId = `${CHORD_TEXT_ID_PREFIX}-${String(props.index)}`;
   if (props.card.kind === 'chordpro') {
     return (
-      <div className="flex flex-col gap-2">
-        <label className={FIELD_LABEL_CLASS} htmlFor={chordTextId}>
+      <div className="flex min-h-0 flex-1 flex-col gap-1">
+        <label
+          className={composeClassName(FIELD_LABEL_CLASS, 'max-sm:sr-only')}
+          htmlFor={chordTextId}
+        >
           {t('catalog.chordsTextLabel')}
         </label>
-        <AutoGrowTextarea
+        <textarea
           id={chordTextId}
           value={props.card.chordproText}
           onChange={(event) => props.onChordproChange(event.target.value)}
           placeholder={t('catalog.chordsTextPlaceholder')}
-          className="font-mono"
-          rows={CHORD_TEXT_ROWS}
+          className={composeClassName(inputVariants(), 'min-h-12 flex-1 resize-none font-mono')}
           maxLength={CHORDPRO_TEXT_MAX_LENGTH}
         />
-        <SongChordPreview chordText={props.card.chordproText} />
       </div>
     );
   }

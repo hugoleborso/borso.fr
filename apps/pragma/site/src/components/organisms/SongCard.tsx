@@ -41,12 +41,12 @@ export function SongCard({
     >
       <AlbumCover title={title} deezerAlbumId={deezerAlbumId} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-display text-title leading-tight">{title}</span>
+        <span className="break-words font-display text-title leading-tight">{title}</span>
         <span className="flex min-w-0 items-center gap-2 text-meta text-ink-soft">
           {instruments.length > 0 ? (
             <HeldInstrumentGlyphs instruments={instruments} size="sm" />
           ) : null}
-          <span className="truncate">{detail}</span>
+          <span className="min-w-0 break-words">{detail}</span>
         </span>
       </span>
       {chartKind === null ? null : <ChartKindIcon kind={chartKind} />}

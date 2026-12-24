@@ -1,7 +1,9 @@
+import { clsx } from 'clsx';
 import { IconButton } from './IconButton';
 
 interface StepperProps {
   readonly value: string;
+  readonly isWord?: boolean;
   readonly decreaseLabel: string;
   readonly increaseLabel: string;
   readonly onDecrease: () => void;
@@ -13,6 +15,7 @@ interface StepperProps {
 // @FollowsBlueprint molecule-presentational
 export function Stepper({
   value,
+  isWord = false,
   decreaseLabel,
   increaseLabel,
   onDecrease,
@@ -30,7 +33,10 @@ export function Stepper({
         onPress={onDecrease}
         isDisabled={!canDecrease}
       />
-      <span className="font-display min-w-6 text-center text-lg" aria-live="polite">
+      <span
+        className={clsx('min-w-6 text-center text-lg font-semibold', { 'font-display': !isWord })}
+        aria-live="polite"
+      >
         {value}
       </span>
       <IconButton

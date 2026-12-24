@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { Fragment, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, type CheckboxEmphasis } from '../atoms/Checkbox';
 import { Chip } from '../atoms/Chip';
@@ -57,14 +57,17 @@ function ReadyLine({
 }): JSX.Element {
   return (
     <div className="flex items-center gap-1 -mt-2 pb-2 pr-2 text-caption text-ink-muted">
-      {recap === null ? null : <span className="min-w-0 break-words">{recap}</span>}
+      {recap === null ? null : <span className="min-w-0 wrap-anywhere">{recap}</span>}
       <a
         href={link.href}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={link.label}
         onPointerDown={(event) => event.stopPropagation()}
-        className="inline-flex items-center justify-center shrink-0 size-9 -my-2 rounded-md text-patina"
+        className={composeClassName(
+          'inline-flex items-center justify-center shrink-0 size-9 -my-2 rounded-md text-patina',
+          recap === null ? '-ml-2.5' : '',
+        )}
       >
         <Icon name="external" size={16} />
       </a>
@@ -122,7 +125,7 @@ export function TodoRow({
         {...press.handlers}
         style={{ transform: `translateX(${String(press.swipeOffset)}px)` }}
         className={composeClassName(
-          'relative flex items-start gap-1 min-h-13 bg-surface touch-pan-y',
+          'relative flex items-start gap-1 min-h-13 bg-surface in-[dialog]:bg-surface-raised touch-pan-y',
           isSwipingRight || isSwipingLeft ? '' : 'transition-transform duration-150',
           PRESSABLE_CLASS_NAME,
         )}
@@ -141,12 +144,15 @@ export function TodoRow({
             onClick={onOpen}
             className="block w-full py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
           >
-            <p className="m-0 text-body-sm break-words">
+            <p className="m-0 text-body-sm wrap-anywhere">
               <span className={isDone ? 'text-ink-muted line-through' : 'text-ink'}>{text}</span>
               {tags.map((tag) => (
-                <Chip key={tag.label} tone={tag.tone} className="ml-1.5 h-5 align-[1px]">
-                  {tag.label}
-                </Chip>
+                <Fragment key={tag.label}>
+                  {' '}
+                  <Chip tone={tag.tone} className="h-5 align-[1px]">
+                    {tag.label}
+                  </Chip>
+                </Fragment>
               ))}
             </p>
             {notes.map((note) => (

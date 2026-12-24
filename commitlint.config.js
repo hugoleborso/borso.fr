@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+
 const DEPENDABOT_SIGN_OFF = /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/m;
 
 const isWrittenByDependabot = (message) => DEPENDABOT_SIGN_OFF.test(message);
@@ -16,8 +18,6 @@ const namesOnlyThisSession = ({ raw }) => {
   ];
 };
 
-const MOIS_DES_DARONS_BEFORE_ITS_RENAME = 'mois-du-daron';
-
 export default {
   extends: ['@commitlint/config-conventional'],
   ignores: [isWrittenByDependabot],
@@ -33,22 +33,13 @@ export default {
       2,
       'always',
       [
-        'archipel',
-        'banana-rush',
-        'borso-fr',
-        'borsouvertures',
-        'last-loop-lepin',
-        'mois-des-darons',
-        'pragma',
-        'skull-king',
-        'talos',
+        ...readdirSync(new URL('apps', import.meta.url)),
         'infra',
         'shared',
         'ci',
         'docs',
         'deps',
         'meta',
-        MOIS_DES_DARONS_BEFORE_ITS_RENAME,
       ],
     ],
   },

@@ -12,6 +12,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import type { ListedTopic } from '../../lib/queries/topics.queries';
 import { dismissToast } from '../../lib/toast.hook';
 import { ActionSheet } from './ActionSheet';
 import { ToastViewport } from './ToastViewport';
@@ -39,11 +40,11 @@ function serveAwaitedCommitment(): FetchStub {
   });
 }
 
-function renderTopics(): void {
+function renderTopics(topics: readonly ListedTopic[] = []): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
       <MemoryRouter>
-        <TodoTopics todos={[]} topics={[]} isSorted today={TODAY} />
+        <TodoTopics todos={[]} topics={topics} isSorted today={TODAY} />
         <ActionSheet />
         <ToastViewport />
       </MemoryRouter>
@@ -78,6 +79,19 @@ describe('the todos grouped by topic', () => {
     });
     cleanup();
     fetchStub?.restore();
+  });
+
+  it('wraps a long topic title instead of pushing the list sideways', async () => {
+    fetchStub = serveAwaitedCommitment();
+    const title = 'Atelier Acme avec Alexandre-Emmanuel de Montgolfier';
+    renderTopics([
+      { page: 'p/a', title, weather: null, reason: 'Attend un retour', commitmentPaths: [] },
+    ]);
+    const drawn = await screen.findByText(title);
+    expect(drawn.className).toContain('wrap-anywhere');
+    expect(drawn.className).not.toContain('shrink-0');
+    expect(drawn.parentElement?.className).toContain('flex-wrap');
+    expect(drawn.parentElement?.className).toContain('min-w-0');
   });
 
   it('deletes an awaited commitment from its long press sheet after a second sheet confirms it', async () => {

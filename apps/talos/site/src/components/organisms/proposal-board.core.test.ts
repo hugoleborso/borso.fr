@@ -46,9 +46,13 @@ describe('the swipe card of a pending proposal', () => {
     expect(
       selectReasonText(
         '## Contexte\n\n**Alice Martin** relance [[second-brain/projets/atlas|Atlas]] et [[second-brain/acme]].\n- voir [le fil](https://example.com) `vite`\n> cité',
+        undefined,
       ),
-    ).toBe('Contexte Alice Martin relance Atlas et acme. voir le fil vite cité');
-    expect(selectReasonText('  Une raison.\n')).toBe('Une raison.');
+    ).toBe('Contexte Alice Martin relance Atlas et Acme. voir le fil vite cité');
+    expect(selectReasonText('  Une raison.\n', undefined)).toBe('Une raison.');
+    expect(selectReasonText('Avec [[a/berenice]].', { 'a/berenice': 'Bérénice' })).toBe(
+      'Avec Bérénice.',
+    );
   });
 
   it('offers « Ouvrir » in the long-press sheet', () => {
@@ -96,7 +100,7 @@ describe('partitionProposals', () => {
   });
 
   it('puts every decided proposal in the history, newest first', () => {
-    expect(partitionProposals(proposals, TODAY).decided.map((item) => item.slug)).toEqual([
+    expect(partitionProposals(proposals, TODAY).settled.map((item) => item.slug)).toEqual([
       'refused',
       'done',
     ]);
@@ -109,7 +113,7 @@ describe('partitionProposals', () => {
     };
     const decidedLearning = { ...learning, slug: 'decided-learning', status: 'acceptee' };
     const parts = partitionProposals([learning, decidedLearning], TODAY);
-    expect([...parts.pending, ...parts.expired, ...parts.decided]).toEqual([]);
+    expect([...parts.pending, ...parts.settled]).toEqual([]);
   });
 });
 
@@ -133,12 +137,12 @@ describe('partitionProposals with expiry dates', () => {
     expect(partitionExpiring().pending.map((item) => item.slug)).toEqual(['last-day']);
   });
 
-  it('folds the undecided proposals past their date apart, newest first', () => {
-    expect(partitionExpiring().expired.map((item) => item.slug)).toEqual(['gone', 'gone-old']);
-  });
-
-  it('leaves a decided proposal in the history even past its date', () => {
-    expect(partitionExpiring().decided.map((item) => item.slug)).toEqual(['decided-late']);
+  it('puts the undecided proposals past their date in one history with the decided ones, newest first', () => {
+    expect(partitionExpiring().settled.map((item) => item.slug)).toEqual([
+      'gone',
+      'decided-late',
+      'gone-old',
+    ]);
   });
 });
 

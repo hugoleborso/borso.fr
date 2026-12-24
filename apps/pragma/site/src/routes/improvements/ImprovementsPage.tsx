@@ -12,9 +12,11 @@ import { Chip } from '../../components/atoms/Chip';
 import { Icon, type IconName } from '../../components/atoms/Icon';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
+import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
+import { ReadableText } from '../../components/molecules/ReadableText';
 import {
   ImprovementFormSheet,
   type ImprovementFormValues,
@@ -35,6 +37,7 @@ import {
   type ImprovementStatus,
   type StatusFilter,
   filterByStatus,
+  formatFilterLabel,
   readStatus,
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
@@ -146,7 +149,22 @@ export function ImprovementsPage(): JSX.Element {
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
-        <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
+        <div className="sm:hidden">
+          <FilterMenu
+            options={filterOptions.map((option) => ({
+              value: option.value,
+              label: formatFilterLabel(option.label, option.count),
+            }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </div>
+        <FilterPillGroup
+          options={filterOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="max-sm:hidden"
+        />
       </PageHeader>
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
         {isLoading ? (
@@ -173,7 +191,10 @@ export function ImprovementsPage(): JSX.Element {
             </Chip>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <ListRow onClick={() => editImprovement(row)} className="w-auto text-meta">
+                <ListRow
+                  onClick={() => editImprovement(row)}
+                  className="w-auto text-meta wrap-anywhere"
+                >
                   {row.title}
                 </ListRow>
                 <ImprovementKindBadge kind={row.kind} />
@@ -182,9 +203,11 @@ export function ImprovementsPage(): JSX.Element {
                 </Badge>
               </div>
               {row.details === '' ? null : (
-                <p className="text-meta text-ink-soft mt-1 mb-0 whitespace-pre-wrap">
-                  {row.details}
-                </p>
+                <ReadableText
+                  name={t('improvements.detailsField')}
+                  text={row.details}
+                  className="mt-1 text-meta text-ink-soft"
+                />
               )}
             </div>
             <Button

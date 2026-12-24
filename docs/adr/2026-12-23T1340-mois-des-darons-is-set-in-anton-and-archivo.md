@@ -1,6 +1,6 @@
 # ADR-2026-12-23T1340: mois-des-darons is set in Anton and Archivo, self-hosted
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-23
 - **Deciders:** Hugo Borsoni
 - **Tags:** mois-des-darons, fonts, dependency

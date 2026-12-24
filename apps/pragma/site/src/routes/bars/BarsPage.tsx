@@ -43,6 +43,7 @@ import {
   type BarFormSubmitPayload,
   BLANK_BAR_FORM,
   buildBarFormFromPlace,
+  isPlaceSearchOffered,
 } from './bar-form.core';
 import {
   applyBarWriteIntent,
@@ -124,6 +125,7 @@ export function BarsPage(): JSX.Element {
     [sortedBars, ownerNameOf, moodLabelOf, formInitial],
   );
 
+  const isPlaceSearchShown = formInitial !== null && isPlaceSearchOffered(formInitial);
   const template =
     outreachTemplateQuery.data === undefined
       ? null
@@ -172,7 +174,7 @@ export function BarsPage(): JSX.Element {
   };
 
   const openBar = (barId: string): void => {
-    setFormInitial(selectFormForBar(bars, barId, formInitial ?? BLANK_BAR_FORM));
+    setFormInitial(selectFormForBar(bars, barId, BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
@@ -203,8 +205,13 @@ export function BarsPage(): JSX.Element {
     ),
   };
 
+  const visibleView = selectVisibleBarsView(view, isNarrow);
+
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[1280px]">
+    <section
+      data-fits-screen={visibleView === 'kanban' ? true : undefined}
+      className="px-4 sm:px-9 py-4 sm:py-7 max-w-[1280px] data-[fits-screen]:flex data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:flex-col"
+    >
       <PageHeader
         back={{ to: '/band', label: t('band.title') }}
         title={t('bars.title')}
@@ -233,9 +240,7 @@ export function BarsPage(): JSX.Element {
       />
 
       {copyMessage === null ? null : <p className="text-meta text-ink-soft mb-3">{copyMessage}</p>}
-      <ReadStatus outcome={selectReadOutcome([barsQuery])}>
-        {panelByView[selectVisibleBarsView(view, isNarrow)]}
-      </ReadStatus>
+      <ReadStatus outcome={selectReadOutcome([barsQuery])}>{panelByView[visibleView]}</ReadStatus>
       {formInitial === null ? null : (
         <BarForm
           key={buildBarFormKey(formInitial, writeCount)}
@@ -249,8 +254,8 @@ export function BarsPage(): JSX.Element {
           }
           onSubmit={saveBar}
           onCancel={() => setFormInitial(null)}
-          leading={
-            formInitial.id === null ? (
+          placeSearch={
+            isPlaceSearchShown ? (
               <BarPlaceSearch
                 onPick={(hit) => {
                   setFormInitial(buildBarFormFromPlace(hit, BLANK_BAR_FORM));

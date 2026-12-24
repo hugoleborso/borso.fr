@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
+import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
@@ -94,9 +95,7 @@ export function SongScenePage(): JSX.Element {
     <SceneStage label={song.title} onClose={leaveScene}>
       <FailureNotice place="in-scene" />
       <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line">
-        <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 truncate">
-          {song.title}
-        </h2>
+        <SceneTitle title={song.title} />
         <ChordChartSwitcher
           charts={chordProCharts}
           instruments={instruments}
@@ -108,6 +107,7 @@ export function SongScenePage(): JSX.Element {
       </header>
       <div
         ref={attachSceneScrollBody}
+        data-text-viewer
         className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
         style={{ fontSize: `${preferences.fontSizePx}px` }}
       >

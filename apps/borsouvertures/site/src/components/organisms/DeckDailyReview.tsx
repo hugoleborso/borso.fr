@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
-import { Panel } from '@/components/atoms/Panel';
 import { DailyCounts } from '@/components/molecules/DailyCounts';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
@@ -27,7 +26,7 @@ export function DeckDailyReview({ progress }: DeckDailyReviewProps) {
   const isPlanEmpty = progress.sessionCardIds.length === 0;
   const NothingLeftSlot = NOTHING_LEFT_BY_EMPTY_PLAN[`${isPlanEmpty}`];
   return (
-    <Panel title={t('today.title')}>
+    <div className="flex flex-col gap-3">
       <DailyCounts
         dueCount={progress.plan.dueCardIds.length}
         newCount={progress.plan.newCardIds.length}
@@ -39,6 +38,6 @@ export function DeckDailyReview({ progress }: DeckDailyReviewProps) {
         isDisabled={isPlanEmpty}
         onActivate={() => openScreen({ kind: 'review-session', deckId: null })}
       />
-    </Panel>
+    </div>
   );
 }

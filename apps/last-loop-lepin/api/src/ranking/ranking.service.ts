@@ -14,6 +14,7 @@ import { renderLapsCsv } from './laps-csv.core';
 import { computeStandings } from '@domain/standings.core';
 import { formatStandingsAsCsv, mostRecentCorrectionAt } from './ranking.core';
 import type { RankedRelayTeam, RankedRunner, RelayFacts, Standings } from './ranking.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export type RankedRunnerWithDto = Omit<RankedRunner, 'runner'> & { readonly runner: RunnerDto };
 
@@ -63,6 +64,12 @@ export async function computeStandingsForEdition(
     listManualDidNotFinishes(editionSlug),
     readRelayFacts(editionSlug),
   ]);
+  addWideEventFields({
+    'ranking.runners': runners.length,
+    'ranking.punches': punches.length,
+    'ranking.did_not_finishes': manualDidNotFinishes.length,
+    'ranking.relay_teams': relays.relayRunnerSlugs.size,
+  });
   return computeStandings(edition, runners, punches, manualDidNotFinishes, now, relays);
 }
 

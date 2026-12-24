@@ -40,7 +40,7 @@ Agents working on pragma's site were refused by the design-token test for string
         }
         ```
 
-        - An agent wrote these lines in de91fdfe8 (PR #216, the pragma redesign). de91fdfe8 is the squash merge of all of PR #216, 869 files. The same squash added `eslint-rules/class-strings.js`, whose `buildClassStringVisitors` reads only `className` attributes, `*_CLASS` constants and `.variants.ts` files (measured with `git log --follow`).
+        - An agent wrote these lines in de91fdfe8 (PR #216, the pragma redesign). de91fdfe8 is the squash merge of all of PR #216, 869 files. The same squash added `lint-rules/class-strings.js`, whose `buildClassStringVisitors` reads only `className` attributes, `*_CLASS` constants and `.variants.ts` files (measured with `git log --follow`).
 
 ## Root cause of occurrence
 
@@ -84,6 +84,6 @@ PR #216 renamed the filter id. PR #231 renamed the option.
 
 This is not eradicated. `from-sm` is still refused in a file that also draws a gradient. An identifier such as `'text-large'` or `'bg-muted-option'` is still read as a class in any file, because the other roots keep the whole-text scan.
 
-**Proposed:** check token utilities with a `borso/` lint rule built on `buildClassStringVisitors` from `eslint-rules/class-strings.js`, as `no-arbitrary-tailwind-value.js` already does. The rule would read the theme from `tokens.css` and refuse a token utility only inside a class context. An identifier, an option value or a comment could then never be read as a class, and the `GRADIENT_STOP_ROOT` heuristic and the whole-text scan in `design-tokens.utils.test.ts` could be deleted. It needs no new dependency. A class string held in a variable whose name does not end in `CLASS` would be skipped (inferred from the visitor's code).
+**Proposed:** check token utilities with a `borso/` lint rule built on `buildClassStringVisitors` from `lint-rules/class-strings.js`, as `no-arbitrary-tailwind-value.js` already does. The rule would read the theme from `tokens.css` and refuse a token utility only inside a class context. An identifier, an option value or a comment could then never be read as a class, and the `GRADIENT_STOP_ROOT` heuristic and the whole-text scan in `design-tokens.utils.test.ts` could be deleted. It needs no new dependency. A class string held in a variable whose name does not end in `CLASS` would be skipped (inferred from the visitor's code).
 
 **Similar instances:** `git log -S'listTokenUtilityCandidates'` shows the `=` and `*` misreads, fixed on PR #216. No other gate in the repository reads whole file text as classes (`git grep -l "matchAll(CLASS_TOKEN)"` finds only this scanner).

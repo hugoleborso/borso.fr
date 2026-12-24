@@ -107,8 +107,8 @@ be paired. No API imports `@borso/infra` at runtime today (measured,
 `grep -rln "@borso/infra" apps/*/api/src` is empty), so this would be its
 first runtime export.
 
-**Proposed (cheaper):** a rule under `eslint-rules/`, loaded by oxlint
-through the `jsPlugins` entry for `./eslint-rules/index.js` in
+**Proposed (cheaper):** a rule under `lint-rules/`, loaded by oxlint
+through the `jsPlugins` entry for `./lint-rules/index.js` in
 `.oxlintrc.json`, that refuses any call to `getDbConnectAdminAuthToken`
 in a file under `apps/*/api/src`. No app code calls it today (measured,
 `grep -rn getDbConnectAdminAuthToken apps --include=*.ts` is empty). The

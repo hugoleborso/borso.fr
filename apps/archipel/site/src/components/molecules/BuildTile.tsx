@@ -36,8 +36,9 @@ export function BuildTile({
       data-planning={isPlanning}
       onClick={onPress}
       className={clsx(
-        'pressable rounded-panel shadow-button bg-parchment flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border py-1 disabled:opacity-45 disabled:shadow-none',
-        isChosen ? 'border-gold border-2' : 'border-parchment-edge/40',
+        'pressable focus-ring rounded-tile flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border py-1 off-face',
+        isChosen ? 'brass-fill' : 'bg-parchment shadow-button border-parchment-edge/40',
+        isChosen && (isPlanning ? 'border-brass-rim' : 'border-transparent'),
         isPlanning && 'border-2 border-dashed',
       )}
     >

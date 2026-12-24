@@ -63,10 +63,10 @@ export function VictoryScreen({
             </span>
           )}
         </span>
-        <h1 className="font-display text-headline">
+        <h1 className="font-display text-headline text-center">
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
-        <p className="font-display text-ink-soft text-label flex items-center gap-1">
+        <p className="text-ink-soft text-label flex items-center gap-1">
           <GameIcon concept={isRush ? 'ui.mode-rush' : 'ui.mode-classic'} size={16} />
           {t('victory.minutes', { count: minutes })}
           <span aria-hidden="true">·</span>
@@ -75,7 +75,10 @@ export function VictoryScreen({
             : t('victory.turns', { count: length.count })}
         </p>
       </div>
-      <ol className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
+      <ol
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the screen, the final scores
+        className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
+      >
         {ranked.map((panel, index) => (
           <ScoreRow
             key={panel.seat}

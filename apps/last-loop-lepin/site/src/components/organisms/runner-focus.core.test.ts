@@ -6,6 +6,7 @@ import {
   listFollowedRunners,
   type RunnerFocusInputs,
   selectFocusedRunner,
+  selectRunnerToPunch,
   selectFocusRankLabel,
   selectFocusWhereLabel,
 } from './runner-focus.core';
@@ -62,6 +63,26 @@ describe('selectFocusedRunner', () => {
   });
 });
 
+describe('selectRunnerToPunch', () => {
+  const ranked = [LEADER, OUT_FOLLOWED, RUNNING_FOLLOWED];
+
+  it('gives an organiser the runner in focus', () => {
+    const organiser = { isOrganiser: true, ownKey: 'running' };
+    expect(selectRunnerToPunch(ranked, LEADER, organiser)).toBe(LEADER);
+  });
+
+  it('gives a runner their own bib whoever is in focus', () => {
+    const runner = { isOrganiser: false, ownKey: 'running' };
+    expect(selectRunnerToPunch(ranked, LEADER, runner)).toBe(RUNNING_FOLLOWED);
+    expect(selectRunnerToPunch(ranked, null, runner)).toBe(RUNNING_FOLLOWED);
+  });
+
+  it('gives a spectator nobody', () => {
+    const spectator = { isOrganiser: false, ownKey: null };
+    expect(selectRunnerToPunch(ranked, LEADER, spectator)).toBeNull();
+  });
+});
+
 describe('listFollowedRunners', () => {
   it('keeps the followed runners in standings order', () => {
     expect(
@@ -101,7 +122,7 @@ function focusInputs(overrides: Partial<RunnerFocusInputs> = {}): RunnerFocusInp
 }
 
 describe('buildRunnerFocus', () => {
-  it('follows the running loop, points at the next node and projects the arrival', () => {
+  it('follows the running loop and projects the arrival', () => {
     const focus = buildRunnerFocus(
       focusInputs({
         loopFinishes: [
@@ -111,20 +132,18 @@ describe('buildRunnerFocus', () => {
     );
     expect(focus.loopIndex).toBe(3);
     expect(focus.nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next']);
-    expect(focus.nextNode?.kind).toBe('finish');
     expect(focus.arrival).toEqual({
       arrivalMs: STARTS_AT_MS + 2 * HOUR_MS + 50 * 60_000,
       marginMs: 10 * 60_000,
     });
   });
 
-  it('points an out runner at no next node and projects no arrival', () => {
+  it('projects no arrival for an out runner', () => {
     const focus = buildRunnerFocus(
       focusInputs({
         entry: entry('running', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' }, 0),
       }),
     );
-    expect(focus.nextNode).toBeNull();
     expect(focus.arrival).toBeNull();
   });
 
@@ -140,7 +159,6 @@ describe('buildRunnerFocus', () => {
     );
     expect(focus.loopIndex).toBe(3);
     expect(focus.nodes.at(-1)?.passedAt).toBe('2027-05-01T10:45:00.000Z');
-    expect(focus.nextNode).toBeNull();
     expect(focus.arrival).toBeNull();
   });
 });

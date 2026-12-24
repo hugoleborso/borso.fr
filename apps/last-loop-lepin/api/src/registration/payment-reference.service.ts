@@ -11,6 +11,7 @@ import {
   movePaymentReferenceWithin,
 } from './shotgun-claim.repository';
 import type { HeldPlace } from './registration.types';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 const PAYMENT_REFERENCE_ATTEMPTS = 8;
 
@@ -42,6 +43,7 @@ export async function withFreshPaymentReference<Result>(
       return await writeUnderReference(drawPaymentReference());
     } catch (error) {
       if (!(error instanceof PaymentReferenceTakenError)) throw error;
+      countInWideEvent('registration.reference_retries', 1);
     }
   }
   return writeUnderReference(drawPaymentReference());
@@ -74,6 +76,7 @@ export async function settleReferenceWithin(
     choice.accountId,
     isFormerShared,
   );
+  addWideEventFields({ 'registration.is_reference_kept': kept !== null });
   if (kept === null) {
     await claimPaymentReferenceWithin(executor, choice.drawnReference, choice.requestId);
     return choice.drawnReference;

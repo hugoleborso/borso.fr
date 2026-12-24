@@ -4,7 +4,7 @@
   "loading": "Chargement…",
   "failed": "Impossible de charger tes parties.",
   "retry": "Réessayer",
-  "empty": "Aucune partie pour l’instant. Ta prochaine partie apparaîtra ici.",
+  "empty": "Aucune partie.",
   "more": "Voir plus de parties",
   "filter": {
     "label": "Filtrer par mode, actuel : {{mode}}",
@@ -57,8 +57,8 @@
     "shareFailed": "Le lien n’a pas pu être copié",
     "makeGroup": "Créer un groupe avec cette table",
     "noWinner": "Pas de gagnant",
-    "winner_one": "{{name}} · {{count}} point",
-    "winner_other": "{{name}} · {{count}} points",
+    "winnerPoints_one": "{{count}} point",
+    "winnerPoints_other": "{{count}} points",
     "keyMoments": "Moments clés",
     "turn": "T {{turn}}",
     "moment": {

@@ -9,18 +9,20 @@ import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTasksList } from '../../lib/queries/tasks.queries';
 import { findAssignee, selectTasksOfSession } from '../../routes/band/band-tasks.core';
 import { Button } from '../atoms/Button';
+import { PinnedControls } from '../atoms/PinnedControls';
 import { TaskList } from './TaskList';
 import { TaskSheetHost } from './TaskSheetHost';
 import { useTaskRowLabels, useTaskSheet } from './task-sheet.hook';
 
 export interface SessionTasksProps {
   readonly sessionId: string;
+  readonly pinnedArea: HTMLElement | null;
 }
 
 const NO_ROWS: readonly never[] = [];
 
 // @FollowsBlueprint organism-query-owning
-export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
+export function SessionTasks({ sessionId, pinnedArea }: SessionTasksProps): JSX.Element {
   const { t } = useTranslation();
   const tasksQuery = useTasksList();
   const membersQuery = useMembersList();
@@ -37,10 +39,17 @@ export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
   const rowLabels = useTaskRowLabels(songs);
 
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="session-tasks-title">
-      <h2 id="session-tasks-title" className="m-0 font-display text-title text-ink">
-        {t('sessions.whoDoesWhat')}
-      </h2>
+    <section className="flex flex-col gap-2">
+      <PinnedControls area={pinnedArea}>
+        <Button
+          icon="plus"
+          variant="secondary"
+          className="self-start"
+          onClick={() => taskSheet.openNewTask(sessionId)}
+        >
+          {t('sessions.addTask')}
+        </Button>
+      </PinnedControls>
       {sessionTasks.length === 0 ? (
         <ReadStatus outcome={selectReadOutcome([tasksQuery])}>
           <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
@@ -56,11 +65,6 @@ export function SessionTasks({ sessionId }: SessionTasksProps): JSX.Element {
           onDelete={taskSheet.requestDeletion}
         />
       )}
-      <div>
-        <Button icon="plus" variant="secondary" onClick={() => taskSheet.openNewTask(sessionId)}>
-          {t('sessions.addTask')}
-        </Button>
-      </div>
       <TaskSheetHost controller={taskSheet} members={members} songs={songs} />
     </section>
   );

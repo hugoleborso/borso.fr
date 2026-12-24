@@ -219,9 +219,7 @@ function SetlistSongPickerContent({
       ),
     },
     setlists: {
-      subheader: (
-        <p className="m-0 text-meta text-ink-soft">{t('setlist.addSongsFromSetlistsHint')}</p>
-      ),
+      subheader: null,
       body: (
         <SetlistSourcesPanel
           setlistId={setlistId}
@@ -262,18 +260,15 @@ function SetlistSongPickerContent({
         </div>
       }
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
-          <span className="text-meta text-ink-soft">{t('setlist.addSongsFooterHint')}</span>
-          <Button
-            variant="primary"
-            icon="plus"
-            size="lg"
-            disabled={!hasPicks || isBusy}
-            onClick={addPickedSongs}
-          >
-            {hasPicks ? t('setlist.addSongsConfirm', { count: pickCount }) : t('setlist.addSongs')}
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          icon="plus"
+          size="lg"
+          disabled={!hasPicks || isBusy}
+          onClick={addPickedSongs}
+        >
+          {hasPicks ? t('setlist.addSongsConfirm', { count: pickCount }) : t('setlist.addSongs')}
+        </Button>
       }
     >
       {isServiceUnavailable ? (

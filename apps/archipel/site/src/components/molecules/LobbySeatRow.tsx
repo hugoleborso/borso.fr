@@ -45,7 +45,7 @@ export function LobbySeatRow({
         </ColourDisc>
       )}
       <span
-        className={clsx('font-display text-row min-w-0 flex-1 truncate', {
+        className={clsx('text-row min-w-0 flex-1 wrap-anywhere', {
           'text-ink-soft': presence === 'open',
         })}
       >

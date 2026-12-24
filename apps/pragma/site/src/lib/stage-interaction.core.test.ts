@@ -26,6 +26,7 @@ const SCENERY: StageScenery = {
   listedObjects: [],
   areCablesShown: true,
   areMusiciansShown: true,
+  isBriefVisit: false,
 };
 
 describe('selectWalkKey', () => {

@@ -12,7 +12,7 @@ export function SignedInMemberCard(): JSX.Element {
   const { t } = useTranslation();
   const member = useSignedInMember();
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="px-4 py-2 sm:p-6">
       <p className="text-label tracking-wider uppercase text-ink-soft">{t('account.signedInAs')}</p>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <p className="text-title text-ink m-0">

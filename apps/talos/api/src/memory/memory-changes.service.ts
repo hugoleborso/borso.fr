@@ -70,6 +70,7 @@ import {
   runInMemoryTransaction,
   updateChangeBatchResult,
 } from './memory-write.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const MAXIMUM_BATCH_READS = 20;
 const BATCH_READ_INTERVAL_MILLISECONDS = 250;
@@ -206,6 +207,7 @@ async function applyChunkWithRetry<Outcome>(
     return await work();
   } catch (error) {
     if (attempt >= MAXIMUM_CONFLICT_ATTEMPTS || !isRetryableConflict(error)) throw error;
+    addWideEventFields({ 'memory.write_attempts': attempt + 1 });
     return await applyChunkWithRetry(work, attempt + 1);
   }
 }
@@ -251,6 +253,10 @@ export async function applyChanges(
   caller: ChangeCaller,
 ): Promise<ChangeResponse> {
   const alreadyApplied = await readAppliedBatch(request.idempotencyKey);
+  addWideEventFields({
+    'memory.is_replayed': alreadyApplied !== null,
+    'memory.operations_asked': request.operations.length,
+  });
   if (alreadyApplied !== null) return alreadyApplied;
   const operations = validateOperations(request);
   const chunks = chunkOperations(operations);
@@ -275,9 +281,14 @@ export async function applyChanges(
         }),
       );
       if (applied === null) return await replayBatchAppliedMeanwhile(request.idempotencyKey);
+      addWideEventFields({
+        'memory.operations': applied.map((result) => result.op),
+        'memory.operation_statuses': applied.map((result) => result.status),
+      });
       appliedResults.push(...applied);
       committed[chunkIndex] = true;
     } catch (error) {
+      addWideEventFields({ 'memory.failed_chunk': chunkIndex, 'memory.chunks': chunks.length });
       if (chunkIndex === 0) throw error;
       const partial = composeChangeResponse(appliedResults, chunks, committed, error);
       await runInMemoryTransaction(async (executor) => {

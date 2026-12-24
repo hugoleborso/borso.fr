@@ -4,6 +4,7 @@ import {
   describeAuthorizationServer,
   describeProtectedResource,
   judgeClientRegistration,
+  nameGrantType,
   readErrorPageRefusal,
   readOAuthErrorCode,
   selectProtectedResource,
@@ -151,6 +152,14 @@ describe('readOAuthErrorCode', () => {
     );
     expect(readOAuthErrorCode({ access_token: 'a' })).toBeNull();
     expect(readOAuthErrorCode(null)).toBeNull();
+  });
+});
+
+describe('nameGrantType', () => {
+  it('names the two grants this server knows, and never repeats another text', () => {
+    expect(nameGrantType('authorization_code')).toBe('authorization_code');
+    expect(nameGrantType('refresh_token')).toBe('refresh_token');
+    expect(nameGrantType('ada@example.test')).toBe('unsupported');
   });
 });
 

@@ -83,7 +83,7 @@ because no ESLint call does. `.github/workflows/ci.yml` and
 `.husky/pre-commit` now hold no ESLint invocation and no `--cache` flag
 (measured, `grep -rn -- "--cache\|eslint \." .github/workflows .husky
 package.json` finds only `git diff --cached`). ESLint stays a dev
-dependency for the `RuleTester` suites of `eslint-rules/`, which keep no
+dependency for the `RuleTester` suites of `lint-rules/`, which keep no
 cache. A metadata cache that a checkout invalidates cannot recur in lint,
 since lint keeps no cache.
 

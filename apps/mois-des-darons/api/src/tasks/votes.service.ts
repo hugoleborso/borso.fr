@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { Vote } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
@@ -19,10 +20,12 @@ export async function castVote(
   vote: Vote,
   reading: TaskReading,
 ): Promise<TaskView> {
+  addWideEventFields({ 'task.id': taskId });
   assertCompetitionIsOpen(reading.now);
   await runVoteTransaction(async (executor) => {
     const submittedAt = await lockSubmittedAt(executor, taskId);
     const votes = await listVoteRowsOfTask(taskId, executor);
+    addWideEventFields({ 'vote.count_before': votes.length });
     assertVoteIsOpen(submittedAt, votes, reading.now);
     await upsertVote(executor, {
       taskId,

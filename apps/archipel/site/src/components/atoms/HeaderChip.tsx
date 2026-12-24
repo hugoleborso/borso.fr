@@ -8,18 +8,23 @@ interface HeaderChipProps {
 }
 
 const CHIP_CLASS =
-  'bg-chip border-parchment-edge shadow-chip rounded-panel font-display text-label text-ink flex h-9 shrink-0 items-center gap-[5px] border-[1.5px] pr-2.5 pl-1';
+  'text-label flex shrink-0 items-center gap-[5px] rounded-full pr-3 pl-2 font-medium';
 
 // @FollowsBlueprint atom-plain
 export function HeaderChip({ children, label, onPress }: HeaderChipProps) {
-  if (onPress === undefined) return <span className={CHIP_CLASS}>{children}</span>;
+  if (onPress === undefined)
+    return (
+      <span className={clsx('bg-chip text-ink border-parchment-edge h-9 border', CHIP_CLASS)}>
+        {children}
+      </span>
+    );
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onPress}
-      className={clsx('pressable', CHIP_CLASS)}
+      className={clsx('brass-button face-paper h-11 rounded-full', CHIP_CLASS)}
     >
       {children}
     </button>

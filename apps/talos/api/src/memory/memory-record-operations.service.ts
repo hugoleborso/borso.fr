@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { TalosError } from '../helpers/errors/talos-error.types';
+import { isTaskTaken } from '../todos/todos.core';
 import { appendJournalSection, appendLineUnderHeading } from './memory-changes.core';
 import type { ChangeOperation } from './memory-changes.schema';
 import type { OperationContext, OperationOutcome } from './memory-entity-operations.service';
@@ -20,6 +21,7 @@ import {
   type MemoryExecutor,
 } from './memory.repository';
 import { findCommitmentForUpdate } from './memory-commitments.repository';
+import { listTodosOf } from './memory-files.repository';
 import { appendDocumentLine } from './memory-document-append.repository';
 import {
   didChangeProposalFromStatus,
@@ -37,8 +39,10 @@ type OperationOf<Name extends ChangeOperation['op']> = Extract<ChangeOperation, 
 const FOLLOW_UP_HEADING = 'Suivi';
 const DECISION_HEADING = 'Décision';
 const FOCUS_UPDATED_ON_KEY = 'focus.updated_on';
+const TODO_LIST_CLAIM_KEY_PREFIX = 'todos.claimed_at.';
 const WEEKLY_JOURNAL_PATTERN = /-S\d{2}-hebdo$/;
 
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export function refuseUnknown(what: string, slug: string): never {
   throw new TalosError('memory-not-found', { message: `${what} inconnu : ${slug}` });
 }
@@ -96,6 +100,21 @@ async function lockLinkedCommitment(executor: MemoryExecutor, slug: string | und
   throw new TalosError('commitment-not-found', { message: `engagement inconnu : ${slug}` });
 }
 
+async function refuseTakenTask(
+  context: OperationContext,
+  todo: Parameters<typeof upsertTodo>[1],
+): Promise<void> {
+  await upsertState(context.executor, {
+    key: `${TODO_LIST_CLAIM_KEY_PREFIX}${todo.list}`,
+    value: JSON.stringify(context.now),
+    updatedAt: context.now,
+  });
+  const stored = await listTodosOf(context.executor, todo.list);
+  if (isTaskTaken(stored, todo.text, todo.addedOn ?? undefined, todo.id)) {
+    throw new TalosError('todo-duplicate');
+  }
+}
+
 export async function addTodoOperation(
   context: OperationContext,
   operation: OperationOf<'todo.add'>,
@@ -104,6 +123,8 @@ export async function addTodoOperation(
   const lastPosition = await findLastTodoPosition(context.executor, operation.list);
   const after = planTodoInsert(operation, randomUUID(), lastPosition, context.today, context.now);
   const before = await findTodoForUpdate(context.executor, after.id);
+  const { isUniqueInList } = operation;
+  if (isUniqueInList) await refuseTakenTask(context, after);
   await upsertTodo(context.executor, after);
   return { id: after.id, status: before === null ? 'created' : 'updated', before, after };
 }
@@ -118,6 +139,8 @@ export async function updateTodoOperation(
 ): Promise<OperationOutcome> {
   const before = await getTodo(context.executor, operation.id);
   const after = planTodoUpdate(before, operation, context.today, context.now);
+  const { isUniqueInList } = operation;
+  if (isUniqueInList) await refuseTakenTask(context, after);
   await upsertTodo(context.executor, after);
   return { id: operation.id, status: 'updated', before, after };
 }

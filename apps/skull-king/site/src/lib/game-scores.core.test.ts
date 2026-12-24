@@ -14,6 +14,7 @@ import {
   selectRound,
   selectScoredRounds,
   selectStandings,
+  selectWinnerIds,
   sumBids,
 } from './game-scores.core';
 import type { GameView } from './game-view.core';
@@ -197,6 +198,16 @@ describe('selectLeaderIds', () => {
 
   it('names nobody when there is no standing', () => {
     expect(selectLeaderIds([])).toEqual([]);
+  });
+});
+
+describe('selectWinnerIds', () => {
+  it('names every leader once the game is finished', () => {
+    expect(selectWinnerIds(aGame('finished'), ['p1', 'p2'])).toEqual(['p1', 'p2']);
+  });
+
+  it('names nobody while the game is played', () => {
+    expect(selectWinnerIds(aGame('scoring'), ['p1'])).toEqual([]);
   });
 });
 

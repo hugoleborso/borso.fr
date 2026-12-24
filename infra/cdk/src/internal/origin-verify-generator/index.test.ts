@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { captureWideEvents } from '../../../test/unit/helpers/written-events.js';
 import { type CustomResourceEvent, handler } from './index.js';
 
 const RESPONSE_URL = 'https://cloudformation-response.example/presigned';
@@ -33,7 +34,13 @@ async function sentBodyFor(requestType: CustomResourceEvent['RequestType']): Pro
 
 // @FollowsBlueprint test-pure-unit
 describe('origin-verify generator', () => {
+  beforeEach(() => {
+    vi.stubEnv('AWS_LAMBDA_FUNCTION_NAME', 'pragma-prod-origin-verify');
+  });
+
   afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -57,5 +64,25 @@ describe('origin-verify generator', () => {
 
   it('answers a delete with success and no value', async () => {
     expect(await sentBodyFor('Delete')).toMatchObject({ Status: 'SUCCESS', Data: {} });
+  });
+
+  it('writes one event with the request and the answer CloudFormation gave, never the value or its address', async () => {
+    const readEvents = captureWideEvents();
+
+    await sentBodyFor('Create');
+
+    expect(readEvents()).toStrictEqual([
+      {
+        'service.name': 'origin-verify-generator',
+        'service.function': 'pragma-prod-origin-verify',
+        'event.kind': 'lambda',
+        duration_ms: expect.any(Number),
+        outcome: 'success',
+        'cloudformation.request_type': 'Create',
+        'cloudformation.stack_id':
+          'arn:aws:cloudformation:eu-west-3:123456789012:stack/app-prod/id',
+        'cloudformation.status_code': 200,
+      },
+    ]);
   });
 });

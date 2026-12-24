@@ -106,6 +106,10 @@ function answerGroupRoutes(input: RequestInfo | URL): Response {
   return url.endsWith('/leaderboard') ? answer({ rows: [], games: [] }) : answer({ group: GROUP });
 }
 
+function listScrollers(): readonly Element[] {
+  return [...document.querySelectorAll('[class*=overflow-y-auto]')];
+}
+
 beforeEach(() => {
   const container = document.createElement('div');
   document.body.append(container);
@@ -163,6 +167,74 @@ describe('GroupScreen', () => {
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({ url: expect.stringContaining('ABCD') }),
     );
+  });
+
+  const RANKING = {
+    rows: [{ playerId: 'p1', nickname: 'Ada', colour: 'red', wins: 1, points: 10, gamesPlayed: 1 }],
+    games: [
+      {
+        code: 'KX7PQ',
+        finishedAt: '2026-12-20T21:52:00.000Z',
+        winner: { nickname: 'Ada', colour: 'red', isBot: false },
+      },
+    ],
+  };
+
+  function serveRanking(): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        return await Promise.resolve(
+          url.endsWith('/leaderboard') ? answer(RANKING) : answer({ group: GROUP }),
+        );
+      }),
+    );
+  }
+
+  it('shows the ranking alone on its tab and the games on theirs, each the one list that scrolls', async () => {
+    serveRanking();
+    mountGroupScreen();
+    await settle();
+    expect(listScrollers()).toHaveLength(1);
+    expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.leaderboard'));
+    expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
+    expect(document.body.textContent).toContain(translate('start.again'));
+    const rankedName = listScrollers()[0]?.querySelector('.wrap-anywhere');
+    expect(rankedName?.textContent).toBe('Ada');
+    act(() => {
+      document.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
+    });
+    expect(document.querySelectorAll('h2')).toHaveLength(0);
+    expect(listScrollers()[0]?.getAttribute('aria-label')).toBe(translate('group.games'));
+    expect(document.body.textContent).toContain(translate('start.again'));
+    expect(listScrollers()[0]?.className.split(' ')).toContain('relative');
+    expect(listScrollers().map((list) => list.tagName)).toStrictEqual(['UL']);
+    expect(listScrollers()[0]?.children).toHaveLength(1);
+  });
+
+  it('opens the members in a sheet whose one scrolling list is the members, and leaves the ranking under it', async () => {
+    serveRanking();
+    mountGroupScreen();
+    await settle();
+    expect(document.body.textContent).not.toContain(translate('members.title'));
+    act(() => {
+      getButton(translate('invite.open')).click();
+    });
+    const sheet = document.querySelector('[role=dialog]');
+    const lists = [...(sheet?.querySelectorAll('[class*=overflow-y-auto]') ?? [])];
+    expect(lists.map((list) => list.tagName)).toStrictEqual(['UL']);
+    expect(lists[0]?.textContent).toContain('Ada');
+    expect(lists[0]?.className.split(' ')).toContain('relative');
+    expect(sheet?.textContent).toContain(translate('members.leave'));
+    expect(getButton(translate('invite.share')).closest('[role=dialog]')).toBe(sheet);
+    expect(
+      document.querySelector(`[aria-label="${translate('group.leaderboard')}"]`),
+    ).not.toBeNull();
+    act(() => {
+      sheet?.parentElement?.querySelector<HTMLButtonElement>(':scope > button')?.click();
+    });
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 
   it.each([
@@ -223,7 +295,7 @@ describe('GroupScreen', () => {
     ['fr', frenchGroups, 29, 31],
     ['en', englishGroups, 35, 34],
   ] as const)(
-    'keeps the %s live banner within the letters its room holds in 15 px Modern Antiqua, 222 px in French and 267 px in English, and the invite within the 297 px of its button, so each fits one line at 375 px',
+    'keeps the %s live banner within the letters its room holds in 15 px Figtree, 218 px in French and 257 px in English, and the invite within the 284 px of its button, so each fits one line at 375 px',
     (_language, catalogue, bannerLetters, inviteLetters) => {
       for (const status of [catalogue.live.lobby, catalogue.live.live]) {
         expect(status.length).toBeLessThanOrEqual(bannerLetters);

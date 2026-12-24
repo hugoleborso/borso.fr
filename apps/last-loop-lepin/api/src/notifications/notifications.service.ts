@@ -2,6 +2,7 @@
  * @DependsOnExternal web-push
  */
 
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -10,8 +11,11 @@ import {
 } from '@borso/shared/notifications/web-push';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '@borso/shared/observability/thrown-value';
+import {
+  addWideEventFields,
+  countInWideEvent,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import {
   buildDeliveryKey,
   buildNotificationPayload,
@@ -117,16 +121,19 @@ export async function findDeviceSubscription(deviceId: string): Promise<DeviceSu
 
 export async function unsubscribeDevice(deviceId: string): Promise<void> {
   await deleteSubscriptions([deviceId]);
+  addWideEventFields({ 'push.event': 'push_subscription_deleted' });
 }
 
 // @FollowsBlueprint service-orchestration
 export async function followRunner(target: FollowTarget, now: Date): Promise<readonly string[]> {
   await saveFollow({ ...target, createdAt: now });
+  addWideEventFields({ 'push.event': 'follow_saved' });
   return listFollowedRunnerSlugs(target.editionSlug, target.deviceId);
 }
 
 export async function unfollowRunner(target: FollowTarget): Promise<readonly string[]> {
   await deleteFollow(target);
+  addWideEventFields({ 'push.event': 'follow_deleted' });
   return listFollowedRunnerSlugs(target.editionSlug, target.deviceId);
 }
 
@@ -187,22 +194,26 @@ async function deliverMessage(
   timing: { readonly occurredAt: Date; readonly now: Date },
 ): Promise<NotifyOutcome> {
   const vapidKeys = await readVapidKeys();
-  const outcomes = await sendWithinDeadline(
-    Promise.all(
-      recipients.map(
-        async (recipient) =>
-          await deliverWebPush(
-            recipient,
-            JSON.stringify(buildNotificationPayload(message, recipient.locale)),
-            {
-              vapidKeys,
-              subject: VAPID_SUBJECT,
-              urgency: 'high',
-              timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
-            },
+  const outcomes = await measureOutboundCall(
+    'push_service',
+    async () =>
+      await sendWithinDeadline(
+        Promise.all(
+          recipients.map(
+            async (recipient) =>
+              await deliverWebPush(
+                recipient,
+                JSON.stringify(buildNotificationPayload(message, recipient.locale)),
+                {
+                  vapidKeys,
+                  subject: VAPID_SUBJECT,
+                  urgency: 'high',
+                  timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
+                },
+              ),
           ),
+        ),
       ),
-    ),
   );
   const delayMilliseconds = timing.now.getTime() - timing.occurredAt.getTime();
   if (outcomes === null) {
@@ -235,6 +246,7 @@ async function sendOnce(
   try {
     if (!(await didClaimDeliveryFirst(message, timing.now))) return 'already-sent';
     const recipients = await listRecipients();
+    countInWideEvent('push.recipients', recipients.length);
     if (recipients.length === 0) return 'no-recipients';
     return await deliverMessage(recipients, message, timing);
   } catch (error) {
@@ -242,7 +254,8 @@ async function sendOnce(
     addWideEventFields({
       'push.notify_failed_kinds': [message.kind],
       'push.notify_failure_types': [failure.type],
-      'push.notify_failure_messages': [failure.message],
+      'push.notify_failure_codes': listKnownTexts(failure.code),
+      'push.notify_failure_stacks': listKnownTexts(failure.stack),
     });
     reportTaggedFailure({ name: PUSH_NOTIFY_FAILED, tags: { [PUSH_TAG]: message.kind } });
     return 'failed';

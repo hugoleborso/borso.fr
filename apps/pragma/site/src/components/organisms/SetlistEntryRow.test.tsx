@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import type { HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { SetlistEntryRow, type SetlistEntryRowProps } from './SetlistEntryRow';
 
 const HELD_BASS: HeldInstrumentGlyph = {
@@ -108,6 +109,24 @@ describe('a setlist row', () => {
     expect(screen.queryByText(/Tonight/)).toBeNull();
   });
 
+  it('opens a long note whole from the row, and the song from everywhere else', () => {
+    const restoreLayout = stubLayout({ clientHeight: 44, scrollHeight: 1200 });
+    const onOpen = vi.fn();
+    renderRow(buildProps({ notes: 'Finir sur le refrain', onOpen }));
+    const note = screen.getByText('Finir sur le refrain');
+    expect(note.classList.contains('line-clamp-2')).toBe(true);
+    expect(note.closest('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Notes' }));
+    expect(screen.getByRole('dialog', { name: 'Notes' })).toBeTruthy();
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Superstition'));
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(screen.getByText('Superstition').closest('button')?.className).toContain(
+      'after:inset-0',
+    );
+    restoreLayout();
+  });
+
   it('draws a member’s change as their dot then the glyphs they play tonight', () => {
     renderRow(
       buildProps({
@@ -175,5 +194,14 @@ describe('a setlist row', () => {
     expect(screen.getByRole('img', { name: 'Bass' })).toBeTruthy();
     expect(screen.getByText('Lead vocals')).toBeTruthy();
     expect(screen.queryAllByTitle('Drums')).toHaveLength(0);
+  });
+
+  it('writes the artist and the key whole, on a line of their own when the lineup leaves no room', () => {
+    renderRow(buildProps({ artist: 'Mark Ronson feat. Bruno Mars', keyLabel: 'Em → G' }));
+    const line = screen.getByText(/Mark Ronson feat. Bruno Mars/);
+    expect(line.textContent).toBe('Mark Ronson feat. Bruno Mars · Em → G');
+    expect(line.className).not.toMatch(/truncate|line-clamp/);
+    expect(line.classList.contains('basis-28')).toBe(true);
+    expect(line.parentElement?.classList.contains('flex-wrap')).toBe(true);
   });
 });

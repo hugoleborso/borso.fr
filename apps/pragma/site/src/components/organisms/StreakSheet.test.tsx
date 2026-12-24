@@ -141,6 +141,14 @@ describe('StreakSheet', () => {
     expect(rows[0]?.getAttribute('class')).toContain('min-h-11');
   });
 
+  it('keeps the flames in place while the members alone scroll', () => {
+    const sheet = renderSheet();
+    const body = sheet.querySelector('[data-sheet-body]');
+    expect(body?.contains(getListAt(sheet, 1))).toBe(true);
+    expect(body?.contains(getListAt(sheet, 0))).toBe(false);
+    expect(body?.contains(within(sheet).getByRole('region', { name: 'The band' }))).toBe(false);
+  });
+
   it('writes the week and the jokers in French on a French reader', async () => {
     await i18next.changeLanguage('fr');
     const sheet = renderSheet();

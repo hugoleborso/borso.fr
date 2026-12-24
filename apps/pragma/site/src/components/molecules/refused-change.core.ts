@@ -20,7 +20,7 @@ const SECTION_LABEL_KEYS = {
   setlists: 'nav.setlists',
   sketches: 'nav.compos',
   songs: 'nav.songs',
-  takes: 'takes.title',
+  takes: 'sessions.view.takes',
   tasks: 'nav.tasks',
   'transition-comments': 'nav.setlists',
 } as const satisfies Record<WrittenApiRoot, string>;

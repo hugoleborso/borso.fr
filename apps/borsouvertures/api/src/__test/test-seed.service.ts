@@ -12,6 +12,7 @@ import {
   insertSigningKeyUnlessStored,
   runInOneSeedTransaction,
 } from './test-seed.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export interface SeedSummary {
   readonly operatorPassword: string;
@@ -38,5 +39,6 @@ export async function seedPreviewFixture(now: Date): Promise<SeedSummary> {
     );
     await storeReviewEventsWithin(executor, { events: reviewEvents, now });
   });
+  addWideEventFields({ 'test_seed.review_events': reviewEvents.length });
   return { operatorPassword: FIXTURE_OPERATOR_PASSWORD, reviewEvents: reviewEvents.length };
 }

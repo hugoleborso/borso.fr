@@ -18,7 +18,7 @@ export interface TargetSongCountFieldProps {
 export function TargetSongCountField(props: TargetSongCountFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="flex items-end gap-2 px-4">
+    <div className="flex items-end gap-2">
       <div className="flex-1 max-w-[220px]">
         <label htmlFor="vote-target" className="text-label tracking-wider uppercase text-ink-soft">
           {t('voting.targetSongCount')}

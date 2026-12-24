@@ -5,7 +5,17 @@ import { type JSX, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { attachPassagePlayer, type PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+
+const WRAPPER_CLASS = {
+  full: 'flex flex-col items-start gap-2',
+  compact: 'relative',
+} as const;
+const BLOCKED_LINK_CLASS = {
+  full: undefined,
+  compact: 'absolute bottom-2 left-2 bg-leaf',
+} as const;
 
 export interface YoutubePassagePlayerProps {
   readonly title: string;
@@ -13,6 +23,7 @@ export interface YoutubePassagePlayerProps {
   readonly startSeconds: number;
   readonly endSeconds: number | null;
   readonly isAutoplayed: boolean;
+  readonly isCompact?: boolean;
   readonly onControl: (control: PassagePlayerControl) => void;
 }
 
@@ -23,9 +34,11 @@ export function YoutubePassagePlayer({
   startSeconds,
   endSeconds,
   isAutoplayed,
+  isCompact = false,
   onControl,
 }: YoutubePassagePlayerProps): JSX.Element {
   const { t } = useTranslation();
+  const layout = isCompact ? 'compact' : 'full';
   const [isBlocked, setIsBlocked] = useState(false);
   const attachPlayer = useCallback(
     (element: HTMLDivElement | null) =>
@@ -38,7 +51,7 @@ export function YoutubePassagePlayer({
   );
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className={WRAPPER_CLASS[layout]}>
       <div
         ref={attachPlayer}
         role="region"
@@ -46,13 +59,17 @@ export function YoutubePassagePlayer({
         data-video-id={videoId}
         data-start-seconds={startSeconds}
         data-end-seconds={endSeconds ?? undefined}
-        className="aspect-video w-full overflow-hidden rounded-md bg-ink"
+        className={composeClassName(
+          'aspect-video w-full overflow-hidden rounded-md bg-ink',
+          isCompact && 'max-h-44',
+        )}
       />
       {isBlocked ? (
         <ButtonAnchor
           href={buildYoutubeWatchUrl(videoId, startSeconds)}
           mark={<Icon name="external" />}
           size="sm"
+          className={BLOCKED_LINK_CLASS[layout]}
         >
           {t('inspirations.player.openOnYoutube')}
         </ButtonAnchor>

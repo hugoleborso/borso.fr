@@ -1,6 +1,6 @@
 ---
 date: 2026-08-20
-introduced-at: eslint-rules/rule-tester.js
+introduced-at: lint-rules/rule-tester.js
 detected-at: first custom rule suite
 severity: low
 related-pr: https://github.com/hugoleborso/borso.fr/pull/76
@@ -10,8 +10,8 @@ tags: [eslint, vitest, rule-tester, testing]
 summary: 'Vitest installs no test globals, so a RuleTester suite without the wiring registers zero cases and passes; an `eslint-disable` valid case fails as unused.'
 triggers:
   paths:
-    - 'eslint-rules/*.test.js'
-    - 'eslint-rules/*.test.ts'
+    - 'lint-rules/*.test.js'
+    - 'lint-rules/*.test.ts'
 ---
 
 # ESLint's RuleTester needs Vitest's globals wired by hand
@@ -21,7 +21,7 @@ runtime — `describe`, `it`, `it.only`, `afterAll`. **Vitest does not install
 those globals unless `globals: true` is set**, so a suite that simply calls
 `new RuleTester().run(...)` registers nothing and passes vacuously.
 
-`eslint-rules/rule-tester.js` assigns them explicitly:
+`lint-rules/rule-tester.js` assigns them explicitly:
 
     RuleTester.describe = describe;
     RuleTester.it = it;

@@ -2,6 +2,7 @@
  * @DependsOnExternal web-push
  */
 
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -9,8 +10,10 @@ import {
 } from '@borso/shared/notifications/web-push';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { reportUnexpectedFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import { listAdminIds } from '../members/members.service';
 import {
   buildAlertPayload,
@@ -73,8 +76,8 @@ export async function unsubscribeDevice(endpoint: string, memberId: string): Pro
 }
 
 async function sendWithinDeadline(
-  sends: Promise<PushDeliveryOutcome[]>,
-): Promise<PushDeliveryOutcome[]> {
+  send: Promise<PushDeliveryOutcome>,
+): Promise<PushDeliveryOutcome> {
   let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_resolve, reject) => {
     deadlineTimer = setTimeout(() => {
@@ -82,7 +85,7 @@ async function sendWithinDeadline(
     }, PUSH_SEND_DEADLINE_MILLISECONDS);
   });
   try {
-    return await Promise.race([sends, deadline]);
+    return await Promise.race([send, deadline]);
   } finally {
     clearTimeout(deadlineTimer);
   }
@@ -94,17 +97,21 @@ async function sendAlert(
 ): Promise<PushDeliveryOutcome[]> {
   const vapidKeys = await readVapidKeyPair();
   const alertText = JSON.stringify(buildAlertPayload(alert));
-  return await sendWithinDeadline(
-    Promise.all(
-      devices.map(
-        async (device) =>
-          await deliverWebPush(device, alertText, {
-            vapidKeys,
-            subject: VAPID_SUBJECT,
-            urgency: 'high',
-            timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
-          }),
-      ),
+  const deliverTo = async (device: PushSubscriptionRow): Promise<PushDeliveryOutcome> =>
+    await deliverWebPush(device, alertText, {
+      vapidKeys,
+      subject: VAPID_SUBJECT,
+      urgency: 'high',
+      timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
+    });
+  return await Promise.all(
+    devices.map(
+      async (device) =>
+        await measureOutboundCall(
+          'push_service',
+          async () => await sendWithinDeadline(deliverTo(device)),
+          ({ delivery }) => delivery !== 'delivered',
+        ),
     ),
   );
 }
@@ -138,7 +145,9 @@ export async function alertAdmins(alert: TaskAlert): Promise<void> {
     const failure = describeThrownValue(error);
     addWideEventFields({
       'push.alert_failure_type': failure.type,
-      'push.alert_failure_message': failure.message,
+      'push.alert_failure_codes': listKnownTexts(failure.code),
+      'push.alert_failure_queries': listKnownTexts(failure.failedQuery),
+      'push.alert_failure_stacks': listKnownTexts(failure.stack),
     });
     reportUnexpectedFailure(error);
   }

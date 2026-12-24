@@ -86,9 +86,7 @@ describe('RecordingSheet', () => {
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
 
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'The microphone is not allowed',
-    );
+    expect((await screen.findByRole('alert')).textContent).toContain('Microphone refused');
     await user.click(screen.getByRole('button', { name: 'Upload' }));
     expect(await screen.findByText('Upload a take of Seven Nation Army')).toBeTruthy();
   });
@@ -109,7 +107,7 @@ describe('RecordingSheet', () => {
     await screen.findByText('screen kept awake');
     for (const interrupt of interruptHandlers) interrupt({ ...RECORDED, kind: 'interrupted' });
 
-    expect((await screen.findByRole('alert')).textContent).toContain('The recording was cut');
+    expect((await screen.findByRole('alert')).textContent).toContain('Cut when the phone locked');
     expect(queue.queueTake).toHaveBeenCalledTimes(1);
   });
 
@@ -140,6 +138,6 @@ describe('RecordingSheet', () => {
     const download = await screen.findByRole('link', { name: 'Download' });
     expect(download.getAttribute('href')).toBe('blob:take');
     expect(download.getAttribute('download')).toBe('Seven Nation Army.webm');
-    expect(screen.getByRole('alert').textContent).toContain('storage is full');
+    expect(screen.getByRole('alert').textContent).toContain('Storage full');
   });
 });

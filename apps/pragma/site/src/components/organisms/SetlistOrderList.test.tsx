@@ -35,7 +35,12 @@ function renderList(
   onEnergyChange: (rowId: string, level: number) => void = () => undefined,
 ): void {
   render(
-    <SetlistOrderList rows={ROWS} onReorder={() => undefined} onEnergyChange={onEnergyChange} />,
+    <SetlistOrderList
+      pinnedArea={null}
+      rows={ROWS}
+      onReorder={() => undefined}
+      onEnergyChange={onEnergyChange}
+    />,
   );
 }
 
@@ -96,6 +101,7 @@ describe('the Order list', () => {
     ];
     render(
       <SetlistOrderList
+        pinnedArea={null}
         rows={withBreak}
         onReorder={() => undefined}
         onEnergyChange={() => undefined}

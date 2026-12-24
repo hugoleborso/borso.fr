@@ -6,7 +6,7 @@ severity: low
 related-pr: '#281'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/quality/dashboard-page.core.ts, scripts/quality/check-dashboard-page.ts, eslint-rules/no-circle-in-non-uniform-svg.js]
+eradication-paths: [scripts/quality/dashboard-page.core.ts, scripts/quality/check-dashboard-page.ts, lint-rules/no-circle-in-non-uniform-svg.js]
 time-to-detect: 2 days
 tags: [svg, frontend, gates, meta, mobile]
 zone: scripts/quality/dashboard/index.html

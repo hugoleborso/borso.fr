@@ -65,6 +65,13 @@ describe('the sign-in panel', () => {
     fetchStub?.restore();
   });
 
+  it('says nothing but its title and what to do', async () => {
+    fetchStub = serveAuth({ registered: true, refusedPath: '', status: 401 });
+    renderPanel();
+    await screen.findByRole('button');
+    expect(document.querySelectorAll('p')).toHaveLength(0);
+  });
+
   it('says the code is wrong when the start code is refused', async () => {
     fetchStub = serveAuth({
       registered: false,

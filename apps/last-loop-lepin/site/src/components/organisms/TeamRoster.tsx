@@ -27,50 +27,58 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
   const freeSlots = Math.max(0, team.completeness.size - team.members.length);
 
   return (
-    <section className="flex flex-col gap-4">
-      <ul className="m-0 flex list-none flex-col border-2 border-ink p-0">
-        {team.members.map((member) => (
-          <li
-            key={member.slotIndex}
-            className="flex min-h-14 items-center gap-3 border-b border-line px-3 last:border-b-0"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
-              {initialsAvatar(member.displayName).initials}
-            </span>
-            <span className="min-w-0 flex-1 truncate font-semibold">{member.displayName}</span>
-            <span className="font-mono text-[11px] uppercase text-ink-3">
-              {t(selectLabel(member.isCaptain, 'team.captain', 'team.member'))}
-            </span>
-            <span
-              className={clsx(
-                'px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
-                WAIVER_CHIP_CLASS_BY_STATE[
-                  selectLabel(member.hasSignedWaiver, 'signed', 'missing')
-                ],
-              )}
+    <section className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 flex-col border-2 border-ink">
+        <ul
+          aria-label={team.name}
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The roster is the one list of this screen, above a count and a link that stay.
+          className="m-0 min-h-0 list-none overflow-y-auto p-0"
+        >
+          {team.members.map((member) => (
+            <li
+              key={member.slotIndex}
+              className="flex min-h-14 items-center gap-3 border-b border-line px-3 last:border-b-0"
             >
-              {t(selectLabel(member.hasSignedWaiver, 'team.signed', 'team.not-signed'))}
-            </span>
-          </li>
-        ))}
-        {Array.from({ length: freeSlots }, (_unused, index) => (
-          <li
-            key={`free-${index}`}
-            className="flex min-h-14 items-center gap-3 border-b border-line px-3 text-ink-3 last:border-b-0"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line font-display text-[15px] font-black text-paper"
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
+                {initialsAvatar(member.displayName).initials}
+              </span>
+              <span className="min-w-0 flex-1 break-words font-semibold leading-tight">
+                {member.displayName}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
+                {t(selectLabel(member.isCaptain, 'team.captain', 'team.member'))}
+              </span>
+              <span
+                className={clsx(
+                  'shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
+                  WAIVER_CHIP_CLASS_BY_STATE[
+                    selectLabel(member.hasSignedWaiver, 'signed', 'missing')
+                  ],
+                )}
+              >
+                {t(selectLabel(member.hasSignedWaiver, 'team.signed', 'team.not-signed'))}
+              </span>
+            </li>
+          ))}
+          {Array.from({ length: freeSlots }, (_unused, index) => (
+            <li
+              key={`free-${index}`}
+              className="flex min-h-14 items-center gap-3 border-b border-line px-3 text-ink-3 last:border-b-0"
             >
-              +
-            </span>
-            <span className="min-w-0 flex-1 font-semibold">{t('team.free-slot')}</span>
-            <span className="bg-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink">
-              {t('team.free-slot-link')}
-            </span>
-          </li>
-        ))}
-        <li className="flex flex-wrap items-center justify-between gap-2 bg-sky px-3 py-2 font-mono text-[12px] uppercase">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line font-display text-[15px] font-black text-paper"
+              >
+                +
+              </span>
+              <span className="min-w-0 flex-1 font-semibold">{t('team.free-slot')}</span>
+              <span className="bg-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink">
+                {t('team.free-slot-link')}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-sky px-3 py-2 font-mono text-[12px] uppercase">
           <span>
             {t('team.completeness', {
               signed: team.completeness.signedCount,
@@ -81,8 +89,8 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
           {listPresent(bibLabel).map((label) => (
             <span key="bib">{t('team.bib', { bib: label })}</span>
           ))}
-        </li>
-      </ul>
+        </p>
+      </div>
       <Show when={freeSlots > 0}>
         <CopyRow label={t('team.join-link')} value={joinUrl} />
         <ShareLinkButton title={team.name} url={joinUrl} />

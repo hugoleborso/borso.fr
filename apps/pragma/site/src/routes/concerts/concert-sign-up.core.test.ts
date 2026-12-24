@@ -127,9 +127,6 @@ describe('the concert sign-up rules', () => {
   it('keeps the search quiet at rest and says why when it finds nothing or fails', () => {
     expect(selectWishSearchLine({ messageKey: null, isFailure: false })).toBeNull();
     expect(
-      selectWishSearchLine({ messageKey: 'audience.suggestHint', isFailure: false }),
-    ).toBeNull();
-    expect(
       selectWishSearchLine({ messageKey: 'audience.searchUnavailable', isFailure: true }),
     ).toStrictEqual({ messageKey: 'audience.searchUnavailable', isFailure: true });
   });

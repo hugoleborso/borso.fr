@@ -6,6 +6,7 @@ import {
   memoryProposalTable,
   memoryTodoTable,
 } from './memory-records.schema';
+import type { MemoryExecutor } from './memory.repository';
 
 // @FollowsBlueprint repository-query
 export async function listProposals(): Promise<(typeof memoryProposalTable.$inferSelect)[]> {
@@ -41,8 +42,11 @@ export async function listJournalEntriesIn(
     .where(inArray(memoryJournalEntryTable.slug, [...slugs]));
 }
 
-export async function listTodosOf(list: string): Promise<(typeof memoryTodoTable.$inferSelect)[]> {
-  return await getDatabase()
+export async function listTodosOf(
+  executor: MemoryExecutor,
+  list: string,
+): Promise<(typeof memoryTodoTable.$inferSelect)[]> {
+  return await executor
     .select()
     .from(memoryTodoTable)
     .where(eq(memoryTodoTable.list, list))

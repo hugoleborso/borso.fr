@@ -2,20 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   deriveProfileFormGaps,
   deriveShotgunFormGaps,
-  deriveTeamJoinFormGaps,
   hasNoGap,
   selectSubmitIconName,
+  countGaps,
+  selectOpeningTab,
 } from './form-gaps.core';
 import {
   buildProfileFormDefaults,
-  buildShotgunFormDefaults,
+  OPENING_SHOTGUN_CHOICE,
   type ShotgunFormValues,
 } from './shotgun-card.core';
+
+const EMPTY: ShotgunFormValues = {
+  ...buildProfileFormDefaults(null),
+  ...OPENING_SHOTGUN_CHOICE,
+};
 
 const FILLED: ShotgunFormValues = {
   kind: 'solo',
   teamName: '',
-  hasAcceptedWaiver: true,
   birthDate: '1990-04-12',
   emergencyContactName: 'Dominique Roux',
   emergencyContactPhone: '+33 6 12 34 56 78',
@@ -79,18 +84,10 @@ describe('deriveProfileFormGaps', () => {
   });
 });
 
-describe('deriveTeamJoinFormGaps', () => {
-  it('adds the unsigned release to the profile gaps', () => {
-    expect(deriveTeamJoinFormGaps(FILLED, false, false).missing).toEqual(['form-gap.waiver']);
-    expect(deriveTeamJoinFormGaps(FILLED, false, true)).toEqual({ missing: [], invalid: [] });
-  });
-});
-
 describe('deriveShotgunFormGaps', () => {
   it('asks a signed-out visitor only for a relay team name', () => {
-    const empty = buildShotgunFormDefaults(null);
-    expect(deriveShotgunFormGaps(empty, true, false)).toEqual({ missing: [], invalid: [] });
-    expect(deriveShotgunFormGaps({ ...empty, kind: 'relay' }, false, false).missing).toEqual([
+    expect(deriveShotgunFormGaps(EMPTY, true, false)).toEqual({ missing: [], invalid: [] });
+    expect(deriveShotgunFormGaps({ ...EMPTY, kind: 'relay' }, false, false).missing).toEqual([
       'form-gap.team-name',
     ]);
   });
@@ -102,14 +99,12 @@ describe('deriveShotgunFormGaps', () => {
     ).toEqual(['form-gap.team-name']);
   });
 
-  it('asks a signed-in runner for the team name, the profile and the release, in that order', () => {
-    const empty = { ...buildShotgunFormDefaults(null), kind: 'relay' as const };
-    expect(deriveShotgunFormGaps(empty, false, true).missing).toEqual([
+  it('asks a signed-in runner for the team name then the profile', () => {
+    expect(deriveShotgunFormGaps({ ...EMPTY, kind: 'relay' }, false, true).missing).toEqual([
       'form-gap.team-name',
       'form-gap.birth-date',
       'form-gap.emergency-name',
       'form-gap.emergency-phone',
-      'form-gap.waiver',
     ]);
   });
 
@@ -121,7 +116,7 @@ describe('deriveShotgunFormGaps', () => {
 describe('hasNoGap', () => {
   it('is false while anything is missing or invalid', () => {
     expect(hasNoGap({ missing: [], invalid: [] })).toBe(true);
-    expect(hasNoGap({ missing: ['form-gap.waiver'], invalid: [] })).toBe(false);
+    expect(hasNoGap({ missing: ['form-gap.birth-date'], invalid: [] })).toBe(false);
     expect(hasNoGap({ missing: [], invalid: ['form-gap.phone'] })).toBe(false);
   });
 });
@@ -131,5 +126,28 @@ describe('selectSubmitIconName', () => {
     expect(selectSubmitIconName(false, false)).toBe('lock');
     expect(selectSubmitIconName(true, false)).toBe('arrow-right');
     expect(selectSubmitIconName(false, true)).toBe('arrow-right');
+  });
+});
+
+describe('countGaps', () => {
+  it('adds the missing and the invalid fields', () => {
+    expect(
+      countGaps({
+        missing: ['form-gap.birth-date', 'form-gap.emergency-name'],
+        invalid: ['form-gap.phone'],
+      }),
+    ).toBe(3);
+    expect(countGaps({ missing: [], invalid: [] })).toBe(0);
+  });
+});
+
+describe('selectOpeningTab', () => {
+  it('opens on the details while one is missing or invalid', () => {
+    expect(selectOpeningTab({ missing: ['form-gap.birth-date'], invalid: [] })).toBe('details');
+    expect(selectOpeningTab({ missing: [], invalid: ['form-gap.phone'] })).toBe('details');
+  });
+
+  it('opens on the main tab once nothing is missing', () => {
+    expect(selectOpeningTab({ missing: [], invalid: [] })).toBe('main');
   });
 });

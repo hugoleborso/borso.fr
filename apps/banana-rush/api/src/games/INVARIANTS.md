@@ -26,6 +26,12 @@ Held by: `games.controller.test.ts` › never seats a player whose arrival overl
 - A player's secret token is never stored. Only a digest of it is kept.
 Held by: `games.controller.test.ts` › stores only a digest of each player token, never the token itself
 
+## Round
+
+- A round resolves once, even when its last two bids arrive at the same
+  moment. The resolution that comes second writes nothing.
+Held by: `games.controller.test.ts` › resolves a round once when its two last bids arrive at the same moment
+
 ## Join code
 
 - No two unfinished games hold the same code, even when they are created at

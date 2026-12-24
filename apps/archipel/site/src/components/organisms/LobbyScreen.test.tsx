@@ -188,7 +188,7 @@ describe('LobbyScreen', () => {
       withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
     );
     const leave = getButton(translate('leave'));
-    expect(leave.className).toContain('w-14');
+    expect(leave.className).toContain('size-13');
     expect(getButton(translate('bots'))).toBeTruthy();
     expect(getButton(translate('start')).className).toContain('min-w-0');
     press(translate('leave'));

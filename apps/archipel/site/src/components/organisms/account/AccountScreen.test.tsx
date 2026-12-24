@@ -180,6 +180,7 @@ describe('AccountScreen', () => {
     await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
     await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
     expect(await screen.findByText(translate('signUp.done'))).toBeDefined();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
     expect(findRequest(sent, 'POST /api/accounts/sign-up')?.body).toEqual({
       email: 'ada@example.org',
       password: 'long enough password',
@@ -208,14 +209,13 @@ describe('AccountScreen', () => {
   it('shows the forgotten password as its own screen titled as its artboard, and its back arrow returns to the sign-in', async () => {
     serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } } });
     const { user, onBack } = showAccount();
-    expect(await screen.findByText(translate('guest.explanation'))).toBeDefined();
-    await user.click(screen.getByRole('button', { name: translate('signIn.forgot') }));
+    await user.click(await screen.findByRole('button', { name: translate('signIn.forgot') }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('forgot.title'));
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
-    expect(screen.queryByText(translate('guest.explanation'))).toBeNull();
+    expect(screen.queryByText(translate('guest.label'))).toBeNull();
     await user.click(screen.getByRole('button', { name: translate('forgot.backToSignIn') }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('title'));
-    expect(screen.getByText(translate('guest.explanation'))).toBeDefined();
+    expect(screen.getByText(translate('guest.label'))).toBeDefined();
     expect(onBack).not.toHaveBeenCalled();
   });
 
@@ -223,7 +223,7 @@ describe('AccountScreen', () => {
     serve(STRANGER);
     showAccount();
     const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
-    expect(submit.className).toContain('bg-go-raised');
+    expect(submit.className).toContain('face-go');
     expect(submit.className).toContain('h-14');
     expect(submit.className).not.toContain('bg-sea');
     const forgot = screen.getByRole('button', { name: translate('signIn.forgot') });
@@ -232,7 +232,7 @@ describe('AccountScreen', () => {
     expect(toSignUp.className).toContain('text-link');
   });
 
-  it('puts the artboard icon before « Se connecter » and draws « Clé d’accès » as its raised secondary button', async () => {
+  it('puts the artboard icon before « Se connecter » and draws « Clé d’accès » as an ivory pill of the height, the width and the centre of Google’s', async () => {
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
       return null;
     });
@@ -243,8 +243,9 @@ describe('AccountScreen', () => {
     expect(submit.firstElementChild?.getAttribute('class')).toContain('lucide-log-in');
     const passkey = screen.getByRole('button', { name: translate('signIn.passkey') });
     expect(passkey.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
-    expect(passkey.className.split(' ')).toEqual(expect.arrayContaining(['h-13', 'rounded-panel']));
-    expect(passkey.className).not.toContain('rounded-card');
+    expect(passkey.className.split(' ')).toEqual(
+      expect.arrayContaining(['h-10', 'w-full', 'max-w-100', 'mx-auto', 'rounded-full']),
+    );
     expect(passkey.firstElementChild?.getAttribute('class')).toContain('lucide-fingerprint');
   });
 
@@ -263,7 +264,7 @@ describe('AccountScreen', () => {
     expect(notice.textContent).toBe(translate('forgot.sent'));
     expect(submit.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(notice.className.split(' ')).toEqual(
-      expect.arrayContaining(['bg-done-raised', 'border-done-edge', 'rounded-panel']),
+      expect.arrayContaining(['bg-done-raised', 'rounded-panel']),
     );
     expect(notice.firstElementChild?.getAttribute('class')).toContain('lucide-mail-check');
   });
@@ -354,6 +355,193 @@ describe('AccountScreen', () => {
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
   });
 
+  it('shows only the latest result on the profile, refusals included', async () => {
+    serve({
+      ...STRANGER,
+      'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } },
+      'PATCH /api/me': [
+        { status: 200, body: { player: KEPT_PLAYER } },
+        { status: 400, body: { error: 'invalid-input' } },
+      ],
+    });
+    const { user } = showAccount();
+    const readNotices = () =>
+      [...screen.queryAllByRole('status'), ...screen.queryAllByRole('alert')].map(
+        (notice) => notice.textContent,
+      );
+    const save = await screen.findByRole('button', { name: translate('profile.save') });
+    expect(readNotices()).toStrictEqual([]);
+    await user.click(save);
+    await waitFor(() => {
+      expect(readNotices()).toStrictEqual([translate('profile.saved')]);
+    });
+    await user.click(save);
+    await waitFor(() => {
+      expect(readNotices()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+  });
+
+  it('shows only the latest refusal of the sign-up, whichever way was tried', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve({
+      ...STRANGER,
+      'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
+      'POST /api/accounts/sign-in/passkey/options': { status: 429, body: { error: 'too-many' } },
+      'POST /api/accounts/sign-up': { status: 409, body: { error: 'email-taken' } },
+    });
+    const { user } = showAccount();
+    await user.click(await screen.findByRole('button', { name: translate('signIn.toSignUp') }));
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    const first = (await screen.findByRole('alert')).textContent;
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).not.toBe(first);
+    });
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(first);
+    });
+  });
+
+  it('replaces the notice of a Google button that did not load by the refusal of the way tried after it', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    const initialize = vi.fn(() => {
+      throw new Error('blocked');
+    });
+    window.google = { accounts: { id: { initialize, renderButton: vi.fn() } } };
+    serve({
+      ...STRANGER,
+      'GET /api/accounts/config': { status: 200, body: { googleClientId: 'archipel-client' } },
+      'POST /api/accounts/sign-in/password': { status: 400, body: { error: 'invalid-input' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      translate('signIn.googleUnavailable'),
+    );
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signIn.submit') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.invalid-input'),
+      ]);
+    });
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.too-many-attempts'),
+      ]);
+    });
+  });
+
+  it('shows the refusal of the passkey after a refusal of Google, and the other way round', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    const initialize = vi.fn();
+    window.google = { accounts: { id: { initialize, renderButton: vi.fn() } } };
+    serve({
+      ...STRANGER,
+      'GET /api/accounts/config': { status: 200, body: { googleClientId: 'refusing-client' } },
+      'POST /api/accounts/sign-in/google': { status: 400, body: { error: 'invalid-input' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    const readRefusals = () => screen.queryAllByRole('alert').map((notice) => notice.textContent);
+    const tryGoogle = () => {
+      act(() => {
+        initialize.mock.calls[0]?.[0].callback({ credential: 'google-id-token' });
+      });
+    };
+    await waitFor(() => {
+      expect(initialize).toHaveBeenCalled();
+    });
+    tryGoogle();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.too-many-attempts')]);
+    });
+    const answerAtOnce = globalThis.fetch;
+    let release: () => void = vi.fn();
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      await held;
+      return await answerAtOnce(input, init);
+    });
+    tryGoogle();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([]);
+    });
+    release();
+    await waitFor(() => {
+      expect(readRefusals()).toStrictEqual([translate('refusal.invalid-input')]);
+    });
+  });
+
+  it('shows only the latest refusal of the sign-in, whichever way was tried', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve({
+      ...STRANGER,
+      'POST /api/accounts/sign-in/password': { status: 400, body: { error: 'invalid-input' } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 429,
+        body: { error: 'too-many-attempts' },
+      },
+    });
+    const { user } = showAccount();
+    await user.type(await screen.findByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signIn.submit') }));
+    const first = (await screen.findByRole('alert')).textContent;
+    await user.click(screen.getByRole('button', { name: translate('signIn.passkey') }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert').map((notice) => notice.textContent)).toStrictEqual([
+        translate('refusal.too-many-attempts'),
+      ]);
+    });
+    expect(first).not.toBe(translate('refusal.too-many-attempts'));
+  });
+
+  it('draws the six colours on one row of discs, their names kept for a screen reader', async () => {
+    serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } } });
+    showAccount();
+    const blue = await screen.findByRole('radio', { name: translate('colours.blue') });
+    expect(blue.closest('.grid')?.className.split(' ')).toContain('grid-cols-6');
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+    expect(screen.getByText(translate('colours.blue')).className).toBe('sr-only');
+  });
+
+  it('opens the sign-up on its fields, with no second title and no « ou » line, which the sign-in keeps', async () => {
+    serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } } });
+    const { user } = showAccount();
+    const toSignUp = await screen.findByRole('button', { name: translate('signIn.toSignUp') });
+    expect(screen.getByText(translate('signIn.or'))).toBeDefined();
+    await user.click(toSignUp);
+    expect(screen.getByRole('button', { name: translate('signUp.submit') })).toBeDefined();
+    expect(screen.queryByText(translate('signIn.or'))).toBeNull();
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+  });
+
   it('stays signed out when an account read begun before the sign-out answers after it', async () => {
     serve({ 'POST /api/accounts/sign-out': { status: 200, body: { player: null } }, ...STRANGER });
     const answerAtOnce = globalThis.fetch;
@@ -406,7 +594,7 @@ describe('AccountScreen', () => {
     expect(await screen.findByRole('button', { name: translate('signIn.submit') })).toBeDefined();
   });
 
-  it('renders the Google button when a client is configured and hands its credential on', async () => {
+  it('renders Google’s white pill in the language of the app when a client is configured and hands its credential on', async () => {
     const renderButton = vi.fn();
     const initialize = vi.fn();
     window.google = { accounts: { id: { initialize, renderButton } } };
@@ -420,7 +608,12 @@ describe('AccountScreen', () => {
       expect(renderButton).toHaveBeenCalledOnce();
     });
     expect(renderButton.mock.calls[0]?.[1]).toEqual(
-      expect.objectContaining({ theme: 'filled_black' }),
+      expect.objectContaining({
+        theme: 'outline',
+        shape: 'pill',
+        logo_alignment: 'center',
+        locale: 'fr',
+      }),
     );
     initialize.mock.calls[0]?.[0].callback({ credential: 'google-id-token' });
     expect(await screen.findByRole('button', { name: translate('profile.signOut') })).toBeDefined();

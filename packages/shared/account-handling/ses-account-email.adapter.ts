@@ -11,11 +11,17 @@ import {
 } from './account-email.core';
 
 const CHARSET = 'UTF-8';
+const EMAIL_DEPENDENCY = 'ses';
 const UNNAMED_FAILURE = 'unknown';
 
 export interface EmailSender {
   send(command: SendEmailCommand): Promise<{ readonly MessageId?: string | undefined }>;
 }
+
+export type MeasureOutboundCall = <Answer>(
+  dependency: string,
+  call: () => Promise<Answer>,
+) => Promise<Answer>;
 
 const shared: { client: SESv2Client | null } = { client: null };
 
@@ -44,11 +50,15 @@ function nameFailure(error: unknown): string {
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
 export function deliverThroughSes(
   sender: string,
+  measureOutboundCall: MeasureOutboundCall,
   client: EmailSender = getClient(),
 ): DeliverAccountEmail {
   return async (message): Promise<AccountEmailOutcome> => {
     try {
-      const answer = await client.send(buildCommand(sender, message));
+      const answer = await measureOutboundCall(
+        EMAIL_DEPENDENCY,
+        async () => await client.send(buildCommand(sender, message)),
+      );
       return { outcome: 'sent', messageId: answer.MessageId ?? UNNAMED_FAILURE };
     } catch (error) {
       return { outcome: 'refused', reason: nameFailure(error) };

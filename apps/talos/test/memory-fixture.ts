@@ -28,11 +28,24 @@ interface StoredEvent {
   readonly occurredAt: string;
 }
 
-export async function readMemoryEvents(): Promise<StoredEvent[]> {
+interface ExportedTables {
+  readonly memory_event: StoredEvent[];
+  readonly memory_state: { key: string }[];
+}
+
+async function exportTables(): Promise<ExportedTables> {
   const { app } = buildTestContext();
   const response = await requestJson(app, '/api/agent/export', { headers: AGENT_HEADERS });
-  const exported: { tables: { memory_event: StoredEvent[] } } = await response.json();
-  return exported.tables.memory_event.toSorted((left, right) =>
+  const exported: { tables: ExportedTables } = await response.json();
+  return exported.tables;
+}
+
+export async function readMemoryEvents(): Promise<ExportedTables['memory_event']> {
+  return (await exportTables()).memory_event.toSorted((left, right) =>
     `${left.occurredAt} ${left.id}`.localeCompare(`${right.occurredAt} ${right.id}`),
   );
+}
+
+export async function readStateKeys(): Promise<string[]> {
+  return (await exportTables()).memory_state.map((state) => state.key);
 }

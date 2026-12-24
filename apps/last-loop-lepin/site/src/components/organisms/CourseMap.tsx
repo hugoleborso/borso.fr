@@ -17,6 +17,7 @@ import {
   writeSavedBasemap,
 } from './basemap.utils';
 import { BasemapSwitcher } from './BasemapSwitcher';
+import { CreditedMapFrame } from './CreditedMapFrame';
 import {
   listRunnerMarkers,
   listStationMarkers,
@@ -307,7 +308,7 @@ export function CourseMap({
         </div>
       </Show>
       <Show when={points.length > 0}>
-        <div className="relative isolate h-full w-full">
+        <CreditedMapFrame>
           <div
             ref={attachMap}
             className="course-map absolute inset-0"
@@ -319,7 +320,7 @@ export function CourseMap({
             center={edition.gpx.startLatLng}
             onSelect={chooseBasemap}
           />
-        </div>
+        </CreditedMapFrame>
       </Show>
     </>
   );

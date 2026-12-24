@@ -17,15 +17,17 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
     <li>
       <button
         type="button"
-        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-19 w-full items-center gap-2.5 border-[1.5px] px-3 text-left"
+        className="focus-ring bg-parchment rounded-panel shadow-panel flex min-h-19 w-full items-center gap-2.5 px-3.5 text-left"
         aria-label={t('list.open', { name: group.name })}
         onClick={onOpen}
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-display truncate text-base leading-[26px]">{group.name}</span>
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="text-[1.0625rem] leading-[26px] font-semibold wrap-anywhere">
+            {group.name}
+          </span>
           <span className="text-ink-soft flex items-center gap-1.5">
             <Swords aria-hidden="true" className="size-[15px] shrink-0" />
-            <span className="font-display truncate text-xs leading-5">
+            <span className="truncate text-xs leading-5">
               {moment === null
                 ? t('list.games', { count: group.gamesPlayed })
                 : t('list.gamesAndMoment', { count: group.gamesPlayed, moment })}
@@ -38,14 +40,16 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
             </span>
           )}
         </span>
-        <SeatStack
-          seats={group.members.map((member) => ({
-            key: member.playerId,
-            nickname: member.nickname,
-            colour: member.colour,
-            isBot: false,
-          }))}
-        />
+        <span className="flex min-w-12 flex-1">
+          <SeatStack
+            seats={group.members.map((member) => ({
+              key: member.playerId,
+              nickname: member.nickname,
+              colour: member.colour,
+              isBot: false,
+            }))}
+          />
+        </span>
         <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
       </button>
     </li>

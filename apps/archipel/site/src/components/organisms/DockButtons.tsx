@@ -26,7 +26,7 @@ export function DockButtons({
           concept="marker.refuse"
           label={t('board.skip')}
           tone="stop"
-          size="square"
+          size="round"
           isDisabled={isSending}
           onPress={() => onSkip(skip)}
         />
@@ -36,14 +36,14 @@ export function DockButtons({
           concept="marker.refuse"
           label={t('cancel')}
           tone="stop"
-          size="square"
+          size="round"
           onPress={onCancelAim}
         />
       )}
       <IconButton
         concept="marker.reaction"
         label={t('reaction.open')}
-        size="square"
+        size="round"
         onPress={onOpenReactions}
       />
     </>

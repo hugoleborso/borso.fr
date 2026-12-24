@@ -239,7 +239,8 @@ describe('an evening at a concert with no network', () => {
   it('opens the note of a transition, ready to be changed', async () => {
     await closeAndOpenAgain();
     await show('/setlists/setlist-1');
-    fireEvent.click(screen.getByText('Straight into it'));
+    expect(screen.getByText('Straight into it')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the transition note' }));
 
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'Straight into it');
     expect(listReadsWithNothingToShow()).toEqual([]);

@@ -1,7 +1,6 @@
 import ForceGraph from 'force-graph';
 import { type RefObject, useCallback, useState } from 'react';
 import {
-  cutRoleLine,
   fadeColor,
   placeLabel,
   selectLinkLook,
@@ -9,10 +8,15 @@ import {
 } from '../components/organisms/around-drawing.core';
 import type { Neighbour } from '../components/organisms/around-layout.core';
 import {
-  type AroundLayout,
-  type CanvasSize,
-  cutLabel,
-  type PlacedNeighbour,
+  buildLabelFont,
+  layLabelLines,
+  type MeasureText,
+  measureLabelHeight,
+} from '../components/organisms/around-label.core';
+import type {
+  AroundLayout,
+  CanvasSize,
+  PlacedNeighbour,
 } from '../components/organisms/around-placement.core';
 import {
   selectLinkColorVariable,
@@ -26,6 +30,7 @@ import {
   type GraphInstance,
   readLinkEnds,
 } from './graph-forces.adapter';
+import { buildLabelMeter } from './label-measure.adapter';
 
 export interface AroundDrawing {
   readonly centreId: string | null;
@@ -40,19 +45,15 @@ export interface AroundCanvas {
   readonly attachGraph: (container: HTMLDivElement) => () => void;
   readonly instance: GraphInstance | null;
   readonly size: CanvasSize;
+  readonly measureText: MeasureText;
 }
 
 const TOUCH_TARGET_RADIUS = 12;
-const LABEL_FONT_SIZE = 11;
-const ROLE_FONT_SIZE = 9.5;
-const ROLE_LINE_FACTOR = 1.15;
 const LABEL_HALO_WIDTH = 3.5;
 const OUTLINE_WIDTH = 2.4;
-const FULL_CIRCLE = Math.PI + Math.PI;
 const NODE_SIZE = 3;
 const WARMUP_TICKS = 120;
 const COOLDOWN_TICKS = 150;
-const FONT_FAMILY = "'Atkinson Hyperlegible Next', -apple-system, system-ui, sans-serif";
 
 function buildColorReader(probe: HTMLElement): (name: string) => string {
   const colors = new Map<string, string>();
@@ -64,6 +65,15 @@ function buildColorReader(probe: HTMLElement): (name: string) => string {
     colors.set(name, value);
     return value;
   };
+}
+
+function drawCircle(
+  context: CanvasRenderingContext2D,
+  point: { readonly x: number; readonly y: number },
+  radius: number,
+): void {
+  context.beginPath();
+  context.arc(point.x, point.y, radius, 0, Math.PI + Math.PI);
 }
 
 function paintNode(
@@ -87,35 +97,37 @@ function paintNode(
     strokeStyle: readColor('--color-ink'),
     lineWidth: OUTLINE_WIDTH / scale,
   });
-  context.beginPath();
-  context.arc(point.x, point.y, look.radius, 0, FULL_CIRCLE);
+  drawCircle(context, point, look.radius);
   context.fill();
   if (look.isOutlined) context.stroke();
   Object.assign(context, { globalAlpha: 1 });
   const neighbour = draw.neighbourById.get(node.id);
-  if (placed === undefined || neighbour === undefined) return;
-  const fontSize = LABEL_FONT_SIZE / scale;
-  const label = placeLabel(point, placed, look.radius, fontSize, scale);
-  const shownCount = draw.layout.shownIds.size;
+  const label = draw.layout.labelById.get(node.id);
+  if (placed === undefined || neighbour === undefined || label === undefined) return;
+  const anchor = placeLabel(point, placed, look.radius, measureLabelHeight(label), scale);
   Object.assign(context, {
-    font: `600 ${String(fontSize)}px ${FONT_FAMILY}`,
-    textAlign: label.align,
+    textAlign: anchor.align,
     textBaseline: 'top',
     lineWidth: LABEL_HALO_WIDTH / scale,
     strokeStyle: readColor('--color-bg'),
-    fillStyle: readColor(selectLinkColorVariable(neighbour.isClosed)),
   });
-  const title = cutLabel(neighbour.title, shownCount);
-  context.strokeText(title, label.x, label.y);
-  context.fillText(title, label.x, label.y);
-  const roleLine = cutRoleLine(neighbour.role, neighbour.dateLine, shownCount);
-  const roleY = label.y + fontSize * ROLE_LINE_FACTOR;
-  Object.assign(context, {
-    font: `400 ${String(ROLE_FONT_SIZE / scale)}px ${FONT_FAMILY}`,
-    fillStyle: readColor('--color-ink-muted'),
-  });
-  context.strokeText(roleLine, label.x, roleY);
-  context.fillText(roleLine, label.x, roleY);
+  const textColor = {
+    title: readColor(selectLinkColorVariable(neighbour.isClosed)),
+    role: readColor('--color-ink-muted'),
+  };
+  const lines = layLabelLines(label).map((line) => ({
+    ...line,
+    top: anchor.y + line.top / scale,
+    font: buildLabelFont(line.part, scale),
+  }));
+  for (const line of lines) {
+    Object.assign(context, { font: line.font });
+    context.strokeText(line.text, anchor.x, line.top);
+  }
+  for (const line of lines) {
+    Object.assign(context, { font: line.font, fillStyle: textColor[line.part] });
+    context.fillText(line.text, anchor.x, line.top);
+  }
 }
 
 export function useAroundCanvas(
@@ -124,6 +136,9 @@ export function useAroundCanvas(
 ): AroundCanvas {
   const [instance, setInstance] = useState<GraphInstance | null>(null);
   const [size, setSize] = useState<CanvasSize>({ width: 0, height: 0 });
+  const [measureText] = useState(() =>
+    buildLabelMeter(document.createElement('canvas').getContext('2d')),
+  );
   const attachGraph = useCallback(
     (container: HTMLDivElement) => {
       const probe = document.createElement('span');
@@ -152,8 +167,7 @@ export function useAroundCanvas(
         .linkWidth((link) => lookOfLink(link).width)
         .linkLineDash((link) => lookOfLink(link).dash?.slice() ?? null)
         .nodePointerAreaPaint((node, paintColor, context) => {
-          context.beginPath();
-          context.arc(node.x ?? 0, node.y ?? 0, TOUCH_TARGET_RADIUS, 0, FULL_CIRCLE);
+          drawCircle(context, { x: node.x ?? 0, y: node.y ?? 0 }, TOUCH_TARGET_RADIUS);
           Object.assign(context, { fillStyle: paintColor });
           context.fill();
         })
@@ -177,5 +191,5 @@ export function useAroundCanvas(
     },
     [drawingRef, zoneRef],
   );
-  return { attachGraph, instance, size };
+  return { attachGraph, instance, size, measureText };
 }

@@ -157,7 +157,7 @@ describe('history names', () => {
     );
     const row = document.querySelector('li button');
     expect(row?.className.split(' ')).toEqual(
-      expect.arrayContaining(['min-h-[66px]', 'gap-1', 'px-2.5']),
+      expect.arrayContaining(['min-h-[66px]', 'gap-1', 'px-3']),
     );
     const date = [...document.querySelectorAll('li span')].find(
       (node) => node.textContent === moment,

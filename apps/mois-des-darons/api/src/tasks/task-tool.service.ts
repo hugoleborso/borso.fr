@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
 import { listSuccesses } from '../successes/successes.service';
 import {
@@ -19,16 +20,28 @@ export async function listTasksForTool(
   reading: TaskReading,
 ) {
   const [tasks, successes] = await Promise.all([listTasks(reading), listSuccesses(reading)]);
-  return { tasks: projectTasksForTool(tasks, successes, status, reading) };
+  const listed = projectTasksForTool(tasks, successes, status, reading);
+  addWideEventFields({
+    'task.status_filter': status ?? 'any',
+    'task.returned': listed.length,
+  });
+  return { tasks: listed };
 }
 
 export async function proposeTaskForTool(proposal: TaskProposal, reading: TaskReading) {
   return confirmProposal(await proposeTask(proposal, reading));
 }
 
-export async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {
+async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {
   const taskId = pickTaskId(await listTasks(reading), taskReference);
   return projectTaskForTool(await castVote(taskId, vote, reading));
+}
+
+export function runVoteTool<Input extends { readonly task: string }>(
+  readVote: (input: Input) => Vote,
+) {
+  return async (input: Input, reading: TaskReading) =>
+    await castVoteForTool(input.task, readVote(input), reading);
 }
 
 export async function changeTaskLimitForTool(

@@ -6,7 +6,6 @@ import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import { Notice } from '@/components/atoms/Notice';
-import { Panel } from '@/components/atoms/Panel';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { TabPanel } from '@/components/atoms/TabPanel';
 import { DeckLineRow } from '@/components/molecules/DeckLineRow';
@@ -129,7 +128,7 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
           {t('decks.counts', {
             cards: deckProgress.cardCount,
             due: deckProgress.dueCount,
-            new: deckProgress.newCount,
+            count: deckProgress.newCount,
           })}
         </p>
         <NothingToReview message={t('decks.nothing-to-review')} />
@@ -143,19 +142,18 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
         </ActionBar>
       </TabPanel>
       <TabPanel idPrefix={DECK_TABS_ID} tabId="lines" isSelected={shownSection === 'lines'}>
-        <Panel title={t('decks.lines')}>
-          <div className="flex flex-col">
-            {deck.lines.map((line) => (
+        <ul className="flex flex-col">
+          {deck.lines.map((line) => (
+            <li key={line.name}>
               <DeckLineRow
-                key={line.name}
                 line={line}
                 side={deck.side}
                 boardStyle={boardStyle}
                 onOpen={setOpenedLineName}
               />
-            ))}
-          </div>
-        </Panel>
+            </li>
+          ))}
+        </ul>
       </TabPanel>
       <TabPanel idPrefix={DECK_TABS_ID} tabId="play" isSelected={shownSection === 'play'}>
         <DeckGameStart deck={deck} />

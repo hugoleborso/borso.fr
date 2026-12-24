@@ -15,6 +15,19 @@ export function formatSessionDate(iso: string, locale: string): string {
   return formatter.format(date);
 }
 
+const MS_PER_YEAR = 365 * 24 * 60 * 60 * 1000;
+
+export function formatUpcomingDate(iso: string, nowEpochMs: number, locale: string): string {
+  const date = new Date(iso);
+  const isWithinAYear = date.getTime() - nowEpochMs < MS_PER_YEAR;
+  if (!isWithinAYear) return formatSessionDate(iso, locale);
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+}
+
 const DATE_TIME_SEPARATOR = ' · ';
 
 export function formatSessionDateTime(iso: string, locale: string): string {

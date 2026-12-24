@@ -69,7 +69,12 @@ describe('findParameter', () => {
     const value = await runInWideEvent({}, async () => await findParameter(PARAMETER_NAME));
 
     expect(value).toBeNull();
-    expect(String(write.mock.calls[0]?.[0])).not.toContain('parameter_store');
+    const line = String(write.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({
+      'parameter_store.calls': 1,
+      'parameter_store.failures': 0,
+    });
+    expect(line).not.toContain('parameter_store.failed_parameters');
   });
 
   it('answers nothing for a parameter it cannot read, and names it on the wide event', async () => {

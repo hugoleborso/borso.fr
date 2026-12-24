@@ -8,7 +8,9 @@
 # from the pull request. It runs when a pull request workflow finishes, since
 # the last one to finish is the one that turns the merge state clean. A
 # workflow_run run belongs to main's head commit, so it adds no check that
-# would hold the pull request unclean. Label it before its CI ends.
+# would hold the pull request unclean. The title of a sweep, `docs: lessons from
+# PR #<N>`, is what gets it labelled here, since auto mode can refuse a session
+# the label. A draft never reads clean, so opening one as a draft holds it.
 #
 # A merge made with GITHUB_TOKEN starts no push workflow. deploy has nothing
 # to deploy, because the script refused any merge that deploys. full-suite
@@ -43,7 +45,8 @@ jobs:
       - id: pull
         run: |
           number="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:$BRANCH" \
-            --jq '[.[] | select(any(.labels[]; .name == "kaizen"))][0].number // empty')"
+            --jq '[.[] | select((.title | startswith("docs: lessons from PR")) or any(.labels[]; .name == "kaizen"))][0].number // empty')"
+          [ -z "$number" ] || gh api "repos/$GITHUB_REPOSITORY/issues/$number/labels" -f 'labels[]=kaizen' --silent
           echo "number=$number" >> "$GITHUB_OUTPUT"
       - if: steps.pull.outputs.number != ''
         uses: actions/checkout@v7

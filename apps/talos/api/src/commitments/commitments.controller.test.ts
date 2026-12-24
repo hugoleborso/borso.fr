@@ -42,6 +42,7 @@ describe('GET /api/commitments', () => {
           counterpart: 'second-brain/personnes/alice-martin',
           action: 'Envoyer le devis',
           dueDate: '2026-10-07',
+          pageTitles: { 'second-brain/personnes/alice-martin': 'Alice Martin' },
         },
       ],
     });

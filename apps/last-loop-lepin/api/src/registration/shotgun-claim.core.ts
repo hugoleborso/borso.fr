@@ -182,6 +182,13 @@ export function isRequestClaimed(request: ShotgunRequestRecord): request is Clai
   return request.accountId !== null && request.paymentReference !== null;
 }
 
+export function hasClaimedRequest(
+  requests: readonly ShotgunRequestRecord[],
+  requestId: string,
+): boolean {
+  return requests.some((request) => request.id === requestId && isRequestClaimed(request));
+}
+
 export function listRequestAccountIds(
   request: Pick<ShotgunRequestRecord, 'accountId'>,
 ): readonly string[] {

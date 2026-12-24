@@ -3,6 +3,7 @@
 import { type JSX, useState } from 'react';
 import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
@@ -13,6 +14,7 @@ import { PageHeader } from '../../components/molecules/PageHeader';
 import { GearChecklistSections } from '../../components/organisms/GearChecklistSections';
 import { type GearItemDraft, GearItemSheet } from '../../components/organisms/GearItemSheet';
 import { GearStageBoard } from '../../components/organisms/GearStageBoard';
+import { createMovableHost } from '../../lib/movable-host.adapter';
 import {
   type GearItemChange,
   type GearItemRecord,
@@ -29,8 +31,13 @@ import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
+import { useStageFullScreen } from './stage-full-screen.hook';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
+
+interface OpenedSheet {
+  readonly editedItem: GearItemRecord | null;
+}
 
 function toDraft(item: GearItemRecord): GearItemDraft {
   return {
@@ -56,8 +63,10 @@ export function SessionGearPage(): JSX.Element {
   const updateItem = useUpdateGearItem();
   const deleteItem = useDeleteGearItem();
   const copyItems = useCopyGearItems();
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [editedItem, setEditedItem] = useState<GearItemRecord | null>(null);
+  const fullScreen = useStageFullScreen();
+  const [openedSheet, setOpenedSheet] = useState<OpenedSheet | null>(null);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
+  const [sheetHost] = useState(createMovableHost);
 
   const session = sessionQuery.data?.session ?? null;
   const checklist = checklistQuery.data ?? null;
@@ -83,18 +92,19 @@ export function SessionGearPage(): JSX.Element {
   }
 
   const isStaged = isStagedGear(checklist.items);
+  const isSheetOverStage = isStaged && fullScreen.isFullScreen;
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
+  const editedItem = openedSheet?.editedItem ?? null;
+  const closeSavedSheet = (): void =>
+    setOpenedSheet((current) => (current === openedSheet ? null : current));
 
   const openSheet = (item: GearItemRecord | null): void => {
     newItem.renew();
-    setEditedItem(item);
-    setIsSheetOpen(true);
+    setOpenedSheet({ editedItem: item });
   };
 
   const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void =>
     updateItem.mutate({ sessionId, ...change });
-
-  const closeSheet = (): void => setIsSheetOpen(false);
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
     const written = { sessionId, label: draft.label, ...draft.holding };
@@ -112,7 +122,7 @@ export function SessionGearPage(): JSX.Element {
             ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
             id: editedItem.id,
           }),
-      closeSheet,
+      closeSavedSheet,
     );
   };
 
@@ -120,22 +130,42 @@ export function SessionGearPage(): JSX.Element {
     editedItem === null
       ? null
       : async (): Promise<void> => {
-          await whenSaved(deleteItem.mutateAsync({ sessionId, id: editedItem.id }), closeSheet);
+          await whenSaved(
+            deleteItem.mutateAsync({ sessionId, id: editedItem.id }),
+            closeSavedSheet,
+          );
         };
 
+  const sheet =
+    openedSheet === null ? null : (
+      <GearItemSheet
+        members={members}
+        channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
+        initial={editedItem === null ? null : toDraft(editedItem)}
+        onSave={saveDraft}
+        onDelete={removeEditedItem}
+        onClose={() => setOpenedSheet(null)}
+      />
+    );
+
   return (
-    <section className="lg:px-9 lg:py-7">
+    <section className="has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-1 has-[[data-fills-screen]]:flex-col lg:px-9 lg:py-7">
       <PageHeader
         back={back}
         title={t('gear.title')}
         className={isStaged ? 'stage-landscape:hidden' : undefined}
-      />
+      >
+        {isStaged ? <div ref={setPinnedArea} /> : undefined}
+      </PageHeader>
       {isStaged ? (
         <GearStageBoard
           items={checklist.items}
           members={members}
           venueName={session.venue}
           back={back}
+          pinnedArea={pinnedArea}
+          fullScreen={fullScreen}
+          settleSheetIn={sheetHost.settleIn}
           onChange={changeItem}
           onOpenSheet={openSheet}
         />
@@ -157,16 +187,8 @@ export function SessionGearPage(): JSX.Element {
           </BottomActions>
         </div>
       )}
-      {isSheetOpen ? (
-        <GearItemSheet
-          members={members}
-          channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
-          initial={editedItem === null ? null : toDraft(editedItem)}
-          onSave={saveDraft}
-          onDelete={removeEditedItem}
-          onClose={() => setIsSheetOpen(false)}
-        />
-      ) : null}
+      {isSheetOverStage ? null : <div ref={sheetHost.settleIn} />}
+      <UNSAFE_PortalProvider getContainer={() => sheetHost.element}>{sheet}</UNSAFE_PortalProvider>
     </section>
   );
 }

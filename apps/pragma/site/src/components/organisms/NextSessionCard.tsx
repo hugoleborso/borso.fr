@@ -36,11 +36,13 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
   ].filter((fact) => fact !== null);
   return (
     <section aria-label={t('home.nextSession')}>
-      <Card className="flex flex-col gap-2 p-4">
-        <Overline>{t('home.nextSession')}</Overline>
-        <div className="flex items-center gap-2 text-label tracking-wider uppercase text-ink-soft">
-          <Icon name={props.isConcert ? 'audience' : 'sessions'} />
-          {t(props.isConcert ? 'sessions.kindConcert' : 'sessions.kindPractice')}
+      <Card className="flex flex-col gap-1.5 px-4 py-3 sm:gap-2 sm:p-4">
+        <div className="flex items-center justify-between gap-2">
+          <Overline>{t('home.nextSession')}</Overline>
+          <span className="flex items-center gap-2 text-label tracking-wider uppercase text-ink-soft">
+            <Icon name={props.isConcert ? 'audience' : 'sessions'} />
+            {t(props.isConcert ? 'sessions.kindConcert' : 'sessions.kindPractice')}
+          </span>
         </div>
         <Link
           to={props.sessionPath}
@@ -57,7 +59,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
         ) : (
           <div className="flex min-w-0 items-center gap-2 border-t border-rule pt-2 text-meta text-ink">
             <Icon name="setlist" className="shrink-0 text-ink-soft" />
-            <span className="min-w-0 truncate font-medium">{props.setlistName}</span>
+            <span className="min-w-0 break-words font-medium">{props.setlistName}</span>
             <span className="shrink-0 text-ink-soft">{setlistFacts.join(' · ')}</span>
           </div>
         )}
@@ -68,7 +70,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
           >
             <Icon name="audience" className="shrink-0 text-accent" />
             <span className="shrink-0 font-medium">{t('nextConcert.label')}</span>
-            <span className="min-w-0 truncate text-ink-soft">
+            <span className="min-w-0 wrap-anywhere text-ink-soft">
               {[props.nextConcert.dateLabel, props.nextConcert.venue]
                 .filter((part) => part !== null)
                 .join(' · ')}

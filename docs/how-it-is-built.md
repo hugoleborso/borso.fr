@@ -31,7 +31,7 @@ A lesson written as a sentence gets forgotten. A lesson written as a gate does n
 
 | Layer | What it holds | Where |
 | --- | --- | --- |
-| Lint rules | 50 project rules, each with its own tests, such as no `useEffect`, no type assertion, no SQL outside a repository, no French identifiers | `eslint-rules/`, run by oxlint |
+| Lint rules | 50 project rules, each with its own tests, such as no `useEffect`, no type assertion, no SQL outside a repository, no French identifiers | `lint-rules/`, run by oxlint |
 | Shell gates | 24 repository checks, such as "every ADR number resolves" and "a dated record is append-only" | `scripts/check-*.sh`, run by the git hooks and CI |
 | Agent hooks | Claude Code hooks, TypeScript checks run by one node entry, that stop a known mistake before it happens, such as a merge that would deploy prod or a push that swallows its error | `scripts/hooks/` |
 | Knowledge triggers | A hook prints the knowledge entry that applies when a command matches it, before the agent repeats an old mistake | `docs/knowledge/`, `scripts/knowledge-triggers.py` |

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hideHandWrittenCopy, projectStoredPage } from './pages.core';
+import {
+  applyStoredTitle,
+  hideHandWrittenCopy,
+  listPathsOfPage,
+  type Page,
+  projectStoredPage,
+} from './pages.core';
 
 const GARDEN = [
   '# Jardin',
@@ -47,6 +53,32 @@ describe('projectStoredPage', () => {
     expect(page.markdown).not.toContain('Projets liés');
     expect(page.markdown).toContain('## Comprend\n\n- [[second-brain/projets/potager]]');
     expect(page.summarizedOn).toBeNull();
+  });
+});
+
+const PAGE: Page = {
+  path: 'e/devis',
+  title: 'devis',
+  type: 'engagement',
+  frontMatter: { qui: '[[p/alice]]', sources: '["sources/appel.md"]' },
+  markdown: '',
+  outgoingLinks: ['p/alice'],
+  incomingLinks: ['p/bob'],
+  summarizedOn: null,
+};
+
+describe('the names a page needs', () => {
+  it('are its own, those of its links both ways and those of its front matter', () => {
+    expect(new Set(listPathsOfPage(PAGE))).toEqual(
+      new Set(['e/devis', 'p/alice', 'p/bob', 'sources/appel']),
+    );
+  });
+
+  it('give the page the title its links carry', () => {
+    const pageTitles = { 'e/devis': 'Envoyer le devis' };
+    expect(applyStoredTitle({ ...PAGE, pageTitles }).title).toBe('Envoyer le devis');
+    expect(applyStoredTitle({ ...PAGE, pageTitles: {} }).title).toBe('devis');
+    expect(applyStoredTitle(PAGE).title).toBe('devis');
   });
 });
 

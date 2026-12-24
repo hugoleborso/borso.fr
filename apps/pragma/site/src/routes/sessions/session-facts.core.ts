@@ -13,6 +13,6 @@ export function selectSessionFacts(input: SessionFactsInput): string[] {
   if (!input.isConcert) return [];
   const facts: string[] = [];
   if (input.capacity !== null) facts.push(`${input.capacityLabel} ${String(input.capacity)}`);
-  if (input.guestCount > 0) facts.push(`${String(input.guestCount)} ${input.guestsLabel}`);
+  if (input.guestCount > 0) facts.push(input.guestsLabel);
   return facts;
 }

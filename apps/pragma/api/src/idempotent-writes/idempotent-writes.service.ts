@@ -1,5 +1,6 @@
 import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   isFinalAnswer,
   judgeStoredWrite,
@@ -25,8 +26,7 @@ export type ClaimOutcome =
 
 const ANSWER_NOT_STORED = 'idempotent_write_answer_not_stored';
 
-// @FollowsBlueprint service-orchestration
-export async function claimWrite(claim: WriteClaim): Promise<ClaimOutcome> {
+async function judgeClaim(claim: WriteClaim): Promise<ClaimOutcome> {
   if (await didClaimWrite(claim)) return { kind: 'claimed' };
   const stored = await findStoredWrite(claim.key);
   if (stored === null) return { kind: 'in-progress' };
@@ -34,6 +34,13 @@ export async function claimWrite(claim: WriteClaim): Promise<ClaimOutcome> {
   if (verdict.kind !== 'abandoned') return verdict;
   const isTakenOver = await didTakeOverClaim(stored, claim.createdAt);
   return { kind: isTakenOver ? 'claimed' : 'in-progress' };
+}
+
+// @FollowsBlueprint service-orchestration
+export async function claimWrite(claim: WriteClaim): Promise<ClaimOutcome> {
+  const outcome = await judgeClaim(claim);
+  addWideEventFields({ 'idempotent_write.outcome': outcome.kind });
+  return outcome;
 }
 
 export async function settleWrite(

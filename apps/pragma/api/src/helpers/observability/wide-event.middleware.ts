@@ -3,9 +3,22 @@ import { matchedRoutes } from 'hono/route';
 import { findActiveTraceId } from './error-reporting.adapter';
 import { selectRouteName } from './error-reporting.core';
 import { addWideEventFields, runInWideEvent } from './wide-event.adapter';
-import { buildHttpEndingFields, selectLambdaRequestId } from './wide-event.core';
+import {
+  buildHttpEndingFields,
+  selectLambdaRequestId,
+  selectRequestOutcome,
+} from './wide-event.core';
 
 const HTTP_KIND = 'http';
+
+async function readRefusalBody(response: Response): Promise<unknown> {
+  if (selectRequestOutcome(response.status) !== 'refused') return undefined;
+  try {
+    return await response.clone().json();
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * @Blueprint middleware-wide-event
@@ -32,6 +45,7 @@ export const recordWideEvents: MiddlewareHandler = async (context, next) => {
           status: context.res.status,
           durationMilliseconds: Math.round(performance.now() - startedAt),
           failure: context.error,
+          refusalBody: await readRefusalBody(context.res),
         }),
       );
     },

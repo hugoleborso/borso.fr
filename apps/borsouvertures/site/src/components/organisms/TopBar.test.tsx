@@ -50,8 +50,9 @@ afterEach(() => {
   replaceSyncStatus('idle');
 });
 
-async function openSettings(): Promise<void> {
+async function openSettings(section: 'Look' | 'Pieces' | 'General' = 'Look'): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  await userEvent.click(screen.getByRole('tab', { name: section }));
 }
 
 // @FollowsBlueprint test-component-render
@@ -66,7 +67,7 @@ describe('TopBar', () => {
 
   it('lets the user change the pieces, whatever the board', async () => {
     renderWithSession(<TopBar />);
-    await openSettings();
+    await openSettings('Pieces');
     await userEvent.click(screen.getByRole('radio', { name: 'Toy box' }));
     expect(screen.getByRole('radio', { name: 'Toy box' })).toHaveProperty('checked', true);
     expect(document.documentElement.style.getPropertyValue('--piece-wK')).toBe(
@@ -88,10 +89,31 @@ describe('TopBar', () => {
     const countOptions = (name: string) =>
       within(screen.getByRole('group', { name })).getAllByRole('radio').length;
     expect(screen.queryByRole('group', { name: 'Look' })).toBeNull();
-    expect([countOptions('Board'), countOptions('Pieces'), countOptions('Your coach')]).toEqual([
-      6, 6, 4,
-    ]);
-    expect(screen.getAllByRole('radio', { name: 'Campfire' })).toHaveLength(2);
+    expect([countOptions('Board'), countOptions('Your coach')]).toEqual([6, 4]);
+    expect(screen.getAllByRole('radio', { name: 'Campfire' })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('tab', { name: 'Pieces' }));
+    const pieces = within(screen.getByRole('tabpanel', { name: 'Pieces' }));
+    expect(pieces.getAllByRole('radio')).toHaveLength(6);
+    expect(pieces.queryByText('Pieces')).toBeNull();
+  });
+
+  it('shows one section of the settings at a time, and signing in takes the place of the last one', async () => {
+    renderWithSession(<TopBar />, false);
+    await openSettings();
+    expect(screen.queryByRole('tabpanel', { name: 'Pieces' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Credits' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }));
+    expect(screen.queryByRole('group', { name: 'Board' })).toBeNull();
+    const settings = within(screen.getByRole('tabpanel', { name: 'General' }));
+    settings.getByRole('button', { name: 'Interface language' });
+    settings.getByRole('combobox', { name: 'Stockfish strength' });
+    settings.getByRole('button', { name: 'Evaluation bar' });
+    settings.getByRole('button', { name: 'Move sound' });
+    settings.getByRole('button', { name: 'Credits' });
+    await userEvent.click(settings.getByRole('button', { name: 'Sign in' }));
+    settings.getByRole('heading', { name: 'Sign in to sync' });
+    expect(settings.queryByRole('button', { name: 'Credits' })).toBeNull();
+    expect(settings.queryByRole('combobox', { name: 'Stockfish strength' })).toBeNull();
   });
 
   it('opens Credits', async () => {
@@ -102,7 +124,7 @@ describe('TopBar', () => {
         <AppScreenProbe />
       </>,
     );
-    await openSettings();
+    await openSettings('General');
     expect(screen.getByTestId('screen').textContent).toBe('coach');
     await userEvent.click(screen.getByRole('button', { name: 'Credits' }));
     expect(screen.getByTestId('screen').textContent).toBe('credits');
@@ -117,7 +139,7 @@ describe('TopBar', () => {
 
   it('shows no account link while the API has not answered, or when no API exists', async () => {
     renderWithSession(<TopBar />);
-    await openSettings();
+    await openSettings('General');
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
   });
@@ -126,11 +148,10 @@ describe('TopBar', () => {
     const fetchMock = vi.fn(() => answerJson(200, { signedIn: true }));
     vi.stubGlobal('fetch', fetchMock);
     const queryClient = renderWithSession(<TopBar />, false);
-    await openSettings();
+    await openSettings('General');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByRole('heading', { name: 'Sign in to sync' })).toBeTruthy();
-    const submit = screen.getAllByRole('button', { name: 'Sign in' })[1];
-    if (submit === undefined) throw new Error('the form shows no submit button');
+    const submit = screen.getByRole('button', { name: 'Sign in' });
     expect(submit).toHaveProperty('disabled', true);
     await userEvent.type(screen.getByLabelText('Password'), 'correct-horse');
     await userEvent.click(submit);
@@ -151,7 +172,7 @@ describe('TopBar', () => {
       vi.fn(() => answerJson(status, body)),
     );
     renderWithSession(<TopBar />, false);
-    await openSettings();
+    await openSettings('General');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await userEvent.type(screen.getByLabelText('Password'), 'wrong{Enter}');
     expect((await screen.findByRole('alert')).textContent).toBe(message);
@@ -160,7 +181,7 @@ describe('TopBar', () => {
 
   it('brings the password field into view, ready to type in', async () => {
     renderWithSession(<TopBar />, false);
-    await openSettings();
+    await openSettings('General');
     scrollIntoView.mockClear();
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     const field = screen.getByLabelText('Password');
@@ -170,10 +191,12 @@ describe('TopBar', () => {
 
   it('closes the form without signing in', async () => {
     renderWithSession(<TopBar />, false);
-    await openSettings();
+    await openSettings('General');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('heading', { name: 'Sign in to sync' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Credits' })).toBeTruthy();
   });
 
   it('signs out and offers sign-in again', async () => {
@@ -182,7 +205,7 @@ describe('TopBar', () => {
       vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
     );
     renderWithSession(<TopBar />, true);
-    await openSettings();
+    await openSettings('General');
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
@@ -193,7 +216,7 @@ describe('TopBar', () => {
       vi.fn(() => answerJson(500, {})),
     );
     const queryClient = renderWithSession(<TopBar />, true);
-    await openSettings();
+    await openSettings('General');
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(queryClient.getQueryData(accountKeys.session())).toEqual({ signedIn: true });

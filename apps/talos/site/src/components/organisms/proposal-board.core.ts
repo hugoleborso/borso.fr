@@ -5,10 +5,11 @@ import {
   PROPOSAL_DECISIONS,
   type ProposalDecision,
 } from '@domain/proposal.core';
+import type { PageTitles } from '@domain/markdown-page.core';
 import type { ParseKeys } from 'i18next';
 import type { ChipTone } from '../atoms/chip.variants';
 import type { IconName } from '../atoms/Icon';
-import { convertWikilinksToMarkdown } from '../../lib/wikilinks.core';
+import { readTitleText } from '../../lib/plain-text.core';
 
 export interface ProposalShape {
   readonly slug: string;
@@ -41,16 +42,12 @@ function comparePending(left: ProposalShape, right: ProposalShape): number {
 export function partitionProposals<Proposal extends ProposalShape>(
   proposals: readonly Proposal[],
   today: string,
-): { pending: Proposal[]; expired: Proposal[]; decided: Proposal[] } {
+): { pending: Proposal[]; settled: Proposal[] } {
   const isPending = (proposal: Proposal): boolean => isProposalPending(proposal, today);
-  const isExpired = (proposal: Proposal): boolean => isProposalExpired(proposal, today);
   const shown = proposals.filter((proposal) => !isLearning(proposal));
   return {
     pending: shown.filter(isPending).toSorted(comparePending),
-    expired: shown.filter(isExpired).toSorted(compareNewestFirst),
-    decided: shown
-      .filter((proposal) => !isPending(proposal) && !isExpired(proposal))
-      .toSorted(compareNewestFirst),
+    settled: shown.filter((proposal) => !isPending(proposal)).toSorted(compareNewestFirst),
   };
 }
 
@@ -172,14 +169,12 @@ export function selectProposalCardIntent(options: readonly string[]): ProposalCa
 
 const LEARNING_SLUG_PATTERN = /^\d{4}-\d{2}-\d{2}-appris-/;
 
-const MARKDOWN_LINK_PATTERN = /\[([^\]]*)\]\([^)]*\)/g;
-const MARKDOWN_MARK_PATTERN = /[*`]+|^\s*(?:#+|>|[-+])\s+/gm;
+const LINE_MARK_PATTERN = /^\s*(?:#+|>|[-+])\s+/gm;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
 
-export function selectReasonText(why: string): string {
-  return convertWikilinksToMarkdown(why)
-    .replaceAll(MARKDOWN_LINK_PATTERN, '$1')
-    .replaceAll(MARKDOWN_MARK_PATTERN, '')
+export function selectReasonText(why: string, pageTitles: PageTitles | undefined): string {
+  return readTitleText(why, pageTitles)
+    .replaceAll(LINE_MARK_PATTERN, '')
     .replaceAll(WHITESPACE_RUN_PATTERN, ' ')
     .trim();
 }

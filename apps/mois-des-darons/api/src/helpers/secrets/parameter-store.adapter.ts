@@ -2,9 +2,9 @@
  * @DependsOnExternal aws-ssm
  */
 
+import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
-import { addWideEventFields } from '../observability/wide-event.adapter';
-import { describeThrownValue } from '../observability/wide-event.core';
+import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
 
 const DEFAULT_REGION = 'eu-west-3';
 
@@ -18,7 +18,10 @@ function openClient(): SSMClient {
 // @FollowsBlueprint adapter-external-service
 export async function findParameter(parameterName: string): Promise<string | null> {
   try {
-    const answer = await openClient().send(new GetParameterCommand({ Name: parameterName }));
+    const answer = await measureOutboundCall(
+      'parameter_store',
+      async () => await openClient().send(new GetParameterCommand({ Name: parameterName })),
+    );
     return answer.Parameter?.Value ?? null;
   } catch (error) {
     addWideEventFields({

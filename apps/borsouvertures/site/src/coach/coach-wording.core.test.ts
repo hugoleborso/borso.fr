@@ -38,7 +38,7 @@ describe('WORDINGS_BY_ADVICE', () => {
   it('names the skill inside the sentence', async () => {
     const translator = await buildTranslator('fr');
     expect(translator.t('coach.advice.weak-skill.second', VALUES)).toBe(
-      "Je mettrais dix minutes sur les finales. C'est là que se cachent les points faciles.",
+      'Dix minutes sur les finales. Les points faciles sont là.',
     );
   });
 

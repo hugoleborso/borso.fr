@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildContainsPattern,
   buildExcerpt,
+  buildReadableExcerpt,
   foldForSearch,
   hasFoldedMatch,
   isMemorySlug,
@@ -49,6 +50,45 @@ describe('memory text rules', () => {
 
   it('starts the excerpt at the beginning when the query is absent', () => {
     expect(buildExcerpt('Alice', 'zzz')).toBe('Alice');
+  });
+
+  it('keeps the lines of a readable excerpt, without the blank ones', () => {
+    expect(buildReadableExcerpt('# Alice  Martin\n\n \n  ## En bref\nAcheteuse', 'acheteuse')).toBe(
+      '# Alice Martin\n## En bref\nAcheteuse',
+    );
+    expect(buildReadableExcerpt(`${'a'.repeat(100)} Acme ${'b'.repeat(100)}`, 'acme')).toBe(
+      `…${'a'.repeat(79)} Acme ${'b'.repeat(79)}…`,
+    );
+  });
+
+  it('never cuts a heading at the start, nor a link at either end, of a readable excerpt', () => {
+    const heading = `Avant\n## ${'t'.repeat(60)}\n${'x'.repeat(40)}`;
+    expect(buildReadableExcerpt(`${heading} Acme`, 'acme')).toBe(
+      `…## ${'t'.repeat(60)}\n${'x'.repeat(40)} Acme`,
+    );
+    const link = `[[second-brain/${'p'.repeat(50)}]]`;
+    expect(
+      buildReadableExcerpt(
+        `Voir ${link} ${'x'.repeat(40)} Acme ${'y'.repeat(40)} ${link} fin`,
+        'acme',
+      ),
+    ).toBe(`…${link} ${'x'.repeat(40)} Acme ${'y'.repeat(40)} ${link}…`);
+  });
+
+  it('cuts a readable excerpt where a link or a heading begins or ends without widening it', () => {
+    const link = '[[a/b]]';
+    expect(buildReadableExcerpt(`Voir ${link}${'x'.repeat(80)}Acme`, 'acme')).toBe(
+      `…${'x'.repeat(80)}Acme`,
+    );
+    expect(buildReadableExcerpt(`Acme${'x'.repeat(80)}${link}`, 'acme')).toBe(
+      `Acme${'x'.repeat(80)}…`,
+    );
+    expect(buildReadableExcerpt(`Voir ${link}${'x'.repeat(73)}Acme`, 'acme')).toBe(
+      `…${link}${'x'.repeat(73)}Acme`,
+    );
+    expect(buildReadableExcerpt(`Acme\n## ${'t'.repeat(90)}`, 'acme')).toBe(
+      `Acme\n## ${'t'.repeat(76)}…`,
+    );
   });
 
   it('recognises the slugs of the memory and nothing else', () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
+import { PageTitle } from '../atoms/PageTitle';
 import { Overline } from '../atoms/Overline';
 import { BackLink } from './BackLink';
 import { PinnedHeader } from './PinnedHeader';
@@ -12,7 +13,7 @@ export interface PageHeaderBack {
 export interface PageHeaderProps {
   crumb?: ReactNode;
   back?: PageHeaderBack;
-  title: ReactNode;
+  title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
   inline?: ReactNode;
@@ -20,8 +21,6 @@ export interface PageHeaderProps {
   children?: ReactNode;
   className?: string;
 }
-
-const TITLE_CLASS = 'm-0 font-display text-display text-ink wrap-anywhere line-clamp-3 sm:mb-1';
 
 // @FollowsBlueprint molecule-presentational
 export function PageHeader({
@@ -52,7 +51,7 @@ export function PageHeader({
           <div
             className={composeClassName('min-w-0', inline === undefined ? 'flex-1' : 'shrink-0')}
           >
-            <h1 className={TITLE_CLASS}>{title}</h1>
+            <PageTitle title={title} className="sm:mb-1" />
             {subtitle !== undefined && subtitle !== null && (
               <div className="text-meta text-ink-soft">{subtitle}</div>
             )}

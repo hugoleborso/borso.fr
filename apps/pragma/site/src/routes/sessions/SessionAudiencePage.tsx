@@ -1,6 +1,6 @@
 /** @Feature audience-voting */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ export function SessionAudiencePage(): JSX.Element {
   const { sessionId } = useParams<{ sessionId: string }>();
   const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
   const session = sessionQuery.data?.session ?? null;
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
 
   if (selectReadOutcome([sessionQuery]) === 'loading') {
     return (
@@ -43,8 +44,10 @@ export function SessionAudiencePage(): JSX.Element {
         back={{ to: `/sessions/${session.id}`, label: labelOf(session) }}
         title={t('audience.panelTitle')}
         className="mb-0 sm:mb-0"
-      />
-      <VotingRoundPanel sessionId={session.id} />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
+      <VotingRoundPanel sessionId={session.id} pinnedArea={pinnedArea} />
     </section>
   );
 }

@@ -2,10 +2,12 @@ import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  holdReadsOfTable,
   holdWritesToTable,
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
   runSecondWhileFirstWaitsOnHold,
+  runWhileWaitingOnHold,
   runWithWritesToTableHeld,
   sessionCookieFor,
   truncateAllTables,
@@ -28,6 +30,7 @@ import {
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { sweepRegistrations } from './registration-sweep.service';
+import { updateShotgunRequest } from './registration.repository';
 import {
   editionParticipantClaimsTable,
   paymentReferenceClaimsTable,
@@ -35,6 +38,13 @@ import {
   teamMembersTable,
   teamsTable,
 } from './registration.schema';
+import {
+  didDeleteMoneylessEndedRequestWithin,
+  didMoveParticipantClaim,
+  movePaymentReferenceWithin,
+} from './shotgun-claim.repository';
+import { getMyRegistration } from './registration.service';
+import { claimShotgunRequest } from './shotgun-claim.service';
 
 const unclaimedRequestSchema = z.object({
   requestId: z.string(),
@@ -665,6 +675,85 @@ describe('shotgun claim', () => {
       paymentReference: ended.paymentReference,
     });
     expect((await readStoredRows()).references).toHaveLength(1);
+  });
+
+  it('claims a click again from the start when another claim deletes the ended place it had read', async () => {
+    await seedRegistrationEdition();
+    await clickSignedIn('camille', 0);
+    const camille = await signInRunner(app, 'camille');
+    const ended = await readMine(camille);
+    await withdrawMine(camille);
+    const older = await clickSignedOut(1);
+    const newer = await clickSignedOut(2);
+    await openConnectionsForConcurrentRequests();
+    const [endedClaim] = await getDatabase().select().from(editionParticipantClaimsTable);
+    if (endedClaim === undefined) throw new Error('the ended place holds no participant claim');
+    const { accountId } = endedClaim;
+
+    const claimed = await runWhileWaitingOnHold(
+      holdReadsOfTable('edition_settings'),
+      async () =>
+        await claimShotgunRequest(accountId, newer.requestId, newer.claimToken, new Date()),
+      async (transaction) => {
+        const olderClaim = {
+          ...endedClaim,
+          role: 'solo',
+          shotgunRequestId: older.requestId,
+        } as const;
+        await didMoveParticipantClaim(transaction, olderClaim, ended.requestId);
+        await movePaymentReferenceWithin(transaction, ended.paymentReference, older.requestId);
+        await updateShotgunRequest(transaction, older.requestId, {
+          accountId,
+          claimDeadline: null,
+          paymentReference: ended.paymentReference,
+        });
+        await didDeleteMoneylessEndedRequestWithin(transaction, ended.requestId, accountId);
+      },
+    );
+
+    expect(claimed).toMatchObject({
+      requestId: older.requestId,
+      status: 'holding',
+      paymentReference: ended.paymentReference,
+    });
+  });
+
+  it('shows an account the click it keeps when another claim moves its place while it is read', async () => {
+    await seedRegistrationEdition();
+    const older = await clickSignedOut(0);
+    const newer = await clickSignedOut(1);
+    const camille = await signInRunner(app, 'camille');
+    expect((await claim(camille, newer.requestId, newer.claimToken)).status).toBe(200);
+    const { paymentReference } = await readMine(camille);
+    const [newerClaim] = await getDatabase().select().from(editionParticipantClaimsTable);
+    if (newerClaim === undefined) throw new Error('the claimed click holds no participant claim');
+    const { accountId } = newerClaim;
+    await openConnectionsForConcurrentRequests();
+
+    const read = await runWhileWaitingOnHold(
+      holdReadsOfTable('edition_settings'),
+      async () => await getMyRegistration(accountId, REGISTRATION_EDITION, new Date()),
+      async (transaction) => {
+        const olderClaim = {
+          ...newerClaim,
+          role: 'solo',
+          shotgunRequestId: older.requestId,
+        } as const;
+        await didMoveParticipantClaim(transaction, olderClaim, newer.requestId);
+        await movePaymentReferenceWithin(transaction, paymentReference, older.requestId);
+        await updateShotgunRequest(transaction, newer.requestId, {
+          withdrawnAt: new Date(),
+          paymentReference: null,
+        });
+        await updateShotgunRequest(transaction, older.requestId, {
+          accountId,
+          claimDeadline: null,
+          paymentReference,
+        });
+      },
+    );
+
+    expect(read).toMatchObject({ requestId: older.requestId, status: 'holding', paymentReference });
   });
 
   it('answers one signed-in click and refuses the other when an account whose place ended clicks twice at once', async () => {

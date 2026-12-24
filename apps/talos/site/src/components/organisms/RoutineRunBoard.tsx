@@ -42,7 +42,7 @@ export function RoutineRunBoard(): JSX.Element {
                         ? t('age.never')
                         : t(selectAgeLabelKey(age.unit), { count: age.value })}
                     </span>
-                    <span className="text-body-sm text-ink line-clamp-2 break-words">
+                    <span className="text-body-sm text-ink line-clamp-2 wrap-anywhere">
                       {run.subject}
                     </span>
                   </span>

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
+import { nameTopics } from './named-texts.core';
 
 export const topicsKeys = {
   all: ['topics'] as const,
@@ -14,6 +15,7 @@ export type ListedTopic = TopicsResponse['topics'][number];
 export function useTopics() {
   return useQuery({
     queryKey: topicsKeys.state(),
+    select: nameTopics,
     queryFn: async () => {
       const response = await api.api.topics.$get();
       if (!response.ok) {

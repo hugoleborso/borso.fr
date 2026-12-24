@@ -61,6 +61,7 @@ async function getEntity(executor: MemoryExecutor, slug: string) {
 }
 
 // @FollowsBlueprint service-orchestration
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export async function upsertEntityOperation(
   context: OperationContext,
   operation: OperationOf<'entity.upsert'>,

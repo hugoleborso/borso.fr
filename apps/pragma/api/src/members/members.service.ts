@@ -16,6 +16,7 @@ import {
 import type { createMemberSchema, updateMemberSchema } from './members.schema';
 import { getInstrumentsSorted } from '../instruments/instruments.service';
 import { type MemberToolView, projectMemberForTool } from './member-tool.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { didClaimMemberWithin } from './members.repository';
 
@@ -24,6 +25,7 @@ type MemberUpdateInput = z.infer<typeof updateMemberSchema>;
 
 export async function getMembersSortedByFirstName(): Promise<MemberRow[]> {
   const rows = await listMembers();
+  addWideEventFields({ 'member.listed': rows.length });
   return rows.toSorted((left, right) => left.firstName.localeCompare(right.firstName));
 }
 
@@ -33,7 +35,7 @@ export async function createMember(input: MemberCreateInput): Promise<MemberRow>
     const existing = await listMembers();
     color = pickPaletteHex(existing.length);
   }
-  return await insertMember({
+  const member = await insertMember({
     id: input.id,
     firstName: input.firstName,
     color,
@@ -41,6 +43,8 @@ export async function createMember(input: MemberCreateInput): Promise<MemberRow>
     phone: input.phone ?? null,
     email: input.email ?? null,
   });
+  addWideEventFields({ 'member.created_id': member.id });
+  return member;
 }
 
 // @FollowsBlueprint service-crud-update
@@ -54,6 +58,7 @@ export async function patchMember(
   if (input.avatarS3Key !== undefined) updates.avatarS3Key = input.avatarS3Key;
   if (input.phone !== undefined) updates.phone = input.phone;
   if (input.email !== undefined) updates.email = input.email;
+  addWideEventFields({ 'member.changed_id': id, 'member.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const member = await updateMember(id, updates);
   if (member === null) return { kind: 'not-found' };
@@ -61,6 +66,7 @@ export async function patchMember(
 }
 
 export async function removeMember(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'member.removed_id': id });
   return await deleteMemberWithLinks(id);
 }
 
@@ -78,6 +84,7 @@ export async function assignInstrumentsToMember(
   memberId: string,
   instrumentIds: readonly string[],
 ): Promise<AssignInstrumentsResult> {
+  addWideEventFields({ 'member.changed_id': memberId, 'member.instruments': instrumentIds.length });
   const replacement = await replaceMemberInstruments(memberId, instrumentIds);
   if (replacement === 'replaced') return { kind: 'ok' };
   return { kind: replacement };

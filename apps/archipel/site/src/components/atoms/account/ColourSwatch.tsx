@@ -1,27 +1,24 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
-const swatch = cva(
-  'border-oak-deep flex shrink-0 items-center justify-center rounded-full border-2',
-  {
-    variants: {
-      colour: {
-        red: 'bg-player-red',
-        blue: 'bg-player-blue',
-        orange: 'bg-player-orange',
-        white: 'bg-player-white',
-        green: 'bg-player-pink',
-        purple: 'bg-player-black-body',
-        none: 'bg-shoal',
-      },
-      size: {
-        large: 'size-14',
-        profile: 'size-[45px]',
-        small: 'size-8',
-      },
+const swatch = cva('flex shrink-0 items-center justify-center rounded-full', {
+  variants: {
+    colour: {
+      red: 'bg-player-red',
+      blue: 'bg-player-blue',
+      orange: 'bg-player-orange',
+      white: 'bg-player-white',
+      green: 'bg-player-pink',
+      purple: 'bg-player-black-body',
+      none: 'bg-shoal-near',
+    },
+    size: {
+      large: 'border-oak-deep size-14 border-2',
+      profile: 'size-full',
+      small: 'border-oak-deep size-8 border-2',
     },
   },
-);
+});
 
 export type SwatchColour = 'red' | 'blue' | 'orange' | 'white' | 'green' | 'purple' | 'none';
 

@@ -5,9 +5,11 @@ import {
   countGames,
   listConnectionIds,
   listJoinCodesOfUnfinishedGames,
+  listRoundOpenings,
   listSeatOrders,
   listTokenHashes,
   openConnectionsForConcurrentRequests,
+  runLastBidsReadingEachOther,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -127,6 +129,37 @@ describe('a game of Banana Rush, end to end', () => {
     expect(resolved.lastRound?.outcomes.find((outcome) => outcome.busted)?.playerId).toBe(
       host.playerId,
     );
+  });
+
+  it('resolves a round once when its two last bids arrive at the same moment', async () => {
+    const host = await hostAGame();
+    const joinCode = host.game.joinCode;
+    const guest = await joinTheGame(joinCode, 'Zoe', 'lemur');
+    await startTheGame(joinCode, host.playerToken);
+    await openConnectionsForConcurrentRequests();
+    const firstBidAt = new Date();
+    vi.useFakeTimers({ toFake: ['Date'], now: firstBidAt });
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await runLastBidsReadingEachOther(
+      async () => await bid(joinCode, host.playerToken, 30),
+      async () => {
+        vi.setSystemTime(firstBidAt.getTime() + 1_000);
+        return await bid(joinCode, guest.playerToken, 25);
+      },
+    );
+
+    const written = write.mock.calls.map(([line]) => String(line));
+    write.mockRestore();
+    vi.useRealTimers();
+    expect(written.filter((line) => line.includes('"round.is_resolved":true'))).toHaveLength(2);
+    const [opening, ...others] = await listRoundOpenings(joinCode);
+    expect(others).toEqual([]);
+    expect(opening?.nextRoundOpenedAt).toEqual(opening?.resolvedAt);
+    const resolved = await readGameView(joinCode);
+    expect(resolved.currentRound).toBe(2);
+    expect(resolved.crateBananas).toBe(15);
+    expect(resolved.players.map((player) => player.stashBananas)).toEqual([15, 15]);
   });
 
   it('keeps a bid secret from the other players until the round resolves', async () => {

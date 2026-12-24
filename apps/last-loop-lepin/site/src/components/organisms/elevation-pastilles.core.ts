@@ -5,6 +5,7 @@ import { type RaceTimingInputs, runnerDistanceFraction } from './course-map.util
 import type { ProfileGeometry } from './elevation-profile.utils';
 
 const MINIMUM_PROFILE_POINTS = 2;
+const WHOLE_LOOP_FRACTION = 1;
 const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
 
 export interface ElevationPastille {
@@ -52,7 +53,7 @@ export function listElevationPastilles(
     pastilles.push({
       runnerKey: `${entry.runner.editionSlug}-${entry.runner.slug}`,
       runnerSlug: entry.runner.slug,
-      centerX: computed.fraction * viewBoxWidth,
+      centerX: Math.min(WHOLE_LOOP_FRACTION, computed.fraction) * viewBoxWidth,
       centerY: geometry.yAt(computed.fraction),
       initials: fallback.initials,
       backgroundColor: fallback.backgroundColor,

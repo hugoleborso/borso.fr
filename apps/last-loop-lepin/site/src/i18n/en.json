@@ -2,6 +2,7 @@
   "common": {
     "loading": "Loading…",
     "empty-value": "—",
+    "choose-file": "Choose a file",
     "ex-aequo": "ex aequo",
     "distance": "{{kilometres}} km",
     "elevation-gain": "{{metres}} m of climb",
@@ -9,9 +10,11 @@
     "action": {
       "cancel": "Cancel",
       "close": "Close",
-      "retry": "Try again"
+      "retry": "Try again",
+      "back": "Back"
     },
-    "error-detail": "{{detail}}"
+    "error-detail": "{{detail}}",
+    "to-complete": "To complete"
   },
   "nav": {
     "brand": "Last Loop Lépin",
@@ -22,7 +25,8 @@
     "home": "Home",
     "main": "Main navigation",
     "language-switch": "Switch the site to French",
-    "language-code": "EN"
+    "language-code": "EN",
+    "privacy": "Privacy"
   },
   "spectator": {
     "server-unreachable": "The server is not answering right now. Try again in a moment.",
@@ -45,6 +49,10 @@
       "max": "max",
       "climb": "+{{metres}}",
       "limit": "{{minutes}}′"
+    },
+    "tabs": {
+      "label": "Edition view",
+      "course": "Course"
     }
   },
   "archives": {
@@ -58,7 +66,6 @@
     "laps-csv": "Per lap stats (CSV)",
     "still-running": "survivor",
     "out": "out",
-    "eyebrow": "Past editions",
     "loops-and-starters": "{{loops}} loops · {{starters}} starters",
     "podium-label": "{{edition}} top 5",
     "standing": "Standing",
@@ -83,8 +90,8 @@
       "start": "Race start",
       "out": "{{name}} out after loop {{loop}}",
       "did-not-start": "{{name}} did not start",
-      "finish_one": "{{names}}, last one standing after {{loop}} loops",
-      "finish_other": "{{names}}, standing after {{loop}} loops"
+      "finish": "{{name}}, last one standing after {{loop}} loops",
+      "finish-many": "{{count}} runners standing after {{loop}} loops"
     }
   },
   "runner-profile": {
@@ -101,7 +108,6 @@
     "finished-at": "Closed at {{time}}",
     "loop-duration": "Δ {{duration}}",
     "loop-valid": "valid",
-    "eyebrow": "Runner sheet",
     "header": "Bib {{bib}} · rank {{rank}}",
     "header-no-bib": "Rank {{rank}}",
     "standing": {
@@ -121,7 +127,6 @@
     },
     "final-rank": "Final rank",
     "position": "Current position",
-    "last-seen": "{{place}} · {{time}}",
     "best": "Best {{duration}}",
     "average": "Average {{duration}}",
     "splits-label": "Time per loop",
@@ -133,7 +138,9 @@
   "course-card": {
     "label": "Course view",
     "map": "Map",
-    "elevation": "Elevation"
+    "elevation": "Elevation",
+    "runner": "Runner",
+    "no-runner": "No runner here."
   },
   "course-map": {
     "track-pending": "Track to come.",
@@ -147,6 +154,7 @@
     "basemap-photo": "Aerial",
     "basemap-plan": "Map",
     "attribution-ign": "Basemap © IGN",
+    "credit": "Map credits",
     "attribution-topo": "Elevation: Mapzen Terrain Tiles"
   },
   "elevation": {
@@ -166,8 +174,8 @@
     "sending": "Sending…",
     "success": "Loop {{loop}} confirmed",
     "my-sheet": "My sheet",
-    "already-punched": "Loop {{loop}} is already punched for this bib. The next one can be punched after the next top.",
-    "already-out": "This runner is already out — talk to the organisers to be reinstated.",
+    "already-punched": "Loop {{loop}} already punched. Punch the next one after the next top.",
+    "already-out": "Runner already out. Ask the organisers to be reinstated.",
     "interrupted": "Punch interrupted. Try again.",
     "no-connection": "No connection. Try again.",
     "rejected": {
@@ -175,7 +183,7 @@
       "race-finished": "The race is over.",
       "already-punched-this-loop": "You already punched this loop.",
       "runner-not-in-race": "You are not registered as a runner in this edition.",
-      "not-your-bib": "Only this runner, their relay team or an organiser can punch this bib.",
+      "not-your-bib": "Only this runner, their relay team or an organiser can punch.",
       "ran-by-required": "Choose the team member who ran this loop.",
       "ran-by-not-in-team": "This team member is not in the relay team.",
       "sign-in-required": "Sign in to punch your loop."
@@ -198,13 +206,12 @@
     "finish": {
       "title": "Nobody left running.",
       "out-count": "{{runners}} DNF",
-      "confirm": "End the race? All {{runners}} bibs are out — the final standings will be frozen.",
+      "confirm": "All {{runners}} bibs are out. End the race and freeze the standings?",
       "action": "End the race",
       "pending": "Updating…"
     },
     "punch": {
       "ticket": {
-        "eyebrow": "Punching",
         "loop": "Loop {{loop}}",
         "top-label": "Top in",
         "top-minutes": "{{minutes}}′",
@@ -220,7 +227,6 @@
       "mode-grid": "Grid",
       "mode-keypad": "Keypad",
       "tile-label": "Punch {{runner}}",
-      "last-mark": "{{runner}} · L{{loop}}",
       "undo-action": "Undo",
       "keypad": {
         "already-punched": "ALREADY PUNCHED",
@@ -235,7 +241,6 @@
       "filter-punched": "Punched · {{total}}"
     },
     "runners": {
-      "title": "Registered runners",
       "name": "Name",
       "bib": "Bib",
       "photo": "Photo (selfie or upload)",
@@ -246,7 +251,8 @@
       "bib-taken": "Another runner of this edition already has this bib.",
       "photo-type-rejected": "Format {{contentType}} is not supported (JPEG, PNG, WebP).",
       "photo-too-large": "Photo over 5 MB — refused on the client.",
-      "upload-failed": "The S3 upload failed ({{status}})."
+      "upload-failed": "The S3 upload failed ({{status}}).",
+      "segment-list": "Runners · {{total}}"
     },
     "setup": {
       "edit-title": "Edit the edition",
@@ -258,19 +264,18 @@
       "ends-at": "End",
       "interval": "Loop (min)",
       "gpx": "GPX (.gpx file)",
-      "gpx-replacement": "GPX (new track)",
-      "gpx-current": "Current GPX: {{distance}} · {{elevation}}",
+      "gpx-current": "GPX · {{distance}} · {{elevation}}",
       "gpx-file-summary": "{{name}} ({{kilobytes}} kB)",
       "gpx-missing": "Choose a GPX file before creating the edition.",
       "gpx-empty": "The chosen file is empty.",
       "gpx-unreadable": "Cannot read the file.",
       "create-action": "Create the edition",
       "creating": "Creating…",
-      "update-action": "Replace the GPX and update",
+      "update-action": "Update",
       "updating": "Updating…",
       "start-race": "Start the race",
       "starting": "Starting…",
-      "delete": "Delete the edition",
+      "delete": "Delete",
       "deleting": "Deleting…",
       "delete-confirm": "Delete the edition \"{{name}}\"? This cannot be undone.",
       "delete-locked": "The edition has started: deletion is locked.",
@@ -278,38 +283,43 @@
       "invalid-input": "Invalid data (check the GPX and the schedule).",
       "invalid-input-detail": "Invalid data → {{summary}}",
       "ends-before-start": "The end must come after the start. Check the end date.",
-      "confirm-live": "Start the race now? The live standings become visible to spectators.",
+      "confirm-live": "Start the race? The live standings become public.",
       "confirm-finished": "End the race? No further punch will be accepted.",
-      "confirm-setup": "Reopen the edition in setup? You will be able to change the GPX and the schedule again.",
+      "confirm-setup": "Reopen the edition? The GPX and the schedule can be changed again.",
       "current-edition-title": "Current edition",
-      "previous-edition-title": "Previous edition",
       "edition-summary": "{{name}} · {{status}}",
       "distance-line": "Distance: {{distance}} · {{elevation}}",
       "sun-line": "Sunrise: {{sunrise}} · Sunset: {{sunset}}",
       "finish-race": "End the race",
-      "reopen": "Reopen this edition"
+      "reopen": "Reopen this edition",
+      "new-edition-title": "New edition",
+      "start-action": "Start",
+      "status": {
+        "setup": "in preparation",
+        "live": "running",
+        "finished": "finished"
+      }
     },
     "did-not-finish": {
-      "pending-title": "Out, waiting for confirmation",
-      "pending-count": "{{runners}} waiting",
       "pending-empty": "No DNF pending",
       "missed-top": "Missed the top after L{{loop}}",
       "catch-up": "Let through (1 h)",
-      "catch-up-confirm": "Let {{name}} through on loop {{loop}}? Default time is one hour; the runner rejoins the race with that punch.",
+      "catch-up-confirm": "Let {{name}} through on loop {{loop}}? Back in the race with a one-hour time.",
       "confirm-action": "Confirm out",
-      "reinstate-title": "Reinstate a runner",
-      "reinstate-count": "{{runners}} out",
       "reinstate-empty": "Nobody out yet.",
       "reason-manual": "manual withdrawal",
       "reason-late": "automatic out",
       "reason-line": "{{reason}} · L{{loop}}",
-      "withdrawal-title": "Voluntary withdrawal",
-      "in-race-count": "{{runners}} still running",
       "withdrawal-empty": "Nobody running.",
       "last-loop": "last L{{loop}}",
       "withdraw-action": "Record withdrawal",
       "withdraw-confirm": "Record {{name}} as withdrawn at loop {{loop}}? The runner leaves the live standings.",
-      "reason-did-not-start": "did not start"
+      "reason-did-not-start": "did not start",
+      "segment": {
+        "pending": "To confirm · {{total}}",
+        "out": "DNF · {{total}}",
+        "in-race": "In race · {{total}}"
+      }
     },
     "corrections": {
       "title": "Corrections",
@@ -335,7 +345,7 @@
       "decrease": "Decrease {{label}}",
       "increase": "Increase {{label}}",
       "price": "Price per bib (€)",
-      "relay-price": "Price per relay team (€)",
+      "relay-price": "Relay price (€)",
       "invalid-price": "Enter an amount in euros.",
       "iban": "IBAN for transfers",
       "invalid-iban": "This IBAN is not valid.",
@@ -354,16 +364,16 @@
       "organiser-email": "Organiser email",
       "organiser-invalid": "Enter a new, valid email.",
       "add-organiser": "Add an organiser",
-      "requires-licence": "Require a licence or PPS number",
+      "requires-licence": "Licence or PPS required",
       "whatsapp": "WhatsApp group link",
       "invalid-whatsapp": "Enter a full link starting with https://.",
       "saved": "Saved",
       "save-failed": "Saving failed. Try again.",
       "save": "Save",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "organisers-tab": "Organisers"
     },
     "registrations": {
-      "title": "Entries",
       "counts": "{{confirmed}} confirmed · {{holding}} to pay ({{declared}} declared) · {{waitlisted}} waiting",
       "empty": "No entry yet.",
       "unclaimed": "No account yet",
@@ -379,12 +389,12 @@
         "paid": "Paid",
         "refunded": "Mark refunded",
         "withdrawn": "Withdraw"
-      }
+      },
+      "segment-password": "Password"
     },
-    "organiser-bar": {
-      "title": "Organiser area",
-      "lock": "Lock",
-      "locking": "Locking…"
+    "lock": {
+      "submit": "Lock",
+      "submitting": "Locking…"
     },
     "password-reset": {
       "title": "Forgotten password",
@@ -399,8 +409,6 @@
     }
   },
   "account": {
-    "eyebrow": "Account",
-    "title": "Your runner account",
     "signing-in": "Signing in…",
     "google-unavailable": "The Google button could not load. Reload the page.",
     "google-not-configured": "Google sign-in is not open on this site yet.",
@@ -427,7 +435,6 @@
       "submit": "Sign in"
     },
     "registration": {
-      "title": "My registration",
       "none": "You have no registration for this edition.",
       "shotgun": "Go to the shotgun",
       "status": "Status",
@@ -445,7 +452,8 @@
       "paid-edition": "3L {{year}}",
       "paid-amount": "{{amount}} · paid",
       "whatsapp": "WhatsApp group",
-      "receipt": "Receipt"
+      "receipt": "Receipt",
+      "tab": "Registration"
     },
     "or": "or",
     "password": {
@@ -463,7 +471,7 @@
     "forgotten-password": {
       "link": "Forgot your password?",
       "send": "Send the link",
-      "sent": "If an account with a password exists for this address, the link is on its way. It works for one hour. Check your spam folder too.",
+      "sent": "If this account exists, we sent a link that works for one hour. Check your spam.",
       "back": "Back to sign-in",
       "title": "New password",
       "save": "Save",
@@ -484,8 +492,8 @@
   },
   "waiver": {
     "consent": "I sign the release",
+    "to-sign": "Sign the release",
     "read-link": "Read the rules",
-    "eyebrow": "Rules",
     "title": "Rules and release",
     "unavailable": "The rules could not be loaded. Reload the page.",
     "version": "Version {{version}} · {{hash}}",
@@ -502,7 +510,6 @@
   },
   "shotgun": {
     "title": "Shotgun",
-    "page-title": "Take your bib",
     "no-edition": "No edition is open for registration.",
     "seats": {
       "solo_one": "{{left}}/{{count}} solo bib",
@@ -517,7 +524,6 @@
     "kind-label": "Race format",
     "unscheduled": "Date to come",
     "opens-at": "Opens {{date}} at {{time}}",
-    "opened-at": "Opened {{date}} at {{time}}",
     "countdown-label": "Time left before the shotgun opens",
     "unit": {
       "days": "D",
@@ -549,13 +555,20 @@
       "waitlist-position": "Waiting list",
       "time-left": "Time left to claim",
       "submit": "Claim my bib",
-      "submitting": "Claiming…"
+      "submitting": "Claiming…",
+      "list": "My shotgun clicks"
     },
     "profile": {
       "title": "Runner profile",
       "save": "Save",
       "saving": "Saving…"
-    }
+    },
+    "tabs": {
+      "label": "Registration",
+      "bib": "Bib",
+      "details": "My details"
+    },
+    "complete-details": "Complete my details · {{total}}"
   },
   "payment": {
     "eyebrow": "Payment",
@@ -572,10 +585,9 @@
     "declaring": "Sending…",
     "runner-details": "My runner details",
     "details-pending": "Payment details to come",
-    "waitlist-rank": "Waiting list rank",
+    "waitlist-rank": "Rank",
     "see-confirmation": "See my confirmation",
     "closed": "This registration is closed.",
-    "waiver-title": "Sign the rules",
     "sign": "Sign",
     "signing": "Signing…",
     "waiver-signed": "Rules signed",
@@ -585,7 +597,8 @@
     "kind-title": {
       "solo": "Solo bib",
       "relay": "Relay team"
-    }
+    },
+    "waiver-tab": "Rules"
   },
   "confirmation": {
     "eyebrow": "Confirmed",
@@ -614,8 +627,6 @@
     "free-slot": "Free slot",
     "bib": "Bib {{bib}}",
     "join-link": "Team link",
-    "complete": "Rules signed by all",
-    "incomplete": "Signatures missing",
     "no-team": "No team",
     "see-my-registration": "See my registration",
     "join-eyebrow": "Join a team",
@@ -627,7 +638,8 @@
     "completeness_one": "{{signed}}/{{size}} signed · {{count}} member",
     "completeness_other": "{{signed}}/{{size}} signed · {{count}} members",
     "eyebrow-year": "Relay {{year}}",
-    "free-slot-link": "Link"
+    "free-slot-link": "Link",
+    "tab": "Team"
   },
   "registration": {
     "status": {
@@ -653,12 +665,12 @@
       "seat-expired": "The payment deadline has passed and the bib went back to the pool.",
       "request-withdrawn": "This registration was withdrawn.",
       "request-refunded": "This registration was refunded.",
-      "runner-has-raced": "This bib already has a punch or a station passage. An organiser must first fix the race in the Corrections tab.",
+      "runner-has-raced": "This bib has a punch or a passage. Fix it in the Corrections tab first.",
       "request-not-found": "This registration no longer exists.",
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
       "edition-not-found": "This edition does not exist.",
       "generic": "Something went wrong. Try again.",
-      "price-unset": "The price of this bib is not set yet. Set it in the Registration tab before you mark the payment.",
+      "price-unset": "Price not set. Set it in the Registration tab before marking paid.",
       "claim-token-invalid": "This click was made from another browser.",
       "click-already-claimed": "This click already belongs to another account.",
       "claim-expired": "The time to claim this click has passed and the bib went back into play.",
@@ -695,7 +707,8 @@
       "loop": "Loop",
       "top-in": "Next top in",
       "in-race": "Still running",
-      "finishers": "Finishers"
+      "finishers_one": "Finisher",
+      "finishers_other": "Finishers"
     },
     "followed": "Following",
     "followed-pick": "Show {{name}} on the map",
@@ -744,9 +757,10 @@
       "rank-tied": "tied",
       "bib": "{{bib}}",
       "distance": "{{kilometres}} KM",
-      "next": "Next",
       "arrival": "Finish",
+      "arrival-spoken": "Expected at the finish of loop {{loop}}",
       "margin": "Margin",
+      "margin-spoken": "Margin at the finish of loop {{loop}}",
       "margin-value": "{{minutes}} min",
       "punch": "Punch my loop"
     }
@@ -775,7 +789,6 @@
   },
   "receipt": {
     "eyebrow": "Receipt",
-    "edition": "Edition",
     "holder": "In the name of",
     "bib": "Bib",
     "amount": "Amount",
@@ -795,7 +808,6 @@
     "failed": "Could not share"
   },
   "privacy": {
-    "eyebrow": "Privacy",
     "title": "Privacy policy",
     "intro": "This site is run by the organisers of Last Loop Lépin, private individuals with no association. This policy lists what it keeps about you.",
     "stored": {
@@ -842,18 +854,14 @@
       "request": "To see, correct or delete your data, write to hugo.borsoni@gmail.com."
     }
   },
-  "footer": {
-    "privacy": "Privacy"
-  },
   "form-gap": {
     "missing": "Still missing: {{fields}}.",
     "invalid": "To fix: {{fields}}.",
-    "team-name": "the team name",
-    "birth-date": "your date of birth",
-    "emergency-name": "the emergency contact name",
-    "emergency-phone": "the emergency contact phone",
-    "phone": "your phone",
-    "licence-or-pps": "your licence or PPS number",
-    "waiver": "the signed release"
+    "team-name": "team",
+    "birth-date": "birth date",
+    "emergency-name": "emergency contact",
+    "emergency-phone": "emergency phone",
+    "phone": "phone",
+    "licence-or-pps": "licence or PPS"
   }
 }

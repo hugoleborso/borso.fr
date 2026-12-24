@@ -111,7 +111,10 @@ describe('BoardStage', () => {
 
   it('leaves the corner inert while waiting on someone else', () => {
     mount(<BoardStage {...stageProps({ corner: { kind: 'wait' } })} />);
-    expect(getButton(translate('corner.wait')).disabled).toBe(true);
+    const corner = getButton(translate('corner.wait'));
+    expect(corner.disabled).toBe(true);
+    expect(corner.className).toContain('off-face');
+    expect(corner.className).not.toMatch(/border|shadow/);
   });
 
   it('shows the last dice, a refusal and a reaction', () => {

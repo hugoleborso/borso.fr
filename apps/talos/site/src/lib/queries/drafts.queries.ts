@@ -15,6 +15,7 @@ import {
   selectDraftStatusToast,
 } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
+import { nameDrafts } from './named-texts.core';
 
 const DRAFTS_WRITE_SCOPE = { id: 'drafts-writes' } as const;
 
@@ -94,6 +95,7 @@ function restoreDraftCaches(
 export function useDrafts() {
   return useQuery({
     queryKey: draftKeys.list(),
+    select: nameDrafts,
     queryFn: async () => {
       const response = await api.api.drafts.$get();
       if (!response.ok) throw new ApiError(response.status, `drafts ${response.status}`, null);

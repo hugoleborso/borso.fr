@@ -8,14 +8,10 @@ type BeforeSend = NonNullable<ReportingOptions['beforeSend']>;
 export type SentError = Parameters<BeforeSend>[0];
 export type SentErrorHint = Parameters<BeforeSend>[1];
 
-export interface FailedQueryDescription {
-  readonly type: string;
-  readonly message: string;
-}
-
 const FAILED_QUERY_TYPE = 'FailedQuery';
 const DRIVER_ERROR_NAME = 'PostgresError';
 const MAXIMUM_CAUSES_READ = 5;
+const CONSOLE_CATEGORY = 'console';
 
 const driverErrorSchema = z.object({
   name: z.string(),
@@ -33,15 +29,12 @@ function describeDriverError(error: unknown): string {
   return [name, ...Object.entries(facts).map(([key, value]) => `${key}=${value}`)].join(' ');
 }
 
-function describeOwnFailure(error: Error): FailedQueryDescription | null {
+function describeOwnFailure(error: Error): string | null {
   if (error instanceof DrizzleQueryError) {
-    return {
-      type: FAILED_QUERY_TYPE,
-      message: `${describeDriverError(error.cause)}, in: ${error.query}`,
-    };
+    return `${describeDriverError(error.cause)}, in: ${error.query}`;
   }
   if (error.name === DRIVER_ERROR_NAME) {
-    return { type: FAILED_QUERY_TYPE, message: describeDriverError(error) };
+    return describeDriverError(error);
   }
   return null;
 }
@@ -50,26 +43,27 @@ function describeOwnFailure(error: Error): FailedQueryDescription | null {
 export function describeFailedQuery(
   thrown: unknown,
   causesLeft = MAXIMUM_CAUSES_READ,
-): FailedQueryDescription | null {
+): string | null {
   if (!(thrown instanceof Error) || causesLeft === 0) return null;
   return describeOwnFailure(thrown) ?? describeFailedQuery(thrown.cause, causesLeft - 1);
 }
 
-export function describeFailedQueryStack(
-  error: Error,
-  description: FailedQueryDescription,
-): string {
-  const frames = error.stack?.split(error.message)[1] ?? '';
-  return `${description.type}: ${description.message}${frames}`;
+function dropConsoleBreadcrumbs(event: SentError): SentError {
+  if (event.breadcrumbs === undefined) return event;
+  return {
+    ...event,
+    breadcrumbs: event.breadcrumbs.filter(({ category }) => category !== CONSOLE_CATEGORY),
+  };
 }
 
 // @FollowsBlueprint core-decision
-export function redactFailedQuery(event: SentError, hint: SentErrorHint): SentError {
+export function redactErrorEvent(event: SentError, hint: SentErrorHint): SentError {
+  const sent = dropConsoleBreadcrumbs(event);
   const description = describeFailedQuery(hint.originalException);
-  if (description === null) return event;
-  const reported = event.exception?.values?.at(-1);
+  if (description === null) return sent;
+  const reported = sent.exception?.values?.at(-1);
   return {
-    ...event,
-    exception: { values: [{ ...reported, type: description.type, value: description.message }] },
+    ...sent,
+    exception: { values: [{ ...reported, type: FAILED_QUERY_TYPE, value: description }] },
   };
 }

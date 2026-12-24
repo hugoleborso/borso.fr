@@ -144,7 +144,7 @@ describe('a password reset that fails in the database', () => {
       expect(status).toBe(500);
       expect(reported).toContain('"exception"');
       for (const record of [wideEvent, reported]) {
-        for (const fact of ['FailedQuery', ...facts]) expect(record).toContain(fact);
+        for (const fact of facts) expect(record).toContain(fact);
         expect(record).not.toMatch(TOKEN_IN_AN_IDENTIFIER);
         for (const secret of [token, LOU.email, 'scrypt$', 'params:']) {
           expect(record).not.toContain(secret);

@@ -86,7 +86,7 @@ The fix lives in three copies of `FULLY_QUALIFIED_DOMAIN_SUFFIX = '.'`, in `stat
 
 The entry once rejected a shared helper because there were two callers. There are three now.
 
-**Proposed:** add one internal function in `infra/cdk/src/internal/` that creates the A and AAAA alias records for a host and appends the trailing dot itself, used by the three constructs. Refuse a direct `ARecord` or `AaaaRecord` outside it with a rule under `eslint-rules/`, enabled in `.oxlintrc.json`. A record name could then not reach CDK without its dot.
+**Proposed:** add one internal function in `infra/cdk/src/internal/` that creates the A and AAAA alias records for a host and appends the trailing dot itself, used by the three constructs. Refuse a direct `ARecord` or `AaaaRecord` outside it with a rule under `lint-rules/`, enabled in `.oxlintrc.json`. A record name could then not reach CDK without its dot.
 
 **Proof it can fail:** none for `LambdaApi`. No check exists to plant against.
 

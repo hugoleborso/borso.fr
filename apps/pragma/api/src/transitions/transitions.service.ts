@@ -7,11 +7,14 @@ import {
   type TransitionCommentRow,
   upsertTransitionComment,
 } from './transitions.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 export { findTransitionComment } from './transitions.repository';
 
 // @FollowsBlueprint service-passthrough
 export async function getTransitionComments(): Promise<TransitionCommentRow[]> {
-  return await listTransitionComments();
+  const comments = await listTransitionComments();
+  addWideEventFields({ 'transition.listed': comments.length });
+  return comments;
 }
 
 async function notifyTransitionChanged(
@@ -38,6 +41,7 @@ export async function saveTransitionComment(
   comment: string,
   actor: WriteActor,
 ): Promise<void> {
+  addWideEventFields({ 'transition.song_a_id': songAId, 'transition.song_b_id': songBId });
   await upsertTransitionComment(songAId, songBId, comment, actor.now);
   await notifyTransitionChanged(songAId, songBId, actor);
 }
@@ -46,5 +50,6 @@ export async function removeTransitionComment(
   songAId: string,
   songBId: string,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({ 'transition.song_a_id': songAId, 'transition.song_b_id': songBId });
   return await deleteTransitionComment(songAId, songBId);
 }

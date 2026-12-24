@@ -12,6 +12,7 @@ export const TODO_LIST_ROUTES = {
 export const TODO_LIST_PARAMETER = 'list';
 const MARKDOWN_EXTENSION = '.md';
 const WIKILINK_PATTERN = /\[\[([^\]|#]+)(#[^\]|]*)?(?:\|([^\]]+))?\]\]/g;
+const MARKDOWN_MARK_PATTERN = /[\\`*_[\]<]/g;
 const SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:/i;
 const LEADING_SLASHES_PATTERN = /^\/+/;
 const ANCHOR_PATTERN = /#.*$/s;
@@ -55,11 +56,28 @@ export function selectPageName(pagePath: string): string {
     .join(' ');
 }
 
-export function convertWikilinksToMarkdown(markdown: string): string {
+export function replaceWikilinks(
+  markdown: string,
+  writeLink: (target: string, label: string | undefined) => string,
+): string {
   return markdown.replaceAll(
     WIKILINK_PATTERN,
     (_match, target: string, _anchor: string | undefined, label: string | undefined) =>
-      `[${(label ?? selectPageLabel(target)).trim()}](${buildPageHref(target)})`,
+      writeLink(target, label?.trim()),
+  );
+}
+
+function escapeMarkdown(text: string): string {
+  return text.replaceAll(MARKDOWN_MARK_PATTERN, String.raw`\$&`);
+}
+
+export function convertWikilinksToMarkdown(
+  markdown: string,
+  nameTarget: (target: string) => string,
+): string {
+  return replaceWikilinks(
+    markdown,
+    (target, label) => `[${label ?? escapeMarkdown(nameTarget(target))}](${buildPageHref(target)})`,
   );
 }
 

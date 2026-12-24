@@ -8,6 +8,7 @@ import {
 } from '../../routes/inspirations/inspirations-page.core';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { IconButton } from '../atoms/IconButton';
+import { ReadableText } from './ReadableText';
 
 export interface InspirationCardProps {
   readonly card: InspirationCardView;
@@ -24,10 +25,14 @@ export function InspirationCard({ card, onEdit, onDelete }: InspirationCardProps
     <article className="flex items-start gap-3 rounded-md border border-rule bg-leaf px-3 py-2">
       <AlbumCover title={card.title} deezerAlbumId={card.deezerAlbumId} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 className="m-0 truncate text-body font-medium text-ink">{card.title}</h2>
+        <h2 className="m-0 break-words text-body font-medium text-ink">{card.title}</h2>
         <p className={DETAIL_CLASS}>{card.detailLabel}</p>
         {card.note.length === 0 ? null : (
-          <p className="m-0 text-meta whitespace-pre-wrap text-ink">{card.note}</p>
+          <ReadableText
+            name={t('inspirations.fields.note')}
+            text={card.note}
+            className="text-meta text-ink"
+          />
         )}
         <p className={DETAIL_CLASS}>
           {card.authorName ?? t('inspirations.formerMember')}

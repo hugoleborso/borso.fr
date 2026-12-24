@@ -1,27 +1,44 @@
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 import { formatSignedPoints, selectPointsTone, type Standing } from '@site/lib/game-scores.core';
+import { Glyph } from '../atoms/Glyph';
 import { NamedMark } from '../atoms/NamedMark';
 import { PointsText } from '../atoms/PointsText';
 
 export interface RankingTileProps {
   readonly standing: Standing;
   readonly isLeader: boolean;
+  readonly isWinner: boolean;
   readonly isMine: boolean;
   readonly claimLabel: string | null;
   readonly onClaim: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function RankingTile({ standing, isLeader, isMine, claimLabel, onClaim }: RankingTileProps) {
+export function RankingTile({
+  standing,
+  isLeader,
+  isWinner,
+  isMine,
+  claimLabel,
+  onClaim,
+}: RankingTileProps) {
+  const { t } = useTranslation();
+  const winnerLabel = isWinner ? t('scores.winner') : null;
   const { player, total, lastDelta } = standing;
   return (
     <li
-      aria-label={`${player.name} ${String(total)}`}
+      aria-label={[player.name, String(total), winnerLabel]
+        .filter((part) => part !== null)
+        .join(', ')}
       className={clsx(
-        'flex flex-col items-center gap-1 rounded-tile px-1 py-3 panel',
+        'relative flex flex-col items-center gap-1 rounded-tile px-1 py-3 panel',
         isLeader && 'ring-2 ring-inset ring-accent',
       )}
     >
+      {isWinner ? (
+        <Glyph name="crown" className="absolute top-1 right-1 size-5 text-accent" />
+      ) : null}
       {claimLabel === null ? (
         <NamedMark
           avatar={player.avatar}

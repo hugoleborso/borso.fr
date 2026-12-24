@@ -5,6 +5,7 @@ import {
   resetMigrationRunnerMockState,
   state,
 } from './helpers/migration-runner-mock.js';
+import { captureWideEvents } from './helpers/written-events.js';
 
 vi.mock('postgres', () => ({
   default: vi.fn(() => makeSql()),
@@ -116,6 +117,33 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     expect(joined).toMatch(/SELECT "edition_slug", "slug", "display_name", NULL AS "photo_key"/);
     expect(joined).not.toMatch(/INSERT INTO "pr_27"\."_migrations" \(/);
     expect(joined).not.toMatch(/LIKE "prod"/);
+  });
+
+  it('names on the wide event every migration it applied, before the copy and after it', async () => {
+    const readEvents = captureWideEvents();
+    state.existingSchemas.add('prod');
+    state.sourceAppliedMigrations.set('prod', ['0001_init.sql', '0002_family.sql']);
+
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        schemaName: 'pr_27',
+        migrations: [
+          { name: '0001_init.sql', sql: 'CREATE TABLE editions (slug TEXT);' },
+          { name: '0002_family.sql', sql: 'ALTER TABLE editions ADD COLUMN family text;' },
+          { name: '0003_branch.sql', sql: 'UPDATE editions SET slug = lower(slug);' },
+        ],
+        cloneFromSchema: { sourceSchemaName: 'prod' },
+      },
+    });
+
+    expect(readEvents()).toMatchObject([
+      {
+        'migration.cloned_from': 'prod',
+        'migration.applied': ['0001_init.sql', '0002_family.sql', '0003_branch.sql'],
+      },
+    ]);
   });
 
   it('gives a rebased preview the migration production ran since, before copying rows', async () => {

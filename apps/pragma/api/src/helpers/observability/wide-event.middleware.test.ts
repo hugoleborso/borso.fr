@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { validator } from 'hono/validator';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildUnhandledErrorAnswer } from './unhandled-error.middleware';
 import { addWideEventFields } from './wide-event.adapter';
@@ -103,8 +104,51 @@ describe('recordWideEvents', () => {
       'http.route': '/api/songs/:songId/missing',
       'http.response.status_code': 404,
       outcome: 'refused',
+      'refusal.reason': 'song-not-found',
     });
     expect(event).not.toHaveProperty('error.type');
+  });
+
+  it('calls a refusal whose answer gives no reason unexplained, a malformed body included', async () => {
+    const write = captureWrittenLines();
+    const app = new Hono()
+      .use('*', recordWideEvents)
+      .get('/api/closed', (context) => context.text('Forbidden', 403))
+      .post(
+        '/api/parsed',
+        validator('json', () => ({})),
+        (context) => context.text('ok'),
+      );
+
+    const response = await app.request('/api/closed');
+    await app.request('/api/parsed', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"email": ada@example.test',
+    });
+
+    expect(await response.text()).toBe('Forbidden');
+    expect(readWrittenEvents(write)).toMatchObject([
+      { 'http.route': '/api/closed', outcome: 'refused', 'refusal.reason': 'unexplained' },
+      {
+        'http.route': '/api/parsed',
+        'http.response.status_code': 400,
+        outcome: 'refused',
+        'refusal.reason': 'unexplained',
+      },
+    ]);
+  });
+
+  it('keeps the reason a handler added when its answer gives none', async () => {
+    const write = captureWrittenLines();
+    const app = new Hono().use('*', recordWideEvents).get('/api/full', (context) => {
+      addWideEventFields({ 'refusal.reason': 'no-seat-left' });
+      return context.text('Full', 409);
+    });
+
+    await app.request('/api/full');
+
+    expect(readWrittenEvents(write)).toMatchObject([{ 'refusal.reason': 'no-seat-left' }]);
   });
 
   it('records the error behind a 500 as error fields', async () => {
@@ -119,10 +163,10 @@ describe('recordWideEvents', () => {
         'http.response.status_code': 500,
         outcome: 'failed',
         'error.type': 'TypeError',
-        'error.message': 'cannot read the song',
-        'error.stack': expect.stringContaining('TypeError: cannot read the song'),
+        'error.stack': expect.stringContaining('wide-event.middleware.test.ts'),
       },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('cannot read the song');
   });
 
   it('writes each read of a batch as its own event whose parent is the batch', async () => {

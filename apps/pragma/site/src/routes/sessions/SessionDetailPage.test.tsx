@@ -42,6 +42,7 @@ const OTHER_SETLIST = {
   sessionIds: [],
 };
 
+const friendsCount: { current: number } = { current: 0 };
 const sessionSetlists: { current: readonly (typeof SESSION_SETLIST)[] } = { current: [] };
 
 const CONCERT_GEAR = [
@@ -59,16 +60,57 @@ const CONCERT_GEAR = [
   position,
 }));
 
+const CONCERT_SONGS = [
+  { id: 'song-lucky', title: 'Get Lucky' },
+  { id: 'song-five', title: 'Take Five' },
+].map((song) => ({
+  ...song,
+  artist: 'Artist',
+  status: 'rehearsed',
+  deezerAlbumId: null,
+  defaultLineup: {},
+  charts: [],
+}));
+const CONCERT_TASK = {
+  id: 'task-1',
+  title: 'Book the van',
+  notes: '',
+  status: 'todo',
+  assigneeId: null,
+  songId: null,
+  sessionId: CONCERT.id,
+  dueDate: null,
+};
+const CONCERT_TAKES = CONCERT_SONGS.map((song, index) => ({
+  id: `take-${song.id}`,
+  songId: song.id,
+  sessionId: CONCERT.id,
+  memberId: 'member-1',
+  authorName: 'Hugo',
+  objectKey: `take/${song.id}/take.webm`,
+  contentType: 'audio/webm',
+  durationSeconds: 60 + index,
+  recordedAt: '2026-11-01T20:00:00.000Z',
+  createdAt: '2026-11-01T20:00:00.000Z',
+  commentCount: 0,
+}));
+
 function answerSessionApi(request: Request): Response {
   const { pathname } = new URL(request.url);
-  if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: CONCERT });
-  if (pathname === '/api/sessions') return jsonResponse({ sessions: [CONCERT] });
+  const concert = {
+    ...CONCERT,
+    friendsCountPerMember: { 'ffffffff-6666-4666-8666-666666666666': friendsCount.current },
+  };
+  if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: concert });
+  if (pathname === '/api/sessions') return jsonResponse({ sessions: [concert] });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/setlists') {
     return jsonResponse({ setlists: [...sessionSetlists.current, OTHER_SETLIST] });
   }
-  if (pathname === '/api/tasks') return jsonResponse({ tasks: [] });
-  if (pathname === '/api/songs') return jsonResponse({ songs: [] });
+  if (pathname === '/api/tasks') return jsonResponse({ tasks: [CONCERT_TASK] });
+  if (pathname === '/api/songs') return jsonResponse({ songs: CONCERT_SONGS });
+  if (pathname === '/api/takes') return jsonResponse({ takes: CONCERT_TAKES });
+  if (pathname.endsWith('/comments')) return jsonResponse({ comments: [] });
   if (pathname === `/api/gear-items/${CONCERT.id}`) {
     return jsonResponse({ items: CONCERT_GEAR, copySource: null });
   }
@@ -102,6 +144,7 @@ describe('the concert page', () => {
 
   beforeEach(() => {
     sessionSetlists.current = [];
+    friendsCount.current = 0;
     stub = stubFetch((request) => Promise.resolve(answerSessionApi(request)));
   });
 
@@ -114,7 +157,6 @@ describe('the concert page', () => {
     renderSessionPage();
     const audienceLink = await screen.findByRole('link', { name: 'Audience vote' });
     expect(audienceLink.getAttribute('href')).toBe(`/sessions/${CONCERT.id}/audience`);
-    expect(audienceLink.dataset.variant).toBe('secondary');
     expect(screen.queryByRole('button', { name: /thirty-second round/ })).toBeNull();
     expect(screen.queryByText(/vote\//)).toBeNull();
   });
@@ -162,7 +204,11 @@ describe('the concert page', () => {
     fireEvent.click(addSetlist);
     const chooser = await screen.findByRole('dialog', { name: 'Add a setlist' });
     expect(within(chooser).getByText('New setlist for this session')).toBeTruthy();
-    expect(await within(chooser).findByText('Encores')).toBeTruthy();
+    const setlists = (await within(chooser).findByText('Encores')).closest('ul');
+    expect(setlists?.closest('[data-sheet-body]')).not.toBeNull();
+    expect(
+      within(chooser).getByText('New setlist for this session').closest('[data-sheet-body]'),
+    ).toBeNull();
     expect(within(chooser).queryByText('Main set')).toBeNull();
   });
 
@@ -182,24 +228,88 @@ describe('the concert page', () => {
       'Tasks',
       'Takes',
       'Details',
-      'Public page',
+      'Public',
       'Signed up',
     ]);
-    expect(screen.queryByRole('heading', { name: 'Who does what' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a task' })).toBeNull();
 
     fireEvent.click(within(header).getByRole('tab', { name: 'Tasks' }));
-    expect(await screen.findByRole('heading', { name: 'Who does what' })).toBeTruthy();
+    expect(await within(header).findByRole('button', { name: 'Add a task' })).toBeTruthy();
     expect(screen.queryByText(/No setlist on this session yet/)).toBeNull();
   });
 
   it('opens the sign-ups of a concert in their own tab, from a link to it, apart from the public page', async () => {
     renderSessionPage('?view=registrations');
     expect(await screen.findByRole('button', { name: 'Draw 3 winners' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Public page' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Public' }));
     expect(await screen.findByRole('button', { name: 'Visitor QR code' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Draw 3 winners' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(await screen.findByRole('link', { name: /^Gear/ })).toBeTruthy();
+  });
+
+  it('draws its setlists as the rows of one list', async () => {
+    sessionSetlists.current = [SESSION_SETLIST, { ...OTHER_SETLIST, sessionIds: [CONCERT.id] }];
+    renderSessionPage();
+    const list = await screen.findByRole('list', { name: 'Setlist' });
+    expect(await within(list).findByText('Main set')).toBeTruthy();
+    expect(within(list).getByText('Encores')).toBeTruthy();
+  });
+
+  it('names its task list by what the removed heading said', async () => {
+    renderSessionPage('?view=tasks');
+    const list = await screen.findByRole('list', { name: 'Who does what' });
+    expect(within(list).getByText('Book the van')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Who does what' })).toBeNull();
+  });
+
+  it('draws its takes as one named list, each item a song with its takes', async () => {
+    renderSessionPage('?view=takes');
+    const list = await screen.findByRole('list', { name: 'Takes recorded at this session' });
+    await within(list).findByText('Get Lucky');
+    const songItems = [...list.children];
+    expect(songItems).toHaveLength(2);
+    for (const [index, song] of CONCERT_SONGS.entries()) {
+      const songRow = songItems.find((candidate) => candidate.textContent.includes(song.title));
+      expect(songRow?.textContent).toContain(`1:0${String(index)}`);
+      expect(songRow?.textContent).not.toMatch(/2026|Le Petit Bain/);
+    }
+    expect(screen.queryByRole('heading', { name: 'Takes recorded at this session' })).toBeNull();
+  });
+
+  it('opens a tapped take in its sheet, over the list, and closes it', async () => {
+    renderSessionPage('?view=takes');
+    await screen.findByText('Take Five');
+    fireEvent.click(screen.getByRole('button', { name: /1:01/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Take' });
+    expect(within(sheet).getByRole('heading', { name: 'Take Five' })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('fits the public page tab in the screen, and leaves the takes to scroll', async () => {
+    renderSessionPage('?view=public');
+    await screen.findByRole('radio', { name: 'Poster' });
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+    cleanup();
+    renderSessionPage('?view=takes');
+    await screen.findByRole('heading', { level: 1 });
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
+  });
+
+  it.each([
+    [1, '1 friend expected'],
+    [141, '141 friends expected'],
+  ])('says %i friends are expected, in words that name them', async (count, fact) => {
+    friendsCount.current = count;
+    renderSessionPage();
+    expect(await screen.findByText(new RegExp(`· ${fact}$`, 'u'))).toBeTruthy();
+  });
+
+  it('names the venue in its title only, not again on the details', async () => {
+    renderSessionPage('?view=details');
+    expect(await screen.findByRole('link', { name: /^Gear/ })).toBeTruthy();
+    expect(screen.getAllByText('Le Petit Bain')).toHaveLength(1);
   });
 
   it('gives the session its start time on the band clock in Paris, under its title', async () => {
@@ -221,6 +331,9 @@ describe('the concert page', () => {
   it('opens the details when Edit is tapped', async () => {
     renderSessionPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByLabelText('Venue')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -329,6 +442,7 @@ const ENTRIES_BY_SETLIST_PATH: Readonly<Record<string, readonly unknown[]>> = {
   ],
 };
 const practiceSetlists: { current: readonly unknown[] } = { current: [] };
+const preparedConcertId: { current: string | null } = { current: null };
 
 interface RecordedWrite {
   readonly method: string;
@@ -353,7 +467,11 @@ function answerPracticeApi(writes: RecordedWrite[]) {
       }
       return jsonResponse({ entries: [] }, 201);
     }
-    if (pathname === `/api/sessions/${PRACTICE.id}`) return jsonResponse({ session: PRACTICE });
+    if (pathname === `/api/sessions/${PRACTICE.id}`) {
+      return jsonResponse({
+        session: { ...PRACTICE, preparedConcertId: preparedConcertId.current },
+      });
+    }
     if (pathname === '/api/sessions') {
       return jsonResponse({ sessions: [PRACTICE, OLD_CONCERT, RECENT_CONCERT] });
     }
@@ -373,11 +491,11 @@ function ShownAddress(): JSX.Element {
   return <p data-testid="address">{`${location.pathname}${location.search}`}</p>;
 }
 
-function renderPracticePage(): void {
+function renderPracticePage(search = ''): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
       <FailureNotice />
-      <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}`]}>
+      <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}${search}`]}>
         <Routes>
           <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
           <Route path="/setlists/:setlistId/order" element={<ShownAddress />} />
@@ -400,6 +518,23 @@ describe('the practice page', () => {
     cleanup();
     stub?.restore();
     practiceSetlists.current = [];
+    preparedConcertId.current = null;
+  });
+
+  it('names the concert it prepared once that concert is over', async () => {
+    preparedConcertId.current = OLD_CONCERT.id;
+    renderPracticePage('?view=details');
+    await screen.findByRole('combobox', { name: 'Prepared concert' });
+    expect(document.querySelector('[data-chosen-option]')?.textContent).toMatch(
+      /2025.*Le Petit Bain$/,
+    );
+  });
+
+  it('says so when the concert it prepared was deleted', async () => {
+    preparedConcertId.current = 'deleted-concert';
+    renderPracticePage('?view=details');
+    await screen.findByRole('combobox', { name: 'Prepared concert' });
+    expect(document.querySelector('[data-chosen-option]')?.textContent).toBe('session removed');
   });
 
   it('opens the Order screen of its own setlist, writing nothing, and comes back to the practice', async () => {

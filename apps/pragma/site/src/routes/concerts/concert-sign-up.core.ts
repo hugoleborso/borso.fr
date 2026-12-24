@@ -138,13 +138,13 @@ export function toggleChoice(current: string | null, picked: string): string | n
 }
 
 export interface SearchLine {
-  readonly messageKey: Exclude<SuggestionMessageKey, 'audience.suggestHint'>;
+  readonly messageKey: SuggestionMessageKey;
   readonly isFailure: boolean;
 }
 
 export function selectWishSearchLine(outcome: SuggestionOutcome): SearchLine | null {
   const { messageKey, isFailure } = outcome;
-  if (messageKey === null || messageKey === 'audience.suggestHint') return null;
+  if (messageKey === null) return null;
   return { messageKey, isFailure };
 }
 

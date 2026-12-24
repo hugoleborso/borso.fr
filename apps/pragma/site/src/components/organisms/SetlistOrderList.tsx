@@ -25,6 +25,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { PinnedControls } from '../atoms/PinnedControls';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -61,6 +62,7 @@ export interface OrderRow {
 
 export interface SetlistOrderListProps {
   readonly rows: readonly OrderRow[];
+  readonly pinnedArea: HTMLElement | null;
   readonly onReorder: (orderedIds: readonly string[]) => void;
   readonly onEnergyChange: (rowId: string, level: number) => void;
 }
@@ -73,6 +75,7 @@ interface Lift {
 // @FollowsBlueprint organism-presentational
 export function SetlistOrderList({
   rows,
+  pinnedArea,
   onReorder,
   onEnergyChange,
 }: SetlistOrderListProps): JSX.Element {
@@ -109,14 +112,16 @@ export function SetlistOrderList({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
-          <Icon name="chart" />
-          {t('setlist.energyCurve')}
-        </Chip>
-        <span className="truncate text-meta text-ink-soft">{summary}</span>
-      </div>
-      {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
+      <PinnedControls area={pinnedArea}>
+        <div className="flex items-center justify-between gap-2">
+          <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
+            <Icon name="chart" />
+            {t('setlist.energyCurve')}
+          </Chip>
+          <span className="break-words text-meta text-ink-soft">{summary}</span>
+        </div>
+        {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
+      </PinnedControls>
       <DndContext
         sensors={sensors}
         modifiers={DRAG_MODIFIERS}
@@ -172,10 +177,10 @@ function SortableOrderRow({
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       data-order-row
       className={composeClassName(
-        'flex h-11 items-center gap-2 border-b border-rule',
+        'flex min-h-11 items-center gap-2 border-b border-rule',
         isBreak && 'border-dashed border-rule-strong bg-sunk',
         isLifted && 'relative z-10 bg-raised shadow-cover',
       )}
@@ -192,7 +197,7 @@ function SortableOrderRow({
           <span className="flex w-5 shrink-0 justify-end text-ink-soft">
             <Icon name="pause" />
           </span>
-          <span className="min-w-0 flex-1 truncate font-display text-body tracking-wide text-ink-soft uppercase">
+          <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight tracking-wide break-words text-ink-soft uppercase">
             {row.title}
           </span>
         </>
@@ -215,7 +220,9 @@ function SongOrderCells({ row, position, onEnergyChange }: SongOrderCellsProps):
       <span className="w-5 shrink-0 text-right font-mono text-label text-ink-faint">
         {String(position).padStart(POSITION_DIGITS, '0')}
       </span>
-      <span className="min-w-0 flex-1 truncate font-display text-body text-ink">{row.title}</span>
+      <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight break-words text-ink">
+        {row.title}
+      </span>
       <SetlistEntryEnergyField
         entryEnergy={row.entryEnergy}
         songEnergy={row.songEnergy}

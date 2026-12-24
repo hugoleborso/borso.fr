@@ -6,7 +6,7 @@ severity: high
 related-pr: none (the per-song preload predates pull requests, from d7be0d9ac on 2026-05-20, and moved into the query cache in #247)
 fix-commits: [06abedfd9, self]
 eradication-level: 1
-eradication-paths: [apps/pragma/site/src/lib/queries/offline-reading.queries.test.ts, apps/pragma/site/src/lib/read-batch.adapter.ts, apps/pragma/site/src/lib/read-batch.core.ts, apps/pragma/api/src/read-batch/read-batch.controller.ts, eslint-rules/no-request-fan-out-in-site.js]
+eradication-paths: [apps/pragma/site/src/lib/queries/offline-reading.queries.test.ts, apps/pragma/site/src/lib/read-batch.adapter.ts, apps/pragma/site/src/lib/read-batch.core.ts, apps/pragma/api/src/read-batch/read-batch.controller.ts, lint-rules/no-request-fan-out-in-site.js]
 time-to-detect: 17 days
 tags: [pragma, lambda, concurrency, api-gateway, offline, tanstack-query, monitoring]
 zone: apps/pragma/site/src/lib/queries/offline-reading.queries.ts
@@ -118,7 +118,7 @@ and CLAUDE.md says to lower the water, not raise the boat.
 
 **Reference:** the commit adding this file, `e55214d69` (PR #278), which shipped the read batch.
 
-The operator chose options A and B on 2026-11-05. A became a generic read batch, [ADR 2026-11-05T0445](../adr/2026-11-05T0445-pragma-reads-leave-in-one-batch-per-tick.md). pragma's Hono client sends every GET issued in one task as one `POST /api/read-batch` (`apps/pragma/site/src/lib/read-batch.adapter.ts`, `apps/pragma/api/src/read-batch/read-batch.controller.ts`), at most 10 reads and at most 2 requests in flight. One client therefore holds at most 2 of the 10 seats, whatever a screen asks for. B is `eslint-rules/no-request-fan-out-in-site.js`, which refuses a request per item in `.map`, `.forEach` and the like, and a read inside a loop, in every site.
+The operator chose options A and B on 2026-11-05. A became a generic read batch, [ADR 2026-11-05T0445](../adr/2026-11-05T0445-pragma-reads-leave-in-one-batch-per-tick.md). pragma's Hono client sends every GET issued in one task as one `POST /api/read-batch` (`apps/pragma/site/src/lib/read-batch.adapter.ts`, `apps/pragma/api/src/read-batch/read-batch.controller.ts`), at most 10 reads and at most 2 requests in flight. One client therefore holds at most 2 of the 10 seats, whatever a screen asks for. B is `lint-rules/no-request-fan-out-in-site.js`, which refuses a request per item in `.map`, `.forEach` and the like, and a read inside a loop, in every site.
 
 **Measured after:** in `pnpm dev`, at most 2 requests in flight on all 29 routes, cold and warm, and 3 requests for a cold `/` (docs/features/pragma/open-in-two-calls/runs/2026-11-05-0410-ttc/agents/implementation-08.md). In production, `pragma-prod-api` recorded 0 throttles in the three weeks from 2026-11-06 to 2026-11-27, while `ConcurrentExecutions` still reached 10 at its maximum (measured, CloudWatch, 2026-11-27).
 

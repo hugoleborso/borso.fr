@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
+import { nameReview, nameReviews } from './named-texts.core';
 
 export const historyKeys = {
   all: ['history'] as const,
@@ -12,6 +13,7 @@ export const historyKeys = {
 export function useHistory() {
   return useQuery({
     queryKey: historyKeys.index(),
+    select: nameReviews,
     queryFn: async () => {
       const response = await api.api.history.$get();
       if (!response.ok) throw new ApiError(response.status, `history ${response.status}`, null);
@@ -34,6 +36,7 @@ export function usePastBrief(date: string) {
 export function useWeeklyReview(week: string) {
   return useQuery({
     queryKey: historyKeys.review(week),
+    select: nameReview,
     queryFn: async () => {
       const response = await api.api.history.reviews[':week'].$get({ param: { week } });
       if (!response.ok) throw new ApiError(response.status, `review ${response.status}`, null);

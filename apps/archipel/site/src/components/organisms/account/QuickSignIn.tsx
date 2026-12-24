@@ -12,25 +12,31 @@ import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
 import { GoogleButton } from './GoogleButton';
 
 interface QuickSignInProps {
+  readonly isLatestTried: boolean;
+  readonly onTry: () => void;
   readonly onSignedIn: () => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
+export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInProps) {
   const { t } = useTranslation('account');
   const config = useAccountConfig();
   const google = useGoogleSignIn();
   const passkey = usePasskeySignIn();
   const googleClientId = config.data?.googleClientId ?? null;
-  const failure = google.error ?? passkey.error;
+  const failure = isLatestTried ? (google.error ?? passkey.error) : null;
+  const hasTriedQuickWay = !google.isIdle || !passkey.isIdle;
   const canUsePasskey = isPasskeySupported();
 
   return (
-    <div className="flex flex-col gap-[5px]">
+    <div className="mt-0.5 mb-1 flex flex-col gap-[9px]">
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
+          isNoticeShown={isLatestTried && !hasTriedQuickWay}
           onCredential={(idToken) => {
+            onTry();
+            passkey.reset();
             google.mutate(idToken, { onSuccess: onSignedIn });
           }}
         />
@@ -38,9 +44,11 @@ export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
       {canUsePasskey ? (
         <TableButton
           tone="paper"
-          size="bar"
+          size="quick"
           isBusy={passkey.isPending}
           onPress={() => {
+            onTry();
+            google.reset();
             passkey.mutate(undefined, { onSuccess: onSignedIn });
           }}
         >

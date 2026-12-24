@@ -34,6 +34,7 @@
     "vibrations": "Vibrations",
     "rules": {
       "title": "Game rules",
+      "close": "Close the rules",
       "goal": "The first player to reach the game's point target wins, 10 by default.",
       "setup": "Each player places two settlements and two roads, in seat order and then back.",
       "roll": "On your turn, roll the dice. Every tile carrying that number gives one resource to each settlement and two to each city on its corners.",

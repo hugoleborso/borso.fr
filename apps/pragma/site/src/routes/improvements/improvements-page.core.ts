@@ -84,3 +84,8 @@ export function selectImprovementDeletionEffect(
 ): DeletionEffect {
   return selectedImprovementId === deletedImprovementId ? 'clear-form' : 'keep-form';
 }
+
+// @FollowsBlueprint core-projection
+export function formatFilterLabel(label: string, count: number | null): string {
+  return count === null ? label : `${label} (${count})`;
+}

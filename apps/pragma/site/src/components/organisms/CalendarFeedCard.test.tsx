@@ -32,7 +32,7 @@ describe('CalendarFeedCard', () => {
     [
       'cannot be read when the server refuses it',
       () => Promise.resolve(jsonResponse({ error: 'invalid-feed-address' }, 400)),
-      'This address cannot be read.',
+      'Unreadable address.',
     ],
   ])('says that an address %s, and keeps it', async (_case, answerPost, message) => {
     stub = stubFetch((request) =>
@@ -44,7 +44,7 @@ describe('CalendarFeedCard', () => {
         <CalendarFeedCard />
       </QueryClientProvider>,
     );
-    const field = await screen.findByPlaceholderText(/calendar\.google\.com/);
+    const field = await screen.findByLabelText('Secret iCal address');
     fireEvent.change(field, { target: { value: ADDRESS } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 

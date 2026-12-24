@@ -4,19 +4,19 @@
   "jsPlugins": [
     {
       "name": "@eslint-community/eslint-comments",
-      "specifier": "./eslint-rules/js-plugins/eslint-comments.js"
+      "specifier": "./lint-rules/js-plugins/eslint-comments.js"
     },
     {
       "name": "borso",
-      "specifier": "./eslint-rules/index.js"
+      "specifier": "./lint-rules/index.js"
     },
     {
       "name": "unicorn-js",
-      "specifier": "./eslint-rules/js-plugins/unicorn.js"
+      "specifier": "./lint-rules/js-plugins/unicorn.js"
     },
     {
       "name": "jsx-a11y-js",
-      "specifier": "./eslint-rules/js-plugins/jsx-a11y.js"
+      "specifier": "./lint-rules/js-plugins/jsx-a11y.js"
     },
     {
       "name": "react-hooks-js",
@@ -24,7 +24,7 @@
     },
     {
       "name": "eslint-js",
-      "specifier": "./eslint-rules/js-plugins/eslint-core.js"
+      "specifier": "./lint-rules/js-plugins/eslint-core.js"
     }
   ],
   "categories": {
@@ -532,6 +532,7 @@
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
         "borso/no-array-methods-in-controllers": "error",
+        "borso/api-slice-adds-wide-event-fields": "error",
         "borso/no-horizontal-folders-in-api": "error",
         "borso/no-cross-slice-repository-imports": "error",
         "borso/no-database-client-outside-repository": "error",
@@ -561,6 +562,7 @@
         "borso/no-vendor-sdk-outside-adapter": "error",
         "borso/no-browser-storage-outside-adapter": "error",
         "borso/no-literal-jsx-text": "error",
+        "borso/no-vertical-scroll-container": "error",
         "borso/no-dynamic-translation-keys": "error",
         "borso/no-discarded-await-before-navigation": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
@@ -576,8 +578,7 @@
         "borso/no-bare-row-lookup": "error",
         "borso/no-default-on-unread-data": "error",
         "borso/no-direct-query-cache-write": "error",
-        "borso/no-raw-interactive-element": "error",
-        "borso/no-vertical-scroll-container": "error"
+        "borso/no-raw-interactive-element": "error"
       }
     },
     {
@@ -590,7 +591,15 @@
         "borso/no-arbitrary-tailwind-value": "off",
         "borso/no-default-on-unread-data": "off",
         "borso/no-direct-query-cache-write": "off",
-        "borso/no-raw-interactive-element": "off",
+        "borso/no-raw-interactive-element": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/*/site/src/**/*.test.{ts,tsx}",
+        "apps/talos/site/src/components/organisms/NeighbourList.tsx"
+      ],
+      "rules": {
         "borso/no-vertical-scroll-container": "off"
       }
     },
@@ -709,6 +718,7 @@
         "borso/verb-promises-match-return-type": "error",
         "borso/no-french-identifiers": "error",
         "borso/test-file-has-sibling-source": "error",
+        "borso/entrypoint-runs-in-wide-event": "error",
         "no-magic-numbers": [
           "error",
           {
@@ -1035,14 +1045,14 @@
       }
     },
     {
-      "files": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "eslint-rules/**/*.js"],
+      "files": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "lint-rules/**/*.js"],
       "rules": {
         "borso/verb-promises-match-return-type": "error"
       }
     },
     {
       "files": [
-        "eslint-rules/**/*.js",
+        "lint-rules/**/*.js",
         "scripts/**/*.{js,mjs,ts}",
         ".claude/skills/**/*.ts",
         "*.config.{js,ts}",

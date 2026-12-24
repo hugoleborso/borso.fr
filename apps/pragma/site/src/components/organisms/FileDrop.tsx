@@ -42,8 +42,9 @@ export function FileDrop({
       />
       {currentObjectKey !== undefined && currentObjectKey.length > 0 ? (
         <div className="flex items-center gap-2 text-meta text-ink-soft">
-          <span className="truncate">
-            {t('catalog.uploadCurrent')}: <span className="font-mono">{currentObjectKey}</span>
+          <span className="min-w-0">
+            {t('catalog.uploadCurrent')}:{' '}
+            <span className="font-mono break-all">{currentObjectKey}</span>
           </span>
           {onRemoved === undefined ? null : (
             <Button

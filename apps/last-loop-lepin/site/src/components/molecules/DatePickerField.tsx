@@ -29,8 +29,9 @@ import {
   CALENDAR_TRIGGER_CLASS,
   CALENDAR_WEEKDAY_CLASS,
   DATE_FIELD_FRAME_CLASS,
-  DATE_INPUT_CLASS,
+  DATE_INPUT_CLASS_BY_DENSITY,
   DATE_SEGMENT_CLASS,
+  type DateFieldDensity,
 } from './date-picker-styles';
 import {
   readCalendarDate,
@@ -55,10 +56,12 @@ interface DatePickerFieldProps {
   readonly onBlur?: () => void;
   readonly required?: boolean;
   readonly autoComplete?: string;
+  readonly density?: DateFieldDensity;
   readonly style?: CSSProperties;
 }
 
 interface PickerShellProps {
+  readonly density?: DateFieldDensity;
   readonly id: string;
   readonly label: string;
   readonly value: DateValue | null;
@@ -115,6 +118,7 @@ function PickerShell({
   onBlur,
   required,
   autoComplete,
+  density = 'normal',
   style,
 }: PickerShellProps) {
   return (
@@ -133,7 +137,7 @@ function PickerShell({
     >
       <Label className={LABEL_CLASS}>{label}</Label>
       <Group className={DATE_FIELD_FRAME_CLASS}>
-        <DateInput className={DATE_INPUT_CLASS}>
+        <DateInput className={DATE_INPUT_CLASS_BY_DENSITY[density]}>
           {(segment) => <DateSegment segment={segment} className={DATE_SEGMENT_CLASS} />}
         </DateInput>
         <Button className={CALENDAR_TRIGGER_CLASS}>

@@ -7,6 +7,7 @@ import {
 } from './setlist-break.core';
 import { listBreakPositionsWithin, setBreakPositionWithin } from './setlist-break.repository';
 import { listEntryPositionsWithin, setEntryPositionWithin } from './setlist-entry.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export async function listItemsWithin(
   executor: DatabaseExecutor,
@@ -38,6 +39,7 @@ export async function writeItemOrderWithin(
   runningOrder: readonly SetlistItem[],
   orderedIds: readonly string[],
 ): Promise<void> {
+  addWideEventFields({ 'setlist.items_written': orderedIds.length });
   const kindById = new Map(runningOrder.map((item) => [item.id, item.kind]));
   for (const [position, id] of orderedIds.entries()) {
     const kind = kindById.get(id) ?? 'song';

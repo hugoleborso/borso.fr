@@ -70,6 +70,14 @@ export function groupTasksByMember(
   ];
 }
 
+// @FollowsBlueprint core-decision
+export function findTaskGroup(
+  groups: readonly MemberTaskGroup[],
+  pickedMemberId: string | null | undefined,
+): MemberTaskGroup | null {
+  return groups.find((group) => group.memberId === pickedMemberId) ?? groups[0] ?? null;
+}
+
 export function selectTasksOfSession(
   tasks: readonly TaskShape[],
   sessionId: string,

@@ -62,6 +62,11 @@ interface ActorCommand {
 
 // @FollowsBlueprint service-clock-injected
 export async function mintTakeUpload(input: TakeSignInput, now: Date): Promise<TakeUploadOutcome> {
+  addWideEventFields({
+    'song.id': input.songId,
+    'take.id': input.takeId,
+    'take.content_length': input.contentLength,
+  });
   if ((await findSongById(input.songId)) === null) return { kind: 'song-not-found' };
   const minted = await mintObjectUpload({
     objectKey: buildTakeObjectKey({
@@ -130,6 +135,12 @@ export async function createTake(
   input: TakeCreateInput,
   command: ActorCommand,
 ): Promise<TakeCreateOutcome> {
+  addWideEventFields({
+    'take.id': input.id,
+    'song.id': input.songId,
+    'session.id': input.sessionId,
+    'take.duration_seconds': input.durationSeconds,
+  });
   const expectedObjectKey = buildTakeObjectKey({
     songId: input.songId,
     takeId: input.id,
@@ -139,6 +150,7 @@ export async function createTake(
   const recording = await recordTake(input, command);
   if (recording.kind !== 'recorded') return recording;
   const { take } = recording;
+  addWideEventFields({ 'take.is_new': recording.isNewTake });
   if (!recording.isNewTake) return { kind: 'ok', take };
   recordProductEvent({
     event: 'take_created',
@@ -151,8 +163,16 @@ export async function createTake(
 }
 
 export async function getTakesMatching(filter: TakeListFilter): Promise<TakeView[]> {
-  if (filter.sessionId !== undefined) return await listTakesOfSessionNewestFirst(filter.sessionId);
-  return await listTakesOfSongNewestFirst(filter.songId ?? '');
+  const takes =
+    filter.sessionId === undefined
+      ? await listTakesOfSongNewestFirst(filter.songId ?? '')
+      : await listTakesOfSessionNewestFirst(filter.sessionId);
+  addWideEventFields({
+    'song.id': filter.songId,
+    'session.id': filter.sessionId,
+    'take.listed': takes.length,
+  });
+  return takes;
 }
 
 async function deleteAudioOfDeletedTakes(objectKeys: readonly string[]): Promise<void> {
@@ -166,6 +186,7 @@ async function deleteAudioOfDeletedTakes(objectKeys: readonly string[]): Promise
 }
 
 export async function removeTake(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'take.id': id });
   const objectKey = await deleteTakeWithComments(id);
   if (objectKey === null) return 'not-found';
   await deleteAudioOfDeletedTakes([objectKey]);
@@ -174,7 +195,9 @@ export async function removeTake(id: string): Promise<DeletionOutcome> {
 
 export async function getCommentsOfTake(takeId: string): Promise<TakeCommentsOutcome> {
   if ((await findTake(takeId)) === null) return { kind: 'take-not-found' };
-  return { kind: 'ok', comments: orderCommentsByTime(await listCommentsOfTake(takeId)) };
+  const comments = await listCommentsOfTake(takeId);
+  addWideEventFields({ 'take.id': takeId, 'take_comment.listed': comments.length });
+  return { kind: 'ok', comments: orderCommentsByTime(comments) };
 }
 
 type CommentRecording =
@@ -217,6 +240,7 @@ export async function createTakeComment(
   input: TakeCommentCreateInput,
   command: ActorCommand,
 ): Promise<TakeCommentWriteOutcome> {
+  addWideEventFields({ 'take.id': takeId });
   const recording = await recordComment(takeId, input, command);
   if (recording.kind !== 'recorded') return recording;
   if (!recording.isNewComment) return { kind: 'ok', comment: recording.comment };
@@ -230,6 +254,7 @@ export async function patchTakeComment(
   commentId: string,
   input: TakeCommentUpdateInput,
 ): Promise<TakeCommentWriteOutcome> {
+  addWideEventFields({ 'take.id': takeId, 'take_comment.id': commentId });
   const take = await findTake(takeId);
   if (take === null) return { kind: 'take-not-found' };
   if (input.atSeconds !== undefined && !isMomentWithinTake(input.atSeconds, take.durationSeconds)) {
@@ -244,6 +269,7 @@ export async function removeTakeComment(
   takeId: string,
   commentId: string,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({ 'take.id': takeId, 'take_comment.id': commentId });
   return await deleteComment(takeId, commentId);
 }
 

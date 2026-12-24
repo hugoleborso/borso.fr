@@ -48,12 +48,14 @@ export function SetlistViewContent(props: SetlistViewContentProps): JSX.Element 
     'my-part': (
       <div className="flex flex-col gap-2">
         {props.shownMember === undefined ? null : (
-          <MemberChip
-            memberName={props.shownMember.firstName}
-            memberColor={props.shownMember.color}
-            size="md"
-            withName
-          />
+          <div className="sticky top-(--below-page-header) z-10 bg-paper py-1">
+            <MemberChip
+              memberName={props.shownMember.firstName}
+              memberColor={props.shownMember.color}
+              size="md"
+              withName
+            />
+          </div>
         )}
         {props.memberEntryIds.length === 0 ? (
           <EmptyState icon="members">{t('lineup.emptyForMember')}</EmptyState>

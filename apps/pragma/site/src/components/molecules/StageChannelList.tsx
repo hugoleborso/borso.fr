@@ -4,7 +4,9 @@ import type { JSX } from 'react';
 import type { ChannelKind } from '../../lib/stage-wiring.core';
 import type { ChannelRow } from '../../routes/sessions/gear-stage.core';
 import { composeClassName } from '../atoms/class-name.utils';
+import { Icon } from '../atoms/Icon';
 import { ListRow } from './ListRow';
+import { ReadableText } from './ReadableText';
 
 export interface StageChannelListProps {
   readonly rows: readonly ChannelRow[];
@@ -25,8 +27,16 @@ export function StageChannelList({ rows, note, onSelect }: StageChannelListProps
       {note === null ? null : <p className="m-0 text-meta text-warn">{note}</p>}
       <ul className="m-0 list-none p-0">
         {rows.map((row) => (
-          <li key={row.channel} className="border-b border-rule">
-            <ListRow onClick={() => onSelect(row.itemId)} className="min-h-12">
+          <li
+            key={row.channel}
+            className="relative isolate flex items-center gap-3 border-b border-rule"
+          >
+            <ListRow
+              isChevronShown={false}
+              isCoveringItsRow
+              onClick={() => onSelect(row.itemId)}
+              className="min-h-12 min-w-0 flex-1"
+            >
               <span
                 className={composeClassName(
                   'w-11 shrink-0 rounded-pill py-0.5 text-center font-mono text-meta font-medium',
@@ -36,8 +46,15 @@ export function StageChannelList({ rows, note, onSelect }: StageChannelListProps
                 {row.channel}
               </span>
               <span className="min-w-0 flex-1 text-body">{row.label}</span>
-              <span className="max-w-2/5 truncate text-meta text-ink-soft">{row.model}</span>
             </ListRow>
+            {row.model === null ? null : (
+              <ReadableText
+                name={row.label}
+                text={row.model}
+                className="max-w-2/5 text-meta text-ink-soft"
+              />
+            )}
+            <Icon name="chevR" className="shrink-0 text-ink-faint" />
           </li>
         ))}
       </ul>

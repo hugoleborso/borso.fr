@@ -1,5 +1,6 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { type FeedFetcher, MAX_REDIRECTS, readCalendarFeed } from './calendar-feed.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 const FEED_ADDRESS = 'https://calendar.example.com/private/feed.ics';
 const ICS_BODY = 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n';
@@ -14,7 +15,25 @@ function fetcherAnswering(...responses: Response[]): Mock<FeedFetcher> {
   return fetcher;
 }
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 describe('readCalendarFeed', () => {
+  it('records the call, and never the private address, on the wide event', async () => {
+    const event = await readEventOf(() =>
+      readCalendarFeed(FEED_ADDRESS, { fetcher: fetcherAnswering(respond(200, ICS_BODY)) }),
+    );
+
+    expect(event).toMatchObject({ 'calendar_host.calls': 1, 'calendar_host.failures': 0 });
+    expect(JSON.stringify(event)).not.toContain('calendar.example.com');
+  });
+
   it('returns the body of a feed that answers 200, without following redirects itself', async () => {
     const fetcher = fetcherAnswering(respond(200, ICS_BODY));
     expect(await readCalendarFeed(FEED_ADDRESS, { fetcher })).toStrictEqual({

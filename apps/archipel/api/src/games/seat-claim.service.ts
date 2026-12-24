@@ -28,6 +28,7 @@ import {
 import type { SeatPlayer } from './lobby.service';
 import { hashPlayerToken } from './player-token.utils';
 import { findSeatOfPlayer, issueSeatToken } from './seat-token.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 interface ClaimedSeat {
   readonly seat: SeatIndex;
@@ -125,6 +126,7 @@ export async function joinGame(
       }),
   );
   const isNewcomer = joined.claimed?.isNew === true;
+  addWideEventFields({ 'seat.is_new': isNewcomer });
   if (isNewcomer) {
     recordProductEvent(describeGameEvent('seat_claimed', joined.loaded.game.settings));
     await publishLobby(joined.loaded);
@@ -137,6 +139,7 @@ async function describeSeated(
   seat: SeatIndex | null,
   seatToken: string,
 ): Promise<SeatedAnswer> {
+  addWideEventFields({ 'game.seat_index': seat, 'seat.is_spectator': seat === null });
   return seat === null
     ? { ...(await describeGame(loaded, { kind: 'spectator' })), seatToken: null }
     : { ...(await describeGame(loaded, { kind: 'seat', seat })), seatToken };

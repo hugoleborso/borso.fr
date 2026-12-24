@@ -86,4 +86,4 @@ See docs/dantotsus/the-shell-that-scrolled-inside-a-window-that-still-could.md.
 
 The unchanged `AppShell.tsx` returned nothing in 1.169 s. The TypeScript check carries its own tests in `scripts/hooks/checks/lint-write.core.test.ts`.
 
-**Similar instances:** `grep -l 'eradication-paths: \[eslint-rules' docs/dantotsus/*.md` lists the dantotsus whose eradication is a custom rule. Each of them now speaks at the write. A dantotsu whose lesson no rule holds still reaches nobody at the write.
+**Similar instances:** `grep -l 'eradication-paths: \[lint-rules' docs/dantotsus/*.md` lists the dantotsus whose eradication is a custom rule. Each of them now speaks at the write. A dantotsu whose lesson no rule holds still reaches nobody at the write.

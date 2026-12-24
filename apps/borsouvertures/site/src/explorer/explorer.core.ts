@@ -202,6 +202,20 @@ export function listFirstCandidates(position: ExplorerPosition): ExplorerCandida
   return listExplorerCandidates(position).slice(0, FIRST_CANDIDATE_COUNT);
 }
 
+export interface ExplorerSheetRow {
+  readonly candidate: ExplorerCandidate;
+  readonly openedLevel: ExplorerLevel | null;
+}
+
+export function listSheetRows(groups: readonly ExplorerGroup[]): ExplorerSheetRow[] {
+  return groups.flatMap(({ level, candidates }) =>
+    candidates.map((candidate, index) => ({
+      candidate,
+      openedLevel: index === 0 ? level : null,
+    })),
+  );
+}
+
 export function hasMoreCandidates(position: ExplorerPosition): boolean {
   return listExplorerCandidates(position).length > FIRST_CANDIDATE_COUNT;
 }

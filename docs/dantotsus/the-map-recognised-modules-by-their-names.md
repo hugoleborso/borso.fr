@@ -121,7 +121,7 @@ so they cannot drift from what the build resolves.
 
 **Proposed:** make `readHookGestures` filter on the layer, as the journeys
 already do, so no reader of query modules keeps a suffix. Add a rule under
-`eslint-rules/` that requires the module calling `hc<…>(…)` to export a
+`lint-rules/` that requires the module calling `hc<…>(…)` to export a
 binding named `api` holding that client, whether it binds the call directly
 or through a factory such as `buildApiClient`, and refuses an exported client
 under any other name. Then an application whose client is named otherwise

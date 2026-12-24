@@ -216,6 +216,20 @@
     scroll-padding-top: var(--below-page-header);
   }
 
+  :where(
+    [data-sheet-body]:has(textarea:not([rows='1'])),
+    [data-sheet-body] :has(textarea:not([rows='1']))
+  ) {
+    display: flex;
+    flex-direction: column;
+    min-height: 5.75rem;
+  }
+
+  :where([data-sheet-body], [data-sheet-body] *):has(textarea:not([rows='1']))
+    > :where(:not(textarea, :has(textarea:not([rows='1'])))) {
+    flex-shrink: 0;
+  }
+
   html:has(dialog[open]) {
     overflow: hidden;
   }
@@ -226,6 +240,7 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
+    overflow-wrap: break-word;
     color: var(--color-ink);
     background: var(--color-paper);
     font-variant-numeric: tabular-nums;

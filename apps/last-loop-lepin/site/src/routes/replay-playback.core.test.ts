@@ -7,6 +7,7 @@ import {
   openPlayback,
   readPlaybackInstant,
   readReplaySpeed,
+  REPLAY_SEEK_STEP_MS,
   type ReplayPlayback,
   replayFractionAt,
   seekPlayback,
@@ -20,6 +21,10 @@ const WALL_MS = 50_000;
 
 function playing(anchorReplayMs: number, anchorWallMs: number): ReplayPlayback {
   return { isPlaying: true, anchorReplayMs, anchorWallMs, speed: 300 };
+}
+
+function seekTo(instantMs: number): number {
+  return seekPlayback(openPlayback(BOUNDS), BOUNDS, instantMs, WALL_MS).anchorReplayMs;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -130,6 +135,14 @@ describe('seekPlayback', () => {
     expect(seekPlayback(openPlayback(BOUNDS), BOUNDS, END_MS + 1, WALL_MS).anchorReplayMs).toBe(
       END_MS,
     );
+    expect(seekPlayback(openPlayback(BOUNDS), BOUNDS, START_MS - 1, WALL_MS).anchorReplayMs).toBe(
+      START_MS,
+    );
+  });
+
+  it('reaches an end that falls between two steps of the cursor', () => {
+    expect(seekTo(END_MS - REPLAY_SEEK_STEP_MS + 1)).toBe(END_MS);
+    expect(seekTo(END_MS - REPLAY_SEEK_STEP_MS)).toBe(END_MS - REPLAY_SEEK_STEP_MS);
   });
 });
 

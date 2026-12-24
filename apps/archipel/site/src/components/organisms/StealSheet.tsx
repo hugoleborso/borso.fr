@@ -5,6 +5,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import type { PanelState } from '@site/lib/game-screen.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface StealSheetProps {
@@ -20,6 +21,7 @@ const MOST_VICTIMS_PER_ROW = 3;
 // @FollowsBlueprint organism-presentational
 export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
   const { t } = useTranslation('game');
+  const cardsPerRow = Math.min(victims.length, MOST_VICTIMS_PER_ROW);
   return (
     <SheetPanel dim="medium" label={t('steal.title')}>
       <div className="flex items-center justify-center gap-2" aria-hidden="true">
@@ -31,7 +33,7 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
       <div
         className="grid gap-2"
         style={{
-          gridTemplateColumns: `repeat(${Math.min(victims.length, MOST_VICTIMS_PER_ROW)}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${cardsPerRow}, minmax(0, 1fr))`,
         }}
       >
         {victims.map((victim) => {
@@ -45,11 +47,16 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
                 cards: t('panel.cards', { count: victim.handCount }),
               })}
               onClick={() => onSteal(victim.seat)}
-              className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden border-t-4 p-2"
+              className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden border-t-4 px-1 py-2"
               style={{ borderTopColor: paint.body }}
             >
               <ColourDisc fill={paint.body} ink={paint.ink} size={52} />
-              <span className="line-clamp-2 max-w-full text-sm wrap-anywhere">
+              <span
+                className={clsx(
+                  'max-w-full wrap-anywhere',
+                  cardsPerRow === MOST_VICTIMS_PER_ROW ? 'text-xs' : 'text-sm',
+                )}
+              >
                 {nameOf(victim.seat)}
               </span>
               <span className="flex items-center gap-1">

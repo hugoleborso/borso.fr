@@ -109,21 +109,23 @@ const TOPICS = {
   ],
 };
 
+const TODAY_SUMMARY = {
+  commitmentCounts: { owed: 4, awaited: 2 },
+  lastRuns: {
+    scan: { at: '2026-10-08T05:00:00Z', failedSources: ['Strava'] },
+    macCollection: null,
+  },
+  pendingProposalCount: 3,
+  readyDraftCount: 0,
+};
+
 const DAY_ROUTES: Record<string, unknown> = {
   '/api/session': { signedIn: true, registered: true },
   '/api/messages/claude-code': {
     repository: 'proprietaire/notes',
     environments: { talos: 'env_lecture', build: null },
   },
-  '/api/today': {
-    commitmentCounts: { owed: 4, awaited: 2 },
-    lastRuns: {
-      scan: { at: '2026-10-08T05:00:00Z', failedSources: ['Strava'] },
-      macCollection: null,
-    },
-    pendingProposalCount: 3,
-    readyDraftCount: 0,
-  },
+  '/api/today': TODAY_SUMMARY,
   '/api/day-plan': { plan: DAY_PLAN },
   '/api/week-load': { week: WEEK },
   '/api/topics': TOPICS,
@@ -265,6 +267,10 @@ describe('the application shell', () => {
 
   it('lists the passkeys in the settings and signs out back to the sign-in screen', async () => {
     window.history.replaceState(null, '', '/settings');
+    stubDialogs();
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
     const fetchStub = stubFetch((request) => {
       const routes: Record<string, unknown> = {
         '/api/session': { signedIn: true, registered: true },
@@ -284,14 +290,25 @@ describe('the application shell', () => {
     });
     restoreFetch = fetchStub.restore;
     const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.textContent.includes('Passkey 1'));
+    await flushUntil(() => tree.container.textContent.includes('Passkeys1'));
+    fireEvent.click(getButton(tree.container, 'Passkeys1'));
     expect(tree.container.querySelector('h1')?.textContent).toBe('Réglages');
     expect(tree.container.textContent).toContain('Ajoutée le 5 octobre 2026');
     expect(tree.container.querySelector('[aria-label^="Retirer la passkey"]')).toBeNull();
+    expect(
+      tree.container.querySelector('dialog')?.contains(getButton(tree.container, 'Ajouter')),
+    ).toBe(true);
+    const closeSheet = tree.container.querySelector('dialog button[aria-label="Fermer"]');
+    if (closeSheet === null) throw new Error('no close button');
+    fireEvent.click(closeSheet);
+    expect(tree.container.textContent).not.toContain('Passkey 1');
+    expect(tree.container.querySelector('main a[aria-label="Retour"]')?.getAttribute('href')).toBe(
+      '/',
+    );
     await flushUntil(() => tree.container.textContent.includes('Scan il y a'));
     expect(
       [...tree.container.querySelectorAll('main h2')].map((title) => title.textContent),
-    ).toStrictEqual(['Scan', 'Passkeys', 'Notifications', 'Session']);
+    ).toStrictEqual(['Scan', 'Notifications']);
     const scanLink = tree.container.querySelector('a[aria-label="Scanner"]');
     expect(scanLink?.getAttribute('href')).toContain('environment=env_lecture');
     expect(scanLink?.getAttribute('href')).toContain('skill%20scanner-sources%20sur');
@@ -345,6 +362,19 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
+  it('opens on the first of three tabs, which leads to the learnings that wait', async () => {
+    const tree = await openDay(
+      { ...DAY_ROUTES, '/api/today': { ...TODAY_SUMMARY, pendingLearningCount: 2 } },
+      'Revue trimestrielle Atlas',
+    );
+    const tabs = [...tree.container.querySelectorAll('main [role="group"] button')];
+    expect(tabs.map((tab) => tab.textContent)).toStrictEqual(["Aujourd'hui", 'Semaine', 'Focus']);
+    expect(tree.container.querySelector('main a[href="/learnings"]')?.textContent).toBe(
+      '2 apprentissages à trancher',
+    );
+    tree.unmount();
+  });
+
   it('lists the todos Talos picked for today on the meander line, three at most, and checks one on its list', async () => {
     const tree = await openDay(DAY_ROUTES, 'Tes 3 todos du jour');
     const { container } = tree;
@@ -353,7 +383,7 @@ describe('the application shell', () => {
       (row) => row.querySelector('input[type="checkbox"]') !== null,
     );
     expect(rows.map((row) => row.querySelector('button p')?.textContent)).toStrictEqual([
-      'Appeler Brunoprêt',
+      'Appeler Bruno prêt',
       'Envoyer le devis',
       'Ranger le garage',
     ]);
@@ -409,6 +439,11 @@ describe('the application shell', () => {
     await flushUntil(() => container.textContent.includes('Semaine chargée'));
     const week = container.querySelector('section[aria-label="Semaine"]');
     expect(week?.textContent).toContain('4/5');
+    const score = [...(week?.querySelectorAll('span') ?? [])].find(
+      (element) => element.textContent === '4/5',
+    );
+    expect(score?.className).toContain('shrink-0 whitespace-nowrap');
+    expect(container.textContent).not.toContain('Revue trimestrielle Atlas');
     expect(week?.textContent).toContain('Garde tes soirées. · 3 échéances');
     const rows = [...(week?.querySelectorAll<HTMLButtonElement>('li > button') ?? [])];
     expect(rows).toHaveLength(7);
@@ -467,8 +502,12 @@ describe('the application shell', () => {
   });
 
   it('lists the focus with the weather of its topic, and opens the open todos of that topic from both lists', async () => {
-    const tree = await openDay(DAY_ROUTES, 'à pousser');
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
     const { container } = tree;
+    expect(container.textContent).not.toContain('Focus de la semaine');
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('à pousser'));
+    expect(container.textContent).not.toContain('Revue trimestrielle Atlas');
     const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
       section.textContent.startsWith('Focus de la semaine'),
     );
@@ -488,7 +527,7 @@ describe('the application shell', () => {
     const sheet = container.querySelector('dialog[open]');
     expect(sheet?.textContent).toContain('Chiffres à consolider');
     expect(sheet?.textContent).toContain('Consolider les chiffres');
-    expect(sheet?.textContent).toContain('Préparer la démotaff');
+    expect(sheet?.textContent).toContain('Préparer la démo taff');
     const workCheck = sheet?.querySelector('input[aria-label="Cocher « Préparer la démo »"]');
     if (workCheck === null || workCheck === undefined) throw new Error('no work check');
     fireEvent.click(workCheck);
@@ -511,8 +550,9 @@ describe('the application shell', () => {
     );
     const { container } = tree;
     expect(container.textContent).toContain("Talos n'a pas encore choisi tes todos du jour");
-    expect(container.textContent).toContain('Pas de focus cette semaine');
     expect(container.querySelector('main header p')).toBeNull();
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Pas de focus cette semaine'));
     fireEvent.click(getButton(container, 'Semaine'));
     await flushUntil(() => container.textContent.includes('Pas encore de semaine calculée'));
     tree.unmount();
@@ -536,20 +576,26 @@ describe('the application shell', () => {
   it('keeps the other blocks when one read fails', async () => {
     const tree = await openDay(
       { ...DAY_ROUTES, '/api/week-load': undefined, '/api/focus': undefined },
-      'Réessayer',
+      'Revue trimestrielle Atlas',
     );
     const { container } = tree;
-    expect(container.textContent).toContain('Revue trimestrielle Atlas');
+    expect(container.textContent).not.toContain('Réessayer');
     fireEvent.click(getButton(container, 'Semaine'));
-    await flushUntil(() => container.textContent.split('Réessayer').length === 3);
+    await flushUntil(() => container.textContent.includes('Réessayer'));
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Focus de la semaine'));
+    await flushUntil(() => container.textContent.includes('Réessayer'));
+    fireEvent.click(getButton(container, "Aujourd'hui"));
     expect(container.textContent).toContain('Revue trimestrielle Atlas');
     tree.unmount();
   });
 
   it('shows the retry in the focus block when the topics fail, and the rows once they answer', async () => {
     const routes: Record<string, unknown> = { ...DAY_ROUTES, '/api/topics': undefined };
-    const tree = await openDay(routes, 'Réessayer');
+    const tree = await openDay(routes, 'Revue trimestrielle Atlas');
     const { container } = tree;
+    fireEvent.click(getButton(container, 'Focus'));
+    await flushUntil(() => container.textContent.includes('Réessayer'));
     const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
       section.textContent.startsWith('Focus de la semaine'),
     );
@@ -561,6 +607,25 @@ describe('the application shell', () => {
     fireEvent.click(retry);
     await flushUntil(() => container.textContent.includes('à pousser'));
     expect(container.textContent).toContain('Atelier Acme');
+    tree.unmount();
+  });
+
+  it('shortens the screen by the height of the offline banner, and only while it shows', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
+    expect(tree.container.innerHTML).not.toContain('[--offline-banner-height:3.25rem]');
+    online.mockReturnValue(false);
+    act(() => {
+      globalThis.dispatchEvent(new Event('offline'));
+    });
+    const banner = tree.container.querySelector('[role="status"].h-\\(--offline-banner-height\\)');
+    expect(banner?.textContent).toBe('Hors ligne');
+    const shell = banner?.closest(String.raw`.\[--offline-banner-height\:3\.25rem\]`);
+    expect(shell?.querySelector('main > div')?.className).toContain('var(--offline-banner-height');
+    vi.restoreAllMocks();
+    act(() => {
+      globalThis.dispatchEvent(new Event('online'));
+    });
     tree.unmount();
   });
 

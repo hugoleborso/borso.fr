@@ -77,10 +77,15 @@ export function InstrumentsPage(): JSX.Element {
     [instruments, t],
   );
 
+  const openForm = (next: EditedInstrument): void => {
+    newInstrument.renew();
+    setEdited(next);
+  };
+
   const editInstrument = (instrumentId: string): void => {
     const row = findKnown(indexRows(instruments), instrumentId);
     if (row === undefined) return;
-    setEdited({
+    openForm({
       instrumentId: row.id,
       values: { name: row.name, family: row.family, icon: row.icon },
     });
@@ -134,15 +139,7 @@ export function InstrumentsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button
-          variant="primary"
-          size="lg"
-          icon="plus"
-          onClick={() => {
-            newInstrument.renew();
-            setEdited(NEW_INSTRUMENT);
-          }}
-        >
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(NEW_INSTRUMENT)}>
           {t('instruments.add')}
         </Button>
       </BottomActions>

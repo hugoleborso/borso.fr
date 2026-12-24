@@ -62,6 +62,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const reorder = useReorderSetlist();
   const updateEntry = useUpdateSetlistEntry();
   const [isOrderShown, setIsOrderShown] = useState(false);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
   const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const copyText = useCopyText();
@@ -116,7 +117,9 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
         back={{ to: exitPath, label: displayedName }}
         title={t('setlist.orderTitle')}
         className="mb-2 sm:mb-4 lg:mb-4"
-      />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
       {copyOrder.feedback === null ? null : (
         <p
           role={copyOrder.feedback === 'copied' ? 'status' : 'alert'}
@@ -133,6 +136,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
         <ReadStatus outcome={selectReadOutcome([songsQuery])}>
           <SetlistOrderList
             rows={rows}
+            pinnedArea={pinnedArea}
             onReorder={(orderedIds) => {
               const undoBreaks = breaksFollowing.followReorder(setlistId, orderedIds);
               reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: undoBreaks });

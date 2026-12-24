@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto, RunnerStatusDto, StationPassageDto } from '../../lib/race.types';
 import {
   buildStationTimeline,
-  selectLastSighting,
-  selectNextNode,
   selectTimelineLoop,
   nameTimelineNode,
+  listNamedTimelineNodes,
+  hasRoomForEveryName,
+  type MeasuredPoint,
   type StationTimelineInputs,
 } from './station-timeline.core';
 
@@ -71,8 +72,6 @@ describe('buildStationTimeline', () => {
       inputs({ passages: [passage('s1'), passage('s2', 2), passage('s2', 3, 'lea')] }),
     );
     expect(nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next', 'ahead']);
-    expect(selectLastSighting(nodes)?.name).toBe('Les Granges');
-    expect(selectNextNode(nodes)?.name).toBe('Le Pont');
   });
 
   it('marks every point passed once the loop is punched', () => {
@@ -83,14 +82,6 @@ describe('buildStationTimeline', () => {
       }),
     );
     expect(nodes.every((node) => node.state === 'passed')).toBe(true);
-    expect(selectNextNode(nodes)).toBeNull();
-    expect(selectLastSighting(nodes)?.kind).toBe('finish');
-  });
-});
-
-describe('selectLastSighting', () => {
-  it('answers nothing for a timeline with no point passed', () => {
-    expect(selectLastSighting([])).toBeNull();
   });
 });
 
@@ -121,5 +112,56 @@ describe('nameTimelineNode', () => {
     expect(nameTimelineNode({ kind: 'station', name: 'Le Pont' }, translate)).toBe('Le Pont');
     expect(nameTimelineNode({ kind: 'start', name: '' }, translate)).toBe('t:timeline.start');
     expect(nameTimelineNode({ kind: 'finish', name: '' }, translate)).toBe('t:timeline.finish');
+  });
+});
+
+describe('listNamedTimelineNodes', () => {
+  it('names every point, and marks the one just passed and the next one', () => {
+    const nodes = buildStationTimeline(inputs({ passages: [passage('s1')] }));
+    const named = listNamedTimelineNodes(nodes, () => 'Bord');
+    expect(named.map(({ node, name, isAroundRunner }) => [node.key, name, isAroundRunner])).toEqual(
+      [
+        ['start', 'Bord', false],
+        ['s1', 'Les Granges', true],
+        ['s2', 'Le Pont', true],
+        ['finish', 'Bord', false],
+      ],
+    );
+  });
+});
+
+function point(name: string, timeWidth = 0): MeasuredPoint {
+  return { name, timeWidth, measure: (text) => text.length * 10 };
+}
+
+describe('hasRoomForEveryName', () => {
+  it.each([
+    ['words that fill the line with its gaps', [point('Pont'), point('Lac')], 74, true],
+    ['words one pixel too wide with the gaps', [point('Pont'), point('Lac')], 73, false],
+    ['the longest word of a name, alone on its line', [point('Col du Banchet')], 70, true],
+    ['a longest word that has no room', [point('Col du Banchet')], 69, false],
+    ['a time wider than the name', [point('Lac', 40)], 39, false],
+    ['a time that has its room', [point('Lac', 40)], 40, true],
+    ['a name on four lines', [point('aaaa bbbb cccc dddd')], 40, true],
+    ['a name that needs five lines', [point('aaaa bbbb cccc dddd eeee')], 40, false],
+    ['two words that share a line exactly', [point('aaaa bbbb cccc dddd eeee')], 90, true],
+    ['two words one pixel too wide to share it', [point('aaaa bbbb cccc dddd eeee')], 89, false],
+    ['a name that wraps after its hyphens', [point('aaaa-bbbb-cccc-dddd')], 50, true],
+    ['a hard space, which never wraps', [point('Poste\u00A01')], 60, false],
+    ['a hyphen that has no room', [point('aaaa-bbbb-cccc-dddd')], 49, false],
+    [
+      'the room left, shared between the points',
+      [point('aaaa bbbb cccc dddd eeee'), point('aaaa')],
+      184,
+      true,
+    ],
+    [
+      'the room left, one pixel short once shared',
+      [point('aaaa bbbb cccc dddd eeee'), point('aaaa')],
+      183,
+      false,
+    ],
+  ])('weighs %s', (_case, points, width, hasRoom) => {
+    expect(hasRoomForEveryName(points, { width, gap: 4 })).toBe(hasRoom);
   });
 });

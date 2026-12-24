@@ -111,4 +111,15 @@ describe('HandRow', () => {
     press(translate('progress.title'));
     expect(onOpenStack).toHaveBeenCalledOnce();
   });
+  it('closes the pile of progress cards while it is empty', () => {
+    mount(
+      <HandRow
+        cards={[]}
+        stack={{ kind: 'progress', count: 0 }}
+        onCardTap={vi.fn()}
+        onOpenStack={vi.fn()}
+      />,
+    );
+    expect(getButton(translate('progress.title')).disabled).toBe(true);
+  });
 });

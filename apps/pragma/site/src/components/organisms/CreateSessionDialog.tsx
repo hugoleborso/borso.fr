@@ -9,7 +9,7 @@ import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { Sheet } from '../molecules/Sheet';
 import {
   dateTimeLocalToIso,
@@ -219,22 +219,19 @@ export function CreateSessionDialog({
             </label>
             <practiceForm.Field name="preparedConcertId">
               {(field) => (
-                <select
+                <Select
                   id="create-session-prepared"
                   value={field.state.value ?? ''}
-                  onChange={(event) =>
-                    field.handleChange(event.target.value === '' ? null : event.target.value)
-                  }
+                  options={[
+                    { value: '', label: t('sessions.noPreparedConcert') },
+                    ...futureConcerts.map((concert) => ({
+                      value: concert.id,
+                      label: `${concert.venue ?? '—'} — ${new Date(concert.date).toLocaleString()}`,
+                    })),
+                  ]}
+                  onSelect={(concertId) => field.handleChange(concertId === '' ? null : concertId)}
                   onBlur={field.handleBlur}
-                  className={inputVariants({ size: 'md' })}
-                >
-                  <option value="">{t('sessions.noPreparedConcert')}</option>
-                  {futureConcerts.map((concert) => (
-                    <option key={concert.id} value={concert.id}>
-                      {concert.venue ?? '—'} — {new Date(concert.date).toLocaleString()}
-                    </option>
-                  ))}
-                </select>
+                />
               )}
             </practiceForm.Field>
           </>

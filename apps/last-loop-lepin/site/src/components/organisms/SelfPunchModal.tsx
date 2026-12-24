@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { useSignedInAccount } from '../../lib/queries/auth';
 import { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
@@ -17,12 +18,6 @@ const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
 const DIALOG_CLASS =
   'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
-
-// @FollowsBlueprint ref-callback-browser-api
-function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
-  dialog?.showModal();
-  return () => dialog?.close();
-}
 
 interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;

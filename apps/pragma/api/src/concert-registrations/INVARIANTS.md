@@ -17,6 +17,20 @@ Held by: `concert-registrations.controller.test.ts` › erases the sign-ups of a
 - A sign-up written while its concert is being deleted is not kept.
 Held by: `concert-registrations.controller.test.ts` › keeps no sign-up for a concert deleted while the sign-up was being written
 
+## Giveaway winner
+
+- A concert has the winners of one draw at a time, however many members draw
+  at once.
+Held by: `concert-registration-draw.service.test.ts` › keeps the draw of one member when two draw at the same moment
+- A draw replaces winners only when it says so.
+Held by: `concert-registration-draw.service.test.ts` › answers 409 to a draw over the winners that did not ask to replace them, and changes nothing
+- Removing a sign-up removes its win, and nobody is drawn in its place.
+Held by: `concert-registration-draw.service.test.ts` › keeps every other winner when a sign-up is removed while the draw is being written, and draws nobody in its place
+- A concert deleted while a draw starts keeps no sign-up and no winner.
+Held by: `concert-registration-draw.service.test.ts` › refuses the draw of a concert deleted while the draw was starting, and keeps no sign-up
+- Only members learn that a draw was made or who won.
+Held by: `concert-registration-draw.service.test.ts` › tells no fan and no visitor that a draw was made
+
 ## Registration edit token
 
 - Only a fingerprint of the token is stored, so reading the stored data

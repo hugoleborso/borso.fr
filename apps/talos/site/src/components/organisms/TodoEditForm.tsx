@@ -39,18 +39,18 @@ export function TodoEditForm({ text, dueDate, onSave, onCancel }: TodoEditFormPr
             />
           )}
         </form.Field>
-        <div className="flex items-center gap-2">
-          <form.Field name="dueDate">
-            {(field) => (
-              <Input
-                type="date"
-                aria-label={t('todo.add.due-label')}
-                value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
-                className="flex-1"
-              />
-            )}
-          </form.Field>
+        <form.Field name="dueDate">
+          {(field) => (
+            <Input
+              type="date"
+              aria-label={t('todo.add.due-label')}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              className="w-full"
+            />
+          )}
+        </form.Field>
+        <div className="flex justify-end gap-2">
           <Button variant="quiet" onClick={onCancel}>
             {t('common.cancel')}
           </Button>

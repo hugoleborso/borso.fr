@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
@@ -42,6 +43,7 @@ async function answeringRefusals<Answer>(work: () => Promise<Answer>): Promise<A
 }
 
 async function describeSignedIn(session: OpenedSession): Promise<SignedIn> {
+  addWideEventFields({ 'member.id': session.memberId });
   return { member: await getMember(session.memberId), cookies: session.cookies };
 }
 
@@ -79,6 +81,10 @@ export async function spendAccountAttempt(
     now,
     deriveWindowFloor(now, budget),
   );
+  addWideEventFields({
+    'account_attempt.scope': budget.scope,
+    'account_attempt.count': attemptsInWindow,
+  });
   if (isOverBudget(attemptsInWindow, budget)) {
     throw new CompetitionRefusalError('too-many-attempts');
   }

@@ -38,6 +38,7 @@ describe('SongChartPreviews', () => {
           instruments={[]}
           heldInstrumentIds={null}
           surface="song"
+          previewClassName=""
         />
       </QueryClientProvider>,
     );

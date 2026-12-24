@@ -24,6 +24,7 @@ import {
 } from './groups.repository';
 import type { GroupSummary, LeaderboardAnswer } from './groups.types';
 import { describeGroupGames, type FinishedGroupGame, rankLeaderboard } from './leaderboard.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
@@ -36,11 +37,17 @@ async function readSummaries(
     listMemberships(groupIds),
     listGroupGames(groupIds),
   ]);
+  addWideEventFields({
+    'group.listed': groups.length,
+    'group.members': memberships.length,
+    'group.games': games.length,
+  });
   const profiles = await listProfiles(memberships.map((membership) => membership.playerId));
   return buildGroupSummaries({ groups, memberships, profiles, games }, viewerId);
 }
 
 async function requireMembership(groupId: string, playerId: string): Promise<void> {
+  addWideEventFields({ 'group.id': groupId });
   const [group] = await listGroups([groupId]);
   if (group === undefined) throw new GameError('group-not-found');
   if (!(await isGroupMember(groupId, playerId))) throw new GameError('not-a-member');
@@ -108,6 +115,7 @@ export async function createGroup(
       gameCode: table?.code ?? null,
     }));
   const groupId = isCreated ? id : (existing ?? (await readGroupOfTable(table)));
+  addWideEventFields({ 'group.id': groupId, 'group.is_created': isCreated });
   if (isCreated && table !== null) await broadcastGroup(table.code, id);
   const [summary] = await readSummaries([groupId], playerId);
   if (summary === undefined) throw new GameError('group-not-found');
@@ -139,6 +147,7 @@ export async function readLeaderboard(
     listMemberships([groupId]),
     readFinishedGames(groupId),
   ]);
+  addWideEventFields({ 'group.members': memberships.length, 'group.games': games.length });
   const profiles = await listProfiles(memberships.map((membership) => membership.playerId));
   const members = listGroupMembers(groupId, memberships, profiles, playerId);
   return { rows: rankLeaderboard(members, games), games: describeGroupGames(games) };

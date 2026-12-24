@@ -180,7 +180,8 @@ describe('GameScreen', () => {
   it('opens the menu, the log and the development cards', () => {
     mount(withQueries(<GameScreen cache={makeFixtureCache()} token="seat-token" />));
     press(translate('menu.open'));
-    expect(findLabelled(translate('menu.title'))).not.toBeNull();
+    const menu = findLabelled(translate('menu.title'));
+    expect(menu?.closest('.sm\\:max-w-lg')?.className).toContain('[--sheet-width:32rem]');
     press(translate('logStrip'));
     expect(findLabelled(i18next.t('title', { ns: 'log' }))).not.toBeNull();
     press(translate('development.title'));

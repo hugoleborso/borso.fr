@@ -88,7 +88,18 @@ evening is not: one route computes it, and its test already says so.
 Lives in: `docs/standards/01-naming.md`
 
 Not to be confused with: a behaviour of one route, which its test holds alone,
-and a schema constraint, which the schema states.
+and a schema constraint, which the schema states, and a product invariant,
+which is about what a screen shows.
+
+## Product invariant
+
+A rule every screen of every application keeps, whatever its feature: no
+unnecessary or long text, and no scroll except through one list of the same
+elements or a long text opened on purpose in its own viewer.
+
+Lives in: `docs/standards/05-frontend-architecture.md`
+
+Not to be confused with: an invariant, which is about stored data and writes.
 
 ## Andon
 

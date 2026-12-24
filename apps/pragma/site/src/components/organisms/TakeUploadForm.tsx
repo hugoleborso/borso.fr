@@ -13,7 +13,7 @@ import { roundDurationSeconds, type TakeNotSavedReason } from '../../lib/take-qu
 import { queueTake } from '../../lib/take-queue.setup';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { Sheet } from '../molecules/Sheet';
 import { TAKE_NOT_SAVED_MESSAGE_KEY } from './recording-sheet.core';
 import {
@@ -36,7 +36,6 @@ export interface TakeUploadFormProps {
 }
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const SELECT_CLASS = inputVariants({ size: 'md' });
 const AUDIO_ACCEPT = 'audio/*';
 const NO_SESSIONS: readonly never[] = [];
 
@@ -175,19 +174,18 @@ export function TakeUploadForm({
             </label>
             <form.Field name="sessionId">
               {(field) => (
-                <select
+                <Select
                   id="take-upload-session"
-                  className={SELECT_CLASS}
                   value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                >
-                  <option value="">{t('takes.uploadForm.noSession')}</option>
-                  {practices.map((practice) => (
-                    <option key={practice.id} value={practice.id}>
-                      {formatSessionDate(practice.date, i18n.language)}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: t('takes.uploadForm.noSession') },
+                    ...practices.map((practice) => ({
+                      value: practice.id,
+                      label: formatSessionDate(practice.date, i18n.language),
+                    })),
+                  ]}
+                  onSelect={field.handleChange}
+                />
               )}
             </form.Field>
           </>

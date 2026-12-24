@@ -146,7 +146,7 @@ rule the suffix carries". No code holds that rule. Two talos clients added on
 (commit `607022b15`). Whether their throws are wrong is a separate question:
 a backup job that fails loudly may be the right behaviour (inferred).
 
-**Proposed:** a rule under `eslint-rules/`, beside
+**Proposed:** a rule under `lint-rules/`, beside
 `no-outbound-call-outside-adapter.js`, that reports any exported function in
 `apps/*/api/src/**/*.client.ts` whose body is not one top-level
 `try`/`catch`. A client whose failure must propagate, such as

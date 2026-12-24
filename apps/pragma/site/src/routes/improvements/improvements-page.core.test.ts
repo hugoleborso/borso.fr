@@ -4,6 +4,7 @@ import {
   IMPROVEMENT_STATUSES,
   DEFAULT_STATUS_FILTER,
   filterByStatus,
+  formatFilterLabel,
   readStatus,
   selectImprovementDeletionEffect,
   selectKindBadgeKey,
@@ -91,5 +92,13 @@ describe('readStatus', () => {
 
   it('falls back to an idea for a value the backlog does not know', () => {
     expect(readStatus('wontfix')).toBe('idea');
+  });
+});
+
+describe('formatFilterLabel', () => {
+  it('carries the count once the list is read, and the label alone before', () => {
+    expect(formatFilterLabel('Open', 3)).toBe('Open (3)');
+    expect(formatFilterLabel('Open', 0)).toBe('Open (0)');
+    expect(formatFilterLabel('Open', null)).toBe('Open');
   });
 });

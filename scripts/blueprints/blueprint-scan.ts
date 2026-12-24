@@ -24,7 +24,7 @@ function readRepositoryRoot(argumentList: readonly string[]): string {
 }
 
 export const REPOSITORY_ROOT = readRepositoryRoot(process.argv);
-const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name) =>
+const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'lint-rules'].map((name) =>
   path.join(REPOSITORY_ROOT, name),
 );
 const BLUEPRINT_ID_PATTERN = /@Blueprint\s+(\S+)/;

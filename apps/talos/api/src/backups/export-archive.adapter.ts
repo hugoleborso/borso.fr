@@ -11,6 +11,10 @@ import {
   type ExportPageSummary,
   summariseExportPage,
 } from './export-archive.core';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 
 export type ExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -63,8 +67,11 @@ async function fetchPage(
   request: RequestInit,
   pageNumber: number,
 ): Promise<FetchedPage> {
-  const response = await fetcher(url, request);
-  const body = await response.text();
+  const { response, body } = await measureOutboundCall('talos_api', async () => {
+    const answered = await fetcher(url, request);
+    return { response: answered, body: await answered.text() };
+  });
+  addWideEventFields({ 'talos_api.status_code': response.status });
   if (!response.ok) {
     throw new ExportArchiveError(describeRefusedPage(pageNumber, response.status, body));
   }
@@ -114,5 +121,10 @@ export async function archiveExport(
   const manifest: ExportManifest = { exportedAt: startedAt.toISOString(), pageKeys, rowCount };
   const manifestKey = exportManifestKey(folder);
   await storeObject(configuration.EXPORT_BUCKET, manifestKey, JSON.stringify(manifest));
+  addWideEventFields({
+    'export.object_key': manifestKey,
+    'export.pages': pageKeys.length,
+    'export.rows': rowCount,
+  });
   return { manifestKey, pageCount: pageKeys.length, rowCount };
 }

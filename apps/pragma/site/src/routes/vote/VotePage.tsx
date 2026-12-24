@@ -7,6 +7,7 @@ import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
 import { PinnedHeader } from '../../components/molecules/PinnedHeader';
 import { Sheet } from '../../components/molecules/Sheet';
+import { VoteCountdown } from '../../components/molecules/VoteCountdown';
 import { AudienceVoteList } from '../../components/organisms/AudienceVoteList';
 import { SuggestSongField } from '../../components/organisms/SuggestSongField';
 import { useBallot, useConcertVoteState, useLiveConcert } from '../../lib/queries/audience.queries';
@@ -74,6 +75,14 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
               {t('audience.suggestTitle')}
             </Button>
           </div>
+          {isRoundOpen ? (
+            <div className="mt-2">
+              <VoteCountdown
+                openedAtEpochMs={new Date(round.openedAt).getTime()}
+                closesAtEpochMs={new Date(round.closesAt).getTime()}
+              />
+            </div>
+          ) : null}
         </PinnedHeader>
 
         {isRoundOpen ? (

@@ -1,11 +1,14 @@
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   interpolateSight,
   measureDistance,
   movePointTowards,
   readStageObjectHint,
+  STAGE_FIELD_OF_VIEW,
   STAGE_VIEW_KEYS,
   STAGE_VIEWS,
+  type StageBox,
   type StageSight,
   selectSight,
   selectViewSight,
@@ -14,6 +17,22 @@ import {
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const SIGHT: StageSight = { eye: { x: 0, y: 2, z: 4 }, target: ORIGIN };
+
+function measureFilledShare({ eye, target }: StageSight, box: StageBox, aspect: number): number {
+  const camera = new PerspectiveCamera(STAGE_FIELD_OF_VIEW, aspect);
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.lookAt(target.x, target.y, target.z);
+  camera.updateMatrixWorld();
+  const shares = [box.min, box.max].flatMap((side) =>
+    [box.min, box.max].flatMap((level) =>
+      [box.min, box.max].flatMap((depth) => {
+        const corner = new Vector3(side.x, level.y, depth.z).project(camera);
+        return [Math.abs(corner.x), Math.abs(corner.y)];
+      }),
+    ),
+  );
+  return Math.max(...shares);
+}
 
 describe('measureDistance', () => {
   it('measures across the three axes', () => {
@@ -37,7 +56,7 @@ describe('selectViewSight', () => {
   });
 
   it('keeps the recorded sight on a wide frame', () => {
-    const { eye, target } = selectViewSight('audience', 2);
+    const { eye, target } = selectViewSight('audience', 2, []);
     expect(target).toEqual(STAGE_VIEWS.audience.target);
     expect(eye.x).toBeCloseTo(STAGE_VIEWS.audience.eye.x);
     expect(eye.y).toBeCloseTo(STAGE_VIEWS.audience.eye.y);
@@ -45,15 +64,58 @@ describe('selectViewSight', () => {
   });
 
   it.each(['audience', 'top'] as const)('steps back on a narrow frame for %s', (view) => {
-    const { eye, target } = selectViewSight(view, 0.775);
+    const { eye, target } = selectViewSight(view, 0.775, []);
     const recorded = STAGE_VIEWS[view];
     expect(measureDistance(eye, target)).toBeCloseTo(
       measureDistance(recorded.eye, recorded.target) * 2,
     );
   });
 
-  it('keeps a close view whatever the frame', () => {
-    expect(selectViewSight('drums', 0.5)).toEqual(STAGE_VIEWS.drums);
+  it('keeps a close view while its subject fits', () => {
+    const small = { min: STAGE_VIEWS.drums.target, max: STAGE_VIEWS.drums.target };
+    const { eye, target } = selectViewSight('drums', 0.5, [small]);
+    expect(target).toEqual(STAGE_VIEWS.drums.target);
+    expect(measureDistance(eye, STAGE_VIEWS.drums.eye)).toBeCloseTo(0);
+  });
+
+  it.each(['guitar', 'drums', 'piano', 'console'] as const)(
+    'backs off in the height of the view named %s too, wherever it looks from',
+    (view) => {
+      const { target } = STAGE_VIEWS[view];
+      const subject = {
+        min: { x: target.x - 0.2, y: target.y - 0.2, z: target.z - 3 },
+        max: { x: target.x + 0.2, y: target.y + 0.2, z: target.z + 3 },
+      };
+      const sight = selectViewSight(view, 9, [subject]);
+      expect(measureFilledShare(sight, subject, 9)).toBeCloseTo(0.95);
+    },
+  );
+
+  it.each([
+    ['guitar', 2],
+    ['guitar', -2],
+    ['console', 2],
+    ['console', -2],
+  ] as const)('backs off in the view named %s for a subject %s m off its aim', (view, height) => {
+    const { target } = STAGE_VIEWS[view];
+    const edge = { ...target, y: target.y + height };
+    const sight = selectViewSight(view, 1, [{ min: edge, max: edge }]);
+    expect(measureFilledShare(sight, { min: edge, max: edge }, 1)).toBeCloseTo(0.95);
+  });
+
+  it.each([
+    ['taller than wide', 0.25],
+    ['the shape of a phone', 0.56],
+    ['square', 1],
+    ['wide', 2.2],
+  ])('backs off until the edge of its subject touches a frame that is %s', (_shape, aspect) => {
+    const { target } = STAGE_VIEWS.bass;
+    const subject = {
+      min: { x: target.x - 1.5, y: target.y - 1, z: target.z - 0.5 },
+      max: { x: target.x + 0.5, y: target.y + 1, z: target.z + 0.5 },
+    };
+    const sight = selectViewSight('bass', aspect, [subject]);
+    expect(measureFilledShare(sight, subject, aspect)).toBeCloseTo(0.95);
   });
 });
 
@@ -167,7 +229,7 @@ describe('selectWalkedSight', () => {
   });
 
   it('walks back to where the audience stands, however narrow the stage', () => {
-    const start = selectViewSight('audience', 0.8);
+    const start = selectViewSight('audience', 0.8, []);
     const inside = selectWalkedSight(start, { ...walk, seconds: 2, keys: ['ArrowUp'] });
     const back = selectWalkedSight(inside, { ...walk, seconds: 2, keys: ['ArrowDown'] });
     expect(back.eye.z).toBeCloseTo(start.eye.z);

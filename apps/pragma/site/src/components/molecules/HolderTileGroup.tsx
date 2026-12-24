@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { type HolderTile, NOBODY_HOLDER_KEY } from '../../routes/sessions/gear-stage.core';
 import { Chip } from '../atoms/Chip';
 
@@ -11,6 +12,12 @@ export interface HolderTileGroupProps {
   readonly pickedKey: string | null;
   readonly onPick: (holderKey: string | null) => void;
 }
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'break-words',
+  long: 'break-words text-label',
+  longest: 'break-words text-label',
+};
 
 // @FollowsBlueprint molecule-presentational
 export function HolderTileGroup({
@@ -24,7 +31,7 @@ export function HolderTileGroup({
     <div
       role="group"
       aria-label={t('gear.stage.holdersLabel')}
-      className="grid grid-cols-4 gap-1.5 stage-landscape:grid-cols-3"
+      className="grid grid-cols-3 gap-1.5"
     >
       {tiles.map((tile) => {
         const isNobody = tile.holderKey === NOBODY_HOLDER_KEY;
@@ -41,13 +48,18 @@ export function HolderTileGroup({
               installed: tile.installedCount,
               total: tile.totalCount,
             })}
-            className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-2 text-left"
+            className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-1.5 text-left leading-tight whitespace-normal"
           >
-            <span className="truncate">{name}</span>
-            <span className="font-mono text-body tabular-nums">
-              {tile.installedCount}/{tile.totalCount}
+            <span className={NAME_CLASS_BY_SIZE[selectTitleSize(name)]}>
+              {name}{' '}
+              <span className="font-mono tabular-nums">
+                {tile.installedCount}/{tile.totalCount}
+              </span>
             </span>
-            <span aria-hidden="true" className="h-1 overflow-hidden rounded-sm bg-rule-strong">
+            <span
+              aria-hidden="true"
+              className="mt-auto h-1 overflow-hidden rounded-sm bg-rule-strong"
+            >
               <span
                 className="block h-full bg-good"
                 style={{ width: `${tile.installedPercent}%` }}

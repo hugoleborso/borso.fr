@@ -1,6 +1,6 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../atoms/Card';
+import { ListCard } from '../molecules/ListCard';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useWeekLoad } from '../../lib/queries/week-load.queries';
@@ -32,10 +32,10 @@ export function WeekLoadPanel(): JSX.Element {
     NOTE_SEPARATOR,
   );
   return (
-    <section aria-label={t('today.week.label')} className="flex flex-col gap-3">
+    <section aria-label={t('today.week.label')} className="flex flex-col gap-3 min-h-0">
       <div className="flex items-center gap-3">
         {week.score === null ? null : (
-          <span className="font-mono text-display font-bold tabular-nums text-ink">
+          <span className="shrink-0 whitespace-nowrap font-mono text-display font-bold tabular-nums text-ink">
             {week.score}
             <span className="text-heading text-ink-muted">{t('today.week.score-scale')}</span>
           </span>
@@ -49,20 +49,18 @@ export function WeekLoadPanel(): JSX.Element {
           {note === '' ? null : <p className="m-0 text-caption text-ink-muted">{note}</p>}
         </div>
       </div>
-      <Card padding="none" className="overflow-hidden">
-        <ul className="m-0 p-0 list-none *:px-1">
-          {week.days.map((day, position) => (
-            <WeekDayRow
-              key={day.date}
-              day={day}
-              position={position}
-              dayCount={week.days.length}
-              today={today}
-              onOpen={() => setOpenDate(day.date)}
-            />
-          ))}
-        </ul>
-      </Card>
+      <ListCard>
+        {week.days.map((day, position) => (
+          <WeekDayRow
+            key={day.date}
+            day={day}
+            position={position}
+            dayCount={week.days.length}
+            today={today}
+            onOpen={() => setOpenDate(day.date)}
+          />
+        ))}
+      </ListCard>
       {openDay === undefined ? null : (
         <WeekDaySheet day={openDay} onClose={() => setOpenDate(null)} />
       )}

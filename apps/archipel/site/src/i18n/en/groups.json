@@ -4,8 +4,8 @@
   "you": "(you)",
   "list": {
     "title": "My groups",
-    "empty": "No groups yet. Make one, or make it from the table of a finished game.",
-    "emptyWithoutSession": "No groups yet. Play a game, then tap “Keep this group” on the end screen.",
+    "empty": "No groups yet.",
+    "emptyWithoutSession": "No groups yet. “Keep this group” makes one at the end of a game.",
     "failed": "Your groups could not be loaded.",
     "open": "Open the group {{name}}",
     "games_one": "{{count}} game",
@@ -15,7 +15,6 @@
   },
   "create": {
     "open": "Make a group",
-    "close": "Close",
     "label": "Name of the new group",
     "fromTable": "Group name for this table",
     "placeholder": "The Builders",
@@ -44,8 +43,6 @@
     "points_other": "{{count}} points in total"
   },
   "games": {
-    "recent": "Latest games",
-    "all": "All games",
     "empty": "No finished games yet.",
     "winner": "Winner: {{name}}",
     "replayToday": "Replay today’s game, {{hours}}:{{minutes}}",
@@ -58,7 +55,6 @@
   },
   "members": {
     "title": "Members",
-    "howToJoin": "Anyone who sits at a group game joins the group.",
     "leave": "Leave the group",
     "confirmLeave": "Yes, leave",
     "stay": "Stay",
@@ -73,7 +69,7 @@
     "notMember": "You are not a member of this group.",
     "withoutSession": "You are not a member of this group on this phone.",
     "notFound": "This group does not exist.",
-    "howToJoin": "You join a group by taking a seat at one of its games. Ask a member for its link.",
+    "howToJoin": "Ask a member for the link of a group game.",
     "home": "Back home"
   }
 }

@@ -32,11 +32,11 @@ const concertRegistrationsApi = api.api['concert-registrations'];
 
 const STALE_ON_EVERY_VISIT_MS = 0;
 const CHECKED_ONCE_PER_VISIT = Infinity;
-const CONCERT_REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
+export const CONCERT_REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
 
 type UpcomingConcertsResponse = InferResponseType<typeof concertRegistrationsApi.upcoming.$get>;
 export type UpcomingConcert = UpcomingConcertsResponse['concerts'][number];
-type RegistrationsResponse = InferResponseType<
+export type RegistrationsResponse = InferResponseType<
   (typeof concertRegistrationsApi.concerts)[':sessionId']['registrations']['$get'],
   200
 >;
@@ -219,7 +219,8 @@ export function useRemoveConcertRegistration() {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations[
         ':registrationId'
       ].$delete({ param: variables });
-      if (!response.ok) throw new ApiError(response.status, `remove ${response.status}`, null);
+      const isRemoved = response.ok || isRegistrationGone(response.status);
+      if (!isRemoved) throw new ApiError(response.status, `remove ${response.status}`, null);
     },
     onMutate: async (variables): Promise<RegistrationsSnapshot> => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
@@ -228,16 +229,17 @@ export function useRemoveConcertRegistration() {
       dropRegistrationFromList(queryClient, variables);
       return { previousRegistrations };
     },
-    onSuccess: (_removed, variables) => {
+    onSuccess: async (_removed, variables) => {
+      const key = concertRegistrationKeys.registrations(variables.sessionId);
+      await queryClient.cancelQueries({ queryKey: key });
       dropRegistrationFromList(queryClient, variables);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
     onError: (_error, variables, context) => {
       if (context?.previousRegistrations === undefined) return;
-      writeKeepingStaleness(
-        queryClient,
-        concertRegistrationKeys.registrations(variables.sessionId),
-        context.previousRegistrations,
-      );
+      const key = concertRegistrationKeys.registrations(variables.sessionId);
+      writeKeepingStaleness(queryClient, key, context.previousRegistrations);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

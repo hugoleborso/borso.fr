@@ -23,9 +23,13 @@ export function OutreachTemplateAction({
 }: OutreachTemplateActionProps): JSX.Element {
   const { t } = useTranslation();
   const [message, setMessage] = useState<string | null>(null);
+  const open = (): void => {
+    setMessage(null);
+    onOpenChange(true);
+  };
   return (
     <>
-      <Button icon="edit" variant="secondary" size="sm" onClick={() => onOpenChange(true)}>
+      <Button icon="edit" variant="secondary" size="sm" onClick={open}>
         {t('bars.outreachTemplate')}
       </Button>
       {isOpen ? (

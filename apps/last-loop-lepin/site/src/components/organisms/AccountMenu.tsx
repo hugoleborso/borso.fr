@@ -1,5 +1,7 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { navigate } from '../../lib/navigation';
 import { useSignOut } from '../../lib/queries/auth';
 import { InitialsAvatar } from '../atoms/InitialsAvatar';
@@ -10,6 +12,10 @@ const ACCOUNT_AVATAR_CLASS =
   'shrink-0 flex items-center justify-center w-[60px] h-[60px] rounded-full border-2 border-ink font-display font-black text-[28px] uppercase text-bg';
 const ACCOUNT_ROW_CLASS =
   'flex w-full min-h-12 items-center justify-between border-b border-ink font-mono text-[13px] uppercase text-ink no-underline';
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[20px]',
+  long: 'text-[14px] lg:text-[20px]',
+};
 
 export interface AccountSummary {
   readonly id: string;
@@ -29,7 +35,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
   const avatar = initialsAvatar(account.displayName);
 
   return (
-    <section className="flex flex-col gap-[18px]">
+    <section className="flex flex-col gap-3">
       <div className="flex items-center gap-3.5">
         <InitialsAvatar
           initials={avatar.initials}
@@ -37,8 +43,15 @@ export function AccountMenu({ account }: AccountMenuProps) {
           className={ACCOUNT_AVATAR_CLASS}
         />
         <div className="min-w-0">
-          <div className="truncate text-[20px] font-bold">{account.displayName}</div>
-          <div className="truncate font-mono text-[12px] text-ink-3">{account.email}</div>
+          <div
+            className={clsx(
+              'break-words leading-tight font-bold',
+              NAME_CLASS_BY_SIZE[selectNameSize(account.displayName)],
+            )}
+          >
+            {account.displayName}
+          </div>
+          <div className="break-words font-mono text-[12px] text-ink-3">{account.email}</div>
         </div>
       </div>
       <Show when={account.isOrganiser}>

@@ -43,6 +43,7 @@ import {
   updateGearItemWithin,
 } from './gear-items.repository';
 import type { GearItemCreateInput, GearItemUpdateInput } from './gear-items.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const CONCERT_KIND = 'concert';
 
@@ -117,11 +118,13 @@ async function findCopySource(target: {
 
 // @FollowsBlueprint service-orchestration
 export async function readGearChecklist(sessionId: string): Promise<GearChecklistOutcome> {
+  addWideEventFields({ 'concert.id': sessionId });
   const [session, items] = await Promise.all([
     findSessionById(sessionId),
     listGearItemsOfSession(sessionId),
   ]);
   if (session?.kind !== CONCERT_KIND) return { kind: 'not-a-concert' };
+  addWideEventFields({ 'gear_item.listed': items.length });
   return { kind: 'ok', items, copySource: await findCopySource(session) };
 }
 
@@ -129,6 +132,11 @@ export async function createGearItem(
   sessionId: string,
   input: GearItemCreateInput,
 ): Promise<GearItemCreateOutcome> {
+  addWideEventFields({
+    'concert.id': sessionId,
+    'gear_item.id': input.id,
+    'gear_item.status': input.status,
+  });
   const isHoldingValid = isGearHoldingValid(input);
   if (!isHoldingValid) return { kind: 'holding-invalid' };
   return await runInOneGearItemTransaction(async (executor): Promise<GearItemCreateOutcome> => {
@@ -153,6 +161,11 @@ export async function patchGearItem(
   input: GearItemUpdateInput,
 ): Promise<GearItemPatchOutcome> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({
+    'concert.id': sessionId,
+    'gear_item.id': id,
+    'gear_item.changed': Object.keys(updates),
+  });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const isHoldingValid = isGearHoldingUpdateValid(updates);
   if (!isHoldingValid) return { kind: 'holding-invalid' };
@@ -166,6 +179,7 @@ export async function patchGearItem(
 }
 
 export async function removeGearItem(sessionId: string, id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'concert.id': sessionId, 'gear_item.id': id });
   return await deleteGearItem(sessionId, id);
 }
 
@@ -185,6 +199,10 @@ export async function copyGearItems(
   targetSessionId: string,
   fromSessionId: string,
 ): Promise<GearCopyOutcome> {
+  addWideEventFields({
+    'concert.id': targetSessionId,
+    'gear_item.copied_from_concert_id': fromSessionId,
+  });
   return await runInOneGearItemTransaction(async (executor): Promise<GearCopyOutcome> => {
     const isConcertClaimed = await didClaimConcertWithin(executor, targetSessionId);
     if (!isConcertClaimed) return { kind: 'not-a-concert' };
@@ -206,6 +224,7 @@ export async function copyGearItems(
         model: item.model,
       };
     });
+    addWideEventFields({ 'gear_item.copied': copies.length });
     return { kind: 'ok', items: await insertGearItemsWithin(executor, copies) };
   });
 }

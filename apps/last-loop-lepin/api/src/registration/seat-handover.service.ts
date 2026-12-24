@@ -13,6 +13,7 @@ import {
 import { listRequestAccountIds } from './shotgun-claim.core';
 import { didDeleteLostClick } from './shotgun-claim.repository';
 import type { ShotgunRequestRecord } from './registration.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export interface SettledSeats {
   readonly editionSlug: string;
@@ -74,6 +75,12 @@ export async function settleSeats(
   const expired = await listWritten(actions.expire, async (id) => didExpire(id, now));
   const released = await listWritten(actions.releaseHolding, async (id) => didReleaseHolding(id));
   const seatsWon = await startHoldingFreedSeats(await readSettings(), now);
+  addWideEventFields({
+    'handover.clicks_lost': lost.length,
+    'handover.seats_expired': expired.length,
+    'handover.seats_released': released.length,
+    'handover.seats_won': seatsWon.length,
+  });
   return {
     editionSlug: settings.editionSlug,
     lost,

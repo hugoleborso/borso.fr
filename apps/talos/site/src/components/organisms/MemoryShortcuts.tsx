@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BlockLabel } from '../atoms/BlockLabel';
 import { ShortcutTile } from '../molecules/ShortcutTile';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useRecurringTasks } from '../../lib/queries/recurring-tasks.queries';
@@ -21,7 +20,6 @@ export function MemoryShortcuts(): JSX.Element {
   };
   return (
     <nav aria-label={t('memory.shortcuts.title')}>
-      <BlockLabel>{t('memory.shortcuts.title')}</BlockLabel>
       <div className="grid grid-cols-2 gap-2">
         {MEMORY_SHORTCUTS.map((shortcut) => {
           const label = t(shortcut.labelKey);

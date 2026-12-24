@@ -41,6 +41,7 @@ export async function requestPasswordReset(
   await consumeResetRequest(email, now);
   if (await isEmailHeldByGoogleAccount(email)) throw denyPasswordSignIn('email-uses-google');
   const credential = await findPasswordCredential(email);
+  addWideEventFields({ 'auth.password_reset_known': credential !== null });
   if (credential === null) return;
   await sendPasswordResetEmail(email);
 }
@@ -51,14 +52,13 @@ export type NewPasswordInput = z.infer<typeof newPasswordInputSchema>;
 export async function chooseNewPassword(input: NewPasswordInput, now: Date): Promise<void> {
   if (isPasswordResetTokenMalformed(input.token)) throw denyPasswordSignIn('reset-link-expired');
   const passwordHash = await hashWithFreshSalt(input.password);
-  const resetAccountId = await runInOneTransaction(async (executor) => {
+  await runInOneTransaction(async (executor) => {
     const accountId = await spendPasswordResetLinks(executor, input.token, now);
     if (accountId === null) throw denyPasswordSignIn('reset-link-expired');
     const email = await replacePasswordOfAccount(executor, { accountId, passwordHash });
     if (email === null) throw denyPasswordSignIn('reset-link-expired');
     await deleteAccountSessions(accountId, executor);
     await forgetSignInAttempts(email, executor);
-    return accountId;
   });
-  addWideEventFields({ 'auth.password_reset_account': resetAccountId });
+  addWideEventFields({ 'auth.is_password_reset': true });
 }

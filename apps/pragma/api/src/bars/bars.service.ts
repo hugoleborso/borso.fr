@@ -1,21 +1,29 @@
 import { resolveReference } from '../mcp/mcp.service';
 import { type BarFilter, type BarSummary, summarizeBars } from './bar-tool.core';
 import type { z } from 'zod';
+import type { DatabaseExecutor } from '../database/client';
+import { didClaimMemberWithin } from '../members/members.service';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import {
   type BarPersistedShape,
   type BarRow,
   deleteBar,
   findBarById,
-  insertBar,
+  insertBarWithin,
   listBars,
-  updateBar,
+  runInOneBarTransaction,
+  updateBarWithin,
 } from './bars.repository';
 import { type BarSearchOutcome, searchPlacesForBars } from './bar-search.adapter';
 import type { barCreateSchema, barUpdateSchema } from './bars.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type BarCreateInput = z.infer<typeof barCreateSchema>;
 type BarUpdateInput = z.infer<typeof barUpdateSchema>;
+
+export type BarCreateOutcome = { kind: 'ok'; bar: BarRow } | { kind: 'assignee-not-found' };
+
+export type BarWriteOutcome = BarCreateOutcome | { kind: 'empty' } | { kind: 'not-found' };
 
 function valuesFromCreate(input: BarCreateInput): BarPersistedShape {
   return {
@@ -49,41 +57,65 @@ function valuesFromUpdate(input: BarUpdateInput): BarPersistedShape {
   return out;
 }
 
+async function isOwnerMissingWithin(
+  executor: DatabaseExecutor,
+  ownerMemberId: string | null | undefined,
+): Promise<boolean> {
+  if (ownerMemberId === null || ownerMemberId === undefined) return false;
+  return !(await didClaimMemberWithin(executor, ownerMemberId));
+}
+
 export async function getBarsSortedByName(): Promise<BarRow[]> {
   const rows = await listBars();
+  addWideEventFields({ 'bar.listed': rows.length });
   return rows.toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
 export async function searchBarsInPlaces(query: string): Promise<BarSearchOutcome> {
-  return await searchPlacesForBars(query);
+  const outcome = await searchPlacesForBars(query);
+  const found = outcome.kind === 'ok' ? outcome.hits.length : undefined;
+  addWideEventFields({ 'bar.search_outcome': outcome.kind, 'bar.search_hits': found });
+  return outcome;
 }
 
 export async function getBarById(id: string): Promise<BarRow | null> {
+  addWideEventFields({ 'bar.id': id });
   return await findBarById(id);
 }
 
-export async function createBar(input: BarCreateInput): Promise<BarRow> {
-  return await insertBar({ id: input.id, ...valuesFromCreate(input) });
+export async function createBar(input: BarCreateInput): Promise<BarCreateOutcome> {
+  const values = valuesFromCreate(input);
+  const outcome = await runInOneBarTransaction(async (executor): Promise<BarCreateOutcome> => {
+    const isOwnerMissing = await isOwnerMissingWithin(executor, values.ownerMemberId);
+    if (isOwnerMissing) return { kind: 'assignee-not-found' };
+    return { kind: 'ok', bar: await insertBarWithin(executor, { id: input.id, ...values }) };
+  });
+  const barId = outcome.kind === 'ok' ? outcome.bar.id : undefined;
+  addWideEventFields({ 'bar.id': barId, 'bar.status': values.status });
+  return outcome;
 }
 
 /**
  * @Blueprint service-crud-update
  * @BlueprintName Service Patch Returning A Union
  * @BlueprintUsage Use for every partial update, so the controller maps arms to statuses instead of re-deriving why the write failed.
- * @BlueprintDescription Translates the validated body into the persisted shape, answers `empty` when that shape carries no key, calls the repository once, and answers `not-found` when no row came back. The controller reads `result.kind` and never inspects the request body a second time to tell the two failures apart.
+ * @BlueprintDescription Translates the validated body into the persisted shape, answers `empty` when that shape carries no key, writes in one transaction that first claims the row it links to, and answers `not-found` when no row came back. The controller reads `result.kind` and never inspects the request body a second time to tell the two failures apart.
  */
-export async function patchBar(
-  id: string,
-  input: BarUpdateInput,
-): Promise<{ kind: 'ok'; bar: BarRow } | { kind: 'empty' } | { kind: 'not-found' }> {
+export async function patchBar(id: string, input: BarUpdateInput): Promise<BarWriteOutcome> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'bar.id': id, 'bar.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
-  const bar = await updateBar(id, updates);
-  if (bar === null) return { kind: 'not-found' };
-  return { kind: 'ok', bar };
+  return await runInOneBarTransaction(async (executor): Promise<BarWriteOutcome> => {
+    const isOwnerMissing = await isOwnerMissingWithin(executor, updates.ownerMemberId);
+    if (isOwnerMissing) return { kind: 'assignee-not-found' };
+    const bar = await updateBarWithin(executor, id, updates);
+    if (bar === null) return { kind: 'not-found' };
+    return { kind: 'ok', bar };
+  });
 }
 
 export async function removeBar(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'bar.id': id });
   return await deleteBar(id);
 }
 

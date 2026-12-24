@@ -1,10 +1,10 @@
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import { StreamableHTTPTransport } from '@hono/mcp';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Context } from 'hono';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '../helpers/observability/wide-event.core';
 import type { ToolDefinition, ToolInput, ToolResult } from './mcp.types';
 import { describeServerIdentity } from './server-identity.core';
 import { compactInputSchema } from './tool-listing.core';
@@ -39,7 +39,13 @@ async function answerTool(
     return shapeToolAnswer(body);
   } catch (error) {
     recordToolRun(tool, selectThrownOutcome(error));
-    addWideEventFields({ 'mcp.thrown_types': [describeThrownValue(error).type] });
+    const failure = describeThrownValue(error);
+    addWideEventFields({
+      'mcp.thrown_types': [failure.type],
+      'mcp.thrown_codes': listKnownTexts(failure.code),
+      'mcp.thrown_failed_queries': listKnownTexts(failure.failedQuery),
+      'mcp.thrown_stacks': listKnownTexts(failure.stack),
+    });
     session.reportFailure(error);
     return shapeToolError(error);
   }

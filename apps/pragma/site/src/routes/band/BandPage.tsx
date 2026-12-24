@@ -1,12 +1,14 @@
 /** @Feature band */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/atoms/Icon';
 import { PageHeader } from '../../components/molecules/PageHeader';
+import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { BandLinksSection } from '../../components/organisms/BandLinksSection';
 import { BAND_DESTINATIONS } from './band-destinations.core';
+import { BAND_PAGE_PART_PARAM, type BandPagePart, readBandPagePart } from './band-page.core';
 
 const ROW_CLASS =
   'flex min-h-11 items-center gap-3 py-3 text-body text-ink no-underline hover:bg-hover ' +
@@ -15,10 +17,15 @@ const ROW_CLASS =
 // @FollowsBlueprint route-list-page
 export function BandPage(): JSX.Element {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
+  const part = readBandPagePart(searchParams.get(BAND_PAGE_PART_PARAM));
+  const showPart = (nextPart: BandPagePart): void => {
+    setSearchParams({ [BAND_PAGE_PART_PARAM]: nextPart }, { replace: true });
+  };
 
-  return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
-      <PageHeader title={t('band.title')} />
+  const contentByPart: Readonly<Record<BandPagePart, JSX.Element>> = {
+    menu: (
       <nav aria-label={t('band.linksLabel')}>
         <ul className="m-0 list-none divide-y divide-rule p-0">
           {BAND_DESTINATIONS.map((destination) => (
@@ -32,7 +39,25 @@ export function BandPage(): JSX.Element {
           ))}
         </ul>
       </nav>
-      <BandLinksSection />
+    ),
+    links: <BandLinksSection pinnedArea={pinnedArea} />,
+  };
+
+  return (
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
+      <PageHeader title={t('band.title')}>
+        <SectionTabs
+          label={t('band.partsLabel')}
+          tabs={[
+            { value: 'menu', label: t('band.title'), icon: 'members' },
+            { value: 'links', label: t('bandLinks.title'), icon: 'link' },
+          ]}
+          value={part}
+          onChange={showPart}
+        />
+        <div ref={setPinnedArea} />
+      </PageHeader>
+      {contentByPart[part]}
     </section>
   );
 }

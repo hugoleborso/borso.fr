@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -55,6 +55,15 @@ describe('the songs page', () => {
     expect(
       pinned?.querySelector('[class*="overflow-y-auto"], [class*="overflow-y-scroll"]'),
     ).toBeNull();
+  });
+
+  it('names the current filter on one button and changes it from the menu, with no sliding row', () => {
+    renderCatalogPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter: All' }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(8);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rehearsed' }));
+    expect(screen.getByRole('button', { name: 'Filter: Rehearsed' })).toBeTruthy();
+    expect(document.querySelector('[class*="overflow-x-auto"]')).toBeNull();
   });
 
   it('opens the Add a song page, carrying no title when nothing was searched', () => {

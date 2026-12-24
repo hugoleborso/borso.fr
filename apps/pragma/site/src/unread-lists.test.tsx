@@ -38,7 +38,7 @@ import { SessionDetailPage } from './routes/sessions/SessionDetailPage';
 import { SetlistEditorPage } from './routes/setlists/SetlistEditorPage';
 import { SetlistScenePage } from './routes/setlists/SetlistScenePage';
 import { SetlistsPage } from './routes/setlists/SetlistsPage';
-import { AssistantConnections } from './components/organisms/AssistantConnections';
+import { AssistantGrantList } from './components/organisms/AssistantGrantList';
 import { AttachSetlistDialog } from './components/organisms/AttachSetlistDialog';
 import { ConcertFriendsCard } from './components/organisms/ConcertFriendsCard';
 import { ConcertRegistrationsCard } from './components/organisms/ConcertRegistrationsCard';
@@ -50,7 +50,7 @@ import { SessionTakes } from './components/organisms/SessionTakes';
 import { SessionTasks } from './components/organisms/SessionTasks';
 import { SetlistSourcesPanel } from './components/organisms/SetlistSourcesPanel';
 import { SongTakes } from './components/organisms/SongTakes';
-import { TakePlayer } from './components/organisms/TakePlayer';
+import { TakeSheet } from './components/organisms/TakeSheet';
 
 const READ_FAILED = 'The latest data could not be loaded. Check the connection.';
 const ROW_ID = '11111111-1111-4111-8111-111111111111';
@@ -213,16 +213,24 @@ describe('a list that was never read, with no network', () => {
     ['setlists', <SetlistsPage />, 'No setlist yet'],
     ['sessions on the home page', <HomePage />, 'session ahead'],
     ['takes of a session', <SessionTakes sessionId={ROW_ID} />, 'No take recorded'],
-    ['tasks of a session', <SessionTasks sessionId={ROW_ID} />, 'No task for this session yet.'],
+    [
+      'tasks of a session',
+      <SessionTasks sessionId={ROW_ID} pinnedArea={null} />,
+      'No task for this session yet.',
+    ],
     [
       'takes of a song',
       <SongTakes songId="song-1" songTitle="Naima" selectedTakeId={null} onSelectTake={ignore} />,
       'No take of this song yet.',
     ],
-    ['comments of a take', <TakePlayer take={TAKE} onClose={ignore} />, 'No comment yet.'],
+    [
+      'comments of a take',
+      <TakeSheet take={TAKE} songTitle="Naima" onClose={ignore} />,
+      'No comment yet.',
+    ],
     [
       'sign-ups of a concert',
-      <ConcertRegistrationsCard sessionId={ROW_ID} />,
+      <ConcertRegistrationsCard sessionId={ROW_ID} pinnedArea={null} />,
       'Nobody has signed up yet.',
     ],
     [
@@ -235,7 +243,7 @@ describe('a list that was never read, with no network', () => {
       <MasteryMatrix members={[]} instruments={[]} outcome="unread" />,
       'no such sentence',
     ],
-    ['assistants', <AssistantConnections />, 'No assistant connected yet.'],
+    ['assistants', <AssistantGrantList />, 'No assistant connected yet.'],
     [
       'setlists to attach',
       <AttachSetlistDialog sessionId={ROW_ID} onClose={ignore} onCreateNew={null} />,

@@ -60,7 +60,7 @@ function InstrumentRow(
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       className={composeClassName(
         'relative flex min-h-11 items-center gap-2 rounded-md border border-rule bg-leaf px-2 py-1.5 transition-colors hover:border-rule-strong sm:gap-3 sm:px-3',
         isDragging && 'opacity-40',
@@ -83,8 +83,8 @@ function InstrumentRow(
         onClick={() => props.onSelect(props.row.id)}
       >
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-body leading-tight text-ink">{props.row.name}</span>
-          <span className="truncate text-label text-ink-soft">{props.row.familyLabel}</span>
+          <span className="break-words text-body leading-tight text-ink">{props.row.name}</span>
+          <span className="break-words text-label text-ink-soft">{props.row.familyLabel}</span>
         </span>
       </ListRow>
       <IconButton

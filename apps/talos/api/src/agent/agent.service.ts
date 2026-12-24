@@ -19,6 +19,7 @@ import {
   searchMemory,
 } from '../memory/memory-read.service';
 import { AGENT_TOKEN_NAMES, type AgentTokenName, selectAgentTokenName } from './agent-token.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 async function identifyAgent(authorizationHeader: string | undefined): Promise<AgentTokenName> {
   const configured = await Promise.all(
@@ -29,6 +30,7 @@ async function identifyAgent(authorizationHeader: string | undefined): Promise<A
   );
   const tokenName = selectAgentTokenName(authorizationHeader ?? '', configured);
   if (tokenName === null) throw new TalosError('invalid-agent-token');
+  addWideEventFields({ 'agent.token_name': tokenName });
   return tokenName;
 }
 
@@ -52,11 +54,18 @@ export async function recordAgentChanges(
 }
 
 export async function readAgentContext(budgetBytes: number): Promise<{ markdown: string }> {
-  return { markdown: await composeMemoryContext(budgetBytes, new Date()) };
+  const markdown = await composeMemoryContext(budgetBytes, new Date());
+  addWideEventFields({
+    'agent.context_budget_bytes': budgetBytes,
+    'agent.context_length': markdown.length,
+  });
+  return { markdown };
 }
 
 export async function lintAgentMemory() {
-  return { issues: await lintMemory(new Date()) };
+  const issues = await lintMemory(new Date());
+  addWideEventFields({ 'agent.memory_issues': issues.length });
+  return { issues };
 }
 
 export async function exportAgentMemory() {
@@ -72,7 +81,9 @@ export async function searchAgentMemory(query: string, limit: number) {
 }
 
 export async function readAgentPath(from: string, target: string, date: string | undefined) {
-  return { path: await readPath(from, target, date ?? null) };
+  const path = await readPath(from, target, date ?? null);
+  addWideEventFields({ 'agent.path_steps': path?.length ?? 0 });
+  return { path };
 }
 
 export async function readAgentNeighbours(slug: string, date: string | undefined, depth: number) {

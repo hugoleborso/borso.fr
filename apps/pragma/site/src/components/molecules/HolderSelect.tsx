@@ -10,7 +10,7 @@ import {
   VENUE_HOLDER_KEY,
 } from '../../routes/sessions/gear-stage.core';
 import { composeClassName } from '../atoms/class-name.utils';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 
 export interface HolderSelectProps {
   readonly label: string;
@@ -33,24 +33,21 @@ export function HolderSelect({
   const isHolderUnknown =
     holding.memberId !== null && members.every((member) => member.id !== holding.memberId);
   return (
-    <select
-      aria-label={label}
+    <Select
+      label={label}
+      size="sm"
       value={holderKey}
-      onChange={(event) => onChange(readGearHoldingChoice(event.target.value))}
+      options={[
+        ...(isHolderUnknown ? [{ value: holderKey, label: '' }] : []),
+        { value: NOBODY_HOLDER_KEY, label: t('gear.stage.nobody') },
+        { value: VENUE_HOLDER_KEY, label: venueName },
+        ...members.map((member) => ({ value: member.id, label: member.firstName })),
+      ]}
+      onSelect={(chosenKey) => onChange(readGearHoldingChoice(chosenKey))}
       className={composeClassName(
-        inputVariants({ size: 'sm' }),
-        'truncate px-1.5',
+        'gap-0.5 px-1.5 text-meta',
         holderKey === NOBODY_HOLDER_KEY ? 'border-warn bg-warn-soft text-warn' : null,
       )}
-    >
-      {isHolderUnknown ? <option value={holderKey} aria-label={label} /> : null}
-      <option value={NOBODY_HOLDER_KEY}>{t('gear.stage.nobody')}</option>
-      <option value={VENUE_HOLDER_KEY}>{venueName}</option>
-      {members.map((member) => (
-        <option key={member.id} value={member.id}>
-          {member.firstName}
-        </option>
-      ))}
-    </select>
+    />
   );
 }

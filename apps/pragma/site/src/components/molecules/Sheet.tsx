@@ -2,6 +2,7 @@ import type { JSX, ReactNode, SyntheticEvent } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { keepFocusInside } from '../../lib/modal-dialog.adapter';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { useSheetSwipe } from './sheet-swipe.hook';
@@ -18,6 +19,7 @@ export interface SheetProps extends SheetVariantProps {
   readonly isFooterHiddenWhileTyping?: boolean;
   readonly isDismissible?: boolean;
   readonly isTitleARecordName?: boolean;
+  readonly isTextViewer?: boolean;
   readonly onSubmit?: (event: SyntheticEvent<HTMLFormElement>) => void;
   readonly isCloseDisabled?: boolean;
   readonly role?: 'dialog' | 'alertdialog';
@@ -29,10 +31,12 @@ const FOOTER_CLASS =
 const SCRIM_CLASS =
   'fixed inset-0 z-50 flex flex-col bg-scrim ' +
   'pt-[calc(env(safe-area-inset-top)+var(--failure-notice-height,0px))]';
-const TITLE_CLASS_BY_KIND = {
-  record: 'font-display text-title text-ink',
-  tool: 'font-sans text-heading text-ink',
-} as const;
+const TOOL_TITLE_CLASS = 'font-sans text-heading text-ink';
+const RECORD_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'font-display text-title text-ink',
+  long: 'font-display text-body leading-tight font-medium text-ink sm:text-title',
+  longest: 'font-display text-meta text-ink sm:text-title',
+};
 
 // @FollowsBlueprint molecule-dialog-form
 export function Sheet({
@@ -47,6 +51,7 @@ export function Sheet({
   size,
   isDismissible = true,
   isTitleARecordName = false,
+  isTextViewer = false,
   onSubmit,
   isCloseDisabled = false,
   role = 'dialog',
@@ -56,7 +61,11 @@ export function Sheet({
   const swipe = useSheetSwipe(isSwipeClosable, onClose);
   const content = (
     <>
-      <div data-sheet-body className={SHEET_BODY_CLASS}>
+      <div
+        data-sheet-body
+        data-text-viewer={isTextViewer ? true : undefined}
+        className={SHEET_BODY_CLASS}
+      >
         {children}
       </div>
       {footer === undefined ? null : (
@@ -98,7 +107,9 @@ export function Sheet({
               <h2
                 className={composeClassName(
                   'm-0 min-w-0 flex-auto',
-                  TITLE_CLASS_BY_KIND[isTitleARecordName ? 'record' : 'tool'],
+                  isTitleARecordName
+                    ? RECORD_TITLE_CLASS_BY_SIZE[selectTitleSize(label)]
+                    : TOOL_TITLE_CLASS,
                 )}
               >
                 {title}

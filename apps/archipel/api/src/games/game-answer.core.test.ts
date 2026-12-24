@@ -14,6 +14,7 @@ import {
   buildGameAnswer,
   buildRoster,
   buildTable,
+  describeGameFacts,
   findOpenSeat,
   listHumanSeats,
   refuseBotSeats,
@@ -277,5 +278,31 @@ describe('restoreState', () => {
     expect(restoreState({ ...game, snapshot: JSON.stringify(lobby) }, [record])).toStrictEqual(
       reduced,
     );
+  });
+});
+
+describe('describeGameFacts', () => {
+  it('names the game by its map seed, never by the code that opens it', () => {
+    const { settings } = makeLobby();
+    const facts = describeGameFacts({
+      code: 'ABCD',
+      status: 'lobby',
+      revision: 3,
+      snapshot: '{}',
+      hostSeat: 0,
+      settings,
+      rematchCode: 'WXYZ',
+      groupId: 'group-1',
+    });
+
+    expect(facts).toStrictEqual({
+      'game.map_seed': settings.mapSeed,
+      'game.revision': 3,
+      'game.status': 'lobby',
+      'game.mode': settings.mode,
+      'game.seat_count': settings.seatCount,
+      'game.group_id': 'group-1',
+    });
+    expect(JSON.stringify(facts)).not.toMatch(/ABCD|WXYZ/u);
   });
 });

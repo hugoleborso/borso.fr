@@ -18,7 +18,7 @@ export function AssistantGrantRow(props: AssistantGrantRowProps): JSX.Element {
   return (
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="flex flex-col min-w-0 sm:flex-row sm:items-baseline sm:gap-2">
-        <span className="text-ink truncate">{props.clientName}</span>
+        <span className="text-ink break-words">{props.clientName}</span>
         <span className="text-meta text-ink-soft">
           {props.sinceLabel} · {props.lastUsedLabel}
         </span>

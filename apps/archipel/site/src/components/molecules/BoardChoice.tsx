@@ -30,7 +30,7 @@ export function BoardChoice({
     <>
       <DismissLayer tone="clear" onDismiss={onDismiss} />
       <div
-        className="bg-parchment-light shadow-panel rounded-panel animate-pop absolute inset-x-2 bottom-2 z-20 flex flex-wrap items-center justify-center gap-2 p-2"
+        className="bg-parchment-light shadow-tile rounded-field animate-pop absolute inset-x-2 bottom-2 z-20 flex flex-wrap items-center justify-center gap-2 p-2"
         role="group"
         data-testid="board-choice"
       >

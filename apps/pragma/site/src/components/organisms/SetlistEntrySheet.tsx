@@ -4,7 +4,11 @@ import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SONG_VIEW_TABS, type SongViewTab } from '../../routes/catalog/song-view-tab.core';
+import {
+  isTakesTab,
+  SONG_VIEW_TABS,
+  type SongEntryTab,
+} from '../../routes/catalog/song-view-tab.core';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import {
   selectHeldInstrumentIds,
@@ -34,6 +38,7 @@ import { TextSaveStatus } from '../molecules/TextSaveStatus';
 import { useEntryNoteSave } from './entry-note-save.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
+import { TakeUploadAction } from './TakeUploadAction';
 import {
   describeEntryLineup,
   type EntryLineupMember,
@@ -87,7 +92,7 @@ export interface SetlistEntrySheetProps {
 export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
   const { entry, song } = props;
-  const [tab, setTab] = useState<SongViewTab>(props.focus);
+  const [tab, setTab] = useState<SongEntryTab>(props.focus);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [isBuildingSongLineup] = useState(() => !isLineupStaffed(song.defaultLineup));
   const form = useSetlistEntryForm({
@@ -144,6 +149,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     } as const;
     saveTo[selectLineupSaveTarget(isBuildingSongLineup, edited)]();
   };
+  const isUploadOffered = isTakesTab(tab);
   const lengthLabel = song.durationSeconds === null ? null : formatDuration(song.durationSeconds);
 
   return (
@@ -152,8 +158,8 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         <span className="flex items-center gap-3">
           <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="sheet" />
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate">{song.title}</span>
-            <span className="truncate font-sans text-meta text-ink-soft">
+            <span className="break-words">{song.title}</span>
+            <span className="break-words font-sans text-meta text-ink-soft">
               {lengthLabel === null ? song.artist : `${song.artist} · ${lengthLabel}`}
             </span>
             <span className="font-sans text-label text-ink-soft">
@@ -171,6 +177,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
       isFooterHiddenWhileTyping
       footer={
         <>
+          {isUploadOffered ? (
+            <TakeUploadAction songId={entry.songId} songTitle={song.title} />
+          ) : null}
           <ButtonLink variant="secondary" icon="song" to={`/catalog/${entry.songId}`}>
             {t('setlist.openSong')}
           </ButtonLink>
@@ -237,6 +246,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                   props.signedInMember,
                 )}
                 surface="setlist-sheet"
+                previewClassName="h-52"
               />
             ),
             takes: (

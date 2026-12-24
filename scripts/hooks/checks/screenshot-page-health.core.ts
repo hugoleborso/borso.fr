@@ -14,7 +14,7 @@ const IMAGE_SCAN = `(async () => {
 const NO_BROKEN_IMAGE = '"[]"';
 const SCAN_RESULT = /^"\[.*\]"$/su;
 
-function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
+export function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
   return listShellCalls(command).flatMap(({ name, words }) => {
     const values = words.map(({ value }) => value);
     const subcommand = values.indexOf(SCREENSHOT);

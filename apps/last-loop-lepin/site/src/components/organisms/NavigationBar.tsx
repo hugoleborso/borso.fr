@@ -23,6 +23,7 @@ import {
   selectActiveTab,
   selectAppTabState,
 } from './app-tabs.core';
+import { LegalTextLink } from './LegalTextLink';
 import { isEditionLive, selectRacingEdition } from './spectator.core';
 
 const HOME_PATH = '/';
@@ -46,7 +47,7 @@ const ICON_BY_TAB: Readonly<Record<AppTab, IconName>> = {
 };
 
 const DESKTOP_TAB_CLASS =
-  'flex h-11 items-center gap-2 border-2 px-2.5 font-mono text-[13px] font-semibold uppercase tracking-[1px] no-underline lg:px-4 lg:tracking-[2px]';
+  'flex h-11 items-center gap-2 border-2 px-1.5 font-mono text-[12px] font-semibold uppercase no-underline lg:px-2.5 lg:text-[13px] lg:tracking-[1px] xl:px-4 xl:tracking-[2px]';
 
 const DESKTOP_TAB_CLASS_BY_STATE = {
   active: 'border-ink bg-accent text-accent-ink',
@@ -83,7 +84,9 @@ function DesktopTab({ tab, activeTab }: TabLinkProps) {
       className={clsx(DESKTOP_TAB_CLASS, DESKTOP_TAB_CLASS_BY_STATE[state])}
       onClick={goTo(PATH_BY_TAB[tab])}
     >
-      <Icon name={ICON_BY_TAB[tab]} />
+      <span className="hidden lg:block">
+        <Icon name={ICON_BY_TAB[tab]} />
+      </span>
       {t(LABEL_KEY_BY_TAB[tab])}
     </a>
   );
@@ -120,11 +123,11 @@ export function NavigationBar() {
   const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(nowMs));
   return (
     <>
-      <header className="sticky top-0 z-5 flex h-[60px] items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 lg:gap-7 lg:pr-8 print:hidden">
+      <header className="z-5 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 xl:gap-7 xl:pr-8 print:hidden">
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
-          className="flex items-center gap-2 text-ink no-underline"
+          className="flex min-h-11 items-center gap-2 text-ink no-underline"
           onClick={goTo(HOME_PATH)}
         >
           <BrandLogo width={LOGO_WIDTH_PX} label={t('nav.brand')} />
@@ -139,17 +142,20 @@ export function NavigationBar() {
         </nav>
         <span className="hidden md:block md:flex-1" />
         <Show when={isEditionLive(edition, nowMs)}>
-          <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[2px] text-accent-ink">
+          <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 md:max-xl:hidden font-mono text-[11px] font-semibold uppercase tracking-[2px] text-accent-ink">
             <span aria-hidden="true" className="block h-2 w-2 rounded-full bg-accent-ink" />
             {t('spectator.live')}
           </span>
         </Show>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 md:gap-2">
+          <LegalTextLink document="privacy" look="header">
+            {t('nav.privacy')}
+          </LegalTextLink>
           <LanguageToggle />
           <Show when={isOrganiser}>
             <a
               href={ADMIN_PATH}
-              className="hidden h-11 items-center border-2 border-ink bg-card px-2.5 font-mono text-[13px] font-semibold uppercase tracking-[1px] text-ink no-underline md:flex lg:px-4 lg:tracking-[2px]"
+              className="hidden h-11 items-center border-2 border-ink bg-card px-1.5 font-mono text-[12px] font-semibold uppercase text-ink no-underline md:flex lg:px-2.5 lg:text-[13px] lg:tracking-[1px] xl:px-4 xl:tracking-[2px]"
               onClick={goTo(ADMIN_PATH)}
             >
               {t('account.organiser-space')}

@@ -28,6 +28,7 @@ Each colour is written once, as `light-dark(<light>, <dark>)`, and `color-scheme
 ## Type
 
 - Display, interface and body: **Atkinson Hyperlegible Next**, one family throughout. Titles and the date are set in bold, tracked slightly tight. The world comes from the palette and the meander line, not from the lettering; a Greek display face (GFS Neohellenic) was tried first and dropped for a plainer, more professional voice.
+- Long texts: `text-prose` in a card and `text-reading`, one step larger, in the viewer. Bullets are terracotta stations, filled at the first level and open below.
 - Data: **Atkinson Hyperlegible Mono**, tabular figures.
 
 ## Depth

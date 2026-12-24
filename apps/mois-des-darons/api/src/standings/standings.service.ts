@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { TaskReading } from '../tasks/task-view.core';
 import { listTasks } from '../tasks/tasks.service';
 import { buildCalendar, type ScoredDay } from './calendar.core';
@@ -33,6 +34,10 @@ export async function getStandings(reading: TaskReading): Promise<Standings> {
   ]);
   const successes = scoreSuccesses(rows, tasks);
   const ranking = rankMembers(successes);
+  addWideEventFields({
+    'standings.success_count': successes.length,
+    'standings.ranked_count': ranking.length,
+  });
   return {
     ranking,
     waiting: listWaitingMembers(entrants, ranking),

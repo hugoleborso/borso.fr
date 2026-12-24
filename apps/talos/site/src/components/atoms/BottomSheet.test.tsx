@@ -38,6 +38,19 @@ describe('BottomSheet', () => {
     expect(dialog.hasAttribute('open')).toBe(false);
   });
 
+  it('takes the height of its content, or keeps one height whatever it holds', () => {
+    const { dialog } = renderSheet();
+    expect(dialog.querySelector('.max-h-\\[85dvh\\]')).not.toBeNull();
+    expect(dialog.querySelector('.h-\\[85dvh\\]')).toBeNull();
+    cleanup();
+    render(
+      <BottomSheet title="Un correctif" closeLabel="Fermer" height="full" onClose={vi.fn()}>
+        <p>Un mot</p>
+      </BottomSheet>,
+    );
+    expect(screen.getByRole('dialog').querySelector('.h-\\[85dvh\\]')).not.toBeNull();
+  });
+
   it('closes on its close button', async () => {
     const { onClose } = renderSheet();
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { i18next } from './i18n/i18n';
@@ -34,6 +34,12 @@ function Wrapper({ children }: { readonly children: ReactNode }) {
 describe('App', () => {
   beforeAll(async () => {
     await i18next.changeLanguage('fr');
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.open = false;
+    };
   });
 
   afterEach(() => {
@@ -67,11 +73,11 @@ describe('App', () => {
     expect(screen.getByText('Aucune édition annoncée')).toBeDefined();
   });
 
-  it('links the privacy policy from the footer', () => {
+  it('links the privacy policy from the header', () => {
     render(<App />, { wrapper: Wrapper });
-    const footer = screen.getByRole('contentinfo');
-    expect(footer.querySelector('a')?.getAttribute('href')).toBe('/confidentialite');
-    expect(footer.textContent).toBe('Confidentialité');
+    const link = within(screen.getByRole('banner')).getByRole('link', { name: 'Confidentialité' });
+    expect(link.getAttribute('href')).toBe('/confidentialite');
+    expect(screen.queryByRole('contentinfo')).toBeNull();
   });
 
   it('shows the privacy policy to a signed-out visitor', () => {

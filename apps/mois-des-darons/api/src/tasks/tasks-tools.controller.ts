@@ -1,9 +1,9 @@
 import {
-  castVoteForTool,
   changeTaskLimitForTool,
   defineTool,
   listTasksForTool,
   proposeTaskForTool,
+  runVoteTool,
 } from './task-tool.service';
 import {
   taskLimitToolInputSchema,
@@ -42,8 +42,7 @@ export const TASK_TOOLS = [
       'Admins only. Vote the points of a task (its id or exact title) while its vote is open. Replaces the previous vote of the member.',
     route: VOTE_ROUTE,
     inputSchema: taskVoteToolInputSchema,
-    run: async ({ task, points }, actor) =>
-      await castVoteForTool(task, { kind: 'points', points }, actor),
+    run: runVoteTool(({ points }) => ({ kind: 'points', points })),
   }),
   defineTool({
     name: 'refuse_task',
@@ -52,7 +51,7 @@ export const TASK_TOOLS = [
       'Admins only. Vote to refuse a task (its id or exact title). A second refusal discards it at once and for good, so confirm with the user first.',
     route: VOTE_ROUTE,
     inputSchema: taskRefusalToolInputSchema,
-    run: async ({ task }, actor) => await castVoteForTool(task, { kind: 'refusal' }, actor),
+    run: runVoteTool(() => ({ kind: 'refusal' })),
   }),
   defineTool({
     name: 'set_task_limit',

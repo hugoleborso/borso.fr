@@ -276,6 +276,19 @@ describe('decideReadOnlyQuery', () => {
   });
 });
 
+describe('decideReadOnlyQuery refusal code', () => {
+  it.each([
+    ["SELECT 'ada", 'query-unterminated'],
+    ['', 'query-empty'],
+    ['SELECT 1; SELECT 2', 'query-holds-several-statements'],
+    ['SELECT \\d', 'query-holds-a-backslash'],
+    ['ada SELECT 1', 'query-starts-with-another-keyword'],
+    ['SELECT 1 INTO a', 'query-uses-a-write-keyword'],
+  ])('names the refusal of %s in one enumerated word', (source, code) => {
+    expect(decideReadOnlyQuery(source)).toMatchObject({ accepted: false, code });
+  });
+});
+
 describe('listBlocklistedTables', () => {
   const blocklist = ['member_passkey', 'app_config'];
 
@@ -325,6 +338,7 @@ describe('decideTableAccess', () => {
   it('refuses a query naming a blocklisted table, and says why', () => {
     expect(decideTableAccess('SELECT id FROM admin_sessions', ['admin_sessions'])).toStrictEqual({
       accepted: false,
+      code: 'query-names-a-blocklisted-table',
       reason:
         'the query names admin_sessions, which the reader cannot read: those tables hold credentials, keys or tokens (ADR-2026-10-25T0054).',
     });

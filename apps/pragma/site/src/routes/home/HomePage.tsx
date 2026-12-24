@@ -29,7 +29,7 @@ import { TaskSheetHost } from '../../components/organisms/TaskSheetHost';
 import { VisitorQrCodeAction } from '../../components/organisms/VisitorQrCodeAction';
 import { useTaskRowLabels, useTaskSheet } from '../../components/organisms/task-sheet.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { formatSessionDate, formatSessionDateTime } from '../../lib/formatters.utils';
+import { formatUpcomingDate, formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { buildMemberSetlistPath } from '../../lib/next-concert.core';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
@@ -211,47 +211,51 @@ export function HomePage(): JSX.Element {
             <VisitorQrCodeAction />
           </>
         }
-      />
+      >
+        {nextSession === null ? undefined : (
+          <div className="flex flex-col gap-2">
+            <NextSessionCard
+              isConcert={nextSession.kind === 'concert'}
+              dateLabel={formatSessionDateTime(nextSession.date, i18n.language)}
+              sessionPath={`/sessions/${nextSession.id}`}
+              venue={nextSession.venue}
+              setlistName={setlist?.name ?? null}
+              setlistOutcome={selectReadOutcome([setlistsQuery])}
+              songCount={setlist?.songCount ?? null}
+              totalLabel={
+                view.totalSeconds === null
+                  ? null
+                  : totalLabel(describeTotalDuration(view.totalSeconds))
+              }
+              nextConcert={
+                nextConcert === null
+                  ? null
+                  : {
+                      dateLabel: formatUpcomingDate(nextConcert.date, nowEpochMs, i18n.language),
+                      venue: nextConcert.venue,
+                      path: `/sessions/${nextConcert.id}`,
+                    }
+              }
+            />
+            {isHeldInstrumentListShown && memberId !== null ? (
+              <SectionTabs
+                label={t('home.sectionsLabel')}
+                tabs={[
+                  { value: 'part', label: t('home.yourPart'), icon: 'song' },
+                  { value: 'tasks', label: t('home.yourTasks'), icon: 'tasks' },
+                ]}
+                value={section}
+                onChange={showSection}
+              />
+            ) : null}
+          </div>
+        )}
+      </PageHeader>
       <ReadStatus outcome={sessionsOutcome} />
+
       {primaryAction.isNewSessionOffered ? (
         <EmptyState icon="sessions">{t('home.noSessionAhead')}</EmptyState>
       ) : null}
-      {nextSession === null ? null : (
-        <NextSessionCard
-          isConcert={nextSession.kind === 'concert'}
-          dateLabel={formatSessionDateTime(nextSession.date, i18n.language)}
-          sessionPath={`/sessions/${nextSession.id}`}
-          venue={nextSession.venue}
-          setlistName={setlist?.name ?? null}
-          setlistOutcome={selectReadOutcome([setlistsQuery])}
-          songCount={setlist?.songCount ?? null}
-          totalLabel={
-            view.totalSeconds === null ? null : totalLabel(describeTotalDuration(view.totalSeconds))
-          }
-          nextConcert={
-            nextConcert === null
-              ? null
-              : {
-                  dateLabel: formatSessionDate(nextConcert.date, i18n.language),
-                  venue: nextConcert.venue,
-                  path: `/sessions/${nextConcert.id}`,
-                }
-          }
-        />
-      )}
-
-      {isHeldInstrumentListShown && memberId !== null ? (
-        <SectionTabs
-          label={t('home.sectionsLabel')}
-          tabs={[
-            { value: 'part', label: t('home.yourPart'), icon: 'song' },
-            { value: 'tasks', label: t('home.yourTasks'), icon: 'tasks' },
-          ]}
-          value={section}
-          onChange={showSection}
-        />
-      ) : null}
-
       {panelBySection[section]}
 
       <TaskSheetHost

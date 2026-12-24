@@ -1,6 +1,9 @@
 import * as Sentry from '@sentry/aws-serverless';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import { organiserSessionCookie, truncateAllTables } from '../../test/database-utils';
+import { makeEdition } from '../../test/fixtures';
+import { didInsertEdition } from './edition/edition.repository';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
 
@@ -140,5 +143,101 @@ describe('createApp — unhandled error report', () => {
 
     expect(response.status).toBe(500);
     expect(reportedFailures).toStrictEqual(['route failed']);
+  });
+});
+
+function readEvents(write: { readonly mock: { readonly calls: readonly unknown[][] } }): unknown[] {
+  return write.mock.calls.map(([line]) => {
+    const writtenEvent: unknown = JSON.parse(String(line));
+    return writtenEvent;
+  });
+}
+
+describe('createApp — business context of the wide event', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['DELETE', '/api/admin/punches/c0ffee00-1111-4222-8333-444455556666', 'punch-not-found'],
+    ['DELETE', '/api/admin/editions/hugo', 'edition-not-found'],
+    ['DELETE', '/api/admin/editions/lepin-2026', 'edition-already-started'],
+    ['GET', '/api/standings/hugo', 'edition-not-found'],
+    ['GET', '/api/editions/hugo/state', 'edition-not-found'],
+    ['GET', '/api/editions/lepin-2026/runners/hugo', 'runner-not-found'],
+  ])('says why %s %s is refused, in one enumerated word', async (method, path, reason) => {
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request(path, { method, headers: { cookie } });
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ outcome: 'refused', 'refusal.reason': reason }),
+    ]);
+  });
+
+  it('says a signed-out runner is refused for want of a session', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request('/api/me/profile');
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ outcome: 'refused', 'refusal.reason': 'sign-in-required' }),
+    ]);
+  });
+
+  it.each([
+    ['/api/admin/runners', { slug: 'carla-martin', displayName: 'Carla Martin', bib: 3 }],
+    ['/api/admin/media/presign', { runnerSlug: 'carla-martin', contentType: 'image/jpeg' }],
+  ])('keeps an edition slug that matched no edition out of the event of %s', async (path, body) => {
+    vi.stubEnv('PHOTOS_BUCKET', 'lastloop-test-bucket');
+    vi.stubEnv('AWS_ACCESS_KEY_ID', 'AKIA-TEST');
+    vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'TEST-SECRET-KEY-LONG-ENOUGH-FOR-SIGV4');
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ editionSlug: 'ada-lovelace', ...body }),
+    });
+
+    expect(readEvents(write)).toStrictEqual([
+      expect.objectContaining({ 'http.route': path, outcome: 'success' }),
+    ]);
+    expect(JSON.stringify(readEvents(write))).not.toContain('ada-lovelace');
+  });
+
+  it('tells the bib decision of a new runner, and never the runner', async () => {
+    await didInsertEdition(makeEdition({ status: 'setup' }));
+    const cookie = await organiserSessionCookie();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await createApp().request('/api/admin/runners', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({
+        editionSlug: 'lepin-2026',
+        slug: 'carla-martin',
+        displayName: 'Carla Martin',
+        bib: 3,
+      }),
+    });
+
+    expect(readEvents(write)).toContainEqual(
+      expect.objectContaining({
+        'http.route': '/api/admin/runners',
+        'runner.has_bib': true,
+        'auth.is_organiser': true,
+        outcome: 'success',
+      }),
+    );
+    expect(JSON.stringify(readEvents(write))).not.toMatch(/carla|google-sub/i);
   });
 });

@@ -15,8 +15,10 @@ const CHECK_SIZE = 14;
 const CHECK_STROKE = 3;
 const EMPHASIS_RING: Readonly<Record<CheckboxEmphasis, string>> = {
   none: '',
-  today: 'ring-2 ring-meander-now ring-offset-2 ring-offset-surface',
-  overdue: 'ring-2 ring-danger ring-offset-2 ring-offset-surface',
+  today:
+    'ring-2 ring-meander-now ring-offset-2 ring-offset-surface in-[dialog]:ring-offset-surface-raised',
+  overdue:
+    'ring-2 ring-danger ring-offset-2 ring-offset-surface in-[dialog]:ring-offset-surface-raised',
 };
 
 // @FollowsBlueprint atom-plain
@@ -34,7 +36,7 @@ export function Checkbox({
         onChange={onToggle}
         aria-label={label}
         className={composeClassName(
-          'peer appearance-none w-[22px] h-[22px] rounded-full border-2 border-line-strong bg-surface transition-colors duration-[120ms] checked:bg-bronze checked:border-bronze cursor-pointer',
+          'peer appearance-none w-[22px] h-[22px] rounded-full border-2 border-line-strong bg-surface in-[dialog]:not-checked:bg-surface-raised transition-colors duration-[120ms] checked:bg-bronze checked:border-bronze cursor-pointer',
           isChecked ? '' : EMPHASIS_RING[emphasis],
         )}
       />

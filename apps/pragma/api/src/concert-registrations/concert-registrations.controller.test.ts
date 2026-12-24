@@ -221,6 +221,10 @@ describe('concert registrations controller (back-e2e)', () => {
         body: { contentType: 'image/png', byteSize: 1 },
       }),
       jsonRequest(app, `${base}/registrations`),
+      jsonRequest(app, `${base}/registrations/draw`, {
+        method: 'POST',
+        body: { replacesWinners: false },
+      }),
       jsonRequest(app, `${base}/registrations/${UNKNOWN_ID}`, { method: 'DELETE' }),
       jsonRequest(app, '/api/concert-registrations/fan-wishes'),
     ]);

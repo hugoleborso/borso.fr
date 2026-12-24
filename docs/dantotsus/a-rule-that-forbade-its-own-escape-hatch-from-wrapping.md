@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#81'
 fix-commits: [03e16d4d6d]
 eradication-level: 1
-eradication-paths: [eslint-rules/no-comments.js]
+eradication-paths: [lint-rules/no-comments.js]
 time-to-detect: minutes, twice, by two different agents
 tags: [eslint, custom-rule, stryker, gates, meta, tooling]
-zone: eslint-rules/no-comments.js
+zone: lint-rules/no-comments.js
 ---
 
 # A rule that forbade its own escape hatch from wrapping
@@ -99,7 +99,7 @@ A block headed by a directive passes whole, because everything after the
 directive is its reason. Every other block passes only when every line is a tag,
 so a tag paired with prose is still refused.
 
-**Proof it can fail:** `eslint-rules/no-comments.test.js` asserts that a
+**Proof it can fail:** `lint-rules/no-comments.test.js` asserts that a
 `@Feature` tag paired with a sentence is refused and that both wrapped directive
 forms pass.
 
@@ -114,7 +114,7 @@ whose reason wraps after it would be refused, as directives were before the fix
 covers a `Stryker disable` that covers one line of a multi-line statement.
 
 **Proposed:** move `@ts-(expect-error|ignore)` from `TAG_LINE_PATTERNS` into
-`DIRECTIVE_WITH_REASON_PATTERNS` in `eslint-rules/no-comments.js`, and add the
-wrapped form to `eslint-rules/no-comments.test.js`. Every comment that carries a
+`DIRECTIVE_WITH_REASON_PATTERNS` in `lint-rules/no-comments.js`, and add the
+wrapped form to `lint-rules/no-comments.test.js`. Every comment that carries a
 reason after a machine-read head would then pass whole, and the class would be
 closed for every directive the repository writes.

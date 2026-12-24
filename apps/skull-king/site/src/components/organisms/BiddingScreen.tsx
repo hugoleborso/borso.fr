@@ -12,6 +12,7 @@ import { Glyph } from '../atoms/Glyph';
 import { NamedMark } from '../atoms/NamedMark';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { ScreenHeader } from '../atoms/ScreenHeader';
+import { ScrollList } from '../atoms/ScrollList';
 import { CountStepper } from '../molecules/CountStepper';
 
 export interface BiddingScreenProps {
@@ -32,8 +33,8 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
   const canPlay = round !== null && isEveryBidPlaced(round.entries);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      <header className="flex flex-col gap-3.5 px-4 pt-4 pb-5">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
+      <header className="flex flex-col gap-3.5 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5">
         <ScreenHeader title={t('common.round', { number: roundNumber })}>
           <Button variant="surface" aria-label={t('common.scores')} onClick={onScores}>
             <Glyph name="chart" className="size-5" />
@@ -46,11 +47,11 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
         />
       </header>
 
-      <div className="flex flex-1 flex-col gap-3.5 px-4">
+      <ScrollList className="flex flex-1 flex-col gap-2 px-4 py-1.25">
         {game.players.map((player) => {
           const bid = round === null ? null : (selectEntry(round, player.id)?.bid ?? null);
           return (
-            <div key={player.id} className="flex items-center gap-2">
+            <li key={player.id} className="flex items-center gap-2">
               <NamedMark
                 avatar={player.avatar}
                 color={player.color}
@@ -77,34 +78,36 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
                   });
                 }}
               />
-            </div>
+            </li>
           );
         })}
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? movePhase.error)} />
-      </div>
+      </ScrollList>
 
-      <footer className="sticky bottom-0 flex items-center gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
-        <span
-          aria-label={t('bidding.bidSum', { count: bidSum, total: cardCount })}
-          className={clsx(
-            'min-w-18 text-3xl font-extrabold tabular-nums',
-            bidSum === cardCount ? 'text-made' : 'text-text',
-          )}
-        >
-          {bidSum}
-          <span className="text-base text-muted-2"> / {cardCount}</span>
-        </span>
-        <Button
-          variant="primary"
-          aria-label={canPlay ? t('bidding.play') : t('bidding.playBlocked')}
-          disabled={!canPlay}
-          className="flex-1"
-          onClick={() => {
-            movePhase.mutate({ round: roundNumber, phase: 'scoring' });
-          }}
-        >
-          <Glyph name="play" className="size-6" />
-        </Button>
+      <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
+        <ErrorNote code={readRejectionCode(writeEntry.error ?? movePhase.error)} />
+        <div className="flex items-center gap-3">
+          <span
+            aria-label={t('bidding.bidSum', { count: bidSum, total: cardCount })}
+            className={clsx(
+              'min-w-18 text-3xl font-extrabold tabular-nums',
+              bidSum === cardCount ? 'text-made' : 'text-text',
+            )}
+          >
+            {bidSum}
+            <span className="text-base text-muted-2"> / {cardCount}</span>
+          </span>
+          <Button
+            variant="primary"
+            aria-label={canPlay ? t('bidding.play') : t('bidding.playBlocked')}
+            disabled={!canPlay}
+            className="flex-1"
+            onClick={() => {
+              movePhase.mutate({ round: roundNumber, phase: 'scoring' });
+            }}
+          >
+            <Glyph name="play" className="size-6" />
+          </Button>
+        </div>
       </footer>
     </div>
   );

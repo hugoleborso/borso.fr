@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { randomUUID } from 'node:crypto';
 import {
   assertCompetitionIsOpen,
@@ -30,6 +31,7 @@ export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
 async function getSuccessRow(successId: string): Promise<StoredSuccess> {
+  addWideEventFields({ 'success.id': successId });
   const row = await findSuccessRow(successId);
   if (row === null) throw new CompetitionRefusalError('success-not-found');
   return row;
@@ -53,6 +55,7 @@ export async function listSuccesses(reading: TaskReading): Promise<readonly Succ
     listTasks(reading),
     getViewer(reading.viewerId),
   ]);
+  addWideEventFields({ 'success.listed': rows.length });
   return projectSuccesses(rows, tasks, viewer);
 }
 
@@ -61,9 +64,10 @@ export async function declareSuccess(
   declaration: SuccessDeclaration,
   reading: TaskReading,
 ): Promise<SuccessView> {
-  assertCompetitionIsRunning(reading.now);
   const { taskId, proofKey } = declaration;
   const { viewerId: memberId, now } = reading;
+  addWideEventFields({ 'task.id': taskId, 'success.has_proof': proofKey !== undefined });
+  assertCompetitionIsRunning(now);
   const task = await getTask(taskId, reading);
   if (task.status.kind !== 'adopted') throw new CompetitionRefusalError('task-not-adopted');
   const hasProof = proofKey !== undefined;
@@ -71,6 +75,10 @@ export async function declareSuccess(
     await assertPhotoCanBeUsed({ objectKey: proofKey, purpose: 'proof', memberId });
   }
   const id = randomUUID();
+  addWideEventFields({
+    'success.id': id,
+    'success.is_proof_admins_only': declaration.isProofAdminsOnly,
+  });
   await runDeclarationTransaction(async (executor) => {
     await touchMemberTask(executor, { taskId, memberId, touchedAt: now });
     const validDeclarations = await listValidDeclarations(executor, taskId, memberId);
@@ -93,6 +101,7 @@ export async function refuseSuccess(
   reason: string,
   reading: TaskReading,
 ): Promise<SuccessView> {
+  addWideEventFields({ 'success.id': successId });
   assertCompetitionIsOpen(reading.now);
   await getSuccessRow(successId);
   const isRefusedNow = await didRefuseSuccess(successId, {
@@ -111,7 +120,9 @@ export async function mintProofAddress(successId: string, viewerId: string): Pro
 }
 
 export async function listSuccessesForTool(page: SuccessListToolInput, reading: TaskReading) {
-  return projectFeedForTool(await listSuccesses(reading), page);
+  const feed = projectFeedForTool(await listSuccesses(reading), page);
+  addWideEventFields({ 'success.returned': feed.successes.length });
+  return feed;
 }
 
 export async function declareSuccessForTool(taskReference: string, reading: TaskReading) {

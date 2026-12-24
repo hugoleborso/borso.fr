@@ -3,13 +3,17 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
 import {
   CONFLICTED_WRITE_MAX_ATTEMPTS,
+  measuringCallsOf,
   retryingConflictAbortsOf,
 } from '@borso/shared/persistence/database/conflict-abort';
+import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 import * as schema from './schema';
 
 const DSQL_PORT = 5432;
 const DSQL_DATABASE = 'postgres';
 const FEWER_CONNECTIONS_THAN_ATTEMPTS = CONFLICTED_WRITE_MAX_ATTEMPTS - 1;
+
+const DATABASE_DEPENDENCY = 'database';
 
 type DrizzleClient = ReturnType<typeof drizzle<typeof schema>>;
 export type Database = DrizzleClient;
@@ -84,7 +88,11 @@ export function getDatabase(): Database {
     );
   }
   cachedClient = client;
-  cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });
+  const measuredClient = measuringCallsOf(
+    client,
+    async (call) => await measureOutboundCall(DATABASE_DEPENDENCY, call),
+  );
+  cachedDatabase = drizzle(retryingConflictAbortsOf(measuredClient, waitFor), { schema });
   return cachedDatabase;
 }
 

@@ -24,7 +24,7 @@ import {
   START_OF_EXPORT,
 } from './memory-export.core';
 import { listMemoryIssues, type MemoryIssue } from './memory-lint.core';
-import { rankSearchHits, type SearchHit } from './memory-search.core';
+import { type ExcerptCutter, rankSearchHits, type SearchHit } from './memory-search.core';
 import { buildContainsPattern, measureBytes } from './memory-text.core';
 import { readContextRows } from './memory-context.repository';
 import { listKeyColumnTypes, listKeyFields, listTableRowsAfter } from './memory-export.repository';
@@ -51,6 +51,7 @@ import {
   searchSources,
 } from './memory-search.repository';
 import { runReadOnlyQuery } from './memory-sql.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { openMemoryConnection } from './memory-connection.repository';
 
@@ -125,7 +126,11 @@ export async function composeMemoryContext(budgetBytes: number, now: Date): Prom
   );
 }
 
-export async function searchMemory(query: string, limit: number): Promise<SearchHit[]> {
+export async function searchMemory(
+  query: string,
+  limit: number,
+  cutExcerpt?: ExcerptCutter,
+): Promise<SearchHit[]> {
   const pattern = buildContainsPattern(query);
   const [entities, aliases, facts, commitments, sources, journalEntries, documents, titles] =
     await Promise.all([
@@ -139,11 +144,14 @@ export async function searchMemory(query: string, limit: number): Promise<Search
       listEntities(),
     ]);
   const entityTitles = new Map(titles.map((entity) => [entity.slug, entity.title]));
-  return rankSearchHits(
+  const hits = rankSearchHits(
     { entities, aliases, facts, entityTitles, commitments, sources, journalEntries, documents },
     query,
     limit,
+    cutExcerpt,
   );
+  addWideEventFields({ 'memory.search_hits': hits.length, 'memory.search_limit': limit });
+  return hits;
 }
 
 export async function readNeighbours(
@@ -152,6 +160,11 @@ export async function readNeighbours(
   depth: number,
 ): Promise<Neighbourhood> {
   const [entities, relations] = await Promise.all([listEntities(), listRelations()]);
+  addWideEventFields({
+    'memory.entities': entities.length,
+    'memory.relations': relations.length,
+    'memory.depth': depth,
+  });
   return buildNeighbourhood(entities, relations, slug, date, depth);
 }
 
@@ -160,7 +173,9 @@ export async function readPath(
   target: string,
   date: string | null,
 ): Promise<PathStep[] | null> {
-  return findShortestPath(await listRelations(), from, target, date);
+  const relations = await listRelations();
+  addWideEventFields({ 'memory.relations': relations.length });
+  return findShortestPath(relations, from, target, date);
 }
 
 export async function runMemoryQuery(query: string) {
@@ -170,7 +185,9 @@ export async function runMemoryQuery(query: string) {
   }
   try {
     const answer = await runReadOnlyQuery(assessment.boundedQuery, SQL_TIMEOUT_MILLISECONDS);
-    return { columns: answer.columns, ...selectReturnedRows(answer.rows) };
+    const returned = selectReturnedRows(answer.rows);
+    addWideEventFields({ 'memory.query_rows': answer.rows.length });
+    return { columns: answer.columns, ...returned };
   } catch (error) {
     throw new TalosError('memory-refused', { message: describeDatabaseFailure(error) });
   }
@@ -226,6 +243,11 @@ export async function readMemoryExportPage(start: ExportCursor, now: Date): Prom
 export async function exportMemory(now: Date) {
   const { next, ...exported } = await readMemoryExportPage(START_OF_EXPORT, now);
   if (next !== null) throw new TalosError('memory-refused', { message: EXPORT_TOO_LARGE });
+  const tables = Object.values(exported.tables);
+  addWideEventFields({
+    'memory.exported_tables': tables.length,
+    'memory.exported_rows': tables.reduce((total, rows) => total + rows.length, 0),
+  });
   return exported;
 }
 

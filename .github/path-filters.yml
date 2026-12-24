@@ -31,8 +31,7 @@
 # `infra/shared/**` is intentionally NOT a filter — its deploy flow is
 # manual/local-only (see docs/flows.md). It does not redeploy app stacks.
 #
-# Adding a new app: append `<slug>: 'apps/<slug>/**'` here, plus the slug
-# in commitlint.config.js scope-enum. The workflows pick it up automatically
+# Adding a new app: append `<slug>: 'apps/<slug>/**'` here. The workflows pick it up automatically
 # by listing the directories under `apps/`, which is what pnpm-workspace.yaml
 # declares as `apps/*` — no install needed to know the slugs.
 

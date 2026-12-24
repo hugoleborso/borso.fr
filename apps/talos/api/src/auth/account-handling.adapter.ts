@@ -5,6 +5,7 @@ import {
   type PasskeyPlugin,
 } from '@borso/shared/account-handling/account-handling';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { ACCOUNT_HANDLING_APP_NAME, OWNER_PASSKEY_USER, selectSessionSettings } from './auth.core';
 import { readRelyingParty, readStage } from './auth.environment';
 import { insertUserIfMissing, readAccountHandlingDatabase } from './auth.repository';
@@ -35,6 +36,7 @@ function buildAccountHandling(): () => Promise<TalosAccountHandling> {
     database: readAccountHandlingDatabase(),
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
     emailField: 'login',
+    recordFailure: addWideEventFields,
     session: selectSessionSettings(readStage()),
     plugins: [
       buildPasskeyPlugin({

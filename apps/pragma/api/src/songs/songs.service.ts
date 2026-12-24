@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
-import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
 import { readDeezerTrack, searchExternal, type SearchExternalOptions } from './deezer.adapter';
 import { findCatalogueMatch } from './song-identity.core';
@@ -9,6 +8,7 @@ import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { deleteAudioOfDeletedSong } from '../takes/takes.service';
+import { suggestedSongInput } from './suggested-song.core';
 import { hasLineupChanged } from './song-lineup.core';
 export type { SongRow } from './songs.repository';
 export { didClaimSongWithin, findSongById, findSongByIdWithin } from './songs.repository';
@@ -44,6 +44,7 @@ import {
   updateSong,
 } from './songs.repository';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
 
 type SongMasteryToolView = Awaited<ReturnType<typeof readSongMasteryForTool>>;
@@ -88,7 +89,9 @@ function valuesFromCreate(input: SongCreateInput): SongInsertShape {
 }
 
 export async function getSongs(): Promise<SongRow[]> {
-  return await listSongsNewestFirst();
+  const songs = await listSongsNewestFirst();
+  addWideEventFields({ 'song.listed': songs.length });
+  return songs;
 }
 
 async function withResolvedSpotifyTrack<Input extends SpotifyResolvable>(
@@ -117,6 +120,7 @@ async function refuseTakenDeezerTrack(
   if (!isUniqueViolation(error) || deezerTrackId == null) throw error;
   const holder = await findSongByDeezerTrackId(deezerTrackId);
   if (holder === null || holder.id === writtenSongId) throw error;
+  addWideEventFields({ 'song.track_holder_id': holder.id });
   return { kind: 'deezer-track-taken', holder };
 }
 
@@ -131,6 +135,7 @@ export async function insertSongWithoutNotice(
   const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
   try {
     const { row: song, isNew } = await insertSong(values);
+    addWideEventFields({ 'song.id': song.id, 'song.origin': song.origin });
     return { kind: 'ok', song, isNew };
   } catch (error) {
     const taken = await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
@@ -191,6 +196,7 @@ export async function patchSong(
 ): Promise<
   { kind: 'ok'; song: SongRow } | { kind: 'empty' } | { kind: 'not-found' } | DeezerTrackTaken
 > {
+  addWideEventFields({ 'song.id': id, 'song.changed': Object.keys(input) });
   if (Object.keys(input).length === 0) return { kind: 'empty' };
   const previous = input.defaultLineup === undefined ? null : await findSongById(id);
   let song: SongRow | null;
@@ -238,6 +244,7 @@ export async function readSongForTool(
 }
 
 export async function removeSong(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'song.id': id });
   const deletion = await deleteSongWithCascade(id);
   await deleteAudioOfDeletedSong(deletion.takeObjectKeys);
   return deletion.outcome;
@@ -264,33 +271,6 @@ export async function searchAudienceSongs(
   const outcome = await searchExternal(query, options);
   if (outcome.kind === 'unavailable') return { kind: 'unavailable' };
   return { kind: 'ok', hits: collapseTracksOfOneSong(outcome.hits) };
-}
-
-const SUGGESTED_SONG_STATUS = 'idea';
-
-function suggestedSongInput(track: ExternalSongHit): SongCreateInput {
-  return {
-    title: track.title,
-    artist: track.artist,
-    status: SUGGESTED_SONG_STATUS,
-    origin: DEFAULT_SONG_ORIGIN,
-    links: [],
-    charts: [],
-    tonalityStart: null,
-    tonalityEnd: null,
-    defaultLineup: {},
-    baseEnergy: null,
-    deezerTrackId: track.deezerTrackId,
-    deezerAlbumId: track.deezerAlbumId,
-    spotifyTrackId: null,
-    album: track.album,
-    durationSeconds: track.durationSeconds,
-    isrcs: [...track.isrcs],
-    tags: [],
-    structureNotes: '',
-    gimmickNotes: '',
-    notes: '',
-  };
 }
 
 async function insertSuggestedSong(track: ExternalSongHit): Promise<SongInsertOutcome> {

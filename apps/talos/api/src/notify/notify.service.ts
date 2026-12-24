@@ -8,9 +8,11 @@ import {
   type PushMessage,
   pushToEverySubscription,
 } from '../push/push.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 // @FollowsBlueprint service-orchestration
 export async function authorizeNotifier(authorizationHeader: string | undefined): Promise<void> {
+  addWideEventFields({ 'notify.has_bearer': authorizationHeader !== undefined });
   const expected = await readTalosSecret('notify-secret');
   const provided = readBearerToken(authorizationHeader ?? '');
   if (provided !== null && expected !== undefined && areSecretsEqual(provided, expected)) return;

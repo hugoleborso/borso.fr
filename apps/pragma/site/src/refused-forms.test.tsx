@@ -47,11 +47,11 @@ const FORMS: readonly Form[] = [
   { address: `/setlists/${SETLIST}` },
   { address: `/setlists/${SETLIST}`, open: ['Edit the transition note'] },
   { address: '/bars', open: ['Outreach message'] },
-  { address: '/bars', open: ['New bar'] },
+  { address: '/bars', open: ['New bar', 'Type the name'] },
   { address: '/bars', open: ['Le Zinc lead'] },
   { address: '/improvements', open: ['Dark mode'] },
   { address: '/improvements', open: ['New improvement'] },
-  { address: '/band', open: ['Add a link'] },
+  { address: '/band?view=links', open: ['Add a link'] },
   { address: '/tasks', open: ['Buy strings'] },
   { address: '/tasks', open: ['New task'] },
   { address: '/compos', open: ['New composition'] },
@@ -100,6 +100,10 @@ function readTextFields(): readonly (HTMLInputElement | HTMLTextAreaElement)[] {
   return [
     ...readScope().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
   ].filter(({ type, inputMode }) => type in TYPED_BY_KIND && inputMode !== 'numeric');
+}
+
+function kindOf({ type, inputMode }: HTMLInputElement | HTMLTextAreaElement): string {
+  return inputMode in TYPED_BY_KIND ? inputMode : type;
 }
 
 function readNotice(): string {
@@ -186,7 +190,7 @@ describe('a form whose change the server refuses', () => {
         await settle();
       }
       for (const [index, field] of readTextFields().entries()) {
-        fireEvent.change(field, { target: { value: TYPED_BY_KIND[field.type]?.(index) } });
+        fireEvent.change(field, { target: { value: TYPED_BY_KIND[kindOf(field)]?.(index) } });
         fireEvent.blur(field);
       }
       const submit = readScope().querySelector<HTMLElement>('button[type=submit]');

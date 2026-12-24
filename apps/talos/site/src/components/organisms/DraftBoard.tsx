@@ -1,7 +1,6 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../atoms/Card';
-import { Icon } from '../atoms/Icon';
 import { PageTitle } from '../atoms/PageTitle';
 import { BackLink } from '../molecules/BackLink';
 import { DraftRow } from '../molecules/DraftRow';
@@ -17,6 +16,7 @@ import {
   selectDraftStatusAppearance,
   summarizeDraftBody,
 } from './draft-board.core';
+import { DraftHistory } from './DraftHistory';
 
 interface ListedDraft {
   readonly slug: string;
@@ -61,31 +61,23 @@ export function DraftBoard(): JSX.Element {
   return (
     <>
       <BackLink to="/" label={t('common.back')} />
-      <PageTitle subtitle={String(ready.length)}>{t('drafts.title')}</PageTitle>
+      <PageTitle
+        subtitle={String(ready.length)}
+        trailing={
+          <DraftHistory count={settled.length}>
+            {settled.map((draft) => renderRow(draft, true))}
+          </DraftHistory>
+        }
+      >
+        {t('drafts.title')}
+      </PageTitle>
       {drafts.data === undefined ? (
         <QueryState isPending={drafts.isPending} onRetry={() => void drafts.refetch()} />
       ) : (
-        <div className="flex flex-col gap-4">
-          <Card padding="none" className="px-1">
-            <ul className="m-0 p-0 list-none">{ready.map((draft) => renderRow(draft, false))}</ul>
-            {ready.length === 0 ? <EmptyState icon="draft" label={t('drafts.empty')} /> : null}
-          </Card>
-          {settled.length === 0 ? null : (
-            <details className="group rounded-lg border border-line bg-surface">
-              <summary className="flex items-center justify-between gap-2 min-h-13 px-4 cursor-pointer list-none text-body-sm font-semibold text-ink-soft">
-                {t('drafts.history', { count: settled.length })}
-                <Icon
-                  name="chevron"
-                  size={16}
-                  className="transition-transform group-open:rotate-90"
-                />
-              </summary>
-              <ul className="m-0 px-1 pb-1 list-none">
-                {settled.map((draft) => renderRow(draft, true))}
-              </ul>
-            </details>
-          )}
-        </div>
+        <Card padding="none" className="px-1">
+          <ul className="m-0 p-0 list-none">{ready.map((draft) => renderRow(draft, false))}</ul>
+          {ready.length === 0 ? <EmptyState icon="draft" label={t('drafts.empty')} /> : null}
+        </Card>
       )}
     </>
   );

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#11'
 fix-commits: [17782f10ec, ff6446f6ac]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-abbreviated-identifier.js, eslint-rules/conditions-live-in-pure-functions.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-abbreviated-identifier.js, lint-rules/conditions-live-in-pure-functions.js, .oxlintrc.json]
 time-to-detect: hours
 tags: [skill, implementation, plan, code-quality, technical-validation]
 zone: .claude/skills/implementation
@@ -84,7 +84,7 @@ The entry first shipped step 3a in `.claude/skills/implementation/SKILL.md`,
 step is still there. It is a written instruction to an agent that had the plan
 in context, so the lint rules are what hold.
 
-**Proof it can fail:** `eslint-rules/no-abbreviated-identifier.test.js` asserts
+**Proof it can fail:** `lint-rules/no-abbreviated-identifier.test.js` asserts
 `tooShort` on `const x = 1;` and on the parameter of `function at(p) { return p; }`.
 
 **Proposed:** subtract from the plan template. `.claude/skills/technical-conception/template.md`

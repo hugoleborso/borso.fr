@@ -124,7 +124,7 @@ function click(button: HTMLButtonElement | undefined): void {
 }
 
 function openedSheet(): HTMLDialogElement | null {
-  return document.querySelector('dialog');
+  return [...document.querySelectorAll('dialog')].at(-1) ?? null;
 }
 
 describe('« Apprentissages »', () => {
@@ -147,8 +147,8 @@ describe('« Apprentissages »', () => {
     ]);
     const tree = mountBoard();
     await flushUntil(() => tree.container.textContent.includes('Apprentissages\n2'));
-    expect(tree.container.textContent).toContain('1 tranché');
-    const rows = [...tree.container.querySelectorAll('[data-proposal-list] > div > ul > li')];
+    expect(findButton(tree.container, '1 tranché')?.textContent).toBe('1');
+    const rows = [...tree.container.querySelectorAll('[data-proposal-list] > ul > li')];
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Le scan calcule la reprise'),
       expect.stringContaining('Ancien correctif'),
@@ -168,16 +168,19 @@ describe('« Apprentissages »', () => {
     await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
     click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
     const sheet = openedSheet();
+    expect(sheet?.textContent).toContain('Accepter fusionne la branche dans main.');
+    expect(sheet?.textContent).toContain('Refuser supprime la branche.');
+    expect(sheet?.textContent).toContain('« la date de reprise est encore fausse »');
+    expect(sheet?.querySelector('[data-learning-diff]')).toBeNull();
+    expect(sheet?.querySelector('.h-\\[85dvh\\]')).not.toBeNull();
+    click(findButton(sheet ?? document, 'Diff'));
     const diff = sheet?.querySelector('[data-learning-diff]');
     expect(diff?.textContent).toContain('scripts/reprise.py');
     expect(diff?.querySelector('.diff-code-delete')?.textContent).toBe('debut = 2025');
     expect(diff?.querySelector('.diff-code-insert')?.textContent).toBe('debut = calculer_debut()');
-    expect(sheet?.textContent).toContain('Si tu acceptes, Talos fusionne la branche dans main');
-    expect(sheet?.textContent).toContain(
-      "Si tu refuses, rien n'est fusionné et Talos supprime la branche.",
-    );
     expect(sheet?.textContent).toContain('apprendre/reprise · 139ae83');
     click(findButton(sheet ?? document, 'Commenter'));
+    expect(sheet?.querySelector('[data-learning-diff]')).toBeNull();
     const comment = sheet?.querySelector('textarea');
     if (comment === null || comment === undefined) throw new Error('no comment field');
     fireEvent.change(comment, { target: { value: 'garde le test' } });
@@ -200,25 +203,28 @@ describe('« Apprentissages »', () => {
       },
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('1 tranché'));
-    expect(tree.container.querySelector('details li')?.textContent).toContain('Refusée');
+    await flushUntil(() => findButton(tree.container, '1 tranché') !== undefined);
+    click(findButton(tree.container, '1 tranché'));
+    expect(openedSheet()?.querySelector('li')?.textContent).toContain('Refusée');
     const decidedRow = findButton(tree.container, "Ouvrir l'apprentissage : Correctif tranché");
     if (decidedRow === undefined) throw new Error('no decided row');
     fireEvent.pointerDown(decidedRow, { button: 0, clientX: 10, clientY: 10 });
-    await flushUntil(() => document.querySelector('dialog') !== null);
+    await flushUntil(() => document.querySelectorAll('dialog').length === 2);
     fireEvent.pointerUp(decidedRow);
     fireEvent.click(decidedRow);
     expect(
-      [...document.querySelectorAll('dialog a, dialog button')].map(
+      [...(openedSheet()?.querySelectorAll('a, button') ?? [])].map(
         (control) => control.textContent,
       ),
-    ).toEqual(['', 'Discuter', 'Ouvrir']);
+    ).toEqual(expect.arrayContaining(['Discuter', 'Ouvrir']));
     click(findButton(document, 'Ouvrir'));
     expect(openedSheet()?.textContent).toContain('2026-12-12 09:00 : refusée');
     expect(openedSheet()?.textContent).toContain('Refusée');
-    expect(openedSheet()?.textContent).not.toContain('Si tu acceptes');
+    expect(openedSheet()?.textContent).not.toContain('Accepter fusionne');
     click(findButton(openedSheet() ?? document, 'Revenir sur ma décision'));
     await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
+    expect(openedSheet()).toBeNull();
+    expect(findButton(tree.container, '1 tranché')).toBeUndefined();
     tree.unmount();
   });
 

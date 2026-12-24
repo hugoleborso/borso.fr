@@ -1,7 +1,14 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  type LockHold,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { sessionTable } from './sessions.schema';
 
 const sessionSchema = z.object({
   id: z.guid(),
@@ -21,6 +28,35 @@ const setlistListEnvelope = z.object({
   setlists: z.array(z.object({ id: z.guid() })),
 });
 const entriesEnvelope = z.object({ entries: z.array(z.unknown()) });
+
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+const PRACTICE_BODY = { kind: 'practice', date: '2025-09-08T19:00:00Z' };
+const CONCERT_BODY = {
+  kind: 'concert',
+  date: '2025-09-13T18:30:00Z',
+  venue: 'Place A',
+  capacity: 80,
+  friendsCountPerMember: {},
+};
+
+type AuthenticatedApp = Awaited<ReturnType<typeof buildAuthenticatedApp>>;
+
+async function createSession(
+  { app, cookieHeader }: Pick<AuthenticatedApp, 'app' | 'cookieHeader'>,
+  body: Record<string, unknown>,
+): Promise<z.infer<typeof sessionSchema>> {
+  const response = await jsonRequest(app, '/api/sessions', { method: 'POST', body, cookieHeader });
+  return (await readJson(response, singleEnvelope)).session;
+}
+
+function holdSessionRow(sessionId: string): LockHold {
+  return async (transaction) =>
+    await transaction
+      .select({ id: sessionTable.id })
+      .from(sessionTable)
+      .where(eq(sessionTable.id, sessionId))
+      .for('update');
+}
 
 // @FollowsBlueprint test-back-e2e
 describe('sessions controller (back-e2e)', () => {
@@ -174,6 +210,105 @@ describe('sessions controller (back-e2e)', () => {
     expect((await readJson(update, singleEnvelope)).session.preparedConcertId).toBe(
       concert.session.id,
     );
+  });
+
+  it('keeps a practice and drops the concert it prepares when that concert is deleted', async () => {
+    const band = await buildAuthenticatedApp();
+    const { app, cookieHeader } = band;
+    const deletedConcert = await createSession(band, CONCERT_BODY);
+    const keptConcert = await createSession(band, CONCERT_BODY);
+    const detached = await createSession(band, {
+      ...PRACTICE_BODY,
+      preparedConcertId: deletedConcert.id,
+    });
+    const untouched = await createSession(band, {
+      ...PRACTICE_BODY,
+      preparedConcertId: keptConcert.id,
+    });
+
+    await jsonRequest(app, `/api/sessions/${deletedConcert.id}`, {
+      method: 'DELETE',
+      cookieHeader,
+    });
+
+    const preparedBy = async (id: string): Promise<string | null> => {
+      const response = await jsonRequest(app, `/api/sessions/${id}`, { cookieHeader });
+      return (await readJson(response, singleEnvelope)).session.preparedConcertId;
+    };
+    expect(await preparedBy(detached.id)).toBeNull();
+    expect(await preparedBy(untouched.id)).toBe(keptConcert.id);
+  });
+
+  it('refuses to add a practice that prepares a concert that does not exist', async () => {
+    const band = await buildAuthenticatedApp();
+    const refused = await jsonRequest(band.app, '/api/sessions', {
+      method: 'POST',
+      body: { ...PRACTICE_BODY, preparedConcertId: UNKNOWN_ID },
+      cookieHeader: band.cookieHeader,
+    });
+
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: 'session-not-found' });
+    expect(await testDatabase().select().from(sessionTable)).toEqual([]);
+  });
+
+  it('refuses to link a practice to a concert that does not exist, and changes nothing', async () => {
+    const band = await buildAuthenticatedApp();
+    const practice = await createSession(band, PRACTICE_BODY);
+    const path = `/api/sessions/${practice.id}`;
+    const refused = await jsonRequest(band.app, path, {
+      method: 'PUT',
+      body: { date: '2025-09-09T19:00:00Z', preparedConcertId: UNKNOWN_ID },
+      cookieHeader: band.cookieHeader,
+    });
+
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: 'session-not-found' });
+    const reread = await jsonRequest(band.app, path, { cookieHeader: band.cookieHeader });
+    expect((await readJson(reread, singleEnvelope)).session).toEqual(practice);
+  });
+
+  it('takes the concert a practice already prepares again, and no concert at all', async () => {
+    const band = await buildAuthenticatedApp();
+    const concert = await createSession(band, CONCERT_BODY);
+    const practice = await createSession(band, { ...PRACTICE_BODY, preparedConcertId: concert.id });
+
+    for (const preparedConcertId of [concert.id, null]) {
+      const update = await jsonRequest(band.app, `/api/sessions/${practice.id}`, {
+        method: 'PUT',
+        body: { preparedConcertId },
+        cookieHeader: band.cookieHeader,
+      });
+      expect(update.status).toBe(200);
+      expect((await readJson(update, singleEnvelope)).session.preparedConcertId).toBe(
+        preparedConcertId,
+      );
+    }
+  });
+
+  it('never leaves a practice preparing a concert deleted while the link was written', async () => {
+    const band = await buildAuthenticatedApp();
+    const { app, cookieHeader } = band;
+    const concert = await createSession(band, CONCERT_BODY);
+    const practice = await createSession(band, PRACTICE_BODY);
+
+    const [, removal] = await runSecondWhileFirstWaitsOnHold(
+      holdSessionRow(practice.id),
+      async () =>
+        await jsonRequest(app, `/api/sessions/${practice.id}`, {
+          method: 'PUT',
+          body: { preparedConcertId: concert.id },
+          cookieHeader,
+        }),
+      async () =>
+        await jsonRequest(app, `/api/sessions/${concert.id}`, { method: 'DELETE', cookieHeader }),
+    );
+
+    expect(removal.status).toBe(200);
+    const stored = await testDatabase()
+      .select({ id: sessionTable.id, preparedConcertId: sessionTable.preparedConcertId })
+      .from(sessionTable);
+    expect(stored).toEqual([{ id: practice.id, preparedConcertId: null }]);
   });
 
   it('detaches the setlists on session delete, and keeps them', async () => {

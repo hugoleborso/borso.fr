@@ -1,8 +1,9 @@
 /** @Feature songs */
 
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { PageHeader } from '../molecules/PageHeader';
@@ -12,10 +13,21 @@ import { StatusChip } from '../molecules/StatusChip';
 export interface SongDetailHeaderProps {
   readonly song: Pick<SongRecord, 'id' | 'title' | 'artist' | 'status' | 'deezerAlbumId'>;
   readonly previewUrl: string | null;
+  readonly children: ReactNode;
 }
 
+const ARTIST_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'text-body',
+  long: 'text-meta sm:text-body',
+  longest: 'text-meta sm:text-body',
+};
+
 // @FollowsBlueprint organism-presentational
-export function SongDetailHeader({ song, previewUrl }: SongDetailHeaderProps): JSX.Element {
+export function SongDetailHeader({
+  song,
+  previewUrl,
+  children,
+}: SongDetailHeaderProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
@@ -35,16 +47,27 @@ export function SongDetailHeader({ song, previewUrl }: SongDetailHeaderProps): J
       }
       title={song.title}
       subtitle={
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {song.artist.length > 0 ? <span className="text-body">{song.artist}</span> : null}
+        <span className="mt-1 block">
+          {song.artist.length > 0 ? (
+            <span className={ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)]}>
+              {song.artist}{' '}
+            </span>
+          ) : null}
           <StatusChip status={song.status} />
         </span>
       }
       actions={
-        <ButtonLink to={`/catalog/${song.id}/edit`} variant="secondary" size="sm" icon="edit">
+        <ButtonLink
+          to={`/catalog/${song.id}/edit`}
+          variant="secondary"
+          icon="edit"
+          labelDisplay="wide-only"
+        >
           {t('common.edit')}
         </ButtonLink>
       }
-    />
+    >
+      <div className="flex flex-col gap-2">{children}</div>
+    </PageHeader>
   );
 }

@@ -24,12 +24,12 @@ export function FocusChip({
         type="button"
         onClick={onOpen}
         className={composeClassName(
-          'relative flex items-center gap-1.5 max-w-full min-h-8 px-3 py-1 rounded-full after:absolute after:inset-x-0 after:-inset-y-0.75 border border-line bg-surface text-left text-body-sm font-bold text-ink cursor-pointer',
+          'relative flex items-center gap-1.5 max-w-full min-h-8 px-3 py-1 rounded-full after:absolute after:inset-x-0 after:-inset-y-1.5 border border-line bg-surface text-left text-body-sm font-bold text-ink cursor-pointer',
           isBeyondRecommended && 'border-dashed',
         )}
       >
         <WeatherDot fillClassName={dotClassName} />
-        <span className="min-w-0 break-words">{title}</span>
+        <span className="min-w-0 wrap-anywhere">{title}</span>
         {weatherWords === null ? null : <span className="sr-only">{`, ${weatherWords}`}</span>}
       </button>
     </li>

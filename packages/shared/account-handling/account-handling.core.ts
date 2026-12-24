@@ -2,8 +2,11 @@ import type { PasskeyOptions } from '@better-auth/passkey';
 import type { BetterAuthOptions, BetterAuthPlugin, DBFieldAttribute } from 'better-auth';
 import type { AnonymousOptions } from 'better-auth/plugins/anonymous';
 import type { UsernameOptions } from 'better-auth/plugins/username';
+import { describeThrownValue, listKnownTexts } from '../observability/thrown-value.core';
 
 export const ACCOUNT_HANDLING_BASE_PATH = '/';
+
+const TEXT_FAILURE_TYPE = 'FailureLoggedAsText';
 
 export type UserAdditionalFields = Record<string, DBFieldAttribute>;
 
@@ -34,6 +37,10 @@ export interface AccountEmail {
 
 export type SendAccountEmail = (email: AccountEmail) => Promise<void>;
 
+export type RecordAccountHandlingFailure = (
+  fields: Readonly<Record<string, readonly string[]>>,
+) => void;
+
 export interface AccountHandlingSettings<
   Plugins extends BetterAuthPlugin[],
   Fields extends UserAdditionalFields,
@@ -46,6 +53,7 @@ export interface AccountHandlingSettings<
   readonly passwordHashing?: PasswordHashing;
   readonly allowsPasswordSignUp?: boolean;
   readonly sendAccountEmail?: SendAccountEmail;
+  readonly recordFailure: RecordAccountHandlingFailure;
   readonly socialProviders?: { readonly google?: { readonly clientId: string } };
   readonly userAdditionalFields?: Fields;
   readonly plugins: Plugins;
@@ -55,6 +63,7 @@ export interface BetterAuthAssembly {
   readonly secret: string;
   readonly database: BetterAuthOptions['database'];
   readonly generateId: () => string;
+  readonly printWarning: (message: string) => void;
 }
 
 export type AssembledBetterAuthOptions<
@@ -111,6 +120,51 @@ function buildSocialProviders(
   return google === undefined ? {} : { google: { clientId: google.clientId } };
 }
 
+function buildFailureFields(error: Error): Readonly<Record<string, readonly string[]>> {
+  const failure = describeThrownValue(error);
+  return {
+    'account_handling.failure_types': [failure.type],
+    'account_handling.failure_codes': listKnownTexts(failure.code),
+    'account_handling.failed_queries': listKnownTexts(failure.failedQuery),
+    'account_handling.failure_stacks': listKnownTexts(failure.stack),
+  };
+}
+
+function selectLoggedError(logged: unknown): unknown {
+  if (logged instanceof Error) return logged;
+  return typeof logged === 'object' && logged !== null && 'error' in logged
+    ? logged.error
+    : undefined;
+}
+
+function buildTextFailure(): Error {
+  const failure = new Error(TEXT_FAILURE_TYPE);
+  failure.name = TEXT_FAILURE_TYPE;
+  return failure;
+}
+
+function listLoggedFailures(level: string, logged: readonly unknown[]): readonly Error[] {
+  const errors = logged.map(selectLoggedError).filter((error) => error instanceof Error);
+  return errors.length === 0 && level === 'error' ? [buildTextFailure()] : errors;
+}
+
+function buildFailureReporting(
+  recordFailure: RecordAccountHandlingFailure,
+  printWarning: BetterAuthAssembly['printWarning'],
+): Required<Pick<BetterAuthOptions, 'logger' | 'onAPIError'>> {
+  return {
+    logger: {
+      log: (level, message, ...details: readonly unknown[]) => {
+        for (const failure of listLoggedFailures(level, [message, ...details])) {
+          recordFailure(buildFailureFields(failure));
+        }
+        if (level === 'warn') printWarning(message);
+      },
+    },
+    onAPIError: { throw: true },
+  };
+}
+
 // @FollowsBlueprint core-decision
 export function buildBetterAuthOptions<
   Plugins extends BetterAuthPlugin[],
@@ -140,6 +194,7 @@ export function buildBetterAuthOptions<
       disableSessionRefresh: true,
     },
     rateLimit: { enabled: false },
+    ...buildFailureReporting(settings.recordFailure, assembly.printWarning),
     advanced: {
       useSecureCookies: false,
       cookies: { session_token: { name: settings.session.cookieName } },

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { type StageCardItem, StageItemCard } from './StageItemCard';
 
 const LIGHTS: StageCardItem = {
@@ -25,6 +26,7 @@ function renderCard(item: StageCardItem): void {
       members={[]}
       venueName="Le Garage"
       onSelect={() => undefined}
+      onShowWholeList={() => undefined}
       onHoldingChange={() => undefined}
       onInstalledChange={() => undefined}
       onEdit={() => undefined}
@@ -42,6 +44,14 @@ describe('StageItemCard', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('opens a note cut at two lines whole in the text viewer', () => {
+    const restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 80 });
+    renderCard(LIGHTS);
+    fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
+    expect(screen.getAllByText('The venue runs them.')).toHaveLength(2);
+    restoreLayout();
   });
 
   it('gives any other object the three', () => {

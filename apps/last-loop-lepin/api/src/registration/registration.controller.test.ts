@@ -269,11 +269,16 @@ describe('registration controller', () => {
     expect(early.status).toBe(404);
 
     await click(camille);
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     const unknown = await postJson(app, '/api/me/waiver', camille, {
       editionSlug: REGISTRATION_EDITION,
-      textVersion: '1999-01',
+      textVersion: 'camille@example.test',
     });
+    const written = write.mock.calls.map(([line]) => String(line)).join('');
+    write.mockRestore();
     expect(unknown.status).toBe(422);
+    expect(written).toContain('waiver-version-unknown');
+    expect(written).not.toContain('camille@example.test');
     const accepted = await postJson(app, '/api/me/waiver', camille, {
       editionSlug: REGISTRATION_EDITION,
       textVersion: served.waiver.version,

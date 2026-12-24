@@ -48,12 +48,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Every workspace, then the tooling no workspace owns (`scripts/`,
-      # `.claude/skills/`, `eslint-rules/`). See
+      # `.claude/skills/`, `lint-rules/`). See
       # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
       - run: pnpm run typecheck
       # oxlint over the repository with every rule, the type-aware ones
       # included: one process for every workspace and the files that belong to
-      # none, e.g. scripts/ and eslint-rules/. Defence in depth on top of the
+      # none, e.g. scripts/ and lint-rules/. Defence in depth on top of the
       # commit and push hooks, catching commits that bypassed them. Warnings
       # fail it through `denyWarnings` in .oxlintrc.json. Rung-1 eradication,
       # paired with the hooks, of
@@ -63,7 +63,7 @@ jobs:
       # Formatter drift is part of the gate. A commit made with hooks
       # skipped, or from an editor that is not on oxfmt, fails here.
       - run: pnpm run format:check
-      # The custom lint rules under eslint-rules/ each ship a RuleTester
+      # The custom lint rules under lint-rules/ each ship a RuleTester
       # suite, and the generators under scripts/ carry the same 100% per-file
       # coverage threshold an application's pure modules do. Only CI collects
       # coverage, so this step is where the threshold in `vitest.config.ts`
@@ -551,6 +551,9 @@ jobs:
       # the check reads a range, and `build` checks out at depth 1, where a
       # `--cached` read would be a gate that always passes.
       - run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+      # No interface text the branch adds or edits is longer than the limit.
+      # Older long texts pass until someone edits them. Mirrors pre-commit.
+      - run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
       # Every commit of the range, not the final diff: a merge keeps each branch
       # commit in main's history, so an image added then deleted still lands.
       - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"

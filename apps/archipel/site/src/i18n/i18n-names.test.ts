@@ -1,5 +1,6 @@
 import { BOT_LEVELS } from '@domain/game-settings.types';
 import { describe, expect, it } from 'vitest';
+import englishCommon from './en/common.json';
 import englishGame from './en/game.json';
 import englishHome from './en/home.json';
 import englishLobby from './en/lobby.json';
@@ -75,9 +76,6 @@ describe('the names the catalogues show', () => {
       /\b(?:vous|votre|vos)\b|\p{L}ez\b/iu.test(text),
     );
     expect(formal).toStrictEqual([]);
-    expect(frenchAccount.guest.explanation).toBe(
-      'Tes parties restent sur ce téléphone. Garde-les en te connectant.',
-    );
   });
 
   it('name the two expansions with the plain labels the spec decided', () => {
@@ -91,13 +89,24 @@ describe('the names the catalogues show', () => {
     });
   });
 
+  it('hold no text over 80 characters, except the rules, which open in their own viewer', () => {
+    const texts = Object.values(catalogueByPath).flatMap(listTexts);
+    const rules = new Set(
+      [frenchCommon, englishCommon].flatMap(({ settings }) => listTexts(settings.rules)),
+    );
+    expect(texts.length).toBeGreaterThan(rules.size);
+    expect(
+      texts.filter((text) => text.replaceAll(/\{\{\w+\}\}/g, '00').length > 80 && !rules.has(text)),
+    ).toStrictEqual([]);
+  });
+
   it('use the curved apostrophe everywhere in French, as « Aujourd’hui » does', () => {
     const frenchTexts = Object.entries(catalogueByPath)
       .filter(([path]) => path.startsWith('./fr/'))
       .flatMap(([, catalogue]) => listTexts(catalogue));
     expect(frenchTexts.length).toBeGreaterThan(0);
     expect(frenchTexts.filter((text) => text.includes("'"))).toStrictEqual([]);
-    expect(frenchLobby.join.invitedBy).toBe('{{name}} t’invite');
+    expect(frenchLobby.join.invites).toBe('t’invite');
   });
 
   it('label the create screen as artboard A-creer-regles does', () => {

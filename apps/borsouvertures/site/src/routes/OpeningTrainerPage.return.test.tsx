@@ -92,7 +92,9 @@ it('moves a mission by one for a card missed then found on its return, and store
   act(() => {
     reviewMachine.chooseName('Vienna Game');
   });
-  expect(readMission('Name the opening')).toBe('Name the opening1/8');
+  await vi.waitFor(() => {
+    expect(readMission('Name the opening')).toBe('Name the opening1/8');
+  });
   expect(listTodaysAnswers()).toEqual(['missed']);
 });
 
@@ -103,7 +105,9 @@ it('ends the mission of a training session on the card found on its return', asy
   for (let answered = 1; answered < WORDS_MISSION_COUNT; answered += 1) await answerWord('Attack');
   expect(readSessionCelebrations().map(({ kind }) => kind)).not.toContain('mission-done');
   await answerWord('Attack');
-  expect(readSessionCelebrations()).toContainEqual({ kind: 'mission-done', count: 1 });
+  await vi.waitFor(() => {
+    expect(readSessionCelebrations()).toContainEqual({ kind: 'mission-done', count: 1 });
+  });
   expect(listTodaysAnswers()).toHaveLength(1 + WORDS_MISSION_COUNT);
   await pressButton('Done');
   await pressButton('Coach');

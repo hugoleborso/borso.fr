@@ -11,7 +11,7 @@ export function ArchiveBanner({ backHref, backLabel, title }: ArchiveBannerProps
       <a href={backHref} className="flex min-h-11 items-center text-paper underline">
         {`← ${backLabel}`}
       </a>
-      <span className="truncate">{title}</span>
+      <span className="min-w-0 break-words text-right">{title}</span>
     </div>
   );
 }

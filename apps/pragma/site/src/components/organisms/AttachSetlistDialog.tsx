@@ -53,41 +53,49 @@ export function AttachSetlistDialog({
   const titleKey = onCreateNew === null ? 'setlist.attach.title' : 'setlist.attach.chooseTitle';
 
   return (
-    <Sheet title={t(titleKey)} label={t(titleKey)} isDismissible={false} onClose={onClose}>
-      <div className="flex flex-col gap-2">
-        {onCreateNew === null ? null : (
+    <Sheet
+      title={t(titleKey)}
+      label={t(titleKey)}
+      isDismissible={false}
+      onClose={onClose}
+      subheader={
+        onCreateNew === null ? undefined : (
           <ListRow
             onClick={onCreateNew}
             leading={<Icon name="plus" className="text-accent" />}
             className="rounded-md px-3 py-2.5 hover:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate font-medium text-ink">
+            <span className="min-w-0 flex-1 break-words font-medium text-ink">
               {t('setlist.attach.newForSession')}
             </span>
           </ListRow>
-        )}
-        <ReadStatus outcome={selectReadOutcome([setlistsQuery, sessionsQuery])}>
-          {candidates.length === 0 ? (
-            <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
-          ) : null}
+        )
+      }
+    >
+      <ReadStatus outcome={selectReadOutcome([setlistsQuery, sessionsQuery])}>
+        {candidates.length === 0 ? (
+          <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
+        ) : null}
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {candidates.map((setlist) => (
-            <ListRow
-              key={setlist.id}
-              onClick={() => attach(setlist)}
-              disabled={linkSetlist.isPending}
-              leading={<Icon name="setlist" className="text-ink-soft" />}
-              className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
-            >
-              <span className="min-w-0 flex-1 truncate text-ink">
-                {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
-              </span>
-              <span className="text-meta text-ink-soft">
-                {t('setlist.songCount', { count: setlist.songCount })}
-              </span>
-            </ListRow>
+            <li key={setlist.id}>
+              <ListRow
+                onClick={() => attach(setlist)}
+                disabled={linkSetlist.isPending}
+                leading={<Icon name="setlist" className="text-ink-soft" />}
+                className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
+              >
+                <span className="min-w-0 flex-1 break-words text-ink">
+                  {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
+                </span>
+                <span className="text-meta text-ink-soft">
+                  {t('setlist.songCount', { count: setlist.songCount })}
+                </span>
+              </ListRow>
+            </li>
           ))}
-        </ReadStatus>
-      </div>
+        </ul>
+      </ReadStatus>
     </Sheet>
   );
 }

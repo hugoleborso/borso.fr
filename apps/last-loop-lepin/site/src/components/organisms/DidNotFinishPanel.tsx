@@ -1,23 +1,15 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { initialsAvatar } from '../../lib/initials.utils';
 import { listWhen } from '../../lib/optional.utils';
 import { useCatchupPunch, useRecordDidNotFinish } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
-import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
-import { InitialsAvatar } from '../atoms/InitialsAvatar';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
+import { SegmentedChoice } from '../atoms/SegmentedChoice';
+import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
-import {
-  RUNNER_ROW_CLASS,
-  RUNNER_ROW_DETAIL_CLASS,
-  RUNNER_ROW_NAME_CLASS,
-  RUNNER_ROW_RANK_CLASS,
-} from './runner-row-styles';
 import {
   selectMissedLoop,
   selectOutAtLoop,
@@ -28,33 +20,29 @@ import {
 interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
+  readonly isFinishPrompted: boolean;
 }
 
-interface RunnerRowProps {
-  readonly entry: RankedRunnerDto;
-  readonly loopLabel: string;
-  readonly note: string;
-  readonly children: React.ReactNode;
-}
+type DidNotFinishView = 'pending' | 'out' | 'in-race';
 
-function RunnerRow({ entry, loopLabel, note, children }: RunnerRowProps) {
-  const avatar = initialsAvatar(entry.runner.displayName);
-  return (
-    <div className={RUNNER_ROW_CLASS}>
-      <span className={RUNNER_ROW_RANK_CLASS}>{loopLabel}</span>
-      <div className="flex items-center gap-3 min-w-0">
-        <InitialsAvatar initials={avatar.initials} backgroundColor={avatar.backgroundColor} />
-        <span className={RUNNER_ROW_NAME_CLASS}>{entry.runner.displayName}</span>
-      </div>
-      <span className={RUNNER_ROW_DETAIL_CLASS}>{note}</span>
-      {children}
-    </div>
-  );
-}
+const VIEWS: readonly DidNotFinishView[] = ['pending', 'out', 'in-race'];
+
+const VIEW_LABEL_KEY = {
+  pending: 'admin.did-not-finish.segment.pending',
+  out: 'admin.did-not-finish.segment.out',
+  'in-race': 'admin.did-not-finish.segment.in-race',
+} as const satisfies Readonly<Record<DidNotFinishView, string>>;
+
+const EMPTY_KEY = {
+  pending: 'admin.did-not-finish.pending-empty',
+  out: 'admin.did-not-finish.reinstate-empty',
+  'in-race': 'admin.did-not-finish.withdrawal-empty',
+} as const satisfies Readonly<Record<DidNotFinishView, string>>;
 
 // @FollowsBlueprint organism-mutation-panel
-export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
+export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotFinishPanelProps) {
   const { t } = useTranslation();
+  const [view, setView] = useState<DidNotFinishView>('pending');
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const recordDidNotFinish = useRecordDidNotFinish();
@@ -132,132 +120,108 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
     }
   }
 
-  const failureText = t(failure?.key ?? 'common.error-detail', failure?.parameters);
+  const entriesByView: Readonly<Record<DidNotFinishView, readonly RankedRunnerDto[]>> = {
+    pending: lists.awaitingConfirmation,
+    out: lists.allOut,
+    'in-race': lists.stillRunning,
+  };
+  const isBusy = busySlug !== null;
+  const reinstateButton = (entry: RankedRunnerDto) => (
+    <Button
+      size="small"
+      onClick={() => {
+        reinstate(entry);
+      }}
+      disabled={isBusy}
+    >
+      {t('admin.did-not-finish.catch-up')}
+    </Button>
+  );
+  const rowByView: Readonly<Record<DidNotFinishView, (entry: RankedRunnerDto) => ReactNode>> = {
+    pending: (entry) => (
+      <AdminRunnerRow
+        key={entry.runner.slug}
+        mark={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
+        displayName={entry.runner.displayName}
+        detail={t('admin.did-not-finish.missed-top', { loop: selectOutAtLoop(entry) })}
+        actions={
+          <>
+            {reinstateButton(entry)}
+            <Button
+              variant="danger"
+              size="small"
+              onClick={() => {
+                confirmOut(entry);
+              }}
+              disabled={isBusy}
+            >
+              {t('admin.did-not-finish.confirm-action')}
+            </Button>
+          </>
+        }
+      />
+    ),
+    out: (entry) => (
+      <AdminRunnerRow
+        key={entry.runner.slug}
+        mark={t('common.loop-short', { loop: selectMissedLoop(entry) })}
+        displayName={entry.runner.displayName}
+        detail={t('admin.did-not-finish.reason-line', {
+          reason: t(selectOutReasonKey(entry)),
+          loop: selectMissedLoop(entry),
+        })}
+        actions={reinstateButton(entry)}
+      />
+    ),
+    'in-race': (entry) => (
+      <AdminRunnerRow
+        key={entry.runner.slug}
+        mark={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
+        displayName={entry.runner.displayName}
+        detail={t('admin.did-not-finish.last-loop', { loop: selectOutAtLoop(entry) })}
+        actions={
+          <Button
+            variant="danger"
+            size="small"
+            onClick={() => {
+              withdraw(entry);
+            }}
+            disabled={isBusy}
+          >
+            {t('admin.did-not-finish.withdraw-action')}
+          </Button>
+        }
+      />
+    ),
+  };
+  const shown = entriesByView[view];
+  const isSaidByPrompt = view === 'in-race' && isFinishPrompted;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader
-          title={t('admin.did-not-finish.pending-title')}
-          hint={
-            <span className="font-mono tabular-nums text-ink-3">
-              {t('admin.did-not-finish.pending-count', {
-                runners: lists.awaitingConfirmation.length,
-              })}
-            </span>
-          }
-        />
-        <CardBody className="flex flex-col gap-3">
-          <Show when={failure !== null}>
-            <ErrorText>{failureText}</ErrorText>
-          </Show>
-          <Show when={lists.awaitingConfirmation.length === 0}>
-            <div className="text-ink-3">{t('admin.did-not-finish.pending-empty')}</div>
-          </Show>
-          {lists.awaitingConfirmation.map((entry) => (
-            <RunnerRow
-              key={entry.runner.slug}
-              entry={entry}
-              loopLabel={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
-              note={t('admin.did-not-finish.missed-top', { loop: selectOutAtLoop(entry) })}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="small"
-                  onClick={() => {
-                    reinstate(entry);
-                  }}
-                  disabled={busySlug !== null}
-                >
-                  {t('admin.did-not-finish.catch-up')}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="small"
-                  onClick={() => {
-                    confirmOut(entry);
-                  }}
-                  disabled={busySlug !== null}
-                >
-                  {t('admin.did-not-finish.confirm-action')}
-                </Button>
-              </div>
-            </RunnerRow>
-          ))}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader
-          title={t('admin.did-not-finish.reinstate-title')}
-          hint={
-            <span className="font-mono tabular-nums text-ink-3">
-              {t('admin.did-not-finish.reinstate-count', { runners: lists.allOut.length })}
-            </span>
-          }
-        />
-        <CardBody className="flex flex-col gap-3">
-          <Show when={lists.allOut.length === 0}>
-            <div className="text-ink-3">{t('admin.did-not-finish.reinstate-empty')}</div>
-          </Show>
-          {lists.allOut.map((entry) => (
-            <RunnerRow
-              key={`reinstate-${entry.runner.slug}`}
-              entry={entry}
-              loopLabel={t('common.loop-short', { loop: selectMissedLoop(entry) })}
-              note={t('admin.did-not-finish.reason-line', {
-                reason: t(selectOutReasonKey(entry)),
-                loop: selectMissedLoop(entry),
-              })}
-            >
-              <Button
-                size="small"
-                onClick={() => {
-                  reinstate(entry);
-                }}
-                disabled={busySlug !== null}
-              >
-                {t('admin.did-not-finish.catch-up')}
-              </Button>
-            </RunnerRow>
-          ))}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader
-          title={t('admin.did-not-finish.withdrawal-title')}
-          hint={
-            <span className="font-mono tabular-nums text-ink-3">
-              {t('admin.did-not-finish.in-race-count', { runners: lists.stillRunning.length })}
-            </span>
-          }
-        />
-        <CardBody className="flex flex-col gap-3">
-          <Show when={lists.stillRunning.length === 0}>
-            <div className="text-ink-3">{t('admin.did-not-finish.withdrawal-empty')}</div>
-          </Show>
-          {lists.stillRunning.map((entry) => (
-            <RunnerRow
-              key={entry.runner.slug}
-              entry={entry}
-              loopLabel={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
-              note={t('admin.did-not-finish.last-loop', { loop: selectOutAtLoop(entry) })}
-            >
-              <Button
-                variant="danger"
-                size="small"
-                onClick={() => {
-                  withdraw(entry);
-                }}
-                disabled={busySlug !== null}
-              >
-                {t('admin.did-not-finish.withdraw-action')}
-              </Button>
-            </RunnerRow>
-          ))}
-        </CardBody>
-      </Card>
-    </div>
+    <>
+      <SegmentedChoice
+        label={t('admin.tab.did-not-finish')}
+        options={VIEWS.map((value) => ({
+          value,
+          label: t(VIEW_LABEL_KEY[value], { total: entriesByView[value].length }),
+        }))}
+        selected={view}
+        onSelect={setView}
+      />
+      <Show when={failure !== null}>
+        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+      </Show>
+      <Show when={shown.length === 0 && !isSaidByPrompt}>
+        <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
+      </Show>
+      <Show when={shown.length > 0}>
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners of the chosen state are the one list of this screen.
+          className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-bg-elev p-0"
+        >
+          {shown.map(rowByView[view])}
+        </ul>
+      </Show>
+    </>
   );
 }

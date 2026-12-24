@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
@@ -10,6 +11,7 @@ import { Icon } from '../atoms/Icon';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
 import { listFollowedRunners } from './runner-focus.core';
@@ -22,19 +24,6 @@ const DIALOG_CLASS =
 
 const ROW_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
-
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'live.where.in-race',
-  finisher: 'live.where.finisher',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
-
-// @FollowsBlueprint ref-callback-browser-api
-function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
-  dialog?.showModal();
-  return () => dialog?.close();
-}
 
 interface FollowSheetProps {
   readonly entries: readonly RankedRunnerDto[];
@@ -119,73 +108,78 @@ export function FollowSheet({
         <Show when={shown.length === 0}>
           <p className="m-0 text-ink-3">{t('live.list-empty')}</p>
         </Show>
-        <ul className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
-          {shown.map((entry) => {
-            const standing = selectStanding(entry.status, isRaceOver);
-            const isFollowing = followedSlugs.has(entry.runner.slug);
-            const tone = isFollowing ? 'followed' : 'not-followed';
-            const progress = progressBySlug.get(entry.runner.slug);
-            return (
-              <li
-                key={entry.runner.slug}
-                className={clsx('flex items-center border-b border-line', ROW_TONE[tone])}
-              >
-                <button
-                  type="button"
-                  className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
-                  aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
-                  onClick={() => {
-                    onPick(entry.runner.slug);
-                  }}
+        <Show when={shown.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners to follow are the one list of this sheet.
+            className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0"
+          >
+            {shown.map((entry) => {
+              const standing = selectStanding(entry.status, isRaceOver);
+              const isFollowing = followedSlugs.has(entry.runner.slug);
+              const tone = isFollowing ? 'followed' : 'not-followed';
+              const progress = progressBySlug.get(entry.runner.slug);
+              return (
+                <li
+                  key={entry.runner.slug}
+                  className={clsx('flex items-center border-b border-line', ROW_TONE[tone])}
                 >
-                  <span className="w-[18px] shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
-                    {formatRank(entry.rank, t('common.ex-aequo'))}
-                  </span>
-                  <span
-                    className={clsx(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[15px] font-black uppercase text-paper',
-                      AVATAR_TONE[tone],
-                    )}
+                  <button
+                    type="button"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
+                    aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
+                    onClick={() => {
+                      onPick(entry.runner.slug);
+                    }}
                   >
-                    {initialsAvatar(entry.runner.displayName).initials}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-[15px] font-bold">
-                      {entry.runner.displayName}
+                    <span className="w-8 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                      {formatRank(entry.rank, t('common.ex-aequo'))}
+                    </span>
+                    <span
+                      className={clsx(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[15px] font-black uppercase text-paper',
+                        AVATAR_TONE[tone],
+                      )}
+                    >
+                      {initialsAvatar(entry.runner.displayName).initials}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="break-words text-[15px] font-bold leading-tight">
+                        {entry.runner.displayName}
+                      </span>
+                      {listPresent(progress).map((fraction) => (
+                        <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      ))}
                     </span>
                     {listPresent(progress).map((fraction) => (
-                      <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                      <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
+                        {t('follow.sheet.distance', {
+                          kilometres: formatCoveredKilometres(
+                            loopDistanceMetres,
+                            fraction,
+                            i18n.language,
+                          ),
+                        })}
+                      </span>
                     ))}
-                  </span>
-                  {listPresent(progress).map((fraction) => (
-                    <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
-                      {t('follow.sheet.distance', {
-                        kilometres: formatCoveredKilometres(
-                          loopDistanceMetres,
-                          fraction,
-                          i18n.language,
-                        ),
-                      })}
-                    </span>
-                  ))}
-                  <Show when={progress === undefined}>
-                    <span className="shrink-0 font-mono text-[12px] uppercase">
-                      {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
-                    </span>
-                  </Show>
-                </button>
-                <FollowStar
-                  runnerName={entry.runner.displayName}
-                  isFollowing={isFollowing}
-                  isPending={isFollowPending}
-                  onToggle={() => {
-                    onToggleFollow(entry.runner.slug, isFollowing);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
+                    <Show when={progress === undefined}>
+                      <span className="shrink-0 font-mono text-[12px] uppercase">
+                        <StandingMark standing={standing} />
+                      </span>
+                    </Show>
+                  </button>
+                  <FollowStar
+                    runnerName={entry.runner.displayName}
+                    isFollowing={isFollowing}
+                    isPending={isFollowPending}
+                    onToggle={() => {
+                      onToggleFollow(entry.runner.slug, isFollowing);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Show>
         <FollowAlertSwitch />
       </div>
     </dialog>

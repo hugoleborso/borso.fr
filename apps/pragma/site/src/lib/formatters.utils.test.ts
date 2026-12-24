@@ -6,6 +6,7 @@ import {
   formatTimeAgo,
   formatSessionDate,
   formatSessionDateTime,
+  formatUpcomingDate,
   isDueDatePast,
 } from './formatters.utils';
 
@@ -25,6 +26,23 @@ describe('formatters.utils', () => {
 
     it('returns the input untouched when the ISO string is malformed', () => {
       expect(formatSessionDate('not-a-date', 'en-GB')).toBe('not-a-date');
+    });
+  });
+
+  describe('formatUpcomingDate', () => {
+    const NOW = new Date('2026-12-23T12:00:00Z').getTime();
+
+    it('leaves the year out for a date less than a year ahead', () => {
+      expect(formatUpcomingDate('2026-12-30T12:00:00Z', NOW, 'fr')).toBe('mer. 30 déc.');
+      expect(formatUpcomingDate('2027-12-22T12:00:00Z', NOW, 'fr')).toBe('mer. 22 déc.');
+    });
+
+    it('keeps the year for a date a year ahead or more', () => {
+      expect(formatUpcomingDate('2027-12-23T12:00:00Z', NOW, 'fr')).toBe('jeu. 23 déc. 2027');
+    });
+
+    it('returns the input untouched when the ISO string is malformed', () => {
+      expect(formatUpcomingDate('not-a-date', NOW, 'fr')).toBe('not-a-date');
     });
   });
 

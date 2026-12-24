@@ -36,6 +36,7 @@ function renderForm(overrides: Partial<Parameters<typeof MemberEditForm>[0]> = {
     saveError: null,
     onSave,
     onCancel: vi.fn(),
+    failure: null,
     onInstrumentsChanged,
     ...overrides,
   };
@@ -83,6 +84,12 @@ describe('MemberEditForm', () => {
     renderForm({ mode: 'edit', initialValues: { firstName: 'Ada', color: '#112233' } });
     expect(screen.getByText('Bass')).toBeTruthy();
     expect(screen.getByText('Keys')).toBeTruthy();
+  });
+
+  it('puts the first name and the colour on one row, with no technical word', () => {
+    renderForm();
+    const row = readFirstNameField().closest('.grid');
+    expect(row?.contains(readInputByLabel('Color'))).toBe(true);
   });
 
   it('hands the typed values to onSave', async () => {

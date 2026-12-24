@@ -34,7 +34,7 @@ export function SetlistSummaryRow({
         <Icon name="setlist" size="md" className="text-ink-soft" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-display text-title text-ink leading-tight truncate">
+            <span className="font-display text-title text-ink leading-tight min-w-0 break-words">
               {selectSetlistDisplayName(name, t('setlist.untitled'))}
             </span>
             {isVoting ? (
@@ -43,7 +43,7 @@ export function SetlistSummaryRow({
               </Badge>
             ) : null}
           </div>
-          <div className="text-meta text-ink-soft mt-0.5 truncate">
+          <div className="text-meta text-ink-soft mt-0.5 break-words">
             {t('setlist.songCount', { count: songCount })}
             {sessionsLabel === null ? null : ` · ${sessionsLabel}`}
           </div>

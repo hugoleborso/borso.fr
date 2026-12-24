@@ -107,6 +107,23 @@ describe('the setlist editor page', () => {
     for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
+  it('pins the view tabs with the title, so the list slides under them', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
+    const header = title.closest('header');
+    if (header === null) throw new Error('no page header');
+    expect(
+      within(header)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Songs', 'Lineup', 'My part']);
+    fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
+    expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+
   it('copies the running order with each key, and says so', async () => {
     const writeText = stubClipboard(vi.fn().mockResolvedValue(undefined));
     stubSetlistApi();

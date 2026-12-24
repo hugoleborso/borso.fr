@@ -2,19 +2,13 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { isDecisionRevocable, type ProposalDecision } from '@domain/proposal.core';
-import { DecidedProposalRow } from '../molecules/DecidedProposalRow';
-import { FoldedSection } from '../molecules/FoldedSection';
+import type { ProposalDecision } from '@domain/proposal.core';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { ProposalSwipeCard } from '../molecules/ProposalSwipeCard';
 import { QueryState } from '../molecules/QueryState';
-import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { toIsoDay } from '../../lib/calendar-day.utils';
-import {
-  useCancelProposalDecision,
-  useDecideProposal,
-  useProposals,
-} from '../../lib/queries/proposals.queries';
+import { useDecideProposal, useProposals } from '../../lib/queries/proposals.queries';
 import {
   partitionProposals,
   PROPOSAL_SHEET_ACTION,
@@ -24,8 +18,6 @@ import {
   selectProposalLabelKey,
   selectReasonText,
   selectSheetDecisions,
-  selectStatusLabelKey,
-  selectStatusTone,
 } from './proposal-board.core';
 
 // @FollowsBlueprint organism-mutation-panel
@@ -34,16 +26,13 @@ export function PendingProposalList(): JSX.Element {
   const navigate = useNavigate();
   const proposals = useProposals();
   const decideProposal = useDecideProposal();
-  const cancelDecision = useCancelProposalDecision();
   const [today] = useState(() => toIsoDay(new Date()));
   if (proposals.data === undefined) {
     return <QueryState isPending={proposals.isPending} onRetry={() => void proposals.refetch()} />;
   }
-  const { pending, expired, decided } = partitionProposals(proposals.data, today);
-  const isWriting = decideProposal.isPending || cancelDecision.isPending;
+  const { pending } = partitionProposals(proposals.data, today);
   const isDecisionWriting = (slug: string): boolean =>
-    (decideProposal.isPending && decideProposal.variables.slug === slug) ||
-    (cancelDecision.isPending && cancelDecision.variables.slug === slug);
+    decideProposal.isPending && decideProposal.variables.slug === slug;
   const openProposal = (slug: string): void => {
     void navigate(`${PROPOSALS_PATH}/${slug}`);
   };
@@ -51,12 +40,12 @@ export function PendingProposalList(): JSX.Element {
     decideProposal.mutate({ slug, decision });
   };
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 min-h-0">
       {pending.length === 0 ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('proposals.board.empty')}</p>
       ) : (
         <>
-          <ul className="flex flex-col gap-3 m-0 p-0 list-none">
+          <ScrollingList className="flex flex-col gap-3 *:shrink-0">
             {pending.map((proposal) => {
               const { hasChoices, nameKey } = selectProposalCardIntent(proposal.options);
               const category = t(selectProposalLabelKey(proposal.slug, proposal.category));
@@ -72,7 +61,7 @@ export function PendingProposalList(): JSX.Element {
                       : category
                   }
                   title={proposal.title}
-                  reason={selectReasonText(proposal.why)}
+                  reason={selectReasonText(proposal.why, proposal.pageTitles)}
                   hasChoices={hasChoices}
                   accessibleName={t(nameKey, { title: proposal.title })}
                   refuseLabel={t('proposals.refuse')}
@@ -101,47 +90,9 @@ export function PendingProposalList(): JSX.Element {
                 />
               );
             })}
-          </ul>
+          </ScrollingList>
           <p className="m-0 text-center text-caption text-ink-muted">{t('proposals.board.hint')}</p>
         </>
-      )}
-      {expired.length === 0 ? null : (
-        <FoldedSection label={t('proposals.expired', { count: expired.length })}>
-          {expired.map((proposal) => (
-            <DecidedProposalRow
-              key={proposal.slug}
-              title={proposal.title}
-              statusLabel={t('proposals.status.expired')}
-              statusTone="outline"
-              decisions={proposal.decisions}
-            />
-          ))}
-        </FoldedSection>
-      )}
-      {decided.length === 0 ? null : (
-        <FoldedSection label={t('proposals.history', { count: decided.length })}>
-          {decided.map((proposal) => {
-            const isRevocable = isDecisionRevocable(proposal.status);
-            return (
-              <DecidedProposalRow
-                key={proposal.slug}
-                title={proposal.title}
-                statusLabel={t(selectStatusLabelKey(proposal.status))}
-                statusTone={selectStatusTone(proposal.status)}
-                decisions={proposal.decisions}
-                action={
-                  isRevocable ? (
-                    <RevokeDecisionButton
-                      label={t('proposals.revoke')}
-                      isDisabled={isWriting}
-                      onRevoke={() => cancelDecision.mutate({ slug: proposal.slug })}
-                    />
-                  ) : undefined
-                }
-              />
-            );
-          })}
-        </FoldedSection>
       )}
     </div>
   );

@@ -296,6 +296,10 @@ for app in $changed_app_slugs; do
     pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
 done
 
+# CI lints every commit of the branch, and the scopes are the folders of apps/,
+# so renaming an app refuses its earlier commits.
+start_gate commitlint pnpm exec commitlint --from origin/main --to HEAD
+
 # The tests of infra/cdk, infra/shared and the tooling this push affects. Their
 # coverage gate runs in CI.
 if echo "$changed" | grep -q '^infra/cdk/'; then
@@ -308,7 +312,7 @@ if echo "$changed" | grep -qE '^infra/(cdk|shared)/'; then
   start_gate infra-shared pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base"
 fi
 
-if echo "$changed" | grep -qE '^(scripts|eslint-rules)/'; then
+if echo "$changed" | grep -qE '^(scripts|lint-rules)/'; then
   start_gate tooling pnpm exec vitest run --changed "$push_base"
 fi
 

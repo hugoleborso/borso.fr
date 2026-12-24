@@ -123,7 +123,7 @@ export async function completeSignIn(
   await purgeExpiredSessions(now);
   const expiresAt = await findSessionExpiry(session.token);
   if (expiresAt === null) throw new Error('the session just opened was not found');
-  addWideEventFields({ 'account.id': account.id });
+  addWideEventFields({ 'auth.is_signed_in': true });
   return {
     sessionToken: session.token,
     setCookieHeaders: session.setCookieHeaders,
@@ -148,7 +148,7 @@ async function takeOverPasswordAccount(
   if (takenAccountId === null) return null;
   await deleteAccountSessions(takenAccountId, executor);
   await forgetSignInAttempts(normalisedEmail, executor);
-  addWideEventFields({ 'auth.password_account_taken_over': takenAccountId });
+  addWideEventFields({ 'auth.is_password_account_taken_over': true });
   return takenAccountId;
 }
 
@@ -162,7 +162,7 @@ async function releaseEmailFromOtherAccount(
   await deleteAccountSessions(releasingAccountId, executor);
   await deletePasswordCredential(executor, releasingAccountId);
   await deleteSignInUser(executor, releasingAccountId);
-  addWideEventFields({ 'auth.email_released_from_account': releasingAccountId });
+  addWideEventFields({ 'auth.is_email_released': true });
 }
 
 interface EnsuredGoogleAccount {

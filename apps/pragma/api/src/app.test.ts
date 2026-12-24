@@ -1,7 +1,11 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { buildAuthenticatedApp, jsonRequest } from '../../test/auth-utils';
+import { testDatabase, truncateAllTables } from '../../test/database-utils';
 import { createApp } from './app';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
+const createdSongSchema = z.object({ song: z.object({ id: z.guid() }) });
 
 describe('createApp — the seeding route is reachable only where ALLOW_TEST_SEED is exactly "1"', () => {
   const originalFlag = process.env[TEST_SEED_FLAG];
@@ -50,5 +54,49 @@ describe('createApp — the seeding route is reachable only where ALLOW_TEST_SEE
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body).toEqual({ ok: true });
+  });
+});
+
+function readEvents(write: { readonly mock: { readonly calls: readonly unknown[][] } }): unknown[] {
+  return write.mock.calls.map(([line]) => {
+    const writtenEvent: unknown = JSON.parse(String(line));
+    return writtenEvent;
+  });
+}
+
+describe('createApp — business context of the wide event', () => {
+  beforeEach(async () => {
+    await truncateAllTables(testDatabase());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('tells the member, the song and the fields it changed, and never the title', async () => {
+    const band = await buildAuthenticatedApp('Hugo');
+    const created = await jsonRequest(band.app, '/api/songs', {
+      method: 'POST',
+      cookieHeader: band.cookieHeader,
+      body: { title: 'Zombie', artist: 'The Cranberries', status: 'rehearsed' },
+    });
+    const { song } = createdSongSchema.parse(await created.json());
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await jsonRequest(band.app, `/api/songs/${song.id}`, {
+      method: 'PUT',
+      cookieHeader: band.cookieHeader,
+      body: { title: 'Linger' },
+    });
+
+    expect(readEvents(write)).toContainEqual(
+      expect.objectContaining({
+        'member.id': expect.any(String),
+        'song.id': song.id,
+        'song.changed': ['title'],
+        outcome: 'success',
+      }),
+    );
+    expect(JSON.stringify(readEvents(write))).not.toMatch(/linger|zombie|hugo/i);
   });
 });

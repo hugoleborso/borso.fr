@@ -16,7 +16,7 @@ export function RosterMark({ player, isSeated, label, onPress }: RosterMarkProps
         type="button"
         aria-label={label}
         onClick={onPress}
-        className="flex max-w-full cursor-pointer justify-center"
+        className="flex max-w-full cursor-pointer justify-center rounded-chip outline-offset-2 focus-visible:outline-2 focus-visible:outline-text"
       >
         <NamedMark
           avatar={player.avatar}

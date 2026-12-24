@@ -60,9 +60,30 @@ const ENTRIES_BY_SETLIST: Readonly<Record<string, unknown[]>> = {
   [FIRST_HALF.id]: [entry('entry-a', 'song-a', 0)],
   [ENCORE.id]: [entry('entry-b', 'song-b', 0)],
 };
-const answered: { setlists: readonly unknown[]; entries: readonly unknown[] } = {
+const TAKE = {
+  id: 'take-1',
+  songId: 'song-a',
+  sessionId: SESSION.id,
+  memberId: 'member-1',
+  authorName: 'Hugo',
+  objectKey: 'take/song-a/take-1.webm',
+  contentType: 'audio/webm',
+  durationSeconds: 200,
+  recordedAt: SESSION.date,
+  createdAt: SESSION.date,
+  commentCount: 0,
+};
+interface PracticeAnswers {
+  setlists: readonly unknown[];
+  entries: readonly unknown[];
+  comments: readonly unknown[];
+  takes: readonly unknown[];
+}
+const answered: PracticeAnswers = {
   setlists: [SETLIST],
   entries: ENTRIES,
+  comments: [],
+  takes: [],
 };
 const PRACTICE_STORAGE_KEY = `pragma.practice.${SESSION.id}`;
 
@@ -83,8 +104,8 @@ function answerPracticeApi(request: Request): Response {
   if (pathname === '/api/songs') return jsonResponse({ songs: SONGS });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/instruments') return jsonResponse({ instruments: [] });
-  if (pathname === '/api/transition-comments') return jsonResponse({ comments: [] });
-  if (pathname === '/api/takes') return jsonResponse({ takes: [] });
+  if (pathname === '/api/transition-comments') return jsonResponse({ comments: answered.comments });
+  if (pathname === '/api/takes') return jsonResponse({ takes: answered.takes });
   return new Response(null, { status: 404 });
 }
 
@@ -109,6 +130,8 @@ describe('practice mode', () => {
     localStorage.clear();
     answered.setlists = [SETLIST];
     answered.entries = ENTRIES;
+    answered.comments = [];
+    answered.takes = [];
     stub = stubFetch((request) => Promise.resolve(answerPracticeApi(request)));
   });
 
@@ -128,6 +151,61 @@ describe('practice mode', () => {
     const rootStyle = document.documentElement.style;
     expect(rootStyle.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toBe('101px');
     vi.restoreAllMocks();
+  });
+
+  it('fits the screen, and scrolls its takes alone', async () => {
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+    expect(document.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+  });
+
+  it('gives up a line of each note on a short screen before the takes lose their row', async () => {
+    answered.entries = [{ ...ENTRIES[0], notes: 'Capo 2, then no drums' }, ENTRIES[1]];
+    answered.comments = [{ songAId: 'song-a', songBId: 'song-b', comment: 'Hold the last chord' }];
+    renderPracticeMode();
+    const notes = [
+      await screen.findByText('Capo 2, then no drums'),
+      await screen.findByText('Into the next song: Hold the last chord'),
+    ];
+    for (const { classList } of notes) {
+      expect(classList.contains('line-clamp-2')).toBe(true);
+      expect(classList.contains('[@media(height<48rem)]:line-clamp-1')).toBe(true);
+    }
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
+    expect(takes.classList.contains('min-h-20.5')).toBe(true);
+    expect(takes.classList.contains('min-h-0')).toBe(false);
+  });
+
+  it('puts the two notes side by side on a short screen, so the next song keeps its lines', async () => {
+    answered.entries = [{ ...ENTRIES[0], notes: 'Capo 2, then no drums' }, ENTRIES[1]];
+    answered.comments = [{ songAId: 'song-a', songBId: 'song-b', comment: 'Hold the last chord' }];
+    renderPracticeMode();
+    const note = await screen.findByText('Capo 2, then no drums');
+    const notes = note.closest('.empty\\:hidden');
+    expect(notes?.contains(await screen.findByText(/Hold the last chord/))).toBe(true);
+    expect(notes?.classList.contains('[@media(height<48rem)]:grid-flow-col')).toBe(true);
+    expect(notes?.classList.contains('[@media(height<48rem)]:auto-cols-fr')).toBe(true);
+  });
+
+  it('writes the next song whole, under the takes', async () => {
+    renderPracticeMode();
+    const next = await screen.findByText(/^Next: Valerie/);
+    expect(next.classList.contains('break-words')).toBe(true);
+    expect(next.className).not.toContain('line-clamp');
+    expect(next.parentElement?.querySelector(':scope > button')).toBeNull();
+    const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
+    expect(takes.contains(next)).toBe(false);
+  });
+
+  it('leaves the date and the session out of its takes, which are all of this practice', async () => {
+    answered.takes = [TAKE];
+    renderPracticeMode();
+    const take = await screen.findByRole('button', { name: /3:20/ });
+    expect(take.textContent).toMatch(/^3:20\s· Hugo$/);
   });
 
   it('starts on the first song, and Next song moves on without writing to the server', async () => {
@@ -196,7 +274,7 @@ describe('practice mode', () => {
 
   it.each([
     ['its song', () => ENTRIES.slice(1), 'Valerie'],
-    ['every song', () => [], /^Practice mode opens on/],
+    ['every song', () => [], /^Available on the day/],
   ])(
     'keeps the note sheet open over its text when another member removes %s',
     async (_case, left, shownBehind) => {

@@ -163,9 +163,10 @@ describe('the Add songs sheet', () => {
     expect(checkbox('Dreams')).toBeTruthy();
   });
 
-  it('dims a song already in the setlist under another chip, and it cannot be picked', () => {
+  it('dims a song already in the setlist under another filter, and it cannot be picked', () => {
     render(<SetlistSongPicker {...buildProps()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Rehearsed' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter: / }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rehearsed' }));
     const alreadyIn = screen.getByRole('checkbox', { name: /Already in this setlist · 01/ });
     expect(alreadyIn.hasAttribute('disabled')).toBe(true);
   });

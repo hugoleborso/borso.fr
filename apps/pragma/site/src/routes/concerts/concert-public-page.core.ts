@@ -20,8 +20,6 @@ export type PosterContentType = (typeof POSTER_CONTENT_TYPES)[number];
 const BYTES_PER_MEBIBYTE = 1_048_576;
 export const POSTER_MAX_BYTES = CONCERT_POSTER_MAX_MEBIBYTES * BYTES_PER_MEBIBYTE;
 
-export const DRAW_WINNER_COUNT = 3;
-
 export const PUBLIC_MESSAGE_MAX_LENGTH = CONCERT_PUBLIC_MESSAGE_MAX_LENGTH;
 
 export type PosterRefusalKey = 'sessions.posterWrongType' | 'sessions.posterTooLarge';
@@ -59,20 +57,6 @@ export class PosterRefusal extends Error {
     this.name = 'PosterRefusal';
     this.refusalKey = refusalKey;
   }
-}
-
-export function pickDrawWinners<Entry>(
-  entries: readonly Entry[],
-  random: () => number,
-  count: number = DRAW_WINNER_COUNT,
-): readonly Entry[] {
-  const pool = [...entries];
-  const winners: Entry[] = [];
-  while (winners.length < count && pool.length > 0) {
-    const index = Math.floor(random() * pool.length);
-    winners.push(...pool.splice(index, 1));
-  }
-  return winners;
 }
 
 export function normaliseMessage(message: string): string | null {

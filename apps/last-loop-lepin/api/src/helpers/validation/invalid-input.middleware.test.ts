@@ -1,7 +1,8 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { recordWideEvents } from '../observability/wide-event.middleware';
 import { answerInvalidInput } from './invalid-input.middleware';
 
 const app = new Hono().post(
@@ -33,6 +34,26 @@ describe('answerInvalidInput', () => {
         ],
       },
     });
+  });
+
+  it('is told on the wide event as an input refusal, with none of what was typed', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    await new Hono()
+      .use('*', recordWideEvents)
+      .route('/', app)
+      .request('/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 7, email: 'ada@example.test' }),
+      });
+
+    const line = String(write.mock.calls[0]?.[0]);
+    write.mockRestore();
+    expect(JSON.parse(line)).toMatchObject({
+      outcome: 'refused',
+      'refusal.reason': 'invalid-input',
+    });
+    expect(line).not.toContain('ada@example.test');
   });
 
   it('lets a valid body through to the route', async () => {

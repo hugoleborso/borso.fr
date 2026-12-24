@@ -2,6 +2,7 @@
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -13,6 +14,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { outbox } from '../../lib/api.client';
 import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
+import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { ImprovementsPage } from './ImprovementsPage';
 
 const DARK_MODE = {
@@ -31,6 +33,7 @@ const CRASH_ON_RELOAD = {
   id: 'improvement-crash',
   title: 'Setlist crashes on reload',
   kind: 'bug',
+  details: 'The list stays blank after a reload.',
   voteCount: 1,
 };
 const SHIPPED_PLACEHOLDER = {
@@ -107,6 +110,18 @@ describe('the improvements page', () => {
     expect(within(sheet).getByLabelText('Title')).toHaveProperty('value', 'Dark mode on stage');
   });
 
+  it('keeps the details of an improvement on two lines, and opens them whole', async () => {
+    const restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 900 });
+    renderImprovementsPage();
+    const details = await screen.findByText('The list stays blank after a reload.');
+    expect(details.classList.contains('line-clamp-2')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
+    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe(
+      'The list stays blank after a reload.',
+    );
+    restoreLayout();
+  });
+
   it('marks a bug report in the list and leaves an idea unmarked', async () => {
     renderImprovementsPage();
     const bugRow = (await screen.findByText('Setlist crashes on reload')).closest('li');
@@ -128,6 +143,16 @@ describe('the improvements page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const creation = stub?.calls.find((request) => request.method === 'POST');
     expect(await creation?.clone().json()).toMatchObject({ title: 'Crash', kind: 'bug' });
+  });
+
+  it('keeps the counts in the menu of its one filter button', async () => {
+    const user = userEvent.setup();
+    renderImprovementsPage();
+    await screen.findByText('Dark mode on stage');
+    await user.click(screen.getByRole('button', { name: 'Filter: Open (2)' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'shipped (1)' }));
+    expect(screen.getByText('Lineup placeholder is empty')).toBeTruthy();
+    expect(screen.queryByText('Dark mode on stage')).toBeNull();
   });
 
   it('hides shipped improvements until Shipped or All is picked', async () => {

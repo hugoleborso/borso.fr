@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TranslationKey } from '../i18n/i18n.utils';
 import {
-  buildFilmstripSummary,
   buildProofChipText,
   buildProofKey,
   countChallengesOfKind,
@@ -13,6 +12,7 @@ import {
   isMediaProof,
   listAvailableYears,
   listChallengeNoteKeys,
+  listChosenCoverImages,
   listMonthCoverImages,
   listProofLabelKeys,
   listProofSections,
@@ -253,6 +253,15 @@ describe('selectFeaturedMonth', () => {
   });
 });
 
+describe('listChosenCoverImages', () => {
+  it('lists the cover a month names, and never lends a photo of a challenge', () => {
+    expect(listChosenCoverImages(month(['done'], { coverImage: '/media/cover.jpg' }))).toEqual([
+      '/media/cover.jpg',
+    ]);
+    expect(listChosenCoverImages(month(['done']))).toEqual([]);
+  });
+});
+
 describe('listMonthCoverImages', () => {
   it('uses the explicit cover when the month names one', () => {
     const withCover = month(['done'], { coverImage: '/media/cover.jpg' });
@@ -410,20 +419,6 @@ describe('buildProofChipText', () => {
 
   it('shows the value of any other proof', () => {
     expect(buildProofChipText({ type: 'note', value: 'Short note' }, 'Ignored')).toBe('Short note');
-  });
-});
-
-describe('buildFilmstripSummary', () => {
-  it('joins the visible titles with a middle dot', () => {
-    expect(buildFilmstripSummary(['One', 'Two'], 2)).toBe('One · Two');
-  });
-
-  it('counts the titles that did not fit', () => {
-    expect(buildFilmstripSummary(['One', 'Two', 'Three', 'Four'], 2)).toBe('One · Two +2');
-  });
-
-  it('shows nothing extra when there are fewer titles than places', () => {
-    expect(buildFilmstripSummary(['One'], 2)).toBe('One');
   });
 });
 

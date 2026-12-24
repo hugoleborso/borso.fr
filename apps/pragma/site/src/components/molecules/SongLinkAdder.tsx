@@ -21,11 +21,11 @@ export function SongLinkAdder({
 }: SongLinkAdderProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <fieldset className="border border-rule rounded-md p-3">
+    <fieldset className="flex min-h-36 min-w-0 flex-col border border-rule rounded-md p-3">
       <legend className="text-label tracking-wider uppercase text-ink-soft font-medium px-2">
         {t('catalog.linksTitle')}
       </legend>
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-2">
         <Input
           type="url"
           placeholder={t('catalog.linkPlaceholder')}

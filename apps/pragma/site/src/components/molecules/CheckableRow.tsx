@@ -30,8 +30,8 @@ export function CheckableRow(props: CheckableRowProps): JSX.Element {
       <CheckboxButton className={ROW_CLASS}>
         {props.leading}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-title text-ink">{props.title}</span>
-          <span className="block truncate text-meta text-ink-soft">{props.detail}</span>
+          <span className="block break-words font-display text-title text-ink">{props.title}</span>
+          <span className="block break-words text-meta text-ink-soft">{props.detail}</span>
         </span>
         <span
           aria-hidden="true"

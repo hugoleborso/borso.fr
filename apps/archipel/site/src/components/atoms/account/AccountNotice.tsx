@@ -6,7 +6,7 @@ const notice = cva('text-left text-sm', {
     tone: {
       refusal: 'rounded-card border-l-4 border-red-800 bg-white/50 px-3 py-2 text-red-900',
       success: 'rounded-card border-sea text-ink border-l-4 bg-white/50 px-3 py-2',
-      sent: 'rounded-panel bg-done-raised border-done-edge text-ink shadow-panel flex items-start gap-2.5 border-[1.5px] p-2.5',
+      sent: 'rounded-panel bg-done-raised text-ink shadow-panel flex items-start gap-2.5 p-3',
     },
   },
 });

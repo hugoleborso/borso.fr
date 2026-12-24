@@ -5,6 +5,7 @@ import {
   newTaskDraftKey,
   findAssignee,
   findSongTitle,
+  findTaskGroup,
   formValuesFromTask,
   payloadFromFormValues,
   selectFormAfterDeletion,
@@ -205,5 +206,35 @@ describe('isOwnTasksView', () => {
   it('knows My tasks from Everyone', () => {
     expect(isOwnTasksView('my')).toBe(true);
     expect(isOwnTasksView('everyone')).toBe(false);
+  });
+});
+
+describe('findTaskGroup', () => {
+  const groups = [
+    {
+      memberId: 'member-1',
+      memberName: 'Ada',
+      memberColor: UNASSIGNED_COLUMN_COLOR,
+      openCount: 1,
+      tasks: [],
+    },
+    {
+      memberId: null,
+      memberName: 'Unassigned',
+      memberColor: UNASSIGNED_COLUMN_COLOR,
+      openCount: 0,
+      tasks: [],
+    },
+  ];
+
+  it('finds the picked member, the unassigned tasks included', () => {
+    expect(findTaskGroup(groups, 'member-1')?.memberName).toBe('Ada');
+    expect(findTaskGroup(groups, null)?.memberName).toBe('Unassigned');
+  });
+
+  it('falls back to the first member, and to nothing with no group', () => {
+    expect(findTaskGroup(groups, undefined)?.memberName).toBe('Ada');
+    expect(findTaskGroup(groups, 'gone')?.memberName).toBe('Ada');
+    expect(findTaskGroup([], undefined)).toBeNull();
   });
 });

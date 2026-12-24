@@ -3,8 +3,11 @@
  * @DependsOnExternal aws-ssm
  */
 
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '@borso/shared/observability/thrown-value';
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import {
   basicAuthorization,
@@ -61,14 +64,19 @@ async function mintToken(
   fetcher: ExternalFetcher,
   nowMillis: number,
 ): Promise<SpotifyToken | null> {
-  const response = await fetcher(SPOTIFY_TOKEN_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: basicAuthorization(credentials),
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: 'grant_type=client_credentials',
-  });
+  const response = await measureOutboundCall(
+    'spotify',
+    async () =>
+      await fetcher(SPOTIFY_TOKEN_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: basicAuthorization(credentials),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials',
+      }),
+  );
+  addWideEventFields({ 'spotify.token_status_code': response.status });
   if (!response.ok) return null;
   const body: unknown = await response.json();
   return readSpotifyToken(body, nowMillis);
@@ -91,7 +99,8 @@ export async function resolveSpotifyTrackId(
     const failure = describeThrownValue(error);
     addWideEventFields({
       'spotify.failure': [failure.type],
-      'spotify.failure_message': [failure.message],
+      'spotify.failure_code': listKnownTexts(failure.code),
+      'spotify.failure_stack': listKnownTexts(failure.stack),
     });
     return null;
   }
@@ -115,9 +124,14 @@ async function askSpotifyForTrackId(
   const token = hasUsableToken ? state.token : await mintToken(credentials, fetcher, nowMillis);
   if (token === null) return null;
   state.token = token;
-  const response = await fetcher(buildIsrcSearchUrl(SPOTIFY_SEARCH_URL, isrc, SEARCH_LIMIT), {
-    headers: { Authorization: `Bearer ${token.accessToken}`, Accept: 'application/json' },
-  });
+  const response = await measureOutboundCall(
+    'spotify',
+    async () =>
+      await fetcher(buildIsrcSearchUrl(SPOTIFY_SEARCH_URL, isrc, SEARCH_LIMIT), {
+        headers: { Authorization: `Bearer ${token.accessToken}`, Accept: 'application/json' },
+      }),
+  );
+  addWideEventFields({ 'spotify.status_code': response.status });
   if (!response.ok) return null;
   const body: unknown = await response.json();
   return readFirstTrackId(body);

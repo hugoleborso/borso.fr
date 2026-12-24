@@ -92,7 +92,7 @@ refused-body shape is still the library's serialisation.
 
 **Proposed:** two changes, one per branch.
 
-- A rule under `eslint-rules/` that refuses a `zValidator` call with fewer than three arguments in `apps/*/api/src`. Each app then states its refused-body shape in its own hook, and a library change to how a `ZodError` serialises can no longer reach a client unseen. That is level 2 for the error-body half.
+- A rule under `lint-rules/` that refuses a `zValidator` call with fewer than three arguments in `apps/*/api/src`. Each app then states its refused-body shape in its own hook, and a library change to how a `ZodError` serialises can no longer reach a client unseen. That is level 2 for the error-body half.
 - A pre-commit check that refuses a commit whose `pnpm-lock.yaml` diff raises the major version of a direct or catalog dependency alongside any other version change. A major then travels alone, in a commit whose message can name its migration guide, and can no longer pass as one row of a sweep checked by typecheck.
 
 **Proof it can fail:** with the four schema files restored to their

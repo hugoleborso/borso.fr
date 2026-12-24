@@ -12,10 +12,16 @@ import { SearchResultRow } from '../molecules/SearchResultRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useDebouncedValue } from '../../lib/debounced-value.hook';
 import { useBrainSearch } from '../../lib/queries/brain.queries';
+import { readTitleText } from '../../lib/plain-text.core';
 import { buildPageHref } from '../../lib/wikilinks.core';
 import { LatePages } from './LatePages';
 import { MemoryShortcuts } from './MemoryShortcuts';
-import { isSearchableQuery, normaliseSearchQuery, SEARCH_DEBOUNCE_MS } from './brain-search.core';
+import {
+  isSearchableQuery,
+  normaliseSearchQuery,
+  SEARCH_DEBOUNCE_MS,
+  selectExcerptText,
+} from './brain-search.core';
 
 // @FollowsBlueprint organism-query-owning
 export function BrainSearch(): JSX.Element {
@@ -29,7 +35,7 @@ export function BrainSearch(): JSX.Element {
     <>
       <PageTitle hasMark>{t('brain.title')}</PageTitle>
       <div className="flex flex-col gap-4">
-        <LatePages />
+        {isSearchable ? null : <LatePages />}
         <label className="relative block">
           <span className="sr-only">{t('brain.search.label')}</span>
           <Icon
@@ -47,23 +53,27 @@ export function BrainSearch(): JSX.Element {
             autoCorrect="off"
           />
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            to="/brain/graph"
-            className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
-          >
-            <Icon name="brain" size={18} className="text-bronze" />
-            {t('brain.graph-link')}
-          </Link>
-          <Link
-            to={buildPageHref('index')}
-            className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
-          >
-            <Icon name="link" size={18} className="text-bronze" />
-            {t('brain.home-link')}
-          </Link>
-        </div>
-        <MemoryShortcuts />
+        {isSearchable ? null : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                to="/brain/graph"
+                className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
+              >
+                <Icon name="brain" size={18} className="text-bronze" />
+                {t('brain.graph-link')}
+              </Link>
+              <Link
+                to={buildPageHref('index')}
+                className="flex items-center gap-2 min-h-12 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink no-underline"
+              >
+                <Icon name="link" size={18} className="text-bronze" />
+                {t('brain.home-link')}
+              </Link>
+            </div>
+            <MemoryShortcuts />
+          </>
+        )}
         {isSearchable && searchHits.isError ? (
           <QueryState isPending={false} onRetry={() => void searchHits.refetch()} />
         ) : null}
@@ -75,12 +85,12 @@ export function BrainSearch(): JSX.Element {
                 <SearchResultRow
                   key={result.path}
                   href={buildPageHref(result.path)}
-                  title={result.title}
+                  title={readTitleText(result.title, result.pageTitles)}
                   path={result.path}
-                  excerpt={result.excerpt}
+                  excerpt={selectExcerptText(result.excerpt, result.title, result.pageTitles)}
                   onLongPress={() => {
                     openActionSheet({
-                      title: result.title,
+                      title: readTitleText(result.title, result.pageTitles),
                       subject: { kind: 'page', path: result.path },
                     });
                   }}

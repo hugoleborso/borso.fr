@@ -73,8 +73,8 @@ function CategoryToggles(): JSX.Element {
   const preferences = useNotificationPreferences();
   const updatePreference = useUpdateNotificationPreference();
   return (
-    <fieldset className="m-0 mt-4 p-0 border-0 flex flex-col gap-1">
-      <legend className="text-label tracking-wider uppercase text-ink-soft mb-2">
+    <fieldset className="m-0 mt-2 p-0 border-0 flex flex-col">
+      <legend className="text-label tracking-wider uppercase text-ink-soft">
         {t('notifications.categoriesTitle')}
       </legend>
       {preferences.data?.preferences.map((toggle) => (
@@ -113,9 +113,9 @@ export function NotificationSettings(): JSX.Element {
   const isEnableShown = isEnableOffered(offer);
   const offerMessageKey = OFFER_MESSAGE_KEY[offer];
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="px-4 py-2 sm:px-6 sm:py-4">
       {offerMessageKey === null ? null : (
-        <p className="text-meta text-ink-soft mt-0 mb-3" role="status">
+        <p className="text-meta text-ink-soft mt-0 mb-2" role="status">
           {t(offerMessageKey)}
         </p>
       )}

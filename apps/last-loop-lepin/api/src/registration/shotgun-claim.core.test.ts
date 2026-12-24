@@ -5,6 +5,7 @@ import {
   buildClaimTeam,
   buildRequestOwnership,
   hashClaimToken,
+  hasClaimedRequest,
   isClaimedRequestKept,
   isPlaceEnded,
   isRequestClaimed,
@@ -272,6 +273,15 @@ describe('signed-out clicks', () => {
       false,
     );
     expect(isRequestClaimed({ ...UNCLAIMED, paymentReference: '3L-AB2C' })).toBe(false);
+  });
+
+  it('finds a request among those of the edition only once an account has claimed it', () => {
+    const claimed = request({ id: 'claimed' });
+    const requests = [claimed, { ...UNCLAIMED, id: 'unclaimed' }];
+
+    expect(hasClaimedRequest(requests, 'claimed')).toBe(true);
+    expect(hasClaimedRequest(requests, 'unclaimed')).toBe(false);
+    expect(hasClaimedRequest(requests, 'deleted')).toBe(false);
   });
 
   it('shows a signed-out clicker the rank, the waiting place, the claim deadline it holds and the token', () => {

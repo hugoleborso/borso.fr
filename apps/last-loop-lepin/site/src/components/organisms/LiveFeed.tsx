@@ -57,44 +57,52 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<LiveFeedFilter>('all');
   const shown = filterLiveFeed(entries, filter, followedSlugs ?? NOBODY);
+  const filters = listLiveFeedFilters(followedSlugs !== null);
   return (
-    <section className="flex flex-col gap-3">
-      <SegmentedChoice
-        label={t('live.feed.filter')}
-        options={listLiveFeedFilters(followedSlugs !== null).map((option) => ({
-          value: option,
-          label: t(FILTER_LABEL_KEY[option]),
-        }))}
-        selected={filter}
-        onSelect={setFilter}
-      />
+    <section className="flex min-h-0 flex-1 flex-col gap-3">
+      <Show when={filters.length > 1}>
+        <SegmentedChoice
+          label={t('live.feed.filter')}
+          options={filters.map((option) => ({
+            value: option,
+            label: t(FILTER_LABEL_KEY[option]),
+          }))}
+          selected={filter}
+          onSelect={setFilter}
+        />
+      </Show>
       <Show when={shown.length === 0}>
         <p className="m-0 text-ink-3">{t('live.feed.empty')}</p>
       </Show>
-      <ol className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
-        {shown.map((entry) => {
-          const [who, what] = describeEntry(entry, t);
-          return (
-            <li
-              key={entry.key}
-              className="grid grid-cols-[48px_14px_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 py-2 last:border-b-0"
-            >
-              <span className="font-mono text-[12px] tabular-nums text-ink-3">
-                {formatHourMinute(new Date(entry.at))}
-              </span>
-              <span
-                className={clsx(
-                  'block h-3 w-3 rounded-full border-2',
-                  DOT_CLASS_BY_KIND[entry.kind],
-                )}
-              />
-              <span className="min-w-0 text-[14px]">
-                <b>{who}</b> {what}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <Show when={shown.length > 0}>
+        <ol
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The race events are the one list of this tab.
+          className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-card p-0"
+        >
+          {shown.map((entry) => {
+            const [who, what] = describeEntry(entry, t);
+            return (
+              <li
+                key={entry.key}
+                className="grid grid-cols-[48px_14px_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 py-2 last:border-b-0"
+              >
+                <span className="font-mono text-[12px] tabular-nums text-ink-3">
+                  {formatHourMinute(new Date(entry.at))}
+                </span>
+                <span
+                  className={clsx(
+                    'block h-3 w-3 rounded-full border-2',
+                    DOT_CLASS_BY_KIND[entry.kind],
+                  )}
+                />
+                <span className="min-w-0 text-[14px]">
+                  <b>{who}</b> {what}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </Show>
     </section>
   );
 }

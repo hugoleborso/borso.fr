@@ -5,13 +5,16 @@ import {
 } from '@borso/shared/account-handling/account-email';
 import { deliverToRecorder } from '@borso/shared/account-handling/recorded-account-email';
 import { deliverThroughSes } from '@borso/shared/account-handling/ses-account-email';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import { composeAccountEmail } from './account-email.core';
 import { readAccountEmailSender } from './accounts.environment';
 
 function chooseDelivery(): DeliverAccountEmail {
   const sender = readAccountEmailSender();
-  return sender === null ? deliverToRecorder : deliverThroughSes(sender);
+  return sender === null ? deliverToRecorder : deliverThroughSes(sender, measureOutboundCall);
 }
 
 // @FollowsBlueprint adapter-chosen-by-the-composition-root

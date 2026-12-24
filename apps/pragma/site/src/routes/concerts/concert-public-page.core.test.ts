@@ -4,7 +4,6 @@ import {
   findPosterFileRefusal,
   isPdfPoster,
   normaliseMessage,
-  pickDrawWinners,
   POSTER_MAX_BYTES,
   PosterRefusal,
 } from './concert-public-page.core';
@@ -47,18 +46,6 @@ describe('the public page of a concert', () => {
     expect(refusal.name).toBe('PosterRefusal');
     expect(refusal.message).toBe('sessions.posterTooLarge');
     expect(refusal.refusalKey).toBe('sessions.posterTooLarge');
-  });
-
-  it('draws three distinct winners from the registrations', () => {
-    const registeredNames = ['a', 'b', 'c', 'd', 'e'];
-    expect(pickDrawWinners(registeredNames, () => 0)).toStrictEqual(['a', 'b', 'c']);
-    expect(pickDrawWinners(registeredNames, () => 0.99)).toStrictEqual(['e', 'd', 'c']);
-  });
-
-  it('draws everyone when fewer register than there are prizes', () => {
-    expect(pickDrawWinners(['a', 'b'], () => 0.5)).toStrictEqual(['b', 'a']);
-    expect(pickDrawWinners([], () => 0.5)).toStrictEqual([]);
-    expect(pickDrawWinners(['a', 'b', 'c'], () => 0, 1)).toStrictEqual(['a']);
   });
 
   it('clears a blank message and trims a written one', () => {

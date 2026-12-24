@@ -7,6 +7,8 @@ const FONT_SIZE_TOKENS = [
   'focus',
   'prose-heading',
   'heading',
+  'prose',
+  'reading',
   'body',
   'body-sm',
   'label',

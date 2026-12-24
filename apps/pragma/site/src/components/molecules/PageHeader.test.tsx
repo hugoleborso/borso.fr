@@ -44,10 +44,30 @@ describe('PageHeader', () => {
     );
     const title = within(header).getByRole('heading', { level: 1 });
     expect(title.classList.contains('wrap-anywhere')).toBe(true);
-    expect(title.classList.contains('line-clamp-3')).toBe(true);
+    expect(title.className).not.toMatch(/line-clamp|truncate/);
     const actions = within(header).getByText('Edit').parentElement;
     expect(actions?.classList.contains('shrink-0')).toBe(true);
     expect(title.contains(actions ?? null)).toBe(false);
+  });
+
+  it('writes a title past 40 characters whole and smaller on the phone', () => {
+    const longTitle = "Don't Stop Believin' (version acoustique longue)";
+    const header = renderHeader(<PageHeader title={longTitle} />);
+    const title = within(header).getByRole('heading', { level: 1, name: longTitle });
+    expect(title.classList.contains('text-title')).toBe(true);
+    expect(title.classList.contains('sm:text-display')).toBe(true);
+    cleanup();
+    const shortHeader = renderHeader(<PageHeader title="Members" />);
+    const shortTitle = within(shortHeader).getByRole('heading', { level: 1 });
+    expect(shortTitle.classList.contains('text-display')).toBe(true);
+  });
+
+  it('writes a title past 120 characters in the size of a text on the phone', () => {
+    const longestTitle = 'Une chanson au titre interminable '.repeat(4).trim();
+    const header = renderHeader(<PageHeader title={longestTitle} />);
+    const title = within(header).getByRole('heading', { level: 1, name: longestTitle });
+    expect(title.classList.contains('text-meta')).toBe(true);
+    expect(title.classList.contains('sm:text-heading')).toBe(true);
   });
 
   it('draws no back link and no pinned row when none is given', () => {

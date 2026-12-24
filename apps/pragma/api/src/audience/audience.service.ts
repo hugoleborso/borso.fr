@@ -49,6 +49,7 @@ import {
   selectSettlementWrite,
   settleRound,
 } from './round.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const CONCERT_SESSION_KIND = 'concert';
 const NO_OWN_VOTES: readonly string[] = [];
@@ -92,6 +93,7 @@ export type OpenRoundOutcome = { kind: 'ok'; round: RoundView } | Refused;
 
 // @FollowsBlueprint service-orchestration
 export async function openRound(params: OpenRoundParams): Promise<OpenRoundOutcome> {
+  addWideEventFields({ 'concert.id': params.sessionId });
   const session = await findSessionById(params.sessionId);
   if (session === null) return refuse('not-a-concert');
   if (session.kind !== CONCERT_SESSION_KIND) return refuse('not-a-concert');
@@ -109,6 +111,7 @@ export async function openRound(params: OpenRoundParams): Promise<OpenRoundOutco
       openedAt: params.now,
       closesAt: selectRoundClosesAt(params.now),
     });
+    addWideEventFields({ 'audience.round_id': round.id });
     return { kind: 'ok', round: projectRound(round, params.now) };
   });
 }
@@ -120,6 +123,7 @@ export interface RoundHistoryParams {
 
 // @FollowsBlueprint service-read-model
 export async function getRoundHistory(params: RoundHistoryParams): Promise<RoundHistoryView[]> {
+  addWideEventFields({ 'concert.id': params.sessionId });
   const rounds = await listRoundsOfConcert(params.sessionId);
   const titleBySongId = new Map<string | null, string>(
     (await getSongs()).map((song) => [song.id, song.title]),
@@ -148,6 +152,10 @@ async function settleIfDue(round: VotingRoundRow, now: Date): Promise<void> {
       winningSongId,
     );
     if (!hasClaimedTheRound) return;
+    addWideEventFields({
+      'audience.settled_round_id': round.id,
+      'audience.winning_song_id': winningSongId,
+    });
     if (winningSongId === null) return;
     await appendSongToClaimedSetlistWithin(executor, setlist.id, winningSongId);
   });
@@ -175,6 +183,10 @@ export interface ReadConcertStateParams {
 export async function readConcertState(
   params: ReadConcertStateParams,
 ): Promise<ConcertVoteState | null> {
+  addWideEventFields({
+    'concert.id': params.sessionId,
+    'audience.has_ballot': params.ballotToken !== null,
+  });
   const session = await findSessionById(params.sessionId);
   if (session === null) return null;
   if (session.kind !== CONCERT_SESSION_KIND) return null;
@@ -183,11 +195,18 @@ export async function readConcertState(
   const round = await reReadRound(lastKnownRound);
   const pool = await readConcertPool(params.sessionId);
   const votes = await readVotesOfRound(round);
+  const ballotCount = countBallots(votes);
+  addWideEventFields({
+    'audience.round_id': round?.id,
+    'audience.pool_songs': pool.songs.length,
+    'audience.votes': votes.length,
+    'audience.ballots': ballotCount,
+  });
   return {
     round: projectRoundOrNothing(round, params.now),
     pool: buildPoolEntries(pool.songs, tallyVotes(votes), pool.suggestedSongIds),
     ownVotes: selectOwnVotes(votes, params.ballotToken),
-    ballotCount: countBallots(votes),
+    ballotCount,
     capacity: session.capacity,
   };
 }
@@ -236,6 +255,7 @@ export type VoteOutcome = { kind: 'ok' } | Refused;
 
 // @FollowsBlueprint service-orchestration
 export async function castVote(params: CastVoteParams): Promise<VoteOutcome> {
+  addWideEventFields({ 'audience.round_id': params.roundId, 'song.id': params.songId });
   const read = await readOpenRound(params.roundId, params.now);
   if (read.kind === 'refused') return read;
   const pool = await readConcertPool(read.round.sessionId);
@@ -259,6 +279,7 @@ export interface RetractVoteParams {
 }
 
 export async function retractVote(params: RetractVoteParams): Promise<VoteOutcome> {
+  addWideEventFields({ 'audience.round_id': params.roundId, 'song.id': params.songId });
   const read = await readOpenRound(params.roundId, params.now);
   if (read.kind === 'refused') return read;
   await deleteVote(params.roundId, params.ballotToken, params.songId);
@@ -277,6 +298,7 @@ export async function searchForSuggestion(
 ): Promise<SuggestionSearchOutcome> {
   const outcome = await searchAudienceSongs(params.query);
   if (outcome.kind === 'unavailable') return refuse('external-search-unavailable');
+  addWideEventFields({ 'audience.search_hits': outcome.hits.length });
   return { kind: 'ok', hits: outcome.hits };
 }
 
@@ -291,6 +313,10 @@ export type SuggestionOutcome = { kind: 'ok'; song: SongRow } | Refused;
 
 // @FollowsBlueprint service-orchestration
 export async function acceptSuggestion(params: AcceptSuggestionParams): Promise<SuggestionOutcome> {
+  addWideEventFields({
+    'concert.id': params.sessionId,
+    'audience.deezer_track_id': params.trackId,
+  });
   const gate = await readConcertRunningARound(params.sessionId, params.now);
   if (gate.kind === 'refused') return gate;
   const manualSetlistSongIds = await getManualSetlistSongIdsOfSession(params.sessionId);
@@ -305,5 +331,6 @@ export async function acceptSuggestion(params: AcceptSuggestionParams): Promise<
     ballotToken: params.ballotToken,
     suggestedAt: params.now,
   });
+  addWideEventFields({ 'song.id': resolution.song.id });
   return { kind: 'ok', song: resolution.song };
 }

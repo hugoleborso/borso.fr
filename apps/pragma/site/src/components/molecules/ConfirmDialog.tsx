@@ -1,11 +1,13 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
+import type { IconName } from '../atoms/Icon';
 import { Sheet } from './Sheet';
 
 export interface ConfirmDialogProps {
   readonly question: string;
   readonly confirmLabel: string;
+  readonly confirmIcon?: IconName;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -14,6 +16,7 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   question,
   confirmLabel,
+  confirmIcon = 'trash',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): JSX.Element {
@@ -30,7 +33,7 @@ export function ConfirmDialog({
           <Button variant="secondary" icon="close" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
-          <Button variant="danger" icon="trash" onClick={onConfirm}>
+          <Button variant="danger" icon={confirmIcon} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

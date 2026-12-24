@@ -2,6 +2,7 @@ import type { FocusItem } from '@domain/focus.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { WeatherDot } from '../atoms/WeatherDot';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
@@ -34,11 +35,11 @@ function TopicTodos({ topicPage }: { readonly topicPage: string }): JSX.Element 
     return <p className="m-0 py-3 text-body-sm text-ink-muted">{t('today.focus.no-open-todo')}</p>;
   }
   return (
-    <ul className="m-0 p-0 list-none min-h-0 overflow-y-auto">
+    <ScrollingList>
       {openTodos.map((todo) => (
         <ListedTodoRow key={`${todo.list}:${todo.id}`} todo={todo} today={today} isDetailed />
       ))}
-    </ul>
+    </ScrollingList>
   );
 }
 

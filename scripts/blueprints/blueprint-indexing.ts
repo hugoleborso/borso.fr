@@ -125,11 +125,11 @@ blueprint when the code you are writing has none of its own.
 | construct | \`src/constructs/**\` | Reusable CDK constructs |
 | config | \`*.config.ts\` | Build, test, and migration tool configuration |
 
-### Tooling, \`eslint-rules/\`
+### Tooling, \`lint-rules/\`
 
 | Layer | File pattern | Holds |
 |-------|--------------|-------|
-| lint-rule | \`eslint-rules/**\` | One custom rule per file, beside its RuleTester suite |
+| lint-rule | \`lint-rules/**\` | One custom rule per file, beside its RuleTester suite |
 
 A test is reported in the layer of the code it covers, so \`punch.core.test.ts\`
 reads as \`core\`. How much of each layer carries a marker is in

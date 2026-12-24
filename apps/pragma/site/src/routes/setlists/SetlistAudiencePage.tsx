@@ -1,6 +1,6 @@
 /** @Feature audience-voting */
 
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -15,6 +15,7 @@ export function SetlistAudiencePage(): JSX.Element {
   const { t } = useTranslation();
   const { setlistId = '' } = useParams<{ setlistId: string }>();
   const setlist = useSetlist(setlistId);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const sessions = useSetlistSessions(setlistId);
   const concertSessionId = sessions && selectConcertSessionId(sessions);
   const setlistName =
@@ -23,15 +24,17 @@ export function SetlistAudiencePage(): JSX.Element {
       : selectSetlistDisplayName(setlist.data.setlist.name, t('setlist.untitled'));
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px] flex flex-col">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px] flex flex-col">
       <PageHeader
         back={{ to: `/setlists/${setlistId}`, label: setlistName }}
         title={t('audience.panelTitle')}
-      />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
       {concertSessionId === undefined ? null : concertSessionId === null ? (
         <p className="text-ink-soft italic text-meta">{t('setlist.noSession')}</p>
       ) : (
-        <VotingRoundPanel sessionId={concertSessionId} />
+        <VotingRoundPanel sessionId={concertSessionId} pinnedArea={pinnedArea} />
       )}
     </section>
   );

@@ -70,6 +70,7 @@ import {
 } from './setlist-break-tools.service';
 import { reorderEntries, type ReorderResult } from './setlist-entry.service';
 import type { SetlistEntryPersistedUpdate } from './setlists.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { resolveSessionId } from '../sessions/sessions.service';
 export { defineDeletion, type ToolActor } from '../mcp/mcp.service';
@@ -226,6 +227,7 @@ export async function appendSongsWithoutNotice(
   setlistId: string,
   songIds: readonly string[],
 ): Promise<string[] | null> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_added': songIds.length });
   return await runInOneSetlistTransaction(async (executor) => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return null;
@@ -264,6 +266,7 @@ export async function removeEntriesAndCompact(
   entryIds: readonly string[],
   actor: WriteActor,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_removed': entryIds.length });
   const outcome = await runInOneSetlistTransaction(async (executor): Promise<DeletionOutcome> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return 'not-found';

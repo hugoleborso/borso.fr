@@ -123,6 +123,7 @@ export const FULL_STACK_APPS: readonly string[] = [
   'talos',
   'borsouvertures',
   'archipel',
+  'mois-des-darons',
 ];
 export const FRONT_END_APPS: readonly string[] = ['borso-fr'];
 export const SENTRY_APPS: readonly string[] = [
@@ -134,6 +135,7 @@ export const SENTRY_APPS: readonly string[] = [
   'borso-fr',
   'borsouvertures',
   'archipel',
+  'mois-des-darons',
 ];
 export const BUG_REPORT_APP = 'pragma';
 export const REPOSITORY_ROW = 'repository';

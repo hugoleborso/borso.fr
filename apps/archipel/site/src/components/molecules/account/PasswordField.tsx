@@ -27,7 +27,7 @@ export function PasswordField({ autoComplete, minLength, hint }: PasswordFieldPr
       hint={hint}
       trailing={
         <TableButton
-          tone="paper"
+          tone="bare"
           size="square"
           label={isShown ? t('signIn.hidePassword') : t('signIn.showPassword')}
           isPressed={isShown}

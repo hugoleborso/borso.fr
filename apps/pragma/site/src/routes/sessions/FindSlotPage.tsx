@@ -14,6 +14,7 @@ export function FindSlotPage(): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
   const [bookedStart, setBookedStart] = useState<Date | null>(null);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const sessionsQuery = useSessionsList();
   const concerts = useMemo(
     () =>
@@ -30,8 +31,10 @@ export function FindSlotPage(): JSX.Element {
         title={t('freeSlots.pageTitle')}
         subtitle={t('freeSlots.subtitle')}
         actions={<BandCalendarSubscription />}
-      />
-      <FreeSlotsPanel onBook={setBookedStart} />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
+      <FreeSlotsPanel pinnedArea={pinnedArea} onBook={setBookedStart} />
       {bookedStart === null ? null : (
         <CreateSessionDialog
           kind="practice"

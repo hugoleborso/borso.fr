@@ -10,6 +10,7 @@ import { followSaving } from '../../lib/outbox-saving.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
+import { composeClassName } from '../../components/atoms/class-name.utils';
 import { IconButton } from '../../components/atoms/IconButton';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { TargetSongCountField } from '../../components/molecules/TargetSongCountField';
@@ -43,13 +44,7 @@ import {
   selectVotePageState,
   type VotePanel,
 } from './setlist-vote.core';
-import {
-  DEFAULT_VOTE_MODE,
-  isDeckMode,
-  selectScoredSongs,
-  selectShuffledDeck,
-  type VoteMode,
-} from './vote-deck.core';
+import { DEFAULT_VOTE_MODE, isDeckMode, selectShuffledDeck, type VoteMode } from './vote-deck.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
@@ -91,7 +86,7 @@ export function SetlistVotePage(): JSX.Element {
   const targetSongCount = typedTarget ?? board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
   const isDeck = isDeckMode(voteMode);
   const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
-  const isTallyVisible = isTallyShown(isVoting, votePanel);
+  const isTallyVisible = isTallyShown(pageState, votePanel);
   const namesOutcome = selectReadOutcome([songs]);
   const isShowingClosing =
     pageState === 'closing' && proposal.data !== undefined && namesOutcome === 'read';
@@ -104,7 +99,17 @@ export function SetlistVotePage(): JSX.Element {
   const pointsBySongId = projectPointsBySongId(songList, (songId) =>
     boardData === undefined ? 0 : readMemberPoints(boardData, memberId, songId),
   );
-  const scoredSongs = selectScoredSongs(songList, pointsBySongId);
+  const isCardAlone = isBallotVisible && isDeck;
+  const ballot = {
+    lastScoredAt: board.data?.lastScoredAt ?? null,
+    remainingPoints: board.data?.budget.remaining ?? 0,
+    pointsBySongId,
+    onExhausted: () => setWasRefused(true),
+    onScore: (songId: string, points: number) => {
+      setWasRefused(false);
+      scoreSong.mutate({ songId, points });
+    },
+  };
   const closeOrReview = {
     'review-proposal': () => setIsClosingOpen(true),
     'lock-unchanged': () =>
@@ -158,26 +163,56 @@ export function SetlistVotePage(): JSX.Element {
       : selectSetlistDisplayName(setlist.data.setlist.name, t('voting.untitled'));
 
   return (
-    <section className="flex flex-col gap-4 pt-4 pb-8 sm:pt-7">
+    <section
+      data-fits-screen={isCardAlone ? true : undefined}
+      className={composeClassName('flex flex-col gap-4', isCardAlone ? 'min-h-0 flex-1' : 'pb-8')}
+    >
       <PageHeader
         className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mb-0"
         back={{ to: `/setlists/${setlistId}`, label: displayedName }}
         title={t('voting.pageTitle')}
         actions={headerExtraByKind[headerAction]}
-      />
-      <div className="flex flex-col gap-1 px-4">
-        <p className="m-0 text-meta text-ink-soft">{t('voting.howItRunsScore')}</p>
-        <p className="m-0 text-meta text-ink-soft">{t('voting.howItRunsClose')}</p>
-      </div>
-
-      {board.data === undefined ? null : (
-        <TargetSongCountField
-          value={targetSongCount}
-          onChange={setTypedTarget}
-          onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
-          isVoting={isVoting}
-        />
-      )}
+      >
+        <div className="flex flex-col gap-2">
+          {isVoting ? (
+            <SectionTabs
+              label={t('voting.panelLabel')}
+              tabs={[
+                { value: 'ballot', label: t('voting.panelBallot'), icon: 'vote' },
+                { value: 'results', label: t('voting.panelResults'), icon: 'chart' },
+              ]}
+              value={votePanel}
+              onChange={setVotePanel}
+            />
+          ) : null}
+          {isBallotVisible ? (
+            <>
+              <VoteBudgetBar
+                total={board.data?.budget.total ?? 0}
+                remaining={board.data?.budget.remaining ?? 0}
+                isExhausted={wasRefused}
+              />
+              <SectionTabs
+                label={t('voting.modeLabel')}
+                tabs={[
+                  { value: 'list', label: t('voting.modeList'), icon: 'catalog' },
+                  { value: 'deck', label: t('voting.modeDeck'), icon: 'vote' },
+                ]}
+                value={voteMode}
+                onChange={setVoteMode}
+              />
+            </>
+          ) : null}
+          {isTallyVisible && board.data !== undefined ? (
+            <TargetSongCountField
+              value={targetSongCount}
+              onChange={setTypedTarget}
+              onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
+              isVoting={isVoting}
+            />
+          ) : null}
+        </div>
+      </PageHeader>
 
       {isShowingClosing ? (
         <VoteClosePanel
@@ -197,80 +232,21 @@ export function SetlistVotePage(): JSX.Element {
         />
       ) : null}
 
-      {isVoting ? (
-        <SectionTabs
-          label={t('voting.panelLabel')}
-          tabs={[
-            { value: 'ballot', label: t('voting.panelBallot'), icon: 'vote' },
-            { value: 'results', label: t('voting.panelResults'), icon: 'chart' },
-          ]}
-          value={votePanel}
-          onChange={setVotePanel}
-          className="mx-4"
-        />
-      ) : null}
-
-      {isBallotVisible ? (
+      {isBallotVisible && isDeck && songs.data !== undefined ? (
         <>
-          <VoteBudgetBar
-            total={board.data?.budget.total ?? 0}
-            remaining={board.data?.budget.remaining ?? 0}
-            isExhausted={wasRefused}
-          />
-          <SectionTabs
-            label={t('voting.modeLabel')}
-            tabs={[
-              { value: 'list', label: t('voting.modeList'), icon: 'catalog' },
-              { value: 'deck', label: t('voting.modeDeck'), icon: 'vote' },
-            ]}
-            value={voteMode}
-            onChange={setVoteMode}
-            className="mx-4"
-          />
-          {songs.data === undefined ? null : isDeck ? (
-            <>
-              <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
-              <div className="px-4">
-                <VoteDeck
-                  songs={deckSongs}
-                  lastScoredAt={board.data?.lastScoredAt ?? null}
-                  remainingPoints={board.data?.budget.remaining ?? 0}
-                  pointsBySongId={pointsBySongId}
-                  cardIndex={cardIndex}
-                  onAdvance={setCardIndex}
-                  onExhausted={() => setWasRefused(true)}
-                  onScore={(songId, points) => {
-                    setWasRefused(false);
-                    scoreSong.mutate({ songId, points });
-                  }}
-                />
-              </div>
-              <VoteCatalog
-                songs={scoredSongs}
-                lastScoredAt={board.data?.lastScoredAt ?? null}
-                remainingPoints={board.data?.budget.remaining ?? 0}
-                pointsBySongId={pointsBySongId}
-                onExhausted={() => setWasRefused(true)}
-                onScore={(songId, points) => {
-                  setWasRefused(false);
-                  scoreSong.mutate({ songId, points });
-                }}
-              />
-            </>
-          ) : (
-            <VoteCatalog
-              songs={songList}
-              lastScoredAt={board.data?.lastScoredAt ?? null}
-              remainingPoints={board.data?.budget.remaining ?? 0}
-              pointsBySongId={pointsBySongId}
-              onExhausted={() => setWasRefused(true)}
-              onScore={(songId, points) => {
-                setWasRefused(false);
-                scoreSong.mutate({ songId, points });
-              }}
+          <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
+          <div className="min-h-0 flex-1 px-4 sm:px-9">
+            <VoteDeck
+              songs={deckSongs}
+              cardIndex={cardIndex}
+              onAdvance={setCardIndex}
+              {...ballot}
             />
-          )}
+          </div>
         </>
+      ) : null}
+      {isBallotVisible && !isDeck && songs.data !== undefined ? (
+        <VoteCatalog songs={songList} {...ballot} />
       ) : null}
 
       {isTallyVisible && board.data !== undefined ? (

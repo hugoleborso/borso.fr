@@ -1,17 +1,14 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
-import { MonoNote } from '../components/atoms/MonoNote';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
-import {
-  isTeamFullySigned,
-  selectRegistrationPath,
-} from '../components/organisms/registration-status.core';
+import { selectRegistrationPath } from '../components/organisms/registration-status.core';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { TeamRoster } from '../components/organisms/TeamRoster';
-import { selectLabel } from '../lib/label.utils';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -34,13 +31,14 @@ export function TeamPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
+    <Screen>
       <Show when={signedIn.isSuccess && account === null}>
         <SignInPanel place="account" />
       </Show>
       {listPresent(team).map((myTeam) => (
-        <div key={myTeam.code} className="flex flex-col gap-[18px]">
+        <Fragment key={myTeam.code}>
           <PageHeading
+            size="compact"
             eyebrow={t('team.eyebrow-year', { year: editionYear })}
             title={myTeam.name}
           />
@@ -49,16 +47,7 @@ export function TeamPage() {
             bibLabel={myRegistration?.bibLabel ?? null}
             origin={globalThis.location.origin}
           />
-          <MonoNote tracking="wide">
-            {t(
-              selectLabel(
-                isTeamFullySigned(myTeam.completeness),
-                'team.complete',
-                'team.incomplete',
-              ),
-            )}
-          </MonoNote>
-        </div>
+        </Fragment>
       ))}
       <Show when={isTeamMissing}>
         <PageHeading eyebrow={t('team.eyebrow')} title={t('team.no-team')} />
@@ -66,6 +55,6 @@ export function TeamPage() {
           {t('team.see-my-registration')}
         </ActionLink>
       </Show>
-    </div>
+    </Screen>
   );
 }

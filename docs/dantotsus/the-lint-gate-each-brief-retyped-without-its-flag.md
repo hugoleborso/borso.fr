@@ -62,7 +62,7 @@ Measured on 2026-11-11: `node_modules/.bin/oxlint apps/talos` exits 0 in 9 s
 with the change, and exits non-zero with the two unused-directive errors
 without it. `scripts/lint-staged-files.sh` on the same two talos files exits 0.
 A JavaScript-only staged commit costs 1.0 s against 0.7 s before (five
-`eslint-rules/` files).
+`lint-rules/` files).
 
 ## Eradication
 
@@ -86,7 +86,7 @@ apps/talos/api/src/helpers/observability/wide-event.adapter.test.ts:108:5: error
 **Similar instances:** `grep -rn "oxlint" scripts .husky .github` lists every
 caller. Each already passed `--type-aware` or a configuration of its own; the
 flag stays on them as harmless. One caller ran oxlint bare on purpose:
-`eslint-rules/disable-directives.test.js` lints planted fixtures, and its
+`lint-rules/disable-directives.test.js` lints planted fixtures, and its
 `@api` fixture assigned an import the site cannot resolve, which the
 type-aware `typescript/no-unsafe-assignment` now reports. The pre-push run of
 the tooling tests caught it; the fixture re-exports the import instead.

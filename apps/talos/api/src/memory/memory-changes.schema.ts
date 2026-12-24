@@ -148,6 +148,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     done: z.boolean().optional(),
     doneOn: dateTextSchema.optional(),
     extra: z.array(todoExtraPairSchema).optional(),
+    isUniqueInList: z.boolean().optional(),
   }),
   z.object({
     op: z.literal('todo.update'),
@@ -157,6 +158,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     dueDate: dateTextSchema.nullable().optional(),
     doneOn: dateTextSchema.optional(),
     extra: z.array(todoExtraPairSchema).optional(),
+    isUniqueInList: z.boolean().optional(),
   }),
   z.object({ op: z.literal('todo.remove'), id: shortTextSchema.min(1) }),
   z.object({
@@ -212,6 +214,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     slug: slugSchema,
     status: shortTextSchema.min(1),
     sentOn: dateTextSchema.optional(),
+    expectedStatus: shortTextSchema.min(1).optional(),
   }),
   z.object({ op: z.literal('draft.delete'), slug: slugSchema }),
   z.object({

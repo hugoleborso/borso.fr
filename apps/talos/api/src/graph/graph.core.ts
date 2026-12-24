@@ -7,6 +7,7 @@ export interface StoredGraphSource {
   readonly entities: readonly {
     readonly slug: string;
     readonly title: string;
+    readonly body: string;
     readonly kind: string;
     readonly closeness: number | null;
     readonly archived: boolean;
@@ -44,7 +45,7 @@ export function projectStoredGraph(source: StoredGraphSource, date: string | nul
       const proximity = findClosenessScore(entity.closeness);
       return {
         id: entity.slug,
-        title: entity.title,
+        title: readPageTitle(entity.body, entity.title),
         type: entity.kind,
         ...(proximity === null ? {} : { proximity }),
         createdOn: formatParisDate(entity.createdAt),

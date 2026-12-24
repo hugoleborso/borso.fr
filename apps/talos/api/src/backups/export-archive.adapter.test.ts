@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import { archiveExport, ExportArchiveError, type ExportFetcher } from './export-archive.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 vi.mock('../helpers/secrets/parameter-store.client', () => ({ readSecureParameter: vi.fn() }));
 vi.mock('../helpers/storage/object-store.client', () => ({ putJsonObject: vi.fn() }));
@@ -51,8 +52,37 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 // @FollowsBlueprint test-node-adapter
 describe('archiveExport', () => {
+  it('records the calls and what was stored on the wide event', async () => {
+    const event = await readEventOf(() =>
+      archiveExport({
+        fetcher: answers(FIRST_PAGE, LAST_PAGE),
+        readParameter: readsToken,
+        storeObject: storesNothing(),
+        environment: ENVIRONMENT,
+        now: NOW,
+        remainingMilliseconds: REMAINING_MILLISECONDS,
+      }),
+    );
+    expect(event).toMatchObject({
+      'talos_api.calls': 2,
+      'talos_api.status_code': 200,
+      'export.object_key': `${FOLDER}/manifest.json`,
+      'export.pages': 2,
+      'export.rows': 3,
+    });
+  });
+
   it('stores each page as it was answered, then the manifest that says the export is whole', async () => {
     const fetcher = answers(FIRST_PAGE, LAST_PAGE);
     const storeObject = storesNothing();

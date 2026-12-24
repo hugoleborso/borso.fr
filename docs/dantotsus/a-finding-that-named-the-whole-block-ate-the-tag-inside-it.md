@@ -6,10 +6,10 @@ severity: high
 related-pr: '#81'
 fix-commits: [03e16d4d6d]
 eradication-level: 1
-eradication-paths: [eslint-rules/no-comments.js]
+eradication-paths: [lint-rules/no-comments.js]
 time-to-detect: hours (only an annotation-count diff against HEAD found it)
 tags: [eslint, custom-rule, gates, meta, tooling, blueprint]
-zone: eslint-rules/no-comments.js
+zone: lint-rules/no-comments.js
 ---
 
 # A finding that named the whole block ate the tag inside it
@@ -38,14 +38,14 @@ The main session found both by diffing the full annotation inventory against the
       context.report({ loc: comment.loc, messageId: 'noComment' });   // ← the whole block, tags and prose
       ```
 
-      - An agent wrote this line in 8621866aa, the commit that removed 3489 comments across 782 files and added the rule. In the same file, the blueprint of `isMachineReadComment` says "a block mixing one tag with a sentence of prose does not [survive]" (measured with `git show 8621866aa:eslint-rules/no-comments.js`).
+      - An agent wrote this line in 8621866aa, the commit that removed 3489 comments across 782 files and added the rule. In the same file, the blueprint of `isMachineReadComment` says "a block mixing one tag with a sentence of prose does not [survive]" (measured with `git show 8621866aa:lint-rules/no-comments.js`).
   - Each agent wrote its own deletion keyed on the reported ranges. The rule offered no fix, so `oxlint --fix` could not do the removal, and the brief left the method to each agent (Method).
 
 ## Root cause of occurrence
 
 *Thought a block that mixes a tag with prose is wrong as a whole, so the whole block is the finding. Actually only the prose lines are wrong, and the finding's range is what an automated sweep deletes.* (Man)
 
-The writing agent had the fact in front of it. The predicate it wrote answers per block (`lines.every(...)`), and its own blueprint text names the mixed block. The prior that a finding locates "the offending node", the shape every other rule in `eslint-rules/` uses, won over it. The commit was one session touching 782 files, so a saturated context is a plausible worker state (inferred, the transcript was not read).
+The writing agent had the fact in front of it. The predicate it wrote answers per block (`lines.every(...)`), and its own blueprint text names the mixed block. The prior that a finding locates "the offending node", the shape every other rule in `lint-rules/` uses, won over it. The commit was one session touching 782 files, so a saturated context is a plausible worker state (inferred, the transcript was not read).
 
 ## Detection failure causes
 
@@ -79,4 +79,4 @@ for (const offset of proseLineOffsets(comment)) {
 
 **Proposed:** give `borso/no-comments` a `fix` that removes exactly the prose lines it reports. oxlint 1.91.0 accepts a fixer from a JS plugin rule (`fix?: FixFn` in `node_modules/oxlint/dist/plugins-dev.d.ts`). A comment sweep then becomes `oxlint --fix`, so no agent writes its own range-based deletion, and no tag can fall inside a deleted range. That oxlint applies a JS plugin's fix under `--fix` is inferred from its types, not tried.
 
-**Similar instances:** `strip-pragma-api` logged that stripping 292 blocks needed a second pass to rebuild each block from its machine-read lines. One finding per prose line removes that pass. No other rule in `eslint-rules/` reports a node that is only partly at fault (inferred from `grep -n "context.report" eslint-rules/*.js`).
+**Similar instances:** `strip-pragma-api` logged that stripping 292 blocks needed a second pass to rebuild each block from its machine-read lines. One finding per prose line removes that pass. No other rule in `lint-rules/` reports a node that is only partly at fault (inferred from `grep -n "context.report" lint-rules/*.js`).

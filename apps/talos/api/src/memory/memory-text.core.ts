@@ -1,6 +1,9 @@
 const COMBINING_MARKS_PATTERN = /\p{M}/gu;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
 const LIKE_WILDCARDS_PATTERN = /[\\%_]/g;
+const LINE_BREAK = '\n';
+const HEADING_OR_LINK_PATTERN = /^#{1,6}\s.*$|\[\[[^\]\n]*\]\]/gm;
+const LINK_PATTERN = /\[\[[^\]\n]*\]\]/g;
 const EXCERPT_RADIUS = 80;
 const ELLIPSIS = '…';
 const PATH_SEPARATOR = '/';
@@ -38,13 +41,46 @@ export function hasFoldedMatch(text: string | null, query: string): boolean {
   return foldForSearch(text).includes(foldForSearch(query.trim()));
 }
 
-export function buildExcerpt(text: string, query: string): string {
+interface ExcerptWindow {
+  readonly start: number;
+  readonly end: number;
+}
+
+function selectExcerptWindow(text: string, query: string): ExcerptWindow {
   const position = foldForSearch(text).indexOf(foldForSearch(query.trim()));
-  const start = Math.max(0, position - EXCERPT_RADIUS);
-  const end = Math.min(text.length, Math.max(position, 0) + query.trim().length + EXCERPT_RADIUS);
+  return {
+    start: Math.max(0, position - EXCERPT_RADIUS),
+    end: Math.min(text.length, Math.max(position, 0) + query.trim().length + EXCERPT_RADIUS),
+  };
+}
+
+export function buildExcerpt(text: string, query: string): string {
+  const { start, end } = selectExcerptWindow(text, query);
   const prefix = start > 0 ? ELLIPSIS : '';
   const suffix = end < text.length ? ELLIPSIS : '';
   return `${prefix}${text.slice(start, end).replace(WHITESPACE_RUN_PATTERN, ' ').trim()}${suffix}`;
+}
+
+function findSpanAcross(text: string, pattern: RegExp, cut: number): ExcerptWindow | null {
+  const spans = [...text.matchAll(pattern)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+  return spans.find((span) => span.start < cut && cut < span.end) ?? null;
+}
+
+export function buildReadableExcerpt(text: string, query: string): string {
+  const cut = selectExcerptWindow(text, query);
+  const start = findSpanAcross(text, HEADING_OR_LINK_PATTERN, cut.start)?.start ?? cut.start;
+  const end = findSpanAcross(text, LINK_PATTERN, cut.end)?.end ?? cut.end;
+  const lines = text
+    .slice(start, end)
+    .split(LINE_BREAK)
+    .map((line) => line.replace(WHITESPACE_RUN_PATTERN, ' ').trim())
+    .filter((line) => line !== '');
+  const prefix = start > 0 ? ELLIPSIS : '';
+  const suffix = end < text.length ? ELLIPSIS : '';
+  return `${prefix}${lines.join(LINE_BREAK)}${suffix}`;
 }
 
 export function isMemorySlug(candidate: string): boolean {

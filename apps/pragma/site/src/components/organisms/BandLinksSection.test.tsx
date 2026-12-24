@@ -52,7 +52,7 @@ function renderSection(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
       <FailureNotice />
-      <BandLinksSection />
+      <BandLinksSection pinnedArea={null} />
     </QueryClientProvider>,
   );
 }

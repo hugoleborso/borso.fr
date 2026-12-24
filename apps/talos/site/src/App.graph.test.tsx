@@ -120,10 +120,15 @@ describe('the graph in three views', () => {
     const chip = mounted.container.querySelector(`a[href="/brain/page/${OWNER}"]`);
     expect(chip?.textContent).toBe('MoiMoi · au centre');
     fireEvent.click(getButton(mounted, 'Liste'));
-    const headings = [...mounted.container.querySelectorAll('h3')].map(
+    const headings = [...mounted.container.querySelectorAll('main [data-list-group] h2')].map(
       (heading) => heading.textContent,
     );
     expect(headings).toEqual(['ami·e2', 'employeur1']);
+    const lists = new Set(
+      [...mounted.container.querySelectorAll('[data-list-group]')].map((row) => row.parentElement),
+    );
+    expect(lists.size).toBe(1);
+    expect(mounted.container.querySelectorAll('[data-list-group] li')).toHaveLength(3);
     expect(mounted.container.textContent).toContain('Personne · 2010 → 2015');
     fireEvent.click(getButton(mounted, 'AcmeOrganisation · depuis 2019'));
     await flushUntil(() => readFocus() === ACME);
@@ -222,16 +227,40 @@ describe('the graph in three views', () => {
     tree = await openGraph('/brain/graph?view=week', 'Nouveaux liens · 1');
     const mounted = tree;
     expect(mounted.container.textContent).toContain('Nouvelles pages · 2');
-    expect(mounted.container.textContent).toContain('Alice Martin travaille sur Projet Atlas');
     const rows = [...mounted.container.querySelectorAll('li button')].map((row) => row.textContent);
     expect(rows[0]).toContain('Alice MartinPersonne');
     expect(rows[1]).toContain('Projet AtlasProjet');
-    const link = rows.findIndex((row) => row.includes('travaille sur'));
-    const linkRow = mounted.container.querySelectorAll('li button')[link];
-    if (linkRow === undefined) throw new Error('no link row');
+    expect(rows).toHaveLength(2);
+    const linksTab = [...mounted.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Nouveaux liens · 1',
+    );
+    if (linksTab === undefined) throw new Error('no links tab');
+    fireEvent.click(linksTab);
+    const linkRow = mounted.container.querySelector('li button');
+    expect(linkRow?.textContent).toContain('Alice Martin travaille sur Projet Atlas');
+    if (linkRow === null) throw new Error('no link row');
     fireEvent.click(linkRow);
     await flushUntil(() => readFocus() === ALICE);
     expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
+  });
+
+  it('reads a title with a link in plain words', async () => {
+    tree = await openGraph('/brain/graph?view=week', 'Point avec Alice Martin sur la serre', {
+      ...ROUTES,
+      '/api/graph': {
+        ...GRAPH,
+        nodes: [
+          ...GRAPH.nodes,
+          {
+            id: 'second-brain/reunions/point',
+            title: `Point **avec** [[${ALICE}]] sur la serre`,
+            type: 'reunion',
+            createdOn: TODAY,
+          },
+        ],
+      },
+    });
+    expect(tree.container.textContent).not.toContain('[[');
   });
 
   it('says so when nothing is new this week', async () => {
@@ -239,6 +268,7 @@ describe('the graph in three views', () => {
       ...ROUTES,
       '/api/graph': { nodes: [{ id: OWNER, title: 'Moi', type: 'moi' }], edges: [] },
     });
-    expect(tree.container.textContent).not.toContain('Nouvelles pages');
+    expect(tree.container.textContent).toContain('Nouvelles pages · 0');
+    expect(tree.container.querySelectorAll('main li button')).toHaveLength(0);
   });
 });

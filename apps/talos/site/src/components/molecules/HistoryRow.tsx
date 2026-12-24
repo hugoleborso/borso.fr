@@ -35,7 +35,7 @@ export function HistoryRow({
           <Icon name={icon} size={20} />
         </span>
         <span className="min-w-0 flex-1 py-3">
-          <span className="block text-body-sm first-letter:uppercase line-clamp-2 break-words">
+          <span className="text-body-sm first-letter:uppercase line-clamp-2 wrap-anywhere">
             {title}
           </span>
           {caption === undefined ? null : (

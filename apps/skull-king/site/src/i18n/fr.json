@@ -61,6 +61,9 @@
     "rascalPlus": "Rascal : miser 10 de plus"
   },
   "scores": {
+    "ranking": "Classement",
+    "rounds": "Manches",
+    "unbalanced": "une manche ne tombe pas juste",
     "detail": "Détail par manche",
     "cell": "{{name}}, manche {{round}}, {{points}}. Corriger",
     "correction": "{{name}}, manche {{round}}",
@@ -122,19 +125,23 @@
   },
   "pirate": {
     "title": "Mon pirate",
+    "tabs": {
+      "traits": "Traits",
+      "colors": "Couleurs"
+    },
     "previous": "{{part}} : précédent",
     "next": "{{part}} : suivant",
     "skinTone": "Teint {{number}}",
     "parts": {
       "skin": "Teint",
       "hair": "Cheveux",
-      "hairColor": "Couleur des cheveux",
+      "hairColor": "Teinte",
       "facialHair": "Barbe",
       "expression": "Visage",
       "headwear": "Chapeau",
       "eyepatch": "Cache-œil",
       "scar": "Cicatrice",
-      "earring": "Boucle d’oreille",
+      "earring": "Boucle",
       "mouthpiece": "Bouche",
       "companion": "Perroquet"
     }

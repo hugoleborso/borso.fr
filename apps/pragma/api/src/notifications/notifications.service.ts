@@ -2,8 +2,11 @@
  * @DependsOnExternal web-push
  */
 
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '@borso/shared/observability/thrown-value';
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -113,6 +116,10 @@ export async function updatePreference(
   memberId: string,
   input: PreferencesUpdateInput,
 ): Promise<CategoryToggle[]> {
+  addWideEventFields({
+    'push.category': input.category,
+    'push.is_category_enabled': input.enabled,
+  });
   await savePreference({ memberId, category: input.category, enabled: input.enabled });
   return await getPreferences(memberId);
 }
@@ -175,11 +182,15 @@ async function deliverPayload(
     Promise.all(
       recipients.map(
         async (recipient) =>
-          await deliverWebPush(recipient, encodedNotification, {
-            vapidKeys: delivery.vapidKeys,
-            subject: VAPID_SUBJECT,
-            timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
-          }),
+          await measureOutboundCall(
+            'push_service',
+            async () =>
+              await deliverWebPush(recipient, encodedNotification, {
+                vapidKeys: delivery.vapidKeys,
+                subject: VAPID_SUBJECT,
+                timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
+              }),
+          ),
       ),
     ),
   );
@@ -219,6 +230,10 @@ async function notifyRecipients(event: NotificationEvent): Promise<NotifyOutcome
     actorMemberId: event.actorMemberId,
     category,
   });
+  addWideEventFields({
+    'push.events': [event.kind],
+    'push.recipient_counts': [String(recipients.length)],
+  });
   if (recipients.length === 0) return 'no-recipients';
   return await deliverToRecipients(recipients, event, await readVapidKeys());
 }
@@ -232,7 +247,8 @@ export async function notifyBand(event: NotificationEvent): Promise<NotifyOutcom
     addWideEventFields({
       'push.notify_failed_kinds': [event.kind],
       'push.notify_failure_types': [failure.type],
-      'push.notify_failure_messages': [failure.message],
+      'push.notify_failure_codes': listKnownTexts(failure.code),
+      'push.notify_failure_stacks': listKnownTexts(failure.stack),
     });
     reportTaggedFailure({ name: NOTIFY_BAND_FAILED, tags: { 'push.kind': event.kind } });
     return 'failed';

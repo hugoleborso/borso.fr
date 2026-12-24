@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type BarSearchState, type PlacesFetcher, searchPlacesForBars } from './bar-search.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 const BODY = [{ place_id: 1, name: 'Le Zinc', display_name: 'Le Zinc, Paris' }];
 
@@ -11,7 +12,29 @@ function freshState(): BarSearchState {
   return { cache: new Map(), lastCallAt: 0 };
 }
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 describe('searchPlacesForBars', () => {
+  it('records the call and its status, and never the query, on the wide event', async () => {
+    const event = await readEventOf(() =>
+      searchPlacesForBars('zinc', {
+        fetcher: async () => respondWith(BODY, false),
+        state: freshState(),
+        now: () => 10_000,
+      }),
+    );
+
+    expect(event).toMatchObject({ 'nominatim.calls': 1, 'nominatim.status_code': 500 });
+    expect(JSON.stringify(event)).not.toContain('zinc');
+  });
+
   it('asks the service for the query and maps what comes back', async () => {
     const fetcher = vi.fn<PlacesFetcher>(async () => respondWith(BODY));
     const hits = await searchPlacesForBars('  zinc paris ', {

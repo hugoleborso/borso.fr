@@ -22,15 +22,14 @@ import { PracticeSongListSheet } from '../../components/organisms/PracticeSongLi
 import { RecordingSheetDialogs } from '../../components/organisms/RecordingSheet';
 import { useRecordingSheet } from '../../components/organisms/recording-sheet.hook';
 import { selectPracticeTakes } from '../../components/organisms/take-list.core';
-import { TakeList } from '../../components/organisms/TakeList';
-import { TakePlayer } from '../../components/organisms/TakePlayer';
+import { PracticeTakes } from '../../components/organisms/PracticeTakes';
 import { indexTransitionComments } from '../../components/organisms/transition-view.core';
 import { scrollPageToTop } from '../../lib/page-scroll.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useStoredPracticePosition } from '../../lib/practice-position.store';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
-import { useSession, useSessionsList } from '../../lib/queries/sessions.queries';
+import { useSession } from '../../lib/queries/sessions.queries';
 import { useEntriesOfSetlists } from '../../lib/queries/setlist-entries.queries';
 import { useSetlistsBySession } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
@@ -81,7 +80,6 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const labelOf = useSessionLabel();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const sessionQuery = useSession(sessionId);
-  const sessionsQuery = useSessionsList();
   const setlistsQuery = useSetlistsBySession(sessionId);
   const setlists = setlistsQuery.data?.setlists ?? NO_ROWS;
   const setlistEntries = useEntriesOfSetlists(setlists.map((setlist) => setlist.id));
@@ -216,7 +214,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
 
   return (
     <>
-      <section className="flex max-w-[720px] flex-col gap-4 px-4 pt-1 pb-4 sm:px-9 sm:py-7">
+      <section
+        data-fits-screen
+        className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 sm:gap-4 sm:px-9 sm:pt-7"
+      >
         <PracticeHeader
           sessionPath={sessionPath}
           sessionLabel={sessionLabel}
@@ -250,32 +251,18 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           onOpenNote={() => setOpenNote(current)}
         />
 
-        <section className="flex flex-col gap-1.5" aria-labelledby="practice-takes-title">
-          <h2
-            id="practice-takes-title"
-            className="m-0 text-label font-medium text-ink-soft uppercase"
-          >
-            {t('practice.takesTitle')}
-          </h2>
-          <TakeList
-            rows={takeRows}
-            sessions={sessionsQuery.data?.sessions}
-            selectedTakeId={selectedTakeId}
-            onSelect={setSelectedTakeId}
-            onRetry={(takeId) => void takeQueue.retry(takeId)}
-            outcome={selectReadOutcome([takesQuery])}
-          />
-          {selectedTake === null ? null : (
-            <TakePlayer
-              key={selectedTake.id}
-              take={selectedTake}
-              onClose={() => setSelectedTakeId(null)}
-            />
-          )}
-        </section>
+        <PracticeTakes
+          rows={takeRows}
+          outcome={selectReadOutcome([takesQuery])}
+          selectedTake={selectedTake}
+          songTitle={current.title}
+          onSelect={setSelectedTakeId}
+        />
 
         {nextLine === null ? null : (
-          <p className="m-0 text-meta text-ink-soft">{t('practice.next', { song: nextLine })}</p>
+          <p className="m-0 shrink-0 text-meta break-words text-ink-soft">
+            {t('practice.next', { song: nextLine })}
+          </p>
         )}
 
         {isSongListOpen ? (

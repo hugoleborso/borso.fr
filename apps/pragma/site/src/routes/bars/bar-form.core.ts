@@ -165,6 +165,18 @@ export function buildBarFormFromPlace(pick: BarPlacePick, blank: BarFormInitial)
   };
 }
 
+export const BAR_FORM_PARTS = [
+  { value: 'bar', labelKey: 'bars.formPartBar', icon: 'bars' },
+  { value: 'contact', labelKey: 'bars.contactName', icon: 'user' },
+  { value: 'notes', labelKey: 'bars.notes', icon: 'text' },
+] as const;
+
+export type BarFormPart = (typeof BAR_FORM_PARTS)[number]['value'];
+
+export function isPlaceSearchOffered(initial: BarFormInitial): boolean {
+  return initial.id === null && initial.name === '';
+}
+
 export type BarFormTitleKind = 'new' | 'existing';
 
 export function selectBarFormTitleKind(initial: BarFormInitial): BarFormTitleKind {

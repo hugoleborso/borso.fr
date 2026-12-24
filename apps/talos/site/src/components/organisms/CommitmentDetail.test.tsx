@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -16,21 +16,35 @@ import { dismissToast } from '../../lib/toast.hook';
 import { CommitmentDetail } from './CommitmentDetail';
 import { ToastViewport } from './ToastViewport';
 
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+
 const COMMITMENT_PATH = 'engagements/devis-acme';
 const PAGE = {
   path: COMMITMENT_PATH,
-  title: COMMITMENT_PATH,
+  title: 'Le devis Acme',
   type: 'page',
   frontMatter: {},
-  markdown: '# Le devis Acme',
+  markdown: '# Le devis Acme\n\nÀ envoyer lundi.',
   outgoingLinks: [],
   incomingLinks: [],
 };
 
-function serveCommitment(): FetchStub {
+function serveCommitment(
+  frontMatter: Record<string, string> = {},
+  changes: Record<string, unknown> = {},
+): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
-    if (path === `/api/pages/${COMMITMENT_PATH}`) return jsonResponse(PAGE);
+    if (path === `/api/pages/${COMMITMENT_PATH}`)
+      return jsonResponse({ ...PAGE, frontMatter, ...changes });
     if (path === `/api/commitments/${COMMITMENT_PATH}` && request.method === 'DELETE') {
       return jsonResponse({ ok: true });
     }
@@ -71,6 +85,7 @@ describe('the page of a commitment', () => {
       dismissToast();
     });
     cleanup();
+    vi.restoreAllMocks();
     fetchStub?.restore();
   });
 
@@ -83,6 +98,62 @@ describe('the page of a commitment', () => {
     press('Annuler');
     expect(screen.queryByText('Supprimer cet engagement ?')).toBeNull();
     expect(fetchStub.calls.some((request) => request.method === 'DELETE')).toBe(false);
+  });
+
+  it('says its title once, beside the arrow, in place of its path', async () => {
+    fetchStub = serveCommitment();
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    await screen.findByRole('heading', { name: 'Le devis Acme' });
+    expect(screen.getAllByText('Le devis Acme')).toHaveLength(1);
+    expect(screen.queryByText(COMMITMENT_PATH)).toBeNull();
+    expect(screen.getByText('À envoyer lundi.')).not.toBeNull();
+  });
+
+  it('names its sources by the title of their page, and draws no empty tab without a text', async () => {
+    fetchStub = serveCommitment(
+      { sources: '["sources/appel.md", "gmail/1a"]' },
+      { markdown: '# Le devis Acme\n', pageTitles: { 'sources/appel': 'Appel avec Acme' } },
+    );
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    await screen.findByText('Appel avec Acme');
+    expect(screen.queryByRole('button', { name: 'Engagement' })).toBeNull();
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Appel avec Acme',
+      'gmail/1a',
+    ]);
+  });
+
+  it('lists its sources in a second tab', async () => {
+    fetchStub = serveCommitment({ sources: '["gmail 1a", "sources/appel.md"]' });
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    await screen.findByText('Le devis Acme');
+    expect(screen.queryByText('gmail 1a')).toBeNull();
+    press('Sources');
+    expect(screen.queryByText('À envoyer lundi.')).toBeNull();
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'gmail 1a',
+      'sources/appel',
+    ]);
+  });
+
+  it('opens a text longer than the screen in the viewer on a tap', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    fetchStub = serveCommitment();
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    fireEvent.click(await screen.findByText('À envoyer lundi.'));
+    expect(screen.getByRole('dialog', { name: 'Le devis Acme' }).textContent).toContain(
+      'À envoyer lundi.',
+    );
+  });
+
+  it('opens a title cut at two lines whole in the viewer when no text is under it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(96);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(48);
+    fetchStub = serveCommitment({}, { markdown: '# Le devis Acme\n' });
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    fireEvent.click(await screen.findByRole('heading', { name: 'Le devis Acme' }));
+    expect(screen.getByRole('dialog', { name: 'Le devis Acme' }).textContent).toBe('Le devis Acme');
   });
 
   it('deletes the commitment once confirmed, goes back and says so', async () => {

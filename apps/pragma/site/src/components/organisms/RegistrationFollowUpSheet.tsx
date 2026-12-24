@@ -240,8 +240,10 @@ export function RegistrationFollowUpSheet({
                         >
                           <AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />
                           <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="truncate font-medium text-ink">{hit.title}</span>
-                            <span className="truncate text-meta text-ink-soft">{hit.artist}</span>
+                            <span className="break-words font-medium text-ink">{hit.title}</span>
+                            <span className="break-words text-meta text-ink-soft">
+                              {hit.artist}
+                            </span>
                           </span>
                         </ListBoxItem>
                       )}
@@ -255,8 +257,10 @@ export function RegistrationFollowUpSheet({
                     deezerAlbumId={field.state.value.deezerAlbumId}
                   />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium text-ink">{field.state.value.title}</span>
-                    <span className="truncate text-meta text-ink-soft">
+                    <span className="break-words font-medium text-ink">
+                      {field.state.value.title}
+                    </span>
+                    <span className="break-words text-meta text-ink-soft">
                       {field.state.value.artist}
                     </span>
                   </span>

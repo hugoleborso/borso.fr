@@ -1,11 +1,10 @@
 import type { JSX, ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Card } from '../atoms/Card';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import type { ChipTone } from '../atoms/chip.variants';
 import { Icon } from '../atoms/Icon';
-import { MarkdownContent } from '../atoms/MarkdownContent';
+import { LongText } from './LongText';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
 export interface ProposalCardProps {
@@ -14,8 +13,6 @@ export interface ProposalCardProps {
   readonly priorityLabel: string;
   readonly priorityTone: ChipTone;
   readonly dateLabel: string;
-  readonly whyHtml: string;
-  readonly draft?: string;
   readonly children: ReactNode;
   readonly onLongPress: () => void;
 }
@@ -27,16 +24,13 @@ export function ProposalCard({
   priorityLabel,
   priorityTone,
   dateLabel,
-  whyHtml,
-  draft,
   children,
   onLongPress,
 }: ProposalCardProps): JSX.Element {
-  const { t } = useTranslation();
   const press = usePressGesture({ onLongPress });
   return (
-    <Card>
-      <article className="flex flex-col gap-3">
+    <Card className="flex flex-col min-h-0 flex-auto">
+      <article className="flex flex-col gap-3 min-h-0 flex-auto">
         <div
           {...press.handlers}
           className={composeClassName('flex flex-col gap-3', PRESSABLE_CLASS_NAME)}
@@ -52,22 +46,17 @@ export function ProposalCard({
               {dateLabel}
             </Chip>
           </div>
-          <h2 className="m-0 text-heading text-ink">{title}</h2>
-        </div>
-        <section>
-          <h3 className="m-0 mb-1 text-label text-ink-muted">{t('proposals.why')}</h3>
-          <div className="text-body-sm [&_p]:my-0 [&_p+p]:mt-2">
-            <MarkdownContent html={whyHtml} />
+          <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-25.5rem),9rem)]">
+            <LongText
+              title={title}
+              titleLine={
+                <h2 className="m-0 text-heading in-data-text-viewer:text-reading text-ink wrap-anywhere">
+                  {title}
+                </h2>
+              }
+            />
           </div>
-        </section>
-        {draft === undefined ? null : (
-          <section>
-            <h3 className="m-0 mb-1.5 text-label text-ink-muted">{t('proposals.draft')}</h3>
-            <pre className="m-0 p-3 rounded-sm bg-sunk font-mono text-mono text-ink whitespace-pre-wrap break-words">
-              {draft}
-            </pre>
-          </section>
-        )}
+        </div>
         {children}
       </article>
     </Card>

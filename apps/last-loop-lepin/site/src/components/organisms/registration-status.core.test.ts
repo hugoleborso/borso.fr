@@ -10,7 +10,6 @@ import {
   isRegistrationConfirmed,
   isRunnerProfileRefusal,
   isTeamFull,
-  isTeamFullySigned,
   requiresWaiverSignature,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
@@ -18,6 +17,7 @@ import {
   selectRegistrationStep,
   selectPaidAmountCents,
   selectSeatStatusLabelKey,
+  selectPaymentView,
 } from './registration-status.core';
 
 function buildRegistration(overrides: Partial<RegistrationDto> = {}): RegistrationDto {
@@ -114,13 +114,6 @@ describe('isTeamFull', () => {
     expect(isTeamFull({ memberCount: 3, signedCount: 3, size: 4 })).toBe(false);
     expect(isTeamFull({ memberCount: 4, signedCount: 1, size: 4 })).toBe(true);
     expect(isTeamFull({ memberCount: 5, signedCount: 0, size: 4 })).toBe(true);
-  });
-});
-
-describe('isTeamFullySigned', () => {
-  it('is true only once every slot has a signed member', () => {
-    expect(isTeamFullySigned({ memberCount: 4, signedCount: 3, size: 4 })).toBe(false);
-    expect(isTeamFullySigned({ memberCount: 4, signedCount: 4, size: 4 })).toBe(true);
   });
 });
 
@@ -258,5 +251,27 @@ describe('isRunnerProfileRefusal', () => {
     expect(isRunnerProfileRefusal('registration.error.licence-required')).toBe(true);
     expect(isRunnerProfileRefusal('registration.error.not-holding')).toBe(false);
     expect(isRunnerProfileRefusal('registration.error.generic')).toBe(false);
+  });
+});
+
+describe('selectPaymentView', () => {
+  const signed = { currentVersion: '2027-01', acceptedVersion: '2027-01', acceptedAt: null };
+
+  it('shows the transfer and the waiver while both are owed', () => {
+    expect(selectPaymentView(buildRegistration())).toBe('transfer-and-waiver');
+  });
+
+  it('shows the transfer alone once the waiver is signed', () => {
+    expect(selectPaymentView(buildRegistration({ waiver: signed }))).toBe('transfer');
+  });
+
+  it('shows the waiver alone once the place is confirmed', () => {
+    expect(selectPaymentView(buildRegistration({ status: 'confirmed' }))).toBe('waiver');
+  });
+
+  it('shows neither once the place is confirmed and the waiver signed', () => {
+    expect(selectPaymentView(buildRegistration({ status: 'confirmed', waiver: signed }))).toBe(
+      'none',
+    );
   });
 });

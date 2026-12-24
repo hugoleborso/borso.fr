@@ -72,14 +72,6 @@ export function buildStationTimeline(inputs: StationTimelineInputs): readonly Ti
   return nodes.map((node) => ({ ...node, state: stateOf(node, nextKey) }));
 }
 
-export function selectLastSighting(nodes: readonly TimelineNode[]): TimelineNode | null {
-  return nodes.findLast((node) => node.passedAt !== null) ?? null;
-}
-
-export function selectNextNode(nodes: readonly TimelineNode[]): TimelineNode | null {
-  return nodes.find((node) => node.state === 'next') ?? null;
-}
-
 // @FollowsBlueprint core-decision
 export function selectTimelineLoop(entry: RankedRunnerDto, runningLoop: number): number {
   if (entry.status.kind === 'dnf') return entry.status.outAtLoop + 1;
@@ -100,4 +92,72 @@ export function nameTimelineNode(
 ): string {
   if (node.kind === 'station') return node.name;
   return translate(EDGE_NAME_KEY_BY_KIND[node.kind]);
+}
+
+export interface NamedTimelineNode {
+  readonly node: TimelineNode;
+  readonly name: string;
+  readonly isAroundRunner: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function listNamedTimelineNodes(
+  nodes: readonly TimelineNode[],
+  translate: (key: TimelineEdgeNameKey) => string,
+): readonly NamedTimelineNode[] {
+  const lastPassedIndex = nodes.findLastIndex((node) => node.passedAt !== null);
+  return nodes.map((node, index) => ({
+    node,
+    name: nameTimelineNode(node, translate),
+    isAroundRunner: index === lastPassedIndex || index === lastPassedIndex + 1,
+  }));
+}
+
+export interface MeasuredPoint {
+  readonly name: string;
+  readonly timeWidth: number;
+  readonly measure: (text: string) => number;
+}
+
+export interface TimelineLine {
+  readonly width: number;
+  readonly gap: number;
+}
+
+const MAXIMUM_NAME_LINES = 4;
+const UNBREAKABLE_PART = /[^ -]*[ -]?/gu;
+
+function listUnbreakableParts(name: string): readonly string[] {
+  return [...name.matchAll(UNBREAKABLE_PART)].map(([part]) => part);
+}
+
+function measureNarrowestColumn({ name, timeWidth, measure }: MeasuredPoint): number {
+  return Math.max(timeWidth, ...listUnbreakableParts(name).map((part) => measure(part.trimEnd())));
+}
+
+function countWrappedLines({ name, measure }: MeasuredPoint, columnWidth: number): number {
+  let lines = 1;
+  let line = '';
+  for (const part of listUnbreakableParts(name)) {
+    if (measure((line + part).trimEnd()) > columnWidth) {
+      lines += 1;
+      line = '';
+    }
+    line += part;
+  }
+  return lines;
+}
+
+// @FollowsBlueprint core-decision
+export function hasRoomForEveryName(
+  points: readonly MeasuredPoint[],
+  { width, gap }: TimelineLine,
+): boolean {
+  const columns = points.map((point) => ({ point, narrowest: measureNarrowestColumn(point) }));
+  const taken = columns.reduce((sum, { narrowest }) => sum + narrowest, gap * (points.length - 1));
+  if (taken > width) return false;
+  const share = (width - taken) / points.length;
+  return columns.every(
+    ({ point, narrowest }) => countWrappedLines(point, narrowest + share) <= MAXIMUM_NAME_LINES,
+  );
 }

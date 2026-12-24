@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { readOAuthRefusalCode } from '@borso/shared/account-handling/account-handling-error';
 import { answerOAuthRequest, decideAssistantConsent } from '../accounts/accounts.service';
 import { readAccountOrigins } from '../accounts/accounts.environment';
@@ -80,6 +81,7 @@ export async function registerAssistant(
   registration: ClientRegistration,
 ): Promise<Response> {
   const verdict = judgeClientRegistration(registration);
+  addWideEventFields({ 'assistant.registration_verdict': verdict.kind });
   if (verdict.kind === 'invalid-redirect-uri') return buildProtocolRefusal('invalid_redirect_uri');
   return await answerOAuthRequest(
     buildForwardedRequest(request, JSON_CONTENT_TYPE, JSON.stringify(verdict.registration)),
@@ -104,6 +106,7 @@ export async function describeConsent(
     findAssistantName(clientId),
     getMember(memberId),
   ]);
+  addWideEventFields({ 'assistant.is_known': clientName !== null });
   if (clientName === null) throw new CompetitionRefusalError('authorization-request-invalid');
   return { clientName, pseudo: member.pseudo };
 }
@@ -112,6 +115,7 @@ export async function decideConsent(
   { decision, oauthQuery }: ConsentDecisionInput,
   requestHeaders: Headers,
 ): Promise<string> {
+  addWideEventFields({ 'assistant.consent': decision });
   try {
     return await decideAssistantConsent(
       { isAccepted: decision === 'allow', oauthQuery },
@@ -127,10 +131,13 @@ export async function listAssistantGrants(
   memberId: string,
   now: Date,
 ): Promise<readonly AssistantGrantView[]> {
-  return (await listLiveGrants(memberId, now)).map(projectAssistantGrant);
+  const grants = await listLiveGrants(memberId, now);
+  addWideEventFields({ 'assistant.grants_listed': grants.length });
+  return grants.map(projectAssistantGrant);
 }
 
 export async function disconnectAssistant(memberId: string, grantId: string): Promise<void> {
+  addWideEventFields({ 'assistant.grant_id': grantId });
   const isDeleted = await didDeleteGrant(memberId, grantId);
   if (!isDeleted) throw new CompetitionRefusalError('assistant-grant-not-found');
 }

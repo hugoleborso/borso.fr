@@ -32,7 +32,6 @@ import { useRecordingSheet } from './recording-sheet.hook';
 import { SetlistEntriesList } from './SetlistEntriesList';
 import { type EntrySheetFocus, SetlistEntrySheet } from './SetlistEntrySheet';
 import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
-import { SetlistViewTabs } from './SetlistViewTabs';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
 import { toEntrySheetSong } from './setlist-editor.utils';
@@ -48,7 +47,6 @@ interface SetlistEditorProps {
   readonly setlistName: string;
   readonly view: SetlistEditorView;
   readonly memberId: string | null;
-  readonly onSelectView: (view: SetlistEditorView) => void;
   readonly onSelectMember: (memberId: string) => void;
 }
 
@@ -80,7 +78,6 @@ export function SetlistEditor({
   setlistName,
   view,
   memberId,
-  onSelectView,
   onSelectMember,
 }: SetlistEditorProps): JSX.Element {
   const { t } = useTranslation();
@@ -235,7 +232,6 @@ export function SetlistEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <SetlistViewTabs value={view} onChange={onSelectView} />
       <SetlistViewContent
         view={view}
         entriesList={entriesList}
@@ -253,10 +249,17 @@ export function SetlistEditor({
           variant="secondary"
           icon="reorder"
           size="lg"
+          className="max-sm:px-3"
         >
           {t('setlist.order')}
         </ButtonLink>
-        <Button variant="primary" icon="plus" size="lg" onClick={() => setPickerOpen(true)}>
+        <Button
+          variant="primary"
+          icon="plus"
+          size="lg"
+          className="max-sm:px-3"
+          onClick={() => setPickerOpen(true)}
+        >
           {t('setlist.addSongsBesideOrder')}
         </Button>
       </BottomActions>

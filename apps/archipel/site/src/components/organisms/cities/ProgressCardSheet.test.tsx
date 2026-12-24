@@ -139,6 +139,16 @@ describe('ProgressCardSheet', () => {
     expect(onPlay).toHaveBeenCalledWith(play);
   });
 
+  it('lets two players share a row at 375, so five long names fit above Play', () => {
+    mountSheet([SPY]);
+    press(translate('progress.spy'));
+    const player = screen.getByRole('button', { name: 'Hugo' });
+    expect(player.className.split(' ')).toContain('max-w-[min(11rem,calc(50%-0.25rem))]');
+    expect(player.parentElement?.className.split(' ')).toEqual(
+      expect.arrayContaining(['flex-wrap', 'gap-2']),
+    );
+  });
+
   it('keeps the choice lit when another seat plays, and drops it once the rules refuse it', () => {
     const { receive } = mountSheet([LEVY]);
     const ore = translateGame('resource.ore');

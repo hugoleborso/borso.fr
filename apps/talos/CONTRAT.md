@@ -317,6 +317,8 @@ The two registration routes also accept a session: that is how a second passkey 
 
 ### Content (session required)
 
+Every answer that holds a text of the memory also carries `pageTitles`, the title of each page the text links, keyed by its path: beside each item for the todos, drafts, proposals, commitments and search hits, and once per answer elsewhere. It is absent when no linked page has a title or when the read of the titles failed.
+
 | Method | Route | Body | Response |
 |---|---|---|---|
 | GET | `/today` | | `{ pendingProposalCount: number, commitmentCounts: { owed, awaited } (all open ones), readyDraftCount: number, lastRuns: { scan: RunReport \| null, macCollection: RunReport \| null } \| null }`: the badge of « Décider », the count lines of « Ailleurs dans Talos » and the scan line of Réglages |
@@ -401,10 +403,10 @@ The routes above answer from the memory tables; what the files alone did not say
 
 | Content | Table |
 |---|---|
-| `todo.md`, `todo-taff.md` | `memory_todo`, lists `personal` and `work` |
+| `todo.md`, `todo-taff.md` | `memory_todo`, lists `personal` and `work`: each write carries `isUniqueInList`, so the second of two same todos sent together answers 409 |
 | `focus.md` | `memory_focus_item`, and the state `focus.updated_on` |
 | proposals | `memory_proposal`: a decision or a cancellation is `proposal.status` with the line under « Décision » and `expectedStatus` set to the status the route read. Of two decisions, or two cancellations, sent together exactly one is written; the other answers 409 (`Cette proposition est déjà tranchée.` or the cancellation refusal), fires nothing and stores no run |
-| drafts | `memory_draft`: `draft.status` |
+| drafts | `memory_draft`: `draft.status`, with `expectedStatus` set to the status the route read, so the second of two changes sent together answers 409 |
 | commitments | `memory_commitment` |
 | `journal/` (brief, activity, history) | `memory_journal_entry` |
 | `etat/anniversaires.json`, `etat/dernier-scan.json`, `etat/recurrentes.json`, `etat/fraicheur.json`, `etat/aujourdhui.json`, `etat/semaine.json`, `etat/sujets.json` | the states `anniversaires`, `last_scan`, `recurring`, `freshness`, `aujourdhui`, `semaine` and `sujets` |

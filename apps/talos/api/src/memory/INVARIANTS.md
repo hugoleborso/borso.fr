@@ -51,3 +51,8 @@ Held by: `api/src/agent/agent.controller.test.ts` › keeps both a status change
 - The pages of an export hold every row of every table, whatever the size of the
   memory, except a page renamed while the export runs, which can be missing.
 Held by: `api/src/backups/export-restore.test.ts` › gives back every row of a memory larger than one Lambda answer, no answer near the limit
+- A failed read of the page titles never fails a request, and the wide event
+  says that it failed.
+Held by: `page-titles.service.test.ts` › leaves %s %s answered without titles, and the event says so
+- The run of an accepted proposal is launched before the proposal is named.
+Held by: `page-titles.service.test.ts` › fires the run of an accepted proposal before it reads any title

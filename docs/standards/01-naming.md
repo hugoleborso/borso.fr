@@ -290,7 +290,7 @@ meanings each. None of that is visible from any one file.
   says nothing about absence, and `findWrittenTakeWithin` threw behind one
   through two fix rounds ([the dantotsu](../dantotsus/the-find-that-threw-behind-a-clean-annotation.md)).
   A `throw` caught by its own `try` is not reported. It needs no type
-  information and reaches `scripts/`, the skills and `eslint-rules/` as well as
+  information and reaches `scripts/`, the skills and `lint-rules/` as well as
   `apps/` and `infra/`. A function with no annotation is out of the return-type
   half, and so are the five verbs promising a shape no annotation can tell
   apart.

@@ -1,3 +1,4 @@
+import type { StageObject } from '@domain/stage-plot.core';
 import { z } from 'zod';
 
 const stagePointSchema = z.object({ x: z.number(), y: z.number(), z: z.number() });
@@ -9,10 +10,12 @@ export interface StageSight {
   readonly target: StagePoint;
 }
 
+export type StageAim = (aspect: number) => StageSight;
+
 export const STAGE_VIEWS = {
   audience: { eye: { x: 0.1, y: 2.2, z: 6.2 }, target: { x: 0.2, y: 0.62, z: -0.1 } },
   top: { eye: { x: 0.2, y: 9, z: 0.3 }, target: { x: 0.2, y: 0, z: 0.05 } },
-  guitar: { eye: { x: -3.4, y: 1.9, z: 3.2 }, target: { x: -1.95, y: 0.6, z: 0.1 } },
+  guitar: { eye: { x: -2.9, y: 1.9, z: 3.2 }, target: { x: -1.95, y: 0.6, z: 0.1 } },
   drums: { eye: { x: -1, y: 2.15, z: 1.75 }, target: { x: -0.42, y: 0.65, z: -0.75 } },
   piano: { eye: { x: 3.3, y: 2.1, z: 1.6 }, target: { x: 1.75, y: 1, z: -0.4 } },
   bass: { eye: { x: 1.9, y: 1.9, z: 3.3 }, target: { x: 1.6, y: 0.7, z: 0.7 } },
@@ -30,6 +33,23 @@ export const STAGE_VIEW_KEYS = [
   'bass',
   'console',
 ] as const satisfies readonly StageViewKey[];
+
+export const VIEW_SUBJECTS: Readonly<Record<StageViewKey, readonly StageObject[]>> = {
+  audience: [],
+  top: [],
+  guitar: ['guitar', 'guitar-stand', 'guitar-amp'],
+  drums: ['kick-drum', 'snare-drum', 'toms', 'cymbals', 'drum-stool'],
+  piano: ['keyboard', 'keyboard-stand'],
+  bass: ['bass', 'bass-stand'],
+  console: ['console'],
+};
+
+export interface StageBox {
+  readonly min: StagePoint;
+  readonly max: StagePoint;
+}
+
+export const STAGE_FIELD_OF_VIEW = 42;
 
 const WHOLE_STAGE_VIEWS: ReadonlySet<StageViewKey> = new Set(['audience', 'top']);
 const WHOLE_STAGE_ASPECT = 1.55;
@@ -61,10 +81,53 @@ export function movePointTowards(
   return addPoints(from, scalePoint(gap, distance / length));
 }
 
-export function selectViewSight(view: StageViewKey, aspect: number): StageSight {
+function multiplyPoints(left: StagePoint, right: StagePoint): number {
+  return left.x * right.x + left.y * right.y + left.z * right.z;
+}
+
+function listCorners({ min, max }: StageBox): readonly StagePoint[] {
+  return [min, max].flatMap((side) =>
+    [min, max].flatMap((level) =>
+      [min, max].map((depth) => ({ x: side.x, y: level.y, z: depth.z })),
+    ),
+  );
+}
+
+const FILLED_SHARE = 0.95;
+const FULL_CIRCLE_DEGREES = 360;
+const HALF_FIELD_OF_VIEW = (STAGE_FIELD_OF_VIEW * Math.PI) / FULL_CIRCLE_DEGREES;
+const ORIGIN: StagePoint = { x: 0, y: 0, z: 0 };
+
+function listNeededRetreats(
+  { eye, target }: StageSight,
+  subject: readonly StageBox[],
+  aspect: number,
+): readonly number[] {
+  const distance = measureDistance(eye, target);
+  const back = movePointTowards(ORIGIN, subtractPoints(eye, target), 1);
+  const right = movePointTowards(ORIGIN, { x: back.z, y: 0, z: -back.x }, 1);
+  const upwards = {
+    x: back.y * right.z,
+    y: back.z * right.x - back.x * right.z,
+    z: -back.y * right.x,
+  };
+  const visibleUp = Math.tan(HALF_FIELD_OF_VIEW) * FILLED_SHARE;
+  return subject.flatMap(listCorners).map((corner) => {
+    const reach = subtractPoints(corner, target);
+    const depthForWidth = Math.abs(multiplyPoints(reach, right)) / (visibleUp * aspect);
+    const depthForHeight = Math.abs(multiplyPoints(reach, upwards)) / visibleUp;
+    return (Math.max(depthForWidth, depthForHeight) + multiplyPoints(reach, back)) / distance;
+  });
+}
+
+export function selectViewSight(
+  view: StageViewKey,
+  aspect: number,
+  subject: readonly StageBox[],
+): StageSight {
   const sight = STAGE_VIEWS[view];
-  if (!WHOLE_STAGE_VIEWS.has(view)) return sight;
-  const retreat = Math.max(1, WHOLE_STAGE_ASPECT / aspect);
+  const stageRetreat = WHOLE_STAGE_VIEWS.has(view) ? WHOLE_STAGE_ASPECT / aspect : 1;
+  const retreat = Math.max(1, stageRetreat, ...listNeededRetreats(sight, subject, aspect));
   const offset = scalePoint(subtractPoints(sight.eye, sight.target), retreat);
   return { eye: addPoints(sight.target, offset), target: sight.target };
 }

@@ -1,4 +1,4 @@
-import type { Action, Actor, Refusal } from '@domain/action.types';
+import type { Action, Refusal } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 import type { DatabaseExecutor } from '../database/client';
@@ -26,37 +26,23 @@ import {
   selectViewer,
 } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import {
-  broadcastGame,
-  endAbsences,
-  readPresenceOf,
-  watchHostHandover,
-} from '../realtime/realtime.service';
+import { endAbsences, readPresenceOf, watchHostHandover } from '../realtime/realtime.service';
+import { announceCommit, type Commit } from './commit-announcement.service';
 import { type ChosenEntry, drawWithPick, resolveDueEntry } from './bot-driver.core';
 import {
   MAXIMUM_DUE_RECORDS_PER_REQUEST,
   type Presence,
   selectDueWork,
   selectResumption,
-  withScheduledDeadlines,
 } from './due-work.core';
-import { listRecordEvents } from './game-event.core';
 import { resolvePickIndex } from './random-outcome.setup';
 import { appendToLoaded, applyEntry, reuseLoaded, selectGameStatus } from './record-draft.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type ChooseEntries = (
   executor: DatabaseExecutor,
   loaded: LoadedGame,
 ) => Promise<readonly (() => ChosenEntry | null)[]>;
-
-interface Commit {
-  readonly seen: LoadedGame;
-  readonly loaded: LoadedGame;
-  readonly isApplied: boolean;
-  readonly refusal: Refusal | null;
-  readonly actor: Actor | null;
-}
 
 interface CommitContext {
   readonly revisionSeen: number;
@@ -128,24 +114,6 @@ async function commitOnce(
   return { seen: loaded, loaded, isApplied: false, refusal, actor: null };
 }
 
-function recordCommittedEvents({ game, records }: LoadedGame): void {
-  const record = records.at(-1);
-  if (record === undefined) return;
-  for (const event of listRecordEvents(record, game.status, game.settings)) {
-    recordProductEvent(event);
-  }
-}
-
-async function broadcastCommitted(committed: Commit): Promise<void> {
-  const { game, state, records } = committed.loaded;
-  const presence = await readPresenceOf(game.code);
-  await broadcastGame(
-    game.code,
-    withScheduledDeadlines(state, presence.absences, records.at(-1)?.at ?? null),
-    records.slice(-1),
-  );
-}
-
 // @FollowsBlueprint service-orchestration
 async function commitEntry(
   code: string,
@@ -158,10 +126,7 @@ async function commitEntry(
         async (executor) => await commitOnce(executor, code, choose, context),
       ),
   );
-  if (committed.isApplied) {
-    recordCommittedEvents(committed.loaded);
-    await broadcastCommitted(committed);
-  }
+  await announceCommit(committed);
   return committed;
 }
 
@@ -219,6 +184,7 @@ export async function playAction(
   revisionSeen: number,
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
+  addWideEventFields({ 'play.action': action.type, 'play.revision_seen': revisionSeen });
   const seat = await requireHumanSeat(code, token);
   const resumed = await commitResumption(code, seat, revisionSeen, now);
   const onApplied = endAbsenceOfActingSeat(code, seat, now);
@@ -318,6 +284,11 @@ export async function advanceGame(
       onApplied: handover.onApplied,
     });
   }
+  addWideEventFields({
+    'play.revision_seen': revisionSeen,
+    'play.connected_seats': presence.connectedSeats.length,
+    'play.absences': presence.absences.length,
+  });
   await handover.announce();
   return await describeGame(committed.loaded, selectViewer(seat));
 }

@@ -18,6 +18,7 @@ import {
   selectCardConcept,
   selectHandStack,
   selectDockMode,
+  isStackEmpty,
   selectRemainingCount,
   selectSetupStepState,
   selectShownTypes,
@@ -313,6 +314,16 @@ describe('selectSetupStepState', () => {
       'current',
       'next',
     ]);
+  });
+});
+
+describe('isStackEmpty', () => {
+  it.each([
+    ['progress', 0, true],
+    ['progress', 1, false],
+    ['development', 0, false],
+  ] as const)('of %s cards, %i held, is %s', (kind, count, isEmpty) => {
+    expect(isStackEmpty({ kind, count })).toBe(isEmpty);
   });
 });
 

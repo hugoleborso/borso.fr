@@ -7,6 +7,7 @@ import { listDrafts } from '../drafts/drafts.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { listProposals } from '../proposals/proposals.service';
 import { type LastRuns, parseLastRuns } from './last-runs.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const LAST_RUNS_PATH = 'etat/dernier-scan.json';
 
@@ -28,6 +29,12 @@ export async function readToday(now: Date): Promise<Today> {
     listDrafts(),
   ]);
   const pending = proposals.filter((proposal) => isProposalPending(proposal, date));
+  addWideEventFields({
+    'today.pending_proposals': pending.length,
+    'today.open_commitments': commitments.length,
+    'today.drafts': drafts.length,
+    'today.has_last_runs': lastRuns !== null,
+  });
   return {
     pendingProposalCount: pending.filter((proposal) => !isLearning(proposal)).length,
     pendingLearningCount: pending.filter(isLearning).length,

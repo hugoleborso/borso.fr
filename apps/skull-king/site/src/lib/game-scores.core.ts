@@ -49,6 +49,10 @@ export function selectLeaderIds(standings: readonly Standing[]): readonly string
     .map((standing) => standing.player.id);
 }
 
+export function selectWinnerIds(game: GameView, leaderIds: readonly string[]): readonly string[] {
+  return game.phase === 'finished' ? leaderIds : [];
+}
+
 export function sumBids(round: GameRound): number {
   return round.entries.reduce((total, entry) => total + (entry.bid ?? 0), 0);
 }

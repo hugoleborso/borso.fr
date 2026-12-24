@@ -2,6 +2,7 @@ import type { GameView } from '../games/games.types';
 import { postToConnection } from './broadcast.adapter';
 import { resolveConnectionPoster } from './connection-poster.setup';
 import { forgetConnection, listConnectionsForGame } from './realtime.repository';
+import { countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 export interface GameBroadcast {
   readonly kind: 'game';
@@ -13,6 +14,7 @@ export async function broadcastGame(gameId: string, game: GameView): Promise<voi
   const poster = resolveConnectionPoster();
   if (poster === null) return;
   const connections = await listConnectionsForGame(gameId);
+  countInWideEvent('broadcast.connections', connections.length);
   const message: GameBroadcast = { kind: 'game', game };
   await Promise.all(
     connections.map(async (connection) => {

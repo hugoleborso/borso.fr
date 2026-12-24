@@ -21,6 +21,8 @@ const ALWAYS_TRUE: ReadonlySet<string> = new Set([
   'Try again',
   'Refresh',
   'Catalog',
+  'Filter: Open',
+  'Open',
   'Open the session',
   'Open ›',
   'Transition comment',

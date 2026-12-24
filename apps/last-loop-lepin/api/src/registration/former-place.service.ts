@@ -1,7 +1,8 @@
+import type { SeatStatus } from '@domain/seat-allocation.core';
 import type { EditionSettings } from '../edition/edition-settings.service';
 import type { DatabaseExecutor } from '../database/client';
 import {
-  getAllocation,
+  type EditionAllocation,
   readEditionAllocation,
   refuseRegistration,
 } from './registration-facts.service';
@@ -15,6 +16,7 @@ import {
   hasParticipantClaimOnForUpdate,
 } from './shotgun-claim.repository';
 import type { HeldPlace, ParticipantClaim, ShotgunRequestRecord } from './registration.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const SERIALIZATION_FAILURE_CODE = '40001';
 
@@ -26,6 +28,12 @@ export class PlaceRaceError extends Error {
 
 export function refuseOnRace(hasWritten: boolean): void {
   if (!hasWritten) throw new PlaceRaceError('the place this write read moved before it');
+}
+
+export function getHeldPlaceStatus(allocation: EditionAllocation, held: HeldPlace): SeatStatus {
+  const found = allocation.allocationById.get(held.request.id);
+  if (found === undefined) throw new PlaceRaceError('the held place was deleted after its read');
+  return found.status;
 }
 
 interface FormerPlace {
@@ -72,10 +80,11 @@ async function takeEndedPlaceWithin(
   const held = await findHeldPlaceWithin(executor, claim.editionSlug, claim.accountId);
   if (held === null) throw new PlaceRaceError('the participant claim vanished before the read');
   const allocation = await readEditionAllocation(settings, now, executor);
-  if (!isPlaceEnded(getAllocation(allocation, held.request.id).status)) {
+  if (!isPlaceEnded(getHeldPlaceStatus(allocation, held))) {
     throw refuseRegistration('already-registered');
   }
   refuseOnRace(await didMoveParticipantClaim(executor, claim, held.request.id));
+  addWideEventFields({ 'registration.replaced_request_id': held.request.id });
   return held;
 }
 

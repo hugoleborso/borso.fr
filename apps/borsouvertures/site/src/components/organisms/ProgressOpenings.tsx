@@ -10,7 +10,7 @@ import { ProgressOpeningRow } from '@/components/molecules/ProgressOpeningRow';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
 import type { TimeClassView } from '@/ratings/opening-performance.core';
-import { type OpeningProgressRow, selectSearchedRows } from '@/ratings/opening-progress.core';
+import { type OpeningProgress, selectSearchedRows } from '@/ratings/opening-progress.core';
 import { useOpeningProgress } from '@/ratings/opening-progress.hook';
 import {
   selectTimeClassView,
@@ -25,7 +25,7 @@ const ROWS_SHOWN_FIRST = 5;
 function NoGames() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 pb-3">
+    <div className="flex flex-col gap-3">
       <p>{t('progress.openings.empty')}</p>
       <Button
         label={t('coach.home.add-games')}
@@ -58,43 +58,99 @@ function Cadence({ view, onSelect }: CadenceProps) {
   );
 }
 
-const NO_GAMES_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
-  true: EmptySlot,
-  false: NoGames,
-};
-
-interface OpeningListProps {
-  rows: readonly OpeningProgressRow[];
+function EdgeCaption() {
+  const { t } = useTranslation();
+  return <p className="text-sm text-ink-muted">{t('progress.openings.edge-caption')}</p>;
 }
 
-function OpeningList({ rows }: OpeningListProps) {
+const CAPTION_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
+  true: EdgeCaption,
+  false: EmptySlot,
+};
+
+const INVITATION_BY_NEED: ComponentByFlag<Record<string, never>> = {
+  true: NoGames,
+  false: EmptySlot,
+};
+
+interface AllOpeningsRowProps {
+  progress: OpeningProgress;
+  hasGames: boolean;
+  isNothingFound: boolean;
+}
+
+function AllOpeningsRow({ progress, hasGames, isNothingFound }: AllOpeningsRowProps) {
+  const { t } = useTranslation();
+  const Caption = CAPTION_BY_HAVING_GAMES[`${hasGames}`];
+  const Invitation = INVITATION_BY_NEED[`${!hasGames && !isNothingFound}`];
+  return (
+    <li className="flex flex-col gap-2 py-3 short:py-2 border-b border-rule last:border-b-0">
+      <h3 className="font-heading font-heavy leading-tight">{t('progress.openings.all')}</h3>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        <ProgressFigure
+          label={t('progress.openings.training')}
+          reading={readStanding(progress.training)}
+        />
+        <ProgressFigure
+          label={t('progress.openings.games')}
+          reading={readPerformance(progress.games)}
+        />
+        <div className="col-start-2">
+          <ProgressFigure
+            label={t('progress.openings.recent')}
+            reading={readPerformance(progress.recentGames)}
+          />
+        </div>
+        <div className="col-start-1 row-start-2">
+          <Caption />
+        </div>
+      </div>
+      <Invitation />
+    </li>
+  );
+}
+
+interface OpeningListProps {
+  progress: OpeningProgress;
+  hasGames: boolean;
+}
+
+function OpeningList({ progress, hasGames }: OpeningListProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [countShown, setCountShown] = useState(ROWS_SHOWN_FIRST);
+  const { rows } = progress;
   const namedRows = rows.map((row) => ({
     row,
     name: row.openingName ?? t('progress.openings.other'),
   }));
   const shownRows = selectSearchedRows(namedRows, search, countShown);
+  const hasRows = rows.length > 0;
+  const isNothingFound = hasRows && shownRows.length === 0;
   const canShowMore = search.trim() === '' && rows.length > countShown;
   return (
     <>
-      <ProgressSearch label={t('progress.openings.search')} value={search} onSearch={setSearch} />
+      {hasRows ? (
+        <ProgressSearch label={t('progress.openings.search')} value={search} onSearch={setSearch} />
+      ) : null}
       <Card>
         <ul className="flex flex-col">
+          <AllOpeningsRow progress={progress} hasGames={hasGames} isNothingFound={isNothingFound} />
           {shownRows.map(({ row, name }) => (
             <ProgressOpeningRow key={row.openingId} name={name} row={row} />
           ))}
+          {isNothingFound ? (
+            <li className="py-3 short:py-2">{t('progress.openings.nothing-found')}</li>
+          ) : null}
         </ul>
-        {shownRows.length === 0 ? (
-          <p className="py-3">{t('progress.openings.nothing-found')}</p>
-        ) : null}
       </Card>
       {canShowMore ? (
-        <Button
-          label={t('progress.openings.show-all', { count: rows.length })}
-          onActivate={() => setCountShown(rows.length)}
-        />
+        <div className="grid pt-3">
+          <Button
+            label={t('progress.openings.show-all', { count: rows.length })}
+            onActivate={() => setCountShown(rows.length)}
+          />
+        </div>
       ) : null}
     </>
   );
@@ -102,34 +158,12 @@ function OpeningList({ rows }: OpeningListProps) {
 
 // @FollowsBlueprint organism-table-dispatch
 export function ProgressOpenings({ hasGames }: { hasGames: boolean }) {
-  const { t } = useTranslation();
   const [view, setView] = useState<TimeClassView>('all');
   const progress = useOpeningProgress(view);
-  const NoGamesSlot = NO_GAMES_BY_HAVING_GAMES[`${hasGames}`];
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 short:gap-2">
       <Cadence view={view} onSelect={setView} />
-      <Card>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-4 py-3">
-          <ProgressFigure
-            label={t('progress.openings.training')}
-            reading={readStanding(progress.training)}
-          />
-          <ProgressFigure
-            label={t('progress.openings.games')}
-            reading={readPerformance(progress.games)}
-          />
-          <div className="col-start-2">
-            <ProgressFigure
-              label={t('progress.openings.recent')}
-              reading={readPerformance(progress.recentGames)}
-            />
-          </div>
-        </div>
-        <NoGamesSlot />
-      </Card>
-      <p className="text-sm text-ink-muted">{t('progress.openings.edge-caption')}</p>
-      {progress.rows.length === 0 ? null : <OpeningList rows={progress.rows} />}
+      <OpeningList progress={progress} hasGames={hasGames} />
     </section>
   );
 }

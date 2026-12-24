@@ -138,7 +138,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     });
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse">
+    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
       <TableSideColumn
         view={view}
         panels={panels}

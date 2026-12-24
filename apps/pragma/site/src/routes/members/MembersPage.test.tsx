@@ -67,7 +67,7 @@ describe('the members page', () => {
         .map((tab) => tab.textContent),
     ).toEqual(['Members', 'Mastery']);
     expect(screen.queryByLabelText('First name')).toBeNull();
-    expect(screen.queryByText('Mastery matrix')).toBeNull();
+    expect(screen.queryByTestId('mastery-matrix')).toBeNull();
   });
 
   it('names each delete button after its member, so a screen reader tells them apart', async () => {
@@ -95,7 +95,8 @@ describe('the members page', () => {
   it('shows the mastery matrix alone on its tab, with no New member action', async () => {
     renderMembersPage();
     fireEvent.click(await screen.findByRole('tab', { name: 'Mastery' }));
-    expect(await screen.findByText('Mastery matrix')).toBeTruthy();
+    expect(await screen.findByTestId('mastery-matrix')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /mastery/i })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Members' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'New member' })).toBeNull();
   });

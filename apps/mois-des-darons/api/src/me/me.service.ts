@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { selectPhase } from '@domain/competition-phase.core';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import {
@@ -23,9 +24,14 @@ export interface MeView {
 
 // @FollowsBlueprint service-clock-injected
 export async function readMe(memberId: string | null, now: Date): Promise<MeView> {
+  const competition = projectCompetition(now);
+  addWideEventFields({
+    'me.is_signed_in': memberId !== null,
+    'competition.phase': selectPhase(now),
+  });
   return {
     member: memberId === null ? null : await getMember(memberId),
-    competition: projectCompetition(now),
+    competition,
   };
 }
 
@@ -44,6 +50,10 @@ export async function changeGoal(
 ): Promise<MemberView> {
   assertCompetitionIsOpen(now);
   const isLockedOncePicked = selectPhase(now) === 'running';
+  addWideEventFields({
+    'goal.points': goalPoints,
+    'goal.is_locked_once_picked': isLockedOncePicked,
+  });
   const save = isLockedOncePicked ? saveFirstGoal : saveGoal;
   return await save(memberId, goalPoints, now);
 }

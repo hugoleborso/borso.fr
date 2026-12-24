@@ -28,18 +28,15 @@ function DisabledState(): JSX.Element {
   const { t } = useTranslation();
   const enablePush = useEnablePush();
   return (
-    <>
-      <p className="m-0 mb-3 text-body-sm text-ink-soft">{t('settings.notifications.disabled')}</p>
-      <Button
-        variant="primary"
-        className="w-full"
-        disabled={enablePush.isPending}
-        onClick={() => enablePush.mutate()}
-      >
-        <Icon name="bell" size={18} />
-        {t('settings.notifications.enable')}
-      </Button>
-    </>
+    <Button
+      variant="primary"
+      className="w-full"
+      disabled={enablePush.isPending}
+      onClick={() => enablePush.mutate()}
+    >
+      <Icon name="bell" size={18} />
+      {t('settings.notifications.enable')}
+    </Button>
   );
 }
 
@@ -48,27 +45,24 @@ function EnabledState(): JSX.Element {
   const sendTestPush = useSendTestPush();
   const disablePush = useDisablePush();
   return (
-    <>
-      <p className="m-0 mb-3 text-body-sm text-ink-soft">{t('settings.notifications.enabled')}</p>
-      <div className="flex flex-col gap-2">
-        <Button
-          variant="secondary"
-          disabled={sendTestPush.isPending}
-          onClick={() => sendTestPush.mutate()}
-        >
-          <Icon name="send" size={18} />
-          {t('settings.notifications.test')}
-        </Button>
-        <Button
-          variant="danger"
-          disabled={disablePush.isPending}
-          onClick={() => disablePush.mutate()}
-        >
-          <Icon name="bell-off" size={18} />
-          {t('settings.notifications.disable')}
-        </Button>
-      </div>
-    </>
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="secondary"
+        disabled={sendTestPush.isPending}
+        onClick={() => sendTestPush.mutate()}
+      >
+        <Icon name="send" size={18} />
+        {t('settings.notifications.test')}
+      </Button>
+      <Button
+        variant="danger"
+        disabled={disablePush.isPending}
+        onClick={() => disablePush.mutate()}
+      >
+        <Icon name="bell-off" size={18} />
+        {t('settings.notifications.disable')}
+      </Button>
+    </div>
   );
 }
 

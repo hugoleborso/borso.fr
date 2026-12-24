@@ -1,17 +1,13 @@
 /** @Feature takes */
 
-import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { type JSX, useMemo, useSyncExternalStore } from 'react';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useTakesOfSong } from '../../lib/queries/takes.queries';
 import { takeQueue } from '../../lib/take-queue.setup';
-import { IconButton } from '../atoms/IconButton';
-import { Card } from '../atoms/Card';
 import { mergePendingTakes } from './take-list.core';
 import { TakeList } from './TakeList';
-import { TakePlayer } from './TakePlayer';
-import { TakeUploadForm } from './TakeUploadForm';
+import { TakeSheet } from './TakeSheet';
 
 export interface SongTakesProps {
   readonly songId: string;
@@ -29,11 +25,9 @@ export function SongTakes({
   selectedTakeId,
   onSelectTake,
 }: SongTakesProps): JSX.Element {
-  const { t } = useTranslation();
   const takesQuery = useTakesOfSong(songId);
   const sessionsQuery = useSessionsList();
   const queued = useSyncExternalStore(takeQueue.subscribe, takeQueue.read, takeQueue.readOnServer);
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   const serverTakes = takesQuery.data?.takes ?? NO_ROWS;
   const rows = useMemo(
@@ -49,19 +43,9 @@ export function SongTakes({
   const selectedTake = serverTakes.find((take) => take.id === selectedTakeId) ?? null;
 
   return (
-    <Card>
-      <div className="flex items-center gap-2 flex-wrap mb-2.5">
-        <h2 className="text-label tracking-wider uppercase text-ink-soft font-medium flex-1 m-0">
-          {t('takes.title')}
-        </h2>
-        <IconButton
-          variant="secondary"
-          icon="upload"
-          label={t('takes.upload')}
-          onClick={() => setIsUploadOpen(true)}
-        />
-      </div>
+    <>
       <TakeList
+        page="song"
         rows={rows}
         sessions={sessionsQuery.data?.sessions}
         selectedTakeId={selectedTakeId}
@@ -70,22 +54,13 @@ export function SongTakes({
         outcome={outcome}
       />
       {selectedTake === null ? null : (
-        <div className="mt-3">
-          <TakePlayer
-            key={selectedTake.id}
-            take={selectedTake}
-            onClose={() => onSelectTake(null)}
-          />
-        </div>
-      )}
-      {isUploadOpen ? (
-        <TakeUploadForm
-          songId={songId}
+        <TakeSheet
+          key={selectedTake.id}
+          take={selectedTake}
           songTitle={songTitle}
-          presetSessionId={null}
-          onClose={() => setIsUploadOpen(false)}
+          onClose={() => onSelectTake(null)}
         />
-      ) : null}
-    </Card>
+      )}
+    </>
   );
 }

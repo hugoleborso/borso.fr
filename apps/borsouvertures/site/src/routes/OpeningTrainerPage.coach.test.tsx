@@ -181,10 +181,19 @@ describe('the coach, opened over a log and played games', () => {
     await pressButton('Coach');
     const level = screen.getByRole('img', { name: /^Level \d, / }).getAttribute('aria-label');
     await pressButton('Progress');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Level' }));
     expect(await screen.findByRole('progressbar', { name: String(level) })).toBeTruthy();
     expect(Number(readCount('Points in all'))).toBeGreaterThan(100);
     expect(readCount('Streak')).toBe('1 day');
+    await userEvent.click(screen.getByRole('tab', { name: 'Openings' }));
+    expect(screen.queryByRole('progressbar', { name: String(level) })).toBeNull();
     const panel = within(screen.getByRole('tabpanel', { name: 'Openings' }));
+    const [everyOpening, ...openings] = within(panel.getByRole('list')).getAllByRole('listitem');
+    expect(everyOpening?.textContent).toMatch(
+      /^All openings.*Last 20 games.*In games: gap to your own rating\.$/,
+    );
+    expect(openings.length).toBeGreaterThan(0);
+    expect(panel.queryByRole('button', { name: 'Add my games' })).toBeNull();
     expect(panel.getByRole('heading', { name: 'Zukertort Opening' })).toBeTruthy();
     expect(panel.getAllByText('5 games needed')).toHaveLength(3);
     await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Time control' }), 'rapid');

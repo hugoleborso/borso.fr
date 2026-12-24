@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#40'
 fix-commits: [39c7588cd2, 8c28403de]
 eradication-level: 4
-eradication-paths: [eslint-rules/decisions.js, .oxlintrc.json]
+eradication-paths: [lint-rules/decisions.js, .oxlintrc.json]
 time-to-detect: days
 tags: [eslint, custom-rules, purity, standards, false-positives]
-zone: eslint-rules/impurity.js
+zone: lint-rules/impurity.js
 blueprints: [test-lint-rule]
 ---
 
@@ -53,7 +53,7 @@ code.
         ```
 
         - de888f87b (10:56 UTC) wrote this line when `isTestFile` was the only
-          test predicate in `eslint-rules/impurity.js`.
+          test predicate in `lint-rules/impurity.js`.
           - ff6446f6a (13:01 UTC) added `isTestPath` beside it, with a doc
             comment saying harness folders count as tests, and moved only the
             rules it wrote. The two purity rules kept `isTestFile`.
@@ -73,7 +73,7 @@ where the name was given."
 
 Branch 3 has its own cause. *Thought each rule picks the test predicate it needs,
 actually the module exports two near-identical names, and a rule written before
-the wide one existed keeps the narrow one.* (Machine) `eslint-rules/impurity.js`
+the wide one existed keeps the narrow one.* (Machine) `lint-rules/impurity.js`
 still exports both `isTestFile` and `isTestPath` today.
 
 ## Detection failure causes
@@ -96,7 +96,7 @@ still exports both `isTestFile` and `isTestPath` today.
 ## Countermeasure
 
 39c7588cd moved both rules to `isTestPath` and moved the shared predicates to
-`eslint-rules/decisions.js`. 8c28403de narrowed the rule to a decision nobody
+`lint-rules/decisions.js`. 8c28403de narrowed the rule to a decision nobody
 has named (`isNamedResultTest`, `isNamedResultOrPresenceTest`). Findings went
 from 107 to 0, nothing suppressed. Every exemption carries a `RuleTester` case
 naming its shape, and every still-invalid counterpart carries one too.
@@ -109,7 +109,7 @@ naming its shape, and every still-invalid counterpart carries one too.
 
 What holds today:
 
-- Both purity rules import their predicates from `eslint-rules/decisions.js`,
+- Both purity rules import their predicates from `lint-rules/decisions.js`,
   so a correction lands in one place and the two rules cannot disagree.
 - `eslint-suppressions.json` is deleted. An exception is an inline
   `eslint-disable-next-line <rule> -- <reason>`, and `.oxlintrc.json` sets
@@ -128,7 +128,7 @@ before it ships. Neither exists yet.
 
 **Proof it can fail:** not run for this entry.
 
-**Similar instances:** `grep -ln "isTestFile\b" eslint-rules/*.js` lists six
+**Similar instances:** `grep -ln "isTestFile\b" lint-rules/*.js` lists six
 rules that still call the narrow predicate: `no-adapter-import-in-pure-module`,
 `no-dynamic-translation-keys`, `no-flat-components-folder`,
 `no-impure-calls-in-core-files`, `no-literal-jsx-text` and

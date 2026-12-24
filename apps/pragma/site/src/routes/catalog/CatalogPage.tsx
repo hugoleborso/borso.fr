@@ -8,6 +8,7 @@ import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
 import { Chip } from '../../components/atoms/Chip';
+import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
@@ -115,18 +116,23 @@ export function CatalogPage(): JSX.Element {
           />
         }
       >
+        <div className="sm:hidden">
+          <FilterMenu
+            options={CATALOG_FILTERS.map((option) => ({
+              value: option,
+              label: t(FILTER_LABEL_KEY[option]),
+            }))}
+            value={filter}
+            onChange={chooseFilter}
+          />
+        </div>
         <div
           role="group"
           aria-label={t('catalog.filterLabel')}
-          className="-mx-4 flex gap-2 overflow-x-auto overflow-y-hidden transform-gpu px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+          className="flex flex-wrap gap-2 max-sm:hidden"
         >
           {CATALOG_FILTERS.map((option) => (
-            <Chip
-              key={option}
-              pressed={option === filter}
-              onPress={() => chooseFilter(option)}
-              className="shrink-0"
-            >
+            <Chip key={option} pressed={option === filter} onPress={() => chooseFilter(option)}>
               {t(FILTER_LABEL_KEY[option])}
             </Chip>
           ))}

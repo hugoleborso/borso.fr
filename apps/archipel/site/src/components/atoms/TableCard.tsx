@@ -8,6 +8,7 @@ interface TableCardProps {
   readonly isHighlighted?: boolean;
   readonly label?: string;
   readonly layout?: TableCardLayout;
+  readonly isShrinkable?: boolean;
 }
 
 const GAP_BY_LAYOUT: Readonly<Record<TableCardLayout, string>> = {
@@ -22,6 +23,7 @@ export function TableCard({
   isHighlighted = false,
   label,
   layout = 'stack',
+  isShrinkable = false,
 }: TableCardProps) {
   return (
     <section
@@ -29,7 +31,8 @@ export function TableCard({
       className={clsx(
         'bg-parchment rounded-panel shadow-panel flex flex-col',
         GAP_BY_LAYOUT[layout],
-        isHighlighted ? 'border-gold border-2 p-2.5' : 'border-parchment-edge border-[1.5px] p-1.5',
+        { 'min-h-0': isShrinkable },
+        isHighlighted ? 'border-gold border-2 p-2.5' : 'px-2.5 py-[7.5px]',
       )}
     >
       {children}

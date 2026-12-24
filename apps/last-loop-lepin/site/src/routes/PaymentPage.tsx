@@ -1,20 +1,23 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../components/atoms/Button';
 import { ErrorText } from '../components/atoms/ErrorText';
 import { MonoNote } from '../components/atoms/MonoNote';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import { TabPanel } from '../components/atoms/TabPanel';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
-import { WaiverConsent } from '../components/molecules/WaiverConsent';
+import { TabStrip } from '../components/molecules/TabStrip';
+import { PaymentActions } from '../components/organisms/PaymentActions';
 import { PaymentInstructionsCard } from '../components/organisms/PaymentInstructionsCard';
+import { PaymentWaiverPanel } from '../components/organisms/PaymentWaiverPanel';
 import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
 import {
   canDeclareTransfer,
   canWithdraw,
   hasSignedCurrentWaiver,
   isRunnerProfileRefusal,
-  requiresWaiverSignature,
+  selectPaymentView,
   type RegistrationErrorKey,
   selectRegistrationErrorKey,
   selectRegistrationStep,
@@ -23,7 +26,6 @@ import {
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
-import { selectLabel } from '../lib/label.utils';
 import { listPresent, listWhen } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -37,7 +39,9 @@ import type { RegistrationDto } from '../lib/race.types';
 
 const SHOTGUN_PATH = '/shotgun';
 const CONFIRMATION_PATH = '/confirmation';
-const TEAM_PATH = '/equipe';
+const ID_PREFIX = 'payment';
+
+type PaymentTab = 'transfer' | 'waiver';
 
 // @FollowsBlueprint route-list-page
 export function PaymentPage() {
@@ -50,6 +54,7 @@ export function PaymentPage() {
   const declareTransfer = useDeclareTransferSent();
   const withdraw = useWithdrawMyRegistration();
   const acceptWaiver = useAcceptWaiver();
+  const [selectedTab, setSelectedTab] = useState<PaymentTab>('transfer');
   const [hasTickedWaiver, setHasTickedWaiver] = useState(false);
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [declareFailure, setDeclareFailure] = useState<RegistrationErrorKey | null>(null);
@@ -69,14 +74,68 @@ export function PaymentPage() {
 
   function renderRegistration(current: RegistrationDto) {
     const step = selectRegistrationStep(current.status);
+    const view = selectPaymentView(current);
+    const place = view === 'transfer-and-waiver' ? 'tab' : 'page';
+    const transfer = (
+      <>
+        {listPresent(current.paymentInstructions).map((instructions) => (
+          <PaymentInstructionsCard
+            key="instructions"
+            place={place}
+            instructions={instructions}
+            kind={current.kind}
+            editionYear={formatEditionYear(
+              currentEdition.data?.edition?.startsAt ?? null,
+              new Date(getCurrentTime()),
+            )}
+            locale={i18n.language}
+            transferDeclaredAt={current.transferDeclaredAt}
+            canDeclare={canDeclareTransfer(current)}
+            isDeclaring={declareTransfer.isPending}
+            onDeclare={() => {
+              setDeclareFailure(null);
+              declareTransfer.mutate(editionSlug, {
+                onError: (error) => {
+                  setDeclareFailure(selectRegistrationErrorKey(error));
+                },
+              });
+            }}
+          />
+        ))}
+        {listPresent(declareFailure).map((key) => (
+          <div key={key} className="flex flex-col gap-3">
+            <ErrorText>{t(key)}</ErrorText>
+            <Show when={isRunnerProfileRefusal(key)}>
+              <ActionLink href={SHOTGUN_PATH} variant="secondary">
+                {t('payment.runner-details')}
+              </ActionLink>
+            </Show>
+          </div>
+        ))}
+        <Show when={current.paymentInstructions === null}>
+          <MonoNote>{t('payment.details-pending')}</MonoNote>
+        </Show>
+      </>
+    );
+    const waiver = (
+      <PaymentWaiverPanel
+        isTicked={hasTickedWaiver}
+        onTickedChange={setHasTickedWaiver}
+        isSigning={acceptWaiver.isPending}
+        onSign={() => {
+          setFailure(null);
+          acceptWaiver.mutate(
+            { editionSlug, textVersion: current.waiver.currentVersion },
+            { onError: reportFailure },
+          );
+        }}
+      />
+    );
     return (
-      <div key={current.requestId} className="flex flex-col gap-[18px]">
-        <PageHeading
-          eyebrow={current.paymentReference}
-          title={t(selectSeatStatusLabelKey(current.status))}
-        />
+      <Fragment key={current.requestId}>
+        <PageHeading size="compact" title={t(selectSeatStatusLabelKey(current.status))} />
         <Show when={step === 'waitlisted'}>
-          <dl className="m-0 flex items-baseline justify-between gap-3 border-2 border-ink bg-sky p-4">
+          <dl className="m-0 flex items-baseline justify-between gap-3 border-2 border-ink bg-sky px-4 py-3">
             <dt className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
               {t('payment.waitlist-rank')}
             </dt>
@@ -88,44 +147,22 @@ export function PaymentPage() {
             <PushAlertToggle scope="my-registration" />
           </div>
         </Show>
-        <Show when={step === 'pay'}>
-          {listPresent(current.paymentInstructions).map((instructions) => (
-            <PaymentInstructionsCard
-              key="instructions"
-              instructions={instructions}
-              kind={current.kind}
-              editionYear={formatEditionYear(
-                currentEdition.data?.edition?.startsAt ?? null,
-                new Date(getCurrentTime()),
-              )}
-              locale={i18n.language}
-              transferDeclaredAt={current.transferDeclaredAt}
-              canDeclare={canDeclareTransfer(current)}
-              isDeclaring={declareTransfer.isPending}
-              onDeclare={() => {
-                setDeclareFailure(null);
-                declareTransfer.mutate(editionSlug, {
-                  onError: (error) => {
-                    setDeclareFailure(selectRegistrationErrorKey(error));
-                  },
-                });
-              }}
-            />
-          ))}
-          {listPresent(declareFailure).map((key) => (
-            <div key={key} className="flex flex-col gap-3">
-              <ErrorText>{t(key)}</ErrorText>
-              <Show when={isRunnerProfileRefusal(key)}>
-                <ActionLink href={SHOTGUN_PATH} variant="secondary">
-                  {t('payment.runner-details')}
-                </ActionLink>
-              </Show>
-            </div>
-          ))}
-          <Show when={current.paymentInstructions === null}>
-            <MonoNote>{t('payment.details-pending')}</MonoNote>
-          </Show>
+        <Show when={view === 'transfer-and-waiver'}>
+          <TabStrip
+            idPrefix={ID_PREFIX}
+            label={t('payment.eyebrow')}
+            options={[
+              { value: 'transfer', label: t('payment.transfer') },
+              { value: 'waiver', label: t('payment.waiver-tab'), isIncomplete: true },
+            ]}
+            selected={selectedTab}
+            onSelect={setSelectedTab}
+          />
+          <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
+            {{ transfer, waiver }[selectedTab]}
+          </TabPanel>
         </Show>
+        <Show when={view === 'transfer'}>{transfer}</Show>
         <Show when={step === 'confirmed'}>
           <ActionLink href={CONFIRMATION_PATH}>{t('payment.see-confirmation')}</ActionLink>
         </Show>
@@ -134,57 +171,25 @@ export function PaymentPage() {
             {t('payment.closed')}
           </p>
         </Show>
-        <Show when={requiresWaiverSignature(current)}>
-          <section className="flex flex-col gap-3">
-            <h2 className="m-0 font-display text-[22px] font-black uppercase">
-              {t('payment.waiver-title')}
-            </h2>
-            <WaiverConsent
-              id="payment-waiver"
-              isChecked={hasTickedWaiver}
-              onCheckedChange={setHasTickedWaiver}
-            />
-            <Button
-              variant="primary"
-              disabled={!hasTickedWaiver || acceptWaiver.isPending}
-              onClick={() => {
-                setFailure(null);
-                acceptWaiver.mutate(
-                  { editionSlug, textVersion: current.waiver.currentVersion },
-                  { onError: reportFailure },
-                );
-              }}
-            >
-              {t(selectLabel(acceptWaiver.isPending, 'payment.signing', 'payment.sign'))}
-            </Button>
-          </section>
-        </Show>
+        <Show when={view === 'waiver'}>{waiver}</Show>
         <Show when={hasSignedCurrentWaiver(current.waiver)}>
           <MonoNote tracking="wide">{t('payment.waiver-signed')}</MonoNote>
-        </Show>
-        <Show when={current.team !== null}>
-          <ActionLink href={TEAM_PATH} variant="secondary">
-            {t('payment.my-team')}
-          </ActionLink>
         </Show>
         {listPresent(failure).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
-        <Show when={canWithdraw(current)}>
-          <Button
-            variant="danger"
-            disabled={withdraw.isPending}
-            onClick={withdrawAfterConfirmation}
-          >
-            {t('payment.withdraw')}
-          </Button>
-        </Show>
-      </div>
+        <PaymentActions
+          hasTeam={current.team !== null}
+          canWithdraw={canWithdraw(current)}
+          isWithdrawing={withdraw.isPending}
+          onWithdraw={withdrawAfterConfirmation}
+        />
+      </Fragment>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
+    <Screen>
       <Show when={signedIn.isSuccess && account === null}>
         <SignInPanel place="account" />
       </Show>
@@ -193,6 +198,6 @@ export function PaymentPage() {
         <ActionLink href={SHOTGUN_PATH}>{t('payment.go-to-shotgun')}</ActionLink>
       </Show>
       {listPresent(myRegistration).map(renderRegistration)}
-    </div>
+    </Screen>
   );
 }

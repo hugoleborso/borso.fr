@@ -127,18 +127,36 @@ function chooseView(tree: MountedTree, label: string): void {
 }
 
 function readGroups(tree: MountedTree): { label: string | undefined; rows: string[] }[] {
-  return [...tree.container.querySelectorAll('[data-todo-list] > div > section')].map(
-    (section) => ({
-      label: section.querySelector('h2')?.textContent,
-      rows: [...section.querySelectorAll('li')].map((row) => row.textContent),
-    }),
+  return listGroups(tree).map((group) => ({
+    label: group.querySelector('h2')?.textContent,
+    rows: listGroupRows(group).map((row) => row.textContent),
+  }));
+}
+
+function listGroups(tree: MountedTree): HTMLLIElement[] {
+  const groups = [
+    ...tree.container.querySelectorAll<HTMLLIElement>('[data-todo-list] [data-list-group]'),
+  ];
+  if (new Set(groups.map((group) => group.parentElement)).size > 1) {
+    throw new Error('more than one list');
+  }
+  return groups;
+}
+
+function listGroupRows(group: HTMLLIElement): HTMLLIElement[] {
+  return [...group.querySelectorAll('li')];
+}
+
+function readStretches(rows: readonly HTMLLIElement[] | undefined): (string | null)[] {
+  return (rows ?? []).map(
+    (row) => row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
   );
 }
 
 function getRow(tree: MountedTree, text: string): HTMLLIElement {
-  const row = [...tree.container.querySelectorAll<HTMLLIElement>('main li')].find((candidate) =>
-    candidate.textContent.includes(text),
-  );
+  const row = [
+    ...tree.container.querySelectorAll<HTMLLIElement>('main li:not([data-list-group])'),
+  ].find((candidate) => candidate.textContent.includes(text));
   if (row === undefined) throw new Error(`no row ${text}`);
   return row;
 }
@@ -173,7 +191,7 @@ describe('the one todo tab', () => {
     expect(tree.container.querySelector('[aria-label="Liste"]')).toBeNull();
     expect(tree.container.querySelector('[aria-label="Filtre"]')).toBeNull();
     expect(getRow(tree, WORK_TODO.text).querySelector('button p')?.textContent).toBe(
-      `${WORK_TODO.text}taff`,
+      `${WORK_TODO.text} taff`,
     );
     expect(getRow(tree, 'Arroser le ficus').querySelector('button p')?.textContent).toBe(
       'Arroser le ficus',
@@ -194,7 +212,7 @@ describe('the one todo tab', () => {
       'Appeler la banqueRevue Atlas',
       'Fait ce matin',
     ]);
-    expect(groups[1]?.rows[0]).toContain(`Remplir le formulaireprêt`);
+    expect(groups[1]?.rows[0]).toContain(`Remplir le formulaire prêt`);
     expect(groups[1]?.rows[0]).toContain(formatShortDay(LATER_DAY, DISPLAY_LOCALE));
     expect(tree.container.textContent).not.toContain('Fait hier');
     const overdue = getRow(tree, 'Envoyer le devis');
@@ -204,18 +222,12 @@ describe('the one todo tab', () => {
       'ring-meander-now',
     );
     expect(getRow(tree, 'Fait ce matin').querySelector('.line-through')).not.toBeNull();
-    const todayRail = tree.container.querySelector('[data-moment="today"] .bg-meander-now');
-    const undatedRail = tree.container.querySelector('[data-moment="undated"] .bg-meander');
-    expect(todayRail).not.toBeNull();
-    expect(undatedRail).not.toBeNull();
-    expect(tree.container.querySelector('[data-moment="undated"] .bg-meander-now')).toBeNull();
-    expect(tree.container.querySelector('[data-moment="later"] [data-meander-line]')).toBeNull();
-    expect(
-      [...tree.container.querySelectorAll('[data-moment="undated"] li')].map(
-        (row) =>
-          row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
-      ),
-    ).toStrictEqual(['first', 'last']);
+    const [today, later, undated] = listGroups(tree).map(listGroupRows);
+    expect(today?.some((row) => row.querySelector('.bg-meander-now') !== null)).toBe(true);
+    expect(undated?.some((row) => row.querySelector('.bg-meander') !== null)).toBe(true);
+    expect(undated?.some((row) => row.querySelector('.bg-meander-now') !== null)).toBe(false);
+    expect(readStretches(later)).toStrictEqual([null]);
+    expect(readStretches(undated)).toStrictEqual(['first', 'last']);
   });
 
   it('opens a prepared step in a new tab from its own link, outside the row text', async () => {
@@ -243,11 +255,10 @@ describe('the one todo tab', () => {
     ]);
     expect(groups[0]?.rows).toStrictEqual([
       'Appeler la banque',
-      `${WORK_TODO.text}taff`,
+      `${WORK_TODO.text} taff`,
       `Alice · Envoyer les chiffresen attente · ${formatShortDay(AWAITED_NAMED.dueDate, DISPLAY_LOCALE)}`,
     ]);
-    expect(groups[1]?.rows).toStrictEqual([]);
-    expect(tree.container.textContent).toContain("Rien d'ouvert");
+    expect(groups[1]?.rows).toStrictEqual(["Rien d'ouvert"]);
     expect(groups[2]?.rows[0]).toContain('Envoyer le devis');
     expect(groups[2]?.rows.at(-1)).toBe('Camille · Renvoyer le contraten attente');
     const awaited = tree.container.querySelector<HTMLAnchorElement>(
@@ -255,14 +266,8 @@ describe('the one todo tab', () => {
     );
     expect(awaited?.querySelector('[data-awaited-station]')?.className).toContain('border-dashed');
     expect(awaited?.querySelector('input')).toBeNull();
-    expect(tree.container.querySelector('section h2 .bg-weather-orange')).not.toBeNull();
-    const stretches = [...tree.container.querySelectorAll('[data-todo-list] > div > section')].map(
-      (section) =>
-        [...section.querySelectorAll('li')].map(
-          (row) =>
-            row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
-        ),
-    );
+    expect(tree.container.querySelector('[data-divider] .bg-weather-orange')).not.toBeNull();
+    const stretches = listGroups(tree).map((group) => readStretches(listGroupRows(group)));
     expect(stretches[0]).toStrictEqual(['first', 'middle', 'last']);
     expect(stretches[2]?.at(-1)).toBe('last');
   });

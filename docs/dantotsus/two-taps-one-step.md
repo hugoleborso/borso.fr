@@ -74,7 +74,7 @@ This entry first claimed level 1. It is level 4. The updater fixed three call si
 
 **Proof it can fail:** with the three callers stashed, the test fails (`Tests 1 failed | 13 passed`). With them, 14 pass.
 
-**Proposed:** add a rule under `eslint-rules/`, on the pattern of `no-server-state-in-use-state.js`, which already recognises setters by `^set[A-Z]`. It would refuse a setter call whose argument reads the state variable from the same `useState` destructuring, and accept an updater. It covers arithmetic and toggles alike. Fix `SessionGearPage.tsx` with it. A component could then no longer compute its next state from the rendered value, which would be level 2. The store shape below needs the matching subtraction: `save` takes an updater, or reads the stored value itself, so no caller can pass a value computed from a render.
+**Proposed:** add a rule under `lint-rules/`, on the pattern of `no-server-state-in-use-state.js`, which already recognises setters by `^set[A-Z]`. It would refuse a setter call whose argument reads the state variable from the same `useState` destructuring, and accept an updater. It covers arithmetic and toggles alike. Fix `SessionGearPage.tsx` with it. A component could then no longer compute its next state from the rendered value, which would be level 2. The store shape below needs the matching subtraction: `save` takes an updater, or reads the stored value itself, so no caller can pass a value computed from a render.
 
 **Similar instances:**
 

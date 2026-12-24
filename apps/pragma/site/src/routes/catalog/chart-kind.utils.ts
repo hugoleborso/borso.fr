@@ -44,7 +44,7 @@ type ChordProOf<Chart> = Extract<Chart, { readonly kind: 'chordpro' }>;
 function isChordProKind<Chart extends { readonly kind: string }>(
   chart: Chart,
 ): chart is ChordProOf<Chart> {
-  return chart.kind === 'chordpro';
+  return isChordTextKind(chart.kind);
 }
 
 // @FollowsBlueprint core-lookup-table
@@ -52,6 +52,10 @@ export function selectChordProCharts<Chart extends { readonly kind: string }>(
   charts: readonly Chart[],
 ): ChordProOf<Chart>[] {
   return charts.filter(isChordProKind);
+}
+
+export function isChordTextKind(chartKind: string): boolean {
+  return chartKind === 'chordpro';
 }
 
 const NO_CHART = 'none';

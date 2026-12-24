@@ -80,6 +80,13 @@ export function describeTakeSession(
   return { key: 'takes.practice', venue: null };
 }
 
+export type TakeListPage = 'song' | 'session';
+
+// @FollowsBlueprint core-decision
+export function isSessionNamedInRow(page: TakeListPage): boolean {
+  return page !== 'session';
+}
+
 export interface TakeRowView {
   readonly isListed: boolean;
   readonly isPending: boolean;
@@ -106,7 +113,7 @@ export function describeTakeRow<TTake extends ListedTakeSummary>(
   return {
     ...common,
     author: { name: row.take.authorName },
-    commentCount: row.take.commentCount,
+    commentCount: row.take.commentCount > 0 ? row.take.commentCount : null,
   };
 }
 

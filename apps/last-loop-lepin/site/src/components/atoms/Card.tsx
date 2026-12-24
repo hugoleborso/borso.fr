@@ -3,9 +3,9 @@ import type { CSSProperties, ReactNode } from 'react';
 
 export type CardBodyPadding = 'default' | 'none' | 'even';
 
-const CARD_CLASS = 'flex flex-col overflow-hidden border-2 border-ink bg-bg-elev';
+const CARD_CLASS = 'flex min-h-0 flex-col border-2 border-ink bg-bg-elev';
 
-const CARD_BODY_CLASS = 'flex-1 overflow-auto';
+const CARD_BODY_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 const CLASS_BY_PADDING: Readonly<Record<CardBodyPadding, string>> = {
   default: 'px-5 py-4',
@@ -16,11 +16,17 @@ const CLASS_BY_PADDING: Readonly<Record<CardBodyPadding, string>> = {
 interface CardProps {
   readonly children: ReactNode;
   readonly className?: string;
+  readonly label?: string;
 }
 
 // @FollowsBlueprint atom-plain
-export function Card({ children, className }: CardProps) {
-  return <div className={clsx(CARD_CLASS, className)}>{children}</div>;
+export function Card({ children, className, label }: CardProps) {
+  if (label === undefined) return <div className={clsx(CARD_CLASS, className)}>{children}</div>;
+  return (
+    <section aria-label={label} className={clsx(CARD_CLASS, className)}>
+      {children}
+    </section>
+  );
 }
 
 interface CardBodyProps {

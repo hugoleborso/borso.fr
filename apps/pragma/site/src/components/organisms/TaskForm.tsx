@@ -8,12 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
 import { Sheet } from '../molecules/Sheet';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
@@ -43,14 +44,14 @@ export interface TaskFormProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const SELECT_CLASS = inputVariants({ size: 'md' });
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
   todo: 'tasks',
   doing: 'play',
   done: 'check',
 } as const satisfies Readonly<Record<TaskStatus, IconName>>;
-const NOTES_ROWS = 3;
+const NOTES_ROWS = 2;
 
 const useTaskDraft = createSheetDraftStore<TaskFormValues>();
 
@@ -107,148 +108,162 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-2.5">
-        <label className={LABEL_CLASS} htmlFor="task-title">
-          {t('tasks.titleField')}
-        </label>
-        <form.Field name="title">
-          {(field) => (
-            <Input
-              id="task-title"
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              required
-              maxLength={TASK_TITLE_MAX_LENGTH}
-            />
-          )}
-        </form.Field>
-
-        <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
-        <form.Field name="assigneeId">
-          {(field) => (
-            <div className="flex flex-wrap gap-1.5" role="group">
-              <Chip pressed={field.state.value === null} onPress={() => field.handleChange(null)}>
-                <Icon name="members" />
-                {t('tasks.unassigned')}
-              </Chip>
-              {props.members.map((member) => (
-                <Chip
-                  key={member.id}
-                  pressed={field.state.value === member.id}
-                  onPress={() => field.handleChange(member.id)}
-                >
-                  <Avatar
-                    size="xs"
-                    aria-hidden="true"
-                    initials={memberInitial(member.firstName)}
-                    color={member.color}
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2">
+        <div className={FIELD_CLASS}>
+          <label className={LABEL_CLASS} htmlFor="task-title">
+            {t('tasks.titleField')}
+          </label>
+          <form.Field name="title">
+            {(field) => (
+              <Input
+                id="task-title"
+                type="text"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                required
+                maxLength={TASK_TITLE_MAX_LENGTH}
+              />
+            )}
+          </form.Field>
+        </div>
+        <div className={composeClassName(FIELD_CLASS, 'min-h-20 shrink!')}>
+          <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
+          <form.Field name="assigneeId">
+            {(field) => (
+              <ul
+                aria-label={t('tasks.assignee')}
+                // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
+                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto overscroll-contain p-0"
+              >
+                <li>
+                  <Chip
+                    pressed={field.state.value === null}
+                    onPress={() => field.handleChange(null)}
+                  >
+                    <Icon name="members" />
+                    {t('tasks.unassigned')}
+                  </Chip>
+                </li>
+                {props.members.map((member) => (
+                  <li key={member.id}>
+                    <Chip
+                      pressed={field.state.value === member.id}
+                      onPress={() => field.handleChange(member.id)}
+                      className="py-1.5 text-left leading-tight whitespace-normal"
+                    >
+                      <Avatar
+                        size="xs"
+                        aria-hidden="true"
+                        initials={memberInitial(member.firstName)}
+                        color={member.color}
+                      />
+                      {member.firstName}
+                    </Chip>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form.Field>
+        </div>
+        <div className={FIELD_CLASS}>
+          <span className={LABEL_CLASS}>{t('tasks.status')}</span>
+          <form.Field name="status">
+            {(field) => (
+              <div className="flex flex-wrap gap-1" role="group">
+                {TASK_STATUSES.map((status) => (
+                  <Chip
+                    key={status}
+                    pressed={field.state.value === status}
+                    onPress={() => field.handleChange(status)}
+                  >
+                    <Icon name={TASK_STATUS_ICON[status]} />
+                    {t(TASK_STATUS_LABEL_KEY[status])}
+                  </Chip>
+                ))}
+              </div>
+            )}
+          </form.Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {songs === undefined ? null : (
+            <div className={FIELD_CLASS}>
+              <label className={LABEL_CLASS} htmlFor="task-song">
+                {t('tasks.linkedSong')}
+              </label>
+              <form.Field name="songId">
+                {(field) => (
+                  <Select
+                    id="task-song"
+                    value={field.state.value ?? NO_LINK_VALUE}
+                    options={[
+                      { value: NO_LINK_VALUE, label: t('tasks.noSong') },
+                      ...songs.map((song) => ({ value: song.id, label: song.title })),
+                    ]}
+                    onSelect={(songId) => field.handleChange(linkedIdFromValue(songId))}
                   />
-                  {member.firstName}
-                </Chip>
-              ))}
+                )}
+              </form.Field>
             </div>
           )}
-        </form.Field>
-
-        <span className={LABEL_CLASS}>{t('tasks.status')}</span>
-        <form.Field name="status">
-          {(field) => (
-            <div className="flex flex-wrap gap-1.5" role="group">
-              {TASK_STATUSES.map((status) => (
-                <Chip
-                  key={status}
-                  pressed={field.state.value === status}
-                  onPress={() => field.handleChange(status)}
-                >
-                  <Icon name={TASK_STATUS_ICON[status]} />
-                  {t(TASK_STATUS_LABEL_KEY[status])}
-                </Chip>
-              ))}
+          {sessions === undefined ? null : (
+            <div className={FIELD_CLASS}>
+              <label className={LABEL_CLASS} htmlFor="task-session">
+                {t('tasks.linkedSession')}
+              </label>
+              <form.Field name="sessionId">
+                {(field) => (
+                  <Select
+                    id="task-session"
+                    value={field.state.value ?? NO_LINK_VALUE}
+                    options={[
+                      { value: NO_LINK_VALUE, label: t('tasks.noSession') },
+                      ...sessions.map((session) => ({
+                        value: session.id,
+                        label: session.label,
+                      })),
+                    ]}
+                    onSelect={(sessionId) => field.handleChange(linkedIdFromValue(sessionId))}
+                  />
+                )}
+              </form.Field>
             </div>
           )}
-        </form.Field>
-
-        {songs === undefined ? null : (
-          <>
-            <label className={LABEL_CLASS} htmlFor="task-song">
-              {t('tasks.linkedSong')}
+        </div>
+        <div className="grid grid-cols-[auto_1fr] gap-3">
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-due">
+              {t('tasks.dueDate')}
             </label>
-            <form.Field name="songId">
+            <form.Field name="dueDate">
               {(field) => (
-                <select
-                  id="task-song"
-                  value={field.state.value ?? NO_LINK_VALUE}
-                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-                  className={SELECT_CLASS}
-                >
-                  <option value={NO_LINK_VALUE}>{t('tasks.noSong')}</option>
-                  {songs.map((song) => (
-                    <option key={song.id} value={song.id}>
-                      {song.title}
-                    </option>
-                  ))}
-                </select>
+                <Input
+                  id="task-due"
+                  type="date"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
               )}
             </form.Field>
-          </>
-        )}
-
-        {sessions === undefined ? null : (
-          <>
-            <label className={LABEL_CLASS} htmlFor="task-session">
-              {t('tasks.linkedSession')}
+          </div>
+          <div className={FIELD_CLASS}>
+            <label className={LABEL_CLASS} htmlFor="task-notes">
+              {t('tasks.notes')}
             </label>
-            <form.Field name="sessionId">
+            <form.Field name="notes">
               {(field) => (
-                <select
-                  id="task-session"
-                  value={field.state.value ?? NO_LINK_VALUE}
-                  onChange={(event) => field.handleChange(linkedIdFromValue(event.target.value))}
-                  className={SELECT_CLASS}
-                >
-                  <option value={NO_LINK_VALUE}>{t('tasks.noSession')}</option>
-                  {sessions.map((session) => (
-                    <option key={session.id} value={session.id}>
-                      {session.label}
-                    </option>
-                  ))}
-                </select>
+                <AutoGrowTextarea
+                  id="task-notes"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  maxLength={TASK_NOTES_MAX_LENGTH}
+                  rows={NOTES_ROWS}
+                  className="font-display italic"
+                />
               )}
             </form.Field>
-          </>
-        )}
-
-        <label className={LABEL_CLASS} htmlFor="task-due">
-          {t('tasks.dueDate')}
-        </label>
-        <form.Field name="dueDate">
-          {(field) => (
-            <Input
-              id="task-due"
-              type="date"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-          )}
-        </form.Field>
-
-        <label className={LABEL_CLASS} htmlFor="task-notes">
-          {t('tasks.notes')}
-        </label>
-        <form.Field name="notes">
-          {(field) => (
-            <AutoGrowTextarea
-              id="task-notes"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              maxLength={TASK_NOTES_MAX_LENGTH}
-              rows={NOTES_ROWS}
-              className="font-display italic"
-            />
-          )}
-        </form.Field>
+          </div>
+        </div>
       </div>
     </Sheet>
   );

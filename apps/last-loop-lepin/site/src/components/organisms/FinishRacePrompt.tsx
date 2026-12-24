@@ -36,19 +36,23 @@ export function FinishRacePrompt({ edition, totalRunners }: FinishRacePromptProp
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 border-2 border-ink bg-banner-warn text-ink">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-2 px-3 py-0.5 border-ink bg-banner-warn text-ink">
       <div className="flex flex-col gap-0.5 text-[13px]">
-        <strong>{t('admin.finish.title')}</strong>
-        <small className="text-[11px] text-ink-3">
-          {t('admin.finish.out-count', { runners: totalRunners })}
-        </small>
+        <p className="m-0 leading-tight">
+          <strong>{t('admin.finish.title')}</strong>{' '}
+          <small className="whitespace-nowrap text-[11px] text-ink-3">
+            {t('admin.finish.out-count', { runners: totalRunners })}
+          </small>
+        </p>
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>
       </div>
-      <Button variant="primary" onClick={finishRace} disabled={transition.isPending}>
-        {t(selectLabel(transition.isPending, 'admin.finish.pending', 'admin.finish.action'))}
-      </Button>
+      <div className="shrink-0 whitespace-nowrap">
+        <Button variant="primary" size="small" onClick={finishRace} disabled={transition.isPending}>
+          {t(selectLabel(transition.isPending, 'admin.finish.pending', 'admin.finish.action'))}
+        </Button>
+      </div>
     </div>
   );
 }

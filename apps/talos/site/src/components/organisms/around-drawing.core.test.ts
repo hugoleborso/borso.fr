@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cutRoleLine,
   fadeColor,
-  joinRoleLine,
   placeLabel,
   selectPickedId,
   selectLinkLook,
@@ -73,23 +71,23 @@ describe('placeLabel', () => {
   const anchor = { x: 100, y: 50 };
 
   it('puts the label of a side neighbour beside it, aligned away from the centre', () => {
-    expect(placeLabel(anchor, { angle: 0 }, 4, 10, 1)).toEqual({ x: 109, y: 44, align: 'left' });
-    const left = placeLabel(anchor, { angle: Math.PI }, 4, 10, 1);
+    expect(placeLabel(anchor, { angle: 0 }, 4, 24, 1)).toEqual({ x: 109, y: 43.4, align: 'left' });
+    const left = placeLabel(anchor, { angle: Math.PI }, 4, 24, 1);
     expect(left.x).toBeCloseTo(91);
     expect(left.align).toBe('right');
-    const zoomed = placeLabel(anchor, { angle: Math.PI / 4 }, 4, 10, 2);
+    const zoomed = placeLabel(anchor, { angle: Math.PI / 4 }, 4, 24, 2);
     expect(zoomed.x).toBeCloseTo(100 + Math.SQRT1_2 * 6.5);
-    expect(zoomed.y).toBeCloseTo(50 + Math.SQRT1_2 * 6.5 - 6);
-    expect(placeLabel(anchor, { angle: Math.acos(0.25) }, 4, 10, 1).align).toBe('left');
+    expect(zoomed.y).toBeCloseTo(50 + Math.SQRT1_2 * 6.5 - 3.3);
+    expect(placeLabel(anchor, { angle: Math.acos(0.25) }, 4, 24, 1).align).toBe('left');
   });
 
-  it('puts the label of the top neighbour above it and of the bottom one below', () => {
-    expect(placeLabel(anchor, { angle: -Math.PI / 2 }, 4, 10, 2)).toEqual({
+  it('puts the whole label of the top neighbour above it, and of the bottom one below', () => {
+    expect(placeLabel(anchor, { angle: -Math.PI / 2 }, 4, 24, 2)).toEqual({
       x: 100,
-      y: 22,
+      y: 32.5,
       align: 'center',
     });
-    expect(placeLabel(anchor, { angle: Math.PI / 2 }, 4, 10, 2)).toEqual({
+    expect(placeLabel(anchor, { angle: Math.PI / 2 }, 4, 24, 2)).toEqual({
       x: 100,
       y: 55.5,
       align: 'center',
@@ -97,21 +95,8 @@ describe('placeLabel', () => {
   });
 });
 
-describe('cutRoleLine', () => {
-  it('joins the role and the date line, cut past 34 characters, or 24 when crowded', () => {
-    expect(cutRoleLine('ami·e', 'depuis 2019', 5)).toBe('ami·e · depuis 2019');
-    expect(cutRoleLine('employeur', '', 5)).toBe('employeur');
-    const long = 'sous sa responsabilité, employeur';
-    expect(cutRoleLine(long, 'depuis 2019', 13)).toBe('sous sa responsabilité, employeur…');
-    expect(cutRoleLine(long, '', 14)).toBe('sous sa responsabilité,…');
-    expect(cutRoleLine('a'.repeat(34), '', 5)).toBe('a'.repeat(34));
-  });
-});
-
-describe('the chip helpers', () => {
-  it('joins a role and its date line, and drops a picked node that became the centre', () => {
-    expect(joinRoleLine('employeur', 'depuis 2019')).toBe('employeur · depuis 2019');
-    expect(joinRoleLine('employeur', '')).toBe('employeur');
+describe('selectPickedId', () => {
+  it('drops a picked node that became the centre', () => {
     expect(selectPickedId('alice', 'moi')).toBe('alice');
     expect(selectPickedId('moi', 'moi')).toBeNull();
     expect(selectPickedId(null, 'moi')).toBeNull();

@@ -8,6 +8,7 @@ import {
   selectInspirationFormRefusal,
   shouldSearchDeezerFor,
   startInspirationForm,
+  STEP_BY_REFUSAL,
 } from './inspiration-form.core';
 
 const LINK = 'https://youtu.be/dQw4w9WgXcQ';
@@ -23,6 +24,15 @@ const FILLED = {
 
 // @FollowsBlueprint test-pure-unit
 describe('the inspiration form', () => {
+  it('sends each refusal to the step that holds the refused field', () => {
+    expect(STEP_BY_REFUSAL).toEqual({
+      'title-missing': 'song',
+      'not-a-youtube-link': 'song',
+      'end-not-after-start': 'passage',
+      'passage-too-long': 'passage',
+    });
+  });
+
   it('fills the title, artist and Deezer ids from a picked hit, and a typed title clears them', () => {
     const picked = applyPickedHit(EMPTY_INSPIRATION_FORM, {
       title: 'Call Me Maybe',

@@ -34,7 +34,7 @@ export function FlameWeek({ cells }: FlameWeekProps): JSX.Element {
           </span>
           <span aria-hidden="true" className="flex h-4 max-w-full text-label">
             {cell.captionKey === null ? null : (
-              <span className={composeClassName('truncate', CAPTION_CLASS[cell.captionKey])}>
+              <span className={composeClassName('break-words', CAPTION_CLASS[cell.captionKey])}>
                 {t(cell.captionKey)}
               </span>
             )}

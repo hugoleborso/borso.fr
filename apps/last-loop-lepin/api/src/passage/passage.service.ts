@@ -79,6 +79,7 @@ export async function recordAdminPassage(
 }
 
 export async function deletePassage(key: PassageKey): Promise<void> {
+  addWideEventFields({ 'passage.station_id': key.stationId, 'passage.loop_index': key.loopIndex });
   if (!(await didDeletePassage(key))) {
     throw new PassageNotFoundError(`no passage at ${key.stationId} on loop ${key.loopIndex}`);
   }
@@ -90,6 +91,10 @@ export async function listEditionPassages(editionSlug: string): Promise<readonly
     getEditionSettingsOfExistingEdition(editionSlug),
     listPassagesForEdition(editionSlug),
   ]);
+  addWideEventFields({
+    'passage.listed': passages.length,
+    'passage.stations': settings.stations.length,
+  });
   return orderStationPassages(passages, settings.stations);
 }
 

@@ -4,7 +4,7 @@ export type BlueprintProject = 'api' | 'site' | 'domain' | 'cdk' | 'infra' | 'sh
 const API_PATH_SEGMENT = '/api/src/';
 const DOMAIN_PATH_SEGMENT = '/domain/';
 const CDK_PATH_SEGMENT = '/cdk/';
-const TOOLING_PATH_PREFIX = 'eslint-rules/';
+const TOOLING_PATH_PREFIX = 'lint-rules/';
 const SHARED_PATH_PREFIX = 'packages/';
 
 export function inferProject(filePath: string): BlueprintProject {
@@ -35,7 +35,7 @@ export function inferApplication(filePath: string): string {
     return application;
   }
   if (filePath.startsWith(TOOLING_PATH_PREFIX)) {
-    return 'eslint-rules';
+    return 'lint-rules';
   }
   const sharedPackage = /^packages\/([^/]+)\//.exec(filePath)?.[1];
   if (sharedPackage !== undefined) {
@@ -83,7 +83,7 @@ export const ENTRY_POINT_PATH_SUFFIXES: readonly string[] = [
 ];
 
 export const LAYER_BY_PATH_SEGMENT: readonly (readonly [string, string])[] = [
-  ['eslint-rules/', 'lint-rule'],
+  ['lint-rules/', 'lint-rule'],
   ['/api/scripts/', 'operation'],
   ['infra/shared/lib/', 'stack'],
   ['/components/atoms/', 'atom'],

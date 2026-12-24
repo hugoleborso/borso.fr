@@ -39,9 +39,7 @@ export function NewPasswordForm({ token }: NewPasswordFormProps) {
 
   return (
     <section className="flex flex-col gap-[18px]">
-      <h1 className="m-0 font-display text-[44px] font-black uppercase leading-[0.92] sm:text-[56px]">
-        {t('account.forgotten-password.title')}
-      </h1>
+      <h1 className="sr-only">{t('account.forgotten-password.title')}</h1>
       {listPresent(newPassword.error).map((error) => (
         <ErrorText key="new-password-error">
           {t(selectForgottenPasswordErrorKey(error), PASSWORD_RESET_ERROR_VALUES)}
