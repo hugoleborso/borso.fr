@@ -316,7 +316,11 @@ describe('deciding on a board', () => {
       );
     }
     expect((await readOnlyBoard(member.browser))?.published).toEqual(FIRST);
-    await expectRefusal(await askDecision(admin.browser, UNKNOWN_ID, true), 404, 'board-not-found');
+    await expectRefusal(
+      await askDecision(admin.browser, UNKNOWN_ID, true),
+      409,
+      'board-version-decided',
+    );
   });
 });
 
@@ -427,7 +431,7 @@ describe('two writes at the same instant', () => {
       async () => await askDecision(admin.browser, otherVersionId, true),
     );
     expect(firstDeletion.status).toBe(204);
-    await expectRefusal(lateAcceptance, 404, 'board-not-found');
+    await expectRefusal(lateAcceptance, 409, 'board-version-decided');
     expect(await listOutcomes()).toEqual(['accepted']);
   });
 });

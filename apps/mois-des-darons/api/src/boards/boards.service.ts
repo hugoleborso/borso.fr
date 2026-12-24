@@ -175,10 +175,10 @@ export async function decideVersion(
   assertCompetitionIsOpen(actor.now);
   const boardId = await runBoardTransaction(async (executor) => {
     const decidedBoardId = await findBoardIdOfVersion(executor, versionId);
-    if (decidedBoardId === null) throw new CompetitionRefusalError('board-not-found');
+    if (decidedBoardId === null) throw new CompetitionRefusalError('board-version-decided');
     addWideEventFields({ 'board.id': decidedBoardId });
     const authorId = await lockAuthorId(executor, decidedBoardId);
-    if (authorId === null) throw new CompetitionRefusalError('board-not-found');
+    if (authorId === null) throw new CompetitionRefusalError('board-version-decided');
     if (isAccepted) await replacePublishedVersions(executor, decidedBoardId);
     const isClaimed = await hasClaimedVersion(executor, versionId, {
       outcome,

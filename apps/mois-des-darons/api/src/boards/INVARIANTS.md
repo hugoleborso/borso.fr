@@ -35,6 +35,9 @@ Held by: `boards.controller.test.ts` › keeps one copy waiting when an author p
 Held by: `boards.controller.test.ts` › never publishes a copy its author is replacing, and keeps one that was accepted first
 - A version is decided once.
 Held by: `boards.controller.test.ts` › lets one of two decisions through
+- A decision that comes too late gets one answer, the copy has changed, even when
+  its author has deleted the whole board.
+Held by: `boards.controller.test.ts` › never deletes a board an admin has just published, nor publishes a deleted one
 - A board stored by an earlier release still reads. Changing a frozen board of
   that test means migrating the stored ones.
 Held by: `boards.schema.test.ts` › still reads each board an earlier release stored, unchanged
