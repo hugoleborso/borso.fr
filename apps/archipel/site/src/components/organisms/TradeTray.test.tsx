@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { RESOURCES } from '@domain/board/board.types';
 import '@site/i18n/i18n.setup';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
@@ -77,6 +78,7 @@ describe('TradeTray', () => {
         given={{ wool: 2 }}
         onCycleReceived={onCycleReceived}
         onDropGiven={onDropGiven}
+        offered={RESOURCES}
       />,
     );
     expect(findLabelled(receiveLabel('ore'))).not.toBeNull();

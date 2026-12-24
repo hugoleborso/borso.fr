@@ -1,0 +1,63 @@
+/** @Feature standings */
+
+import { useTranslation } from 'react-i18next';
+import type { Competition, SignedInMember } from '../../lib/queries/account.queries';
+import type { WaitingMember } from '../../lib/queries/standings.queries';
+import { useTasks } from '../../lib/queries/tasks.queries';
+import { Icon } from '../atoms/Icon';
+import { ListRow } from '../atoms/ListRow';
+import { PageBody } from '../atoms/PageBody';
+import { countDaysLeft, countReadyTasks } from './countdown-panel.core';
+import { GoalList } from './GoalList';
+import { GoalStarburst } from './GoalStarburst';
+
+interface CountdownPanelProps {
+  readonly member: SignedInMember;
+  readonly competition: Competition;
+  readonly waiting: readonly WaitingMember[];
+  readonly onOpenTasks: () => void;
+}
+
+// @FollowsBlueprint organism-screen-that-cannot-scroll
+export function CountdownPanel({ member, competition, waiting, onOpenTasks }: CountdownPanelProps) {
+  const { t } = useTranslation();
+  const tasks = useTasks();
+  const daysLeft = countDaysLeft(competition.now, competition.startsAt);
+  const readyTasks = countReadyTasks(tasks.data?.tasks ?? []);
+
+  return (
+    <div className="flex flex-auto flex-col overflow-x-clip">
+      <div className="relative flex min-h-70 flex-auto items-center lg:min-h-108">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-[-10%] top-[58%] h-46 -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"
+        />
+        <PageBody>
+          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[10rem] leading-none text-paper lg:pl-0 lg:text-[17rem] lg:leading-none">
+            <span aria-hidden="true">{t('standings.countdown', { days: daysLeft })}</span>
+            <span className="sr-only">{t('standings.countdown-label', { count: daysLeft })}</span>
+          </h1>
+        </PageBody>
+        <p className="absolute top-6 left-5 text-[1.0625rem] leading-tight font-bold lg:hidden">
+          {member.pseudo}
+        </p>
+        <span className="absolute right-5 bottom-0 lg:right-16 lg:bottom-6">
+          <GoalStarburst goalPoints={member.goalPoints} phase={competition.phase} />
+        </span>
+      </div>
+      <PageBody>
+        <div className="relative mt-3 flex flex-col lg:mt-0 lg:grid lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <ul>
+            <ListRow
+              leading={<Icon name="tasks" className="size-7 shrink-0" />}
+              title={t('standings.ready-tasks', { count: readyTasks })}
+              end={readyTasks}
+              onOpen={onOpenTasks}
+            />
+          </ul>
+          <GoalList members={waiting} ownMemberId={member.id} />
+        </div>
+      </PageBody>
+    </div>
+  );
+}

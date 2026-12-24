@@ -11,6 +11,7 @@ import { measureStrain } from '@site/lib/board/port-strain.core';
 import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
+import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { reduceAll } from '@domain/reduce.core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -32,6 +33,7 @@ vi.mock('@site/lib/decision-moment.core', { spy: true });
 vi.mock('./board-figures.core', { spy: true });
 vi.mock('./board-opening.core', { spy: true });
 
+const PHONE = 375;
 const NOW = Date.parse('2026-12-21T10:00:00.000Z');
 const DEADLINE = '2026-12-21T10:01:30.000Z';
 const translate = i18next.getFixedT(null, 'game');
@@ -100,12 +102,14 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  stubWindowWidth(PHONE);
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

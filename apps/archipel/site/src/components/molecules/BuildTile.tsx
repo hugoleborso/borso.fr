@@ -41,7 +41,7 @@ export function BuildTile({
         isPlanning && 'border-2 border-dashed',
       )}
     >
-      <span className="flex items-center gap-1 text-base leading-5">
+      <span className="flex items-center gap-1 text-base leading-5 lg:max-xl:gap-0">
         <GameIcon concept={concept} size={22} />
         {left === null ? null : <span>{left}</span>}
       </span>

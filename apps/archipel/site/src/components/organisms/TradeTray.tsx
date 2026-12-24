@@ -31,8 +31,8 @@ export function TradeTray({
   sent,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
-  const givenCards = listTrayCards(given, false);
-  const receivedCards = listTrayCards(received, onCycleReceived !== undefined, offered);
+  const givenCards = listTrayCards(given);
+  const receivedCards = listTrayCards(received, offered);
   return (
     <div
       className="bg-parchment-light rounded-panel shadow-panel flex shrink-0 items-center gap-2 border-l-8 p-2"
@@ -40,10 +40,13 @@ export function TradeTray({
       data-testid="trade-tray"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-center gap-1.5" aria-label={t('trade.receive')}>
+        <div
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-2"
+          aria-label={t('trade.receive')}
+        >
           <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
           {receivedCards.map(({ card, count, isHeld }) => (
-            <span key={card} className="w-9 min-w-0 shrink">
+            <span key={card} className="max-w-9 min-w-0 grow basis-8">
               <ResourceCard
                 card={card}
                 size="small"
@@ -56,10 +59,13 @@ export function TradeTray({
           ))}
           {party}
         </div>
-        <div className="flex min-h-10 items-center gap-1.5" aria-label={t('trade.give')}>
+        <div
+          className="flex min-h-10 flex-wrap items-center gap-x-1.5 gap-y-2"
+          aria-label={t('trade.give')}
+        >
           <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
           {givenCards.map(({ card, count }) => (
-            <span key={card} className="w-9 min-w-0 shrink">
+            <span key={card} className="max-w-9 min-w-0 grow basis-8">
               <ResourceCard
                 card={card}
                 size="small"

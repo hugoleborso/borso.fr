@@ -1,0 +1,157 @@
+@import 'tailwindcss';
+
+@theme static {
+  --color-*: initial;
+
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-display: 'Anton', Impact, sans-serif;
+
+  --color-butter: #f8e3a3;
+  --color-butter-deep: #efd98f;
+  --color-butter-line: #d9bf6b;
+  --color-brick: #b8432f;
+  --color-brick-deep: #9c3625;
+  --color-ink: #33202b;
+  --color-ink-deep: #4a3340;
+  --color-ink-soft: #5b4a53;
+  --color-ink-mute: #6b5862;
+  --color-ink-faint: #8e7a85;
+  --color-paper: #fbf9f6;
+  --color-sunk: #f0ebe6;
+  --color-line: #e6ddd5;
+  --color-scrim: rgb(51 32 43 / 0.6);
+
+  --color-heat-1: #f2cdbf;
+  --color-heat-2: #e5a48f;
+  --color-heat-3: #d5806a;
+  --color-heat-4: #b8432f;
+  --color-heat-5: #7e2a1e;
+
+  --animate-sheet-up: sheet-up 280ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-band-in: band-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-stamp-in: stamp-in 520ms cubic-bezier(0.16, 1, 0.3, 1) 160ms backwards;
+  --animate-burst-in: burst-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 420ms backwards;
+
+  @keyframes band-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes stamp-in {
+    from {
+      transform: scale(1.8);
+      opacity: 0;
+      filter: blur(6px);
+    }
+    to {
+      transform: none;
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  @keyframes burst-in {
+    from {
+      transform: scale(0) rotate(-140deg);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+@utility scroll-shadows {
+  background:
+    linear-gradient(var(--color-paper) 40%, transparent) top / 100% 2.5rem local,
+    linear-gradient(transparent, var(--color-paper) 60%) bottom / 100% 2.5rem local,
+    linear-gradient(rgb(51 32 43 / 0.28), transparent) center top 1px / calc(100% - 2px) 0.875rem
+      scroll,
+    linear-gradient(transparent, rgb(51 32 43 / 0.28)) center bottom 1px / calc(100% - 2px) 0.875rem
+      scroll;
+  background-repeat: no-repeat;
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+}
+
+@utility pb-bar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+}
+
+@utility text-poster-phone {
+  font-size: min(100vw / 37.5, 49svh / 39.8);
+}
+
+@utility text-poster-desktop {
+  font-size: min(63.2vw / 80.9, 100svh / 80);
+}
+
+@layer base {
+  :root {
+    --screen-height: calc(
+      100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+    --score-height: clamp(10.6875rem, var(--screen-height) * 0.2 + 2.6rem, 12.75rem);
+    --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
+    --panel-padding: clamp(0.625rem, var(--screen-height) * 0.037 - 0.875rem, 1rem);
+    --panel-gap: clamp(0.5rem, var(--screen-height) * 0.037 - 1rem, 0.875rem);
+    --row-height: 4.125rem;
+    --record-height: clamp(3.375rem, var(--screen-height) * 0.0741 + 0.36rem, 4.125rem);
+
+    color-scheme: light;
+    accent-color: var(--color-brick);
+    scrollbar-color: var(--color-ink-faint) transparent;
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --score-height: 12.875rem;
+      --day-height: clamp(3.5rem, 10.6svh, 6rem);
+      --panel-padding: 1rem;
+      --panel-gap: 0.875rem;
+      --record-height: 4.125rem;
+    }
+  }
+
+  body {
+    background-color: var(--color-butter);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    caret-color: var(--color-brick);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-butter);
+  }
+}

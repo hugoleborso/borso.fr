@@ -1,3 +1,4 @@
+import { RESOURCES } from '@domain/board/board.types';
 import { describe, expect, it } from 'vitest';
 import {
   composeAnswer,
@@ -110,21 +111,20 @@ describe('composeOffer and composeCounter', () => {
 });
 
 describe('listTrayCards', () => {
-  it('lists the held cards, or every card with its count', () => {
-    expect(listTrayCards({ ore: 2 }, false)).toEqual([{ card: 'ore', count: 2, isHeld: true }]);
-    expect(listTrayCards({ ore: 2 }, true).map((tray) => tray.isHeld)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
+  it('lists every held card, commodities included, when no card is offered', () => {
+    expect(listTrayCards({ coin: 1, ore: 2 })).toEqual([
+      { card: 'ore', count: 2, isHeld: true },
+      { card: 'coin', count: 1, isHeld: true },
     ]);
   });
 
-  it('lists only the offered cards, in their order', () => {
-    expect(listTrayCards({ coin: 1 }, true, ['coin', 'wood']).map((tray) => tray.card)).toEqual([
-      'coin',
-      'wood',
+  it('adds the offered cards that are not held, and no other card', () => {
+    expect(listTrayCards({ ore: 2 }, RESOURCES)).toEqual([
+      { card: 'wood', count: 0, isHeld: false },
+      { card: 'brick', count: 0, isHeld: false },
+      { card: 'wheat', count: 0, isHeld: false },
+      { card: 'wool', count: 0, isHeld: false },
+      { card: 'ore', count: 2, isHeld: true },
     ]);
   });
 });

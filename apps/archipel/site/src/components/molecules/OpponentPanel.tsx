@@ -13,11 +13,19 @@ interface OpponentPanelProps {
   readonly name: string;
   readonly label: string;
   readonly isOpen: boolean;
+  readonly isNameWhole: boolean;
   readonly onPress: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentPanelProps) {
+export function OpponentPanel({
+  panel,
+  name,
+  label,
+  isOpen,
+  isNameWhole,
+  onPress,
+}: OpponentPanelProps) {
   const paint = paintPlayerColour(panel.colour);
   const status = selectPanelStatusIcon(panel);
   return (
@@ -43,7 +51,9 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
         {panel.botLevel === null ? null : (
           <GameIcon concept="marker.bot" size={12} className="shrink-0" />
         )}
-        <span className="min-w-0 flex-1 truncate">{shortenNickname(name)}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {isNameWhole ? name : shortenNickname(name)}
+        </span>
         {status === null ? null : (
           <span className="bg-parchment-light text-ink inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full">
             <GameIcon concept={status} size={11} />

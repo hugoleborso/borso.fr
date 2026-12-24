@@ -25,7 +25,7 @@ export function SheetPanel({ children, label, dim, reach = 'parent', onDismiss }
       <section
         role="dialog"
         aria-label={label}
-        className="bg-parchment shadow-sheet animate-sheet-up relative flex max-h-[85%] flex-col gap-3 overflow-y-auto rounded-t-2xl px-3 pt-2 pb-safe"
+        className="bg-parchment shadow-sheet animate-sheet-up relative flex max-h-[85%] flex-col gap-3 overflow-y-auto rounded-t-2xl px-3 pt-2 pb-safe lg:mx-auto lg:w-full lg:max-w-lg"
       >
         <span className="bg-parchment-edge/40 mx-auto h-1 w-12 shrink-0 rounded-full" />
         {children}

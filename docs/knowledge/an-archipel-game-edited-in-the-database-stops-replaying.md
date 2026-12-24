@@ -4,6 +4,7 @@ triggers:
   commands:
     - '\bgame_action\b'
     - 'archipel_dev_'
+    - 'local-postgres\.sh url archipel'
   output:
     - 'Record \d+ was refused'
 ---
@@ -31,3 +32,8 @@ bots with the shortest turn timer, which plays your own seat too.
 `scripts/local-postgres.sh url archipel` prints the test database. The running
 dev server uses the one `scripts/local-postgres.sh url archipel dev` prints
 from the checkout that started it.
+
+A seat with no sign of its player for 30 seconds is absent, and a robot then
+plays it (`TAKEOVER_GRACE_MILLISECONDS` in
+`apps/archipel/domain/rules/deadline.core.ts`). Read a prepared game in one go,
+or prepare it again before each check.

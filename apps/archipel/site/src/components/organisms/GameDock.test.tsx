@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { TradeOffer } from '@domain/game-state.types';
 import { RESOURCES } from '@domain/board/board.types';
+import { HAND_CARDS } from '@domain/rules/hand.core';
 import '@site/i18n/i18n.setup';
 import { EMPTY_DRAFT } from '@site/lib/trade-draft.core';
 import i18next from 'i18next';
@@ -62,6 +63,18 @@ const OFFER: TradeOffer = {
   answers: [],
   expiresAt: null,
 };
+
+const CITIES_OFFER: TradeOffer = {
+  ...OFFER,
+  give: { wood: 2, paper: 1 },
+  receive: { wheat: 1, cloth: 1, coin: 1 },
+};
+
+function listLine(label: 'trade.give' | 'trade.receive'): (string | undefined)[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(`[aria-label="${translate(label)}"] [data-card]`),
+  ].map((card) => card.dataset.card);
+}
 
 function dockProps(
   change: Partial<ComponentProps<typeof GameDock>>,
@@ -193,6 +206,30 @@ describe('GameDock', () => {
     press(translate('trade.giveCard', { card: translate('resource.wood') }));
     expect(draft.onDropGiven).toHaveBeenCalledWith('wood');
   });
+
+  it('shows the commodities of an own offer on both lines', () => {
+    mount(<GameDock {...dockProps({ mode: 'own-offer', offer: CITIES_OFFER })} />);
+    expect(listLine('trade.give')).toEqual(['wood', 'paper']);
+    expect(listLine('trade.receive')).toEqual(['wheat', 'cloth', 'coin']);
+  });
+
+  it('shows the commodities of an offer from another seat on both lines', () => {
+    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer: CITIES_OFFER })} />);
+    expect(listLine('trade.give')).toEqual(['wheat', 'cloth', 'coin']);
+    expect(listLine('trade.receive')).toEqual(['wood', 'paper']);
+  });
+
+  it.each(['draft', 'counter'] as const)(
+    'shows the commodities given in a %s, and offers commodities to receive in a cities game only',
+    (mode) => {
+      const draft = { give: { wood: 1, paper: 1 }, receive: {} };
+      mount(<GameDock {...dockProps({ mode, draft, offered: HAND_CARDS })} />);
+      expect(listLine('trade.give')).toEqual(['wood', 'paper']);
+      expect(listLine('trade.receive')).toEqual([...HAND_CARDS]);
+      mount(<GameDock {...dockProps({ mode, draft: EMPTY_DRAFT, offered: RESOURCES })} />);
+      expect(listLine('trade.receive')).toEqual([...RESOURCES]);
+    },
+  );
 
   it('shows the latest log line, shaking on a refusal, and opens the log and reactions', () => {
     const props = dockProps({

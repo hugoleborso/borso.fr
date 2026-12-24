@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatHour,
+  formatMonthDay,
+  formatShortWeekday,
+  formatWeekday,
+  formatWeekdayInitial,
+} from './day-label.utils';
+
+// @FollowsBlueprint test-pure-unit
+describe('formatWeekday', () => {
+  it('names the day of the week and its number, with a capital', () => {
+    expect(formatWeekday('2027-01-17')).toBe('Dimanche 17');
+  });
+});
+
+describe('formatMonthDay', () => {
+  it('names the number and the month', () => {
+    expect(formatMonthDay('2027-01-17')).toBe('17 janvier');
+  });
+});
+
+describe('formatShortWeekday', () => {
+  it('fits a day beside an hour', () => {
+    expect(formatShortWeekday('2027-01-17')).toBe('dim. 17');
+  });
+});
+
+describe('formatHour', () => {
+  it('reads the hour of Paris on two digits', () => {
+    expect(formatHour('2027-01-17T07:05:00.000Z')).toBe('08:05');
+  });
+});
+
+describe('formatWeekdayInitial', () => {
+  it('heads a column of the calendar', () => {
+    expect(['2027-01-04', '2027-01-07', '2027-01-10'].map(formatWeekdayInitial)).toEqual([
+      'L',
+      'J',
+      'D',
+    ]);
+  });
+});
