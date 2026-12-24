@@ -9,3 +9,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 07:28] `visual-validation-02` innerWidth was 1280 in the touch output although phone.sh start had set 375; agent-browser set viewport put it back (where: scripts/phone.sh touch after a Playwright script on the same session)
 - [2026-12-24 05:44] `technical-validation-01` the brief of this run held no base_ref and no round; both were derived from git merge-base and from the empty validation folder (where: .claude/agents/technical-validator.md, What you receive)
 - [2026-12-24 05:44] `technical-validation-01` one run over the 71 gated files of the branch took about 17 minutes, and ended with 96 mutants alive (where: scripts/mutate-changed.sh d011c159dc7596bdd6089b76f130405c1621071c apps/mois-des-darons)
+- [2026-12-24 07:31] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
