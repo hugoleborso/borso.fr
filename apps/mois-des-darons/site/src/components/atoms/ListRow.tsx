@@ -2,8 +2,9 @@ import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 
 const CLASS_BY_END = {
-  plain: '',
-  points: 'bg-butter',
+  plain: 'justify-center',
+  points: 'justify-center bg-butter',
+  words: 'justify-end',
 } as const;
 
 interface ListRowProps {
@@ -40,7 +41,7 @@ export function ListRow({
       {end === undefined ? null : (
         <span
           className={clsx(
-            'flex min-w-19 items-center justify-center self-stretch px-3 font-display text-3xl lg:min-w-21',
+            'flex min-w-19 items-center self-stretch px-3 font-display text-3xl lg:min-w-21',
             CLASS_BY_END[endVariant],
           )}
         >

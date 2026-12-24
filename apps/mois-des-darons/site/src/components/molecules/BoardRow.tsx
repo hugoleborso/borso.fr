@@ -32,6 +32,7 @@ export function BoardRow({ name, authorPseudo, state, blocks, onOpen }: BoardRow
           {t(LABEL_KEY_BY_STATE[state])}
         </span>
       }
+      endVariant="words"
       onOpen={onOpen}
     />
   );
