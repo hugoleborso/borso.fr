@@ -9,9 +9,11 @@ import { Panel } from '../atoms/Panel';
 import {
   layOutCalendarCells,
   type CalendarCell,
+  type DayFigureSize,
   DAYS_BEFORE_THE_FIRST,
   DAYS_OF_A_WEEK,
   type HeatStep,
+  selectDayFigureSize,
   selectShownDay,
 } from './day-calendar.core';
 import { FittedName } from '../atoms/FittedName';
@@ -23,6 +25,12 @@ const CLASS_BY_HEAT: Readonly<Record<HeatStep, string>> = {
   medium: 'bg-heat-3 text-ink',
   strong: 'bg-heat-4 text-paper',
   darkest: 'bg-heat-5 text-paper',
+};
+
+const CLASS_BY_FIGURE_SIZE: Readonly<Record<DayFigureSize, string>> = {
+  large: 'text-xl',
+  medium: 'text-base',
+  small: 'text-[0.8125rem]',
 };
 
 const CELL_CLASS =
@@ -69,7 +77,12 @@ export function DayCalendar({ days }: DayCalendarProps) {
         )}
       >
         <span className="self-start">{cell.dayNumber}</span>
-        <span className="self-end font-display text-xl leading-none font-normal lg:text-3xl lg:leading-none">
+        <span
+          className={clsx(
+            'self-end font-display leading-none font-normal lg:text-3xl lg:leading-none',
+            CLASS_BY_FIGURE_SIZE[selectDayFigureSize(cell.points)],
+          )}
+        >
           {cell.points}
         </span>
       </button>

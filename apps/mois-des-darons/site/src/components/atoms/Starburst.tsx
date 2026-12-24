@@ -7,7 +7,7 @@ const POINTS =
 const CLASS_BY_SIZE = {
   poster: {
     shape: 'size-[11.6em] lg:size-[19.6em]',
-    label: 'text-[1.2em] lg:text-[1.9em]',
+    label: 'text-[max(1.2em,0.5625rem)] lg:text-[1.9em]',
     value: 'text-[2.8em] lg:text-[4.8em]',
   },
   score: { shape: 'size-31', label: 'text-[0.8125rem]', value: 'text-[2.5rem]' },

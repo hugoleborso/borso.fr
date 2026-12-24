@@ -1,5 +1,6 @@
 /** @Feature tasks */
 
+import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectTimeLeft, selectTimeLeftKey } from '../../lib/countdown.core';
@@ -9,6 +10,7 @@ import { selectLimitLabelKey } from '../../lib/task-limit-label.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { ScoreFigure } from '../atoms/ScoreFigure';
+import { LongText } from '../molecules/LongText';
 import { Sheet } from '../molecules/Sheet';
 import {
   canChangeLimit,
@@ -109,9 +111,9 @@ export function TaskDetailSheet({
         <TaskLimitPanel taskId={task.id} limit={task.limit} />
       ) : null}
       {task.detail === null ? null : (
-        <p className="text-base leading-normal wrap-break-word whitespace-pre-line">
-          {task.detail}
-        </p>
+        <div className={clsx(isChangingLimit ? 'max-lg:[@media(height<48rem)]:hidden' : null)}>
+          <LongText title={task.title} text={task.detail} fit="by-height" />
+        </div>
       )}
       {isOwnVote ? (
         <VotePanel taskId={task.id} ownVote={voteSection.ownVote} canVote={voteSection.canVote} />
