@@ -17,7 +17,7 @@ import {
   selectSongThatLostItsLastWrite,
 } from './song-write-failure.core';
 import { type LastSongWriteFailure, selectLastSongWriteFailure } from './song-save-refusal.core';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 
@@ -133,9 +133,8 @@ export function useCreateSong() {
     onMutate: async (variables) => {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
       const temporaryId = crypto.randomUUID();
-      writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           songs: [
@@ -144,7 +143,7 @@ export function useCreateSong() {
           ],
         };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<SongsListResponse>(queryClient, songKeys.list(), (old) => {
@@ -155,9 +154,7 @@ export function useCreateSong() {
       queryClient.setQueryData<SongByIdResponse>(songKeys.byId(data.song.id), data);
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -264,18 +261,15 @@ export function useDeleteSong() {
     onMutate: async (variables) => {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
-      writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { songs: old.songs.filter((song) => song.id !== variables.id) };
       });
       queryClient.removeQueries({ queryKey: songKeys.byId(variables.id) });
-      return { previousList };
+      return { undo };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

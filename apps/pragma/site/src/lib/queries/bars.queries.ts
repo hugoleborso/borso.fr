@@ -4,7 +4,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const BARS_WRITE_SCOPE = { id: 'bars-writes' } as const;
 
@@ -88,9 +88,8 @@ export function useCreateBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
       const temporaryId = crypto.randomUUID();
-      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         const inserted = buildOptimisticBar(temporaryId, variables);
         const next = [...old.bars, inserted].toSorted((left, right) =>
@@ -98,7 +97,7 @@ export function useCreateBar() {
         );
         return { bars: next };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
@@ -107,9 +106,7 @@ export function useCreateBar() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -132,15 +129,14 @@ export function useUpdateBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
       const { id, ...patch } = variables;
-      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           bars: replaceEntityById(old.bars, id, (bar) => ({ ...bar, ...patch })),
         };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: ({ bar: savedBar }) => {
       writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
@@ -149,9 +145,7 @@ export function useUpdateBar() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

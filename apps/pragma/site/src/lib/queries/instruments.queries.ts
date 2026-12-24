@@ -5,7 +5,7 @@ import type { InferResponseType } from 'hono/client';
 import { DEFAULT_INSTRUMENT_POSITION, FALLBACK_INSTRUMENT_ICON } from '@domain/instrument.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { reorderById, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const INSTRUMENTS_WRITE_SCOPE = { id: 'instruments-writes' } as const;
 
@@ -49,7 +49,6 @@ export function useCreateInstrument() {
     onMutate: async (variables) => {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
       const temporaryId = crypto.randomUUID();
       const inserted: InstrumentRow = {
         ...variables,
@@ -58,11 +57,11 @@ export function useCreateInstrument() {
         position: variables.position ?? DEFAULT_INSTRUMENT_POSITION,
         players: [],
       };
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<InstrumentsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { instruments: [...old.instruments, inserted] };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<InstrumentsListResponse>(queryClient, instrumentKeys.list(), (old) => {
@@ -73,9 +72,7 @@ export function useCreateInstrument() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -98,9 +95,8 @@ export function useUpdateInstrument() {
     onMutate: async (variables) => {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
       const { id, ...patch } = variables;
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<InstrumentsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           instruments: replaceEntityById(old.instruments, id, (instrument) => ({
@@ -109,12 +105,10 @@ export function useUpdateInstrument() {
           })),
         };
       });
-      return { previousList };
+      return { undo };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -133,12 +127,11 @@ export function useReorderInstruments() {
     onMutate: async (variables) => {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<InstrumentsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { instruments: reorderById(old.instruments, variables.instrumentIds) };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: (data) => {
       writeKeepingStaleness<InstrumentsListResponse>(queryClient, instrumentKeys.list(), {
@@ -146,9 +139,7 @@ export function useReorderInstruments() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -169,19 +160,16 @@ export function useDeleteInstrument() {
     onMutate: async (variables) => {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<InstrumentsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           instruments: old.instruments.filter((instrument) => instrument.id !== variables.id),
         };
       });
-      return { previousList };
+      return { undo };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

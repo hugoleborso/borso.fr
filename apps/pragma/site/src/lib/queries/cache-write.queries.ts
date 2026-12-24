@@ -1,6 +1,7 @@
 /** @Feature live-invalidation */
 
 import type { WrittenApiRoot } from '@domain/stale-scope.core';
+import { undoOwnChange } from '@borso/shared/query-cache/undo-own-change';
 import type { QueryClient, QueryKey, Updater } from '@tanstack/react-query';
 import { selectQueryRootsDerivedFrom } from './query-read-roots.core';
 
@@ -19,6 +20,27 @@ export function writeKeepingStaleness<Data>(
   const wasStale = query?.state.isInvalidated === true;
   queryClient.setQueryData<Data>(queryKey, update);
   if (wasStale) query.invalidate();
+}
+
+/**
+ * @Blueprint query-write-that-can-be-undone
+ * @BlueprintName Optimistic Cache Write That Can Be Undone
+ * @BlueprintUsage Use for every cache write in `onMutate`. Return the function it gives in the context, and call it in `onError`.
+ * @BlueprintDescription `onMutate` runs at once while the request waits for the ones before it, so several predictions sit in the cache together. Restoring the state read before one of them would also erase each one written since, and a row the server accepted would stay missing until the next read. The function returned here takes back only what this write changed, and leaves what was written after it.
+ */
+export function writeOptimistically<Data>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  update: Updater<Data | undefined, Data | undefined>,
+): () => void {
+  const before = queryClient.getQueryData(queryKey);
+  writeKeepingStaleness<Data>(queryClient, queryKey, update);
+  const written = queryClient.getQueryData(queryKey);
+  return () => {
+    writeKeepingStaleness<unknown>(queryClient, queryKey, (now: unknown) =>
+      undoOwnChange(before, written, now),
+    );
+  };
 }
 
 export function writeEachKeepingStaleness<Data>(

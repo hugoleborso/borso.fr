@@ -3,7 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
-import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
+import {
+  refreshReadsDerivedFrom,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 import { instrumentKeys } from './instruments.queries';
 import { predictMemberRoster } from './member-roster.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
@@ -79,7 +83,6 @@ export function useCreateMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
       const temporaryId = crypto.randomUUID();
       const inserted: MemberRow = {
         id: temporaryId,
@@ -89,11 +92,11 @@ export function useCreateMember() {
         phone: variables.phone ?? null,
         email: variables.email ?? null,
       };
-      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { members: [...old.members, inserted] };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<MembersListResponse>(queryClient, memberKeys.list(), (old) => {
@@ -102,9 +105,7 @@ export function useCreateMember() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -127,23 +128,20 @@ export function useUpdateMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
       const { id, ...patch } = variables;
-      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           members: replaceEntityById(old.members, id, (member) => ({ ...member, ...patch })),
         };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -164,20 +162,17 @@ export function useDeleteMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
-      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { members: old.members.filter((member) => member.id !== variables.id) };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

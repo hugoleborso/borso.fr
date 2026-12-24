@@ -27,6 +27,7 @@
     "./observability/thrown-value": "./observability/thrown-value.core.ts",
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
+    "./query-cache/undo-own-change": "./query-cache/undo-own-change.core.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {

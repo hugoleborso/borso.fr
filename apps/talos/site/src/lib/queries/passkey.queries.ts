@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { startPasskeyLogin, startPasskeyRegistration } from '../passkey.adapter';
+import { writeOptimistically } from './cache-write.queries';
 import { useMutationToasts } from '../toast.hook';
 import { removeById } from './cache-updates.core';
 import { PASSKEY_ADDED_TOAST, PASSKEY_REMOVED_TOAST } from './mutation-toasts.core';
@@ -119,20 +120,17 @@ export function useRemovePasskey() {
     onMutate: async (passkeyId) => {
       const listKey = passkeyKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<PasskeysResponse>(listKey);
-      queryClient.setQueryData<PasskeysResponse>(listKey, (old) => {
+      const undo = writeOptimistically<PasskeysResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { items: removeById(old.items, passkeyId) };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: () => {
       toasts.confirm(PASSKEY_REMOVED_TOAST);
     },
     onError: (failure, _passkeyId, context) => {
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(passkeyKeys.list(), context.previousList);
-      }
+      context?.undo();
       toasts.fail(failure, 'settings.passkeys.remove-failed');
     },
   });

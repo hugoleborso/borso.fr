@@ -11,6 +11,7 @@ import {
   replaceTodo,
   type TodoPatch,
 } from './cache-updates.core';
+import { writeOptimistically } from './cache-write.queries';
 import { useMutationToasts } from '../toast.hook';
 import {
   selectTodoReversal,
@@ -69,7 +70,6 @@ export function useCreateTodo(list: TodoListName) {
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
       const temporaryId = crypto.randomUUID();
       const pendingTodo = buildPendingTodo(
         temporaryId,
@@ -77,11 +77,11 @@ export function useCreateTodo(list: TodoListName) {
         variables.dueDate,
         toIsoDay(new Date()),
       );
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { items: [...old.items, pendingTodo] };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (savedTodo, _variables, context) => {
       toasts.confirm(TODO_ADDED_TOAST);
@@ -92,9 +92,7 @@ export function useCreateTodo(list: TodoListName) {
     },
     onError: (failure, _variables, context) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -120,14 +118,13 @@ export function useUpdateTodo(list: TodoListName) {
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
       const { id, ...patch } = variables;
       const today = toIsoDay(new Date());
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { items: applyTodoPatch(old.items, id, patch, today) };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: (savedTodo, variables) => {
       const reversal = selectTodoReversal(variables);
@@ -144,9 +141,7 @@ export function useUpdateTodo(list: TodoListName) {
     },
     onError: (failure, _variables, context) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      context?.undo();
     },
   });
   return updateTodo;
@@ -202,12 +197,11 @@ export function useDeleteTodo(list: TodoListName) {
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { items: removeById(old.items, variables.id) };
       });
-      return { previousList };
+      return { undo };
     },
     onSuccess: (removal) => {
       toasts.confirm(TODO_DELETED_TOAST, {
@@ -222,9 +216,7 @@ export function useDeleteTodo(list: TodoListName) {
     },
     onError: (failure, _variables, context) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

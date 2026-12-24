@@ -1,6 +1,10 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import {
+  writeEachKeepingStaleness,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 import { createIsolatedQueryClient, flushMicrotasks } from './queries.test-utils';
 
 const LIST_KEY = ['compositions', 'list'] as const;
@@ -77,6 +81,31 @@ describe('writeKeepingStaleness', () => {
     const queryClient = createIsolatedQueryClient();
 
     writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
+
+    expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
+  });
+});
+
+// @FollowsBlueprint test-query-hook
+describe('writeOptimistically', () => {
+  it('takes back its own change, keeps a later one and the staleness of the entry', async () => {
+    const queryClient = seed();
+    await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
+
+    const undo = writeOptimistically<ListShape>(queryClient, LIST_KEY, addTitle);
+    writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, (old) => ({
+      titles: [...(old?.titles ?? []), 'Later'],
+    }));
+    undo();
+
+    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Later'] });
+    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('creates nothing for a key the cache does not hold', () => {
+    const queryClient = createIsolatedQueryClient();
+
+    writeOptimistically<ListShape>(queryClient, LIST_KEY, addTitle)();
 
     expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
   });

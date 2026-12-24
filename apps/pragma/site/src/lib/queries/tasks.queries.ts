@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const TASKS_WRITE_SCOPE = { id: 'tasks-writes' } as const;
 
@@ -63,13 +63,12 @@ export function useCreateTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
       const temporaryId = crypto.randomUUID();
-      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: [...old.tasks, buildOptimisticTask(temporaryId, variables)] };
       });
-      return { previousList, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<TasksListResponse>(queryClient, taskKeys.list(), (old) => {
@@ -78,9 +77,7 @@ export function useCreateTask() {
       });
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -100,18 +97,15 @@ export function useUpdateTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
       const { id, ...patch } = variables;
-      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: replaceEntityById(old.tasks, id, (task) => ({ ...task, ...patch })) };
       });
-      return { previousList };
+      return { undo };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }
@@ -130,17 +124,14 @@ export function useDeleteTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
-      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
+      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: old.tasks.filter((task) => task.id !== variables.id) };
       });
-      return { previousList };
+      return { undo };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
-      }
+      context?.undo();
     },
   });
 }

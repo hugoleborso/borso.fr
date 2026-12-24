@@ -19,6 +19,7 @@
     "http/**/*.ts",
     "notifications/**/*.ts",
     "observability/**/*.ts",
+    "query-cache/**/*.ts",
     "random/**/*.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts"
