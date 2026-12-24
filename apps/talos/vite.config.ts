@@ -2,11 +2,13 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
+import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import { defineConfig } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const LOCAL_API_PORT = 3009;
+const LOCAL_SITE_PORT = 5180;
 const API_PATH_PREFIX = '/api';
 const REACT_RUNTIME_PACKAGES =
   /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:react|react-dom|scheduler)\//;
@@ -35,7 +37,7 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5180,
-    proxy: { [API_PATH_PREFIX]: `http://localhost:${LOCAL_API_PORT}` },
+    port: LOCAL_SITE_PORT,
+    proxy: { [API_PATH_PREFIX]: proxyToLocalApi(LOCAL_API_PORT, LOCAL_SITE_PORT) },
   },
 });

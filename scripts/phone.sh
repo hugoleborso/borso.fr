@@ -12,12 +12,15 @@
 #   scripts/phone.sh drag '<from>' '<to>'          real touch drag between two first visible matches
 #   scripts/phone.sh swipe '<from>' <dx> <dy> [<hold ms>]  real touch swipe by dx, dy px; a hold keeps it down to screenshot mid-swipe
 #   scripts/phone.sh stop                          close the session
+#
+# PHONE_SESSION=<your label> in front of each call gives you a session of your
+# own when another agent on the machine drives a phone too.
 
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-SESSION=phone
+SESSION="${PHONE_SESSION:-phone}"
 PHONE_WIDTH=375
 PHONE_HEIGHT=812
 

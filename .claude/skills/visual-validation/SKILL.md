@@ -13,7 +13,7 @@ Skip the gate when there is no spec at the expected path or the feature has no v
 
 ## One full run, then rechecks
 
-The first run of a feature walks the whole spec, at the end. Every later run is a recheck. Its `rows_to_check` lists each FAIL and UNVERIFIABLE row of the latest report in `validation/`, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. Derive that list here and never ask the operator. The `validation-runs-as-its-agent` hook refuses a later brief that says `all`.
+The first run of a feature walks the whole spec, at the end. Every later run is a recheck. Its `rows_to_check` lists each FAIL and UNVERIFIABLE row of the latest report in `validation/`, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. Derive that list here and never ask the operator.
 
 ## How this phase works (skill, in the main session)
 
@@ -26,16 +26,17 @@ The first run of a feature walks the whole spec, at the end. Every later run is 
    validation_dir = docs/features/<app>/<slug>/validation
    report_path    = <validation_dir>/visual-validation-<timestamp>.md
    evidence_dir   = <validation_dir>/.pending-upload/<timestamp>/
+   work_dir       = <scratchpad>/visual-<app>-<timestamp>
    fail_url       = $(scripts/pr/publish-screenshots.sh --url <validation_dir>/visual-validation-<timestamp>)
    ```
 4. **Dispatch** with `isolation: "worktree"`, those paths, the dev URL and the sign-in. The agent has no Artifact tool. So when the spec links a claude.ai design artifact, save it with yours and pass the file as `design_path`, and render the boards the spec leans on with `anthropic-skills:artifact-emulator` into a folder passed as `design_screenshots`. If the emulator stops, pass none and say so. Leave the served code alone until the report is back. The dev server reloads on every save, and an edit puts two builds in one report.
 5. **Wait by ending the turn.** The agent runs in the background whatever the call says.
-6. **Bring the run back.** Copy the report from the agent's worktree to `report_path` here, and move its `evidence_dir` to the same path here. Stop the dev server. Give the verdict in one line, with the FAIL or UNVERIFIABLE rows verbatim. On FAIL, stop and fix. Add no summary, because the operator reads the report. A Notes bullet that describes something wrong on screen is a defect, whatever label the agent gave it, and is fixed in this pull request like a FAIL row. A `Question:` bullet goes to the operator as one closed question.
+6. **Bring the run back.** Copy the report from the agent's worktree to `report_path` here, and move its `evidence_dir` to the same path here. Then drop the worktree with `git worktree remove --force <path>` and stop the dev server. Give the verdict in one line, with the FAIL or UNVERIFIABLE rows verbatim. On FAIL, stop and fix. Add no summary. A Notes bullet that describes something wrong on screen is a defect, whatever label the agent gave it, and is fixed in this pull request like a FAIL row. A `Question:` bullet goes to the operator as one closed question.
 7. **Publish FAIL evidence.** Run `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...` with each file a FAIL row cites, which puts them at the `fail_url` the report already cites. The rest stays in `.pending-upload/` until the pull request has a number, and the report keeps its `<n>` literal.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable) | FAIL (N failing)> — see <report_path>`.
 
-When auto mode refuses the dispatch, say so in the reply, carry on with what needs no report, and let the operator's next message decide. Never ask him to approve a validator. He asked for this on PR #510.
+When auto mode refuses the dispatch, say so in the reply, carry on with what needs no report, and let the operator's next message decide. Never ask him to approve a validator.
 
 ## Verdict acceptance rules
 

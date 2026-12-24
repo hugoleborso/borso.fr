@@ -55,6 +55,12 @@ describe('check-app-registration.sh, on a database client', () => {
     expect(runGate({ [CLIENT_PATH]: RETRYING_CLIENT })).toBe(0);
   });
 
+  it('passes a client that decorates the retrying connection', () => {
+    const decorated =
+      'cachedDatabase = drizzle(measuring(retryingConflictAbortsOf(client, waitFor)), { schema });';
+    expect(runGate({ [CLIENT_PATH]: decorated })).toBe(0);
+  });
+
   it('refuses a client that hands Drizzle its connection directly', () => {
     expect(runGate({ [CLIENT_PATH]: BARE_CLIENT })).toBe(1);
   });

@@ -58,6 +58,11 @@ has_two_ddl_statements_in_one_chunk() {
     '
 }
 
+# Bash's own matching, with no process per pattern: seven greps on each of 94
+# migrations passed the test's five seconds on a loaded machine (PR #558).
+shopt -s nocasematch
+holds() { [[ $stripped =~ $1 ]]; }
+
 while IFS= read -r -d '' file; do
   # Strip SQL comments BEFORE scanning so a comment that mentions
   # `DROP COLUMN` (documenting the trap) doesn't false-positive. The
@@ -70,27 +75,27 @@ while IFS= read -r -d '' file; do
   # adaptation is a `text` column with JSON.stringify at insert +
   # JSON.parse + zod-validate at read. Word-boundary match so `text` /
   # `json` column names containing the substring don't false-positive.
-  if echo "$stripped" | grep -qE -i '\bjsonb\b'; then
+  if holds '(^|[^A-Za-z0-9_])jsonb([^A-Za-z0-9_]|$)'; then
     violations+=("$file: jsonb is not supported by DSQL — use \`text\` and JSON.stringify at insert / JSON.parse + zod-validate at read (compat-gaps §1; reference: apps/last-loop-lepin/api/src/edition/edition.{schema,repository}.ts)")
   fi
 
   # ALTER COLUMN ... DROP NOT NULL
-  if echo "$stripped" | grep -qE -i 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*DROP[[:space:]]+NOT[[:space:]]+NULL'; then
+  if holds 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*DROP[[:space:]]+NOT[[:space:]]+NULL'; then
     violations+=("$file: ALTER COLUMN ... DROP NOT NULL is rejected by DSQL — column NULL-ability cannot be changed after CREATE TABLE")
   fi
 
   # ALTER COLUMN ... SET DEFAULT / DROP DEFAULT
-  if echo "$stripped" | grep -qE -i 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*(SET|DROP)[[:space:]]+DEFAULT'; then
+  if holds 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*(SET|DROP)[[:space:]]+DEFAULT'; then
     violations+=("$file: ALTER COLUMN ... SET/DROP DEFAULT is rejected by DSQL — column default cannot be changed after CREATE TABLE")
   fi
 
   # DROP COLUMN
-  if echo "$stripped" | grep -qE -i 'DROP[[:space:]]+COLUMN'; then
+  if holds 'DROP[[:space:]]+COLUMN'; then
     violations+=("$file: DROP COLUMN is rejected by DSQL — leave the column in place and stop reading it from the app")
   fi
 
   # CREATE [UNIQUE] INDEX ... WHERE: DSQL builds no partial index (compat-gaps §6).
-  if echo "$stripped" | grep -qE -i 'CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX[[:space:]][^;]*\)[[:space:]]*WHERE[[:space:]]'; then
+  if holds 'CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX[[:space:]][^;]*\)[[:space:]]*WHERE[[:space:]]'; then
     violations+=("$file: a partial index (CREATE INDEX ... WHERE) is rejected by DSQL — index the whole column and filter in the query")
   fi
 
@@ -98,7 +103,7 @@ while IFS= read -r -d '' file; do
   # DSQL keeps no foreign key here (compat-gaps §2); drizzle schemas carry no
   # `.references()`. The whitespace after the keyword keeps a column named
   # "references" from matching.
-  if echo "$stripped" | grep -qE -i '\bREFERENCES[[:space:]]+("?[A-Za-z_][A-Za-z0-9_]*"?\.)?"?[A-Za-z_][A-Za-z0-9_]*"?[[:space:]]*\('; then
+  if holds '(^|[^A-Za-z0-9_])REFERENCES[[:space:]]+("?[A-Za-z_][A-Za-z0-9_]*"?\.)?"?[A-Za-z_][A-Za-z0-9_]*"?[[:space:]]*\('; then
     violations+=("$file: REFERENCES declares a foreign key, which DSQL migrations here do not carry — drop it and keep the relation as an app-level invariant")
   fi
 

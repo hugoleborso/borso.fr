@@ -1,12 +1,16 @@
-import { setup as applyMigrations } from './setup-postgres';
+import {
+  keepOrRecreateLocalSchema,
+  requireDatabaseUrl,
+} from '@borso/shared/persistence/database/local-schema';
+import { MIGRATIONS_DIRECTORY } from './setup-postgres';
 
-const DEVELOPMENT_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
-
-async function prepareDevelopmentDatabase(): Promise<void> {
-  await applyMigrations();
-  process.stdout.write(
-    `[dev:db] migrations applied, test sign-in as ${DEVELOPMENT_ORGANISER_EMAIL} on /compte\n`,
-  );
-}
-
-await prepareDevelopmentDatabase();
+const outcome = await keepOrRecreateLocalSchema(
+  requireDatabaseUrl('last-loop-lepin'),
+  MIGRATIONS_DIRECTORY,
+);
+process.stdout.write(
+  outcome === 'kept'
+    ? '[dev:db] migrations unchanged, so the local data is kept; scripts/local-postgres.sh wipe last-loop-lepin empties it\n'
+    : '[dev:db] migrations applied to an empty database\n',
+);
+process.stdout.write('[dev:db] test sign-in as organiser@last-loop-lepin.test on /compte\n');

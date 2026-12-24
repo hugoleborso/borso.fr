@@ -27,7 +27,8 @@ const USAGE = [
   '',
   'Taps the first visible element matching the CSS selector, or, given text=<name>,',
   'the control (button, link, label, role) around the innermost element whose aria-label',
-  'or text, as written or as rendered (CSS uppercase), is exactly <name>. It waits until nothing',
+  'or text, as written or as rendered (CSS uppercase), is exactly <name>, a control before a',
+  'heading of the same name. It scrolls only to a target off screen, and waits until nothing',
   "covers the target's centre, then taps with a real touch",
   'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
   'with touch emulation at the current viewport, and prints which events reached it.',
@@ -52,7 +53,9 @@ function buildPreparationScript(selector: string): string {
     if (target === undefined) return null;
     window.${TAP_TARGET_GLOBAL} = target;
     window.${COVER_BEFORE_SCROLL_GLOBAL} = ${COVER_SCRIPT};
-    target.scrollIntoView({ block: 'center' });
+    const { top, height } = target.getBoundingClientRect();
+    const centre = top + height / 2;
+    if (centre < 0 || centre > innerHeight) target.scrollIntoView({ block: 'center' });
     ${RESET_PROBE_SCRIPT}
     for (const type of ['pointerdown', 'touchstart', 'touchend', 'click']) {
       document.addEventListener(type, (event) => {

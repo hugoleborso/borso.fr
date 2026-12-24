@@ -21,6 +21,7 @@ Resolve both inside your own worktree, your working directory, and `mkdir -p` th
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
 - `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.
+- `work_dir`: your own folder in the scratchpad, for scripts and measures. Its last part is your label. Name your `agent-browser` sessions after it, and set `PHONE_SESSION` to it before `scripts/phone.sh`, because another validator may drive a browser beside you.
 - `rows_to_check`: `all`, or a subset of the spec rows. With a subset, build and check only those rows and ask nothing, because the rows are already chosen. When an earlier report exists in the folder, open the report with a `- Continues: <previous report path>` line.
 
 ## Tooling: `agent-browser`
@@ -73,10 +74,10 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    - A hook checks the page after every `agent-browser screenshot` typed in a Bash call. It cannot see one a script takes, so take one typed screenshot of each screen a script drives. When it prints `[page-health]`, the row FAILs and Notes quote what it listed. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
    - Tag the row PASS, FAIL or UNVERIFIABLE with its evidence.
 5. **Walk the edge cases the spec implies**, however much setup they need:
-   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in your scratchpad, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
+   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in `work_dir`, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
    - A scene whose parts are placed over each other: in the first round, one script measures every pair of boxes at each height from 550 to 960 px in steps of 20, at 375 px wide, with insets of 0 and of 50 and 34 px (`docs/knowledge/real-touch-gestures-over-cdp.md`). It crosses them with the longest text, the largest number, each alert the screen can show, alone and two at once, and the highest frame of each animation. A list of phone sizes never holds the next one: PRs #552 and #557 took 18 rounds to find these one at a time.
    - Dark mode: `agent-browser set media dark`. Reduced motion: `agent-browser set media light reduced-motion`.
-   - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session phone screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
+   - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session "$PHONE_SESSION" screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
    - URL state: open with its params, screenshot, `agent-browser back`, re-check.
    - Inputs: empty, very large, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
    - Data the seed lacks: a long title, one more item than a limit, a count of one. On a local `dev_url` the database is a disposable local one. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
@@ -85,12 +86,12 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
 7. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.
 
    ```bash
-   scripts/kaizen.sh log --from visual-validator --where "<URL, screen or command>" "<what you saw>"
+   scripts/kaizen.sh log --from <your label> --where "<URL, screen or command>" "<what you saw>"
    ```
 
 8. **Return only the report path.**
 
-Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Write only `report_path` and `evidence_dir`. A helper script you write (an init or measuring script) lives in your scratchpad, because pre-commit lints every `.js` and `.sh` in the tree. Quote in the report the lines a reader needs.
+Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Write only `report_path` and `evidence_dir`. A helper script you write (an init or measuring script) lives in `work_dir`, because pre-commit lints every `.js` and `.sh` in the tree. Quote in the report the lines a reader needs.
 
 ## Report format
 

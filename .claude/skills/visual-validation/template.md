@@ -16,6 +16,7 @@ INPUTS:
 - dev_url:      {{dev_url}}          # e.g. http://localhost:5173/art/mondrian/, plus the seeded sign-in
 - report_path:  {{report_path}}      # relative to the repository root, written in your worktree
 - evidence_dir: {{evidence_dir}}     # relative to the repository root; save all screenshots there, in your worktree
+- work_dir:     {{work_dir}}         # <scratchpad>/visual-<app>-<timestamp>; its last part is your label
 - fail_url:     {{fail_url}}         # URL folder a FAIL row cites its screenshot under
 - design_path:  {{design_path}}      # only when the spec links a design artifact; omit the line otherwise
 - design_screenshots: {{design_screenshots}}  # rendered boards of that design, when the emulator ran; omit the line otherwise

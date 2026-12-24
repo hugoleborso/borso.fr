@@ -9,8 +9,11 @@
 # and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
 # friction logs by 2026-11-16. This script starts the server as the leader of
 # its own process group and keeps that id, so `stop` kills exactly its group.
-# A label tells two agents running the same app apart. The second one gets its
-# own site on the API already running.
+# A label tells two agents running the same app apart. In the same checkout the
+# second one gets its own site on the API already running. In another checkout it
+# gets a whole app: a git worktree has API ports of its own, derived from its
+# path as its local database is (scripts/local-postgres.sh). Without --as, the
+# label is the checkout's folder name.
 #
 # See docs/dantotsus/the-dev-server-nobody-could-stop.md.
 
@@ -34,12 +37,17 @@ fi
 [[ $# -ge 2 ]] || usage
 ACTION="$1"
 APP="$2"
-LABEL=main
+LABEL="$(basename "$REPO_ROOT")"
 if [[ $# -eq 4 && "$3" == "--as" ]]; then LABEL="$4"; elif [[ $# -ne 2 ]]; then usage; fi
 [[ -f "$REPO_ROOT/apps/$APP/package.json" ]] || {
   echo "[dev-server] no app named $APP: ls -d apps/*/" >&2
   exit 2
 }
+
+if [[ -f "$REPO_ROOT/.git" ]]; then
+  PORT=$((20000 + $(printf '%s' "$REPO_ROOT/$APP" | cksum | cut -d' ' -f1) % 5000 * 2))
+  export PORT SOCKET_PORT=$((PORT + 1))
+fi
 
 mkdir -p "$STATE_DIR"
 GROUP_FILE="$STATE_DIR/$APP.$LABEL.pgid"
@@ -62,6 +70,10 @@ serves_site_alone() {
   grep -aqx "$SITE_ALONE" "$1"
 }
 
+started_from_this_checkout() {
+  grep -aqx "checkout $REPO_ROOT" "$1"
+}
+
 api_answers() {
   [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] ||
     grep -aqE '^\[api\] .*listening on http' "${WHOLE_APP_LOG:-$LOG_FILE}"
@@ -73,13 +85,14 @@ case "$ACTION" in
     for other in "$STATE_DIR/$APP".*.pgid; do
       [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
       serves_site_alone "${other%.pgid}.log" && continue
+      started_from_this_checkout "${other%.pgid}.log" || continue
       command="$SITE_ALONE"
       WHOLE_APP_LOG="${other%.pgid}.log"
       for ((waited = 0; waited < START_TIMEOUT_SECONDS; waited++)); do
         site_url "$WHOLE_APP_LOG" >/dev/null || ! GROUP_FILE="$other" running_group >/dev/null && break
         sleep 1
       done
-      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), and its API ports and local database exist once. This starts your checkout's site alone, and all its /api calls go to that API, which runs the other checkout's code. A passkey made there works on that first site only." >&2
+      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), from this checkout. This starts a second site on that API. A passkey made there works on that first site only." >&2
       grep -aE '^\[dev:db\]' "${other%.pgid}.log" >&2 || true
     done
     if group="$(running_group)" && [[ "$(head -1 "$LOG_FILE")" != "$command" ]]; then
@@ -90,7 +103,7 @@ case "$ACTION" in
       echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
-      echo "$command" >"$LOG_FILE"
+      printf '%s\ncheckout %s\n' "$command" "$REPO_ROOT" >"$LOG_FILE"
       set -m
       bash -c 'cd "$1" && exec $2' _ "$REPO_ROOT/apps/$APP" "$command" >>"$LOG_FILE" 2>&1 </dev/null &
       set +m
