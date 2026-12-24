@@ -167,22 +167,10 @@ for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort
   mutate_changed_in "packages-$package" "packages/$package" '\.(core|utils|adapter)\.ts$' "^packages/$package/" --filter "@borso/$package"
 done
 
-if [ "$printing_shards" = true ]; then
-  shards=$(((gated_bytes + SHARD_BYTES - 1) / SHARD_BYTES))
-  [ "$shards" -lt 1 ] && shards=1
-  [ "$shards" -gt "$MOST_SHARDS" ] && shards=$MOST_SHARDS
-  seq "$shards" | sed "s|.*|\"&/$shards\"|" | paste -sd, - | sed 's/.*/[&]/'
-  exit 0
-fi
-
 # A workspace's Stryker and Vitest configs are read by every run and listed by
-# no gated file, so a change to them alone started nothing. PR #430 made
-# borso-fr's vitest.config.ts import a file outside the app folder, which
-# Stryker's sandbox does not hold, and every full-suite run on main then failed
-# to build (docs/dantotsus/a-config-change-no-mutation-run-read.md). Such a
-# change now dry-runs its workspace. A changed `mutate` glob also mutates the
-# files it newly selects, because a dry run scores nothing and a widened glob
-# turned main red after PR #527, while a full run blew the 10-minute budget
+# no gated file, so a change to them alone dry-runs the workspace
+# (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
+# glob also mutates the files it newly selects, because a dry run scores nothing
 # (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
 # The shared Stryker files reach every workspace.
 if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
@@ -196,6 +184,19 @@ else
       if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
     done)
 fi
+setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
+
+if [ "$printing_shards" = true ]; then
+  shards=$(((gated_bytes + SHARD_BYTES - 1) / SHARD_BYTES))
+  # A dry run splits no further, and all of them in one job took 15 of its 10 minutes.
+  dry_runs=$(echo "$setup_workspaces" | grep -c . || true)
+  [ "$shards" -lt "$dry_runs" ] && shards=$dry_runs
+  [ "$shards" -lt 1 ] && shards=1
+  [ "$shards" -gt "$MOST_SHARDS" ] && shards=$MOST_SHARDS
+  seq "$shards" | sed "s|.*|\"&/$shards\"|" | paste -sd, - | sed 's/.*/[&]/'
+  exit 0
+fi
+
 newly_mutated() {
   local base_config="$1/.stryker.base.config.mjs"
   git show "$merge_base:${1#./}/stryker.config.js" > "$base_config" 2>/dev/null || echo 'export default {};' > "$base_config"
@@ -221,9 +222,7 @@ not_mutated_by_shards() {
     done |
     paste -sd, -
 }
-# The first shard carries these runs, since they split no further.
-if [ "${shard%/*}" != 1 ]; then setup_workspaces=""; fi
-for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
+for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shards="${shard#*/}" 'NR % shards == shard % shards'); do
   added=$(newly_mutated "$workspace")
   remaining=$(echo "$added" | not_mutated_by_shards "$workspace")
   if [ -n "$remaining" ]; then
