@@ -221,6 +221,7 @@ describe('a game played by bots alone through advance (back-e2e)', () => {
         },
         seed: 15,
         wanted,
+        beforeLeaving: settleBesideHiddenTile,
       });
       expect(listMissing(rows, wanted)).toStrictEqual([]);
     },
