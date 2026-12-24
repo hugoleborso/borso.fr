@@ -124,6 +124,8 @@
     --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
     --panel-padding: clamp(0.625rem, var(--screen-height) * 0.037 - 0.875rem, 1rem);
     --panel-gap: clamp(0.5rem, var(--screen-height) * 0.037 - 1rem, 0.875rem);
+    --settings-height: clamp(17.25rem, var(--screen-height) - 19.5rem, 21.25rem);
+    --kind-height: clamp(3rem, var(--screen-height) / 3 - 9.5rem, 3.5rem);
     --row-height: 4.125rem;
     --record-height: clamp(3.375rem, var(--screen-height) * 0.0741 + 0.36rem, 4.125rem);
 

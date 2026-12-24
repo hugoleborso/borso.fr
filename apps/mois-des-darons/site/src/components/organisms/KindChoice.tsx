@@ -27,7 +27,7 @@ export function KindChoice({ picked, room, onPick }: KindChoiceProps) {
               onPick(kind);
             }}
             className={clsx(
-              'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-sm font-bold transition-colors focus-visible:-outline-offset-3 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-18',
+              'flex min-h-(--kind-height) flex-1 flex-col items-center justify-center gap-0.5 text-sm font-bold transition-colors focus-visible:-outline-offset-3 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-18',
               picked === kind ? 'bg-ink text-paper' : 'bg-sunk text-ink enabled:hover:bg-line',
             )}
           >

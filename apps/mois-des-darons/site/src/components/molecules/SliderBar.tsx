@@ -19,6 +19,13 @@ const LOOK_BY_PLACE = {
     position: 'basis-2/5 py-1.5 pl-1.5 text-sm',
     name: '',
   },
+  preview: {
+    bar: 'min-h-11',
+    controls: 'min-h-11',
+    slider: 'block',
+    position: 'basis-1/2 py-1 pl-1.5 text-xs lg:text-sm',
+    name: '',
+  },
 } as const;
 
 export type SliderPlace = keyof typeof LOOK_BY_PLACE;
@@ -35,7 +42,7 @@ export function SliderBar({ place, label, positionLabels, play }: SliderBarProps
   const { t } = useTranslation();
   const { position, lastPosition, isPlaying, moveTo, togglePlay, pause } = play;
   const look = LOOK_BY_PLACE[place];
-  const isInSheet = place === 'sheet';
+  const isWhole = place !== 'tile';
   return (
     <div className={clsx('@container relative shrink-0 bg-sunk text-ink', look.bar)}>
       <div className={clsx('flex items-stretch gap-1 pr-2.5', look.controls)}>
@@ -58,10 +65,13 @@ export function SliderBar({ place, label, positionLabels, play }: SliderBarProps
           onChange={(event) => {
             moveTo(event.target.valueAsNumber);
           }}
-          className={clsx('min-w-0 flex-1 cursor-pointer', look.slider)}
+          className={clsx(
+            'min-w-0 flex-1 cursor-pointer focus-visible:-outline-offset-3',
+            look.slider,
+          )}
         />
         <output className={clsx('grid min-w-0 items-center font-bold', look.position)}>
-          {isInSheet
+          {isWhole
             ? positionLabels.map((name, index) => (
                 <span
                   key={index}
