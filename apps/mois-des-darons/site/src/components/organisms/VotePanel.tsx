@@ -34,7 +34,8 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
     onSubmit: ({ value }) => {
       const points = readVotePoints(value.points);
       setIsRefused(points === null);
-      if (points !== null) castVote.mutate({ kind: 'points', points });
+      if (points === null) castVote.reset();
+      else castVote.mutate({ kind: 'points', points });
     },
   });
   const typedPoints = useSelector(form.store, (state) => state.values.points);
@@ -70,11 +71,12 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
         value={typedPoints}
         onValueChange={(typed) => {
           setIsRefused(false);
+          if (castVote.isError) castVote.reset();
           form.setFieldValue('points', typed);
         }}
         error={isRefused ? t('tasks.vote.error') : undefined}
       />
-      <FailureNote failure={isRefused ? null : castVote.error} />
+      <FailureNote failure={castVote.error} />
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="quiet"

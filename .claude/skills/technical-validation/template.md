@@ -21,7 +21,7 @@ INPUTS:
 
 Walk the five validation categories of your definition for the round it derives. Write every log, backup and probe inside work_dir. Write the report at report_path and return only its path.
 
-Your worktree starts on main, not on this session's branch {{branch}}. Before you read or change anything, run `git reset --hard {{branch}}` in it. You then read the branch's files, and `scripts/kaizen.sh log` writes to that branch's log.
+Your worktree starts on main, not on {{branch}}, the branch under review. Before you read or change anything, run `git reset --hard {{branch}}` in it. You then read the branch's files, and `scripts/kaizen.sh log` writes to that branch's log.
 Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.
 ```
 
