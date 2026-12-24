@@ -47,20 +47,26 @@ export interface UnsavedDraft {
   readonly attemptId: string;
   readonly content: BoardContent;
   readonly request: DraftRequest;
+  readonly stored: BoardContent | null;
   readonly failure: unknown;
 }
 
-export function forgetUnsaved(
-  unsaved: UnsavedDraft | null | undefined,
-  attemptId: string,
-): UnsavedDraft | null | undefined {
-  return unsaved?.attemptId === attemptId ? null : unsaved;
+type DraftAttempt = Pick<UnsavedDraft, 'attemptId' | 'content' | 'request'>;
+
+export function startAttempt(
+  previous: UnsavedDraft | null | undefined,
+  attempt: DraftAttempt,
+  shown: BoardContent | null,
+): UnsavedDraft {
+  const isPreviousInFlight = previous?.failure === null;
+  return { ...attempt, stored: isPreviousInFlight ? previous.stored : shown, failure: null };
 }
 
-export function failUnsaved(
+export function settleAttempt(
   unsaved: UnsavedDraft | null | undefined,
   attemptId: string,
-  failure: unknown,
-): UnsavedDraft | null | undefined {
-  return unsaved?.attemptId === attemptId ? { ...unsaved, failure } : unsaved;
+  stored: BoardContent | null,
+): UnsavedDraft | null {
+  if (!unsaved || unsaved.attemptId === attemptId) return null;
+  return { ...unsaved, stored };
 }

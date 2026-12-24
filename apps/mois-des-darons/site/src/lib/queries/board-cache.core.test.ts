@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  failUnsaved,
   findDraft,
-  forgetUnsaved,
   removeBoard,
+  settleAttempt,
+  startAttempt,
   writeBoard,
   writeDraft,
 } from './board-cache.core';
@@ -72,22 +72,52 @@ describe('the draft of a board', () => {
 });
 
 describe('a draft that is not saved yet', () => {
-  const unsaved = {
-    attemptId: 'last',
+  const stored = { name: 'Dort-il ?', components: [] };
+  const first = {
+    attemptId: 'first',
     content: { name: 'Il dort', components: [] },
     request: 'save' as const,
-    failure: null,
   };
+  const second = {
+    attemptId: 'second',
+    content: { name: 'Il ronfle', components: [] },
+    request: 'propose' as const,
+  };
+  const waiting = startAttempt(null, first, stored);
 
-  it('is settled by its last attempt only', () => {
-    expect(forgetUnsaved(unsaved, 'last')).toBeNull();
-    expect(forgetUnsaved(unsaved, 'earlier')).toBe(unsaved);
-    expect(failUnsaved(unsaved, 'last', 'offline')).toEqual({ ...unsaved, failure: 'offline' });
-    expect(failUnsaved(unsaved, 'earlier', 'offline')).toBe(unsaved);
+  it('remembers what the server holds, which is what the screen showed before it', () => {
+    expect(waiting).toEqual({ ...first, stored, failure: null });
+    expect(startAttempt(undefined, first, null)).toEqual({ ...first, stored: null, failure: null });
   });
 
-  it('stays settled once it is', () => {
-    expect(forgetUnsaved(undefined, 'last')).toBeUndefined();
-    expect(failUnsaved(null, 'last', 'offline')).toBeNull();
+  it('never takes an earlier one still on its way for what the server holds', () => {
+    expect(startAttempt(waiting, second, first.content)).toEqual({
+      ...second,
+      stored,
+      failure: null,
+    });
+  });
+
+  it('starts from the screen again once the earlier one failed', () => {
+    const failed = { ...waiting, failure: 'offline' };
+    expect(startAttempt(failed, second, DRAFT.draft)).toEqual({
+      ...second,
+      stored: DRAFT.draft,
+      failure: null,
+    });
+  });
+
+  it('is forgotten once saved, and stays forgotten', () => {
+    expect(settleAttempt(waiting, 'first', first.content)).toBeNull();
+    expect(settleAttempt(null, 'first', first.content)).toBeNull();
+    expect(settleAttempt(undefined, 'first', first.content)).toBeNull();
+  });
+
+  it('outlives the save of an earlier one, which is now what the server holds', () => {
+    const later = startAttempt(waiting, second, first.content);
+    expect(settleAttempt(later, 'first', first.content)).toEqual({
+      ...later,
+      stored: first.content,
+    });
   });
 });

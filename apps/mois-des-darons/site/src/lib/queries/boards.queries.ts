@@ -6,10 +6,10 @@ import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import {
   type DraftRequest,
-  failUnsaved,
   findDraft,
-  forgetUnsaved,
   removeBoard,
+  settleAttempt,
+  startAttempt,
   type UnsavedDraft,
   writeBoard,
   writeDraft,
@@ -55,7 +55,8 @@ export function useCreateBoard(onCreated: (boardId: string) => void) {
       await refuseUnlessAccepted(response);
       return (await response.json()).board;
     },
-    onSuccess: (board) => {
+    onSuccess: async (board) => {
+      await queryClient.cancelQueries({ queryKey: boardsKeys.all });
       queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) => writeBoard(known, board));
       onCreated(board.id);
     },
@@ -90,33 +91,33 @@ function useSendDraft(boardId: string, request: DraftRequest) {
     },
     onMutate: async (content) => {
       const attemptId = crypto.randomUUID();
-      queryClient.setQueryData<UnsavedDraft>(unsavedKey, {
-        attemptId,
-        content,
-        request,
-        failure: null,
-      });
+      const shown = findDraft(queryClient.getQueryData<BoardsAnswer>(boardsKeys.all), boardId);
+      queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, (previous) =>
+        startAttempt(previous, { attemptId, content, request }, shown),
+      );
       await queryClient.cancelQueries({ queryKey: boardsKeys.all });
-      const stored = findDraft(queryClient.getQueryData<BoardsAnswer>(boardsKeys.all), boardId);
       queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
         writeDraft(known, boardId, content),
       );
-      return { attemptId, stored };
+      return { attemptId };
     },
     onSuccess: (board, _content, { attemptId }) => {
-      queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) => writeBoard(known, board));
-      queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, (unsaved) =>
-        forgetUnsaved(unsaved, attemptId),
+      const unsaved = queryClient.getQueryData<UnsavedDraft | null>(unsavedKey);
+      const later = settleAttempt(unsaved, attemptId, board.draft);
+      queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, later);
+      const draft = later?.content ?? board.draft;
+      queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
+        writeBoard(known, { ...board, draft }),
       );
     },
     onError: (failure, _content, context) => {
-      if (context === undefined) return;
+      const unsaved = queryClient.getQueryData<UnsavedDraft | null>(unsavedKey);
+      if (!unsaved || unsaved.attemptId !== context?.attemptId) return;
       queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
-        writeDraft(known, boardId, context.stored),
+        writeDraft(known, boardId, unsaved.stored),
       );
-      queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, (unsaved) =>
-        failUnsaved(unsaved, context.attemptId, failure),
-      );
+      const failed: UnsavedDraft = { ...unsaved, failure };
+      queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, failed);
     },
   });
 }
