@@ -14,7 +14,7 @@ const LOOK_BY_WIDTH = {
   form: { panel: `${FITTED_PANEL} max-w-lg`, body: SCROLLING_BODY },
   photo: { panel: `${FITTED_PANEL} max-w-lg lg:max-w-5xl`, body: SCROLLING_BODY },
   board: {
-    panel: 'h-[94dvh] max-w-7xl lg:h-[88dvh]',
+    panel: 'surface-cream h-[94dvh] max-w-7xl lg:h-[88dvh]',
     body: 'flex-1 basis-0 pb-[env(safe-area-inset-bottom)]',
   },
 } as const;
