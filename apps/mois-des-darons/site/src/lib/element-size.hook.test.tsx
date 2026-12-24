@@ -38,18 +38,22 @@ describe('useElementSize', () => {
     Object.defineProperty(document, 'fonts', { configurable: true, value: new EventTarget() });
     const disconnect = vi.fn();
     const observers: (() => void)[] = [];
+    const watched: Element[] = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(onResize: () => void) {
           observers.push(onResize);
         }
-        observe = vi.fn();
+        observe(element: Element) {
+          watched.push(element);
+        }
         disconnect = disconnect;
       },
     );
     giveRoom(340, 90);
     const { unmount } = render(<SizeProbe />);
+    expect(watched).toEqual([screen.getByTestId('probe')]);
     giveRoom(960, 400);
     act(() => {
       for (const resize of observers) resize();

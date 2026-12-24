@@ -48,6 +48,21 @@ describe('useSidewaysDrag', () => {
     expect(onTap).toHaveBeenCalledOnce();
   });
 
+  it('stops at the finger that lifts, whatever passes over next', () => {
+    const { onDrag, chart } = renderProbe();
+    fireEvent.pointerDown(chart, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(chart, { clientX: 120, clientY: 100 });
+    fireEvent.pointerUp(chart);
+    fireEvent.pointerMove(chart, { clientX: 160, clientY: 100 });
+    expect(onDrag.mock.calls).toEqual([[20]]);
+  });
+
+  it('leaves alone a click that no pointer started, as a keyboard sends', () => {
+    const { onTap, chart } = renderProbe();
+    fireEvent.click(chart);
+    expect(onTap).toHaveBeenCalledOnce();
+  });
+
   it('leaves a tap alone, and ignores a pointer that only passes over', () => {
     const { onDrag, onTap, chart } = renderProbe();
     fireEvent.pointerMove(chart, { clientX: 300, clientY: 100 });

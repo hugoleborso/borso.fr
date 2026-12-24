@@ -8,22 +8,18 @@ afterEach(() => {
 
 // @FollowsBlueprint test-hook-probe
 it('follows the width of the screen, until it is gone', () => {
-  let isWide = false;
-  const listeners = new Set<() => void>();
-  vi.stubGlobal('matchMedia', () => ({
-    get matches() {
-      return isWide;
-    },
-    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-  }));
+  const query = Object.assign(new EventTarget(), { matches: false });
+  const add = vi.spyOn(query, 'addEventListener');
+  const remove = vi.spyOn(query, 'removeEventListener');
+  vi.stubGlobal('matchMedia', () => query);
   const { result, unmount } = renderHook(() => useIsWideScreen());
   expect(result.current).toBe(false);
-  isWide = true;
+  query.matches = true;
   act(() => {
-    for (const listener of listeners) listener();
+    query.dispatchEvent(new Event('change'));
   });
   expect(result.current).toBe(true);
+  expect(remove).not.toHaveBeenCalled();
   unmount();
-  expect(listeners.size).toBe(0);
+  expect(remove.mock.calls).toEqual(add.mock.calls);
 });

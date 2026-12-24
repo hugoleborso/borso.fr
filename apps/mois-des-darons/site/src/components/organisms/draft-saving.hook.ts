@@ -18,13 +18,18 @@ export function useDraftSaving(boardId: string): DraftSaving {
   const { mutate } = useSaveDraft(boardId);
   const waiting = useRef<WaitingSave | null>(null);
 
-  const saveWaiting = useCallback((): void => {
-    if (waiting.current === null) return;
-    const { content, timer } = waiting.current;
-    clearTimeout(timer);
-    waiting.current = null;
-    mutate(content);
-  }, [mutate]);
+  const saveWaiting = useCallback(
+    (): void => {
+      if (waiting.current === null) return;
+      const { content, timer } = waiting.current;
+      clearTimeout(timer);
+      waiting.current = null;
+      mutate(content);
+    },
+    // Stryker disable next-line ArrayDeclaration: equivalent mutant, TanStack Query returns the same `mutate` for as long as the hook lives.
+    [mutate],
+  );
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant, `saveWaiting` keeps the identity of `mutate`, which never changes.
   const saveOnceGone = useCallback(() => saveWaiting, [saveWaiting]);
 
   return {

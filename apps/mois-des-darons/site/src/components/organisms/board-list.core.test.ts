@@ -100,6 +100,8 @@ describe('the sketch of a board', () => {
   });
 
   it('is all free cells for a board just created', () => {
-    expect(sketch([])).toHaveLength(8);
+    const [created] = listBoardEntries([buildBoard({ id: 'b', draft: name('') })]);
+    expect(created?.blocks.map(({ tone }) => tone)).toEqual(Array(8).fill('free'));
+    expect(new Set(created?.blocks.map(({ id }) => id)).size).toBe(8);
   });
 });

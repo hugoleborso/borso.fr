@@ -1,4 +1,12 @@
+import type { BoardContent } from '@domain/board.types';
 import { describe, expect, it } from 'vitest';
+import {
+  buildBars,
+  buildCrossing,
+  buildLine,
+  buildNumber,
+  buildText,
+} from '../../../test/board-content-utils';
 import { boardProposalSchema } from '../boards/boards.schema';
 import { planSeedBoards } from './test-seed-boards.core';
 
@@ -22,6 +30,10 @@ function listContents() {
   return [...boards.map(({ draft }) => draft), ...boardVersions.map(({ content }) => content)];
 }
 
+function hideIds({ name, components }: BoardContent) {
+  return { name, components: components.map((component) => ({ ...component, id: 'any' })) };
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the seeded boards', () => {
   it('are all boards the application lets a member propose', () => {
@@ -30,9 +42,58 @@ describe('the seeded boards', () => {
     ).toEqual([]);
   });
 
+  it('ask the questions the friends would, about the members and the tasks of the month', () => {
+    const { boards, boardVersions } = planBoards();
+    const aboutPantoufle = {
+      filters: [
+        { dimension: 'member', values: ['id of Pantoufle'] },
+        { dimension: 'task', values: ['id of bedtime'] },
+      ],
+    } as const;
+    const inquiry = [
+      buildText({ text: 'Enquête sur un homme fatigué' }),
+      buildNumber({ title: 'Couchers avant 23 h', measure: 'successes', ...aboutPantoufle }),
+      buildBars({ x: 'weekday', y: 'successes', ...aboutPantoufle }),
+    ];
+    const everyHour = buildCrossing({
+      title: 'Les heures de chacun',
+      cells: 4,
+      slider: { dimension: 'weekday', mode: 'only' },
+    });
+    const praise = {
+      name: 'Tondeuse, le meilleur de nous tous',
+      components: [
+        buildText({ cells: 2, text: 'Les chiffres ne mentent pas' }),
+        buildBars({
+          cells: 4,
+          filters: [{ dimension: 'member', values: ['id of Tondeuse'] }],
+        }),
+      ],
+    };
+    const early = {
+      name: 'Lève-tôt et couche-tard',
+      components: [buildLine({ x: 'hour', y: 'successes', color: null, isCumulative: false })],
+    };
+    expect([1, 3, 4].map((index) => hideIds(boards[index]!.draft))).toEqual(
+      [{ name: 'Pantoufle dort enfin', components: inquiry }, praise, early].map(hideIds),
+    );
+    expect([1, 3].map((index) => hideIds(boardVersions[index]!.content))).toEqual(
+      [{ name: 'Pantoufle dort-il ?', components: [...inquiry, everyHour] }, praise].map(hideIds),
+    );
+  });
+
   it('hold the nine types of component between them', () => {
     const kinds = listContents().flatMap(({ components }) => components.map(({ kind }) => kind));
     expect(new Set(kinds).size).toBe(9);
+  });
+
+  it('were proposed an hour after their creation', () => {
+    const { boards, boardVersions } = planBoards();
+    const creationById = new Map(boards.map(({ id, createdAt }) => [id, createdAt.getTime()]));
+    const delays = boardVersions.map(
+      ({ boardId, submittedAt }) => submittedAt.getTime() - (creationById.get(boardId) ?? 0),
+    );
+    expect(delays).toEqual(Array(4).fill(3_600_000));
   });
 
   it('were decided by an admin after their proposal, but for the one that waits', () => {

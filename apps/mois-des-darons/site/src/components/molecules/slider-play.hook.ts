@@ -38,6 +38,7 @@ export function useSliderPlay(positionCount: number, stepMilliseconds: number): 
     () => (): void => {
       clearInterval(steps.current);
     },
+    // Stryker disable next-line ArrayDeclaration: equivalent mutant, a constant in the list never changes either, so the callback stays the same one.
     [],
   );
 
