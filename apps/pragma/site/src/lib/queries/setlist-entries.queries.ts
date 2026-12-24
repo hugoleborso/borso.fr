@@ -270,19 +270,10 @@ export function useRestoreSetlistEntry() {
         (breaks) => shiftBreaksAfter(breaks, variables.precedingIds, 1),
       ),
     onError: (_error, _variables, context) => context?.undo(),
-    onSuccess: ({ stored, isPlaced }, { setlistId, entry, precedingIds }) =>
-      notifyManager.batch(() => {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          setlistKeys.entriesOf(setlistId),
-          (cache) =>
-            cache === undefined ? cache : settleRestoredEntry(cache, entry.id, stored, isPlaced),
-        );
-        if (!isPlaced)
-          moveBreaksOptimistically(queryClient, setlistId, (breaks) =>
-            shiftBreaksAfter(breaks, precedingIds, -1),
-          );
-      }),
+    onSuccess: ({ stored }, { setlistId, entry }) =>
+      writeKeepingStaleness<EntriesCache>(queryClient, setlistKeys.entriesOf(setlistId), (cache) =>
+        cache === undefined ? cache : settleRestoredEntry(cache, entry.id, stored),
+      ),
     onSettled: (_data, _error, { setlistId }) =>
       refetchOnceWritesSettle(queryClient, ENTRY_MUTATION_KEY, setlistKeys.breaksOf(setlistId)),
   });

@@ -7,6 +7,7 @@ import {
   listIdsBefore,
   listItemIds,
   type PlacedBreak,
+  recordStoredId,
   recountSongsBefore,
   shiftBreaksAfter,
   selectBreakTitle,
@@ -186,5 +187,18 @@ describe('listIdsBefore', () => {
     ],
   ])('lists what stood before a song, with %s', (_name, shownIds, removedEarlier, before) => {
     expect(listIdsBefore(shownIds, 'b', removedEarlier)).toEqual(before);
+  });
+});
+
+describe('recordStoredId', () => {
+  it('adds the stored id wherever its placeholder stood before a song', () => {
+    const removedEarlier = [
+      { id: 'b', precedingIds: ['a'] },
+      { id: 'z', precedingIds: ['y'] },
+    ];
+
+    recordStoredId(removedEarlier, 'a', 'new-a');
+
+    expect(removedEarlier.map((item) => item.precedingIds)).toEqual([['a', 'new-a'], ['y']]);
   });
 });

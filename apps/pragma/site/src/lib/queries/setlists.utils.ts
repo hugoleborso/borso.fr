@@ -236,15 +236,7 @@ export function settleRestoredEntry<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   placeholderId: string,
   stored: TEntry,
-  isPlaced: boolean,
 ): EntriesCache<TEntry> {
-  if (!isPlaced)
-    return {
-      entries: [
-        ...removeEntryById(cache, placeholderId).entries,
-        { ...stored, position: cache.entries.length },
-      ],
-    };
   return {
     entries: cache.entries.map((entry) =>
       entry.id === placeholderId ? { ...stored, position: entry.position } : entry,

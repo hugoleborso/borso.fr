@@ -1,16 +1,20 @@
 /** @Feature setlists */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
+import { refetchOnceWritesSettle } from '../../lib/queries/cache-write.queries';
 import {
   useDeleteSetlistEntry,
   useRestoreSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
+import { setlistKeys } from '../../lib/queries/setlists.queries';
 import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
 import { useTimedOffer } from '../molecules/timed-offer.hook';
 import {
   listIdsBefore,
   listItemIds,
   type PlacedBreak,
+  recordStoredId,
   type RemovedItem,
 } from './setlist-breaks.core';
 
@@ -23,20 +27,20 @@ export type SetlistRemovalFailureKey =
 
 interface RemovedEntry {
   readonly entry: MinimalSetlistEntry;
-  readonly precedingIds: readonly string[];
+  readonly precedingIds: string[];
   readonly wasRemoved: Promise<boolean>;
 }
 
-// @FollowsBlueprint hook-stateless-callback
 export function useSetlistRemoval(
   setlistId: string,
   entries: readonly MinimalSetlistEntry[],
   breaks: readonly PlacedBreak[],
   onFailure: (key: SetlistRemovalFailureKey) => void,
 ) {
+  const queryClient = useQueryClient();
   const removeEntry = useDeleteSetlistEntry();
   const restoreEntry = useRestoreSetlistEntry();
-  const removedEarlier = useRef<readonly RemovedItem[]>([]);
+  const removedEarlier = useRef<RemovedItem[]>([]);
   const offer = useTimedOffer<RemovedEntry>(UNDO_WINDOW_MS);
 
   const itemIds = listItemIds(
@@ -48,7 +52,7 @@ export function useSetlistRemoval(
     const entry = entries.find((existing) => existing.id === entryId);
     if (entry === undefined) return;
     const precedingIds = listIdsBefore(itemIds, entryId, removedEarlier.current);
-    removedEarlier.current = [...removedEarlier.current, { id: entryId, precedingIds }];
+    removedEarlier.current.push({ id: entryId, precedingIds });
     const wasRemoved = removeEntry.mutateAsync({ setlistId, entryId, precedingIds }).then(
       () => true,
       () => {
@@ -62,13 +66,19 @@ export function useSetlistRemoval(
   };
 
   const undo = (removed: RemovedEntry): void => {
-    const { entry, wasRemoved } = removed;
+    const { entry, precedingIds, wasRemoved } = removed;
     offer.withdraw(removed);
-    const shownBefore = listIdsBefore(itemIds, entry.id, removedEarlier.current);
-    const precedingIds = [...removed.precedingIds, ...shownBefore];
+    precedingIds.push(...listIdsBefore(itemIds, entry.id, removedEarlier.current));
     restoreEntry.mutateAsync({ setlistId, entry, precedingIds, wasRemoved }).then(
-      ({ isPlaced }) => {
-        if (!isPlaced) onFailure('setlist.failure.reorder');
+      ({ stored, isPlaced }) => {
+        recordStoredId(removedEarlier.current, entry.id, stored.id);
+        if (isPlaced) return;
+        onFailure('setlist.failure.reorder');
+        refetchOnceWritesSettle(
+          queryClient,
+          setlistKeys.entryMutation(),
+          setlistKeys.entriesOf(setlistId),
+        );
       },
       async () => {
         const isRemoved = await wasRemoved;

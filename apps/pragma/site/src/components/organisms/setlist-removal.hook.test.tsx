@@ -107,7 +107,7 @@ describe('useSetlistRemoval', () => {
     return { drawn, queryClient, server, result, onFailure, remove, undo, settle };
   }
 
-  it('puts the song and the break back at once, and stores that order', async () => {
+  it('puts the song and the break back at once, before the server answers', async () => {
     const { server, result, onFailure, remove, undo, settle } = await openSetlist([
       'a',
       'b',
@@ -177,6 +177,25 @@ describe('useSetlistRemoval', () => {
     await settle();
     undo();
     await vi.waitFor(() => expect(server.items).toEqual(['a', 'break', 'b', 'new-c', 'd']));
+    await settle();
+
+    expect(result.current.shown).toEqual(server.items);
+  });
+
+  it('puts two songs back in order when the second is removed while the first returns', async () => {
+    const { server, result, remove, undo, settle } = await openSetlist(['a', 'b', 'c']);
+    const creation = deferred<undefined>();
+    server.held.set('POST', creation.promise);
+
+    await remove('a');
+    undo();
+    await vi.waitFor(() => expect(result.current.shown).toEqual(['a', 'b', 'c']));
+    await remove('b');
+    creation.resolve(undefined);
+    await vi.waitFor(() => expect(server.items).toEqual(['new-a', 'c']));
+    await settle();
+    undo();
+    await vi.waitFor(() => expect(server.items).toEqual(['new-a', 'new-b', 'c']));
     await settle();
 
     expect(result.current.shown).toEqual(server.items);

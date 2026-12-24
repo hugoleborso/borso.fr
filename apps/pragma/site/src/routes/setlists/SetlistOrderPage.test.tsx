@@ -169,8 +169,9 @@ describe('SetlistOrderPage', () => {
     expect(container.textContent).toContain('?view=songs by POP');
   });
 
-  it('writes the new order through the reorder route as soon as a row is dropped', async () => {
+  it('writes the new order as soon as a row is dropped, and says a refusal', async () => {
     order.entries.isFetchedAfterMount = true;
+    order.reorder.mockRejectedValue(new Error('refused'));
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function placeRow(
       this: Element,
     ) {
@@ -200,6 +201,9 @@ describe('SetlistOrderPage', () => {
       setlistId: 'set-1',
       entryIds: ['entry-2', 'entry-1'],
     });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'The new order was not saved. Check the connection and try again.',
+    );
   });
 
   it('saves the energy changed on a row, and says so when the save fails', async () => {

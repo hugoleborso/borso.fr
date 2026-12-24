@@ -150,30 +150,24 @@ describe('useRestoreSetlistEntry', () => {
     tree.unmount();
   });
 
-  it.each([
-    ['takes the entry back out when the server refuses it', 500, 200, ['a', 'c']],
-    ['leaves the entry at the end when its place is refused', 201, 409, ['a', 'c', 'new']],
-  ])('%s', async (_name, creationStatus, reorderStatus, order) => {
-    stubSetlist({
-      songIds: ['a', 'c', 'new'],
-      creation: jsonResponse({ entry: makeEntry('new', 2) }, creationStatus),
-      reorderStatus,
-    });
+  it('takes the entry back out when the server refuses it', async () => {
+    stubSetlist({ songIds: ['a', 'c'], creation: jsonResponse({}, 500) });
     const { queryClient, tree, restore } = mountRestore(['a', 'c']);
 
-    await restore([]).catch(() => undefined);
+    await expect(restore([])).rejects.toThrow('restore 500');
 
-    expect(readOrder(queryClient)).toEqual(order);
+    expect(readOrder(queryClient)).toEqual(['a', 'c']);
     tree.unmount();
   });
 
-  it('leaves the entry at the end when its place cannot be read', async () => {
-    stubSetlist({ songIds: [], breaksStatus: 500 });
-    const { queryClient, tree, restore } = mountRestore(['a', 'c']);
+  it.each([
+    ['is refused', { reorderStatus: 409 }],
+    ['cannot be read', { breaksStatus: 500 }],
+  ])('tells that the entry is stored elsewhere when its place %s', async (_name, statuses) => {
+    stubSetlist({ songIds: ['a', 'c', 'new'], ...statuses });
+    const { tree, restore } = mountRestore(['a', 'c']);
 
-    await restore(['a']);
-
-    expect(readOrder(queryClient)).toEqual(['a', 'c', 'new']);
+    await expect(restore([])).resolves.toMatchObject({ isPlaced: false });
     tree.unmount();
   });
 });
@@ -191,6 +185,31 @@ describe('useReorderSetlist', () => {
   afterEach(() => {
     stub?.restore();
     stub = null;
+  });
+
+  it('moves the breaks with the songs, and takes both back when the order is refused', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const breaks = [{ id: 'p', label: '', position: 1, songsBefore: 1 }];
+    const readSongsBefore = () =>
+      queryClient.getQueryData<{ breaks: typeof breaks }>(setlistKeys.breaksOf(SETLIST_ID))
+        ?.breaks[0]?.songsBefore;
+    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
+      entries: [makeEntry('a', 0), makeEntry('b', 2)],
+    });
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks });
+    const refusal = deferred<Response>();
+    stub = stubFetch(async () => await refusal.promise);
+    const slot = createMutateSlot<ReorderMutate>();
+    const tree = mountWithClient(queryClient, <ProbeReorder sink={slot.sink} />);
+
+    slot.read()({ setlistId: SETLIST_ID, entryIds: ['b', 'a', 'p'] });
+    await flushMicrotasks();
+    expect([readOrder(queryClient), readSongsBefore()]).toEqual([['b', 'a'], 2]);
+    refusal.resolve(jsonResponse({}, 500));
+
+    await vi.waitFor(() => expect(readOrder(queryClient)).toEqual(['a', 'b']));
+    expect(readSongsBefore()).toBe(1);
+    tree.unmount();
   });
 
   it('shows both drops at once and sends the second order only after the first answer', async () => {

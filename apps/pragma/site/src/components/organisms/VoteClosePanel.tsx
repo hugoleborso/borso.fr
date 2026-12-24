@@ -1,16 +1,8 @@
 /** @Feature setlist-voting */
 
+import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core';
 import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
+  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
@@ -19,10 +11,11 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongTally } from '../../lib/queries/voting.utils';
-import { moveWithin, reorderByDrop } from '../../routes/setlists/vote-proposal.core';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { BottomActions } from '../atoms/BottomActions';
+import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
+import { projectOrder } from '../molecules/energy-curve.utils';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
 import { VoteProposalRow } from './VoteProposalRow';
@@ -39,10 +32,6 @@ export interface VoteClosePanelProps {
 
 type ProposalPart = 'kept' | 'left-out';
 
-const DRAG_ACTIVATION_DISTANCE_PX = 6;
-const DRAG_TOUCH_DELAY_MS = 200;
-const DRAG_TOUCH_TOLERANCE_PX = 8;
-
 // @FollowsBlueprint organism-mutation-panel
 export function VoteClosePanel({
   proposal,
@@ -58,13 +47,7 @@ export function VoteClosePanel({
     proposal.map((tally) => tally.songId),
   );
   const [shownPart, setShownPart] = useState<ProposalPart>('kept');
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: DRAG_TOUCH_DELAY_MS, tolerance: DRAG_TOUCH_TOLERANCE_PX },
-    }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
   const isOverTarget = keptSongIds.length > targetSongCount;
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
@@ -109,7 +92,11 @@ export function VoteClosePanel({
               collisionDetection={closestCenter}
               onDragEnd={(event: DragEndEvent) => {
                 setKeptSongIds(
-                  reorderByDrop(keptSongIds, String(event.active.id), event.over?.id ?? null),
+                  projectOrder(
+                    keptSongIds,
+                    String(event.active.id),
+                    event.over === null ? null : String(event.over.id),
+                  ),
                 );
               }}
             >
@@ -125,10 +112,10 @@ export function VoteClosePanel({
                       isFirst={position === 0}
                       isLast={position === keptSongIds.length - 1}
                       onMoveUp={() =>
-                        setKeptSongIds(moveWithin(keptSongIds, position, position - 1))
+                        setKeptSongIds(arrayMove(keptSongIds, position, position - 1))
                       }
                       onMoveDown={() =>
-                        setKeptSongIds(moveWithin(keptSongIds, position, position + 1))
+                        setKeptSongIds(arrayMove(keptSongIds, position, position + 1))
                       }
                       onRemove={() =>
                         setKeptSongIds(keptSongIds.filter((candidate) => candidate !== songId))

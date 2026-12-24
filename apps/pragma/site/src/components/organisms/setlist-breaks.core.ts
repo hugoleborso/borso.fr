@@ -76,7 +76,7 @@ export function shiftBreaksAfter<TBreak extends PlacedBreak>(
 
 export interface RemovedItem {
   readonly id: string;
-  readonly precedingIds: readonly string[];
+  readonly precedingIds: string[];
 }
 
 export function listIdsBefore(
@@ -89,6 +89,15 @@ export function listIdsBefore(
     shownIds,
   );
   return allIds.slice(0, allIds.indexOf(itemId));
+}
+
+export function recordStoredId(
+  removedEarlier: readonly RemovedItem[],
+  placeholderId: string,
+  storedId: string,
+): void {
+  for (const { precedingIds } of removedEarlier)
+    if (precedingIds.includes(placeholderId)) precedingIds.push(storedId);
 }
 
 export function selectBreakTitle(label: string, unnamedTitle: string): string {

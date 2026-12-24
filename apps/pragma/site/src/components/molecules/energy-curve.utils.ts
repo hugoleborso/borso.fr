@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { arrayMove } from '@dnd-kit/sortable';
 import { ENERGY_MAX } from '@domain/input-limits.core';
 import { isEnergyStored, resolveEnergyLevel } from './setlist-entry-energy.core';
 
@@ -46,9 +47,24 @@ export function projectOrder(
   const fromIndex = orderedIds.indexOf(liftedId);
   const toIndex = orderedIds.indexOf(targetId ?? liftedId);
   if (fromIndex === -1 || toIndex === -1) return [...orderedIds];
-  const projected = orderedIds.filter((id) => id !== liftedId);
-  projected.splice(toIndex, 0, liftedId);
-  return projected;
+  return arrayMove([...orderedIds], fromIndex, toIndex);
+}
+
+export function isSameOrder(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+export interface DroppedOrder {
+  readonly from: readonly string[];
+  readonly ids: readonly string[];
+}
+
+export function selectShownOrder(
+  dropped: DroppedOrder | null,
+  givenIds: readonly string[],
+): readonly string[] {
+  if (dropped === null) return givenIds;
+  return isSameOrder(dropped.from, givenIds) ? dropped.ids : givenIds;
 }
 
 export function arrangeByIds<Row extends { readonly id: string }>(

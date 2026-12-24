@@ -1,15 +1,6 @@
 /** @Feature sketches */
 
-import {
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useDroppable,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { DndContext, type DragEndEvent, useDroppable } from '@dnd-kit/core';
 import type { JSX, RefObject } from 'react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +17,7 @@ import {
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
+import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { SketchClipBlock } from '../molecules/SketchClipBlock';
 
 export interface SketchTimelineProps {
@@ -38,9 +30,6 @@ export interface SketchTimelineProps {
   readonly onAddClip: (laneId: string) => void;
 }
 
-const DRAG_ACTIVATION_DISTANCE_PX = 6;
-const DRAG_TOUCH_DELAY_MS = 200;
-const DRAG_TOUCH_TOLERANCE_PX = 8;
 const ROW_CLASS = 'border-t border-rule';
 const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
@@ -87,13 +76,7 @@ export function SketchTimeline({
 }: SketchTimelineProps): JSX.Element {
   const { t } = useTranslation();
   const lastDragEndedAt = useRef(NEVER_DRAGGED_AT_MS);
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: DRAG_TOUCH_DELAY_MS, tolerance: DRAG_TOUCH_TOLERANCE_PX },
-    }),
-    useSensor(KeyboardSensor, { keyboardCodes: KEYBOARD_DRAG_CODES }),
-  );
+  const sensors = useLongPressDragSensors({ keyboardCodes: KEYBOARD_DRAG_CODES });
   const clipById = new Map(
     timeline.lanes.flatMap((lane) => lane.clips).map((clip) => [clip.id, clip]),
   );

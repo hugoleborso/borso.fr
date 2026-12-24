@@ -26,6 +26,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { useDroppedOrder } from '../molecules/dropped-order.hook';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -74,7 +75,7 @@ interface Lift {
 
 // @FollowsBlueprint organism-presentational
 export function SetlistOrderList({
-  rows,
+  rows: givenRows,
   pinnedArea,
   onReorder,
   onEnergyChange,
@@ -88,7 +89,11 @@ export function SetlistOrderList({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const rowIds = rows.map((row) => row.id);
+  const { shownIds: rowIds, drop } = useDroppedOrder(
+    givenRows.map((row) => row.id),
+    onReorder,
+  );
+  const rows = arrangeByIds(givenRows, rowIds);
   const songRows = rows.filter((row) => !isBreakLine(row));
   const curveIds = lift === null ? rowIds : projectOrder(rowIds, lift.liftedId, lift.targetId);
   const bars = buildEnergyBars(arrangeByIds(songRows, curveIds));
@@ -104,10 +109,7 @@ export function SetlistOrderList({
 
   const dropLiftedRow = (event: DragEndEvent): void => {
     setLift(null);
-    const targetId = event.over === null ? null : String(event.over.id);
-    const dropped = projectOrder(rowIds, String(event.active.id), targetId);
-    if (dropped.every((id, index) => id === rowIds[index])) return;
-    onReorder(dropped);
+    drop(event);
   };
 
   return (
