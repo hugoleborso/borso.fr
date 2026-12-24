@@ -36,8 +36,9 @@ const SWEEP_PROMPT = 'Run the after-task-kaizen skill on merged PR #532 (hugoleb
 
 // @FollowsBlueprint test-pure-unit
 describe('kaizenSweepIsSeeded', () => {
-  it('fires only on the two calls that start a session', () => {
+  it('fires only on the calls that start a session or end a turn', () => {
     expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session')).toBe(true);
+    expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_turn__wrap_up')).toBe(true);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session_x')).toBe(false);
     expect(kaizenSweepIsSeeded.tools?.test('x_mcp__ccd_session__start_session')).toBe(false);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__claude-code-remote__create_session')).toBe(true);
@@ -120,6 +121,42 @@ describe('kaizenSweepIsSeeded', () => {
     const { world, calls } = worldAnswering(1, 1);
     expect(kaizenSweepIsSeeded.run(input, world)).toEqual({ kind: 'pass' });
     expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['Je lance le kaizen de la pull request 576 ici ?', 'refuse'],
+    ['Kaizen now?', 'refuse'],
+    ['Je fusionne la pull request 576 ?', 'pass'],
+    ['Je fusionne la pull request du kaizen ?', 'pass'],
+    ['Merge the kaizen pull request?', 'pass'],
+    ['Le kaizen de la pull request fusionnée ?', 'refuse'],
+    ['Kaizen of the merged pull request?', 'refuse'],
+    [undefined, 'pass'],
+  ])('answers the end-of-turn question « %s » with %s', (ask, kind) => {
+    const { world, calls } = worldAnswering(1, 1);
+    const box = { hook_event_name: 'PreToolUse', tool_name: 'mcp__ccd_turn__wrap_up' } as const;
+    const recap = 'Le kaizen tourne.';
+    expect(kaizenSweepIsSeeded.run({ ...box, tool_input: { recap, ask } }, world).kind).toBe(kind);
+    expect(kaizenSweepIsSeeded.run(box, world)).toEqual({ kind: 'pass' });
+    expect(calls).toEqual([]);
+  });
+
+  it('names the order and what to do instead of asking', () => {
+    const { world } = worldAnswering(1, 1);
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'mcp__ccd_turn__wrap_up',
+      tool_input: { ask: 'Je lance le kaizen ?' },
+    };
+    expect(kaizenSweepIsSeeded.run(input, world)).toEqual({
+      kind: 'refuse',
+      rule: 'kaizen-sweep-is-seeded',
+      summary: 'asked the operator whether to run a kaizen sweep',
+      lines: [
+        '[kaizen-sweep-is-seeded] refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
+        "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep when it is due, say « No kaizen » with the evidence when it is not, then send the box without the question.",
+      ],
+    });
   });
 
   it('reads the number from "pull request #N" too', () => {

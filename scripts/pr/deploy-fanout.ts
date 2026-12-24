@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
 
 import { listAppsWhoseOutputChanged } from '../deploy/synthesized-output';
 import {
@@ -34,9 +33,11 @@ try {
   process.exit(UNREADABLE_EXIT_CODE);
 }
 
-const applicationSlugs = readdirSync('apps', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const applicationSlugs = [
+  ...new Set(
+    [...git(['ls-files', 'apps']).matchAll(/^apps\/([^/]+)\//gm)].flatMap(([, slug]) => slug ?? []),
+  ),
+];
 
 const candidates = decideDeployCandidates(changedPaths, applicationSlugs);
 

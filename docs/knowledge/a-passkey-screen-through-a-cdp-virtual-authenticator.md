@@ -22,8 +22,8 @@ the stored rows still belongs in back-e2e.
 ## The recipe
 
 1. Connect to the browser agent-browser drives, over its CDP port.
-2. Pick the page target whose URL holds the app, as `findPageTarget` in
-   `scripts/browser/cdp-session.ts` does for taps. With Playwright's
+2. Pick the page target whose URL holds the app, or the active tab, as
+   `active_tab_socket` in `scripts/phone.sh` does for taps. With Playwright's
    `connectOverCDP`, `context.pages()[0]` was a hidden `chrome://new-tab-page`
    target, and the first ceremony failed with nothing on screen (measured by
    `visual-validator`).

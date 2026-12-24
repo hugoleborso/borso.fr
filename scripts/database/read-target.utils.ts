@@ -13,7 +13,7 @@ const READABLE_SCHEMA_BY_TARGET: ReadonlyMap<string, string> = new Map([
   ['skull-king/prod', 'prod'],
   ['borsouvertures/prod', 'prod'],
 ]);
-const READABLE_TARGETS_LABEL = [...READABLE_SCHEMA_BY_TARGET.keys()]
+export const READABLE_TARGETS_LABEL = [...READABLE_SCHEMA_BY_TARGET.keys()]
   .map((target) => `APP=${target.replace('/', ' STAGE=')}`)
   .join(', ');
 const PRIVATE_APP = 'talos';

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  findPageTarget,
   judgeTouchTap,
   parseCdpReply,
   parseTapPoint,
@@ -15,6 +14,8 @@ const REAL_TAP = [
   { type: 'touchend', pointerType: '', isOnTarget: true },
   { type: 'click', pointerType: 'touch', isOnTarget: true },
 ];
+
+const PAGE_SOCKET = 'ws://127.0.0.1:9222/devtools/page/A';
 
 describe('judgeTouchTap', () => {
   it('accepts a tap that arrived as touch on the target', () => {
@@ -52,69 +53,32 @@ describe('judgeTouchTap', () => {
 });
 
 describe('parseTouchTapArguments', () => {
-  it('needs a selector', () => {
+  it('needs a selector and the socket of the page', () => {
     expect(parseTouchTapArguments([])).toBeNull();
-    expect(parseTouchTapArguments(['--selector', ''])).toBeNull();
+    expect(parseTouchTapArguments(['--selector', 'a'])).toBeNull();
+    expect(parseTouchTapArguments(['--selector', 'a', '--socket', ''])).toBeNull();
+    expect(parseTouchTapArguments(['--socket', PAGE_SOCKET])).toBeNull();
+    expect(parseTouchTapArguments(['--selector', '', '--socket', PAGE_SOCKET])).toBeNull();
   });
 
-  it('defaults to a tap on CDP 9222, on whichever page comes first', () => {
-    expect(parseTouchTapArguments(['--selector', 'button'])).toStrictEqual({
-      selector: 'button',
-      port: 9222,
-      pageUrlPart: '',
-      holdMilliseconds: 60,
-    });
+  it('defaults to a tap', () => {
+    expect(parseTouchTapArguments(['--selector', 'button', '--socket', PAGE_SOCKET])).toStrictEqual(
+      { selector: 'button', socketUrl: PAGE_SOCKET, holdMilliseconds: 60 },
+    );
   });
 
-  it('reads every flag', () => {
+  it('reads the hold of a long press', () => {
     expect(
-      parseTouchTapArguments([
-        '--selector',
-        '[aria-label="Stop"]',
-        '--port',
-        '9333',
-        '--page',
-        'localhost:5174',
-        '--hold',
-        '900',
-      ]),
-    ).toStrictEqual({
-      selector: '[aria-label="Stop"]',
-      port: 9333,
-      pageUrlPart: 'localhost:5174',
-      holdMilliseconds: 900,
-    });
+      parseTouchTapArguments(['--selector', 'a', '--socket', PAGE_SOCKET, '--hold', '900'])
+        ?.holdMilliseconds,
+    ).toBe(900);
   });
 
-  it.each([['0'], ['-1'], ['1.5'], ['wide']])('falls back on a port of %s', (port) => {
-    expect(parseTouchTapArguments(['--selector', 'a', '--port', port])?.port).toBe(9222);
-  });
-});
-
-const APP_PAGE = {
-  type: 'page',
-  url: 'http://localhost:5174/rehearsal',
-  webSocketDebuggerUrl: 'ws://127.0.0.1:9222/devtools/page/A',
-};
-
-describe('findPageTarget', () => {
-  it('returns the page whose url contains the part asked for', () => {
-    const blankPage = { ...APP_PAGE, url: 'about:blank' };
-    expect(findPageTarget([blankPage, APP_PAGE], 'localhost:5174')).toStrictEqual(APP_PAGE);
-  });
-
-  it('skips targets that are not pages, and pages missing a field', () => {
-    const worker = { ...APP_PAGE, type: 'service_worker' };
-    const pageWithoutUrl = { type: 'page', webSocketDebuggerUrl: 'ws://127.0.0.1:9222/x' };
-    expect(findPageTarget([worker, pageWithoutUrl, 'page'], '')).toBeNull();
-  });
-
-  it('returns null when no page matches', () => {
-    expect(findPageTarget([APP_PAGE], 'localhost:9999')).toBeNull();
-  });
-
-  it('refuses a listing that is not an array', () => {
-    expect(() => findPageTarget({ pages: [APP_PAGE] }, '')).toThrow();
+  it.each([['0'], ['-1'], ['1.5'], ['long']])('falls back on a hold of %s', (hold) => {
+    expect(
+      parseTouchTapArguments(['--selector', 'a', '--socket', PAGE_SOCKET, '--hold', hold])
+        ?.holdMilliseconds,
+    ).toBe(60);
   });
 });
 
