@@ -6,7 +6,7 @@ const LABEL_KEY_BY_STATE = {
   waiting: 'boards.state.waiting',
   refused: 'boards.state.refused',
   draft: 'boards.state.draft',
-  published: null,
+  published: 'boards.state.published',
 } as const;
 
 export type BoardState = keyof typeof LABEL_KEY_BY_STATE;
@@ -22,18 +22,15 @@ interface BoardRowProps {
 // @FollowsBlueprint molecule-presentational
 export function BoardRow({ name, authorPseudo, state, blocks, onOpen }: BoardRowProps) {
   const { t } = useTranslation();
-  const stateKey = LABEL_KEY_BY_STATE[state];
   return (
     <ListRow
       leading={<BoardSketch blocks={blocks} />}
       title={name === '' ? t('boards.unnamed') : name}
       detail={authorPseudo}
       end={
-        stateKey === null ? undefined : (
-          <span className="font-sans text-[0.9375rem] leading-tight font-bold whitespace-nowrap">
-            {t(stateKey)}
-          </span>
-        )
+        <span className="font-sans text-[0.9375rem] leading-tight font-bold whitespace-nowrap">
+          {t(LABEL_KEY_BY_STATE[state])}
+        </span>
       }
       onOpen={onOpen}
     />

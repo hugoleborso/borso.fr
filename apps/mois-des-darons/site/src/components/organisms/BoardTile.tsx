@@ -24,7 +24,6 @@ export function BoardTile({ component, data, isEnlarged, onEnlarge, onReduce }: 
   const { t } = useTranslation();
   const { nameComponent } = useBoardWording(data);
   const slider = useTileSlider(component, data);
-  const sliderBar = <TileSliderBar slider={slider} data={data} />;
   const title = nameTile(component, nameComponent(component), t('boards.kind.text'));
   return (
     <section
@@ -39,13 +38,13 @@ export function BoardTile({ component, data, isEnlarged, onEnlarge, onReduce }: 
         actionLabel={t('boards.enlarge', { title })}
         onOpen={onEnlarge}
       />
-      {sliderBar}
+      <TileSliderBar place="tile" slider={slider} data={data} />
       {isEnlarged ? (
         <BoardComponentSheet
           component={component}
           data={data}
           position={slider.drawnPosition}
-          sliderBar={sliderBar}
+          sliderBar={<TileSliderBar place="sheet" slider={slider} data={data} />}
           onClose={onReduce}
         />
       ) : null}

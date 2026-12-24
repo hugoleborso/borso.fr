@@ -38,7 +38,7 @@ export function ComponentPreview({ component, data }: ComponentPreviewProps) {
           />
         </div>
       </div>
-      <TileSliderBar slider={slider} data={data} />
+      <TileSliderBar place="tile" slider={slider} data={data} />
     </section>
   );
 }

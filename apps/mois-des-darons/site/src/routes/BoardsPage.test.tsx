@@ -289,7 +289,7 @@ describe('BoardsPage', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Créer',
       'Pantoufle dort-il ?PantoufleEn attente',
-      'Le point du matinMoustache',
+      'Le point du matinMoustachePublié',
     ]);
   });
 
@@ -437,6 +437,15 @@ describe('BoardsPage', () => {
     expect(tile?.textContent).toBe("Points du groupe40Jusqu'au 5 janvier");
     fireEvent.change(slider, { target: { value: '3' } });
     expect(tile?.textContent).toBe("Points du groupe0Jusqu'au 4 janvier");
+  });
+
+  it('gives an enlarged slider the room of its longest position, read out once', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const sheet = await enlarge('Points du groupe');
+    const name = sheet.getByText("Jusqu'au 5 janvier", { ignore: '[aria-hidden]' });
+    expect(name.className).not.toContain('line-clamp');
+    expect(sheet.getAllByText(/^Jusqu'au/u, { ignore: ':not([aria-hidden])' })).toHaveLength(5);
   });
 
   it('plays a slider from its start, until a finger takes it', async () => {

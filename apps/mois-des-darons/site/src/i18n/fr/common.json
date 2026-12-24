@@ -136,7 +136,8 @@
     "state": {
       "waiting": "En attente",
       "refused": "Refusé",
-      "draft": "Brouillon"
+      "draft": "Brouillon",
+      "published": "Publié"
     },
     "versions": "Versions",
     "version": {
