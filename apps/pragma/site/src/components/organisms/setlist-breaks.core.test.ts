@@ -4,14 +4,14 @@ import {
   interleaveBreaks,
   isBreakLine,
   isSubmitKey,
+  listIdsBefore,
   listItemIds,
   type PlacedBreak,
   recountSongsBefore,
-  returnSongToBreaks,
+  shiftBreaksAfter,
   selectBreakTitle,
   selectChangedLabel,
   toOrderRows,
-  withdrawSongFromBreaks,
 } from './setlist-breaks.core';
 
 const OPENING: PlacedBreak = { id: 'p0', label: '', position: 0, songsBefore: 0 };
@@ -59,18 +59,6 @@ describe('recountSongsBefore', () => {
 
   it('leaves a break the order does not name untouched', () => {
     expect(recountSongsBefore([OPENING], ['a', 'b'])).toEqual([OPENING]);
-  });
-});
-
-describe('withdrawSongFromBreaks', () => {
-  it('pulls back every break played after the removed song, and leaves the others', () => {
-    const left = withdrawSongFromBreaks([OPENING, INTERMISSION], 1);
-
-    expect(left).toEqual([OPENING, { ...INTERMISSION, songsBefore: 1 }]);
-  });
-
-  it('leaves a break that sits right before the removed song', () => {
-    expect(withdrawSongFromBreaks([INTERMISSION], 2)).toEqual([INTERMISSION]);
   });
 });
 
@@ -161,19 +149,42 @@ describe('listItemIds', () => {
   });
 });
 
-describe('returnSongToBreaks', () => {
-  it('moves the breaks after the returned song one song later, and leaves the ones before it', () => {
-    const addedMeanwhile = { ...TUNING, id: 'added', songsBefore: 1 };
-    const inTheSameGap = { ...TUNING, id: 'before' };
-    const played = { ...INTERMISSION, songsBefore: 3 };
+describe('shiftBreaksAfter', () => {
+  it.each([
+    ['earlier when it leaves', -1, 1],
+    ['later when it returns', 1, 3],
+  ] as const)(
+    'moves the breaks after a song one song %s, and leaves the ones before it',
+    (_name, songs, shifted) => {
+      expect(shiftBreaksAfter([OPENING, INTERMISSION, TUNING], ['p0', 'p2'], songs)).toEqual([
+        OPENING,
+        { ...INTERMISSION, songsBefore: shifted },
+        TUNING,
+      ]);
+    },
+  );
+});
 
-    expect(
-      returnSongToBreaks([addedMeanwhile, inTheSameGap, TUNING, played], 2, ['before']),
-    ).toEqual([
-      addedMeanwhile,
-      inTheSameGap,
-      { ...TUNING, songsBefore: 3 },
-      { ...played, songsBefore: 4 },
-    ]);
+describe('listIdsBefore', () => {
+  it.each([
+    ['nothing removed before', ['a', 'b', 'c'], [], ['a']],
+    ['the song before it already removed', ['b', 'c'], [{ id: 'a', precedingIds: [] }], ['a']],
+    [
+      'two songs before it already removed, the first one first',
+      ['b', 'c'],
+      [
+        { id: 'z', precedingIds: [] },
+        { id: 'a', precedingIds: ['z'] },
+      ],
+      ['z', 'a'],
+    ],
+    [
+      'a refused song moved since its removal',
+      ['b', 'c', 'a'],
+      [{ id: 'a', precedingIds: [] }],
+      [],
+    ],
+  ])('lists what stood before a song, with %s', (_name, shownIds, removedEarlier, before) => {
+    expect(listIdsBefore(shownIds, 'b', removedEarlier)).toEqual(before);
   });
 });

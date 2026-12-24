@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
 import {
+  notifyManager,
   queryOptions,
   useMutation,
   useQueries,
@@ -24,13 +25,21 @@ import {
   toEntryPatch,
   toWritableLineup,
 } from './setlists.utils';
-import { listItemIds } from '../../components/organisms/setlist-breaks.core';
+import {
+  listItemIds,
+  recountSongsBefore,
+  shiftBreaksAfter,
+} from '../../components/organisms/setlist-breaks.core';
 import {
   refetchOnceWritesSettle,
   writeKeepingStaleness,
   writeOptimistically,
 } from './cache-write.queries';
-import { fetchSetlistBreaks } from './setlist-breaks.queries';
+import {
+  fetchSetlistBreaks,
+  type MoveBreaks,
+  moveBreaksOptimistically,
+} from './setlist-breaks.queries';
 
 type QueryClient = ReturnType<typeof useQueryClient>;
 
@@ -38,13 +47,22 @@ async function writeEntries(
   queryClient: QueryClient,
   setlistId: string,
   rewrite: (cache: EntriesCache) => EntriesCache,
+  moveBreaks?: MoveBreaks,
 ) {
   const key = setlistKeys.entriesOf(setlistId);
   await queryClient.cancelQueries({ queryKey: key });
-  const undo = writeOptimistically<EntriesCache>(queryClient, key, (cache) =>
-    cache === undefined ? cache : rewrite(cache),
-  );
-  return { undo };
+  return notifyManager.batch(() => {
+    const undoEntries = writeOptimistically<EntriesCache>(queryClient, key, (cache) =>
+      cache === undefined ? cache : rewrite(cache),
+    );
+    const undoBreaks = moveBreaks && moveBreaksOptimistically(queryClient, setlistId, moveBreaks);
+    const undo = (): void =>
+      notifyManager.batch(() => {
+        undoEntries();
+        undoBreaks?.();
+      });
+    return { undo };
+  });
 }
 
 const ENTRY_MUTATION_KEY = setlistKeys.entryMutation();
@@ -166,7 +184,11 @@ export function useDeleteSetlistEntry() {
   return useMutation({
     mutationKey: ENTRY_MUTATION_KEY,
     scope: ENTRY_WRITE_SCOPE,
-    mutationFn: async (variables: { setlistId: string; entryId: string }) => {
+    mutationFn: async (variables: {
+      setlistId: string;
+      entryId: string;
+      precedingIds: readonly string[];
+    }) => {
       const response = await api.api.setlists[':id'].entries[':entryId'].$delete({
         param: { id: variables.setlistId, entryId: variables.entryId },
       });
@@ -174,14 +196,17 @@ export function useDeleteSetlistEntry() {
       return response.json();
     },
     onMutate: async (variables) =>
-      await writeEntries(queryClient, variables.setlistId, (cache) =>
-        removeEntryById(cache, variables.entryId),
+      await writeEntries(
+        queryClient,
+        variables.setlistId,
+        (cache) => removeEntryById(cache, variables.entryId),
+        (breaks) => shiftBreaksAfter(breaks, variables.precedingIds, -1),
       ),
     onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
-async function isPlacedOnServer(
+async function didPlaceOnServer(
   setlistId: string,
   restoredId: string,
   precedingIds: readonly string[],
@@ -232,21 +257,32 @@ export function useRestoreSetlistEntry() {
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
       const { entry: stored } = await response.json();
-      const isPlaced = await isPlacedOnServer(setlistId, stored.id, variables.precedingIds).catch(
+      const isPlaced = await didPlaceOnServer(setlistId, stored.id, variables.precedingIds).catch(
         () => false,
       );
       return { stored, isPlaced };
     },
     onMutate: async (variables) =>
-      await writeEntries(queryClient, variables.setlistId, (cache) =>
-        insertEntryAfter(cache, variables.entry, variables.precedingIds),
+      await writeEntries(
+        queryClient,
+        variables.setlistId,
+        (cache) => insertEntryAfter(cache, variables.entry, variables.precedingIds),
+        (breaks) => shiftBreaksAfter(breaks, variables.precedingIds, 1),
       ),
     onError: (_error, _variables, context) => context?.undo(),
-    onSuccess: ({ stored, isPlaced }, { setlistId, entry }) => {
-      writeKeepingStaleness<EntriesCache>(queryClient, setlistKeys.entriesOf(setlistId), (cache) =>
-        cache === undefined ? cache : settleRestoredEntry(cache, entry.id, stored, isPlaced),
-      );
-    },
+    onSuccess: ({ stored, isPlaced }, { setlistId, entry, precedingIds }) =>
+      notifyManager.batch(() => {
+        writeKeepingStaleness<EntriesCache>(
+          queryClient,
+          setlistKeys.entriesOf(setlistId),
+          (cache) =>
+            cache === undefined ? cache : settleRestoredEntry(cache, entry.id, stored, isPlaced),
+        );
+        if (!isPlaced)
+          moveBreaksOptimistically(queryClient, setlistId, (breaks) =>
+            shiftBreaksAfter(breaks, precedingIds, -1),
+          );
+      }),
     onSettled: (_data, _error, { setlistId }) =>
       refetchOnceWritesSettle(queryClient, ENTRY_MUTATION_KEY, setlistKeys.breaksOf(setlistId)),
   });
@@ -267,8 +303,11 @@ export function useReorderSetlist() {
       return response.json();
     },
     onMutate: async (variables) =>
-      await writeEntries(queryClient, variables.setlistId, (cache) =>
-        reorderEntriesByIds(cache, variables.entryIds),
+      await writeEntries(
+        queryClient,
+        variables.setlistId,
+        (cache) => reorderEntriesByIds(cache, variables.entryIds),
+        (breaks) => recountSongsBefore(breaks, variables.entryIds),
       ),
     onError: (_error, _variables, context) => context?.undo(),
   });

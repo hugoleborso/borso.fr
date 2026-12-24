@@ -1,28 +1,30 @@
 /** @Feature setlists */
 
-import { useBreaksFollowingEntries } from '../../lib/queries/setlist-breaks.queries';
+import { useRef } from 'react';
 import {
   useDeleteSetlistEntry,
   useRestoreSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
 import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
 import { useTimedOffer } from '../molecules/timed-offer.hook';
-import { listItemIds, type PlacedBreak } from './setlist-breaks.core';
+import {
+  listIdsBefore,
+  listItemIds,
+  type PlacedBreak,
+  type RemovedItem,
+} from './setlist-breaks.core';
 
 const UNDO_WINDOW_MS = 6_000;
 
-export type SetlistRemovalFailureKey = 'setlist.failure.remove' | 'setlist.failure.restore';
+export type SetlistRemovalFailureKey =
+  | 'setlist.failure.remove'
+  | 'setlist.failure.restore'
+  | 'setlist.failure.reorder';
 
-export interface RemovedEntry {
+interface RemovedEntry {
   readonly entry: MinimalSetlistEntry;
   readonly precedingIds: readonly string[];
   readonly wasRemoved: Promise<boolean>;
-}
-
-export interface SetlistRemoval {
-  readonly offered: RemovedEntry | null;
-  readonly remove: (entryId: string) => void;
-  readonly undo: (removed: RemovedEntry) => void;
 }
 
 // @FollowsBlueprint hook-stateless-callback
@@ -31,53 +33,48 @@ export function useSetlistRemoval(
   entries: readonly MinimalSetlistEntry[],
   breaks: readonly PlacedBreak[],
   onFailure: (key: SetlistRemovalFailureKey) => void,
-): SetlistRemoval {
+) {
   const removeEntry = useDeleteSetlistEntry();
   const restoreEntry = useRestoreSetlistEntry();
-  const following = useBreaksFollowingEntries();
+  const removedEarlier = useRef<readonly RemovedItem[]>([]);
   const offer = useTimedOffer<RemovedEntry>(UNDO_WINDOW_MS);
 
+  const itemIds = listItemIds(
+    entries.map((entry) => entry.id),
+    breaks,
+  );
+
   const remove = (entryId: string): void => {
-    const index = entries.findIndex((entry) => entry.id === entryId);
-    const entry = entries[index];
+    const entry = entries.find((existing) => existing.id === entryId);
     if (entry === undefined) return;
-    const failRemoval = following.withdrawSong(setlistId, index, () =>
-      onFailure('setlist.failure.remove'),
-    );
-    const wasRemoved = removeEntry.mutateAsync({ setlistId, entryId }).then(
+    const precedingIds = listIdsBefore(itemIds, entryId, removedEarlier.current);
+    removedEarlier.current = [...removedEarlier.current, { id: entryId, precedingIds }];
+    const wasRemoved = removeEntry.mutateAsync({ setlistId, entryId, precedingIds }).then(
       () => true,
       () => {
-        failRemoval();
+        onFailure('setlist.failure.remove');
         offer.withdraw(removed);
         return false;
       },
     );
-    const itemIds = listItemIds(
-      entries.map((existing) => existing.id),
-      breaks,
-    );
-    const removed: RemovedEntry = {
-      entry,
-      precedingIds: itemIds.slice(0, itemIds.indexOf(entryId)),
-      wasRemoved,
-    };
+    const removed: RemovedEntry = { entry, precedingIds, wasRemoved };
     offer.present(removed);
   };
 
   const undo = (removed: RemovedEntry): void => {
-    const { entry, precedingIds, wasRemoved } = removed;
+    const { entry, wasRemoved } = removed;
     offer.withdraw(removed);
-    const songIndex = entries.findLastIndex(({ id }) => precedingIds.includes(id)) + 1;
-    const failReturn = following.returnSong(
-      setlistId,
-      songIndex,
-      precedingIds,
-      () =>
-        void wasRemoved.then((isRemoved) => {
-          if (isRemoved) onFailure('setlist.failure.restore');
-        }),
+    const shownBefore = listIdsBefore(itemIds, entry.id, removedEarlier.current);
+    const precedingIds = [...removed.precedingIds, ...shownBefore];
+    restoreEntry.mutateAsync({ setlistId, entry, precedingIds, wasRemoved }).then(
+      ({ isPlaced }) => {
+        if (!isPlaced) onFailure('setlist.failure.reorder');
+      },
+      async () => {
+        const isRemoved = await wasRemoved;
+        if (isRemoved) onFailure('setlist.failure.restore');
+      },
     );
-    restoreEntry.mutateAsync({ setlistId, entry, precedingIds, wasRemoved }).catch(failReturn);
   };
 
   return { offered: offer.offered, remove, undo };

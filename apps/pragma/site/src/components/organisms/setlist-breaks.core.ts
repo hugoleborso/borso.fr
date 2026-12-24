@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { placeIdAfter } from '../../lib/queries/setlists.utils';
 import type { OrderRow } from './SetlistOrderList';
 
 export interface PlacedBreak {
@@ -61,27 +62,33 @@ export function recountSongsBefore<TBreak extends PlacedBreak>(
   }));
 }
 
-export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
+export function shiftBreaksAfter<TBreak extends PlacedBreak>(
   breaks: readonly TBreak[],
-  songIndex: number,
+  precedingIds: readonly string[],
+  songs: 1 | -1,
 ): TBreak[] {
   return breaks.map((setlistBreak) =>
-    setlistBreak.songsBefore > songIndex
-      ? { ...setlistBreak, songsBefore: setlistBreak.songsBefore - 1 }
-      : setlistBreak,
+    precedingIds.includes(setlistBreak.id)
+      ? setlistBreak
+      : { ...setlistBreak, songsBefore: setlistBreak.songsBefore + songs },
   );
 }
 
-export function returnSongToBreaks<TBreak extends PlacedBreak>(
-  breaks: readonly TBreak[],
-  songIndex: number,
-  precedingIds: readonly string[],
-): TBreak[] {
-  return breaks.map((setlistBreak) =>
-    setlistBreak.songsBefore < songIndex || precedingIds.includes(setlistBreak.id)
-      ? setlistBreak
-      : { ...setlistBreak, songsBefore: setlistBreak.songsBefore + 1 },
+export interface RemovedItem {
+  readonly id: string;
+  readonly precedingIds: readonly string[];
+}
+
+export function listIdsBefore(
+  shownIds: readonly string[],
+  itemId: string,
+  removedEarlier: readonly RemovedItem[],
+): string[] {
+  const allIds = removedEarlier.reduceRight<readonly string[]>(
+    (ids, { id, precedingIds }) => (ids.includes(id) ? ids : placeIdAfter(ids, id, precedingIds)),
+    shownIds,
   );
+  return allIds.slice(0, allIds.indexOf(itemId));
 }
 
 export function selectBreakTitle(label: string, unnamedTitle: string): string {

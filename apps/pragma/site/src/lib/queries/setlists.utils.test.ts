@@ -392,16 +392,32 @@ describe('placeIdAfter', () => {
 
 describe('settleRestoredEntry', () => {
   it.each([
-    ['swaps the placeholder for the stored entry where it stands', true, ['a', 'new', 'c']],
-    ['shows the stored entry last when its place was refused', false, ['a', 'c', 'new']],
+    [
+      'swaps the placeholder for the stored entry where it stands',
+      true,
+      [
+        ['a', 0],
+        ['new', 1],
+        ['c', 2],
+      ],
+    ],
+    [
+      'shows the stored entry last when its place was refused',
+      false,
+      [
+        ['a', 0],
+        ['c', 2],
+        ['new', 3],
+      ],
+    ],
   ])('%s', (_name, isPlaced, order) => {
     const cache: EntriesCache = {
-      entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'old' }), makeEntry({ id: 'c' })],
+      entries: ['a', 'old', 'c'].map((id, position) => makeEntry({ id, position })),
     };
-    const stored = makeEntry({ id: 'new', notes: 'kept' });
+    const stored = makeEntry({ id: 'new', position: 9, notes: 'kept' });
     const settled = settleRestoredEntry(cache, 'old', stored, isPlaced).entries;
-    expect(settled.map((entry) => entry.id)).toEqual(order);
-    expect(settled).toContain(stored);
+    expect(settled.map((entry) => [entry.id, entry.position])).toEqual(order);
+    expect(settled.find((entry) => entry.id === 'new')?.notes).toBe('kept');
   });
 });
 

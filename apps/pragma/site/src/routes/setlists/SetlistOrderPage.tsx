@@ -11,10 +11,7 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistOrderList } from '../../components/organisms/SetlistOrderList';
 import { interleaveBreaks, toOrderRows } from '../../components/organisms/setlist-breaks.core';
-import {
-  useBreaksFollowingEntries,
-  useSetlistBreaks,
-} from '../../lib/queries/setlist-breaks.queries';
+import { useSetlistBreaks } from '../../lib/queries/setlist-breaks.queries';
 import {
   useReorderSetlist,
   useSetlistEntriesToReorder,
@@ -49,7 +46,6 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntriesToReorder(setlistId);
   const breaksQuery = useSetlistBreaks(setlistId);
-  const breaksFollowing = useBreaksFollowingEntries();
   const songsQuery = useSongsList();
   const reorder = useReorderSetlist();
   const updateEntry = useUpdateSetlistEntry();
@@ -143,10 +139,9 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
           pinnedArea={pinnedArea}
           onReorder={(orderedIds) => {
             setHasReorderFailed(false);
-            const failReorder = breaksFollowing.followReorder(setlistId, orderedIds, () =>
-              setHasReorderFailed(true),
-            );
-            reorder.mutateAsync({ setlistId, entryIds: [...orderedIds] }).catch(failReorder);
+            reorder
+              .mutateAsync({ setlistId, entryIds: [...orderedIds] })
+              .catch(() => setHasReorderFailed(true));
           }}
           onEnergyChange={(entryId, level) => {
             setHasEnergyFailed(false);

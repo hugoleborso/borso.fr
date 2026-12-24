@@ -44,7 +44,6 @@ vi.mock('../../lib/queries/setlist-entries.queries', () => ({
 
 vi.mock('../../lib/queries/setlist-breaks.queries', () => ({
   useSetlistBreaks: () => ({ data: { breaks: [] } }),
-  useBreaksFollowingEntries: () => ({ followReorder: () => vi.fn() }),
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
