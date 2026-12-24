@@ -57,7 +57,7 @@ export function Bars3dDrawing({ label, angleLabel, ...plot }: Bars3dDrawingProps
           </g>
         ))}
         <ChartTexts texts={texts} />
-        <HeatKey layout={heatKey} />
+        {heatKey === null ? null : <HeatKey layout={heatKey} />}
       </svg>
       <input
         type="range"

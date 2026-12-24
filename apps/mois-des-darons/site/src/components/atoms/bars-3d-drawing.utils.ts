@@ -4,6 +4,7 @@ import { type AxisNames, measureAxis, planAxisNames, spreadApart } from './axis-
 import type { CrossingPlot, PlacedText } from './chart-drawing.types';
 import { centerBaseline, measureWidest } from './chart-labels.utils';
 import { type HeatKeyLayout, placeHeatKey } from './heat-key.utils';
+import { bringFilledForward } from './shown-rows.utils';
 
 const HALF = 0.5;
 const FULL_TURN = 360;
@@ -19,6 +20,7 @@ const MOST_NAME_SHARE = 0.24;
 const MOST_FLOOR_SHARE = 0.62;
 const TALLEST_BAR_SHARE = 0.9;
 const BAR_INSET = 0.14;
+const KEY_FROM = 64;
 const DIAGONAL = Math.SQRT2;
 
 interface Spot {
@@ -40,7 +42,7 @@ interface Bars3dLayout {
   readonly leaders: readonly { readonly key: string; readonly path: string }[];
   readonly bars: readonly PlacedBar3d[];
   readonly texts: readonly PlacedText[];
-  readonly heatKey: HeatKeyLayout;
+  readonly heatKey: HeatKeyLayout | null;
 }
 
 interface Bars3dPlot extends CrossingPlot {
@@ -204,15 +206,20 @@ function placeSideNames(
 }
 
 // @FollowsBlueprint utils-geometry
-export function layoutBars3d(plot: Bars3dPlot): Bars3dLayout {
-  const { size, labelSize, writeRest } = plot;
-  const ceiling = labelSize + KEY_GAP;
+export function layoutBars3d(wholePlot: Bars3dPlot): Bars3dLayout {
+  const { size, labelSize, writeRest } = wholePlot;
+  const hasKey = size.height >= KEY_FROM;
+  const ceiling = hasKey ? labelSize + KEY_GAP : 0;
   const mostRoom = size.width * MOST_NAME_SHARE;
   const limits = {
     capacity: (size.height - ceiling) / (labelSize + LINE_GAP),
     room: mostRoom,
     labelSize,
   };
+  const plot = bringFilledForward(wholePlot, {
+    columns: planAxisNames(wholePlot.columns, limits).shown,
+    rows: planAxisNames(wholePlot.rows, limits).shown,
+  });
   const columns = planAxisNames(plot.columns, limits);
   const rows = planAxisNames(plot.rows, limits);
   const restTexts = [columns, rows].flatMap(({ hidden }) =>
@@ -271,6 +278,6 @@ export function layoutBars3d(plot: Bars3dPlot): Bars3dLayout {
     leaders: [...columnNames.leaders, ...rowNames.leaders],
     bars: placeBars(plot, counts, view),
     texts: [...columnNames.texts, ...rowNames.texts],
-    heatKey: placeHeatKey(plot, labelSize),
+    heatKey: hasKey ? placeHeatKey(plot, labelSize) : null,
   };
 }

@@ -5,6 +5,7 @@ import type { PlacedText, SeriesPlot } from './chart-drawing.types';
 
 const HALF = 0.5;
 const FARTHEST_TAP = 32;
+const POINT_ROOM = 5;
 
 interface Spot {
   readonly x: number;
@@ -27,7 +28,10 @@ interface LinesLayout extends Pick<ValuePlot, 'left' | 'baseline' | 'ticks'> {
 // @FollowsBlueprint utils-geometry
 export function layoutLines(plot: SeriesPlot): LinesLayout {
   const { size, categories, series, labelSize } = plot;
-  const { left, baseline, namesBaseline, ticks, tickTexts, placeValue } = placeValueAxis(plot);
+  const { left, baseline, namesBaseline, ticks, tickTexts, placeValue } = placeValueAxis(
+    plot,
+    POINT_ROOM,
+  );
   const band = (size.width - left) / categories.length;
   const lines = series.flatMap(({ key, color, values }) => {
     const spots = values.flatMap((value, index) =>

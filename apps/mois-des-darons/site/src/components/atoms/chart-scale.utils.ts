@@ -1,5 +1,5 @@
 import type { PlacedText, SeriesPlot } from './chart-drawing.types';
-import { centerBaseline, measureWidest } from './chart-labels.utils';
+import { centerBaseline, hasRoomForNames, measureWidest } from './chart-labels.utils';
 
 const NAMES_GAP = 6;
 const NAMES_LIFT = 2;
@@ -43,7 +43,7 @@ interface PlacedTick {
 }
 
 export interface ValuePlot {
-  readonly namesBaseline: number;
+  readonly namesBaseline: number | null;
   readonly left: number;
   readonly baseline: number;
   readonly ticks: readonly PlacedTick[];
@@ -57,7 +57,21 @@ export function placeBaselines(height: number, labelSize: number) {
   return { baseline: height - labelSize - NAMES_GAP, namesBaseline: height - NAMES_LIFT };
 }
 
-export function placeValueAxis({ size, top, labelSize, writeValue }: AxisPlot): ValuePlot {
+function placeBarePlot({ size, top }: AxisPlot, air: number): ValuePlot {
+  const baseline = size.height - air;
+  return {
+    left: 0,
+    baseline,
+    namesBaseline: null,
+    ticks: [],
+    tickTexts: [],
+    placeValue: (value) => baseline - (value / Math.max(1, top)) * (baseline - air),
+  };
+}
+
+export function placeValueAxis(plot: AxisPlot, bareAir: number): ValuePlot {
+  const { size, top, labelSize, writeValue } = plot;
+  if (!hasRoomForNames(size)) return placeBarePlot(plot, bareAir);
   const { baseline, namesBaseline } = placeBaselines(size.height, labelSize);
   const ceiling = labelSize * HALF;
   const scale = selectRoundScale(top, baseline - ceiling);

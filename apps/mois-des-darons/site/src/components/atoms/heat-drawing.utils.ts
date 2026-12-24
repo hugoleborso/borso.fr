@@ -1,26 +1,21 @@
 import { type HeatStep, selectHeatStep } from '../../lib/heat-step.core';
-import {
-  type ColumnNames,
-  measureAxis,
-  planAxisNames,
-  planColumnNames,
-  spreadApart,
-} from './axis-names.utils';
+import { spreadApart } from './axis-names.utils';
 import type { CrossingPlot, PlacedText } from './chart-drawing.types';
 import { centerBaseline, measureText } from './chart-labels.utils';
-import { type HeatKeyLayout, placeHeatKey } from './heat-key.utils';
+import type { HeatKeyLayout } from './heat-key.utils';
+import {
+  CAPITAL_SHARE,
+  CELL_GAP,
+  DESCENT,
+  type HeatPlan,
+  LINE_GAP,
+  planHeat,
+  TEXT_GAP,
+} from './heat-plan.utils';
+import { bringFilledForward } from './shown-rows.utils';
 
 const HALF = 0.5;
-const MOST_LINES = 2;
-const TEXT_GAP = 6;
-const LINE_GAP = 4;
-const DESCENT = 3;
-const CELL_GAP = 2;
-const CAPITAL_SHARE = 0.8;
 const MOST_GAP_SHARE = 0.2;
-const TALLEST_ROW = 72;
-const MOST_ROW_NAMES_SHARE = 0.3;
-const TWO_LINES_FROM = 150;
 
 interface PlacedCell {
   readonly key: string;
@@ -43,55 +38,6 @@ interface HeatLayout {
   readonly texts: readonly PlacedText[];
   readonly ticks: readonly PlacedTick[];
   readonly heatKey: HeatKeyLayout | null;
-}
-
-interface HeatPlan {
-  readonly left: number;
-  readonly columns: ColumnNames;
-  readonly rows: ReturnType<typeof planAxisNames>;
-  readonly band: number;
-  readonly rowHeight: number;
-  readonly floor: number;
-  readonly namesBaseline: number;
-  readonly lastBaseline: number;
-  readonly isValued: boolean;
-  readonly isRestWritten: boolean;
-}
-
-function planHeat(plot: CrossingPlot, left: number): HeatPlan {
-  const { size, labelSize, top, writeValue } = plot;
-  const line = labelSize + LINE_GAP;
-  const columns = planColumnNames(plot.columns, {
-    width: size.width - left,
-    mostLines: size.height < TWO_LINES_FROM ? 1 : MOST_LINES,
-    labelSize,
-  });
-  const textLines = columns.lines + (columns.hidden === 0 ? 0 : 1);
-  const room = size.height - textLines * line - DESCENT;
-  const rows = planAxisNames(plot.rows, {
-    capacity: room / line,
-    room: left - TEXT_GAP,
-    labelSize,
-  });
-  const canWriteRest = room >= line + labelSize;
-  const isRestWritten = rows.hidden > 0 && canWriteRest;
-  const restHeight = isRestWritten ? line : 0;
-  const rowHeight = Math.min(TALLEST_ROW, (room - restHeight) / rows.shown);
-  const band = (size.width - left) / columns.shown;
-  const valueWidth = measureText(writeValue(top), labelSize) + TEXT_GAP;
-  const floor = (room - restHeight + rowHeight * rows.shown) * HALF;
-  return {
-    left,
-    columns,
-    rows,
-    band,
-    rowHeight,
-    floor,
-    namesBaseline: floor + restHeight + labelSize + DESCENT,
-    lastBaseline: floor + restHeight + labelSize + DESCENT + line * (textLines - 1),
-    isValued: valueWidth <= band && rowHeight >= line + CELL_GAP,
-    isRestWritten,
-  };
 }
 
 function shrinkCell(side: number): number {
@@ -136,8 +82,8 @@ function placeCells(
 }
 
 function placeRowNames(
-  { labelSize, writeRest }: CrossingPlot,
-  { left, rows, rowHeight, floor, isRestWritten }: HeatPlan,
+  { size, labelSize, writeRest }: CrossingPlot,
+  { left, rows, rowHeight, floor, restBaseline, isRowRestWritten }: HeatPlan,
 ): readonly PlacedText[] {
   const ceiling = floor - rowHeight * rows.shown;
   const names = rows.names.map(({ key, index, text }): PlacedText => ({
@@ -146,17 +92,20 @@ function placeRowNames(
     x: left - TEXT_GAP,
     y: Math.max(
       labelSize * CAPITAL_SHARE,
-      centerBaseline(ceiling + rowHeight * (index + HALF), labelSize),
+      Math.min(
+        size.height - DESCENT,
+        centerBaseline(ceiling + rowHeight * (index + HALF), labelSize),
+      ),
     ),
     anchor: 'end',
     tone: 'name',
   }));
-  if (!isRestWritten) return names;
+  if (!isRowRestWritten) return names;
   const rest: PlacedText = {
     key: 'rest of rows',
     text: writeRest(rows.hidden),
     x: 0,
-    y: floor + labelSize,
+    y: restBaseline,
     anchor: 'start',
     tone: 'name',
   };
@@ -165,9 +114,11 @@ function placeRowNames(
 
 function placeColumnNames(
   { size, labelSize, writeRest }: CrossingPlot,
-  { left, columns, band, floor, namesBaseline, lastBaseline }: HeatPlan,
+  plan: HeatPlan,
   freeFrom: number,
 ): Pick<HeatLayout, 'texts' | 'ticks'> {
+  const { left, right, columns, band, floor, namesBaseline, lastBaseline } = plan;
+  if (!plan.hasColumnNames) return { texts: [], ticks: [] };
   const line = labelSize + LINE_GAP;
   const lines = Array.from({ length: columns.lines }, (_, lineIndex) => {
     const names = columns.names.filter((_name, position) => position % columns.lines === lineIndex);
@@ -179,7 +130,7 @@ function placeColumnNames(
         center: left + band * (index + HALF),
         room: measureText(text, labelSize) + TEXT_GAP,
       })),
-      { from: freeFrom - TEXT_GAP * HALF, to: size.width + TEXT_GAP * HALF },
+      { from: freeFrom - TEXT_GAP * HALF, to: right + TEXT_GAP * HALF },
     );
     const baseline = namesBaseline + line * lineIndex;
     return placed.map(({ key, text, middle, center }) => ({
@@ -209,22 +160,16 @@ function placeColumnNames(
 }
 
 // @FollowsBlueprint utils-geometry
-export function layoutHeat(plot: CrossingPlot): HeatLayout {
-  const { size, labelSize } = plot;
-  const namesRoom = size.width * MOST_ROW_NAMES_SHARE;
-  const namesWidth = measureAxis(plot.rows, namesRoom, labelSize) + TEXT_GAP;
-  const { width: keyWidth } = placeHeatKey(plot, 0);
-  const valued = planHeat(plot, namesWidth);
-  const plan = valued.isValued ? valued : planHeat(plot, Math.max(namesWidth, keyWidth + TEXT_GAP));
+export function layoutHeat(wholePlot: CrossingPlot): HeatLayout {
+  const { rows, columns } = planHeat(wholePlot).plan;
+  const plot = bringFilledForward(wholePlot, { rows: rows.shown, columns: columns.shown });
+  const { plan, freeFrom, heatKey } = planHeat(plot);
   const { cells, texts } = placeCells(plot, plan);
-  const { hidden } = plan.columns;
-  const restWidth = hidden === 0 ? 0 : measureText(plot.writeRest(hidden), labelSize) + TEXT_GAP;
-  const hasKey = !valued.isValued && keyWidth + restWidth <= size.width;
-  const columnNames = placeColumnNames(plot, plan, valued.isValued ? 0 : plan.left);
+  const columnNames = placeColumnNames(plot, plan, freeFrom);
   return {
     cells,
     ticks: columnNames.ticks,
-    heatKey: hasKey ? placeHeatKey(plot, plan.lastBaseline) : null,
+    heatKey,
     texts: [...texts, ...placeRowNames(plot, plan), ...columnNames.texts],
   };
 }

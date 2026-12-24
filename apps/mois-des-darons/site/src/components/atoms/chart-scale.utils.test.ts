@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { placeBaselines, placeValueAxis, selectRoundScale } from './chart-scale.utils';
 
+const BARE_AIR = 5;
+
 // @FollowsBlueprint test-pure-unit
 describe('selectRoundScale', () => {
   it.each([
@@ -31,12 +33,15 @@ describe('placeBaselines', () => {
 
 describe('placeValueAxis', () => {
   it('leaves room on the left for the widest number, and none for 0', () => {
-    const axis = placeValueAxis({
-      size: { width: 340, height: 90 },
-      top: 300,
-      labelSize: 12,
-      writeValue: String,
-    });
+    const axis = placeValueAxis(
+      {
+        size: { width: 340, height: 90 },
+        top: 300,
+        labelSize: 12,
+        writeValue: String,
+      },
+      BARE_AIR,
+    );
     expect(axis.baseline).toBe(72);
     expect(axis.namesBaseline).toBe(88);
     expect(axis.left).toBeCloseTo(26.88);
@@ -54,12 +59,24 @@ describe('placeValueAxis', () => {
   });
 
   it('spaces the numbers by the height left to the plot alone', () => {
-    const { ticks } = placeValueAxis({
-      size: { width: 340, height: 60 },
-      top: 200,
-      labelSize: 12,
-      writeValue: String,
-    });
+    const { ticks } = placeValueAxis(
+      {
+        size: { width: 340, height: 60 },
+        top: 200,
+        labelSize: 12,
+        writeValue: String,
+      },
+      BARE_AIR,
+    );
     expect(ticks.map(({ value }) => value)).toEqual([200]);
+  });
+
+  it('gives its whole height to the plot in a tile too low for names and numbers', () => {
+    const plot = { top: 200, labelSize: 12, writeValue: String };
+    const bare = placeValueAxis({ ...plot, size: { width: 340, height: 43 } }, BARE_AIR);
+    expect(bare).toMatchObject({ left: 0, baseline: 38, namesBaseline: null, ticks: [] });
+    expect([0, 100, 200].map(bare.placeValue)).toEqual([38, 21.5, 5]);
+    const named = placeValueAxis({ ...plot, size: { width: 340, height: 44 } }, BARE_AIR);
+    expect(named.namesBaseline).toBe(42);
   });
 });

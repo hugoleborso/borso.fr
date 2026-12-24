@@ -6,6 +6,7 @@ import {
   DAYS,
   describeTexts,
   expectReadableTexts,
+  LOW_SIZES,
   MEMBERS,
   TASKS,
   WEEKDAYS,
@@ -41,26 +42,29 @@ describe('wrapAngle', () => {
 });
 
 describe('layoutBars3d', () => {
-  it.each(CHART_SIZES)('keeps every label readable at any angle in $width x $height', (size) => {
-    const labelSize = selectLabelSize(size);
-    for (const axes of PAIRS) {
-      for (const angle of ANGLES) {
-        const plot = buildCrossingPlot({ size, labelSize, ...axes });
-        const { texts, heatKey, bars, floor } = layoutBars3d({ ...plot, angle });
-        expectReadableTexts([...texts, ...heatKey.texts], size, labelSize);
-        const paths = [
-          floor,
-          ...bars.flatMap(({ top, columnFace, rowFace }) => [top, columnFace, rowFace]),
-        ];
-        for (const [x = -1, y = -1] of paths.flatMap(readSpots)) {
-          expect(x).toBeGreaterThanOrEqual(0);
-          expect(x).toBeLessThanOrEqual(size.width);
-          expect(y).toBeGreaterThanOrEqual(0);
-          expect(y).toBeLessThanOrEqual(size.height);
+  it.each([...CHART_SIZES, ...LOW_SIZES.slice(0, 2)])(
+    'keeps every label readable at any angle in $width x $height',
+    (size) => {
+      const labelSize = selectLabelSize(size);
+      for (const axes of PAIRS) {
+        for (const angle of ANGLES) {
+          const plot = buildCrossingPlot({ size, labelSize, ...axes });
+          const { texts, heatKey, bars, floor } = layoutBars3d({ ...plot, angle });
+          expectReadableTexts([...texts, ...(heatKey?.texts ?? [])], size, labelSize);
+          const paths = [
+            floor,
+            ...bars.flatMap(({ top, columnFace, rowFace }) => [top, columnFace, rowFace]),
+          ];
+          for (const [x = -1, y = -1] of paths.flatMap(readSpots)) {
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x).toBeLessThanOrEqual(size.width);
+            expect(y).toBeGreaterThanOrEqual(0);
+            expect(y).toBeLessThanOrEqual(size.height);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   it('draws a bar over each value above 0, back to front', () => {
     const plot = buildCrossingPlot({
@@ -109,37 +113,43 @@ describe('layoutBars3d', () => {
           "swatches": [
             {
               "heatStep": "none",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 10.959999999999999,
               "y": 3,
             },
             {
               "heatStep": "faint",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 20.96,
               "y": 3,
             },
             {
               "heatStep": "light",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 30.96,
               "y": 3,
             },
             {
               "heatStep": "medium",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 40.96,
               "y": 3,
             },
             {
               "heatStep": "strong",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 50.96,
               "y": 3,
             },
             {
               "heatStep": "darkest",
-              "side": 9,
+              "height": 9,
+              "width": 9,
               "x": 60.96,
               "y": 3,
             },
@@ -325,7 +335,7 @@ describe('layoutBars3d', () => {
       ]
     `);
     expect(leaders).toHaveLength(6);
-    expect(bars).toHaveLength(6);
+    expect(bars).toHaveLength(9);
     expect(grid).toHaveLength(8);
   });
 

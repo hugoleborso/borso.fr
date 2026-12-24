@@ -11,15 +11,8 @@ interface HeatKeyProps {
 export function HeatKey({ layout: { swatches, texts } }: HeatKeyProps) {
   return (
     <g>
-      {swatches.map(({ heatStep, x, y, side }) => (
-        <rect
-          key={heatStep}
-          x={x}
-          y={y}
-          width={side}
-          height={side}
-          className={clsx('fill-current', selectHeatClass(heatStep))}
-        />
+      {swatches.map(({ heatStep, ...box }) => (
+        <rect key={heatStep} {...box} className={clsx('fill-current', selectHeatClass(heatStep))} />
       ))}
       <ChartTexts texts={texts} />
     </g>

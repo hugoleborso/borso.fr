@@ -14,6 +14,7 @@ const SMALL_LABEL = 12;
 const LARGE_LABEL = 14;
 const LARGE_CHART = { width: 420, height: 190 };
 const NAME_GAP = 5;
+const NAMES_FROM = 44;
 const BASELINE_SHARE = 0.36;
 
 function measureLetter(letter: string): number {
@@ -42,6 +43,10 @@ export function selectLabelSize({ width, height }: ElementSize): number {
   return width >= LARGE_CHART.width && height >= LARGE_CHART.height ? LARGE_LABEL : SMALL_LABEL;
 }
 
+export function hasRoomForNames({ height }: ElementSize): boolean {
+  return height >= NAMES_FROM;
+}
+
 export function centerBaseline(middle: number, labelSize: number): number {
   return middle + labelSize * BASELINE_SHARE;
 }
@@ -50,7 +55,7 @@ interface NameRow {
   readonly categories: readonly ChartCategory[];
   readonly left: number;
   readonly right: number;
-  readonly baseline: number;
+  readonly baseline: number | null;
   readonly labelSize: number;
 }
 
@@ -66,6 +71,7 @@ export function placeCategoryNames({
   baseline,
   labelSize,
 }: NameRow): readonly PlacedText[] {
+  if (baseline === null) return [];
   const band = (right - left) / categories.length;
   const lengths = Math.max(0, ...categories.map(({ names }) => names.length));
   const candidates = Array.from({ length: lengths }, (_, length) =>

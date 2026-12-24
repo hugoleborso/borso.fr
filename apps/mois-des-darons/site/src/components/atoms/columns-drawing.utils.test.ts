@@ -111,4 +111,17 @@ describe('layoutColumns', () => {
     expect(texts.map(({ text }) => text)).toContain('8');
     expect(texts[0]?.tone).toBe('value');
   });
+
+  it('draws the columns alone, over the whole height, in the lowest tiles', () => {
+    const { texts, bars, ticks, baseline } = layoutColumns({
+      size: { width: 340, height: 32 },
+      labelSize: 12,
+      categories: WEEKDAYS,
+      series: [buildSeries(WEEK)],
+      top: 259,
+      writeValue: String,
+    });
+    expect([texts, ticks, baseline]).toEqual([[], [], 31]);
+    expect(bars[5]).toMatchObject({ y: 1, height: 30 });
+  });
 });

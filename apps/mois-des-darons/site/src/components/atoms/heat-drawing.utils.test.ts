@@ -6,6 +6,7 @@ import {
   describeNumbers,
   describeTexts,
   expectReadableTexts,
+  LOW_SIZES,
   MEMBERS,
   TASKS,
   WEEKDAYS,
@@ -170,15 +171,17 @@ describe('layoutHeat', () => {
     expect(describeLayout(plot)).toMatchInlineSnapshot(`
       {
         "cells": [
-          "0 0 none 51.4 0 101.6 17.5",
-          "1 0 none 51.4 19.5 101.6 17.5",
+          "0 0 faint 51.4 0 101.6 17.5",
+          "1 0 faint 51.4 19.5 101.6 17.5",
         ],
         "key": null,
         "texts": [
+          "value 0 0 | 1 | 102.2,13.1 middle value",
+          "value 1 0 | 2 | 102.2,32.6 middle value",
           "row Moustache | Mous… | 45.4,14.1 end name",
           "row Grand Daron | Grand… | 45.4,33.6 end name",
           "rest of rows | et 6 autres | 0,51 start name",
-          "column Aller courir | Aller courir | 103.2,70 middle name",
+          "column Prendre rendez-vous chez le dentiste | Prendre rende… | 103.2,70 middle name",
           "rest of columns | et 8 autres | 155,86 end name",
         ],
         "ticks": [],
@@ -186,16 +189,65 @@ describe('layoutHeat', () => {
     `);
   });
 
-  it('gives the one row it can show the place of the count, in a tile too short for both', () => {
-    const size = { width: 335, height: 35 };
-    const plot = buildCrossingPlot({ size, labelSize: 12, columns: DAY_AXIS, rows: MEMBER_AXIS });
+  it.each(LOW_SIZES.slice(0, 3))(
+    'keeps every label readable in a low tile, $width x $height',
+    (size) => {
+      for (const columns of AXES) {
+        for (const rows of AXES.filter((axis) => axis !== columns)) {
+          const { cells, texts, heatKey } = layoutHeat(
+            buildCrossingPlot({ size, labelSize: 12, columns, rows }),
+          );
+          expectReadableTexts([...texts, ...(heatKey?.texts ?? [])], size, 12);
+          expect(new Set(cells.map(({ y }) => y)).size).toBeGreaterThan(1);
+        }
+      }
+    },
+  );
+
+  it('packs the rows of a low tile, with the count under their names and an upright key', () => {
+    const size = { width: 335, height: 54 };
+    const plot = buildCrossingPlot({ size, rows: MEMBER_AXIS });
     const { cells, texts, heatKey } = layoutHeat(plot);
-    expectReadableTexts([...texts, ...(heatKey?.texts ?? [])], size, 12);
-    expect(cells[0]!.height).toBeGreaterThan(12);
-    const listKeys = (height: number) =>
-      layoutHeat({ ...plot, size: { ...size, height } }).texts.map(({ key }) => key);
-    expect(listKeys(46)).not.toContain('rest of rows');
-    expect(listKeys(47)).toContain('rest of rows');
+    expect(new Set(cells.map(({ y }) => y)).size).toBe(3);
+    expect(texts.find(({ key }) => key === 'rest of rows')).toMatchObject({
+      text: 'et 5 autres',
+      x: 0,
+      y: 51,
+    });
+    expect(heatKey?.swatches[0]?.x).toBeGreaterThan(Math.max(...cells.map(({ x }) => x)));
+    expect(texts.some(({ key }) => key === 'column Lundi')).toBe(true);
+  });
+
+  it('gives up the names of the columns and the count before a second row', () => {
+    const [low, named] = [43, 44].map((height) =>
+      layoutHeat(buildCrossingPlot({ size: { width: 335, height }, rows: MEMBER_AXIS })).texts.map(
+        ({ key }) => key,
+      ),
+    );
+    expect(low).toEqual(['row Moustache', 'row Grand Daron', 'row Perceuse']);
+    expect(named).toContain('rest of rows');
+    expect(named).toContain('column Lundi');
+  });
+
+  it('shows the row its slider stands on, in the lowest place', () => {
+    const size = { width: 335, height: 54 };
+    const values = MEMBERS.map((_, row) => WEEKDAYS.map(() => (row === 7 ? 5 : null)));
+    const { cells, texts } = layoutHeat(
+      buildCrossingPlot({ size, rows: MEMBER_AXIS, values, top: 5 }),
+    );
+    expect(cells).toHaveLength(7);
+    expect(texts.filter(({ key }) => key.startsWith('row')).map(({ text }) => text)).toEqual([
+      'Moustache',
+      'Grand Daron',
+      'Bricole',
+    ]);
+  });
+
+  it('writes the values of a very low tile where they fit, without a key', () => {
+    const size = { width: 335, height: 40 };
+    const { texts, heatKey } = layoutHeat(buildCrossingPlot({ size }));
+    expect(texts.filter(({ key }) => key.startsWith('value'))).toHaveLength(12);
+    expect(heatKey).toBeNull();
   });
 
   it('starts the first name where the cells start, beside the colour key', () => {
@@ -225,10 +277,10 @@ describe('layoutHeat', () => {
     const width = placeHeatKey(plot, 0).width + measureText(rest, 12) + 6;
     const hasKey = (overrides: Partial<typeof plot>) =>
       layoutHeat({ ...plot, ...overrides }).heatKey !== null;
-    expect(hasKey({ size: { width, height: 90 } })).toBe(true);
-    expect(hasKey({ size: { width: width - 1, height: 90 } })).toBe(false);
+    expect(hasKey({ size: { width, height: 150 } })).toBe(true);
+    expect(hasKey({ size: { width: width - 1, height: 150 } })).toBe(false);
     const columns = { categories: TASKS.slice(0, 1), isOrdered: false };
-    expect(hasKey({ size: { width: width - 1, height: 90 }, columns })).toBe(true);
+    expect(hasKey({ size: { width: width - 1, height: 150 }, columns })).toBe(true);
   });
 
   it('leaves blank what a slider has not reached, and writes no 0', () => {
@@ -261,6 +313,6 @@ describe('layoutHeat', () => {
     });
     const { texts, cells } = layoutHeat(plot);
     expect(texts[0]?.y).toBeCloseTo(9.6);
-    expect(cells[0]?.height).toBeCloseTo((71 / 31) * 0.8);
+    expect(cells[0]?.height).toBeCloseTo((75 / 31) * 0.8);
   });
 });

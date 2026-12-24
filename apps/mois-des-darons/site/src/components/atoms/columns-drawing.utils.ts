@@ -1,6 +1,6 @@
 import type { PlacedBar, PlacedText, SeriesPlot } from './chart-drawing.types';
 import { stackValues } from './chart-stack.utils';
-import { measureText, placeCategoryNames } from './chart-labels.utils';
+import { hasRoomForNames, measureText, placeCategoryNames } from './chart-labels.utils';
 import { placeBaselines, placeValueAxis, type AxisPlot, type ValuePlot } from './chart-scale.utils';
 
 const HALF = 0.5;
@@ -33,10 +33,10 @@ function placeCappedPlot({ size, top, labelSize }: AxisPlot): ValuePlot {
 export function layoutColumns(plot: SeriesPlot): ColumnsLayout {
   const { size, categories, series, top, labelSize, writeValue } = plot;
   const roomForACap = measureText(writeValue(top), labelSize) + labelSize;
-  const isCapped = roomForACap <= size.width / categories.length;
+  const isCapped = hasRoomForNames(size) && roomForACap <= size.width / categories.length;
   const { left, baseline, namesBaseline, ticks, tickTexts, placeValue } = isCapped
     ? placeCappedPlot(plot)
-    : placeValueAxis(plot);
+    : placeValueAxis(plot, THINNEST);
   const band = (size.width - left) / categories.length;
   const width = Math.max(THINNEST, Math.min(THICKEST, band * BAND_SHARE));
   const columns = categories.map(({ key }, index) => {

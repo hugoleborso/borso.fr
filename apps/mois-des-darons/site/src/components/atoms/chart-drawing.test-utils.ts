@@ -15,6 +15,13 @@ export const CHART_SIZES: readonly ElementSize[] = [
   { width: 960, height: 400 },
 ];
 
+export const LOW_SIZES: readonly ElementSize[] = [
+  { width: 335, height: 54 },
+  { width: 280, height: 62 },
+  { width: 335, height: 32 },
+  { width: 185, height: 32 },
+];
+
 export const DAYS: readonly ChartCategory[] = Array.from({ length: 31 }, (_, index) => ({
   key: String(index + 1),
   names: [`${index + 1} janvier`, String(index + 1)],
