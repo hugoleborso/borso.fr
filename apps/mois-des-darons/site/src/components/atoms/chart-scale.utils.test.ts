@@ -4,15 +4,22 @@ import { placeBaselines, placeValueAxis, selectRoundScale } from './chart-scale.
 // @FollowsBlueprint test-pure-unit
 describe('selectRoundScale', () => {
   it.each([
-    [259, 90, 300, [100, 200, 300]],
-    [259, 45, 400, [200, 400]],
-    [259, 10, 500, [500]],
-    [400, 90, 400, [100, 200, 300, 400]],
-    [14, 90, 15, [5, 10, 15]],
-    [3, 90, 3, [1, 2, 3]],
-    [0, 90, 1, [1]],
-  ])('covers %d in %d px with round steps up to %d', (highest, height, top, ticks) => {
-    expect(selectRoundScale(highest, height)).toEqual({ top, ticks });
+    [259, 90, [100, 200]],
+    [259, 45, [200]],
+    [259, 10, [200]],
+    [23, 30, [20]],
+    [49, 30, [40]],
+    [49, 45, [20, 40]],
+    [400, 90, [100, 200, 300, 400]],
+    [14, 90, [5, 10]],
+    [3, 90, [1, 2, 3]],
+    [1.5, 90, [1]],
+  ])('ends at %d in %d px, with the round steps under it', (highest, height, ticks) => {
+    expect(selectRoundScale(highest, height)).toEqual({ top: highest, ticks });
+  });
+
+  it.each([0, 0.4])('reaches 1 over a highest value of %d', (highest) => {
+    expect(selectRoundScale(highest, 90)).toEqual({ top: 1, ticks: [1] });
   });
 });
 

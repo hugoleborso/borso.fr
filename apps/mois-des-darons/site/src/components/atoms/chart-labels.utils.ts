@@ -7,7 +7,7 @@ const PLAIN_SHARE = 0.58;
 const LETTER_SHARES = [
   { letters: /[ijl|.,;:!'’ \u{A0}\u{202F}]/u, share: 0.27 },
   { letters: /[frt()-]/u, share: 0.35 },
-  { letters: /[mwMWŒœ%…]/u, share: 0.95 },
+  { letters: /[mwMWŒœ%…↑→]/u, share: 0.95 },
   { letters: /\p{Lu}/u, share: 0.74 },
 ] as const;
 const SMALL_LABEL = 12;

@@ -60,7 +60,7 @@ describe('layoutColumns', () => {
       top: 270,
       writeValue: String,
     });
-    expect(ticks.map(({ value }) => value)).toEqual([100, 200, 300]);
+    expect(ticks.map(({ value }) => value)).toEqual([100, 200]);
     expect(texts.filter(({ tone }) => tone === 'value')).toEqual([]);
     expect(bars[0]?.width).toBeCloseTo(((340 - left) / 31) * 0.75);
   });

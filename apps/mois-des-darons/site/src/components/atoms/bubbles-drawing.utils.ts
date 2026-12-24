@@ -4,7 +4,6 @@ import { type PlacedBubble, placeEveryName, type Segment } from './bubble-names.
 import { centerBaseline, cutText, measureText, measureWidest } from './chart-labels.utils';
 import { selectRoundScale } from './chart-scale.utils';
 
-const HALF = 0.5;
 const DOUBLE = 2;
 const LINE_GAP = 5;
 const TEXT_GAP = 6;
@@ -12,7 +11,11 @@ const TICK_AIR = 16;
 const LARGEST_SHARE = 0.08;
 const LARGEST_RADIUS = { least: 7, most: 26 };
 const SMALLEST_RADIUS = 4;
-const TITLE_LINE_FROM = 150;
+const LOW_PLOT = { height: 150, fromAspect: 1.8 };
+const NUMBERS_FROM = 64;
+const SIDE = { most: 0.4, gap: 10, lineGap: 2 };
+const CAPITAL_SHARE = 0.75;
+const NAME_LIFT = 3;
 
 export interface ChartBubble {
   readonly key: string;
@@ -50,33 +53,117 @@ interface PlacedAxis {
 }
 
 function placeAxis(top: number, start: number, end: number, tickGap?: number): PlacedAxis {
-  const { ticks } = selectRoundScale(top, Math.abs(end - start), tickGap);
-  const highest = Math.max(top, ...ticks.slice(0, 1));
+  const scale = selectRoundScale(top, Math.abs(end - start), tickGap);
+  return { ticks: scale.ticks, place: (value) => start + (value / scale.top) * (end - start) };
+}
+
+interface PlotRoom {
+  readonly right: number;
+  readonly ceiling: number;
+  readonly floor: number;
+  readonly hasNumbers: boolean;
+  readonly writeFrame: (hiddenCount: number) => readonly PlacedText[];
+}
+
+function writeBesidePlot(plot: BubblesPlot): PlotRoom {
+  const { size, labelSize, across, upward, sizeTitle, bubbles, writeRest } = plot;
+  const titles = [`↑ ${upward.title}`, `→ ${across.title}`, sizeTitle];
+  const width = Math.min(
+    size.width * SIDE.most,
+    measureWidest([...titles, writeRest(bubbles.length)], labelSize),
+  );
+  const left = size.width - width;
+  const line = labelSize + SIDE.lineGap;
+  const lineCount = Math.max(1, Math.floor((size.height + SIDE.lineGap) / line));
+  const hasNumbers = size.height >= NUMBERS_FROM;
   return {
-    ticks: ticks.filter((tick) => tick <= highest),
-    place: (value) => start + (value / highest) * (end - start),
+    right: left - SIDE.gap,
+    ceiling: 0,
+    floor: size.height - (hasNumbers ? labelSize + LINE_GAP : 0),
+    hasNumbers,
+    writeFrame: (hiddenCount) =>
+      [
+        { key: 'upward title', text: `↑ ${upward.title}` },
+        { key: 'across title', text: `→ ${across.title}` },
+        { key: 'size title', text: sizeTitle },
+        ...(hiddenCount === 0 ? [] : [{ key: 'rest', text: writeRest(hiddenCount) }]),
+      ]
+        .slice(0, lineCount)
+        .map(({ key, text }, index) => ({
+          key,
+          text: cutText(text, width, labelSize),
+          x: left,
+          y: labelSize * CAPITAL_SHARE + index * line,
+          anchor: 'start',
+          tone: 'name',
+        })),
+  };
+}
+
+function writeAroundPlot(plot: BubblesPlot): PlotRoom {
+  const { size, labelSize, across, upward, sizeTitle, writeRest } = plot;
+  const line = labelSize + LINE_GAP;
+  return {
+    right: size.width,
+    ceiling: line,
+    floor: size.height - line * DOUBLE,
+    hasNumbers: true,
+    writeFrame: (hiddenCount) => {
+      const rest = hiddenCount === 0 ? [] : [writeRest(hiddenCount)];
+      const titleRoom = size.width - measureWidest(rest, labelSize) - TEXT_GAP;
+      return [
+        {
+          key: 'upward title',
+          text: cutText(`${upward.title}, ${sizeTitle}`, titleRoom, labelSize),
+          x: 0,
+          y: labelSize * CAPITAL_SHARE,
+          anchor: 'start',
+          tone: 'name',
+        },
+        {
+          key: 'across title',
+          text: across.title,
+          x: size.width,
+          y: size.height - LINE_GAP,
+          anchor: 'end',
+          tone: 'name',
+        },
+        ...rest.map((text): PlacedText => ({
+          key: 'rest',
+          text,
+          x: size.width,
+          y: labelSize * CAPITAL_SHARE,
+          anchor: 'end',
+          tone: 'name',
+        })),
+      ];
+    },
   };
 }
 
 // @FollowsBlueprint utils-geometry
 export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
-  const { size, labelSize, across, upward, sizeTitle, topSize, writeRest } = plot;
-  const line = labelSize + LINE_GAP;
-  const hasTitleLine = size.height >= TITLE_LINE_FROM;
+  const { size, labelSize, across, upward, topSize } = plot;
+  const isLow = size.height < LOW_PLOT.height && size.width > size.height * LOW_PLOT.fromAspect;
+  const { right, ceiling, floor, hasNumbers, writeFrame } = isLow
+    ? writeBesidePlot(plot)
+    : writeAroundPlot(plot);
   const largest = Math.min(
     LARGEST_RADIUS.most,
     Math.max(LARGEST_RADIUS.least, Math.min(size.width, size.height) * LARGEST_SHARE),
   );
-  const ceiling = line;
-  const floor = size.height - line * (hasTitleLine ? DOUBLE : 1);
   const rows = placeAxis(upward.top, floor - largest, ceiling + largest);
-  const left = measureWidest(rows.ticks.map(upward.writeValue), labelSize) + TEXT_GAP;
+  const numbersWidth = measureWidest(rows.ticks.map(upward.writeValue), labelSize) + TEXT_GAP;
+  const left = hasNumbers ? numbersWidth : 0;
   const columns = placeAxis(
     across.top,
     left + largest,
-    size.width - largest,
+    right - largest,
     measureText(across.writeValue(across.top), labelSize) + TICK_AIR,
   );
+  const ticks = hasNumbers
+    ? { upward: rows.ticks, across: columns.ticks }
+    : { upward: [], across: [] };
   const bubbles = plot.bubbles
     .map(({ key, names, ...bubble }) => ({
       key,
@@ -86,47 +173,13 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
       radius: Math.max(SMALLEST_RADIUS, largest * Math.sqrt(bubble.size / Math.max(1, topSize))),
     }))
     .toSorted((one, other) => other.radius - one.radius);
-  const bounds = { left, right: size.width, top: ceiling, bottom: floor };
-  const names = placeEveryName(bubbles, bounds, labelSize);
-  const hidden = bubbles.length - names.length;
-  const rest = hidden === 0 ? [] : [writeRest(hidden)];
-  const upwardTitleRoom = size.width - measureWidest(rest, labelSize) - TEXT_GAP;
-  const acrossTitleLeft = size.width - measureText(across.title, labelSize);
-  const tickTexts = columns.ticks.flatMap((tick): readonly PlacedText[] => {
-    const text = across.writeValue(tick);
-    const right = columns.place(tick) + measureText(text, labelSize) * HALF;
-    const isHidden = !hasTitleLine && right + TEXT_GAP > acrossTitleLeft;
-    return isHidden
-      ? []
-      : [
-          {
-            key: `across ${tick}`,
-            text,
-            x: columns.place(tick),
-            y: floor + labelSize,
-            anchor: 'middle',
-            tone: 'name',
-          },
-        ];
-  });
-  const frame: readonly PlacedText[] = [
-    {
-      key: 'upward title',
-      text: cutText(`${upward.title}, ${sizeTitle}`, upwardTitleRoom, labelSize),
-      x: 0,
-      y: labelSize * (1 - HALF * HALF),
-      anchor: 'start',
-      tone: 'name',
-    },
-    {
-      key: 'across title',
-      text: across.title,
-      x: size.width,
-      y: size.height - LINE_GAP,
-      anchor: 'end',
-      tone: 'name',
-    },
-    ...rows.ticks.map((tick): PlacedText => ({
+  const names = placeEveryName(
+    bubbles,
+    { left: columns.place(0), right, top: ceiling, bottom: rows.place(0) - NAME_LIFT },
+    labelSize,
+  );
+  const numbers: readonly PlacedText[] = [
+    ...ticks.upward.map((tick): PlacedText => ({
       key: `upward ${tick}`,
       text: upward.writeValue(tick),
       x: left - TEXT_GAP,
@@ -134,26 +187,26 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
       anchor: 'end',
       tone: 'name',
     })),
+    ...ticks.across.map((tick): PlacedText => ({
+      key: `across ${tick}`,
+      text: across.writeValue(tick),
+      x: columns.place(tick),
+      y: floor + labelSize,
+      anchor: 'middle',
+      tone: 'name',
+    })),
   ];
-  const restTexts = rest.map((text): PlacedText => ({
-    key: 'rest',
-    text,
-    x: size.width,
-    y: labelSize * (1 - HALF * HALF),
-    anchor: 'end',
-    tone: 'name',
-  }));
   return {
     grid: [
-      ...[0, ...rows.ticks].map((tick) => ({
+      ...[0, ...ticks.upward].map((tick) => ({
         key: `upward ${tick}`,
         isZero: tick === 0,
         x1: left,
-        x2: size.width,
+        x2: right,
         y1: rows.place(tick),
         y2: rows.place(tick),
       })),
-      ...[0, ...columns.ticks].map((tick) => ({
+      ...[0, ...ticks.across].map((tick) => ({
         key: `across ${tick}`,
         isZero: tick === 0,
         x1: columns.place(tick),
@@ -164,6 +217,10 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
     ],
     bubbles,
     leaders: names.flatMap(({ leader }) => leader ?? []),
-    texts: [...frame, ...tickTexts, ...names.map(({ text }) => text), ...restTexts],
+    texts: [
+      ...writeFrame(bubbles.length - names.length),
+      ...numbers,
+      ...names.map(({ text }) => text),
+    ],
   };
 }

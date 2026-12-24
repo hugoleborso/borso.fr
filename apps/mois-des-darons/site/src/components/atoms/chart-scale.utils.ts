@@ -23,16 +23,17 @@ export function selectRoundScale(
   room: number,
   tickGap: number = TICK_GAP,
 ): ChartScale {
+  const top = Math.max(1, highest);
   const tickCount = Math.min(MOST_TICKS, Math.max(1, Math.floor(room / tickGap)));
-  const smallestStep = Math.max(1, highest / tickCount);
+  const smallestStep = Math.max(1, top / tickCount);
   const magnitude = DECIMAL_BASE ** Math.floor(Math.log10(smallestStep));
-  const step = Math.min(
-    ...ROUND_STEPS.map((round) => round * magnitude).filter((round) => round >= smallestStep),
-  );
-  const steps = Math.max(1, Math.ceil(highest / step));
+  const steps = ROUND_STEPS.map((round) => round * magnitude).filter((step) => step <= top);
+  const step = steps.find((one) => one >= smallestStep) ?? Math.max(...steps);
   return {
-    top: steps * step,
-    ticks: Array.from({ length: steps }, (_, index) => (index + 1) * step),
+    top,
+    ticks: Array.from({ length: Math.floor(top / step) }, (_, index) => (index + 1) * step).slice(
+      -tickCount,
+    ),
   };
 }
 

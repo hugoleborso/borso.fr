@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type BubblesPlot, layoutBubbles } from './bubbles-drawing.utils';
 import {
-  CHART_SIZES,
   DAYS,
   describeNumbers,
   describeTexts,
@@ -9,7 +8,16 @@ import {
   MEMBERS,
   TASKS,
 } from './chart-drawing.test-utils';
-import { measureText, selectLabelSize } from './chart-labels.utils';
+import { selectLabelSize } from './chart-labels.utils';
+
+const PLOT_SIZES = [
+  { width: 330, height: 41 },
+  { width: 330, height: 56 },
+  { width: 340, height: 90 },
+  { width: 340, height: 210 },
+  { width: 960, height: 400 },
+];
+const LEAST_TO_COUNT = 54;
 
 function buildPlot(overrides: Partial<BubblesPlot> = {}): BubblesPlot {
   return {
@@ -48,7 +56,7 @@ const readRadii = (width: number, height: number) =>
 
 // @FollowsBlueprint test-pure-unit
 describe('layoutBubbles', () => {
-  it.each(CHART_SIZES)('names or counts every bubble in $width x $height', (size) => {
+  it.each(PLOT_SIZES)('names or counts every bubble in $width x $height', (size) => {
     const labelSize = selectLabelSize(size);
     for (const categories of [MEMBERS, TASKS, DAYS]) {
       const bubbles = categories.map((category, index) => ({
@@ -63,7 +71,9 @@ describe('layoutBubbles', () => {
       const rest = texts.find(({ key }) => key === 'rest');
       expectReadableTexts(frame, size, labelSize);
       expectReadableTexts(names, size, labelSize);
-      expect(names.length + Number(/\d+/u.exec(rest?.text ?? '0')?.[0])).toBe(categories.length);
+      const counted = Number(/\d+/u.exec(rest?.text ?? '0')?.[0]);
+      const hidden = size.height < LEAST_TO_COUNT ? 0 : categories.length - names.length;
+      expect(counted).toBe(hidden);
       expect(names.length).toBeGreaterThan(0);
       for (const { x, y, radius } of placed) {
         expect(x + radius).toBeLessThanOrEqual(size.width);
@@ -76,26 +86,28 @@ describe('layoutBubbles', () => {
     expect(describeLayout(buildPlot())).toMatchInlineSnapshot(`
       {
         "bubbles": [
-          "bricole 133.7 51.9 7.2",
-          "moustache 332.8 24.2 4",
+          "bricole 100 46.3 7.2",
+          "moustache 231.8 7.2 4",
         ],
         "grid": [
-          "upward 0 true 26.9 340 65.8 65.8",
-          "upward 200 false 26.9 340 38.1 38.1",
-          "across 0 true 34.1 34.1 17 73",
-          "across 5 false 133.7 133.7 17 73",
-          "across 10 false 233.2 233.2 17 73",
-          "across 15 false 332.8 332.8 17 73",
+          "upward 0 true 26.9 239 65.8 65.8",
+          "upward 200 false 26.9 239 26.7 26.7",
+          "across 0 true 34.1 34.1 0 73",
+          "across 5 false 100 100 0 73",
+          "across 10 false 165.9 165.9 0 73",
+          "across 15 false 231.8 231.8 0 73",
         ],
         "leaders": [],
         "texts": [
-          "upward title | Points, taille : réussites | 0,9 start name",
-          "across title | Jours actifs | 340,85 end name",
-          "upward 200 | 200 | 20.9,42.4 end name",
-          "across 5 | 5 | 133.7,85 middle name",
-          "across 10 | 10 | 233.2,85 middle name",
-          "name bricole | Bricole | 143.9,56.3 start floating",
-          "name moustache | Moustache | 261.5,28.5 start floating",
+          "upward title | ↑ Points | 249,9 start name",
+          "across title | → Jours actifs | 249,23 start name",
+          "size title | taille : réussites | 249,37 start name",
+          "upward 200 | 200 | 20.9,31.1 end name",
+          "across 5 | 5 | 100,85 middle name",
+          "across 10 | 10 | 165.9,85 middle name",
+          "across 15 | 15 | 231.8,85 middle name",
+          "name bricole | Bricole | 110.2,50.6 start floating",
+          "name moustache | Moustache | 160.5,11.5 start floating",
         ],
       }
     `);
@@ -147,18 +159,15 @@ describe('layoutBubbles', () => {
     const { texts } = layoutBubbles(buildPlot({ size: { width: 200, height: 90 }, bubbles }));
     expect(describeTexts(texts)).toMatchInlineSnapshot(`
       [
-        "upward title | Points, taille : réussit… | 0,9 start name",
-        "across title | Jours actifs | 200,85 end name",
-        "upward 200 | 200 | 20.9,42.4 end name",
-        "across 5 | 5 | 87,85 middle name",
-        "name 0 | Pren… | 97.2,56.3 start floating",
-        "name 1 | Pren… | 38.4,56.3 start floating",
-        "name 2 | Pren… | 94.2,69.5 start floating",
-        "name 3 | Pren… | 41.4,69.5 start floating",
-        "name 4 | Pren… | 94.2,43 start floating",
-        "name 5 | Pren… | 41.4,43 start floating",
-        "name 6 | Pren… | 67.8,30.1 start floating",
-        "rest | et 5 autres | 200,9 end name",
+        "upward title | ↑ Points | 120,9 start name",
+        "across title | → Jours ac… | 120,23 start name",
+        "size title | taille : réus… | 120,37 start name",
+        "rest | et 9 autres | 120,51 start name",
+        "upward 200 | 200 | 20.9,31.1 end name",
+        "across 10 | 10 | 79.9,85 middle name",
+        "name 0 | Pr… | 67.2,50.6 start floating",
+        "name 1 | Pr… | 64.2,37.4 start floating",
+        "name 2 | Pr… | 44.7,24.4 start floating",
       ]
     `);
   });
@@ -179,52 +188,110 @@ describe('layoutBubbles', () => {
     expect(describeLayout(low)).toMatchInlineSnapshot(`
       {
         "bubbles": [
-          "a 145.2 65.8 4",
+          "a 92.1 65.8 4",
         ],
         "grid": [
-          "upward 0 true 13 340 65.8 65.8",
-          "upward 1 false 13 340 24.2 24.2",
-          "across 0 true 20.2 20.2 17 73",
-          "across 1 false 332.8 332.8 17 73",
+          "upward 0 true 13 207.1 65.8 65.8",
+          "upward 1 false 13 207.1 7.2 7.2",
+          "across 0 true 20.2 20.2 0 73",
+          "across 1 false 199.9 199.9 0 73",
         ],
         "leaders": [],
         "texts": [
-          "upward title | Points, taille : réussites | 0,9 start name",
-          "across title | Points par réussite | 340,85 end name",
-          "upward 1 | 1 | 7,28.5 end name",
-          "name a | a | 152.2,70.1 start floating",
+          "upward title | ↑ Points | 217.1,9 start name",
+          "across title | → Points par réussite | 217.1,23 start name",
+          "size title | taille : réussites | 217.1,37 start name",
+          "upward 1 | 1 | 7,11.5 end name",
+          "across 1 | 1 | 199.9,85 middle name",
+          "name a | a | 97,59.2 start floating",
         ],
       }
     `);
   });
 
-  it('writes the values across that leave a gap before the title they share a line with', () => {
-    const across = {
-      title: 'Jours actifs',
-      top: 15,
-      writeValue: (value: number) => `${value} jours`,
-    };
-    const titleWidth = measureText(across.title, 12);
-    for (let width = 155; width < 420; width += 1) {
-      const plot = buildPlot({ size: { width, height: 90 }, across });
-      const { grid, texts } = layoutBubbles(plot);
-      const ticks = grid.filter(({ key, isZero }) => key.startsWith('across') && !isZero);
-      const fitting = ticks.filter(({ key, x1 }) => {
-        const name = across.writeValue(Number(key.split(' ')[1]));
-        return x1 + measureText(name, 12) / 2 + 6 <= width - titleWidth;
-      });
-      const written = texts.filter(({ key }) => /^across \d/u.test(key));
-      expect(written.map(({ key }) => key)).toEqual(fitting.map(({ key }) => key));
-    }
+  it('leaves the numbers out of a plot too low for them, and says the axes before the rest', () => {
+    const { texts, grid } = layoutBubbles(buildPlot({ size: { width: 340, height: 41 } }));
+    expect(texts.map(({ key }) => key)).toEqual([
+      'upward title',
+      'across title',
+      'size title',
+      'name bricole',
+      'name moustache',
+    ]);
+    expect(grid.map(({ key }) => key)).toEqual(['upward 0', 'across 0']);
+    const lowest = layoutBubbles(buildPlot({ size: { width: 340, height: 10 } }));
+    expect(lowest.texts[0]?.text).toBe('↑ Points');
+    expect(lowest.texts.filter(({ key }) => key.endsWith('title'))).toHaveLength(1);
   });
 
-  it('writes a value whose gap before the title is exact', () => {
-    const plot = buildPlot({
-      size: { width: 72, height: 60 },
-      bubbles: [],
-      across: { title: 'Jour', top: 10, writeValue: () => '' },
-      upward: { title: '', top: 10, writeValue: () => '' },
-    });
-    expect(layoutBubbles(plot).texts.map(({ key }) => key)).toContain('across 5');
+  it.each([
+    [63, 2],
+    [64, 4],
+  ])('at %d px high, draws %d lines or more', (height, atLeast) => {
+    const { grid } = layoutBubbles(buildPlot({ size: { width: 340, height } }));
+    expect(grid.length).toBeGreaterThanOrEqual(atLeast);
+    expect(grid.length > 2).toBe(atLeast > 2);
+  });
+
+  it.each([
+    [{ width: 340, height: 149 }, '↑ Points'],
+    [{ width: 340, height: 150 }, 'Points, taille : réussites'],
+    [{ width: 180, height: 100 }, 'Points, taille : réussites'],
+    [{ width: 181, height: 100 }, '↑ Points'],
+  ])('writes its titles beside a low and wide plot, $width x $height', (size, title) => {
+    expect(layoutBubbles(buildPlot({ size })).texts[0]?.text).toBe(title);
+  });
+
+  it('makes room beside the plot for the widest title, either axis', () => {
+    const title = 'Tâches différentes';
+    const { texts } = layoutBubbles(
+      buildPlot({ upward: { title, top: 300, writeValue: String }, sizeTitle: '' }),
+    );
+    expect(texts[0]?.text).toBe(`↑ ${title}`);
+  });
+
+  it('writes the count of a high plot in its corner, clear of the title', () => {
+    const bubbles = Array.from({ length: 30 }, (_, index) => ({
+      key: String(index),
+      names: [`Prendre rendez-vous ${index}`],
+      x: 5,
+      y: 100,
+      size: 100,
+    }));
+    const { texts } = layoutBubbles(buildPlot({ size: { width: 200, height: 150 }, bubbles }));
+    const corner = texts.filter(({ key }) => key === 'upward title' || key === 'rest');
+    expect(describeTexts(corner)).toMatchInlineSnapshot(`
+      [
+        "upward title | Points, taille : réuss… | 0,9 start name",
+        "rest | et 26 autres | 200,9 end name",
+      ]
+    `);
+    expectReadableTexts(corner, { width: 200, height: 150 }, 12);
+  });
+
+  it('cuts a title beside the plot at two fifths of the width', () => {
+    const across = { title: 'Une mesure au nom interminable', top: 15, writeValue: String };
+    const { texts } = layoutBubbles(buildPlot({ size: { width: 240, height: 90 }, across }));
+    const title = texts.find(({ key }) => key === 'across title');
+    expect(title?.x).toBe(144);
+    expect(title?.text).toMatch(/^→ Une.*…$/u);
+  });
+
+  it.each(PLOT_SIZES)('writes no name over an axis in $width x $height', (size) => {
+    const labelSize = selectLabelSize(size);
+    const bubbles = MEMBERS.map((member, index) => ({
+      ...member,
+      x: index % 3,
+      y: index * 6,
+      size: 20,
+    }));
+    const { texts, grid, bubbles: placed } = layoutBubbles(buildPlot({ size, labelSize, bubbles }));
+    const [axis] = grid;
+    const names = texts.filter(({ tone }) => tone === 'floating');
+    expect(placed).toHaveLength(MEMBERS.length);
+    expect(names.length).toBeGreaterThan(0);
+    for (const { y } of names) expect(y).toBeLessThan(axis?.y1 ?? 0);
+    const upwardAxis = grid.find(({ key }) => key === 'across 0');
+    for (const { x } of names) expect(x).toBeGreaterThan(upwardAxis?.x1 ?? size.width);
   });
 });

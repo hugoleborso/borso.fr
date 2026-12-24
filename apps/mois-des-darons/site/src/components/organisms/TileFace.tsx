@@ -8,8 +8,16 @@ import { useBoardWording } from '../../lib/board-data/board-wording.hook';
 import { BoardDrawing } from './BoardDrawing';
 
 const LOOK_BY_ACTION = {
-  enlarge: { cursor: 'cursor-zoom-in', title: 'line-clamp-3' },
-  edit: { cursor: 'cursor-pointer', title: 'line-clamp-1 lg:line-clamp-3' },
+  enlarge: {
+    cursor: 'cursor-zoom-in',
+    title: 'line-clamp-3',
+    wideTitle: 'line-clamp-1 [@container(min-height:5rem)]:line-clamp-3',
+  },
+  edit: {
+    cursor: 'cursor-pointer',
+    title: 'line-clamp-1 lg:line-clamp-3',
+    wideTitle: 'line-clamp-1 lg:line-clamp-3',
+  },
 } as const;
 
 interface TileFaceProps {
@@ -49,7 +57,7 @@ export function TileFace({
     <div
       onClick={onOpen}
       className={clsx(
-        'relative flex min-h-0 flex-1 flex-col gap-1 overflow-clip px-2.5 py-2 lg:gap-2 lg:px-4 lg:py-3',
+        'relative flex min-h-0 flex-1 flex-col gap-1 overflow-clip @container-size px-2.5 py-2 lg:gap-2 lg:px-4 lg:py-3',
         look.cursor,
       )}
     >
@@ -65,7 +73,7 @@ export function TileFace({
         <h2
           className={clsx(
             'shrink-0 text-[0.8125rem] leading-[1.15] font-bold wrap-break-word lg:text-base lg:leading-tight',
-            look.title,
+            component.cells === 1 ? look.title : look.wideTitle,
           )}
         >
           {title}
