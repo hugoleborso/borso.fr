@@ -370,6 +370,21 @@ describe('two writes at the same instant', () => {
     expect((await readOnlyBoard(member.browser))?.published).toEqual(FIRST);
   });
 
+  it('keeps one copy waiting when an author proposes from two devices', async () => {
+    const { author, board } = await setUpBoard();
+    const [first, second] = await runSecondWhileFirstWaitsOnHold(
+      holdBoardRow(board.id),
+      async () => await askProposal(author.browser, board.id, FIRST),
+      async () => await askProposal(author.browser, board.id, SECOND),
+    );
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect(await readOnlyBoard(author.browser)).toMatchObject({
+      draft: SECOND,
+      waiting: { content: SECOND },
+    });
+    expect(await listOutcomes()).toEqual(['replaced', null]);
+  });
+
   it('never publishes a copy its author is replacing, and keeps one that was accepted first', async () => {
     const { author, admin, board } = await setUpBoard();
     const versionId = await proposeBoard(author.browser, board.id, FIRST);

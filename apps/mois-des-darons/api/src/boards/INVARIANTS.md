@@ -27,9 +27,11 @@ Held by: `boards.controller.test.ts` › tell the board, the copy and the outcom
 Held by: `boards.controller.test.ts` › never moves the published copy while its author edits, proposes and is refused
 - A waiting version reaches its author and the admins alone.
 Held by: `boards.controller.test.ts` › saves and freezes what the author had on screen, and shows it to them and the admins alone
-- A board has one waiting version and one published version at most. Proposing,
-  deciding and deleting each write the board row, so two of them at the same
-  instant run one after the other.
+- A board has one waiting version at most, even when its author proposes from two
+  devices at the same instant.
+Held by: `boards.controller.test.ts` › keeps one copy waiting when an author proposes from two devices
+- A board has one published version at most. Proposing, deciding and deleting each
+  write the board row, so two of them at the same instant run one after the other.
 Held by: `boards.controller.test.ts` › never publishes a copy its author is replacing, and keeps one that was accepted first
 - A version is decided once.
 Held by: `boards.controller.test.ts` › lets one of two decisions through
