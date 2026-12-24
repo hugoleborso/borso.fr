@@ -23,7 +23,7 @@ recurs: [a-config-change-no-mutation-run-read, vitest-5-ran-no-test-against-any-
 | | Seen | Expected |
 | --- | --- | --- |
 | Talos, `full-suite` [run 51492959127](https://github.com/hugoleborso/borso.fr/actions/runs/51492959127) | 41 tests in the dry run, score 4.31 | 1,374 tests, score 100, as on run 51477574105 |
-| Pragma, same run | 176 tests, score 3.94 | 3,993 tests (measured here, outside Stryker) |
+| Pragma, same run | 176 tests, score 3.94 | 3,970 tests, as on run 51477574105 |
 
 ## Causal chain
 
@@ -75,4 +75,4 @@ The same config passes 152 files and 1,374 tests when Vitest runs in `apps/talos
 2 suite(s) failed to load, and Stryker drops them without a word. […] First: api/src/development-server.core.test.ts: Cannot find module '/@fs/home/user/borso.fr/packages/shared/build/jsdom-missing-apis.setup.js'
 ```
 
-**Similar instances:** `grep -n setupFiles apps/*/vitest.mutation.config.ts` finds two more, in borso.fr and Borsouvertures, both inside their own folder. Every workspace is being dry-run under the new check. Banana Rush and borso.fr passed, and the others had not finished when this line was written.
+**Similar instances:** `grep -n setupFiles apps/*/vitest.mutation.config.ts` finds two more, in borso.fr and Borsouvertures, both inside their own folder. All 12 workspaces were then dry-run whole under the new check and passed, Talos with 1,374 tests and Pragma with 3,970, so no other suite was being dropped.

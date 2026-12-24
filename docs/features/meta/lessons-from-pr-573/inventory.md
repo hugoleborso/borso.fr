@@ -2,7 +2,7 @@
 
 Swept in a session of its own. The shipping session, `session_01K69KnDPaKrs3rkHNqMwgT5`, held 319,327 tokens after the merge, over the 250,000 threshold.
 
-Sources: the one line of the friction log, the operator's five messages in `operator-messages.md`, the three commits, the two red CI runs, and the shipping session's turns from 03:55 to 04:19 UTC, which cover the whole pull request. Its earlier turns built a private dashboard and were not read. The pull request had no validation report and no comment. No other `kaizen` pull request was open. Rows 11 to 13 come from this sweep's own start.
+Sources: the one line of the friction log, the operator's five messages in `operator-messages.md`, the three commits, the two red CI runs, and the shipping session's turns from 03:55 to 04:19 UTC, which cover the whole pull request. Its earlier turns built a private dashboard and were not read. The pull request had no validation report and no comment. No other `kaizen` pull request was open. Rows 11 to 14 come from this sweep's own start.
 
 | # | When | Friction | Sources / evidence | Cause | Elsewhere | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -19,3 +19,4 @@ Sources: the one line of the friction log, the operator's five messages in `oper
 | 11 | sweep | `main` red since PR #572, on the mutation of Pragma and Talos | full-suite run 51492959127, session start | Their setup file is refused inside Stryker's sandbox, and Stryker drops a suite that fails to load | #572's own dry run passed on 41 and 176 tests | dantotsu: the-dry-run-that-passed-on-41-tests-of-1374 |
 | 12 | sweep | The testing standard still said coverage cannot be read from a changed-only run | `docs/standards/10-testing.md`, *Rule* | PR #238 corrected the comment and not the standard | row 01 | merge into the-coverage-gap-its-own-entry-had-named |
 | 13 | sweep | Reading the shipping session printed knowledge entries on DSQL, jsdom and OIDC that this sweep does not touch | hook output, 04:20 to 04:27 | The output triggers match another session's commands and logs | none | no-op, already covered: `reading-another-sessions-transcript-with-list-events.md` says a spill fires them |
+| 14 | sweep | A change to a shared Stryker file would have stopped CI: the dry runs of all 12 workspaces add up to about 15 minutes, in one job of 10 | dry-run times in full-suite run 51507887960; `scripts/mutate-changed.sh` | The first shard carried every dry run, sized when there were fewer workspaces | none | fixed: this sweep, each dry run gets a shard of its own |
