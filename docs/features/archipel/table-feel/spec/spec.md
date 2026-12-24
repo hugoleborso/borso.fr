@@ -113,6 +113,14 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     change, and nobody can accept the old terms from then on. Sending the draft
     replaces the offer. Cancelling it leaves no offer open.
 
+### Stealing
+
+21. When the robber or the pirate lands where only one player can be robbed, the
+    card is stolen at once, with no sheet and no press. The sheet still opens
+    when two players or more can be robbed. The log and the replay show the steal
+    as before, and a game already waiting on such a choice when this ships goes
+    on by itself.
+
 ## Out of scope
 
 - The rules, the bots' choices other than behaviour 19, and the look of the
