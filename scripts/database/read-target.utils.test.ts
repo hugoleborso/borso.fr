@@ -27,11 +27,12 @@ describe('decideReadTarget', () => {
     });
   });
 
-  it('accepts the other three readable applications', () => {
-    expect(decideReadTarget('last-loop-lepin', 'prod').accepted).toBe(true);
-    expect(decideReadTarget('banana-rush', 'prod').accepted).toBe(true);
-    expect(decideReadTarget('borsouvertures', 'prod').accepted).toBe(true);
-  });
+  it.each(['last-loop-lepin', 'banana-rush', 'skull-king', 'borsouvertures', 'mois-des-darons'])(
+    'accepts %s in production',
+    (app) => {
+      expect(decideReadTarget(app, 'prod').accepted).toBe(true);
+    },
+  );
 
   it('refuses talos by name, pointing at its own agent API', () => {
     expect(refusalFor('talos', 'prod')).toContain('POST /api/agent/sql');
