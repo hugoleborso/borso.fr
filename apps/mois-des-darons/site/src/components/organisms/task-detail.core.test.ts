@@ -25,10 +25,13 @@ const TASK_FACTS = {
   submittedAt: '2027-01-16T12:00:00.000Z',
 } as const;
 
-function buildOpenTask(ownVote: Vote | null): Task {
+function buildOpenTask(
+  ownVote: Vote | null,
+  closesAt: string | null = '2027-01-18T00:00:00.000Z',
+): Task {
   return {
     ...TASK_FACTS,
-    status: { kind: 'voting', closesAt: '2027-01-18T00:00:00.000Z' },
+    status: { kind: 'voting', closesAt },
     ownVote,
   };
 }
@@ -55,6 +58,14 @@ describe('selectVoteSection', () => {
     expect(selectVoteSection(buildOpenTask(OWN_VOTE), ADMIN)).toEqual({
       kind: 'own',
       ownVote: OWN_VOTE,
+      canVote: true,
+    });
+  });
+
+  it('asks an admin for the first points of a vote without a closing time', () => {
+    expect(selectVoteSection(buildOpenTask(null, null), ADMIN)).toEqual({
+      kind: 'own',
+      ownVote: null,
       canVote: true,
     });
   });

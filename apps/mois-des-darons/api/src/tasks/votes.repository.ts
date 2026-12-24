@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { authUserTable, taskTable, taskVoteTable } from '../database/schema';
-import type { StoredVote } from './task-view.core';
+import type { StoredTask, StoredVote } from './task-view.core';
 
 type VoteRow = typeof taskVoteTable.$inferInsert;
 
@@ -13,6 +13,7 @@ function selectVotesWithAdmin(executor: DatabaseExecutor) {
       adminPseudo: authUserTable.name,
       kind: taskVoteTable.kind,
       points: taskVoteTable.points,
+      castAt: taskVoteTable.castAt,
     })
     .from(taskVoteTable)
     .innerJoin(authUserTable, eq(authUserTable.id, taskVoteTable.adminId))
@@ -25,16 +26,24 @@ export async function runVoteTransaction<Result>(
   return await getDatabase().transaction(work);
 }
 
-export async function lockSubmittedAt(
+export async function lockTask(
   executor: DatabaseExecutor,
   taskId: string,
-): Promise<Date | null> {
+): Promise<Pick<StoredTask, 'firstPointsAt'> | null> {
   const [row] = await executor
-    .select({ submittedAt: taskTable.submittedAt })
+    .select({ firstPointsAt: taskTable.firstPointsAt })
     .from(taskTable)
     .where(eq(taskTable.id, taskId))
     .for('update');
-  return row?.submittedAt ?? null;
+  return row ?? null;
+}
+
+export async function saveFirstPointsAt(
+  executor: DatabaseExecutor,
+  taskId: string,
+  firstPointsAt: Date | null,
+): Promise<void> {
+  await executor.update(taskTable).set({ firstPointsAt }).where(eq(taskTable.id, taskId));
 }
 
 export async function listVoteRows(): Promise<StoredVote[]> {

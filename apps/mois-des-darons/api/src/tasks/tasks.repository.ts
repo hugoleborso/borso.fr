@@ -15,6 +15,7 @@ function selectTasksWithProposer() {
       proposedBy: taskTable.proposedBy,
       proposerPseudo: authUserTable.name,
       submittedAt: taskTable.submittedAt,
+      firstPointsAt: taskTable.firstPointsAt,
     })
     .from(taskTable)
     .innerJoin(authUserTable, eq(authUserTable.id, taskTable.proposedBy));
