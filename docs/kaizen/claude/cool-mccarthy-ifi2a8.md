@@ -21,3 +21,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 09:26] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-24 09:48] `visual-mois-des-darons-2026-12-24-0945` touch-tap exits 1 with « the target's centre stayed covered by <svg> » on a chart tile; the same touch on 'main section svg' opens the tile (where: scripts/phone.sh touch 'button[aria-label^="Agrandir"]')
 - [2026-12-24 10:15] `visual-mois-des-darons-2026-12-24-0955` the scripts of the previous validation run hold its worktree path, session names and a wait on nav, and had to be rewritten with sed before they ran (where: scratchpad scripts copied from visual-mois-des-darons-2026-12-24-0945)
+- [2026-12-24 10:20] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
