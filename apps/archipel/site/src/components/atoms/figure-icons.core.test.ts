@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ICON_OF_CONCEPT } from './game-icons.core';
-import { FIGURE_OF_CONCEPT, isFigureConcept, listIconFigures } from './figure-icons.core';
+import {
+  FIGURE_OF_CONCEPT,
+  isFigureConcept,
+  listIconFigures,
+  showCardByFigure,
+} from './figure-icons.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('FIGURE_OF_CONCEPT', () => {
@@ -27,6 +32,20 @@ describe('isFigureConcept', () => {
     expect(isFigureConcept('award.largest-army')).toBe(false);
     expect(isFigureConcept('progress-card.free-roads')).toBe(false);
     expect(isFigureConcept('development-card.road-building')).toBe(false);
+  });
+});
+
+describe('showCardByFigure', () => {
+  it('shows a card that gives a road, a wall or a city by that piece', () => {
+    expect(showCardByFigure('development-card.road-building')).toBe('action.place-road');
+    expect(showCardByFigure('progress-card.free-roads')).toBe('action.place-road');
+    expect(showCardByFigure('progress-card.free-city-wall')).toBe('action.build-city-wall');
+    expect(showCardByFigure('progress-card.cheaper-city')).toBe('action.place-city');
+  });
+
+  it('leaves any other card its own symbol', () => {
+    expect(showCardByFigure('progress-card.remove-road')).toBe('progress-card.remove-road');
+    expect(showCardByFigure('development-card.knight')).toBe('development-card.knight');
   });
 });
 

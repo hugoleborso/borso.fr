@@ -36,3 +36,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 10:57] `polish` The file listed three glyphs the icon registry no longer holds and lacked seventeen bundled ones, and no check failed. (where: apps/archipel/CREDITS.md)
 - [2026-12-24 10:57] `polish` With an empty file list, oxfmt formatted the whole repository instead of doing nothing. (where: pnpm exec oxfmt $F)
 - [2026-12-24 11:06] `hook:validation-runs-as-its-agent` a visual recheck in docs/features/archipel/table-feel/validation does not name its test data (where: Agent)
+- [2026-12-24 11:41] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash cat > /tmp/claude-0/edit2.py <<'E' f='/home/user/borso.fr/.claude/worktrees/agent-a71628d0a8045279d/ …  $(git diff --name-only --relative) ; pnpm run test:browser table-content -t "apart" 2>&1 | tail -60)
+- [2026-12-24 11:58] `last` no-french-identifiers refused PIECE_OF_CARD and showCardByPiece, where piece is the English game word the spec and the concept piece.blocker use (where: apps/archipel/site/src/components/atoms/figure-icons.core.ts:42)

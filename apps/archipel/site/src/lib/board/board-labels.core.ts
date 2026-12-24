@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import { showCardByFigure } from '@site/components/atoms/figure-icons.core';
 import type { IconConcept, ShownConcept } from '@site/components/atoms/game-icons.core';
 import {
   type BoardActionType,
@@ -64,6 +65,6 @@ export function readSecondStep(actions: readonly Action[]): SecondStep {
 export function readChoiceConcept(action: Action): ShownConcept {
   if (isBlockerMove(action)) return isPirateMove(action) ? 'piece.pirate' : 'piece.blocker';
   return action.type === 'play-progress-card'
-    ? `progress-card.${action.card.kind}`
+    ? showCardByFigure(`progress-card.${action.card.kind}` as const)
     : `action.${action.type}`;
 }

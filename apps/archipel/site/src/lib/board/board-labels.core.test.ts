@@ -75,7 +75,15 @@ describe('readChoiceConcept', () => {
     ]);
   });
 
-  it('draws a progress card by its kind and any other action by its type', () => {
+  it('draws the card of a free wall or a cheaper city by the piece it gives', () => {
+    const plays: readonly Action[] = [
+      { type: 'play-progress-card', card: { kind: 'free-city-wall', vertex: 2 } },
+      { type: 'play-progress-card', card: { kind: 'cheaper-city', vertex: 2 } },
+    ];
+    expect(plays.map(readChoiceConcept)).toEqual(['action.build-city-wall', 'action.place-city']);
+  });
+
+  it('draws any other progress card by its kind and any other action by its type', () => {
     expect(
       readChoiceConcept({ type: 'play-progress-card', card: { kind: 'place-merchant', tile: 2 } }),
     ).toBe('progress-card.place-merchant');

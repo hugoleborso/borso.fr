@@ -1,4 +1,5 @@
 import type { GameState } from '@domain/game-state.types';
+import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
 import type { BlockerKind } from '@domain/sea/sea.types';
 import {
   BOARD_FIXTURE_NAMES,
@@ -34,6 +35,8 @@ const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
 const CORNER_ROUNDING = 2;
 const UNSEEN_DIFFERENCE = 1;
+const TURN_MARK_RING = 1;
+const AWARD_COUNTS = [0, 1, 2, 3] as const;
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
   { site: null, browser: null };
@@ -54,6 +57,31 @@ function holdEveryAward(state: GameState): GameState {
     ...state,
     awards: { ...state.awards, longestRoad: 0, largestArmy: 0 },
     cities: cities === null ? null : { ...cities, merchant },
+  };
+}
+
+function startCities(seatCount: SeatCount): GameState {
+  const midgame = driveFixtureGame({ ...makeFixtureSettings('cities'), seatCount }, 'midgame');
+  return dealTo({ ...midgame, phase: 'main', pending: [] }, HAND);
+}
+
+function giveAwards(
+  state: GameState,
+  holder: SeatIndex,
+  count: number,
+  turn: SeatIndex,
+): GameState {
+  const { cities } = state;
+  if (cities === null) throw new Error('no cities in this game');
+  return {
+    ...state,
+    turn: { seat: turn, number: 40, hasRolled: true, buildWindow: null },
+    awards: {
+      ...state.awards,
+      longestRoad: count > 0 ? holder : null,
+      largestArmy: count > 1 ? holder : null,
+    },
+    cities: { ...cities, merchant: count > 2 ? { seat: holder, tile: 0 } : null },
   };
 }
 
@@ -107,6 +135,52 @@ async function listSpills(page: Page): Promise<string[]> {
       return spilled.map((part) => `${tile.ariaLabel ?? ''}: ${part.outerHTML.slice(0, 80)}`);
     });
   });
+}
+
+async function measurePanels(page: Page) {
+  return await page.evaluate((ring) => {
+    const panels = [...document.querySelectorAll('button[data-seat]')];
+    return panels.map((panel) => {
+      const frame = panel.getBoundingClientRect();
+      const [header, row] = panel.children;
+      const parts = [
+        ...(header?.children ?? []),
+        ...[row?.firstElementChild, row?.lastElementChild].filter(
+          (part) => part instanceof Element,
+        ),
+        ...panel.querySelectorAll('[data-turn-mark], [data-award]'),
+      ].map((part) => {
+        const { left, right, top, bottom } = part.getBoundingClientRect();
+        const bleed = part.matches('[data-turn-mark]') ? ring : 0;
+        const name = part.outerHTML.slice(0, 60);
+        return { name, left: left - bleed, right: right + bleed, top, bottom: bottom + bleed };
+      });
+      const spilled = parts.filter(
+        ({ left, right, top, bottom }) =>
+          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+      );
+      const overlaps = parts.flatMap((one, index) =>
+        parts
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              one.left < other.right &&
+              other.left < one.right &&
+              one.top < other.bottom &&
+              other.top < one.bottom,
+          )
+          .map((other) => `${one.name} / ${other.name}`),
+      );
+      return {
+        seat: Number(panel.getAttribute('data-seat')),
+        size: [frame.x, frame.y, frame.width, frame.height],
+        cards: Number(row?.lastElementChild?.textContent),
+        awards: panel.querySelectorAll('[data-award]').length,
+        marks: panel.querySelectorAll('[data-turn-mark]').length,
+        faults: [...spilled.map(({ name }) => name), ...overlaps],
+      };
+    });
+  }, TURN_MARK_RING);
 }
 
 async function measureThrow(page: Page) {
@@ -186,6 +260,30 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(least);
     await table.close();
   });
+
+  it.each([4, 5, 6] as const)(
+    'keeps the coin, the turn, the awards and the cards of each panel apart, with %s seats',
+    async (seatCount) => {
+      const opening = startCities(seatCount);
+      const table = await openStage(opening, viewport);
+      const sizes = new Set<string>();
+      for (const holder of [1, 2] as const) {
+        for (const count of AWARD_COUNTS) {
+          const revision = table.read().revision + 1;
+          await table.show({ ...giveAwards(opening, holder, count, 1), revision });
+          const panels = await measurePanels(table.page);
+          sizes.add(JSON.stringify(panels.map(({ size }) => size)));
+          expect(panels).toHaveLength(seatCount - 1);
+          expect(panels.flatMap(({ faults }) => faults)).toEqual([]);
+          expect(Math.min(...panels.map(({ cards }) => cards))).toBeGreaterThanOrEqual(10);
+          expect(panels.find(({ seat }) => seat === holder)?.awards).toBe(count);
+          expect(panels.filter(({ marks }) => marks > 0).map(({ seat }) => seat)).toEqual([1]);
+        }
+      }
+      expect(sizes.size).toBe(1);
+      await table.close();
+    },
+  );
 
   it.each(['base', 'cities'] as const)('keeps a whole %s throw inside the board', async (name) => {
     const opening = startMain(name, 0);

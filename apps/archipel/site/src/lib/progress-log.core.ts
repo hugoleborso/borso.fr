@@ -1,5 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
+import { showCardByFigure } from '@site/components/atoms/figure-icons.core';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { Described, LogPart } from './log-entries.core';
 
@@ -27,7 +28,10 @@ interface ProgressDescribed extends Omit<Described, 'sentence'> {
   readonly sentence: ProgressSentence;
 }
 
-const icon = (concept: ShownConcept): LogPart => ({ kind: 'icon', concept });
+const icon = (concept: ShownConcept): LogPart => ({
+  kind: 'icon',
+  concept: showCardByFigure(concept),
+});
 
 // @FollowsBlueprint core-view-projection
 export function describeProgressRecord(action: ProgressRecordAction): ProgressDescribed {

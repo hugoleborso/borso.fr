@@ -39,6 +39,19 @@ export function listIconFigures(concept: FigureConcept): readonly IconFigure[] {
   return concept === 'marker.road-length' ? [figure, NEXT_ROAD] : [figure];
 }
 
+const FIGURE_OF_CARD: ReadonlyMap<string, FigureConcept> = new Map([
+  ['development-card.road-building', 'action.place-road'],
+  ['progress-card.free-roads', 'action.place-road'],
+  ['progress-card.free-city-wall', 'action.build-city-wall'],
+  ['progress-card.cheaper-city', 'action.place-city'],
+]);
+
+export function showCardByFigure<Concept extends string>(
+  concept: Concept,
+): Concept | FigureConcept {
+  return FIGURE_OF_CARD.get(concept) ?? concept;
+}
+
 export function isFigureConcept(concept: string): concept is FigureConcept {
   return concept in FIGURE_OF_CONCEPT;
 }
