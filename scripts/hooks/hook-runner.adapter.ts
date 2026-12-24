@@ -3,7 +3,7 @@
  */
 // @FollowsBlueprint adapter-external-service
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   type Check,
@@ -17,6 +17,7 @@ import {
   selectChecksFor,
   type Verdict,
 } from './check.core.ts';
+import { FIRING_LOG, listFirings, renderFiringLines } from './firings.core.ts';
 
 const PROJECT_DIRECTORY =
   process.env['CLAUDE_PROJECT_DIR'] ?? resolve(import.meta.dirname, '..', '..');
@@ -71,15 +72,35 @@ function logRefusals(outcome: HookOutcome, input: HookInput, checkout: string): 
   }
 }
 
+function recordFirings(
+  checks: readonly Check[],
+  verdicts: readonly Verdict[],
+  input: HookInput,
+  checkout: string,
+): void {
+  const firings = listFirings(checks, verdicts);
+  if (input.session_id === undefined || firings.length === 0) return;
+  const shared = runIn(checkout)('git', [
+    'rev-parse',
+    '--path-format=absolute',
+    '--git-common-dir',
+  ]);
+  if (shared.status !== 0) return;
+  try {
+    appendFileSync(join(shared.stdout.trim(), FIRING_LOG), renderFiringLines(firings, new Date()));
+  } catch (error) {
+    process.stderr.write(`[hook-error] firing not recorded: ${String(error)}\n`);
+  }
+}
+
 export function runHook(checksByEvent: Readonly<Record<HookEvent, readonly Check[]>>): void {
   const input: HookInput = JSON.parse(readFileSync(0, 'utf8'));
-  const checks = checksByEvent[input.hook_event_name] ?? [];
+  const checks = selectChecksFor(checksByEvent[input.hook_event_name] ?? [], input.tool_name);
   const checkout = locateCallerCheckout(input);
-  const verdicts = selectChecksFor(checks, input.tool_name).map((check) =>
-    runSafely(check, input, checkout),
-  );
+  const verdicts = checks.map((check) => runSafely(check, input, checkout));
   const outcome = renderOutcome(input, verdicts);
   logRefusals(outcome, input, checkout);
+  recordFirings(checks, verdicts, input, checkout);
   process.stdout.write(outcome.stdout);
   process.stderr.write(outcome.stderr);
   process.exitCode = outcome.exitCode;

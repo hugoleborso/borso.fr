@@ -135,6 +135,7 @@ describe('kaizen.sh balance', () => {
       'docs/adr/a.md': lines(9),
       'docs/dantotsus/a.md': lines(9),
       'docs/operator-backlog/a.md': lines(9),
+      'docs/quality/hook-firings/a.tsv': lines(9),
       'pnpm-lock.yaml': lines(9),
       'infra/test/__snapshots__/a.json': lines(9),
       'a.sh': lines(3),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
+import { ACTED, type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import { agentWorkFolder, listWorkFolders } from './agent-work-folder.core.ts';
 
 interface RecordedCall {
@@ -57,7 +57,7 @@ describe('agentWorkFolder', () => {
         agentCall({ prompt: `Use ${SCRATCHPAD}/b and ${SCRATCHPAD}/a.` }),
         recordingWorld(calls),
       ),
-    ).toBe(PASS);
+    ).toBe(ACTED);
     expect(calls).toEqual([
       { command: 'mkdir', args: ['-p', `${SCRATCHPAD}/a.`, `${SCRATCHPAD}/b`] },
     ]);
@@ -80,14 +80,15 @@ describe('agentWorkFolder', () => {
   });
 
   it.each([
-    ['a validator with its own folder', `work_dir: ${SCRATCHPAD}/visual-pragma-1200`],
+    ['a validator with its own folder', `work_dir: ${SCRATCHPAD}/visual-pragma-1200`, ACTED],
     [
       'a workflow brief, which writes the scratchpad as a placeholder',
       'in <scratchpad>/visual-01/',
+      PASS,
     ],
-  ])('passes %s', (_shape, prompt) => {
+  ])('passes %s', (_shape, prompt, verdict) => {
     const brief = { prompt, subagent_type: 'visual-validator' };
-    expect(agentWorkFolder.run(agentCall(brief), recordingWorld([]))).toBe(PASS);
+    expect(agentWorkFolder.run(agentCall(brief), recordingWorld([]))).toBe(verdict);
   });
 
   it('runs nothing when the brief names no folder or carries no prompt text', () => {

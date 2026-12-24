@@ -115,4 +115,5 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 ## Deeper references
 
 - Maps `docs/architecture/README.md`, AWS setup `docs/aws-setup.md`, root-cause analyses `docs/dantotsus/` (`/dantotsu`).
+- `node scripts/hooks/firings.ts report` counts how often each Claude hook fired, and the ones that never did.
 - `docs/knowledge/` entries are printed by a hook when they apply. Read them when printed.
