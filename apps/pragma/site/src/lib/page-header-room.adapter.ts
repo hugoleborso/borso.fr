@@ -10,8 +10,9 @@ const SCENE_OR_PAGE = 'dialog, html';
 
 function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
   return (element) => {
-    const holder = element?.closest<HTMLElement>(holderSelector);
-    if (element === null || !holder) return undefined;
+    if (element === null) return undefined;
+    const holder = element.closest<HTMLElement>(holderSelector);
+    if (holder === null) return undefined;
     const { style } = holder;
     const writeHeight = (): void => {
       style.setProperty(property, `${element.getBoundingClientRect().height}px`);

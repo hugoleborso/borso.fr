@@ -100,7 +100,7 @@ const LOOK_BY_LAYOUT = {
       'flex flex-col gap-3.5 bg-stage-bg px-5.5 pt-5.5 pb-3.5 text-stage-ink ' +
       OPENING_CLASS +
       ' ' +
-      'ticket-split:min-h-140 ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
+      'ticket-split:min-h-[min(35rem,calc(var(--screen-height)-9.5rem))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
     dayRow:
       'flex items-center gap-4 ticket-split:flex-col ticket-split:items-start ticket-split:gap-6',
     day: 'text-ticket-day-hero ticket-split:text-ticket-day-giant',

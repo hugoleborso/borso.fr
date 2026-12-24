@@ -44,6 +44,7 @@ export interface TaskFormProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const PLAIN_LABEL_CLASS = `${LABEL_CLASS} [@media(height<38rem)]:sr-only`;
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
@@ -108,7 +109,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2">
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 [@media(height<38rem)]:gap-1">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -127,8 +128,13 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             )}
           </form.Field>
         </div>
-        <div className={composeClassName(FIELD_CLASS, 'min-h-20 shrink!')}>
-          <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
+        <div
+          className={composeClassName(
+            FIELD_CLASS,
+            'min-h-20 shrink! [@media(height<38rem)]:min-h-14',
+          )}
+        >
+          <span className={PLAIN_LABEL_CLASS}>{t('tasks.assignee')}</span>
           <form.Field name="assigneeId">
             {(field) => (
               <ul
@@ -167,7 +173,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           </form.Field>
         </div>
         <div className={FIELD_CLASS}>
-          <span className={LABEL_CLASS}>{t('tasks.status')}</span>
+          <span className={PLAIN_LABEL_CLASS}>{t('tasks.status')}</span>
           <form.Field name="status">
             {(field) => (
               <div className="flex flex-wrap gap-1" role="group">

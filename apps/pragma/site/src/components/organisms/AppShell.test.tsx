@@ -12,6 +12,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { BottomActions } from '../atoms/BottomActions';
 import { AppShell } from './AppShell';
 
 const SIGNED_IN = {
@@ -91,6 +92,25 @@ describe('the application shell', () => {
     expect(shell?.className).not.toContain('dvh');
     const tokens = readFileSync(join(import.meta.dirname, '../../styles/tokens.css'), 'utf8');
     expect(tokens).toContain('--screen-height: calc(100svh - var(--failure-notice-height, 0px));');
+  });
+
+  it('leaves the room of the tab bar to the buttons of a page that fits, so its last line can scroll clear of them', () => {
+    const { container } = render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <AppShell />
+          <BottomActions>
+            <button type="button">Save</button>
+          </BottomActions>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const main = container.querySelector('main');
+    expect(main?.classList.contains('has-[[data-fits-screen]_[data-bottom-room]]:pb-0')).toBe(true);
+    const room = container.querySelector('[data-bottom-room]');
+    expect(
+      room?.classList.contains('in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))]'),
+    ).toBe(true);
   });
 
   it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {

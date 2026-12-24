@@ -177,7 +177,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
   return (
     <SceneStage label={t('scene.title')} onClose={leaveScene} onKeyDown={readKey}>
       <FailureNotice place="in-scene" />
-      <header className="shrink-0 flex flex-col gap-3 px-4 sm:px-8 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line lg:flex-row lg:items-center lg:gap-6">
+      <header className="shrink-0 flex flex-col gap-3 px-4 sm:px-8 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line phone-landscape:flex-row phone-landscape:items-center phone-landscape:gap-4 phone-landscape:px-4 phone-landscape:pt-2 phone-landscape:pb-2 lg:flex-row lg:items-center lg:gap-6">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <Button
             variant="stage"
@@ -246,7 +246,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         ref={attachSceneScrollBody}
         data-text-viewer
         {...swipeHandlers}
-        className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
+        className="flex-1 overflow-y-auto px-4 sm:px-10 py-5 phone-landscape:py-2"
         style={{ fontSize: `${preferences.fontSizePx}px` }}
       >
         {setlistEntries.length === 0 ? (

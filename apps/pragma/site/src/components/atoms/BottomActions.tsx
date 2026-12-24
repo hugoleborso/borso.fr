@@ -9,11 +9,14 @@ const STRIP_CLASS =
   'flex items-center justify-end gap-2 bg-linear-to-t from-paper from-60% to-transparent px-4 pt-5 pb-2 ' +
   '*:pointer-events-auto lg:right-9 lg:bottom-6 lg:left-auto lg:bg-none lg:px-0 lg:pt-0 while-typing:hidden';
 
+const ROOM_CLASS =
+  'h-16 shrink-0 in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))] lg:h-16 lg:in-data-fits-screen:h-16';
+
 // @FollowsBlueprint atom-plain
 export function BottomActions({ children }: BottomActionsProps): JSX.Element {
   return (
     <>
-      <div aria-hidden="true" className="h-20 shrink-0 lg:h-16" />
+      <div aria-hidden="true" data-bottom-room className={ROOM_CLASS} />
       <div data-bottom-actions className={STRIP_CLASS}>
         {children}
       </div>

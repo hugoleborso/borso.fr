@@ -27,6 +27,12 @@
   }
 }
 
+@custom-variant phone-landscape {
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    @slot;
+  }
+}
+
 @custom-variant stage-landscape {
   @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
     html:has([data-gear-stage]) & {

@@ -85,6 +85,10 @@ describe('reserveRoomForPageHeader', () => {
     expect(scene.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
   });
 
+  it('keeps no room for a header that is on no page', () => {
+    expect(reserveRoomForPageHeader(document.createElement('header'))).toBeUndefined();
+  });
+
   it('does nothing when React detaches the header', () => {
     expect(reserveRoomForPageHeader(null)).toBeUndefined();
   });

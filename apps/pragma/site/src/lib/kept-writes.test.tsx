@@ -295,6 +295,32 @@ describe('a change made on the tasks screen', () => {
     expect(app.titles()).toEqual(['New title']);
   });
 
+  it.each([
+    { order: 'before the server applies it', readTakes: 100, changeTakes: 2_000 },
+    { order: 'after the server applied it', readTakes: 2_000, changeTakes: 100 },
+  ])(
+    'is on a screen whose first read left while it waited and is answered $order',
+    async ({ readTakes, changeTakes }) => {
+      const app = await openApp(database, server);
+      const handle = server.handle;
+      server.handle = async (request) => {
+        const isRead = request.method === 'GET';
+        const answer = isRead ? await handle(request) : null;
+        await new Promise((resolve) => setTimeout(resolve, isRead ? readTakes : changeTakes));
+        return answer ?? (await handle(request));
+      };
+      const { taskKeys } = await import('./queries/tasks.queries');
+      act(() => app.screen().remove.mutate({ id: 'task-1' }));
+      await settle();
+      act(() => void app.queryClient.resetQueries({ queryKey: taskKeys.list() }));
+      expect(app.queryClient.getQueryData(taskKeys.list())).toBeUndefined();
+      await settle(10_000);
+
+      expect(server.tasks.size).toBe(0);
+      expect(app.titles()).toEqual([]);
+    },
+  );
+
   it('shows the saved copy while a read fails on the network, and reads again by itself', async () => {
     const app = await openApp(database, server);
     server.isReachable = false;

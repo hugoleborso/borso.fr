@@ -17,6 +17,7 @@ import {
   deferred,
   flushTasks,
 } from '../../lib/queries/queries.test-utils';
+import { NOTICE_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
 import { NetworkDropError } from '../../lib/read-batch.core';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
@@ -89,6 +90,10 @@ function readDeletedSong(): Promise<never> {
 
 function readAlerts(): readonly (string | null)[] {
   return screen.queryAllByRole('alert').map((alert) => alert.textContent);
+}
+
+function heightKeptBy(holder: HTMLElement): string {
+  return holder.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY);
 }
 
 // @FollowsBlueprint test-component-render
@@ -290,6 +295,20 @@ describe('FailureNotice', () => {
     view.rerender(around(client, <SongsScreen read={refuseRead} />));
     await waitFor(() => expect(screen.getByRole('alert').closest('.fixed')).not.toBeNull());
     expect(readAlerts()).toEqual([READ_FAILED]);
+  });
+
+  it('stands above the sheets of its scene, and keeps its room in that scene alone', async () => {
+    const scene = (
+      <dialog open aria-label="Stage">
+        <FailureNotice place="in-scene" />
+        <SongsScreen read={refuseRead} />
+      </dialog>
+    );
+    render(around(client, scene));
+    const alert = await screen.findByText(READ_FAILED);
+    expect(alert.closest('[data-failure-notice]')?.classList.contains('z-55')).toBe(true);
+    expect(heightKeptBy(screen.getByRole('dialog', { name: 'Stage' }))).toBe('0px');
+    expect(heightKeptBy(document.documentElement)).toBe('');
   });
 
   it('speaks the language of the member, over an open sheet that still lets it be touched', async () => {
