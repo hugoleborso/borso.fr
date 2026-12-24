@@ -73,6 +73,8 @@ const SIZE_CLASS_BY_DENSITY = {
 
 const WRAPPED_LINE_CLASS = 'whitespace-pre-wrap break-words pl-6 -indent-6';
 
+const PREVIEW_CLASS = '[&_h3]:mb-0 [&_h3]:text-body [&_section>div:first-child]:mb-0';
+
 const CHORDS_ABOVE_LYRICS_LINE_CLASS = 'pl-6 -indent-6';
 
 const CHORD_ABOVE_CLASS_BY_TONE = {
@@ -84,6 +86,11 @@ const CHORD_CELL_CLASS =
   'relative inline-block indent-0 whitespace-pre pt-[1lh] before:absolute before:top-0 before:left-0 before:font-semibold before:content-[attr(data-chord)]';
 
 const CHORD_GAP_CHARACTERS = 1;
+
+function selectSectionPadding(isPreview: boolean, isShaded: boolean): string | null {
+  if (!isPreview) return 'py-2';
+  return isShaded ? 'py-1' : null;
+}
 
 function chordCellMinimumWidth(chord: string | null): string | undefined {
   if (chord === null) return undefined;
@@ -243,6 +250,7 @@ export function ChordChartViewer({
         'font-mono rounded-md',
         LYRIC_CLASS_BY_TONE[tone],
         SIZE_CLASS_BY_DENSITY[compact ? 'compact' : 'roomy'],
+        isPreview ? PREVIEW_CLASS : null,
       )}
     >
       {sections.map((section, sectionIndex) => {
@@ -255,7 +263,7 @@ export function ChordChartViewer({
             className={composeClassName(
               'last:mb-0 rounded-md px-3',
               isPreview ? 'mb-1' : 'mb-3',
-              isPreview && !isShaded ? null : 'py-2',
+              selectSectionPadding(isPreview, isShaded),
               isShaded ? SHADED_SECTION_CLASS_BY_TONE[tone] : undefined,
             )}
           >

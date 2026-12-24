@@ -301,6 +301,10 @@
     outline-offset: 2px;
   }
 
+  [data-top-strip] :focus-visible {
+    outline-offset: -3px;
+  }
+
   dialog::backdrop {
     background: var(--color-scrim);
   }

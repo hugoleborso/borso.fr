@@ -387,7 +387,7 @@ describe('the refusal of a change made another way since', () => {
     ],
     [
       'the composition that holds a clip is deleted',
-      ['PATCH', CLIP, '{"startSeconds":4}'],
+      ['PATCH', CLIP, JSON.stringify({ laneId: TWO, offsetSeconds: 4 })],
       ['DELETE', `/api/compositions/${ONE}`, null],
     ],
     [
