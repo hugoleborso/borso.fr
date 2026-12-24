@@ -97,7 +97,7 @@ describe('a whole month, from the first proposal to the honours board', () => {
     await assistant.read('propose_task', { title: 'Aller courir', limit: 'daily' });
     expect(await getTaskTitled('Aller courir')).toMatchObject({
       proposedBy: { pseudo: 'Bricole' },
-      status: { kind: 'voting' },
+      status: { kind: 'voting', closesAt: null },
     });
   });
 

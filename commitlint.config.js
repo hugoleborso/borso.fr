@@ -1,4 +1,6 @@
-import { readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+const TRACKED_FILES = execFileSync('git', ['ls-files', 'apps'], { encoding: 'utf8' });
 
 const DEPENDABOT_SIGN_OFF = /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/m;
 
@@ -33,7 +35,7 @@ export default {
       2,
       'always',
       [
-        ...readdirSync(new URL('apps', import.meta.url)),
+        ...new Set([...TRACKED_FILES.matchAll(/^apps\/([^/]+)\//gm)].map((match) => match[1])),
         'infra',
         'shared',
         'ci',

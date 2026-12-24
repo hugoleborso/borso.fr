@@ -30,7 +30,7 @@ export const TASK_TOOLS = [
     name: 'propose_task',
     audience: 'member',
     description:
-      'Propose one task, with a short title in French. `limit` is how often a member may score it. Admins are alerted and vote its points within 24 hours. It cannot be edited or deleted. Call once per idea.',
+      'Propose one task, with a short title in French. `limit` is how often a member may score it. Admins are alerted, and the vote closes 24 hours after the first points. It cannot be edited or deleted. Call once per idea.',
     route: 'POST /api/tasks',
     inputSchema: taskProposalSchema,
     run: async (proposal, actor) => await proposeTaskForTool(proposal, actor),

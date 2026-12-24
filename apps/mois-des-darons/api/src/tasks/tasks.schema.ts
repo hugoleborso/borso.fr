@@ -20,6 +20,7 @@ export const taskTable = pgTable('task', {
   limit: text('limit_kind', { enum: TASK_LIMITS }).notNull(),
   proposedBy: text('proposed_by').notNull(),
   submittedAt: timestamp('submitted_at', { withTimezone: true, mode: 'date' }).notNull(),
+  firstPointsAt: timestamp('first_points_at', { withTimezone: true, mode: 'date' }),
 });
 
 // @FollowsBlueprint schema-dsql-constraints

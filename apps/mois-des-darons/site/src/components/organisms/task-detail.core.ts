@@ -18,7 +18,7 @@ export function selectVoteSection(task: Task, { isAdmin, phase, now }: TaskReade
   if ('votes' in task) {
     return task.votes.length === 0 ? { kind: 'none' } : { kind: 'revealed', votes: task.votes };
   }
-  const isVoteOpen = selectTimeLeft(task.status.closesAt, now).unit !== 'none';
+  const isVoteOpen = selectTimeLeft(task.status.closesAt, now)?.unit !== 'none';
   const canVote = isAdmin && phase !== 'over' && isVoteOpen;
   if (!canVote && task.ownVote === null) return { kind: 'none' };
   return { kind: 'own', ownVote: task.ownVote, canVote };
