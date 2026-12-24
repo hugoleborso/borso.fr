@@ -5,7 +5,7 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { buildOptimisticSession } from './optimistic-session.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const SESSIONS_WRITE_SCOPE = { id: 'sessions-writes' } as const;
 
@@ -71,13 +71,12 @@ export function useCreateSession() {
     onMutate: async (variables) => {
       const key = sessionKeys.list();
       await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<SessionsListShape>(key);
       const temporaryId = crypto.randomUUID();
       const optimistic = buildOptimisticSession(temporaryId, variables);
-      writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
+      const undo = writeOptimistically<SessionsListShape>(queryClient, key, (old) =>
         old === undefined ? old : { ...old, sessions: [...old.sessions, optimistic] },
       );
-      return { previous, temporaryId };
+      return { undo, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<SessionsListShape>(queryClient, sessionKeys.list(), (old) =>
@@ -89,11 +88,7 @@ export function useCreateSession() {
             },
       );
     },
-    onError: (_err, _vars, context) => {
-      if (context?.previous !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -119,10 +114,8 @@ export function useUpdateSession() {
       const byIdKey = sessionKeys.byId(variables.id);
       await queryClient.cancelQueries({ queryKey: listKey });
       await queryClient.cancelQueries({ queryKey: byIdKey });
-      const previousList = queryClient.getQueryData<SessionsListShape>(listKey);
-      const previousById = queryClient.getQueryData<SessionByIdShape>(byIdKey);
       const { id, ...patch } = variables;
-      writeKeepingStaleness<SessionsListShape>(queryClient, listKey, (old) =>
+      const undoList = writeOptimistically<SessionsListShape>(queryClient, listKey, (old) =>
         old === undefined
           ? old
           : {
@@ -133,20 +126,15 @@ export function useUpdateSession() {
               })),
             },
       );
-      writeKeepingStaleness<SessionByIdShape>(queryClient, byIdKey, (old) => {
+      const undoById = writeOptimistically<SessionByIdShape>(queryClient, byIdKey, (old) => {
         if (old === undefined) return old;
         if (!('session' in old)) return old;
         return { session: { ...old.session, ...patch } };
       });
-      return { previousList, previousById };
+      return { undos: [undoList, undoById] };
     },
-    onError: (_err, variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previousList);
-      }
-      if (context?.previousById !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.byId(variables.id), context.previousById);
-      }
+    onError: (_err, _vars, context) => {
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }
@@ -165,19 +153,14 @@ export function useDeleteSession() {
     onMutate: async ({ id }) => {
       const key = sessionKeys.list();
       await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<SessionsListShape>(key);
-      writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
+      const undo = writeOptimistically<SessionsListShape>(queryClient, key, (old) =>
         old === undefined
           ? old
           : { ...old, sessions: old.sessions.filter((session) => session.id !== id) },
       );
       queryClient.removeQueries({ queryKey: sessionKeys.byId(id) });
-      return { previous };
+      return { undo };
     },
-    onError: (_err, _vars, context) => {
-      if (context?.previous !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

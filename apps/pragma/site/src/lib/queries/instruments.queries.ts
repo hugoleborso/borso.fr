@@ -71,9 +71,7 @@ export function useCreateInstrument() {
         };
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -107,9 +105,7 @@ export function useUpdateInstrument() {
       });
       return { undo };
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -138,9 +134,7 @@ export function useReorderInstruments() {
         instruments: data.instruments,
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -168,8 +162,6 @@ export function useDeleteInstrument() {
       });
       return { undo };
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

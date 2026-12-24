@@ -79,4 +79,18 @@ describe('transitions mutation — optimistic update', () => {
     ).toBeNull();
     tree.unmount();
   });
+
+  it('takes a refused comment off the screen when the pair was never loaded', async () => {
+    const queryClient = createIsolatedQueryClient();
+    stub = stubFetch(async () => jsonResponse({ error: 'boom' }, 500));
+    const slot = createMutateSlot<ReturnType<typeof useSaveTransitionComment>['mutateAsync']>();
+    const tree = mountWithClient(queryClient, <ProbeSave sink={slot.sink} />);
+
+    await slot
+      .read()({ a: 'song-a', b: 'song-b', comment: 'Will fail' })
+      .catch(() => undefined);
+
+    expect(queryClient.getQueryData(transitionKeys.byPair('song-a', 'song-b'))).toBeUndefined();
+    tree.unmount();
+  });
 });

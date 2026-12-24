@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: medium
 related-pr: '#509'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: []
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [packages/shared/query-cache/optimistic-write.core.ts, packages/shared/query-cache/undo-own-change.core.ts, lint-rules/no-snapshot-restored-on-refusal.js]
 time-to-detect: months
 tags: [react, tanstack-query, optimistic-updates, pragma, talos, last-loop-lepin, blueprints]
 zone: apps/pragma/site/src/lib/queries
@@ -17,7 +17,7 @@ blueprints: [query-optimistic-mutation, query-optimistic-insert]
 
 # A failed write that took the next ones with it
 
-> Proposal. The operator picks an option under *Countermeasure*. PR #509 fixed one mutation, `useUpdateGearItem`.
+> Proposed by the sweep of PR #509 and left without an answer. PR #574's session met it again on Pragma's tasks, so the sweep of that pull request ships option A. The operator accepts it by merging.
 
 ## User impact
 
@@ -28,7 +28,7 @@ A pragma member deletes item A, then item B, on a poor connection. The server re
 | both tapped | no item | no item |
 | A refused, B deleted | A and B (measured, probe on `useDeleteGearItem`, 2026-12-17) | A alone |
 
-The probe is the real hook against a stubbed server. No member reported it.
+The probe is the real hook against a stubbed server. No member reported it. On 2026-12-24 the same loss was measured on an added task: the first is refused, the second is accepted, and the list ends empty (`tasks.queries.test.tsx`, red on the code before this change).
 
 ## Causal chain
 
@@ -59,21 +59,28 @@ The pattern is the one TanStack Query's documentation shows for a single write. 
 
 ## Countermeasure
 
-| Option | What a member sees | Cost |
-| --- | --- | --- |
-| **A. Each failure undoes only its own change** (recommended) | Only the refused change goes back. Later ones stay. | The blueprints, the standard, a lint rule that refuses a snapshot in `onError`, and the mutations of pragma, talos, last-loop-lepin and skull-king. Those applications redeploy. |
-| B. Leave it | After a refused write, later changes can look undone until the next read. | None |
+Each refusal undoes only its own change. Pragma, Talos and Last Loop Lepin write in `onMutate` through `writeOptimistically`, which returns the undo that `onError` calls. Skull King already drops its own pending edit and did not change.
+
+Two refusals in a row end on the first value, and a read that follows a refusal waits until no write is pending, because it would hold none of them.
 
 ## Eradication
 
-**Type:** knowledge (level 5), while the proposal is open. Option A would make it a DevX check (level 2), the lint rule.
+**Type:** DevX check (level 2), and no snapshot is left to restore in the three applications.
 
-**Reference:** none, the proposal is under review.
+**Reference:** the commit adding this line. `borso/no-snapshot-restored-on-refusal` refuses a cache write in `onError`, through a helper of the same file too.
 
-**Proof it can fail:** the probe above, on `useDeleteGearItem` as merged.
-
-```text
-start ["a","b"] | both tapped [] | DELETE/a | DELETE/b | a failed | b ok | settled ["a","b"]
+```diff
+-      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
+-      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
++      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
 ```
 
-**Similar instances:** `grep -rhE '^\s+onMutate' apps/<app>/site/src` counts 60 lines in pragma, 10 in talos, 3 in last-loop-lepin and 1 in skull-king. A delete with no `onSuccess` keeps the wrong row. An update heals when its own answer arrives. Not every one of them was read.
+No library was kept. `immer` patches and `jsondiffpatch` deltas name a list row by its position, which a later write moves (from memory of both formats, neither was run).
+
+**Proof it can fail:** `lint-rules/no-snapshot-restored-on-refusal.test.js` holds the refused shapes, and `tasks.queries.test.tsx` was red before the change:
+
+```text
+AssertionError: expected { tasks: [] } to deeply equal { tasks: [ { id: 'van', …(1) } ] }
+```
+
+**Similar instances:** `grep -rn 'onMutate' apps/*/site/src` lists every optimistic write. Each one of the three applications was converted.

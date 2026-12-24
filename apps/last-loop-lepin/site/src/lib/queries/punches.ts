@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -82,19 +83,14 @@ export function useVoidPunch() {
     onMutate: async (variables) => {
       const runnerKey = punchKeys.forRunner(variables.editionSlug, variables.runnerSlug);
       await queryClient.cancelQueries({ queryKey: runnerKey });
-      const previousPunches = queryClient.getQueryData<CachedPunchList>(runnerKey);
-      queryClient.setQueryData<CachedPunchList>(runnerKey, (old) =>
+      const undo = writeOptimistically<CachedPunchList>(queryClient, runnerKey, (old) =>
         old === undefined
           ? old
           : { punches: old.punches.filter((punch) => punch.id !== variables.punchId) },
       );
-      return { previousPunches, runnerKey };
+      return { undo };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previousPunches !== undefined) {
-        queryClient.setQueryData(context.runnerKey, context.previousPunches);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 

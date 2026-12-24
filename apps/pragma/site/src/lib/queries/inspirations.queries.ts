@@ -9,7 +9,7 @@ import {
   type InspirationFieldsShape,
   mergeInspirationChanges,
 } from './inspiration-cache.core';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { refetchOnceWritesSettle, writeOptimistically } from './cache-write.queries';
 import { isInspirationDeletedMeanwhile } from './inspiration-refusal.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 
@@ -34,47 +34,40 @@ export interface InspirationEdit {
   readonly changes: InspirationFieldsShape;
 }
 
-interface ListSnapshot {
-  readonly previousList: InspirationsListResponse | undefined;
-}
-
 async function writeList(
   queryClient: QueryClient,
   rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-): Promise<ListSnapshot> {
+) {
   const listKey = inspirationKeys.list();
   await queryClient.cancelQueries({ queryKey: listKey });
-  const previousList = queryClient.getQueryData<InspirationsListResponse>(listKey);
-  settleList(queryClient, rewrite);
-  return { previousList };
+  return { undo: settleList(queryClient, rewrite) };
 }
 
 function settleList(
   queryClient: QueryClient,
   rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-): void {
-  writeKeepingStaleness<InspirationsListResponse>(queryClient, inspirationKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { inspirations: rewrite(old.inspirations) };
-  });
-}
-
-function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefined): void {
-  if (snapshot?.previousList === undefined) return;
-  writeKeepingStaleness(queryClient, inspirationKeys.list(), snapshot.previousList);
+): () => void {
+  return writeOptimistically<InspirationsListResponse>(
+    queryClient,
+    inspirationKeys.list(),
+    (old) => {
+      if (old === undefined) return old;
+      return { inspirations: rewrite(old.inspirations) };
+    },
+  );
 }
 
 function recoverListAfterRefusal(
   queryClient: QueryClient,
-  snapshot: ListSnapshot | undefined,
+  undo: (() => void) | undefined,
   error: unknown,
 ): void {
   const isDeletedMeanwhile = isInspirationDeletedMeanwhile(error);
-  if (!isDeletedMeanwhile) {
-    restoreList(queryClient, snapshot);
+  if (isDeletedMeanwhile) {
+    refetchOnceWritesSettle(queryClient, inspirationKeys.all, inspirationKeys.list());
     return;
   }
-  void queryClient.invalidateQueries({ queryKey: inspirationKeys.list() });
+  undo?.();
 }
 
 // @FollowsBlueprint query-module
@@ -110,20 +103,18 @@ export function useCreateInspiration() {
     },
     onMutate: async ({ inspiration, author }) => {
       const optimistic = buildOptimisticInspiration(inspiration, author, new Date().toISOString());
-      const snapshot = await writeList(queryClient, (inspirations) => [
+      const { undo } = await writeList(queryClient, (inspirations) => [
         optimistic,
         ...inspirations.filter((listed) => listed.id !== optimistic.id),
       ]);
-      return { ...snapshot, temporaryId: optimistic.id };
+      return { undo, temporaryId: optimistic.id };
     },
     onSuccess: (data, _variables, context) => {
       settleList(queryClient, (inspirations) =>
         settleTemporaryEntity(inspirations, context.temporaryId, data.inspiration),
       );
     },
-    onError: (_error, _variables, context) => {
-      restoreList(queryClient, context);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -157,7 +148,7 @@ export function useUpdateInspiration() {
       );
     },
     onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context, error);
+      recoverListAfterRefusal(queryClient, context?.undo, error);
     },
   });
 }
@@ -184,7 +175,7 @@ export function useDeleteInspiration() {
         inspirations.filter((inspiration) => inspiration.id !== id),
       ),
     onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context, error);
+      recoverListAfterRefusal(queryClient, context?.undo, error);
     },
   });
 }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { startPasskeyLogin, startPasskeyRegistration } from '../passkey.adapter';
-import { writeOptimistically } from './cache-write.queries';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
 import { removeById } from './cache-updates.core';
 import { PASSKEY_ADDED_TOAST, PASSKEY_REMOVED_TOAST } from './mutation-toasts.core';

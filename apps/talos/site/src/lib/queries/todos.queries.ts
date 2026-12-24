@@ -11,7 +11,7 @@ import {
   replaceTodo,
   type TodoPatch,
 } from './cache-updates.core';
-import { writeOptimistically } from './cache-write.queries';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
 import {
   selectTodoReversal,

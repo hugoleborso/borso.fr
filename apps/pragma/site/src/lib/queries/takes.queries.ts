@@ -13,7 +13,11 @@ import {
   shiftCommentCount,
 } from './takes.utils';
 import { useSignedChartUrl } from './uploads.queries';
-import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import {
+  writeEachKeepingStaleness,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 
 const TAKES_WRITE_SCOPE = { id: 'takes-writes' } as const;
 
@@ -153,20 +157,16 @@ export function useDeleteTake() {
     onMutate: async (variables) => {
       const listKey = takeKeys.ofSong(variables.songId);
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previous = queryClient.getQueryData<TakesOfSongResponse>(listKey);
-      writeKeepingStaleness<TakesOfSongResponse>(queryClient, listKey, (cache) => {
+      const undo = writeOptimistically<TakesOfSongResponse>(queryClient, listKey, (cache) => {
         if (cache === undefined) return cache;
         return { takes: removeTakeById(cache.takes, variables.takeId) };
       });
-      return { previous };
+      return { undo };
     },
     onSuccess: (_data, variables) => {
       removeTakeFromSessionLists(queryClient, variables.takeId);
     },
-    onError: (_error, variables, context) => {
-      if (context?.previous === undefined) return;
-      writeKeepingStaleness(queryClient, takeKeys.ofSong(variables.songId), context.previous);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -233,18 +233,21 @@ export function useDeleteTakeComment() {
     onMutate: async (variables) => {
       const commentsKey = takeKeys.commentsOf(variables.takeId);
       await queryClient.cancelQueries({ queryKey: commentsKey });
-      const previous = queryClient.getQueryData<TakeCommentsResponse>(commentsKey);
-      writeKeepingStaleness<TakeCommentsResponse>(queryClient, commentsKey, (cache) => {
-        if (cache === undefined) return cache;
-        return { comments: removeCommentById(cache.comments, variables.commentId) };
-      });
+      const undoRemoval = writeOptimistically<TakeCommentsResponse>(
+        queryClient,
+        commentsKey,
+        (cache) => {
+          if (cache === undefined) return cache;
+          return { comments: removeCommentById(cache.comments, variables.commentId) };
+        },
+      );
       shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, -1);
-      return { previous };
+      const undo = () => {
+        undoRemoval();
+        shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, 1);
+      };
+      return { undo };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previous === undefined) return;
-      writeKeepingStaleness(queryClient, takeKeys.commentsOf(variables.takeId), context.previous);
-      shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, 1);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }

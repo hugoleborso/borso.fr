@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { upsertMasteryDefault, withoutMasteryDefault } from './mastery.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeOptimistically } from './cache-write.queries';
 
 const MASTERY_WRITE_SCOPE = { id: 'mastery-writes' } as const;
 
@@ -42,18 +42,13 @@ export function useSaveMasteryDefault() {
     onMutate: async (variables) => {
       const key = masteryKeys.defaults();
       await queryClient.cancelQueries({ queryKey: key });
-      const previousDefaults = queryClient.getQueryData<MasteryDefaultsResponse>(key);
-      writeKeepingStaleness<MasteryDefaultsResponse>(queryClient, key, (old) => {
+      const undo = writeOptimistically<MasteryDefaultsResponse>(queryClient, key, (old) => {
         if (old === undefined) return old;
         return { defaults: upsertMasteryDefault(old.defaults, variables) };
       });
-      return { previousDefaults };
+      return { undo };
     },
-    onError: (_err, _vars, context) => {
-      if (context?.previousDefaults !== undefined) {
-        writeKeepingStaleness(queryClient, masteryKeys.defaults(), context.previousDefaults);
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -73,19 +68,14 @@ export function useDeleteMasteryDefault() {
     onMutate: async (variables) => {
       const key = masteryKeys.defaults();
       await queryClient.cancelQueries({ queryKey: key });
-      const previousDefaults = queryClient.getQueryData<MasteryDefaultsResponse>(key);
-      writeKeepingStaleness<MasteryDefaultsResponse>(queryClient, key, (old) => {
+      const undo = writeOptimistically<MasteryDefaultsResponse>(queryClient, key, (old) => {
         if (old === undefined) return old;
         return {
           defaults: withoutMasteryDefault(old.defaults, variables.memberId, variables.instrumentId),
         };
       });
-      return { previousDefaults };
+      return { undo };
     },
-    onError: (_err, _vars, context) => {
-      if (context?.previousDefaults !== undefined) {
-        writeKeepingStaleness(queryClient, masteryKeys.defaults(), context.previousDefaults);
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

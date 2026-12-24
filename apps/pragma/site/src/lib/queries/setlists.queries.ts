@@ -10,7 +10,11 @@ import {
   renameSetlistInCache,
   type SetlistsCache,
 } from './setlists.utils';
-import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import {
+  writeEachOptimistically,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 
 const SETLISTS_WRITE_SCOPE = { id: 'setlists-writes' } as const;
 
@@ -92,12 +96,6 @@ function updateListCache(queryClient: QueryClient, transform: SummaryTransform):
   );
 }
 
-function updateEverySessionCache(queryClient: QueryClient, transform: SummaryTransform): void {
-  writeEachKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.bySession(), (cache) =>
-    cache === undefined ? cache : transform(cache),
-  );
-}
-
 function updateSessionCache(
   queryClient: QueryClient,
   sessionId: string,
@@ -108,30 +106,45 @@ function updateSessionCache(
   );
 }
 
-interface SummaryCaches {
-  readonly list: SetlistsCache | undefined;
-  readonly bySession: readonly (readonly [readonly unknown[], SetlistsCache | undefined])[];
-}
-
-async function snapshotSummaryCaches(queryClient: QueryClient): Promise<SummaryCaches> {
+async function writeSummariesOptimistically(queryClient: QueryClient, transform: SummaryTransform) {
   await queryClient.cancelQueries({ queryKey: setlistKeys.list() });
   await queryClient.cancelQueries({ queryKey: setlistKeys.bySession() });
-  return {
-    list: queryClient.getQueryData<SetlistsCache>(setlistKeys.list()),
-    bySession: queryClient.getQueriesData<SetlistsCache>({ queryKey: setlistKeys.bySession() }),
-  };
+  const undoList = writeOptimistically<SetlistsCache>(queryClient, setlistKeys.list(), (cache) =>
+    cache === undefined ? cache : transform(cache),
+  );
+  const undoSessions = writeEachOptimistically<SetlistsCache>(
+    queryClient,
+    setlistKeys.bySession(),
+    (cache) => (cache === undefined ? cache : transform(cache)),
+  );
+  return { undos: [undoList, undoSessions] };
 }
 
-function restoreSummaryCaches(queryClient: QueryClient, snapshot: SummaryCaches): void {
-  writeKeepingStaleness(queryClient, setlistKeys.list(), snapshot.list);
-  for (const [key, cache] of snapshot.bySession) writeKeepingStaleness(queryClient, key, cache);
+async function writeSessionLinkOptimistically(
+  queryClient: QueryClient,
+  link: { readonly setlistId: string; readonly sessionId: string; readonly isLinked: boolean },
+  transformSession: SummaryTransform,
+) {
+  const sessionKey = setlistKeys.bySessionId(link.sessionId);
+  await queryClient.cancelQueries({ queryKey: setlistKeys.list() });
+  await queryClient.cancelQueries({ queryKey: sessionKey });
+  const writeLink = (isLinked: boolean) => {
+    updateListCache(queryClient, (cache) =>
+      applySessionLinkInCache(cache, link.setlistId, link.sessionId, isLinked),
+    );
+  };
+  writeLink(link.isLinked);
+  const undoSession = writeOptimistically<SetlistsCache>(queryClient, sessionKey, (cache) =>
+    cache === undefined ? cache : transformSession(cache),
+  );
+  return { undos: [undoSession, () => writeLink(!link.isLinked)] };
 }
 
 /**
  * @Blueprint query-pessimistic-mutation
  * @BlueprintName Pessimistic Mutation
  * @BlueprintUsage Use for a write whose result the client cannot predict, such as an insert the caller reads an identifier back from.
- * @BlueprintDescription Holds no `onMutate` and no rollback, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of a snapshot otherwise looks like an omission rather than a decision.
+ * @BlueprintDescription Holds no `onMutate` and no undo, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of an undo otherwise looks like an omission rather than a decision.
  */
 export function useCreateSetlist() {
   const queryClient = useQueryClient();
@@ -179,18 +192,15 @@ export function useRenameSetlist() {
       return response.json();
     },
     onMutate: async (variables) => {
-      const previous = await snapshotSummaryCaches(queryClient);
-      const rename: SummaryTransform = (cache) =>
-        renameSetlistInCache(cache, variables.setlistId, variables.name);
-      updateListCache(queryClient, rename);
-      updateEverySessionCache(queryClient, rename);
-      return { previous };
+      return await writeSummariesOptimistically(queryClient, (cache) =>
+        renameSetlistInCache(cache, variables.setlistId, variables.name),
+      );
     },
     onSuccess: (data, variables) => {
       writeKeepingStaleness(queryClient, setlistKeys.detail(variables.setlistId), data);
     },
     onError: (_error, _variables, context) => {
-      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }
@@ -208,16 +218,14 @@ export function useDeleteSetlist() {
       return response.json();
     },
     onMutate: async (variables) => {
-      const previous = await snapshotSummaryCaches(queryClient);
-      const remove: SummaryTransform = (cache) =>
-        removeSetlistFromCache(cache, variables.setlistId);
-      updateListCache(queryClient, remove);
-      updateEverySessionCache(queryClient, remove);
+      const written = await writeSummariesOptimistically(queryClient, (cache) =>
+        removeSetlistFromCache(cache, variables.setlistId),
+      );
       queryClient.removeQueries({ queryKey: setlistKeys.detail(variables.setlistId) });
-      return { previous };
+      return written;
     },
     onError: (_error, _variables, context) => {
-      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }
@@ -236,18 +244,14 @@ export function useLinkSetlistToSession() {
         throw new ApiError(response.status, `link ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables) => {
-      const previous = await snapshotSummaryCaches(queryClient);
-      updateSessionCache(queryClient, variables.sessionId, (cache) =>
-        appendSetlistToCache(cache, variables.setlist),
-      );
-      updateListCache(queryClient, (cache) =>
-        applySessionLinkInCache(cache, variables.setlist.id, variables.sessionId, true),
-      );
-      return { previous };
-    },
+    onMutate: async ({ setlist, sessionId }) =>
+      await writeSessionLinkOptimistically(
+        queryClient,
+        { setlistId: setlist.id, sessionId, isLinked: true },
+        (cache) => appendSetlistToCache(cache, setlist),
+      ),
     onError: (_error, _variables, context) => {
-      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }
@@ -264,18 +268,14 @@ export function useUnlinkSetlistFromSession() {
       if (!response.ok) throw new ApiError(response.status, `unlink ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables) => {
-      const previous = await snapshotSummaryCaches(queryClient);
-      updateSessionCache(queryClient, variables.sessionId, (cache) =>
-        removeSetlistFromCache(cache, variables.setlistId),
-      );
-      updateListCache(queryClient, (cache) =>
-        applySessionLinkInCache(cache, variables.setlistId, variables.sessionId, false),
-      );
-      return { previous };
-    },
+    onMutate: async ({ setlistId, sessionId }) =>
+      await writeSessionLinkOptimistically(
+        queryClient,
+        { setlistId, sessionId, isLinked: false },
+        (cache) => removeSetlistFromCache(cache, setlistId),
+      ),
     onError: (_error, _variables, context) => {
-      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }

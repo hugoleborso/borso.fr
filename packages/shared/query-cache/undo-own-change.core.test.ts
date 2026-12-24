@@ -31,6 +31,9 @@ describe('undoOwnChange', () => {
   it('takes back a refused row and keeps the row added after it', () => {
     expect(undoOwnChange([amp], [amp, van], [amp, van, set])).toEqual([amp, set]);
     expect(undoOwnChange([amp], [van, amp], [set, van, amp])).toEqual([set, amp]);
+    expect(
+      undoOwnChange({ tasks: [amp] }, { tasks: [amp, van] }, { tasks: [amp, van, set] }),
+    ).toEqual({ tasks: [amp, set] });
   });
 
   it('puts back a row whose delete was refused, at its place', () => {
@@ -74,6 +77,16 @@ describe('undoOwnChange', () => {
     ]);
   });
 
+  it('keeps a refused row a later write of the same records replaced', () => {
+    const refused = { songId: 'a', points: 3 };
+    const later = { songId: 'a', points: 2 };
+
+    expect(undoOwnChange([], [refused], [later])).toEqual([later]);
+    expect(undoOwnChange([], [refused], [refused])).toEqual([]);
+    expect(undoOwnChange([], [amp], [doneAmp])).toEqual([]);
+    expect(undoOwnChange([], ['a'], ['a'])).toEqual([]);
+  });
+
   it('knows any other item by its content', () => {
     expect(undoOwnChange(['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd'])).toEqual([
       'a',
@@ -94,5 +107,41 @@ describe('undoOwnChange', () => {
     );
 
     expect(undone).toStrictEqual({ kept: 4, removed: 2 });
+  });
+
+  it('keeps a list field a later write of the same row replaced whole', () => {
+    const row = { id: 'bar', support: ['sound'] };
+    const written = { ...row, support: ['sound', 'light'] };
+    const now = { ...row, support: ['sound', 'light', 'stage'] };
+
+    expect(undoOwnChange([row], [written], [now])).toEqual([now]);
+    expect(undoOwnChange({ bar: row }, { bar: written }, { bar: now })).toEqual({ bar: now });
+    expect(undoOwnChange([row], [written], [{ ...written, name: 'Alpha' }])).toEqual([
+      { ...row, name: 'Alpha' },
+    ]);
+  });
+
+  it('never mixes the fields of two records', () => {
+    const first = { id: 'first', status: 'open' };
+    const second = { id: 'second', status: 'open' };
+    const doneSecond = { ...second, status: 'done' };
+
+    expect(undoOwnChange(first, second, doneSecond)).toBe(doneSecond);
+    expect(undoOwnChange(first, second, second)).toBe(first);
+    expect(undoOwnChange(first, { ...first, status: 'done' }, second)).toBe(second);
+    expect(undoOwnChange(first, doneSecond, { ...first, status: 'done' })).toEqual({
+      ...first,
+      status: 'done',
+    });
+  });
+
+  it('keeps each occurrence of a repeated item', () => {
+    const before = { name: 'Old', songs: ['a', 'b', 'a'] };
+
+    expect(undoOwnChange(before, { ...before, name: 'New' }, { ...before, name: 'New' })).toEqual(
+      before,
+    );
+    expect(undoOwnChange(['a'], ['a', 'a'], ['a', 'a', 'b'])).toEqual(['a', 'a', 'b']);
+    expect(undoOwnChange(['a'], ['a', 'b'], ['a', 'b', 'b'])).toEqual(['a', 'b', 'b']);
   });
 });

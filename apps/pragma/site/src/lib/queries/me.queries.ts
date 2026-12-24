@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ApiError, api } from '../api.client';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const ME_WRITE_SCOPE = { id: 'me-writes' } as const;
 
@@ -30,10 +30,6 @@ function readReturnedPasskey(body: unknown): PasskeySummary {
   const returned = returnedPasskeySchema.safeParse(body);
   if (!returned.success) throw new ApiError(0, 'passkey-response', body);
   return returned.data.passkey;
-}
-
-function withoutPasskey(passkeys: readonly PasskeySummary[], passkeyId: string): PasskeySummary[] {
-  return passkeys.filter((passkey) => passkey.id !== passkeyId);
 }
 
 async function throwOnFailure(response: Response, label: string) {
@@ -193,20 +189,11 @@ export function useRemovePasskey() {
     },
     onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: passkeysKey });
-      const snapshot = queryClient.getQueryData<PasskeySummary[]>(passkeysKey);
-      if (snapshot !== undefined) {
-        writeKeepingStaleness<PasskeySummary[]>(
-          queryClient,
-          passkeysKey,
-          withoutPasskey(snapshot, variables.passkeyId),
-        );
-      }
-      return { snapshot };
+      const undo = writeOptimistically<PasskeySummary[]>(queryClient, passkeysKey, (passkeys) =>
+        passkeys?.filter((passkey) => passkey.id !== variables.passkeyId),
+      );
+      return { undo };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.snapshot !== undefined) {
-        writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, context.snapshot);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }

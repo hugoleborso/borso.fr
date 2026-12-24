@@ -6,7 +6,7 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
 import { replaceEntityById } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const IMPROVEMENTS_WRITE_SCOPE = { id: 'improvements-writes' } as const;
 
@@ -38,11 +38,21 @@ export function useImprovementsList() {
 function writeList(
   queryClient: ReturnType<typeof useQueryClient>,
   rewrite: (improvements: readonly ImprovementRow[]) => ImprovementRow[],
-): void {
-  writeKeepingStaleness<ImprovementsListResponse>(queryClient, improvementKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { improvements: rankImprovements(rewrite(old.improvements)) };
-  });
+): () => void {
+  const undo = writeOptimistically<ImprovementsListResponse>(
+    queryClient,
+    improvementKeys.list(),
+    (old) => {
+      if (old === undefined) return old;
+      return { improvements: rankImprovements(rewrite(old.improvements)) };
+    },
+  );
+  return () => {
+    undo();
+    writeKeepingStaleness<ImprovementsListResponse>(queryClient, improvementKeys.list(), (now) =>
+      now === undefined ? now : { improvements: rankImprovements(now.improvements) },
+    );
+  };
 }
 
 export function useCreateImprovement() {
@@ -76,18 +86,13 @@ export function useUpdateImprovement() {
     onMutate: async (variables) => {
       const listKey = improvementKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
       const { id, ...patch } = variables;
-      writeList(queryClient, (improvements) =>
+      const undo = writeList(queryClient, (improvements) =>
         replaceEntityById(improvements, id, (improvement) => ({ ...improvement, ...patch })),
       );
-      return { previousList };
+      return { undo };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -105,17 +110,12 @@ export function useDeleteImprovement() {
     onMutate: async (variables) => {
       const listKey = improvementKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      writeList(queryClient, (improvements) =>
+      const undo = writeList(queryClient, (improvements) =>
         improvements.filter((improvement) => improvement.id !== variables.id),
       );
-      return { previousList };
+      return { undo };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -143,23 +143,18 @@ export function useVoteOnImprovement() {
     onMutate: async (variables) => {
       const listKey = improvementKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      writeList(queryClient, (improvements) =>
+      const undo = writeList(queryClient, (improvements) =>
         replaceEntityById(improvements, variables.id, (improvement) =>
           applyVoteIntent(improvement, variables.intent),
         ),
       );
-      return { previousList };
+      return { undo };
     },
     onSuccess: (data) => {
       writeList(queryClient, (improvements) =>
         replaceEntityById(improvements, data.improvement.id, () => data.improvement),
       );
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }

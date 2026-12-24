@@ -2,6 +2,7 @@ import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import {
   writeEachKeepingStaleness,
+  writeEachOptimistically,
   writeKeepingStaleness,
   writeOptimistically,
 } from './cache-write.queries';
@@ -108,6 +109,20 @@ describe('writeOptimistically', () => {
     writeOptimistically<ListShape>(queryClient, LIST_KEY, addTitle)();
 
     expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
+  });
+});
+
+// @FollowsBlueprint test-query-hook
+describe('writeEachOptimistically', () => {
+  it('takes back its own change in each entry and keeps a later one', () => {
+    const queryClient = seed();
+
+    const undo = writeEachOptimistically<ListShape>(queryClient, ['compositions'], addTitle);
+    writeKeepingStaleness<ListShape>(queryClient, OTHER_KEY, { titles: ['Repro Y', 'Later'] });
+    undo();
+
+    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7'] });
+    expect(queryClient.getQueryData(OTHER_KEY)).toEqual({ titles: ['Later'] });
   });
 });
 

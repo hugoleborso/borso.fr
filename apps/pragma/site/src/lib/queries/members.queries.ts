@@ -1,5 +1,6 @@
 /** @Feature members */
 
+import { undoWholeValue } from '@borso/shared/query-cache/optimistic-write';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -104,9 +105,7 @@ export function useCreateMember() {
         return { members: settleTemporaryEntity(old.members, context.temporaryId, data.member) };
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -140,9 +139,7 @@ export function useUpdateMember() {
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -171,9 +168,7 @@ export function useDeleteMember() {
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -195,28 +190,17 @@ export function useAssignMemberInstruments() {
     onMutate: async (variables) => {
       const rosterKey = memberKeys.instrumentsOf(variables.memberId);
       await queryClient.cancelQueries({ queryKey: rosterKey });
-      const previousRoster = queryClient.getQueryData<MemberInstrumentsResponse>(rosterKey);
       const catalog = queryClient.getQueryData<InstrumentsListResponse>(instrumentKeys.list());
-      writeKeepingStaleness<MemberInstrumentsResponse>(queryClient, rosterKey, (old) => {
+      const predictRoster = (old: MemberInstrumentsResponse | undefined) => {
         if (old === undefined) return old;
+        const known = catalog?.instruments ?? [];
         return {
-          instruments: predictMemberRoster(
-            old.instruments,
-            catalog?.instruments ?? [],
-            variables.instrumentIds,
-          ),
+          instruments: predictMemberRoster(old.instruments, known, variables.instrumentIds),
         };
-      });
-      return { previousRoster };
+      };
+      const undo = writeOptimistically(queryClient, rosterKey, predictRoster, undoWholeValue);
+      return { undo };
     },
-    onError: (_err, variables, context) => {
-      if (context?.previousRoster !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          memberKeys.instrumentsOf(variables.memberId),
-          context.previousRoster,
-        );
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

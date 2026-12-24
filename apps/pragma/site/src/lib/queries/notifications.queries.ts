@@ -9,7 +9,7 @@ import {
   subscribeToPush,
 } from '../push-subscription.adapter';
 import { setCategoryToggle } from './notifications.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const NOTIFICATIONS_WRITE_SCOPE = { id: 'notifications-writes' } as const;
 
@@ -88,26 +88,17 @@ export function useUpdateNotificationPreference() {
     onMutate: async (variables) => {
       const preferencesKey = notificationKeys.preferences();
       await queryClient.cancelQueries({ queryKey: preferencesKey });
-      const previousPreferences = queryClient.getQueryData<PreferencesResponse>(preferencesKey);
-      writeKeepingStaleness<PreferencesResponse>(queryClient, preferencesKey, (old) => {
+      const undo = writeOptimistically<PreferencesResponse>(queryClient, preferencesKey, (old) => {
         if (old === undefined) return old;
         return {
           preferences: setCategoryToggle(old.preferences, variables.category, variables.enabled),
         };
       });
-      return { previousPreferences };
+      return { undo };
     },
     onSuccess: (data) => {
       writeKeepingStaleness<PreferencesResponse>(queryClient, notificationKeys.preferences(), data);
     },
-    onError: (_failure, _variables, context) => {
-      if (context?.previousPreferences !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          notificationKeys.preferences(),
-          context.previousPreferences,
-        );
-      }
-    },
+    onError: (_failure, _variables, context) => context?.undo(),
   });
 }

@@ -1,6 +1,6 @@
 /** @Feature bars */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
@@ -105,9 +105,7 @@ export function useCreateBar() {
         return { bars: settleTemporaryEntity(old.bars, context.temporaryId, data.bar) };
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -144,16 +142,7 @@ export function useUpdateBar() {
         return { bars: replaceEntityById(old.bars, savedBar.id, () => savedBar) };
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
-  });
-}
-
-function dropBarFromList(queryClient: QueryClient, barId: string): void {
-  writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { bars: old.bars.filter((bar) => bar.id !== barId) };
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -171,17 +160,12 @@ export function useDeleteBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
-      dropBarFromList(queryClient, variables.id);
-      return { previousList };
+      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
+        if (old === undefined) return old;
+        return { bars: old.bars.filter((bar) => bar.id !== variables.id) };
+      });
+      return { undo };
     },
-    onSuccess: (_deleted, variables) => {
-      dropBarFromList(queryClient, variables.id);
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

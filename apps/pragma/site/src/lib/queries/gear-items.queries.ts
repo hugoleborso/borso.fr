@@ -4,7 +4,7 @@ import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeOptimistically } from './cache-write.queries';
 import { replaceChangedFields, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 
 const GEAR_ITEMS_WRITE_SCOPE = { id: 'gear-items-writes' } as const;
@@ -33,11 +33,6 @@ export type GearItemChange = { readonly sessionId: string; readonly id: string }
   Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>
 >;
 
-interface ChecklistSnapshot {
-  readonly sessionId: string;
-  readonly previous: GearChecklist | undefined;
-}
-
 async function throwUnlessSuccessful(
   response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
   label: string,
@@ -54,8 +49,8 @@ function settleChecklist(
   queryClient: QueryClient,
   sessionId: string,
   rewrite: (items: readonly GearItemRecord[]) => GearItemRecord[],
-): void {
-  writeKeepingStaleness<GearChecklist>(queryClient, gearItemKeys.checklist(sessionId), (old) =>
+): () => void {
+  return writeOptimistically<GearChecklist>(queryClient, gearItemKeys.checklist(sessionId), (old) =>
     old === undefined ? old : { ...old, items: rewrite(old.items) },
   );
 }
@@ -64,17 +59,9 @@ async function writeChecklist(
   queryClient: QueryClient,
   sessionId: string,
   rewrite: (items: readonly GearItemRecord[]) => GearItemRecord[],
-): Promise<ChecklistSnapshot> {
-  const key = gearItemKeys.checklist(sessionId);
-  await queryClient.cancelQueries({ queryKey: key });
-  const previous = queryClient.getQueryData<GearChecklist>(key);
-  settleChecklist(queryClient, sessionId, rewrite);
-  return { sessionId, previous };
-}
-
-function restoreChecklist(queryClient: QueryClient, snapshot: ChecklistSnapshot | undefined): void {
-  if (snapshot?.previous === undefined) return;
-  writeKeepingStaleness(queryClient, gearItemKeys.checklist(snapshot.sessionId), snapshot.previous);
+) {
+  await queryClient.cancelQueries({ queryKey: gearItemKeys.checklist(sessionId) });
+  return { undo: settleChecklist(queryClient, sessionId, rewrite) };
 }
 
 function nextPosition(items: readonly GearItemRecord[]): number {
@@ -121,9 +108,7 @@ export function useCreateGearItem() {
         settleTemporaryEntity(items, variables.id, data.item),
       );
     },
-    onError: (_error, _variables, context) => {
-      restoreChecklist(queryClient, context);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -151,13 +136,7 @@ export function useUpdateGearItem() {
         replaceEntityById(items, id, (item) => replaceChangedFields(item, data.item, change)),
       );
     },
-    onError: (_error, { sessionId, id, ...change }, context) => {
-      const previous = context?.previous?.items.find((item) => item.id === id);
-      if (previous === undefined) return;
-      settleChecklist(queryClient, sessionId, (items) =>
-        replaceEntityById(items, id, (item) => replaceChangedFields(item, previous, change)),
-      );
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -178,9 +157,7 @@ export function useDeleteGearItem() {
       await writeChecklist(queryClient, sessionId, (items) =>
         items.filter((item) => item.id !== id),
       ),
-    onError: (_error, _variables, context) => {
-      restoreChecklist(queryClient, context);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 

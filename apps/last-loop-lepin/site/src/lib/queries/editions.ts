@@ -2,6 +2,7 @@ import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
@@ -16,49 +17,49 @@ export const editionKeys = {
 
 type CachedCurrentEdition = InferResponseType<typeof api.api.editions.current.$get>;
 
-function writeTheCurrentEditionDerivedFrom(
+function deriveTheCurrentEdition(
   queryClient: QueryClient,
-  list: CachedEditionList | undefined,
-): void {
-  if (list === undefined) return;
-  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
-    edition: selectCurrentEdition(list.editions),
-  });
+  cached: CachedCurrentEdition | undefined,
+): CachedCurrentEdition | undefined {
+  const list = queryClient.getQueryData<CachedEditionList>(editionKeys.list());
+  return list === undefined ? cached : { edition: selectCurrentEdition(list.editions) };
 }
 
-export function rollBackTheEditionCaches(
+export async function writeTheEditionsOptimistically(
   queryClient: QueryClient,
-  previousList: CachedEditionList | undefined,
-  previousCurrent: CachedCurrentEdition | undefined,
-): void {
-  if (previousList !== undefined) queryClient.setQueryData(editionKeys.list(), previousList);
-  if (previousCurrent === undefined) {
-    void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
-    return;
-  }
-  queryClient.setQueryData(editionKeys.current(), previousCurrent);
+  rewrite: (editions: CachedEditionList['editions']) => CachedEditionList['editions'],
+): Promise<() => void> {
+  await queryClient.cancelQueries({ queryKey: editionKeys.all });
+  const currentKey = editionKeys.current();
+  const undoList = writeOptimistically<CachedEditionList>(queryClient, editionKeys.list(), (old) =>
+    old === undefined ? old : { editions: rewrite(old.editions) },
+  );
+  const undoCurrent = writeOptimistically<CachedCurrentEdition>(queryClient, currentKey, (cached) =>
+    deriveTheCurrentEdition(queryClient, cached),
+  );
+  return () => {
+    undoList();
+    undoCurrent();
+    queryClient.setQueryData<CachedCurrentEdition>(currentKey, (cached) =>
+      cached === undefined ? cached : deriveTheCurrentEdition(queryClient, cached),
+    );
+  };
 }
 
 function writeTheStatusIntoTheCurrentEdition(
   queryClient: QueryClient,
   variables: TransitionEditionStatusVariables,
-): void {
-  const cached = queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current());
-  if (cached === undefined) return;
-  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
-    edition: rewriteEntityWithSlug(cached.edition, variables.slug, (edition) => ({
-      ...edition,
-      status: variables.status,
-    })),
-  });
-}
-
-async function snapshotTheEditionCaches(queryClient: QueryClient) {
-  await queryClient.cancelQueries({ queryKey: editionKeys.all });
-  return {
-    previousList: queryClient.getQueryData<CachedEditionList>(editionKeys.list()),
-    previousCurrent: queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current()),
-  };
+): () => void {
+  return writeOptimistically<CachedCurrentEdition>(queryClient, editionKeys.current(), (cached) =>
+    cached === undefined
+      ? cached
+      : {
+          edition: rewriteEntityWithSlug(cached.edition, variables.slug, (edition) => ({
+            ...edition,
+            status: variables.status,
+          })),
+        },
+  );
 }
 
 export type CreateEditionVariables = Parameters<typeof api.api.admin.editions.$post>[0]['json'];
@@ -157,23 +158,12 @@ export function useDeleteEdition() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onMutate: async (variables) => {
-      const snapshot = await snapshotTheEditionCaches(queryClient);
-      const nextList =
-        snapshot.previousList === undefined
-          ? undefined
-          : {
-              editions: snapshot.previousList.editions.filter(
-                (edition) => edition.slug !== variables.slug,
-              ),
-            };
-      if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-      writeTheCurrentEditionDerivedFrom(queryClient, nextList);
-      return snapshot;
-    },
-    onError: (_error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
-    },
+    onMutate: async (variables) => ({
+      undo: await writeTheEditionsOptimistically(queryClient, (editions) =>
+        editions.filter((edition) => edition.slug !== variables.slug),
+      ),
+    }),
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -193,24 +183,20 @@ export function useTransitionEditionStatus() {
       return response.json();
     },
     onMutate: async (variables) => {
-      const snapshot = await snapshotTheEditionCaches(queryClient);
-      const nextList =
-        snapshot.previousList === undefined
-          ? undefined
-          : {
-              editions: replaceEntityBySlug(
-                snapshot.previousList.editions,
-                variables.slug,
-                (edition) => ({ ...edition, status: variables.status }),
-              ),
-            };
-      if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-      writeTheCurrentEditionDerivedFrom(queryClient, nextList);
-      writeTheStatusIntoTheCurrentEdition(queryClient, variables);
-      return snapshot;
+      const undoEditions = await writeTheEditionsOptimistically(queryClient, (editions) =>
+        replaceEntityBySlug(editions, variables.slug, (edition) => ({
+          ...edition,
+          status: variables.status,
+        })),
+      );
+      const undoStatus = writeTheStatusIntoTheCurrentEdition(queryClient, variables);
+      return {
+        undo: () => {
+          undoStatus();
+          undoEditions();
+        },
+      };
     },
-    onError: (_error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }

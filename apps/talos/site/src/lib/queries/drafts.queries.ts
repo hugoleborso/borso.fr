@@ -9,12 +9,13 @@ import {
   selectReadyDraftCountDelta,
   setStatusBySlug,
 } from './cache-updates.core';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import {
   DRAFT_DELETED_TOAST,
   selectDraftReversal,
   selectDraftStatusToast,
 } from './mutation-toasts.core';
-import { todayKeys } from './today.queries';
+import { shiftTodayCount } from './today.queries';
 import { nameDrafts } from './named-texts.core';
 
 const DRAFTS_WRITE_SCOPE = { id: 'drafts-writes' } as const;
@@ -25,70 +26,33 @@ export const draftKeys = {
 };
 
 type DraftsResponse = InferResponseType<typeof api.api.drafts.$get, 200>;
-type TodayResponse = InferResponseType<typeof api.api.today.$get, 200>;
-
-interface DraftCacheSnapshot {
-  readonly previousList: DraftsResponse | undefined;
-  readonly previousOverview: TodayResponse | undefined;
-}
 
 async function overlayDraftStatus(
   queryClient: QueryClient,
   change: { readonly slug: string; readonly status: DraftStatusChange },
-): Promise<DraftCacheSnapshot> {
+) {
   const listKey = draftKeys.list();
-  const overviewKey = todayKeys.overview();
   await queryClient.cancelQueries({ queryKey: listKey });
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<DraftsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+  const undoStatus = writeOptimistically<DraftsResponse>(queryClient, listKey, (old) => {
     if (old === undefined) return old;
     return { items: setStatusBySlug(old.items, change.slug, change.status) };
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    const readyDraftCount = Math.max(
-      0,
-      old.readyDraftCount + selectReadyDraftCountDelta(change.status),
-    );
-    return { ...old, readyDraftCount };
-  });
-  return { previousList, previousOverview };
+  const delta = selectReadyDraftCountDelta(change.status);
+  const undoCount = await shiftTodayCount(queryClient, 'readyDraftCount', delta);
+  return { undos: [undoStatus, undoCount] };
 }
 
-async function overlayDraftRemoval(
-  queryClient: QueryClient,
-  slug: string,
-): Promise<DraftCacheSnapshot> {
+async function overlayDraftRemoval(queryClient: QueryClient, slug: string) {
   const listKey = draftKeys.list();
-  const overviewKey = todayKeys.overview();
   await queryClient.cancelQueries({ queryKey: listKey });
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<DraftsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  const removed = previousList?.items.find((draft) => draft.slug === slug);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+  const drafts = queryClient.getQueryData<DraftsResponse>(listKey)?.items ?? [];
+  const wasReady = drafts.some((draft) => draft.slug === slug && isDraftReady(draft.status));
+  const undoRemoval = writeOptimistically<DraftsResponse>(queryClient, listKey, (old) => {
     if (old === undefined) return old;
     return { items: removeBySlug(old.items, slug) };
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
-    return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
-  });
-  return { previousList, previousOverview };
-}
-
-function restoreDraftCaches(
-  queryClient: QueryClient,
-  snapshot: DraftCacheSnapshot | undefined,
-): void {
-  if (snapshot?.previousList !== undefined) {
-    queryClient.setQueryData(draftKeys.list(), snapshot.previousList);
-  }
-  if (snapshot?.previousOverview !== undefined) {
-    queryClient.setQueryData(todayKeys.overview(), snapshot.previousOverview);
-  }
+  const undoCount = await shiftTodayCount(queryClient, 'readyDraftCount', wasReady ? -1 : 0);
+  return { undos: [undoRemoval, undoCount] };
 }
 
 // @FollowsBlueprint query-module
@@ -141,9 +105,9 @@ export function useChangeDraftStatus() {
         return { items: replaceBySlug(old.items, savedDraft) };
       });
     },
-    onError: (failure, _variables, snapshot) => {
+    onError: (failure, _variables, context) => {
       toasts.fail(failure, 'drafts.error');
-      restoreDraftCaches(queryClient, snapshot);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
   return changeDraftStatus;
@@ -170,9 +134,9 @@ export function useDeleteDraft() {
     onSuccess: () => {
       toasts.confirm(DRAFT_DELETED_TOAST);
     },
-    onError: (failure, _variables, snapshot) => {
+    onError: (failure, _variables, context) => {
       toasts.fail(failure, 'drafts.delete.error');
-      restoreDraftCaches(queryClient, snapshot);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }

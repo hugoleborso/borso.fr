@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -8,12 +8,21 @@ import {
   mountWithClient,
   stubFetch,
 } from './queries.test-utils';
-import { taskKeys, useCreateTask } from './tasks.queries';
+import { taskKeys, useCreateTask, useUpdateTask } from './tasks.queries';
 
+const REFUSED_STATUS = 500;
+const AMP = { id: 'amp', title: 'Fix the amp', status: 'todo' };
+
+type UpdateTask = ReturnType<typeof useUpdateTask>['mutateAsync'];
 type CreateTask = ReturnType<typeof useCreateTask>['mutateAsync'];
 
 function ProbeCreate({ sink }: { readonly sink: (mutate: CreateTask) => void }): null {
   sink(useCreateTask().mutateAsync);
+  return null;
+}
+
+function ProbeUpdate({ sink }: { readonly sink: (mutate: UpdateTask) => void }): null {
+  sink(useUpdateTask().mutateAsync);
   return null;
 }
 
@@ -45,6 +54,32 @@ describe('tasks mutations — a refusal beside a later write', () => {
 
     expect(queryClient.getQueryData(taskKeys.list())).toEqual({
       tasks: [{ id: 'van', title: 'Book the van' }],
+    });
+    tree.unmount();
+  });
+
+  it.each([
+    ['both are refused', [REFUSED_STATUS, REFUSED_STATUS], 'todo'],
+    ['the second alone is refused', [200, REFUSED_STATUS], 'doing'],
+    ['the first alone is refused', [REFUSED_STATUS, 200], 'done'],
+  ])('ends on the last status the server kept when %s', async (_name, statuses, kept) => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(taskKeys.list(), { tasks: [AMP] });
+    const answers = statuses.values();
+    stub = stubFetch(async () => jsonResponse({ task: AMP }, answers.next().value));
+    const slot = createMutateSlot<UpdateTask>();
+    const tree = mountWithClient(queryClient, <ProbeUpdate sink={slot.sink} />);
+
+    slot
+      .read()({ id: 'amp', status: 'doing' })
+      .catch(() => undefined);
+    slot
+      .read()({ id: 'amp', status: 'done' })
+      .catch(() => undefined);
+    await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+    expect(queryClient.getQueryData(taskKeys.list())).toEqual({
+      tasks: [{ ...AMP, status: kept }],
     });
     tree.unmount();
   });

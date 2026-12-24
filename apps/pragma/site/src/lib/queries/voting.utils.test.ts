@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyScoreToBoard, readMemberPoints, type VoteBoard } from './voting.utils';
+import { applyScoreToBoard, readMemberPoints, rankBoard, type VoteBoard } from './voting.utils';
 
 const ADA = 'member-ada';
 const GRACE = 'member-grace';
@@ -175,5 +175,21 @@ describe('voting.utils keeps the more backed song ahead', () => {
     };
     const next = applyScoreToBoard(board, 'member-third', 'song-c', 1);
     expect(next.tallies.map((tally) => tally.songId)).toEqual(['song-z', 'song-a', 'song-c']);
+  });
+});
+
+describe('voting.utils ranks a board again', () => {
+  it('counts the points, the backers and the budget from who scored what', () => {
+    const songA = { songId: 'song-a', points: 9, voterCount: 9, pointsByMember: { [ADA]: 1 } };
+    const songB = { ...songA, songId: 'song-b', pointsByMember: { [ADA]: 1, [GRACE]: 2 } };
+
+    expect(rankBoard(BOARD, ADA, [songA, songB])).toEqual({
+      ...BOARD,
+      budget: { total: 6, spent: 2, remaining: 4 },
+      tallies: [
+        { ...songB, points: 3, voterCount: 2 },
+        { ...songA, points: 1, voterCount: 1 },
+      ],
+    });
   });
 });

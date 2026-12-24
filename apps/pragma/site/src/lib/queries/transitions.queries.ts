@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { upsertTransitionComment } from './transitions.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeOptimistically } from './cache-write.queries';
 
 const TRANSITIONS_WRITE_SCOPE = { id: 'transitions-writes' } as const;
 
@@ -65,7 +65,6 @@ export function useSaveTransitionComment() {
     onMutate: async (variables) => {
       const pairKey = transitionKeys.byPair(variables.a, variables.b);
       await queryClient.cancelQueries({ queryKey: pairKey });
-      const previousPair = queryClient.getQueryData<TransitionPairCache>(pairKey);
       const optimistic: TransitionPairOk = {
         comment: {
           songAId: variables.a,
@@ -74,24 +73,17 @@ export function useSaveTransitionComment() {
           updatedAt: new Date().toISOString(),
         },
       };
-      writeKeepingStaleness<TransitionPairCache>(queryClient, pairKey, optimistic);
+      const undoPair = writeOptimistically<TransitionPairCache>(queryClient, pairKey, optimistic);
       const listKey = transitionKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TransitionsListResponse>(listKey);
-      writeKeepingStaleness<TransitionsListResponse>(queryClient, listKey, (old) => {
+      const undoList = writeOptimistically<TransitionsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { comments: upsertTransitionComment(old.comments, optimistic.comment) };
       });
-      return { previousPair, previousList };
+      return { undos: [undoPair, undoList] };
     },
-    onError: (_err, variables, context) => {
-      if (context === undefined) return;
-      writeKeepingStaleness(
-        queryClient,
-        transitionKeys.byPair(variables.a, variables.b),
-        context.previousPair,
-      );
-      writeKeepingStaleness(queryClient, transitionKeys.list(), context.previousList);
+    onError: (_err, _vars, context) => {
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }

@@ -76,9 +76,7 @@ export function useCreateTask() {
         return { tasks: settleTemporaryEntity(old.tasks, context.temporaryId, data.task) };
       });
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -104,9 +102,7 @@ export function useUpdateTask() {
       });
       return { undo };
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }
 
@@ -130,8 +126,6 @@ export function useDeleteTask() {
       });
       return { undo };
     },
-    onError: (_err, _vars, context) => {
-      context?.undo();
-    },
+    onError: (_err, _vars, context) => context?.undo(),
   });
 }

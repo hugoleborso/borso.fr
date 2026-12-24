@@ -26,7 +26,7 @@ import {
   withOpenedRound,
   withRoundAppended,
 } from './audience.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const AUDIENCE_WRITE_SCOPE = { id: 'audience-writes' } as const;
 
@@ -179,21 +179,12 @@ export function useCastVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
-      writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
+      const undo = writeOptimistically<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'cast'),
       );
-      return { previousState };
+      return { undo };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -220,21 +211,12 @@ export function useRetractVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
-      writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
+      const undo = writeOptimistically<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'retract'),
       );
-      return { previousState };
+      return { undo };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 

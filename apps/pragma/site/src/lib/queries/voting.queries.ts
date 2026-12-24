@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
 import { setlistKeys } from './setlists.queries';
-import { applyScoreToBoard, type VoteBoard } from './voting.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { applyScoreToBoard, rankBoard, type VoteBoard } from './voting.utils';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const VOTING_WRITE_SCOPE = { id: 'voting-writes' } as const;
 
@@ -59,21 +59,19 @@ export function useScoreSong(setlistId: string, memberId: string) {
     },
     onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: boardKey });
-      const snapshot = queryClient.getQueryData<VoteBoard>(boardKey);
-      if (snapshot !== undefined) {
-        writeKeepingStaleness<VoteBoard>(
-          queryClient,
-          boardKey,
-          applyScoreToBoard(snapshot, memberId, variables.songId, variables.points),
+      const { songId, points } = variables;
+      const undoScore = writeOptimistically<VoteBoard>(queryClient, boardKey, (board) =>
+        board === undefined ? board : applyScoreToBoard(board, memberId, songId, points),
+      );
+      const undo = () => {
+        undoScore();
+        writeKeepingStaleness<VoteBoard>(queryClient, boardKey, (board) =>
+          board === undefined ? board : rankBoard(board, memberId, board.tallies),
         );
-      }
-      return { snapshot };
+      };
+      return { undo };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.snapshot !== undefined) {
-        writeKeepingStaleness<VoteBoard>(queryClient, boardKey, context.snapshot);
-      }
-    },
+    onError: (_error, _variables, context) => context?.undo(),
     onSuccess: (confirmed) => {
       const current = queryClient.getQueryData<VoteBoard>(boardKey);
       if (current === undefined || !('budget' in confirmed)) return;

@@ -24,30 +24,21 @@ import {
   toEntryPatch,
   toWritableLineup,
 } from './setlists.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
-interface OptimisticContext {
-  readonly previous: EntriesCache | undefined;
-}
+type QueryClient = ReturnType<typeof useQueryClient>;
 
-function snapshotEntries(
-  queryClient: ReturnType<typeof useQueryClient>,
+async function writeEntries(
+  queryClient: QueryClient,
   setlistId: string,
-): EntriesCache | undefined {
-  return queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
-}
-
-function restoreEntries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  variables: { readonly setlistId: string },
-  context: OptimisticContext | undefined,
-): void {
-  if (context?.previous === undefined) return;
-  writeKeepingStaleness<EntriesCache>(
-    queryClient,
-    setlistKeys.entriesOf(variables.setlistId),
-    context.previous,
+  rewrite: (cache: EntriesCache) => EntriesCache,
+) {
+  const key = setlistKeys.entriesOf(setlistId);
+  await queryClient.cancelQueries({ queryKey: key });
+  const undo = writeOptimistically<EntriesCache>(queryClient, key, (cache) =>
+    cache === undefined ? cache : rewrite(cache),
   );
+  return { undo };
 }
 
 const ENTRY_MUTATION_KEY = [...setlistKeys.all, 'entry-mutation'] as const;
@@ -114,20 +105,11 @@ export function useAddSetlistEntries() {
         throw new ApiError(response.status, `add ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          appendOptimisticSongs(previous, variables.appends),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+    onMutate: async (variables) =>
+      await writeEntries(queryClient, variables.setlistId, (cache) =>
+        appendOptimisticSongs(cache, variables.appends),
+      ),
+    onError: (_error, _variables, context) => context?.undo(),
     onSuccess: (data, variables) => {
       writeKeepingStaleness<EntriesCache>(
         queryClient,
@@ -164,21 +146,11 @@ export function useUpdateSetlistEntry() {
       if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        const { setlistId: _setlistId, entryId, ...patch } = variables;
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          applyEntryPatch(previous, entryId, toEntryPatch(patch)),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+    onMutate: async ({ setlistId, entryId, ...patch }) =>
+      await writeEntries(queryClient, setlistId, (cache) =>
+        applyEntryPatch(cache, entryId, toEntryPatch(patch)),
+      ),
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -195,20 +167,11 @@ export function useDeleteSetlistEntry() {
       if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          removeEntryById(previous, variables.entryId),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+    onMutate: async (variables) =>
+      await writeEntries(queryClient, variables.setlistId, (cache) =>
+        removeEntryById(cache, variables.entryId),
+      ),
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -255,7 +218,10 @@ export function useRestoreSetlistEntry() {
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
       const { entry: restored } = await response.json();
-      const otherIds = (snapshotEntries(queryClient, variables.setlistId)?.entries ?? [])
+      const otherIds = (
+        queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(variables.setlistId))
+          ?.entries ?? []
+      )
         .map((cached) => cached.id)
         .filter((cachedId) => cachedId !== entry.id);
       const index = await placeRestoredEntry(
@@ -266,20 +232,11 @@ export function useRestoreSetlistEntry() {
       );
       return { restored, index };
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          insertEntryAt(previous, variables.entry, variables.index),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+    onMutate: async (variables) =>
+      await writeEntries(queryClient, variables.setlistId, (cache) =>
+        insertEntryAt(cache, variables.entry, variables.index),
+      ),
+    onError: (_error, _variables, context) => context?.undo(),
     onSuccess: (data, variables) => {
       writeKeepingStaleness<EntriesCache>(
         queryClient,
@@ -307,19 +264,10 @@ export function useReorderSetlist() {
       if (!response.ok) throw new ApiError(response.status, `reorder ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          reorderEntriesByIds(previous, variables.entryIds),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+    onMutate: async (variables) =>
+      await writeEntries(queryClient, variables.setlistId, (cache) =>
+        reorderEntriesByIds(cache, variables.entryIds),
+      ),
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }

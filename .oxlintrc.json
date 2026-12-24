@@ -567,6 +567,7 @@
         "borso/no-discarded-await-before-navigation": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
+        "borso/no-snapshot-restored-on-refusal": "error",
         "borso/optimistic-mutation-declares-scope": "error",
         "borso/no-string-concatenated-class-names": "error"
       }

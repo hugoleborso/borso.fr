@@ -4,9 +4,10 @@ import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
 import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-updates.core';
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
-import { todayKeys } from './today.queries';
+import { shiftTodayCount } from './today.queries';
 import { nameProposal, nameProposals } from './named-texts.core';
 
 const PROPOSALS_WRITE_SCOPE = { id: 'proposals-writes' } as const;
@@ -16,7 +17,6 @@ export const proposalKeys = {
   list: () => [...proposalKeys.all, 'list'] as const,
 };
 
-type TodayResponse = InferResponseType<typeof api.api.today.$get, 200>;
 type ProposalsResponse = InferResponseType<typeof api.api.proposals.$get, 200>;
 type DecisionBody = Parameters<(typeof api.api.proposals)[':slug']['decision']['$post']>[0]['json'];
 
@@ -33,43 +33,22 @@ export function useProposals() {
   });
 }
 
-interface ProposalCacheSnapshot {
-  readonly previousList: ProposalsResponse | undefined;
-  readonly previousOverview: TodayResponse | undefined;
-}
-
 async function overlayProposalStatus(
   queryClient: QueryClient,
   change: { slug: string; status: string; pendingCountDelta: number },
-): Promise<ProposalCacheSnapshot> {
+) {
   const listKey = proposalKeys.list();
   await queryClient.cancelQueries({ queryKey: listKey });
-  const overviewKey = todayKeys.overview();
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<ProposalsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  queryClient.setQueryData<ProposalsResponse>(listKey, (old) => {
+  const countKey = selectPendingCountKey(
+    queryClient.getQueryData<ProposalsResponse>(listKey),
+    change.slug,
+  );
+  const undoStatus = writeOptimistically<ProposalsResponse>(queryClient, listKey, (old) => {
     if (old === undefined) return old;
     return setStatusBySlug(old, change.slug, change.status);
   });
-  const countKey = selectPendingCountKey(previousList, change.slug);
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
-  });
-  return { previousList, previousOverview };
-}
-
-function restoreProposalCaches(
-  queryClient: QueryClient,
-  snapshot: ProposalCacheSnapshot | undefined,
-): void {
-  if (snapshot?.previousList !== undefined) {
-    queryClient.setQueryData(proposalKeys.list(), snapshot.previousList);
-  }
-  if (snapshot?.previousOverview !== undefined) {
-    queryClient.setQueryData(todayKeys.overview(), snapshot.previousOverview);
-  }
+  const undoCount = await shiftTodayCount(queryClient, countKey, change.pendingCountDelta);
+  return { undos: [undoStatus, undoCount] };
 }
 
 function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[number]): void {
@@ -115,9 +94,9 @@ export function useDecideProposal() {
       storeSavedProposal(queryClient, savedProposal);
       void queryClient.invalidateQueries({ queryKey: routineKeys.runs() });
     },
-    onError: (failure, _variables, snapshot) => {
+    onError: (failure, _variables, context) => {
       toasts.fail(failure, 'proposals.error');
-      restoreProposalCaches(queryClient, snapshot);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }
@@ -151,9 +130,9 @@ export function useCancelProposalDecision() {
       toasts.confirm(DECISION_CANCELLED_TOAST);
       storeSavedProposal(queryClient, reopenedProposal);
     },
-    onError: (failure, _variables, snapshot) => {
+    onError: (failure, _variables, context) => {
       toasts.fail(failure, 'proposals.cancel-error');
-      restoreProposalCaches(queryClient, snapshot);
+      for (const undo of context?.undos ?? []) undo();
     },
   });
 }

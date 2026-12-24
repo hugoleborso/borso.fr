@@ -1,45 +1,26 @@
 /** @Feature live-invalidation */
 
 import type { WrittenApiRoot } from '@domain/stale-scope.core';
-import { undoOwnChange } from '@borso/shared/query-cache/undo-own-change';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import type { QueryClient, QueryKey, Updater } from '@tanstack/react-query';
 import { selectQueryRootsDerivedFrom } from './query-read-roots.core';
 
-/**
- * @Blueprint query-write-keeping-staleness
- * @BlueprintName Cache Write That Keeps Another Member's Staleness
- * @BlueprintUsage Use for every `setQueryData` a mutation makes on a key a stale message can invalidate, in `onMutate`, `onSuccess` and the `onError` rollback alike.
- * @BlueprintDescription `setQueryData` records a fresh fetch, so it clears the invalidation a stale message set and stamps the entry as just loaded. A member who writes after another member's write would then keep the other member's change hidden behind a list marked fresh, across a reload too, since the persisted cache keeps that freshness. Writing through this function puts the invalidation back when the entry already had it, with `Query.invalidate`, which marks the entry stale without refetching, so the write never triggers the read-after-write `GET` the optimistic blueprints refuse.
- */
-export function writeKeepingStaleness<Data>(
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-  update: Updater<Data | undefined, Data | undefined>,
-): void {
-  const query = queryClient.getQueryCache().find<Data>({ queryKey, exact: true });
-  const wasStale = query?.state.isInvalidated === true;
-  queryClient.setQueryData<Data>(queryKey, update);
-  if (wasStale) query.invalidate();
-}
+export { writeKeepingStaleness, writeOptimistically };
 
-/**
- * @Blueprint query-write-that-can-be-undone
- * @BlueprintName Optimistic Cache Write That Can Be Undone
- * @BlueprintUsage Use for every cache write in `onMutate`. Return the function it gives in the context, and call it in `onError`.
- * @BlueprintDescription `onMutate` runs at once while the request waits for the ones before it, so several predictions sit in the cache together. Restoring the state read before one of them would also erase each one written since, and a row the server accepted would stay missing until the next read. The function returned here takes back only what this write changed, and leaves what was written after it.
- */
-export function writeOptimistically<Data>(
+export function writeEachOptimistically<Data>(
   queryClient: QueryClient,
-  queryKey: QueryKey,
+  queryKeyPrefix: QueryKey,
   update: Updater<Data | undefined, Data | undefined>,
 ): () => void {
-  const before = queryClient.getQueryData(queryKey);
-  writeKeepingStaleness<Data>(queryClient, queryKey, update);
-  const written = queryClient.getQueryData(queryKey);
+  const undos = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: queryKeyPrefix })
+    .map((query) => writeOptimistically<Data>(queryClient, query.queryKey, update));
   return () => {
-    writeKeepingStaleness<unknown>(queryClient, queryKey, (now: unknown) =>
-      undoOwnChange(before, written, now),
-    );
+    for (const undo of undos) undo();
   };
 }
 
@@ -51,6 +32,24 @@ export function writeEachKeepingStaleness<Data>(
   for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeyPrefix })) {
     writeKeepingStaleness<Data>(queryClient, query.queryKey, update);
   }
+}
+
+/**
+ * @Blueprint query-refetch-after-refusal
+ * @BlueprintName Refetch That Waits For The Pending Writes
+ * @BlueprintUsage Use in `onError` when the refusal shows the cache is out of date, such as a row another member deleted.
+ * @BlueprintDescription A read answered while another write waits holds none of that write, and would take its prediction off the screen. This one starts once no mutation under the key is pending. The refused mutation still counts as pending in `onError`, so its own end is what starts the read when it is alone.
+ */
+export function refetchOnceWritesSettle(
+  queryClient: QueryClient,
+  mutationKey: QueryKey,
+  queryKey: QueryKey,
+): void {
+  const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+    if (queryClient.isMutating({ mutationKey }) > 0) return;
+    unsubscribe();
+    void queryClient.invalidateQueries({ queryKey });
+  });
 }
 
 export function refreshReadsDerivedFrom(

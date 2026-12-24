@@ -3,7 +3,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 import { inspirationKeys } from './inspirations.queries';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { settleCompositionInSketch } from './sketch-cache.core';
@@ -31,10 +31,6 @@ export interface CompositionRename {
   readonly title: string;
 }
 
-interface ListSnapshot {
-  readonly previousList: CompositionsListResponse | undefined;
-}
-
 async function throwUnlessSuccessful(
   response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
   label: string,
@@ -50,26 +46,23 @@ async function throwUnlessSuccessful(
 function settleList(
   queryClient: QueryClient,
   rewrite: (compositions: readonly CompositionRecord[]) => CompositionRecord[],
-): void {
-  writeKeepingStaleness<CompositionsListResponse>(queryClient, compositionKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { compositions: rewrite(old.compositions) };
-  });
+): () => void {
+  return writeOptimistically<CompositionsListResponse>(
+    queryClient,
+    compositionKeys.list(),
+    (old) => {
+      if (old === undefined) return old;
+      return { compositions: rewrite(old.compositions) };
+    },
+  );
 }
 
 async function writeList(
   queryClient: QueryClient,
   rewrite: (compositions: readonly CompositionRecord[]) => CompositionRecord[],
-): Promise<ListSnapshot> {
+) {
   await queryClient.cancelQueries({ queryKey: compositionKeys.list() });
-  const previousList = queryClient.getQueryData<CompositionsListResponse>(compositionKeys.list());
-  settleList(queryClient, rewrite);
-  return { previousList };
-}
-
-function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefined): void {
-  if (snapshot?.previousList === undefined) return;
-  writeKeepingStaleness(queryClient, compositionKeys.list(), snapshot.previousList);
+  return { undo: settleList(queryClient, rewrite) };
 }
 
 function settleComposition(queryClient: QueryClient, composition: CompositionRecord): void {
@@ -114,11 +107,11 @@ export function useCreateComposition() {
         songId: null,
         createdAt: new Date().toISOString(),
       };
-      const snapshot = await writeList(queryClient, (compositions) => [
+      const { undo } = await writeList(queryClient, (compositions) => [
         optimistic,
         ...compositions.filter((listed) => listed.id !== id),
       ]);
-      return { ...snapshot, temporaryId: id };
+      return { undo, temporaryId: id };
     },
     onSuccess: (data, _variables, context) => {
       if (!('composition' in data)) return;
@@ -130,9 +123,7 @@ export function useCreateComposition() {
         sketch: { composition: data.composition, lanes: [], clips: [] },
       });
     },
-    onError: (_error, _variables, context) => {
-      restoreList(queryClient, context);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -151,24 +142,30 @@ export function useRenameComposition() {
       return response.json();
     },
     onMutate: async ({ id, title }) => {
-      const previousSketch = queryClient.getQueryData<SketchResponse>(sketchKeys.detail(id));
-      const snapshot = await writeList(queryClient, (compositions) =>
+      const list = await writeList(queryClient, (compositions) =>
         replaceEntityById(compositions, id, (composition) => ({ ...composition, title })),
       );
-      if (previousSketch !== undefined) {
-        settleComposition(queryClient, { ...previousSketch.sketch.composition, title });
-      }
-      return { ...snapshot, previousSketch };
+      const undoSketch = writeOptimistically<SketchResponse>(
+        queryClient,
+        sketchKeys.detail(id),
+        (old) => {
+          if (old === undefined) return old;
+          const { composition } = old.sketch;
+          return { sketch: settleCompositionInSketch(old.sketch, { ...composition, title }) };
+        },
+      );
+      return {
+        undo: () => {
+          list.undo();
+          undoSketch();
+        },
+      };
     },
     onSuccess: (data) => {
       if (!('composition' in data)) return;
       settleComposition(queryClient, data.composition);
     },
-    onError: (_error, variables, context) => {
-      restoreList(queryClient, context);
-      if (context?.previousSketch === undefined) return;
-      writeKeepingStaleness(queryClient, sketchKeys.detail(variables.id), context.previousSketch);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 
@@ -190,9 +187,7 @@ export function useDeleteComposition() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: inspirationKeys.all });
     },
-    onError: (_error, _variables, context) => {
-      restoreList(queryClient, context);
-    },
+    onError: (_error, _variables, context) => context?.undo(),
   });
 }
 

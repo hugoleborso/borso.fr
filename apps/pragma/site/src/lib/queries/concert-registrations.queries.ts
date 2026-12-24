@@ -6,7 +6,11 @@ import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
 import { sendFileToPresignedUrl } from '../object-upload.adapter';
-import { writeKeepingStaleness } from './cache-write.queries';
+import {
+  refetchOnceWritesSettle,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 import {
   forgetRegistration,
   rememberFirstRegistration,
@@ -204,14 +208,13 @@ interface RemoveRegistrationVariables {
   readonly registrationId: string;
 }
 
-interface RegistrationsSnapshot {
-  readonly previousRegistrations: RegistrationsResponse | undefined;
-}
-
-function dropRegistrationFromList(queryClient: QueryClient, removed: RemoveRegistrationVariables) {
+function dropRegistrationFromList(
+  queryClient: QueryClient,
+  removed: RemoveRegistrationVariables,
+): () => void {
   const isKept = (entry: ConcertRegistrationEntry) => entry.id !== removed.registrationId;
   const key = concertRegistrationKeys.registrations(removed.sessionId);
-  writeKeepingStaleness<RegistrationsResponse>(queryClient, key, (old) =>
+  return writeOptimistically<RegistrationsResponse>(queryClient, key, (old) =>
     old === undefined ? old : { registrations: old.registrations.filter(isKept) },
   );
 }
@@ -229,24 +232,22 @@ export function useRemoveConcertRegistration() {
       const isRemoved = response.ok || isRegistrationGone(response.status);
       if (!isRemoved) throw new ApiError(response.status, `remove ${response.status}`, null);
     },
-    onMutate: async (variables): Promise<RegistrationsSnapshot> => {
+    onMutate: async (variables) => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: key });
-      const previousRegistrations = queryClient.getQueryData<RegistrationsResponse>(key);
-      dropRegistrationFromList(queryClient, variables);
-      return { previousRegistrations };
+      return { undo: dropRegistrationFromList(queryClient, variables) };
     },
     onSuccess: async (_removed, variables) => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: key });
       dropRegistrationFromList(queryClient, variables);
-      void queryClient.invalidateQueries({ queryKey: key });
+      // eslint-disable-next-line borso/no-refetch-of-optimistically-written-query -- an earlier removal whose answer was lost stays listed until a read, as ConcertRegistrationsCard.test.tsx shows
+      refetchOnceWritesSettle(queryClient, concertRegistrationKeys.all, key);
     },
     onError: (_error, variables, context) => {
-      if (context?.previousRegistrations === undefined) return;
+      context?.undo();
       const key = concertRegistrationKeys.registrations(variables.sessionId);
-      writeKeepingStaleness(queryClient, key, context.previousRegistrations);
-      void queryClient.invalidateQueries({ queryKey: key });
+      refetchOnceWritesSettle(queryClient, concertRegistrationKeys.all, key);
     },
   });
 }
