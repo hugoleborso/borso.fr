@@ -51,8 +51,8 @@ function planRows(
   const restHeight = labelSize + restAir;
   const fitting = Math.floor(height / shortest);
   const fittingOverRest = Math.floor((height - restHeight) / shortest);
-  const isRestWritten = count > fitting && fittingOverRest > 0 && hasRoomForNames(size);
-  const shown = Math.min(count, Math.max(1, isRestWritten ? fittingOverRest : fitting));
+  const isRestWritten = count > fitting && hasRoomForNames(size);
+  const shown = Math.min(count, isRestWritten ? fittingOverRest : Math.max(1, fitting));
   const room = height - (isRestWritten ? restHeight : 0);
   return { shown, height: Math.min(tallest, room / shown), restHeight: height - room };
 }
@@ -74,11 +74,11 @@ export function layoutNamedBars(plot: NamedBarsPlot): NamedBarsLayout {
     plot;
   const isLow = size.height < LOW_UNDER;
   const besideRows = planRows(plot, isLow ? LOW_ROW : BESIDE_ROW);
-  const everShown = [series, ...seriesByPosition].flatMap((one) =>
-    listFilledRows(plot, one, besideRows.shown),
+  const everShown = new Set(
+    [series, ...seriesByPosition].flatMap((one) => listFilledRows(plot, one, besideRows.shown)),
   );
   const widestName = measureWidest(
-    everShown.map((index) => categories[index]?.names[0] ?? ''),
+    categories.flatMap(({ names }, index) => (everShown.has(index) ? names : [])),
     labelSize,
   );
   const mostNameWidth = size.width * MOST_NAME_SHARE;

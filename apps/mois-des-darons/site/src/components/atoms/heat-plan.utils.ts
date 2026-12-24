@@ -85,14 +85,27 @@ function planRoomyHeat(plot: CrossingPlot, left: number): HeatPlan {
   };
 }
 
-function planLowHeat(plot: CrossingPlot, { left, right }: Sides): HeatPlan {
-  const { size, labelSize } = plot;
+interface LowRows {
+  readonly room: number;
+  readonly shown: number;
+  readonly hidden: number;
+  readonly hasColumnNames: boolean;
+}
+
+function countLowRows({ size, labelSize, rows }: CrossingPlot): LowRows {
+  const { categories, isOrdered } = rows;
   const hasColumnNames = hasRoomForNames(size);
   const room = size.height - (hasColumnNames ? labelSize + DESCENT : 0);
-  const columns = planColumnNames(plot.columns, { width: right - left, mostLines: 1, labelSize });
-  const { categories, isOrdered } = plot.rows;
   const fitting = Math.max(1, Math.floor(room / labelSize));
   const shown = isOrdered ? categories.length : Math.min(categories.length, fitting);
+  return { room, shown, hidden: categories.length - shown, hasColumnNames };
+}
+
+function planLowHeat(plot: CrossingPlot, { left, right }: Sides): HeatPlan {
+  const { labelSize } = plot;
+  const { room, shown, hidden, hasColumnNames } = countLowRows(plot);
+  const columns = planColumnNames(plot.columns, { width: right - left, mostLines: 1, labelSize });
+  const { categories, isOrdered } = plot.rows;
   const rowHeight = Math.min(TALLEST_ROW, room / shown);
   const pushedDown = labelSize * CAPITAL_SHARE - centerBaseline(rowHeight * HALF, labelSize);
   const namesFitting = isOrdered ? room / (labelSize + Math.max(0, pushedDown)) : shown;
@@ -101,7 +114,7 @@ function planLowHeat(plot: CrossingPlot, { left, right }: Sides): HeatPlan {
       { categories: categories.slice(0, shown), isOrdered },
       { capacity: namesFitting, room: left - TEXT_GAP, labelSize },
     ),
-    hidden: categories.length - shown,
+    hidden,
   };
   const band = (right - left) / columns.shown;
   const floor = (room + rowHeight * shown) * HALF;
@@ -119,7 +132,7 @@ function planLowHeat(plot: CrossingPlot, { left, right }: Sides): HeatPlan {
     restBaseline: namesBaseline,
     isValued: hasRoomForValues(plot, band, rowHeight),
     hasColumnNames,
-    isRowRestWritten: hasColumnNames && rows.hidden > 0,
+    isRowRestWritten: hasColumnNames && hidden > 0,
   };
 }
 
@@ -148,13 +161,13 @@ function fitRoomyHeat(plot: CrossingPlot, namesWidth: number): PlannedHeat {
 function fitLowHeat(plot: CrossingPlot, namesWidth: number): PlannedHeat {
   const { size, labelSize, writeRest } = plot;
   const { width } = size;
-  const measureRest = ({ hidden }: { readonly hidden: number }, isWritten: boolean): number =>
-    isWritten && hidden > 0 ? measureText(writeRest(hidden), labelSize) : 0;
+  const { hidden: hiddenRows, hasColumnNames } = countLowRows(plot);
+  const measureRest = (hidden: number): number =>
+    hasColumnNames && hidden > 0 ? measureText(writeRest(hidden), labelSize) : 0;
+  const left = Math.max(namesWidth, measureRest(hiddenRows) + TEXT_GAP);
   const planBetween = (keyRoom: number): HeatPlan => {
-    const wide = planLowHeat(plot, { left: namesWidth, right: width - keyRoom });
-    const left = Math.max(namesWidth, measureRest(wide.rows, wide.isRowRestWritten) + TEXT_GAP);
     const beside = planLowHeat(plot, { left, right: width - keyRoom });
-    const restRoom = measureRest(beside.columns, beside.hasColumnNames);
+    const restRoom = measureRest(beside.columns.hidden);
     if (restRoom === 0) return beside;
     return planLowHeat(plot, { left, right: width - Math.max(keyRoom, restRoom + SIDE_GAP) });
   };

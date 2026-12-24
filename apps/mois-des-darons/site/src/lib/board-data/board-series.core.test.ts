@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { buildBars, buildLine, buildShares } from '../../../../test/board-content-utils';
 import { buildBoardData, buildFact } from '../../../../test/board-data-utils';
+import type { SeriesColor } from '../series-color.types';
 import {
   composeSeriesFrame,
+  composeSharesFrame,
   listShareGroups,
   readSeries,
   readShares,
   selectChartAbsence,
+  sortLargestFirst,
 } from './board-series.core';
 
 const MONTH = buildBoardData({
@@ -40,6 +43,12 @@ function countDrawn(component: SeriesComponent, position: number) {
 function explain(component: SeriesComponent) {
   return selectChartAbsence(component, composeSeriesFrame(component, MONTH).groups, MONTH);
 }
+
+const sortColors = (items: readonly (readonly [SeriesColor, number | null, number])[]) =>
+  sortLargestFirst(
+    items.map(([color, value, weight]) => ({ value, group: { color, values: [], weight } })),
+    ({ value }) => value,
+  ).map(({ group }) => group.color);
 
 // @FollowsBlueprint test-pure-unit
 describe('composeSeriesFrame', () => {
@@ -228,6 +237,51 @@ describe('readShares', () => {
       ['2', 30, 1],
       ['3', 7, 1],
     ]);
+  });
+});
+
+describe('composeSharesFrame', () => {
+  it('holds the shares of each position of the slider', () => {
+    const slider = { dimension: 'day', mode: 'only' } as const;
+    const { groups, sharesByPosition } = composeSharesFrame(
+      buildShares({ by: 'member', slider }),
+      MONTH,
+    );
+    expect(groups.map(({ values }) => values)).toEqual([
+      ['moustache'],
+      ['pantoufle'],
+      ['tondeuse'],
+    ]);
+    expect(sharesByPosition.map((shares) => shares.map(({ value }) => value))).toEqual([
+      [10, 0, 0],
+      [5, 30, 0],
+      [0, 0, 0],
+      [0, 0, 7],
+      [0, 0, 0],
+    ]);
+  });
+});
+
+describe('sortLargestFirst', () => {
+  it('puts the others last, whatever they are worth', () => {
+    expect(
+      sortColors([
+        ['other', 90, 90],
+        ['1', 5, 5],
+        ['2', 7, 7],
+      ]),
+    ).toEqual(['2', '1', 'other']);
+  });
+
+  it('puts the heaviest of the month first between equals, blanks included', () => {
+    expect(
+      sortColors([
+        ['1', null, 1],
+        ['2', null, 9],
+        ['3', 4, 2],
+        ['4', 4, 8],
+      ]),
+    ).toEqual(['4', '3', '2', '1']);
   });
 });
 

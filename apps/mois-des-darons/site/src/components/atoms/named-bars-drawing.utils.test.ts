@@ -179,4 +179,14 @@ describe('layoutNamedBars', () => {
     expect(listNames(layOut(late))).toEqual(['Ali', 'Maximilien']);
     expect(layOut(early).bars[0]?.x).toBe(layOut(late).bars[0]?.x);
   });
+
+  it('packs its rows under 64 px only', () => {
+    const [low, high] = [63, 64].map(
+      (height) =>
+        layoutNamedBars(
+          buildPlot({ size: { width: 340, height }, categories: TASKS, seriesByPosition: [] }),
+        ).texts.filter(({ key }) => key.startsWith('name')).length,
+    );
+    expect([low, high]).toEqual([3, 1]);
+  });
 });

@@ -328,4 +328,8 @@ describe('layoutBubbles', () => {
     const upwardAxis = grid.find(({ key }) => key === 'across 0');
     for (const { x } of names) expect(x).toBeGreaterThan(upwardAxis?.x1 ?? size.width);
   });
+
+  it('keeps the largest bubble inside a plot squeezed between its titles', () => {
+    expect(readRadii(100, 56)[0]).toBe(2.5);
+  });
 });

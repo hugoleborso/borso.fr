@@ -343,4 +343,12 @@ describe('layoutBars3d', () => {
     const plot = buildCrossingPlot({ ...SMALL, values: [[0, null]], top: 0 });
     expect(layoutBars3d({ ...plot, angle: 35 }).bars).toEqual([]);
   });
+
+  it('keeps the height of a tile under 64 px for the bars, without a key', () => {
+    const [low, high] = [63, 64].map((height) =>
+      layoutBars3d({ ...buildCrossingPlot({ size: { width: 340, height } }), angle: 35 }),
+    );
+    expect(low?.heatKey).toBeNull();
+    expect(high?.heatKey).not.toBeNull();
+  });
 });

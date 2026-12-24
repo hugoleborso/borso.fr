@@ -93,7 +93,7 @@ describe('fitText', () => {
     fitText(text, 28);
     expect(text.hasAttribute('data-overfull')).toBe(true);
     expect(text.style.getPropertyValue('--fitting-lines')).toBe('2');
-    readHeight.mockReturnValue(28);
+    readHeight.mockReturnValue(30);
     fitText(text, 28);
     expect(text.hasAttribute('data-overfull')).toBe(false);
   });

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { SERIES_COLORS } from '../../lib/series-color.types';
 import { measureText } from './chart-labels.utils';
 import { CHART_SIZES, TASKS } from './chart-drawing.test-utils';
-import { layoutLegend, type LegendEntry, type LegendRequest } from './chart-legend.utils';
+import {
+  hasLegend,
+  layoutLegend,
+  type LegendEntry,
+  type LegendRequest,
+} from './chart-legend.utils';
 
 const writeRest = (count: number) => `et ${count} autres`;
 const TASK_ENTRIES: readonly LegendEntry[] = SERIES_COLORS.map((color, index) => ({
@@ -61,6 +66,22 @@ describe('layoutLegend', () => {
       shown: [],
       restCount: 0,
     });
+  });
+
+  it('says whether a chart has one', () => {
+    const size = { width: 340, height: 90 };
+    expect([[], PAIR].map((entries) => hasLegend(layOut(size, entries)))).toEqual([false, true]);
+  });
+
+  it('goes from a low chart as soon as one position would lose a name', () => {
+    const size = { width: 340, height: 20 };
+    const none = PAIR.map((entry) => ({ ...entry, nameCount: 0 }));
+    expect(hasLegend(layOut(size, none, 'wide', [PAIR]))).toBe(false);
+  });
+
+  it('stays beside a low and very wide chart, in columns', () => {
+    const legend = layOut({ width: 960, height: 40 }, [...PAIR, ...PAIR]);
+    expect(legend).toMatchObject({ placement: 'beside', columns: 2, rows: 2, restCount: 0 });
   });
 
   it('sits beside a wide chart and under a high one', () => {

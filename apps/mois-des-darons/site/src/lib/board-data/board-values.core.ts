@@ -138,7 +138,7 @@ function prepareSeries(
   data: BoardData,
   writing: ValuesWriting,
 ): ValuesReader | null {
-  const { kind, x, y, color } = component;
+  const { x, y, color } = component;
   const { categories, groups } = composeSeriesFrame(component, data);
   if (selectChartAbsence(component, groups, data) !== null) return null;
   const measureName = writing.nameMeasure(y);
@@ -171,10 +171,7 @@ function prepareSeries(
       return {
         headings: [writing.nameDimension(color), measureName],
         rows: sortLargestFirst(series, ({ total }) => total)
-          .filter(
-            ({ group, drawnCount }) =>
-              kind === 'line' || drawnCount > 0 || group.color === tappedKey,
-          )
+          .filter(({ group, drawnCount }) => drawnCount > 0 || group.color === tappedKey)
           .map(({ group, total }) => ({
             key: group.color,
             color: group.color,

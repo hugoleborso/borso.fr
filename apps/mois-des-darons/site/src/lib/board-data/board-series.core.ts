@@ -79,7 +79,6 @@ function weighValues(
 }
 
 export function compareLargestFirst(left: number | null, right: number | null): number {
-  if (left === right) return 0;
   return (right ?? Number.NEGATIVE_INFINITY) - (left ?? Number.NEGATIVE_INFINITY);
 }
 

@@ -223,6 +223,12 @@ describe('layoutHeat', () => {
     }
   });
 
+  it('keeps the last name over the edge of the lowest tile, and draws no tick there', () => {
+    const { texts, ticks } = layoutHeat(buildCrossingPlot({ size: { width: 240, height: 14 } }));
+    expect(ticks).toEqual([]);
+    expect(Math.max(...texts.map(({ y }) => y))).toBeLessThanOrEqual(11);
+  });
+
   it('packs the rows of a low tile, with the count under their names and an upright key', () => {
     const size = { width: 335, height: 54 };
     const plot = buildCrossingPlot({ size, rows: MEMBER_AXIS });
