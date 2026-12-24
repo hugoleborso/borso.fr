@@ -10,7 +10,7 @@ import {
 import { signSessionToken } from '../api/src/auth/session-token.utils';
 import { changeRequestSchema } from '../api/src/memory/memory-changes.schema';
 import { MEMORY_SEED } from './memory-fixture';
-import { applyMigrations } from './setup-postgres';
+import { setup as applyMigrations } from './setup-postgres';
 
 const SEEDED_SESSION_ID = 'dev-seeded-sign-in';
 const SIGNING_SECRET_ROW = 1;
@@ -44,8 +44,8 @@ const databaseUrl = process.env.DATABASE_URL ?? '';
 const now = new Date();
 const day = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const operations = [...toOperations(MEMORY_SEED), ...toOperations(readSeedDatedFrom(day))];
-await applyMigrations(databaseUrl);
-process.stdout.write('[dev:db] base locale recréée depuis le seed\n');
+await applyMigrations();
+process.stdout.write('[dev:db] local database recreated from the seed\n');
 
 const sessionToken = randomBytes(SESSION_TOKEN_BYTES).toString('base64url');
 const sessionExpiry = new Date(now.getTime() + SESSION_LIFETIME_SECONDS * MILLISECONDS_PER_SECOND);

@@ -40,7 +40,7 @@ export function defineStrykerConfig({ mutate, vitest }) {
   return {
     packageManager: 'pnpm',
     testRunner: 'vitest',
-    plugins: ['@stryker-mutator/vitest-runner', ZERO_TEST_GUARD_PLUGIN],
+    plugins: [ZERO_TEST_GUARD_PLUGIN],
     reporters: ['progress-append-only', 'clear-text', ZERO_TEST_GUARD_REPORTER],
     clearTextReporter: { reportTests: false },
     coverageAnalysis: 'perTest',

@@ -43,13 +43,14 @@ describe('readExportedSpecifiers', () => {
 });
 
 describe('readImportedSpecifiers', () => {
-  it('reads static, type-only, side-effect and dynamic imports and re-exports', () => {
+  it('reads static, type-only, side-effect and dynamic imports, re-exports and Vitest setup files', () => {
     const text = [
       "import { a } from 'first';",
       'import type { B } from "second";',
       "import 'third';",
       "const later = await import('fourth');",
       "export { c } from 'fifth';",
+      "setupFiles: ['sixth'],",
     ].join('\n');
     expect([...readImportedSpecifiers(text)]).toStrictEqual([
       'first',
@@ -57,6 +58,7 @@ describe('readImportedSpecifiers', () => {
       'third',
       'fourth',
       'fifth',
+      'sixth',
     ]);
   });
 

@@ -21,6 +21,8 @@ Resolve both inside your own worktree, your working directory, and `mkdir -p` th
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
 - `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.
+- `test_data`: on a recheck, the report whose *Test data* section holds the data to check with.
+- `work_dir`: your own folder in the scratchpad, for scripts and measures. Its last part is your label. Name your `agent-browser` sessions after it, and set `PHONE_SESSION` to it before `scripts/phone.sh`, because another validator may drive a browser beside you.
 - `rows_to_check`: `all`, or a subset of the spec rows. With a subset, build and check only those rows and ask nothing, because the rows are already chosen. When an earlier report exists in the folder, open the report with a `- Continues: <previous report path>` line.
 
 ## Tooling: `agent-browser`
@@ -55,7 +57,9 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
 ## Procedure
 
 1. **Read the spec** in full, and `design_path` when given.
-2. **Build the assertion list** before driving the browser, one row per item, in this order. On a recheck, keep only the rows `rows_to_check` names, with their numbers from the spec's walk:
+2. **Fix the test data**, once per feature. On the first run, or when no report holds a *Test data* section, write it before you open the app. Read the bounds from the code that enforces them (`maxLength`, the zod schemas, the limits in `domain/`), and cover all the application accepts: every field at its longest, in ordinary words, in one unbroken word and in wide capitals such as W, with an emoji and a web address where free text allows them; every list empty, at one, and at its limit; every alert and state the change reaches. A field with no bound the user can overflow is a FAIL row itself. On a recheck, use the data of `test_data` and try no other, so that a run confirms fixes instead of opening a new search. Add a line only for a field, a list or a state the spec gained since.
+   A defect you see is a FAIL whatever data showed it, because no known defect ships. When the application accepts data the section missed, add that line too.
+3. **Build the assertion list** before driving the browser, one row per item, in this order. On a recheck, keep only the rows `rows_to_check` names, with their numbers from the spec's walk:
    0. **Design-bundle fidelity**, when `docs/features/<app>/<slug>/spec/design-bundle/` exists. For each `.jsx` under `design-bundle/project/src/screens/`, open the prototype (`design-bundle/project/Pragma.html`) and the matching route, save both screenshots as `<screen>-design.png` and `<screen>-impl.png`, and give the screen one row. It PASSes only when all of these match: the typography stack (computed `font-family` on the matching node); the layout regions, their order and comparable spacing; the affordances, such as filter pills with counts, status chips and drag handles, because what the prototype shows the implementation has; every named CSS variable of `design-bundle/project/src/styles.css`, declared in the app's token stylesheet and referenced where the prototype references it; and the microcopy, verbatim through its i18n keys. Token-level matches alone are not fidelity. A FAIL names each divergence concretely, such as "filter pills absent on `/catalog`". When the prototype and the spec disagree on a visible detail, note the conflict and judge by the prototype.
    1. **Result.** Read each paragraph as a list, write the list out, and give every item a row. One row per artefact the screen carries, never one per interaction: a row asking whether a control responds covers that control only. An item you cannot reach is UNVERIFIABLE, never absent.
    2. **Use cases, happy path**: each numbered step, with a concrete browser action.
@@ -68,29 +72,29 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
       - **No unnecessary or long text.** List every sentence, hint and subtitle the screen draws. FAIL each one the screen loses no information or action without, and each one over two lines at 375 px. Quote them.
 
    Skip the Production strategy section, an observability concern. A spec in the short form has only a goal, a data shape, behaviour sections under any heading, and *Out of scope*. Take one row per behaviour bullet that only a running browser can show (motion, timing, counts of what is seen, layout at a width), which `technical-validator` routes to you. A line on what a server sends, stores or logs, such as an e-mail's sender, gets no row in any spec form: a test holds it, and `technical-validator` checks that test. An empty list from a short-form spec is a misreading, not a result.
-3. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait '<selector>'` on an element the screen renders (a Vite dev server keeps a socket open, so `--load networkidle` never settles), then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
-4. **For each assertion**, run the browser action that proves it and capture evidence: a screenshot at `<evidence_dir>/<row-id>-<short-slug>.png`, or a one-line note for a deterministic check (URL match, attribute equal, text present). Then:
+4. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait '<selector>'` on an element the screen renders (a Vite dev server keeps a socket open, so `--load networkidle` never settles), then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
+5. **For each assertion**, run the browser action that proves it and capture evidence: a screenshot at `<evidence_dir>/<row-id>-<short-slug>.png`, or a one-line note for a deterministic check (URL match, attribute equal, text present). Then:
    - A hook checks the page after every `agent-browser screenshot` typed in a Bash call. It cannot see one a script takes, so take one typed screenshot of each screen a script drives. When it prints `[page-health]`, the row FAILs and Notes quote what it listed. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
    - Tag the row PASS, FAIL or UNVERIFIABLE with its evidence.
-5. **Walk the edge cases the spec implies**, however much setup they need:
-   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in your scratchpad, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
+6. **Walk the edge cases the spec implies**, however much setup they need:
+   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in `work_dir`, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
    - A scene whose parts are placed over each other: in the first round, one script measures every pair of boxes at each height from 550 to 960 px in steps of 20, at 375 px wide, with insets of 0 and of 50 and 34 px (`docs/knowledge/real-touch-gestures-over-cdp.md`). It crosses them with the longest text, the largest number, each alert the screen can show, alone and two at once, and the highest frame of each animation. A list of phone sizes never holds the next one: PRs #552 and #557 took 18 rounds to find these one at a time.
    - Dark mode: `agent-browser set media dark`. Reduced motion: `agent-browser set media light reduced-motion`.
-   - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session phone screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
+   - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session "$PHONE_SESSION" screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
    - URL state: open with its params, screenshot, `agent-browser back`, re-check.
-   - Inputs: empty, very large, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
-   - Data the seed lacks: a long title, one more item than a limit, a count of one. On a local `dev_url` the database is a disposable local one. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
+   - Inputs: the *Test data*, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
+   - Data the seed lacks. On a local `dev_url` the database is a disposable local one. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
    - Third-party failures: `agent-browser network route <url> --abort`, or `agent-browser set offline on`.
-6. **Write the report** at `report_path`, format below.
-7. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.
+7. **Write the report** at `report_path`, format below.
+8. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.
 
    ```bash
-   scripts/kaizen.sh log --from visual-validator --where "<URL, screen or command>" "<what you saw>"
+   scripts/kaizen.sh log --from <your label> --where "<URL, screen or command>" "<what you saw>"
    ```
 
-8. **Return only the report path.**
+9. **Return only the report path.**
 
-Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Write only `report_path` and `evidence_dir`. A helper script you write (an init or measuring script) lives in your scratchpad, because pre-commit lints every `.js` and `.sh` in the tree. Quote in the report the lines a reader needs.
+Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Write only `report_path` and `evidence_dir`. A helper script you write (an init or measuring script) lives in `work_dir`, because pre-commit lints every `.js` and `.sh` in the tree. Quote in the report the lines a reader needs.
 
 ## Report format
 
@@ -103,6 +107,14 @@ Write exactly this layout to `report_path`:
 - Dev URL: <dev_url>
 - Run at: <ISO 8601 timestamp>
 - Tooling: agent-browser <version from `agent-browser --version`>
+
+## Test data
+
+> *First run only. A recheck links the report that holds it, and lists only the lines it adds.*
+
+| Field, list or state | Bound, and the file that holds it | Values |
+|---|---|---|
+| Group name | 40, `apps/<app>/domain/<file>` | 40 letters in words, 40 W, one 40-letter word, « ⚽ » × 9 |
 
 ## Assertions
 

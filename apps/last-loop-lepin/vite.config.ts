@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -6,6 +7,7 @@ import { defineConfig } from 'vite';
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const LOCAL_API_PORT = 3001;
+const LOCAL_SITE_PORT = 5173;
 
 export default defineConfig({
   root: fromHere('./site'),
@@ -22,9 +24,9 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
+    port: LOCAL_SITE_PORT,
     proxy: {
-      '/api': `http://localhost:${LOCAL_API_PORT}`,
+      '/api': proxyToLocalApi(LOCAL_API_PORT, LOCAL_SITE_PORT),
     },
   },
 });

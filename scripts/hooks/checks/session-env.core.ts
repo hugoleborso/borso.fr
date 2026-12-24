@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS } from '../check.core.ts';
+import { ACTED, type Check, PASS } from '../check.core.ts';
 import { quoteForShell } from '../shell-quote.core.ts';
 
 const SESSION_TEMPORARY_TEMPLATE = '/tmp/claude-session.XXXXXX';
@@ -14,6 +14,6 @@ export const sessionEnv: Check = {
     if (made.status !== 0) return PASS;
     const folder = made.stdout.replace(/\n+$/u, '');
     world.run('tee', ['-a', environmentFile], `export TMPDIR=${quoteForShell(folder)}\n`);
-    return PASS;
+    return ACTED;
   },
 };

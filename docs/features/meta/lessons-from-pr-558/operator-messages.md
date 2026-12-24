@@ -1,0 +1,21 @@
+[operator-messages] 1 transcript(s) read, 22448 line(s)
+Typed by the operator:
+- [2026-12-22T23:44:31.817Z] Ajoute 2 invariants produits sur toutes les apps :   * pas de texte non nécessaire, jamais de texte trop long. * Jamais de scroll sauf pour une liste de mêmes elements. Sinon JAMAIS de scroll. mobile comme web
+- [2026-12-22T23:44:51.114Z] Je sais pas quel est le bon format, mais je ne veux jamais avoir à le redire
+- [2026-12-22T23:48:28.852Z] eslint rules c'est le bon nom malgré notre linter ?
+- [2026-12-22T23:51:33.500Z] va pour lint-rules oui, rebase bien d'abord
+- [2026-12-22T23:57:45.257Z] Corriger l’existant
+- [2026-12-22T23:58:10.825Z] Attention fais moi des vidéos des corrections, je m'attends à ce que tu aies des choix produit à faire
+- [2026-12-23T00:24:21.292Z] la revue de la semaine 51 dans Talos, je l'ai jamais lue, mais oui on peut scroll un long texte si c'est fait exprès, dans un viewer de texte dédié.
+- [2026-12-23T00:49:20.096Z] Ne merge rien avant que j'approve ou que je fasse des retours demain matin
+- [2026-12-23T01:01:48.076Z] C'est surtout les vidéos que je veux voir
+- [2026-12-23T01:03:59.994Z] Autre invariant, on doit faire du logging partout comme dans logging sucks
+- [2026-12-23T01:04:11.102Z] oui en wide events
+- [2026-12-23T13:35:42.842Z] La fiche de pragma, c'est une exception, c'était plus joli comme on avait fait, j'ai réfléchi pas mal. Là, ce que tu proposes, je pense que tu te rends compte que c'est moche.
+- [2026-12-23T16:39:33.657Z] La tache que tu proposes n'est pas trop grave si ? Tu me montres les vidéos ?
+- [2026-12-23T16:57:19.781Z] pragma matériel il faut pouvoir montrer la scene en plein écran somehow. Et on a besoin des emails des gagnants, il faut qu'ils soient taggués gagnants et qu'on puisse filtrer pour les trouver.  Talos, la todo est super, le type (date ou sujet) concerné par les taches doit rester sticky. points à trancher est moche ?  skull king la liste des jouers qui se fait tronquer c'est moche, il faut un cadre comme si c'était un hublot ou une fenetre de pirates  Archipel : les boutons carrés sont moches et la police aussi ? Et le bouton google aussi ?  le reste c'est parfait
+- [2026-12-24T00:13:32.073Z] Une fois que tu auras mergé ça, tu pourras lancer un peu un check sur le moyen d'arron aussi, please.
+- [2026-12-24T00:14:01.063Z] Merge dès que vert
+- [2026-12-24T00:15:12.860Z] Et après, dernière question, c'est comment est-ce que ça devient vraiment des invariants? Comment est-ce que tu vas faire pour qu'il y ait pas de texte trop long et qu'il y ait pas d'écran, qui scrolle là où il devrait pas scroller? Moi, une de mes intuitions, c'est que ça devrait être testé par, les composants, des design systems et que les design systems sur borso fr devraient tous implémenter, une certaine interface, en fait. Dis-moi ce que tu en penses, mais c'est, quelque chose à faire, après que ce soit merge, et vert. Fais-moi genre un artefact qui réfléchit à cette, stratégie-là et du coup n'archive pas cette session, avant que je le lise. et que je fasse des retours dessus.
+- [2026-12-24T00:51:18.133Z] j'ai encore merge des trucs, mais on arrive au bout tu es tranquille pour la nuit
+- [2026-12-24T01:01:30.792Z] Faut surtout que tu lances une session Kaizen, non? Donc tu as 3 choses à faire cette nuit, bon courage! Moi, je vais me coucher. Bonne nuit.

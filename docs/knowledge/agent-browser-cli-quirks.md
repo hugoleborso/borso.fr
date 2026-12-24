@@ -11,7 +11,7 @@ triggers:
     - 'datetime-local'
   output:
     - 'No element found by (text|label) '
-    - 'encoder fell more than'
+    - 'encoder fell (more than|behind)'
     - 'Element not found: text='
     - 'chrome-error://chromewebdata'
     - 'daemon already running'
@@ -531,6 +531,13 @@ _Logged by `visual-validator` on PR #523._ On pragma's 3D stage at 1440 by
 capture" and left a 0-byte `.webm`. A page that redraws a WebGL canvas every
 frame outruns the encoder here. Show the change as a sequence of numbered
 screenshots, before and after, which the *Screenshots* comment pairs.
+
+On PR #558 the same empty file came from plain pages too, with this message or
+"fell behind by more than 16 buffered frames", in eight agents' logs. Each time
+the machine carried other agents' suites, at a load average above 30 on four
+cores where one was written down. `record start --fps 6` to `12` and a second
+take gave a file. On borso.fr's home the take held once the galaxy's WebGL
+context was lost first.
 
 ## The clipboard refuses until a CDP grant is held open
 
