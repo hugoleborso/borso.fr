@@ -13,7 +13,7 @@ export function SaveFailure({ failure, onRetry }: SaveFailureProps) {
   const { t } = useTranslation();
   if (failure === null) return null;
   return (
-    <div className="mb-1.5 flex shrink-0 items-center justify-between gap-3 bg-paper pl-5 lg:mb-2.5">
+    <div className="mb-1.5 flex shrink-0 items-center justify-between gap-x-3 gap-y-1 bg-paper pl-5 sideways:flex-wrap sideways:justify-end sideways:pt-1 lg:mb-2.5">
       <FailureNote failure={failure} />
       <Button variant="strong" onClick={onRetry}>
         <Icon name="retry" />
