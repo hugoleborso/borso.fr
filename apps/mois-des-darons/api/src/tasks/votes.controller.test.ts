@@ -21,12 +21,17 @@ import {
   runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
-import type { DatabaseExecutor } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { taskTable } from '../database/schema';
 
 const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
 const ONE_MINUTE_BEFORE_THE_CLOSE = '2026-12-29T09:59:00+01:00';
 const AFTER_THE_CLOSE = '2026-12-29T10:01:00+01:00';
+const HOURS_LATER = '2026-12-28T16:00:00+01:00';
+const CLOSES_AT = expect.stringMatching(/^2026-12-29T09:00/u);
+const DAYS_LATER = '2027-01-05T10:00:00+01:00';
+const A_DAY_AFTER_DAYS_LATER = '2027-01-06T10:01:00+01:00';
+const NOT_STARTED = { kind: 'voting', closesAt: null };
 const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
 const UNKNOWN_TASK_ID = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
 const REFUSAL = { kind: 'refusal' } as const;
@@ -119,18 +124,53 @@ describe('voting on a task', () => {
     expect(await readRefusal(late)).toBe('vote-closed');
   });
 
-  it('refuses a vote after the 24 hours, and discards a task nobody voted on', async () => {
+  it('keeps a task without points open for days, then closes it 24 hours after the first ones', async () => {
+    const { author, first, second, task } = await setUpVote();
+    await castVote(first.browser, task.id, REFUSAL);
+    await second.browser.moveClock(DAYS_LATER);
+    expect((await readTasks(second.browser))[0]?.status).toEqual(NOT_STARTED);
+    expect(await castVote(second.browser, task.id, { kind: 'points', points: 40 })).toMatchObject({
+      status: { kind: 'voting', closesAt: expect.stringMatching(/^2027-01-06T09:00/u) },
+    });
+    await author.browser.moveClock(A_DAY_AFTER_DAYS_LATER);
+    expect((await readTasks(author.browser))[0]?.status).toEqual({ kind: 'adopted', points: 40 });
+  });
+
+  it('keeps the closing time of the first points when the vote changes, turns into a refusal or gets company', async () => {
+    const { first, second, task } = await setUpVote();
+    const { status } = await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    expect(status).toEqual({ kind: 'voting', closesAt: CLOSES_AT });
+    await first.browser.moveClock(HOURS_LATER);
+    await second.browser.moveClock(HOURS_LATER);
+    const changed = await castVote(first.browser, task.id, { kind: 'points', points: 50 });
+    expect(changed.status).toEqual(status);
+    expect((await castVote(first.browser, task.id, REFUSAL)).status).toEqual(status);
+    const joined = await castVote(second.browser, task.id, { kind: 'points', points: 20 });
+    expect(joined.status).toEqual(status);
+  });
+
+  it('refuses a vote after the 24 hours, and discards a task whose only points became a refusal', async () => {
     const { first, task } = await setUpVote();
+    await castVote(first.browser, task.id, { kind: 'points', points: 5 });
+    await castVote(first.browser, task.id, REFUSAL);
     await first.browser.moveClock(AFTER_THE_CLOSE);
     const late = await askVote(first.browser, task.id, { kind: 'points', points: 5 });
     expect(late.status).toBe(409);
     expect(await readRefusal(late)).toBe('vote-closed');
-    expect(await readTasks(first.browser)).toEqual([
-      expect.objectContaining({
-        status: { kind: 'discarded', reason: 'no-points-vote' },
-        votes: [],
-      }),
-    ]);
+    expect((await readTasks(first.browser))[0]?.status).toEqual({
+      kind: 'discarded',
+      reason: 'no-points-vote',
+    });
+  });
+
+  it('counts from the points cast before their instant was stored, and keeps it at the next vote', async () => {
+    const { first, task } = await setUpVote();
+    await castVote(first.browser, task.id, { kind: 'points', points: 5 });
+    await getDatabase().update(taskTable).set({ firstPointsAt: null });
+    const open = (await readTasks(first.browser))[0]?.status;
+    expect(open).toEqual({ kind: 'voting', closesAt: CLOSES_AT });
+    await first.browser.moveClock(HOURS_LATER);
+    expect((await castVote(first.browser, task.id, REFUSAL)).status).toEqual(open);
   });
 });
 

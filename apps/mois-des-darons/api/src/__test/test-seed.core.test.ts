@@ -28,7 +28,7 @@ function planAt(now: Date): SeedMonth {
 function listStatuses(month: SeedMonth, now: Date) {
   return month.tasks.map((task) => {
     const votes = month.votes.filter((vote) => vote.taskId === task.id).map(readVote);
-    return decideTaskStatus(votes, task.submittedAt, now);
+    return decideTaskStatus(votes, task.firstPointsAt, now);
   });
 }
 
@@ -52,6 +52,15 @@ describe('the tasks of the seeded month', () => {
         { kind: 'discarded', reason: 'refused' },
         { kind: 'discarded', reason: 'no-points-vote' },
       ]);
+    }
+  });
+
+  it('hold a vote nobody gave points to yet, beside two that have started', () => {
+    for (const now of [DECEMBER, RUNNING]) {
+      const open = listStatuses(planAt(now), now).flatMap((status) =>
+        status.kind === 'voting' ? [status.closesAt === null] : [],
+      );
+      expect(open).toEqual([true, false, false]);
     }
   });
 

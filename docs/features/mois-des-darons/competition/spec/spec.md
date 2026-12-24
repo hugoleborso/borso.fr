@@ -50,8 +50,8 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 stateDiagram-v2
   [*] --> voting: proposed
   voting --> discarded: 2nd refusal, at once
-  voting --> discarded: 24 h, no points vote
-  voting --> adopted: 24 h, one points vote or more, under 2 refusals
+  voting --> discarded: 24 h after the first points, none left
+  voting --> adopted: 24 h after the first points, one points vote or more, under 2 refusals
   adopted --> adopted: value = mean of the points votes, rounded
 ```
 
@@ -59,9 +59,9 @@ stateDiagram-v2
 
 1. A visitor chooses a pseudo and a password, and is signed in. The app then invites them to pick their points goal, now or later. Everyone can see each member's goal. Its owner can change it until 1 January 2027 00:00 Paris time, when it locks.
 2. They add a profile photo, taken with the camera or picked from their files.
-3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote` with the time left. Every admin who turned alerts on receives a push, which opens the vote.
+3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote`, with the time left once an admin gave points. Every admin who turned alerts on receives a push, which opens the vote.
 4. An admin votes a number of points from 1 to 100, or refuses. They can change their vote while the vote is open. Until it closes, amounts and refusals are hidden from everyone, API answers included. An admin sees only their own vote.
-5. 24 hours after the proposal the task moves to `À faire` with its points, or to `Écartées`. Everyone then sees who voted what.
+5. 24 hours after the first points the task moves to `À faire` with its points, or to `Écartées`. Everyone then sees who voted what.
 6. From 1 January 2027 00:00 Paris time a member declares a success, with a photo or without. It counts at once.
 7. The feed shows it. The leaderboard and the records include it.
 8. One admin refuses a success and must give a reason. Its points leave the leaderboard at once and the feed marks it "Refusée". The author reads the reason and can declare again with a better proof.
@@ -70,7 +70,7 @@ stateDiagram-v2
 
 ### Edge cases
 
-- One refusal and at least one points vote: adopted, the refusal does not enter the mean. One refusal alone: discarded. No vote: discarded.
+- One refusal and at least one points vote: adopted, the refusal does not enter the mean. One refusal alone, or no vote: the vote stays open ([why](../../vote-start/spec/spec.md)).
 - A second refusal closes the vote before 24 h, so it also reveals the votes at once.
 - An admin alone to vote sets the value. An admin's vote on their own proposal counts like any other.
 - A member with no goal is ranked without one. From 1 January on, a member who never picked a goal can still pick it once, and it is locked at once.
@@ -131,7 +131,7 @@ The server is at `/mcp`. An assistant acts as the member who allowed it, through
 | Votes while open | Visible / hidden | Amounts and refusals hidden, API included, then revealed to all with who voted what (operator, 2026-12-23) |
 | Vote scale | — | 1 to 100 points (operator, 2026-12-23) |
 | Refusing a success | One admin / several | One is enough, with a mandatory reason. The points leave at once, the author sees the reason and can declare again, and the limit is not used up (operator, 2026-12-23) |
-| How a vote closes | Scheduled job / derived at read | Derived from the votes, the submission time and the clock, so nothing runs on a schedule (delegated, 2026-12-23) |
+| How a vote closes | Scheduled job / derived at read | Derived from the votes, the instant of the first points and the clock, so nothing runs on a schedule (delegated, 2026-12-23) |
 | One refusal among points votes | Adopt / discard | Adopt on the mean of the points votes (delegated, 2026-12-23) |
 | All admins voted before 24 h | Close early / wait | Wait, so a vote can still change (delegated, 2026-12-23) |
 | MCP server | None / as in pragma | One, in the same pull request (operator, 2026-12-23). Each member connects with their own account and keeps their own rights (proposed by the session that relayed the request, 2026-12-23) |
@@ -167,14 +167,14 @@ One decision needs a new ADR, the two fonts of the visual direction, and they ar
 type TaskLimit = 'once' | 'daily' | 'weekly' | 'unlimited';
 type Vote = { kind: 'points'; points: number } | { kind: 'refusal' };
 type TaskStatus =
-  | { kind: 'voting'; closesAt: Date }
+  | { kind: 'voting'; closesAt: Date | null }
   | { kind: 'adopted'; points: number }
   | { kind: 'discarded'; reason: 'refused' | 'no-points-vote' };
 type CompetitionPhase = 'before' | 'running' | 'over';
 type RevealedVote = { adminId: string; vote: Vote };   // in an answer only once the vote is closed
 type ProofAccess = 'none' | 'visible' | 'admins-only';
 
-// domain/: decideTaskStatus(votes, submittedAt, now), selectPhase(now), selectPeriodKey(limit, now)
+// domain/: decideTaskStatus(votes, firstPointsAt, now), selectPhase(now), selectPeriodKey(limit, now)
 ```
 
 | Route | Body → answer |

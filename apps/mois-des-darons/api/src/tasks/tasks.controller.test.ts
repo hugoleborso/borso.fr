@@ -4,7 +4,6 @@ import { askProposal, proposeTask, readTask, readTasks } from '../../../test/com
 import { truncateAllTables } from '../../../test/database-utils';
 
 const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
-const DAY_MILLISECONDS = 86_400_000;
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -12,7 +11,7 @@ beforeEach(async () => {
 
 // @FollowsBlueprint test-back-e2e
 describe('proposing a task', () => {
-  it('puts the task of any member to the vote for 24 hours', async () => {
+  it('puts the task of any member to the vote, without a closing time', async () => {
     const { browser, member } = await signUpAs('Papa Poule');
     await browser.moveClock('2026-12-28T10:00:00+01:00');
     const response = await askProposal(browser, {
@@ -27,11 +26,9 @@ describe('proposing a task', () => {
       detail: 'Un contrôle suffit',
       limit: 'once',
       proposedBy: { memberId: member.id, pseudo: 'Papa Poule' },
-      status: { kind: 'voting' },
+      status: { kind: 'voting', closesAt: null },
       ownVote: null,
     });
-    const closesAt = task.status.kind === 'voting' ? task.status.closesAt : '';
-    expect(Date.parse(closesAt) - Date.parse(task.submittedAt)).toBe(DAY_MILLISECONDS);
     expect(await readTasks(browser)).toEqual([task]);
   });
 

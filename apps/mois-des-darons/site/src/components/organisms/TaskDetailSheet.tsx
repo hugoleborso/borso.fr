@@ -67,6 +67,7 @@ export function TaskDetailSheet({
     if (isDiscarded) {
       return <span className={WORD_CLASS}>{t(selectDiscardLabelKey(status.reason))}</span>;
     }
+    if (status.closesAt === null) return null;
     const timeLeft = selectTimeLeft(status.closesAt, reader.now);
     return (
       <span className="flex items-center gap-2 text-brick">
@@ -79,10 +80,13 @@ export function TaskDetailSheet({
     );
   };
 
+  const outcome = renderOutcome();
+  const hasOutcome = outcome !== null;
+
   return (
     <Sheet title={task.title} onClose={onClose} spacing={isChangingLimit ? 'tight' : 'regular'}>
       <div className="flex items-center gap-5">
-        <div className="shrink-0">{renderOutcome()}</div>
+        {hasOutcome ? <div className="shrink-0">{outcome}</div> : null}
         <div className="min-w-0 flex-1">
           <p className="text-[1.0625rem] leading-tight font-bold">
             {t(selectLimitLabelKey(task.limit))}

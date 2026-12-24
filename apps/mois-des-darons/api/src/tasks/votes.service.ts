@@ -2,13 +2,15 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 import type { Vote } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { decideFirstPointsAt, selectFirstPointsAt } from './first-points.core';
 import type { TaskReading, TaskView } from './task-view.core';
 import { getTask } from './tasks.service';
 import { assertVoteIsOpen } from './vote-gate.core';
 import {
   listVoteRowsOfTask,
-  lockSubmittedAt,
+  lockTask,
   runVoteTransaction,
+  saveFirstPointsAt,
   upsertVote,
 } from './votes.repository';
 
@@ -23,10 +25,10 @@ export async function castVote(
   addWideEventFields({ 'task.id': taskId });
   assertCompetitionIsOpen(reading.now);
   await runVoteTransaction(async (executor) => {
-    const submittedAt = await lockSubmittedAt(executor, taskId);
+    const task = await lockTask(executor, taskId);
     const votes = await listVoteRowsOfTask(taskId, executor);
     addWideEventFields({ 'vote.count_before': votes.length });
-    assertVoteIsOpen(submittedAt, votes, reading.now);
+    assertVoteIsOpen(task, votes, reading.now);
     await upsertVote(executor, {
       taskId,
       adminId: reading.viewerId,
@@ -34,6 +36,11 @@ export async function castVote(
       points: vote.kind === 'points' ? vote.points : null,
       castAt: reading.now,
     });
+    await saveFirstPointsAt(
+      executor,
+      taskId,
+      decideFirstPointsAt(selectFirstPointsAt(task, votes), vote.kind, reading.now),
+    );
   });
   recordProductEvent({ event: 'vote_cast' });
   return await getTask(taskId, reading);

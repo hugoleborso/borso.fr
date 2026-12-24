@@ -24,6 +24,7 @@ export interface SeedTaskRow {
   readonly limit: TaskLimit;
   readonly proposedBy: string;
   readonly submittedAt: Date;
+  readonly firstPointsAt: Date | null;
 }
 
 export interface SeedVoteRow {
@@ -85,6 +86,9 @@ function getMemberId({ memberIdByPseudo }: SeedMonthRequest, pseudo: string): st
 function planTask(request: SeedMonthRequest, task: SeedTask, submittedAt: Date): PlannedTask {
   const id = request.drawId();
   const castAt = selectEarliest(shiftHours(submittedAt, HOURS_FROM_PROPOSAL_TO_VOTE), request.now);
+  const hasStarted =
+    task.isPointsVoteWithdrawn === true ||
+    Object.values(task.votes).some((vote) => vote !== 'refusal');
   return {
     row: {
       id,
@@ -93,6 +97,7 @@ function planTask(request: SeedMonthRequest, task: SeedTask, submittedAt: Date):
       limit: task.limit,
       proposedBy: getMemberId(request, task.proposedBy),
       submittedAt,
+      firstPointsAt: hasStarted ? castAt : null,
     },
     votes: Object.entries(task.votes).map(([admin, vote]) => ({
       taskId: id,
