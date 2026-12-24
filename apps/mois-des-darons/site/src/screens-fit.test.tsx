@@ -172,6 +172,8 @@ describe('every screen fits', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Voter' }));
     expect(screen.queryByText(/Pas de réseau/u)).toBeNull();
     expect(screen.getByLabelText('Points').getAttribute('aria-invalid')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Refuser' }));
+    expect(await screen.findByText(/Pas de réseau/u)).toBeTruthy();
   });
 
   it('opens a long refusal reason whole from its first two lines', async () => {

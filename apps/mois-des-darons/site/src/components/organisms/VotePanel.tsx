@@ -80,6 +80,7 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
           variant="quiet"
           disabled={castVote.isPending}
           onClick={() => {
+            setIsRefused(false);
             castVote.mutate({ kind: 'refusal' });
           }}
         >

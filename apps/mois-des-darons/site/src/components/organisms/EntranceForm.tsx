@@ -14,6 +14,7 @@ import {
   EMPTY_ENTRANCE_VALUES,
   type EntranceMode,
   type EntranceErrorKey,
+  isAttemptOf,
   readEntranceSubmission,
   selectEntranceErrorKeys,
   selectInvalidFields,
@@ -57,8 +58,8 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   const errorKeys = selectEntranceErrorKeys(values, submittedMode);
   const isSignUp = values.mode === 'sign-up';
   const isPending = signUp.isPending || signIn.isPending;
-  const areFieldsRefused = Object.keys(errorKeys).length > 0;
-  const failure = areFieldsRefused ? null : (signUp.error ?? signIn.error);
+  const attempt = isSignUp ? signUp : signIn;
+  const failure = isAttemptOf(attempt.variables, values) ? attempt.error : null;
 
   const sayError = (key: EntranceErrorKey | undefined) =>
     key === undefined ? undefined : t(key, ENTRANCE_BOUNDS);

@@ -116,6 +116,8 @@ describe('EntranceForm', () => {
     await userEvent.clear(screen.getByLabelText('Mot de passe'));
 
     expect(screen.queryByText('Pseudo ou mot de passe incorrect.')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'marteau-43');
+    expect(screen.queryByText('Pseudo ou mot de passe incorrect.')).toBeNull();
   });
 
   it('shows the password on demand', async () => {

@@ -93,8 +93,9 @@ export function DeclareSuccessForm({
         </section>
         <section
           className={clsx(
-            'min-h-120 min-w-0 flex-[1_1_0] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
+            'min-w-0 flex-[1_1_0] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
             picked === null ? 'hidden' : 'flex',
+            values.photo === null ? 'min-h-120' : 'min-h-126',
           )}
         >
           <div className="flex shrink-0 items-start pt-3 pr-5 pl-2 lg:min-h-14 lg:px-0 lg:pt-0">
@@ -113,7 +114,7 @@ export function DeclareSuccessForm({
             </span>
             <h2
               className={clsx(
-                'min-w-0 flex-1 pt-1 font-display wrap-break-word lg:pt-0',
+                'line-clamp-3 min-w-0 flex-1 pt-1 font-display wrap-break-word lg:line-clamp-none lg:pt-0',
                 CLASS_BY_TITLE_FIT[selectTaskTitleFit(picked?.title ?? '')],
               )}
             >
