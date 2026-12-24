@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `--name` substrings, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, a clipboard needing a CDP grant.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `--name` substrings, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, clipboard grant, Playwright `pages()[0]`.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -8,6 +8,7 @@ triggers:
     - '\brecord\s+start\b'
     - '\brecord\s+stop\b'
     - 'setBlockedURLs'
+    - 'connectOverCDP'
     - 'datetime-local'
   output:
     - 'No element found by (text|label) '
@@ -590,3 +591,7 @@ Each was seen by its validators, on 0.45.0.
 - A fresh session prints that Chrome is behind the stable release and to run `agent-browser install`. Ignore it. The container's browser is the pinned one, and that command is forbidden here.
 - `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
 - `open` on another URL keeps the page it left, and its WebSocket, for over 60 s. `close` drops both within 3 s, so close the session to test a player who leaves.
+
+## Playwright's first page is not always agent-browser's (PR #576, December 2026)
+
+Attached with `connectOverCDP`, `browser.contexts()[0].pages()[0]` was Chrome's hidden `chrome://new-tab-page/` in two starts out of three (measured on 0.45.0). A script that navigates it leaves two tabs of the application. agent-browser then holds the one the script opened, which never received `set viewport`: its next screenshot came out at 1280 x 577 instead of 375 x 667. Pick the page by its URL, `pages().find((page) => page.url().startsWith(appUrl))`, and run `set viewport` again after a script that opened a page.

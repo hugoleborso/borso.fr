@@ -22,6 +22,8 @@ const PREVIEWED_APP = {
 };
 const EDGE_FUNCTION_PATH = 'infra/cdk/src/internal/cf-host-routing-function.code.js';
 
+const UNTRACKED_FOLDER = 'apps/renamed/node_modules';
+
 const trees: string[] = [];
 
 function runGate(tree: Readonly<Record<string, string>>): number {
@@ -33,6 +35,9 @@ function runGate(tree: Readonly<Record<string, string>>): number {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), `${content}\n`);
   }
+  execFileSync('git', ['init', '--quiet', directory]);
+  execFileSync('git', ['-C', directory, 'add', '.']);
+  mkdirSync(join(directory, UNTRACKED_FOLDER), { recursive: true });
   try {
     execFileSync(join(directory, 'scripts', GATE), { stdio: 'pipe' });
     return 0;
@@ -48,6 +53,24 @@ afterEach(() => {
   for (const directory of trees.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+describe('check-app-registration.sh, on what git tracks', () => {
+  it('passes the folder a renamed app leaves behind, which holds no tracked file', () => {
+    expect(runGate({ 'apps/demo/package.json': '{}' })).toBe(0);
+  });
+
+  it('refuses a tracked app no path filter names', () => {
+    const unregistered = { 'apps/demo/package.json': '{}', 'apps/other/package.json': '{}' };
+    expect(runGate(unregistered)).toBe(1);
+  });
+
+  it('refuses a path filter whose app has no tracked file, though its folder is there', () => {
+    const filters = "demo: 'apps/demo/**'\nrenamed: 'apps/renamed/**'";
+    expect(runGate({ 'apps/demo/package.json': '{}', '.github/path-filters.yml': filters })).toBe(
+      1,
+    );
+  });
 });
 
 describe('check-app-registration.sh, on a database client', () => {

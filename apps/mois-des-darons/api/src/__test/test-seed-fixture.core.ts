@@ -28,6 +28,7 @@ export interface SeedTask {
   readonly limit: TaskLimit;
   readonly proposedBy: SeedPseudo;
   readonly votes: Readonly<Partial<Record<SeedPseudo, number | 'refusal'>>>;
+  readonly isPointsVoteWithdrawn?: true;
 }
 
 interface ClosedSeedTask extends SeedTask {
@@ -145,7 +146,8 @@ export const CLOSED_TASKS = {
     detail: 'Même le dimanche.',
     limit: 'daily',
     proposedBy: 'Barbecue',
-    votes: {},
+    votes: { Perceuse: 'refusal' },
+    isPointsVoteWithdrawn: true,
   },
 } as const satisfies Readonly<Record<string, ClosedSeedTask>>;
 

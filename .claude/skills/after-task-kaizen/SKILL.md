@@ -12,7 +12,7 @@ Goal: every friction of the merged task has a row and a decision, each real defe
 
 Run a sweep only when the task left something to learn: a friction log line, an operator message that corrected the session, a red CI run, or a FAIL or UNVERIFIABLE row in a validation report. With none, the merge reply says "No kaizen" with that evidence.
 
-Where it runs depends on the shipping session's `get_session` `context_usage.used_tokens` after the merge, written in the inventory's header. Under 250,000 it runs the sweep itself, in the reply that reports the merge. From 250,000 it starts the sweep in a new session, in that reply, unasked, on a branch the `kaizen-sweep-is-seeded` hook checks. The operator's word wins.
+Where it runs depends on the shipping session's size after the merge, read first and written in the inventory's header: `get_session` `context_usage.used_tokens`, or `get_usage` on the desktop app. Under 250,000 it runs the sweep itself, in the reply that reports the merge. From 250,000 it starts the sweep in a new session, in that reply, unasked, on a branch the `kaizen-sweep-is-seeded` hook checks. The operator's word wins.
 
 The sweep first reads `gh api repos/hugoleborso/borso.fr/pulls/<N>`, and stops when `merged` is not `true`.
 

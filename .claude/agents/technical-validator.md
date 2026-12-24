@@ -85,7 +85,7 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 One row each:
 
 - `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
-- Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nP '\bany\b' <changed-files>`), including where lint does not reach.
+- Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nw any <changed-files>`), including where lint does not reach.
 
 ### C. Tests pass
 
@@ -96,8 +96,8 @@ Run only what the branch affects, never `test:full-suite`, `test:mutation` or a 
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
 - Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
-- A changed gated file (a `.core`, `.utils`, `.adapter` or `.hook` module, or its test) also runs `scripts/mutate-changed.sh <base> apps/<app>`. A surviving mutant is blocking, because CI finds it otherwise and costs one more push.
-- When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and the diff, `--changed <base>` and `mutate-changed.sh <base>` all carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none, and give `mutate-changed.sh` each gated file of that list.
+- Mutation is not yours: the session runs `scripts/mutate-changed.sh` before it dispatches you, and CI runs it again.
+- When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and both the diff and `--changed <base>` carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none.
 - When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, also run `pnpm --filter <pkg> exec vitest run --project core` without `--changed` for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.
 - Every `*.utils.ts` in the touched workspaces has a sibling `*.utils.test.ts` the runner picks up, or the row FAILs. A workspace with a `*.utils.ts` and no test script FAILs, because a missing runner is a missing gate. A workspace with neither is UNVERIFIABLE.
 

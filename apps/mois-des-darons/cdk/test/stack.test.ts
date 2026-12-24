@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DsqlClusterStack } from '@borso/infra';
@@ -51,6 +52,11 @@ const policySchema = z.object({
   }),
 });
 
+const readerSchema = z.object({
+  readerPrincipalArns: z.array(z.unknown()),
+  readerTableBlocklist: z.array(z.string()),
+});
+
 const templateByStage = new Map<TestedStage, Template>();
 
 // @FollowsBlueprint test-cdk-synth
@@ -92,6 +98,24 @@ function readApiVariables(stage: TestedStage): Record<string, unknown> {
   ).filter(([logicalId]) => logicalId.includes('AppApiFn'));
   expect(apiFunctions).toHaveLength(1);
   return apiFunctionSchema.parse(apiFunctions[0]?.[1]).Properties.Environment.Variables;
+}
+
+function listReaders(stage: TestedStage): readonly z.infer<typeof readerSchema>[] {
+  return Object.values(
+    synthAppStack(stage).findResources('AWS::CloudFormation::CustomResource'),
+  ).flatMap((resource) => {
+    const reader = readerSchema.safeParse(resource.Properties);
+    return reader.success ? [reader.data] : [];
+  });
+}
+
+function listMigratedTables(): readonly string[] {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .flatMap((name) => [
+      ...readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8').matchAll(/CREATE TABLE "(\w+)"/gu),
+    ])
+    .flatMap(([, table]) => table ?? []);
 }
 
 function listParameterGrants(stage: TestedStage): readonly unknown[] {
@@ -263,6 +287,34 @@ describe('mois-des-darons app stack', () => {
     const preview = readApiVariables('preview');
     expect(preview).not.toHaveProperty('SENTRY_DSN');
     expect(preview).not.toHaveProperty('SENTRY_RELEASE');
+  });
+
+  it('maps the read-only agent user on production, and nobody on a preview', () => {
+    const [reader, ...others] = listReaders('prod');
+    expect(others).toEqual([]);
+    expect(JSON.stringify(reader?.readerPrincipalArns)).toContain(
+      `:iam::${ACCOUNT}:user/AI-Dev-ReadOnly`,
+    );
+    expect(listReaders('preview')).toEqual([]);
+  });
+
+  it('opens to that user the tables that hold no secret and no sign-in, and none added since', () => {
+    const hidden = new Set(listReaders('prod').flatMap((reader) => reader.readerTableBlocklist));
+    expect(
+      listMigratedTables()
+        .filter((table) => !hidden.has(table))
+        .toSorted(),
+    ).toEqual([
+      'auth_oauth_client_assertion',
+      'auth_oauth_client_resource',
+      'auth_oauth_consent',
+      'auth_oauth_resource',
+      'auth_user',
+      'member_task',
+      'success',
+      'task',
+      'task_vote',
+    ]);
   });
 
   it('declares no secret and nothing that runs on a schedule', () => {

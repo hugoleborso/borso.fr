@@ -1,0 +1,1 @@
+ALTER TABLE "task" ADD COLUMN "first_points_at" timestamp with time zone;

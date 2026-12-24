@@ -28,7 +28,7 @@ function planAt(now: Date): SeedMonth {
 function listStatuses(month: SeedMonth, now: Date) {
   return month.tasks.map((task) => {
     const votes = month.votes.filter((vote) => vote.taskId === task.id).map(readVote);
-    return decideTaskStatus(votes, task.submittedAt, now);
+    return decideTaskStatus(votes, task.firstPointsAt, now);
   });
 }
 
@@ -53,6 +53,23 @@ describe('the tasks of the seeded month', () => {
         { kind: 'discarded', reason: 'no-points-vote' },
       ]);
     }
+  });
+
+  it('hold a vote nobody gave points to yet, beside two that have started', () => {
+    for (const now of [DECEMBER, RUNNING]) {
+      const open = listStatuses(planAt(now), now).flatMap((status) =>
+        status.kind === 'voting' ? [status.closesAt === null] : [],
+      );
+      expect(open).toEqual([true, false, false]);
+    }
+  });
+
+  it('have a first points instant only when an admin gave points', () => {
+    const withoutPoints = planAt(RUNNING).tasks.filter((task) => task.firstPointsAt === null);
+    expect(withoutPoints.map(({ title }) => title)).toEqual([
+      'Repasser ses chaussettes',
+      'Faire vérifier sa vue',
+    ]);
   });
 
   it('are proposals the application accepts, none written after the instant', () => {

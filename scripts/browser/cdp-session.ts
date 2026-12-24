@@ -1,11 +1,6 @@
-import { type CdpReply, findPageTarget, type PageTarget, parseCdpReply } from './touch-tap.core';
+import { type CdpReply, parseCdpReply } from './touch-tap.core';
 
 const PHONE_TOUCH_POINTS = 5;
-
-export interface CdpTarget {
-  readonly port: number;
-  readonly pageUrlPart: string;
-}
 
 export type CdpSend = (method: string, params?: object) => Promise<unknown>;
 
@@ -13,25 +8,14 @@ export function pause(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function getPage(target: CdpTarget): Promise<PageTarget> {
-  const response = await fetch(`http://127.0.0.1:${String(target.port)}/json/list`);
-  const listing: unknown = await response.json();
-  const page = findPageTarget(listing, target.pageUrlPart);
-  if (page === null) {
-    throw new Error(`no page on CDP ${String(target.port)} matches "${target.pageUrlPart}"`);
-  }
-  return page;
-}
-
-export async function openSession(target: CdpTarget): Promise<WebSocket> {
-  const page = await getPage(target);
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
+export function openSession(socketUrl: string): Promise<WebSocket> {
+  const socket = new WebSocket(socketUrl);
   return new Promise((resolve, reject) => {
     socket.addEventListener('open', () => {
       resolve(socket);
     });
     socket.addEventListener('error', () => {
-      reject(new Error(`could not open ${page.webSocketDebuggerUrl}`));
+      reject(new Error(`could not open ${socketUrl}`));
     });
   });
 }
@@ -65,6 +49,7 @@ export function createSender(socket: WebSocket): CdpSend {
 }
 
 export async function emulateTouch(send: CdpSend): Promise<void> {
+  await send('Page.bringToFront');
   await send('Emulation.setTouchEmulationEnabled', {
     enabled: true,
     maxTouchPoints: PHONE_TOUCH_POINTS,
