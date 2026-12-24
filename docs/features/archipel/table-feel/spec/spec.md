@@ -133,9 +133,36 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
     as before, and a game already waiting on such a choice when this ships goes
     on by itself.
 
+### Amateur bots a good casual player can beat
+
+The operator, who calls themself rather good, lost clearly to Amateur bots on
+2026-12-24, and none took their offers of two or three cards for one. Production games of
+Archipel cannot be read from a session, so the measures below are simulated.
+
+23. A bot of every level sees the worth of extra cards. Today a card past the
+    fourth in hand counts for nothing (`MOST_COUNTED_HELD_CARDS` in
+    `api/src/bots/greedy-value.core.ts`), so two or three cards for one are
+    refused unless they complete a purchase (inferred from the code, to confirm
+    by measure).
+24. An Amateur is an easy trading partner. It accepts two cards or more for one,
+    except when the card asked breaks a purchase it can make now or when the
+    partner could win in one turn. It accepts one for one when the card received
+    serves its next purchase and the card asked does not. Measured over simulated
+    positions, it accepts at least 80 % of the three-for-one offers and 65 % of
+    the two-for-one offers it can honour.
+25. An Amateur plays like a casual player: its first corners are good, not always
+    the best, its robber does not hunt the leader, and it misses the best move
+    from time to time. It still never plays a senseless move. Measured over
+    simulated four-seat games, today's Amateur, standing in for a good player,
+    wins 40 to 50 % of its games against three new Amateurs, where equal players
+    win 25 %.
+26. The order of the levels holds: each level still beats the one below. The
+    strength of Débutant, Confirmé and Expert does not change beyond what
+    behaviour 23 brings.
+
 ## Out of scope
 
-- The rules, the bots' choices other than behaviour 19, and the look of the
-  hand's cards.
+- The rules, the bots' choices other than behaviours 19 and 23 to 26, and the
+  look of the hand's cards.
 - The replay's controls. Its board follows behaviours 1 to 4, being the same one.
 - Recorded or downloaded sounds, and music.

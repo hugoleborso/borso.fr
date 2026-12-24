@@ -6,3 +6,5 @@
 2026-12-24	worktree-agent-starts-on-branch	refuse	3
 2026-12-24	agent-work-folder	acted	3
 2026-12-24	worktree-dependencies	context	3
+2026-12-24	knowledge-triggers	context	2
+2026-12-24	npx-runs-pnpm-exec	refuse	1
