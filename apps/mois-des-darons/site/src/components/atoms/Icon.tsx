@@ -16,6 +16,8 @@ import {
   Image,
   KeyRound,
   LayoutDashboard,
+  Lightbulb,
+  LightbulbOff,
   ListChecks,
   Lock,
   LogOut,
@@ -62,6 +64,7 @@ const ICONS = {
   health: HeartPulse,
   hide: EyeOff,
   'home-screen': SquarePlus,
+  lit: Lightbulb,
   me: UserRound,
   money: PiggyBank,
   open: ChevronRight,
@@ -81,6 +84,7 @@ const ICONS = {
   tasks: ListChecks,
   team: UsersRound,
   time: Clock,
+  unlit: LightbulbOff,
 } as const satisfies Readonly<Record<string, LucideIcon>>;
 
 export type IconName = keyof typeof ICONS;

@@ -137,7 +137,45 @@
       "waiting": "En attente",
       "refused": "Refusé",
       "draft": "Brouillon"
-    }
+    },
+    "versions": "Versions",
+    "version": {
+      "published": "Publié",
+      "waiting": "En attente",
+      "draft": "Ma version"
+    },
+    "measure": {
+      "points": "Points",
+      "successes": "Réussites",
+      "goal-share": "Part de l'objectif",
+      "points-per-success": "Points par réussite",
+      "members": "Darons",
+      "tasks": "Tâches différentes",
+      "active-days": "Jours actifs"
+    },
+    "grouping": {
+      "day": "jour",
+      "weekday": "jour de la semaine",
+      "hour": "heure",
+      "member": "daron",
+      "task": "tâche",
+      "limit": "limite",
+      "proof": "photo",
+      "proposer": "auteur de tâche"
+    },
+    "proof": {
+      "with": "Avec photo",
+      "without": "Sans photo"
+    },
+    "title": {
+      "grouped": "{{subject}} par {{grouping}}",
+      "crossed": "{{subject}} et par {{grouping}}",
+      "cumulative": "cumul",
+      "proposed-by": "tâches de {{names}}",
+      "shortened_one": "{{name}} et {{count}} autre",
+      "shortened_other": "{{name}} et {{count}} autres"
+    },
+    "no-goal": "Sans objectif"
   },
   "tasks": {
     "views": "Listes",

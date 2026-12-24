@@ -12,9 +12,9 @@
     "Compose a board and save it",
     "Propose, accept, refuse and delete a board"
   ],
-  "slicesDone": 2,
+  "slicesDone": 3,
   "counts": {
     "technical-conception": 1,
-    "implementation": 2
+    "implementation": 3
   }
 }

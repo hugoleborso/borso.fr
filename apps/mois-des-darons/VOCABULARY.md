@@ -280,9 +280,25 @@ Often confused with a **measure**, the number computed for each group.
 What a component counts over a group of successes, such as the points or the
 distinct members.
 
-Lives in: `domain/`
+Lives in: `site/src/lib/board-data/`
 
-- Code: `Measure`
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `Measure`, `computeMeasure`, `readFigure`
+
+## Fact
+
+One valid success as a board reads it: its points and its value in each
+dimension.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardFact`, `buildBoardFacts`
+
+Often confused with a **success**, which may be refused and names its photo and
+its author.
 
 ## Photo
 

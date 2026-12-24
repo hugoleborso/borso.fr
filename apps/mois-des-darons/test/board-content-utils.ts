@@ -1,3 +1,4 @@
+import type { Board } from '@site/lib/queries/boards.queries';
 import type { BoardComponent, BoardContent } from '@domain/board.types';
 
 type ComponentOf<Kind extends BoardComponent['kind']> = Extract<BoardComponent, { kind: Kind }>;
@@ -123,4 +124,15 @@ export function buildCrossing(
 
 export function buildBoardContent(overrides: Partial<BoardContent> = {}): BoardContent {
   return { name: 'Pantoufle dort-il ?', components: [buildNumber()], ...overrides };
+}
+
+export function buildBoard(overrides: Partial<Board> & { readonly id: string }): Board {
+  return {
+    author: { memberId: 'm1', pseudo: 'Pantoufle' },
+    published: null,
+    waiting: null,
+    draft: null,
+    isLastVersionRefused: false,
+    ...overrides,
+  };
 }

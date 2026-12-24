@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
 import { openScreen } from '../lib/navigation.core';
-import { replaceWith } from '../lib/navigation.store';
+import { openInPlace, replaceWith } from '../lib/navigation.store';
 import type { Competition } from '../lib/queries/account.queries';
+import { buildLight, buildNumber, buildText } from '../../../test/board-content-utils';
 import { BoardsPage } from './BoardsPage';
 
 const MEMBER = {
@@ -47,21 +48,70 @@ interface Visit {
   readonly phase?: Competition['phase'];
   readonly listStatus?: number;
   readonly creation?: readonly [status: number, body: unknown];
+  readonly successesStatus?: number;
 }
+
+const MOUSTACHE = { memberId: 'm2', pseudo: 'Moustache' };
+const TASKS = [
+  {
+    id: 'garage',
+    title: 'Trier le garage',
+    detail: null,
+    limit: 'daily',
+    proposedBy: MOUSTACHE,
+    submittedAt: '2026-12-20T11:00:00.000Z',
+    status: { kind: 'adopted', points: 40 },
+    votes: [],
+  },
+];
+const SUCCESSES = [
+  {
+    id: 's1',
+    task: { id: 'garage', title: 'Trier le garage' },
+    declaredBy: { ...MOUSTACHE, photoVersion: null },
+    declaredAt: '2027-01-05T08:20:00.000Z',
+    points: 40,
+    proof: 'none',
+    isProofAdminsOnly: false,
+    isRefused: false,
+  },
+];
+const MEMBERS = [{ id: 'm2', pseudo: 'Moustache', goalPoints: 60 }];
+const FULL = {
+  ...NOTHING,
+  id: 'full',
+  author: MOUSTACHE,
+  published: {
+    name: 'Le point du matin',
+    components: [
+      buildText({ text: 'Qui bosse ?' }),
+      buildNumber(),
+      buildLight({ title: 'Objectifs', threshold: 50 }),
+    ],
+  },
+  draft: { name: '', components: [buildLight({ threshold: 90 })] },
+};
 
 function visitBoards({
   boards = [PUBLISHED, WAITING],
   phase = 'before',
   listStatus = 200,
   creation = [201, { board: CREATED }],
+  successesStatus = 200,
 }: Visit = {}) {
-  const send = vi.fn<typeof fetch>((_input, init) =>
-    Promise.resolve(
-      init?.method === 'POST'
-        ? Response.json(creation[1], { status: creation[0] })
-        : Response.json({ boards, members: [] }, { status: listStatus }),
-    ),
-  );
+  const answers = [
+    ['/api/successes', { successes: SUCCESSES }, successesStatus],
+    ['/api/tasks', { tasks: TASKS }, 200],
+    ['/api/boards', { boards, members: MEMBERS }, listStatus],
+  ] as const;
+  const send = vi.fn<typeof fetch>((input, init) => {
+    if (init?.method === 'POST') {
+      return Promise.resolve(Response.json(creation[1], { status: creation[0] }));
+    }
+    const address = input instanceof Request ? input.url : String(input);
+    const [, body, status] = answers.find(([path]) => address.endsWith(path))!;
+    return Promise.resolve(Response.json(body, { status }));
+  });
   vi.stubGlobal('fetch', send);
   render(
     <QueryClientProvider
@@ -179,5 +229,41 @@ describe('BoardsPage', () => {
     replaceWith({ ...openScreen('boards'), boardId: 'published' });
     visitBoards({ listStatus: 500 });
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+  });
+
+  it('shows the texts, the numbers and the lights of a board', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'full' });
+    visitBoards({ boards: [FULL] });
+    const tiles = await screen.findAllByRole('listitem');
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      'Qui bosse\u{A0}?',
+      'Points du groupe40',
+      'ObjectifsMi-\u{2060}chemin66\u{A0}% (≥\u{A0}50\u{A0}%)',
+    ]);
+  });
+
+  it('switches between the published board and the version of its author', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'full' });
+    visitBoards({ boards: [FULL] });
+    await userEvent.click(await screen.findByRole('radio', { name: 'Ma version' }));
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=full&version=brouillon');
+    expect(screen.getByRole('heading', { name: 'Sans nom' })).toBeTruthy();
+    expect(screen.getByText('Pas encore')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: 'Publié' }));
+    expect(screen.getByRole('heading', { name: 'Le point du matin' })).toBeTruthy();
+  });
+
+  it('shows no switch over one version', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'published' });
+    visitBoards();
+    expect(await screen.findByRole('heading', { name: 'Le point du matin' })).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('offers to try again when the successes cannot be read', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'full' });
+    visitBoards({ boards: [FULL], successesStatus: 500 });
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    expect(screen.queryByRole('listitem')).toBeNull();
   });
 });

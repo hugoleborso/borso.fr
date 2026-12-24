@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatHour,
+  formatHourOfDay,
   formatMonthDay,
   formatShortWeekday,
   formatWeekday,
   formatWeekdayInitial,
+  formatWeekdayName,
 } from './day-label.utils';
 
 // @FollowsBlueprint test-pure-unit
@@ -39,5 +41,25 @@ describe('formatWeekdayInitial', () => {
       'J',
       'D',
     ]);
+  });
+});
+
+describe('formatWeekdayName', () => {
+  it('names the seven days, 1 for Monday', () => {
+    expect(['1', '2', '3', '4', '5', '6', '7'].map(formatWeekdayName)).toEqual([
+      'lundi',
+      'mardi',
+      'mercredi',
+      'jeudi',
+      'vendredi',
+      'samedi',
+      'dimanche',
+    ]);
+  });
+});
+
+describe('formatHourOfDay', () => {
+  it('reads an hour with its unit', () => {
+    expect(['0', '18'].map(formatHourOfDay)).toEqual(['0\u{202F}h', '18\u{202F}h']);
   });
 });

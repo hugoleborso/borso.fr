@@ -1,30 +1,34 @@
 import { useTranslation } from 'react-i18next';
 import { PageBody } from '../components/atoms/PageBody';
 import { PageHeader } from '../components/molecules/PageHeader';
-import { listBoardEntries } from '../components/organisms/board-list.core';
+import { findOpenedBoard, getVersionAddressName } from '../components/organisms/board-faces.core';
 import { BoardList } from '../components/organisms/BoardList';
+import { BoardView } from '../components/organisms/BoardView';
 import { LoadFailure } from '../components/organisms/LoadFailure';
 import { openScreen } from '../lib/navigation.core';
-import { closeInPlace, openInPlace, usePlace } from '../lib/navigation.store';
+import { closeInPlace, openInPlace, replaceWith, usePlace } from '../lib/navigation.store';
 import { useBoards } from '../lib/queries/boards.queries';
 import type { ScreenPageProps } from './screen-page.types';
 
 // @FollowsBlueprint route-list-page
 export function BoardsPage({ competition }: ScreenPageProps) {
   const { t } = useTranslation();
-  const { boardId } = usePlace();
+  const place = usePlace();
+  const { boardId, boardVersion } = place;
   const boards = useBoards();
-  const opened = listBoardEntries(boards.data?.boards ?? []).find(({ id }) => id === boardId);
+  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion);
 
   if (boardId !== null && boards.data === undefined) {
     return boards.isError ? <LoadFailure onRetry={() => void boards.refetch()} /> : null;
   }
-  if (opened !== undefined) {
+  if (opened !== null) {
     return (
       <PageBody>
-        <PageHeader
-          title={opened.name}
-          author={opened.authorPseudo}
+        <BoardView
+          board={opened}
+          onVersionChange={(version) => {
+            replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
+          }}
           onBack={() => {
             closeInPlace(openScreen('boards'));
           }}

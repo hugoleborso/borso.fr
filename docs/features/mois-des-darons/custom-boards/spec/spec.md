@@ -130,6 +130,11 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | Telling eight lines apart | Colour alone / a touch | Enlarged, touching a name or a line fades the others, because the eight colours do not all stay apart for a colour-blind reader (delegated, 2026-12-24) |
 | Percentage without a goal | 0 % / said as such | `Sans objectif`, and out of the charts. 0 % would mock a member who scored but never picked a goal (delegated, 2026-12-24) |
 | What a light compares | The exact value / the one shown | The rounded value shown, so a light never contradicts the number beside it (delegated, 2026-12-24) |
+| Rounding the percentage of the goal | Nearest / down | Down. 99.6 % then reads 99 %, so no number and no light says a goal is reached before it is (delegated, 2026-12-24) |
+| Look of a light | A tick and a cross / a bulb lit or not | A bulb, lit in brick or struck out in grey. The author picks the condition, so a lit light can be bad news, and a tick would call it good (delegated, 2026-12-24) |
+| Title of a component its author left empty | The measure and its groupings / with the filters too | With the filters: `Réussites par heure, Pantoufle et 2 autres`. A number over one member would otherwise read as the number of the group (delegated, 2026-12-24) |
+| Version a board opens on | Always the published one / the one its row showed | The one its row showed, so the name touched in the list is the name that opens (delegated, 2026-12-24) |
+| Size of a text or a number | Fixed / the largest that fits its cell | The largest that fits, never under 12 px, so a board reads from afar on a computer and nothing is cut in a cell of a phone. A plain text stops at 28 px, because it is read and not looked at (delegated, 2026-12-24) |
 | More than 8 tasks or members in colours | A ninth colour / `Autres` | The 7 largest and `Autres`, chosen over the whole slider, so no colour changes owner on the way (delegated, 2026-12-24) |
 | Where a colour is offered | Everywhere / where it reads | Never on a day or an hour, which have too many values, and on bars only for measures that add up, because stacked parts must make the total (delegated, 2026-12-24) |
 | A stranger's write | 403 / 404 | 404 for everyone, admins included, so the answer never reveals that a draft exists (delegated, 2026-12-24) |

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoardContent } from '@domain/board.types';
 import {
   buildBars,
+  buildBoard,
   buildBubbles,
   buildCrossing,
   buildLight,
@@ -15,17 +16,6 @@ import { listBoardEntries } from './board-list.core';
 
 function name(title: string): BoardContent {
   return { name: title, components: [] };
-}
-
-function buildBoard(overrides: Partial<Board> & { readonly id: string }): Board {
-  return {
-    author: { memberId: 'm1', pseudo: 'Pantoufle' },
-    published: null,
-    waiting: null,
-    draft: null,
-    isLastVersionRefused: false,
-    ...overrides,
-  };
 }
 
 const WAITING = { versionId: 'v1', content: name('Proposé') };
