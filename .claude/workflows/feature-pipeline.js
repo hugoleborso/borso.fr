@@ -132,6 +132,7 @@ const VISUAL_SETUP_SCHEMA = verdictSchema(
     evidenceDir: { type: 'string' },
     failUrl: { type: 'string' },
     rowsToCheck: { type: 'string' },
+    testData: { type: 'string' },
     designPath: { type: 'string' },
   },
   ['devUrl', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
@@ -382,7 +383,7 @@ async function review(kind, run, previousReport) {
           '',
           `- Start the dev server of each app the spec asserts on, with \`scripts/dev-server.sh start <app> --as ${label}\`. Return as devUrl every URL it prints with the seeded sign-in.`,
           `- Build the run paths under ${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir relative to the repository root, and failUrl. Create neither: the validator writes them in its own worktree.`,
-          `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody.`,
+          `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody. Then also return testData, the report under ${validationDir} that holds a "## Test data" section.`,
           '- When the spec links a design artifact, save it and return designPath.',
           'Commit nothing.',
         ].join('\n'),
@@ -397,6 +398,7 @@ async function review(kind, run, previousReport) {
       `- work_dir: <scratchpad>/${label}`,
       `- fail_url: ${setup.failUrl}`,
       `- rows_to_check: ${setup.rowsToCheck}`,
+      ...(setup.testData ? [`- test_data: ${setup.testData}`] : []),
       ...(setup.designPath ? [`- design_path: ${setup.designPath}`] : []),
       ...(start.hasDesignBundle
         ? [

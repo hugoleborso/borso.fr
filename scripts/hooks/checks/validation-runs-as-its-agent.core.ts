@@ -23,11 +23,23 @@ function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
   ]);
 }
 
-function refuseFullRecheck(prompt: string, world: HookWorld): Verdict {
+function refuseOtherTestData(prompt: string, folder: string, world: HookWorld): Verdict {
+  const found = world.run('grep', ['-l', '^## Test data', '-r', folder]).stdout;
+  const holders = found.split('\n').filter(Boolean).toSorted();
+  const named = String(/test_data:[ \t]*(\S+)/u.exec(prompt)?.[1]);
+  if (holders.length === 0 || holders.includes(named)) return PASS;
+  return refuse(RULE, `a visual recheck in ${folder} does not name its test data`, [
+    'The first run fixed the data every later run checks with. On PR #558 each run tried harder data than the last, and 123 reports followed.',
+    `Add this line to the brief: test_data: ${String(holders[0])}`,
+  ]);
+}
+
+function refuseUnboundedRecheck(prompt: string, world: HookWorld): Verdict {
   const reportPath = /report_path:\s*(\S+)/u.exec(prompt)?.[1];
   const rows = /rows_to_check:[ \t]*(\S+)/u.exec(prompt)?.[1] ?? 'all';
-  if (reportPath === undefined || rows !== 'all') return PASS;
+  if (reportPath === undefined) return PASS;
   const folder = dirname(reportPath);
+  if (rows !== 'all') return refuseOtherTestData(prompt, folder, world);
   const reports = ['-maxdepth', '1', '-name', 'visual-validation-*.md'];
   if (world.run('find', [folder, ...reports]).stdout === '') return PASS;
   return refuse(RULE, `a full visual run is briefed into ${folder}, which holds a report`, [
@@ -45,7 +57,7 @@ export const validationRunsAsItsAgent: Check = {
       const agentType = input.tool_input?.['subagent_type'] ?? 'general-purpose';
       if (typeof prompt !== 'string') return PASS;
       return agentType === 'visual-validator'
-        ? refuseFullRecheck(prompt, world)
+        ? refuseUnboundedRecheck(prompt, world)
         : refuseBriefThatValidates(prompt, String(agentType));
     }
     const requested = input.tool_input?.['skill'];

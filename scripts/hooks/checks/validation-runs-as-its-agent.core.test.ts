@@ -213,7 +213,40 @@ describe('validationRunsAsItsAgent on a visual recheck', () => {
 
   it('lets a recheck through that lists its rows', () => {
     const input = visualBrief(`${NEXT_REPORT}\nrows_to_check:  03, 07, 12`);
-    expect(validationRunsAsItsAgent.run(input, HELD)).toBe(PASS);
+    const reports = `${FOLDER}/visual-validation-2026-12-15-1050.md\n`;
+    const heldWithoutTestData: HookWorld = {
+      ...WORLD,
+      run: (command) => ({ status: 0, stdout: command === 'find' ? reports : '', stderr: '' }),
+    };
+    expect(validationRunsAsItsAgent.run(input, heldWithoutTestData)).toBe(PASS);
+  });
+
+  it.each([
+    ['names none', ''],
+    ['names another report', `\ntest_data: ${FOLDER}/visual-validation-other.md`],
+  ])('refuses a recheck that %s once a report fixed the test data', (_shape, line) => {
+    const first = `${FOLDER}/visual-validation-2026-12-14-0900.md`;
+    const calls: string[][] = [];
+    const world: HookWorld = {
+      ...WORLD,
+      run: (command, args) => {
+        calls.push([command, ...args]);
+        return { status: 0, stdout: `${FOLDER}/z.md\n${first}\n`, stderr: '' };
+      },
+    };
+    const recheck = `${NEXT_REPORT}\nrows_to_check: 03`;
+    expect(validationRunsAsItsAgent.run(visualBrief(`${recheck}${line}`), world)).toEqual({
+      kind: 'refuse',
+      rule: 'validation-runs-as-its-agent',
+      summary: `a visual recheck in ${FOLDER} does not name its test data`,
+      lines: [
+        '[validation-runs-as-its-agent] The first run fixed the data every later run checks with. On PR #558 each run tried harder data than the last, and 123 reports followed.',
+        `[validation-runs-as-its-agent] Add this line to the brief: test_data: ${first}`,
+      ],
+    });
+    expect(calls).toEqual([['grep', '-l', '^## Test data', '-r', FOLDER]]);
+    const named = visualBrief(`${recheck}\ntest_data:  ${first}`);
+    expect(validationRunsAsItsAgent.run(named, world)).toBe(PASS);
   });
 
   it('lets the first full run through, and a brief with no report_path', () => {

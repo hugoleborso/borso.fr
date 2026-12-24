@@ -104,6 +104,7 @@ function answerByDefault(label: string, count: number): Answer {
       reportPath: 'docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
       evidenceDir: 'docs/features/pragma/sign-up/validation/.pending-upload/2026-12-13-1701',
       rowsToCheck: 'all',
+      testData: 'round-0.md',
       failUrl: 'https://fail',
     });
   }
@@ -241,7 +242,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(technical.prompt).toContain('- work_dir: <scratchpad>/technical-validation-01');
     expect(visual.prompt).toContain('- work_dir: <scratchpad>/visual-validation-01');
     expect(visual.options).toMatchObject({ agentType: 'visual-validator', isolation: 'worktree' });
-    expect(visual.prompt).toContain('- rows_to_check: all');
+    expect(visual.prompt).toContain('- rows_to_check: all\n- test_data: round-0.md');
     expect(visual.prompt).toContain(
       '- report_path: docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
     );

@@ -20,6 +20,7 @@ INPUTS:
 - fail_url:     {{fail_url}}         # URL folder a FAIL row cites its screenshot under
 - design_path:  {{design_path}}      # only when the spec links a design artifact; omit the line otherwise
 - design_screenshots: {{design_screenshots}}  # rendered boards of that design, when the emulator ran; omit the line otherwise
+- test_data:    {{test_data}}        # recheck only: the report whose *Test data* section fixed the data; omit on the first run
 - rows_to_check: {{rows_to_check}}  # `all` on the feature's first run; otherwise the spec rows listed below
 
 Check the rows by your definition, save evidence inside evidence_dir as absolute paths under your worktree, write the report at report_path and return only its path.

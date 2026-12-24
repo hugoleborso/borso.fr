@@ -4,9 +4,9 @@ introduced-at: self-validation
 detected-at: review
 severity: medium
 related-pr: '#558'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: [.claude/skills/visual-validation/SKILL.md, .claude/agents/visual-validator.md]
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [scripts/hooks/checks/validation-runs-as-its-agent.core.ts, scripts/hooks/checks/validation-runs-as-its-agent.core.test.ts, .claude/agents/visual-validator.md]
 time-to-detect: days
 tags: [meta, review, agents, cost, self-improvement-loop]
 zone: .claude/agents/visual-validator.md
@@ -15,8 +15,6 @@ recurs: [twelve-visual-runs-each-reopened-by-the-last-fix, nine-review-rounds-ea
 ---
 
 # One hundred and twenty-three reports for one rule
-
-**Status:** proposal. The operator chooses the eradication, because each option changes what may ship.
 
 ## User impact
 
@@ -53,22 +51,25 @@ The visual validator's definition holds both halves: "each one you see while pro
 
 ## Countermeasure
 
-The options, for his choice.
+The operator chose on 2026-12-24, among three options, "Fix the test data once", and added « Je veux pas mettre des bugs en production ». So a defect is never listed and shipped, which rules out a cap on the number of checks.
 
-| Option | What he sees | Cost |
-| --- | --- | --- |
-| Two checks per application, then ship. A defect found in the second check on data the spec names is fixed. The rest is listed in the pull request | Two or three lines of small known defects under a pull request | A rare long name can look bad in production until he asks for the fix |
-| The first check fixes the data once, such as the longest name each field accepts. Later checks use that data and no other | No list. Fewer runs, with no upper limit | A defect outside that data ships unseen |
-| As today | A screen that held against everything a tester tried | $900 on a change like this one |
-
-The first is recommended, because it alone has an end.
+- The first check of a feature writes a *Test data* section before it opens the application. It reads each bound from the code that enforces it and covers all the application accepts: the longest text of each field, in words, in one word and in wide capitals, and each list empty, at one and at its limit. The hard data comes in the first check instead of the fifteenth.
+- Later checks use that data and try no other.
+- A defect seen is still a FAIL, whatever data showed it.
 
 ## Eradication
 
-**Type:** knowledge (level 5), until he chooses. The first option would be a level 2 check, a refusal of the third dispatch in `validation-runs-as-its-agent`, which already lists the reports of the folder.
+**Type:** DevX check (level 2). `validation-runs-as-its-agent` refuses a recheck whose brief does not name the report holding the data.
 
-**Reference:** none yet.
+**Reference:** the commit adding this file.
 
-**Proof it can fail:** none yet.
+```diff
+-  if (reportPath === undefined || rows !== 'all') return PASS;
++  if (rows !== 'all') return refuseOtherTestData(prompt, folder, world);
+```
+
+**Proof it can fail:** its test briefs a recheck without `test_data`, then with another report, into a folder whose first report holds the section. Both are refused, and the refusal prints the line to add.
+
+**Limit:** the hook holds that the data is named, not that it is complete. The number of checks has no upper limit, and nothing has measured yet how many this leaves.
 
 **Similar instances:** `docs/dantotsus/twelve-visual-runs-each-reopened-by-the-last-fix.md` (12 runs on PR #493) and `docs/dantotsus/nine-review-rounds-each-met-a-file-for-the-first-time.md` (9 rounds on PR #193). PRs #552 and #557 took 18 rounds between them, as the validator's definition records.
