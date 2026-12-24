@@ -90,15 +90,19 @@
 }
 
 @utility pb-safe {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem - var(--window-shortage) * 0.1);
 }
 
 @utility pb-bar {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--bar-height));
 }
 
 @utility text-poster-phone {
-  font-size: min(100vw / 37.5, 49svh / 39.8);
+  font-size: min(
+    100vw / 37.5,
+    49svh / 39.8,
+    max(36svh, var(--screen-height) - var(--entrance-form-height)) / 39.8
+  );
 }
 
 @utility text-poster-desktop {
@@ -107,14 +111,38 @@
 
 @layer base {
   :root {
-    --screen-height: calc(
+    --install-height: 0rem;
+    --window-height: calc(
       100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
     );
-    --score-height: clamp(10.6875rem, var(--screen-height) * 0.2 + 2.6rem, 12.75rem);
+    --screen-height: calc(var(--window-height) - var(--install-height));
+    --window-shortage: clamp(0rem, 41.6875rem - var(--window-height), 7.9375rem);
+    --shell-shortage: clamp(0rem, 38.6875rem - var(--screen-height), 7.9375rem);
+    --bar-height: calc(4.5rem - var(--shell-shortage) * 0.126);
+    --entrance-form-height: calc(25.25rem - var(--window-shortage) * 0.5);
+    --score-height: clamp(
+      8.75rem - var(--shell-shortage) * 0.52,
+      min(var(--screen-height) * 0.2 + 2.6rem, var(--screen-height) - 30.6875rem),
+      12.75rem
+    );
+    --score-name-end: clamp(0rem, (10.6875rem - var(--score-height)) * 100, 8.5rem);
+    --burst-size: min(7.75rem, var(--score-height) - 1rem);
     --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
-    --panel-padding: clamp(0.625rem, var(--screen-height) * 0.037 - 0.875rem, 1rem);
-    --panel-gap: clamp(0.5rem, var(--screen-height) * 0.037 - 1rem, 0.875rem);
-    --row-height: 4.125rem;
+    --shown-day-height: calc(4.75rem - var(--shell-shortage) * 0.23);
+    --panel-padding: clamp(
+      0.625rem - var(--shell-shortage) * 0.04,
+      var(--screen-height) * 0.037 - 0.875rem,
+      1rem
+    );
+    --panel-gap: clamp(
+      0.5rem - var(--shell-shortage) * 0.03,
+      var(--screen-height) * 0.037 - 1rem,
+      0.875rem
+    );
+    --form-gap: calc(1rem - var(--window-shortage) * 0.06);
+    --sheet-top: calc(1.25rem - var(--window-shortage) * 0.1);
+    --long-title-size: calc(1.25rem - var(--window-shortage) * 0.03);
+    --row-height: calc(4.125rem - var(--shell-shortage) * 0.1);
     --record-height: clamp(3.375rem, var(--screen-height) * 0.0741 + 0.36rem, 4.125rem);
 
     color-scheme: light;
@@ -124,12 +152,18 @@
 
   @media (width >= 64rem) {
     :root {
+      --window-shortage: 0rem;
+      --shell-shortage: 0rem;
       --score-height: 12.875rem;
-      --day-height: clamp(3.5rem, 10.6svh, 6rem);
+      --day-height: clamp(3.5rem, (var(--screen-height) - 23.625rem) / 5, 6rem);
       --panel-padding: 1rem;
       --panel-gap: 0.875rem;
       --record-height: 4.125rem;
     }
+  }
+
+  :root:has([data-install-invitation]) {
+    --install-height: 3rem;
   }
 
   body {

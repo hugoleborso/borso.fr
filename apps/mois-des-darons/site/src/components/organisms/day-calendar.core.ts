@@ -69,6 +69,18 @@ export function layOutCalendarCells(days: readonly StandingsDay[]): readonly Cal
   });
 }
 
+const FIGURE_SIZE_BY_DIGITS = [
+  { longest: 3, size: 'large' },
+  { longest: 4, size: 'medium' },
+] as const;
+
+export type DayFigureSize = (typeof FIGURE_SIZE_BY_DIGITS)[number]['size'] | 'small';
+
+export function selectDayFigureSize(points: number): DayFigureSize {
+  const { length } = String(points);
+  return FIGURE_SIZE_BY_DIGITS.find(({ longest }) => length <= longest)?.size ?? 'small';
+}
+
 export function selectShownDay(
   days: readonly StandingsDay[],
   tappedDayKey: CalendarDay | null,

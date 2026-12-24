@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_ENTRANCE_VALUES,
+  isAttemptOf,
   type EntranceValues,
   readEntranceSubmission,
   selectEntranceErrorKeys,
@@ -41,6 +42,27 @@ describe('readEntranceSubmission', () => {
       pseudo: 'Papa',
       password: 'marteau-42',
     });
+  });
+});
+
+describe('isAttemptOf', () => {
+  const attempt = { pseudo: NEWCOMER.pseudo, password: NEWCOMER.password };
+
+  it('knows the attempt made with the values on screen', () => {
+    expect(isAttemptOf(attempt, NEWCOMER)).toBe(true);
+  });
+
+  it.each([
+    { change: 'no attempt', attempted: undefined, values: NEWCOMER },
+    { change: 'another pseudo', attempted: attempt, values: { ...NEWCOMER, pseudo: 'Perceuse' } },
+    {
+      change: 'another password',
+      attempted: attempt,
+      values: { ...NEWCOMER, password: 'marteau-43' },
+    },
+    { change: 'an emptied form', attempted: undefined, values: EMPTY_ENTRANCE_VALUES },
+  ])('forgets it after $change', ({ attempted, values }) => {
+    expect(isAttemptOf(attempted, values)).toBe(false);
   });
 });
 

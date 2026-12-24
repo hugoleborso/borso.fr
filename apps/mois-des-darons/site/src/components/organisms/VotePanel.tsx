@@ -54,7 +54,7 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-(--form-gap)"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -74,12 +74,13 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
         }}
         error={isRefused ? t('tasks.vote.error') : undefined}
       />
-      <FailureNote failure={castVote.error} />
+      <FailureNote failure={isRefused ? null : castVote.error} />
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="quiet"
           disabled={castVote.isPending}
           onClick={() => {
+            setIsRefused(false);
             castVote.mutate({ kind: 'refusal' });
           }}
         >

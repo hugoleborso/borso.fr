@@ -11,7 +11,7 @@ const OUTLINE_WIDTH = 1.85;
 export function EntrancePoster() {
   const { t } = useTranslation();
   return (
-    <div className="relative h-[39.8em] shrink-0 overflow-hidden text-poster-phone lg:h-auto lg:min-h-svh lg:text-poster-desktop">
+    <div className="relative h-[39.8em] shrink-0 overflow-hidden text-poster-phone [--poster-burst-size:max(11.6em,5.375rem)] lg:h-auto lg:min-h-svh lg:text-poster-desktop">
       <span
         aria-hidden="true"
         className="absolute inset-x-[-4em] top-[13.6em] h-[15.8em] -rotate-4 bg-brick lg:top-[29em] lg:h-[31.8em]"
@@ -24,7 +24,7 @@ export function EntrancePoster() {
           {t('wordmark.main')}
         </span>
       </h1>
-      <span className="absolute top-[27em] right-[1.4em] lg:top-auto lg:right-[4.4em] lg:bottom-[3.4em]">
+      <span className="absolute top-[min(27em,39.5em-var(--poster-burst-size))] right-[1.4em] lg:top-auto lg:right-[4.4em] lg:bottom-[3.4em]">
         <Starburst size="poster" label={t('wordmark.dates')}>
           <span className="uppercase">{t('wordmark.month')}</span>
         </Starburst>

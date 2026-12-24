@@ -28,7 +28,7 @@ export function PhotoField({ photo, onPhotoChange, isDisabled = false }: PhotoFi
 
   if (preview !== null) {
     return (
-      <div className="relative min-h-32 flex-auto bg-ink lg:min-h-28">
+      <div className="relative min-h-[calc(8rem-var(--shell-shortage)*0.25)] flex-auto bg-ink lg:min-h-28">
         <img
           ref={preview}
           alt={t('photo.label')}

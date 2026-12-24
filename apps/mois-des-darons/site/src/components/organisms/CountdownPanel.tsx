@@ -27,13 +27,13 @@ export function CountdownPanel({ member, competition, waiting, onOpenTasks }: Co
 
   return (
     <div className="flex flex-auto flex-col overflow-x-clip">
-      <div className="relative flex min-h-70 flex-auto items-center lg:min-h-108">
+      <div className="relative flex min-h-[calc(17.5rem-var(--shell-shortage)*0.6)] flex-auto items-center lg:min-h-108">
         <span
           aria-hidden="true"
-          className="absolute inset-x-[-10%] top-[58%] h-46 -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"
+          className="absolute inset-x-[-10%] top-[58%] h-[calc(11.5rem-var(--shell-shortage)*0.4)] -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"
         />
         <PageBody>
-          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[10rem] leading-none text-paper lg:pl-0 lg:text-[17rem] lg:leading-none">
+          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[length:calc(10rem-var(--shell-shortage)*0.35)] leading-none text-paper lg:pl-0 lg:text-[17rem] lg:leading-none">
             <span aria-hidden="true">{t('standings.countdown', { days: daysLeft })}</span>
             <span className="sr-only">{t('standings.countdown-label', { count: daysLeft })}</span>
           </h1>
