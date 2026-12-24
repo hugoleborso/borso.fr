@@ -59,8 +59,11 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 8. The table makes a short distinct sound for: dice, road, ship, settlement,
    city, a card bought or played, cards received by the viewer, a trade closed,
    the robber moved, a refused action, plus today's offer, turn and win. They
-   follow the sound setting. Sounds are synthesised, so no audio file is
-   downloaded and no licence is owed.
+   follow the sound setting. Every sound is a recording taken from a sound bank,
+   none is synthesised (operator, 2026-12-24). The bank's licence allows
+   shipping the file in a public site and repository, public domain (CC0) first,
+   and `apps/archipel/CREDITS.md` names each file, its author, source and
+   licence. The app serves the files itself, small enough not to delay the table.
 
 ### Acting on the board
 
@@ -165,4 +168,4 @@ Archipel cannot be read from a session, so the measures below are simulated.
 - The rules, the bots' choices other than behaviours 19 and 23 to 26, and the
   look of the hand's cards.
 - The replay's controls. Its board follows behaviours 1 to 4, being the same one.
-- Recorded or downloaded sounds, and music.
+- Music.
