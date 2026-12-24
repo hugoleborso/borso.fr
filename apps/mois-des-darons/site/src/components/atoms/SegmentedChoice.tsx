@@ -5,7 +5,7 @@ const CLASS_BY_VARIANT = {
   field: {
     row: 'bg-sunk text-[0.9375rem] lg:text-base',
     segment:
-      'min-h-11 px-[min(0.875rem,5vw-0.3rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+      'min-h-11 px-[min(0.875rem,5vw-0.3rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink sideways:px-1.5',
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },
@@ -19,7 +19,7 @@ const CLASS_BY_VARIANT = {
   tabs: {
     row: 'bg-ink text-sm lg:text-base',
     segment:
-      'min-h-11 px-[min(0.875rem,5vw-0.8rem)] has-[:focus-visible]:-outline-offset-5 has-[:focus-visible]:outline-butter lg:min-h-12',
+      'min-h-11 px-[min(0.875rem,5vw-0.8rem)] has-[:focus-visible]:-outline-offset-5 has-[:focus-visible]:outline-butter sideways:px-1 lg:min-h-12',
     selected: 'bg-brick text-paper',
     other: 'text-paper hover:bg-ink-deep',
   },

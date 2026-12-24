@@ -22,7 +22,7 @@ const LOOK_BY_PLACE = {
     bar: 'min-h-11',
     controls: 'min-h-11',
     slider: 'block',
-    position: 'basis-1/2 py-1 pl-1.5 text-xs lg:text-sm',
+    position: 'basis-1/2 sideways:basis-2/5 py-1 pl-1.5 text-xs lg:text-sm',
   },
 } as const;
 

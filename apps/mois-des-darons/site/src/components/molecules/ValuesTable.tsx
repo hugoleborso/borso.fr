@@ -21,7 +21,7 @@ export function ValuesTable({ headings, rows, pickedKey, onOpen }: ValuesTablePr
               scope="col"
               className={clsx(
                 'sticky top-0 z-1 border-b-2 border-ink bg-paper pt-2.5 pb-1.5 text-[0.8125rem] font-semibold text-ink-soft',
-                column === 0 ? 'text-left' : 'pl-3 text-right',
+                column === 0 ? 'text-left' : 'pl-3 text-right sideways:pl-2',
               )}
             >
               {heading}
@@ -64,7 +64,10 @@ export function ValuesTable({ headings, rows, pickedKey, onOpen }: ValuesTablePr
                 )}
               </th>
               {figures.map((figure, column) => (
-                <td key={headings[column + 1]} className="pl-3 text-right font-bold tabular-nums">
+                <td
+                  key={headings[column + 1]}
+                  className="pl-3 text-right sideways:pl-2 font-bold tabular-nums"
+                >
                   {figure}
                 </td>
               ))}

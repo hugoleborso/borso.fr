@@ -14,7 +14,7 @@ interface BoardValuesProps {
 // @FollowsBlueprint organism-presentational
 export function BoardValues({ values: { opened, pickedKey, table }, onOpen }: BoardValuesProps) {
   return (
-    <div className="flex min-h-0 flex-1 basis-0 flex-col sideways:max-w-72 lg:max-w-88">
+    <div className="flex min-h-0 flex-1 basis-0 flex-col sideways:max-w-80 lg:max-w-88">
       {opened === null ? null : (
         <button
           key={`opened ${opened.key}`}
@@ -39,7 +39,7 @@ export function BoardValues({ values: { opened, pickedKey, table }, onOpen }: Bo
       <div
         key={`values of ${opened?.key ?? 'all'}`}
         // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the sheet, the values of its component
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 sideways:px-3"
       >
         <ValuesTable {...table} pickedKey={pickedKey} onOpen={onOpen} />
       </div>

@@ -69,7 +69,7 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
         <div className="flex min-h-0 min-w-0 flex-1 basis-0 justify-center px-2.5 pb-2.5 lg:items-stretch lg:p-0">
           <ComponentPreview key={composeCourseKey(component)} component={component} data={data} />
         </div>
-        <div className="flex h-(--settings-height) shrink-0 flex-col bg-paper sideways:h-auto sideways:w-88 lg:h-auto lg:w-104">
+        <div className="flex h-(--settings-height) shrink-0 flex-col bg-paper sideways:h-auto sideways:w-[min(22rem,56.5%)] lg:h-auto lg:w-104">
           <SegmentedChoice
             variant="tabs"
             legend={t('boards.settings')}
@@ -80,7 +80,7 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
             value={shownTab}
             onChange={setPickedTab}
           />
-          <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 py-3 sideways:py-1.5">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 py-3 sideways:gap-1.5 sideways:py-1">
             {createElement(PANEL_BY_TAB[shownTab], panel)}
           </div>
         </div>

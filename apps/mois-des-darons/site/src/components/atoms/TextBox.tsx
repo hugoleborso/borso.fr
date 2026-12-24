@@ -2,9 +2,10 @@ import { clsx } from 'clsx';
 import type { ComponentProps } from 'react';
 
 const CLASS_BY_LOOK = {
-  field: 'h-11 border-ink bg-sunk px-3 text-base font-medium placeholder:text-ink-mute',
+  field: 'h-11 min-w-0 border-ink bg-sunk px-3 text-base font-medium placeholder:text-ink-mute',
+  number: 'h-11 min-w-16 border-ink bg-sunk px-2 text-base font-medium',
   heading:
-    'h-12 border-butter-line bg-transparent font-display text-2xl text-ellipsis placeholder:text-ink-mute hover:border-ink focus-visible:border-ink lg:h-14 lg:text-4xl',
+    'h-12 min-w-0 border-butter-line bg-transparent font-display text-2xl text-ellipsis placeholder:text-ink-mute hover:border-ink focus-visible:border-ink lg:h-14 lg:text-4xl',
 } as const;
 
 interface TextBoxProps extends Pick<
@@ -29,7 +30,7 @@ export function TextBox({ label, value, onType, look = 'field', ...rest }: TextB
       onChange={(event) => {
         onType(event.target.value);
       }}
-      className={clsx('w-full min-w-0 flex-1 border-b-2', CLASS_BY_LOOK[look])}
+      className={clsx('w-full flex-1 border-b-2', CLASS_BY_LOOK[look])}
     />
   );
 }

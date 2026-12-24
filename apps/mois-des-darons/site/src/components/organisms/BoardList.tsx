@@ -37,7 +37,7 @@ export function BoardList({ phase, onOpen }: BoardListProps) {
   };
 
   return (
-    <>
+    <div className="surface-cream contents">
       {isEmpty ? (
         <EmptyState icon="boards" title={t('boards.empty')}>
           {canCreate ? (
@@ -86,6 +86,6 @@ export function BoardList({ phase, onOpen }: BoardListProps) {
           />
         </Sheet>
       ) : null}
-    </>
+    </div>
   );
 }

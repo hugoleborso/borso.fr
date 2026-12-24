@@ -28,7 +28,7 @@ export function LightSettings({
   return (
     <>
       <FieldRow label={t('boards.field.condition')}>
-        <div className="w-34 shrink-0">
+        <div className="min-w-24 basis-34">
           <SegmentedChoice
             legend={t('boards.field.condition')}
             options={COMPARISON_OPTIONS}
@@ -40,6 +40,7 @@ export function LightSettings({
         </div>
         <TextBox
           label={t('boards.field.threshold')}
+          look="number"
           inputMode="decimal"
           value={typedThreshold ?? writeThreshold(threshold)}
           onType={(typed) => {
