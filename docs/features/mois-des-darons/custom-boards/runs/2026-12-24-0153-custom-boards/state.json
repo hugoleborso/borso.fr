@@ -1,0 +1,19 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/mois-des-darons/custom-boards/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Store, propose and decide boards behind the API",
+    "List the boards, create one and open them before January",
+    "Show a board with its texts, numbers and lights",
+    "Draw shares, bars and lines",
+    "Draw bubbles, heat maps and 3D bars",
+    "Move a slider, play it and enlarge a component",
+    "Compose a board and save it",
+    "Propose, accept, refuse and delete a board"
+  ],
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  }
+}

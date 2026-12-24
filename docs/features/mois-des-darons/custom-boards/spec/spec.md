@@ -1,6 +1,6 @@
 # A member builds a board of charts and has it published
 
-> The operator asked for this spec, answered three questions, read a summary of the product choices proposed in his place, and answered « Construis les tableaux » on 2026-12-24. **Approved** marks a choice that summary, or the mockup's own message, named. **Delegated** marks a technical choice made in his place, which he was not shown.
+> The operator asked for this spec, answered three questions, read a summary of the product choices proposed in his place, and answered « Construis les tableaux » on 2026-12-24. **Approved** marks a choice that summary, or the mockup's own message, named. **Delegated** marks a choice made in his place, which he was not shown. The plan challenged each one on merit the same day, corrected some and added others.
 
 ## Perspectives confronted
 
@@ -22,13 +22,14 @@ The application shows four views of the month, chosen by its author. The friends
 
 Mockups: https://claude.ai/artifact/1WS6LwpNkboMd8eJ3kKbg5, playable at phone and desktop widths, on the application's seeded month.
 
-`Classement` gains a fifth tab, `Tableaux`. Audience: signed-in members only, like the rest of the application.
+`Classement` gains a fifth tab, `Tableaux`. Before 1 January, when that screen is the countdown and has no tab, a row of the countdown opens the same list. Audience: signed-in members only, like the rest of the application.
 
 | Screen | What it holds |
 | --- | --- |
 | **Tableaux** | The list of boards: title, author, a drawing of the layout, a state. `Créer` starts one. |
-| **A board** | Up to 8 cells that fit the screen, 2 by 4 on a phone and 4 by 2 on a desktop. A component takes 1, 2 or 4 cells. A tap enlarges one and shows its values as a table. |
-| **Composing** | The same grid, with a `+` in each free cell, arrows to reorder, and `Proposer`. |
+| **A board** | Up to 8 cells that fit the screen, 2 by 4 on a phone and 4 by 2 on a desktop. A component takes 1, 2 or 4 cells. A tap enlarges one, with its values as a table beside or under it. |
+| **Its versions** | `Publié`, `En attente` and `Ma version`, a switch shown when the reader has two of them or more. |
+| **Composing** | `Ma version`: the same grid, with a `+` in each free cell, arrows to reorder, and `Proposer`. |
 | **A component** | A live preview above four tabs: `Type`, `Données`, `Filtres`, `Curseur`. |
 
 Where the mockup and this spec differ, the spec wins:
@@ -68,8 +69,8 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 - **Rows:** the valid successes of adopted tasks, the ones the ranking counts.
 - **Dimensions:** day, day of the week, hour, member, task, limit, with or without a photo, member who proposed the task. Days and hours are Paris ones.
 - **Measures:** points, successes, percentage of the goal, points per success, distinct members, distinct tasks, active days.
-- **Percentage of the goal:** points of the members who picked a goal, divided by the sum of those goals, over the members the filters keep.
-- **A light** compares one measure with a number (`≥`, `≤`, `=`) and shows one of two texts.
+- **Percentage of the goal:** points of the members who picked a goal, divided by the sum of those goals, over the members the filters keep, whether they scored or not. A member without a goal is left out of a chart of it, and a number or a light over nobody with a goal says `Sans objectif`.
+- **A light** compares one measure with a number (`≥`, `≤`, `=`) and shows one of two texts. It compares the rounded value the screen shows.
 - **Numbers are live.** Publishing freezes the layout, the texts and the settings, never the data.
 
 ### Edge cases
@@ -77,20 +78,23 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 - The board is full at 8 cells: no `+` is left, and a size that no longer fits cannot be picked.
 - A 4-cell component comes first on a desktop, so any set of 8 cells fits both grids.
 - Shares, text, number and light fit one cell. Every other chart takes two or four.
-- A colour on tasks shows 7 of them and groups the others as `Autres`.
+- A colour or a share on more than 8 tasks or members shows the 7 largest and groups the others as `Autres`. A colour never moves to somebody else while the slider moves.
+- A colour takes any dimension but the day and the hour. Bars take one only for points and successes, the measures that add up.
+- A name too long for its place on a phone goes above its bar or slants. One that is still cut reads whole once the component is enlarged.
 - Filters that leave no success show `Aucune réussite` in a chart, and a number shows 0.
 - The scale of a chart stays still while its slider moves.
-- Before 1 January a board can be composed and proposed. Its charts are empty.
+- Before 1 January a board can be composed and proposed. Its charts are empty. Every member can be picked in a filter, even one with neither a goal nor a success.
 - An admin's own board waits like any other, and they may accept it themselves.
 - The author proposes again while a copy waits: the new copy replaces it.
 - A refused copy never touches the published one.
 - An author with a published board and a newer draft can look at both.
+- A board open on two devices of its author keeps the last save.
 
 ### Error cases
 
 - Proposing a board with no component or no name: the button stays disabled, and the API refuses.
 - An admin decides on a copy the author has just replaced, or that another admin has just decided: refused, and the screen loads the current one.
-- A member who is not an admin accepts or refuses: 403. A member asks for a draft or a waiting board of somebody else: 404.
+- A member who is not an admin accepts or refuses: 403. A member, admin or not, writes on the board of somebody else: 404. The list never holds a draft or a waiting board the reader may not see, and the address of one opens the list.
 - A setting outside the closed lists, more than 8 cells, or a text too long: refused.
 - From 1 February every write is refused, "le mois est terminé".
 - Saving fails: the board says so and keeps what was typed.
@@ -111,9 +115,24 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | After 31 January | Freeze / keep composing | Freeze, as every other screen (approved, 2026-12-24) |
 | Deleting a board | Never / its author | Its author, while no version is published, with a confirmation (approved, 2026-12-24) |
 | Fitting a board on a screen | Scroll / 8 cells | 8 cells, because `docs/standards/05-frontend-architecture.md` refuses a page that scrolls (approved, 2026-12-24) |
-| Where the numbers are computed | API / browser | Browser. `GET /api/successes`, `/api/tasks` and `/api/standings` already give every member these data, so no route is added for them (delegated, 2026-12-24) |
-| Drawing the charts | A library / SVG by hand | SVG by hand, as `RaceChart.tsx` does. The mockup draws every chart that way (delegated, 2026-12-24) |
-| Storing a board | One table per component / one text | One JSON text checked by zod at write and at read, because DSQL has no `jsonb` (delegated, 2026-12-24) |
+| Where the numbers are computed | API / browser | Browser. The slider then answers at once, without a request per step. `GET /api/successes` and `/api/tasks` already give every member these data (delegated, 2026-12-24) |
+| Who can be picked as a member | Those of the standings / every account | Every account. `GET /api/boards` also gives each member's identifier, pseudo and goal, because the standings leave out who has neither a goal nor a success, and nobody could compose about them (delegated, corrected 2026-12-24) |
+| Drawing the charts | A library / SVG by hand | SVG by hand, as `RaceChart.tsx` does. The same drawing must fit a cell of 116 px and a whole screen, keep its scale while a slider moves, and turn in 3D, and one look must hold across the charts. The geometry is pure and tested (delegated, 2026-12-24) |
+| Storing a board | One table per component / one text | One JSON text checked by zod at write and at read. A board is always read, saved and frozen whole, so one value cannot be half saved. DSQL has no `jsonb` (delegated, 2026-12-24) |
+| What `Proposer` freezes | The stored draft / what the author has on screen | What is on screen. The request carries the board, saved and frozen in one transaction, so a late save never gets an older board published (delegated, corrected 2026-12-24) |
+| Reaching the boards before January | Wait for the tabs / a row of the countdown | A row. The month opens in a week, and members compose before it (delegated, 2026-12-24) |
+| Naming a board | At `Créer` / later | At `Créer`, in a sheet with one field, so a tap leaves no empty board behind. The name changes later in `Ma version` (delegated, 2026-12-24) |
+| Switching between versions | An edit button / a switch | A switch, `Publié`, `En attente`, `Ma version`. One control shows which versions exist and which one is on screen (delegated, 2026-12-24) |
+| Chart and values, enlarged | One or the other / both | Both, so the reader checks a mark against its number without losing the chart. The table is the one list that scrolls (delegated, 2026-12-24) |
+| Telling eight lines apart | Colour alone / a touch | Enlarged, touching a name or a line fades the others, because the eight colours do not all stay apart for a colour-blind reader (delegated, 2026-12-24) |
+| Percentage without a goal | 0 % / said as such | `Sans objectif`, and out of the charts. 0 % would mock a member who scored but never picked a goal (delegated, 2026-12-24) |
+| What a light compares | The exact value / the one shown | The rounded value shown, so a light never contradicts the number beside it (delegated, 2026-12-24) |
+| More than 8 tasks or members in colours | A ninth colour / `Autres` | The 7 largest and `Autres`, chosen over the whole slider, so no colour changes owner on the way (delegated, 2026-12-24) |
+| Where a colour is offered | Everywhere / where it reads | Never on a day or an hour, which have too many values, and on bars only for measures that add up, because stacked parts must make the total (delegated, 2026-12-24) |
+| A stranger's write | 403 / 404 | 404 for everyone, admins included, so the answer never reveals that a draft exists (delegated, 2026-12-24) |
+| Two devices of one author | Refuse the older / keep the last | Keep the last save. Refusing would lose what the author just typed, for a case one person controls (delegated, 2026-12-24) |
+| Accepting on a phone | Icons / named buttons | Named buttons under the board, because a published board cannot be removed (delegated, 2026-12-24) |
+| Deleting a component | At once / with a confirmation | With a confirmation, as for a board (delegated, 2026-12-24) |
 | Assistants | Tools / none | None at first. The routes go in `TOOL_EXCLUSIONS` with the reason that a board is composed by eye (approved, 2026-12-24) |
 
 **Out of scope:** copying a board, featuring one, comments and reactions, sharing outside the application, free queries, photos in a board, votes and refusal reasons as data, removing a published board.
@@ -131,8 +150,8 @@ type Dimension = 'day' | 'weekday' | 'hour' | 'member' | 'task' | 'limit' | 'pro
 type Measure = 'points' | 'successes' | 'goal-share' | 'points-per-success' | 'members' | 'tasks' | 'active-days';
 
 interface Slice {
-  filters: readonly { dimension: Dimension; values: readonly (string | number)[] }[]; // starts empty, keeps everything
-  slider: { dimension: Dimension; mode: 'until' | 'only' } | null;                    // starts null
+  filters: readonly { dimension: Dimension; values: readonly string[] }[]; // starts empty, keeps everything. One entry a dimension at most
+  slider: { dimension: Dimension; mode: 'until' | 'only' } | null;           // starts null. 'until' on a day or an hour only
 }
 
 // Every component also has: id, title ('' shows a title made from its settings), cells (1, 2 or 4).
@@ -149,12 +168,13 @@ type BoardComponent =
 interface BoardContent { name: string; components: readonly BoardComponent[] } // 8 cells at most
 type VersionOutcome = 'accepted' | 'refused' | 'replaced';
 
-// GET    /api/boards                       -> BoardView[]
-// POST   /api/boards                       BoardContent -> BoardView
-// PUT    /api/boards/:id                   BoardContent -> BoardView, author only
-// DELETE /api/boards/:id                   author only, nothing published
-// POST   /api/boards/:id/versions          -> BoardView, author only, freezes the draft
-// POST   /api/board-versions/:id/decision  { isAccepted: boolean } -> BoardView, admin only
+// GET    /api/boards                       -> { boards: BoardView[], members: BoardMember[] }
+// POST   /api/boards                       BoardContent -> { board: BoardView }
+// PUT    /api/boards/:id                   BoardContent -> { board: BoardView }, author only
+// DELETE /api/boards/:id                   -> 204, author only, nothing published
+// POST   /api/boards/:id/versions          BoardContent -> { board: BoardView }, author only, saves the draft and freezes it
+// POST   /api/board-versions/:id/decision  { isAccepted: boolean } -> { board: BoardView }, admin only
+interface BoardMember { id: string; pseudo: string; goalPoints: number | null } // oldest account first
 interface BoardView {
   id: string;
   author: { memberId: string; pseudo: string };
@@ -165,7 +185,7 @@ interface BoardView {
 }
 ```
 
-Filters keep identifiers of members and tasks, never pseudos or titles.
+Filters keep identifiers of members and tasks, never pseudos or titles. A day is `2027-01-24`, an hour `0` to `23`, a day of the week `1` for Monday to `7`, a proof `with` or `without`.
 
 ### Database changes
 
@@ -174,7 +194,7 @@ CREATE TABLE board (id, author_id, draft, created_at, updated_at);
 CREATE TABLE board_version (id, board_id, content, submitted_at, decided_at, decided_by, outcome);
 ```
 
-A version waits while `outcome` is null. The published one is the last accepted. A decision and a new proposal both update the board row in their transaction, so two of them at the same instant conflict and one is retried.
+A version waits while `outcome` is null. The published one is the only `accepted`: accepting another turns it into `replaced`. A decision and a new proposal both update the board row in their transaction, so two of them at the same instant conflict and one is retried.
 
 ### Records
 
