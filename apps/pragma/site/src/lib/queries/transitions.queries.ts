@@ -1,6 +1,6 @@
 /** @Feature transitions */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { upsertTransitionComment } from './transitions.utils';
@@ -22,8 +22,8 @@ type TransitionPairOk = Extract<
 type TransitionPairCache = TransitionPairOk | null;
 type TransitionsListResponse = InferResponseType<(typeof api.api)['transition-comments']['$get']>;
 
-export function useTransitionCommentsList() {
-  return useQuery({
+export function transitionCommentsQueryOptions() {
+  return queryOptions({
     queryKey: transitionKeys.list(),
     queryFn: async () => {
       const response = await api.api['transition-comments'].$get();
@@ -31,6 +31,10 @@ export function useTransitionCommentsList() {
       return response.json();
     },
   });
+}
+
+export function useTransitionCommentsList() {
+  return useQuery(transitionCommentsQueryOptions());
 }
 
 export function useTransitionComment(songAId: string, songBId: string, isEnabled = true) {

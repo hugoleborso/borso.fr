@@ -1,6 +1,6 @@
 /** @Feature auth */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
@@ -45,8 +45,8 @@ async function throwOnFailure(response: Response, label: string) {
 }
 
 // @FollowsBlueprint query-module
-export function useSignedInMember() {
-  return useQuery({
+export function signedInMemberQueryOptions() {
+  return queryOptions({
     queryKey: meKeys.profile(),
     queryFn: async (): Promise<SignedInMember | null> => {
       const response = await api.api.me.$get();
@@ -57,6 +57,11 @@ export function useSignedInMember() {
       return 'memberId' in body ? body : null;
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useSignedInMember() {
+  return useQuery(signedInMemberQueryOptions());
 }
 
 export function usePasskeys() {

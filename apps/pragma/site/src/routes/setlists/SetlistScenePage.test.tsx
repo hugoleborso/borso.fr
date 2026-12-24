@@ -112,11 +112,16 @@ vi.mock('../../lib/queries/members.queries', () => ({
 }));
 
 vi.mock('../../lib/queries/transitions.queries', () => ({
-  useTransitionComment: (songAId: string, songBId: string) => ({
-    data:
-      songAId === 'song-1' && songBId === 'song-2'
-        ? { comment: { songAId, songBId, comment: 'Tom swaps to the bass while the drums vamp' } }
-        : null,
+  useTransitionCommentsList: () => ({
+    data: {
+      comments: [
+        {
+          songAId: 'song-1',
+          songBId: 'song-2',
+          comment: 'Tom swaps to the bass while the drums vamp',
+        },
+      ],
+    },
   }),
 }));
 

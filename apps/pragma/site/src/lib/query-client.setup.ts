@@ -2,8 +2,12 @@
 
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
-import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
+import type {
+  PersistedClient,
+  PersistQueryClientProviderProps,
+} from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
+import { PERSISTED_CACHE_KEY } from './recovery.adapter';
 import { onSessionEnded, outbox } from './api.client';
 import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
 import { readMemberPresence } from './member-presence.setup';
@@ -23,11 +27,10 @@ import {
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
-import { isQueryPersisted } from './queries/persisted-query.core';
+import { isQueryPersisted, reopenKeptReads } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
 const PERSISTED_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const PERSISTED_CACHE_KEY = 'pragma.query-cache';
 
 const ENDED_SESSION: SessionProbeResult = { authenticated: false };
 
@@ -63,6 +66,7 @@ export function readAgainWhenMemberReturns(): void {
   presence.onChange(() => {
     const isBack = presence.isPresent();
     if (!isBack) return;
+    startOfflineReading();
     const isKeptLive = isSignedIn(queryClient);
     void queryClient.refetchQueries(
       { type: 'active', predicate: (query) => isReadAgainOnReturn(query, isKeptLive) },
@@ -76,12 +80,17 @@ const queryCachePersister = createAsyncStoragePersister({
   key: PERSISTED_CACHE_KEY,
 });
 
+async function restoreKeptReads(): Promise<PersistedClient | undefined> {
+  const kept = await queryCachePersister.restoreClient();
+  return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__);
+}
+
 function isMutationPersisted(): boolean {
   return false;
 }
 
 export const queryCachePersistOptions = {
-  persister: queryCachePersister,
+  persister: { ...queryCachePersister, restoreClient: restoreKeptReads },
   maxAge: PERSISTED_CACHE_MAX_AGE_MS,
   buster: __BUILD_VERSION__,
   dehydrateOptions: {

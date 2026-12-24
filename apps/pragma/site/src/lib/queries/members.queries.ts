@@ -1,6 +1,6 @@
 /** @Feature members */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
@@ -38,8 +38,8 @@ type MemberInstrumentsResponse = InferResponseType<
 >;
 
 // @FollowsBlueprint query-module
-export function useMembersList() {
-  return useQuery({
+export function membersListQueryOptions() {
+  return queryOptions({
     queryKey: memberKeys.list(),
     queryFn: async () => {
       const response = await api.api.members.$get();
@@ -47,6 +47,11 @@ export function useMembersList() {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useMembersList() {
+  return useQuery(membersListQueryOptions());
 }
 
 export function useMemberInstruments(memberId: string, isEnabled = true) {

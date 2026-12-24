@@ -1,6 +1,6 @@
 /** @Feature instruments */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { DEFAULT_INSTRUMENT_POSITION, FALLBACK_INSTRUMENT_ICON } from '@domain/instrument.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -30,11 +30,15 @@ async function listInstruments() {
   return response.json();
 }
 
-export function useInstrumentsList() {
-  return useQuery({
+export function instrumentsListQueryOptions() {
+  return queryOptions({
     queryKey: instrumentKeys.list(),
     queryFn: listInstruments,
   });
+}
+
+export function useInstrumentsList() {
+  return useQuery(instrumentsListQueryOptions());
 }
 
 // @FollowsBlueprint query-optimistic-insert

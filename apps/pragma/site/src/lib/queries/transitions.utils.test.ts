@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { upsertTransitionComment } from './transitions.utils';
+import { findTransitionNote, upsertTransitionComment } from './transitions.utils';
 
 const FIRST = { songAId: 'a', songBId: 'b', comment: 'segue', updatedAt: '2026-01-01T00:00:00Z' };
 const SECOND = { songAId: 'b', songBId: 'c', comment: 'stop', updatedAt: '2026-01-01T00:00:00Z' };
@@ -36,5 +36,18 @@ describe('upsertTransitionComment', () => {
 
   it('appends into an empty list', () => {
     expect(upsertTransitionComment([], FIRST)).toStrictEqual([FIRST]);
+  });
+});
+
+describe('findTransitionNote', () => {
+  it('gives the note of that pair, in that order', () => {
+    expect(findTransitionNote([FIRST, SECOND], 'b', 'c')).toBe('stop');
+  });
+
+  it.each([
+    ['c', 'b'],
+    [undefined, 'c'],
+  ])('gives nothing from %s to %s', (playedId, nextId) => {
+    expect(findTransitionNote([FIRST, SECOND], playedId, nextId)).toBe('');
   });
 });

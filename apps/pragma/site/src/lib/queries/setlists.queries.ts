@@ -44,8 +44,12 @@ async function fetchSetlistsOfSession(sessionId: string) {
   return response.json();
 }
 
+export function setlistsListQueryOptions() {
+  return queryOptions({ queryKey: setlistKeys.list(), queryFn: fetchSetlists });
+}
+
 export function useSetlistsList() {
-  return useQuery({ queryKey: setlistKeys.list(), queryFn: fetchSetlists });
+  return useQuery(setlistsListQueryOptions());
 }
 
 export function setlistsOfSessionQueryOptions(sessionId: string) {

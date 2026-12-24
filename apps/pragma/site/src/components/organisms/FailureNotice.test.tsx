@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api.client';
 import { i18next } from '../../i18n/i18n.setup';
 import { ChangeSetAsideError } from '../../lib/change-set-aside.utils';
+import { writeKeepingStaleness } from '../../lib/queries/cache-write.queries';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -127,7 +128,7 @@ describe('FailureNotice', () => {
     const answers: Promise<unknown>[] = [refuseRead(), Promise.resolve([])];
     render(around(client, <SongsScreen read={() => answers.shift() ?? refuseRead()} />));
     await screen.findByText(READ_FAILED);
-    act(() => void client.setQueryData(SONGS_KEY, ['typed']));
+    act(() => writeKeepingStaleness(client, SONGS_KEY, ['typed']));
     await flushTasks();
     expect(readAlerts()).toEqual([READ_FAILED]);
     act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));

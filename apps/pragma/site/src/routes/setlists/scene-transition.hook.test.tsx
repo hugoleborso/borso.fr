@@ -40,8 +40,11 @@ function preview(over: Partial<SceneTransitionPreviewInput> = {}, isRead = true)
   const queryClient = createIsolatedQueryClient();
   if (isRead) {
     queryClient.setQueryData(memberKeys.list(), { members: [ANNA] });
-    queryClient.setQueryData(transitionKeys.byPair('one', 'two'), {
-      comment: { songAId: 'one', songBId: 'two', comment: 'Tune down' },
+    queryClient.setQueryData(transitionKeys.list(), {
+      comments: [
+        { songAId: 'two', songBId: 'one', comment: 'The other way' },
+        { songAId: 'one', songBId: 'two', comment: 'Tune down' },
+      ],
     });
   }
   const Around = ({ children }: { readonly children: ReactNode }): JSX.Element => (
@@ -55,7 +58,7 @@ function preview(over: Partial<SceneTransitionPreviewInput> = {}, isRead = true)
 describe('useSceneTransitionPreview', () => {
   let stub: FetchStub | null = null;
 
-  const listPairsAsked = (): string[] =>
+  const listNotesAsked = (): string[] =>
     (stub?.calls ?? []).flatMap(({ url }) => (url.includes('transition-comments') ? [url] : []));
 
   beforeEach(() => {
@@ -89,21 +92,17 @@ describe('useSceneTransitionPreview', () => {
     const content = preview({}, false);
     expect(content).toMatchObject({ nextTitle: 'Two', note: '' });
     expect(content?.transition?.members).toEqual([]);
-    await expect.poll(listPairsAsked).toEqual([expect.stringMatching(/\/one\/two$/)]);
+    await expect.poll(listNotesAsked).toEqual([expect.stringMatching(/\/transition-comments$/)]);
   });
 
   it.each([
     ['the last song', { nextEntry: undefined }],
     ['a next song it cannot read', { songsById: undefined }],
-  ])('has nothing to show for %s, and asks for no note', async (_case, over) => {
-    expect(preview(over, false)).toBeNull();
-    await expect.poll(() => stub?.calls.length).toBeGreaterThan(0);
-    expect(listPairsAsked()).toEqual([]);
+  ])('has nothing to show for %s', (_case, over) => {
+    expect(preview(over)).toBeNull();
   });
 
-  it('asks for no note without a song on stage', async () => {
-    expect(preview({ song: undefined }, false)?.nextTitle).toBe('Two');
-    await expect.poll(() => stub?.calls.length).toBeGreaterThan(0);
-    expect(listPairsAsked()).toEqual([]);
+  it('has no note without a song on stage', () => {
+    expect(preview({ song: undefined })).toMatchObject({ nextTitle: 'Two', note: '' });
   });
 });

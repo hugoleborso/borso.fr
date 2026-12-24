@@ -187,6 +187,7 @@ export function loadServiceWorker(
     },
     URL,
     Promise,
+    setTimeout: (run: () => void, delay: number) => setTimeout(run, delay),
     console,
   });
   runInContext(serviceWorkerSource, context);
@@ -210,6 +211,7 @@ export function loadServiceWorker(
     let answered: Promise<FakeResponse> | undefined;
     fetchListener({
       request: { method: 'GET', mode: 'no-cors', ...request },
+      waitUntil: () => undefined,
       respondWith: (response: Promise<FakeResponse>) => {
         answered = response;
       },

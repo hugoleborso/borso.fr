@@ -43,7 +43,7 @@ describe('writeKeepingStaleness', () => {
     expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(false);
   });
 
-  it('leaves an entry whose last read failed to be read again', async () => {
+  it('keeps an entry whose last read failed in error, still to be read again', async () => {
     const queryClient = seed();
     await queryClient
       .query({
@@ -55,7 +55,11 @@ describe('writeKeepingStaleness', () => {
     writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
 
     expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Repro Y'] });
-    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(LIST_KEY)).toMatchObject({
+      isInvalidated: true,
+      status: 'error',
+      error: new Error('compositions 500'),
+    });
   });
 
   it('marks the stale entry without refetching it', async () => {

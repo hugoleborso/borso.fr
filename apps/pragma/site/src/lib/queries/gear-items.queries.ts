@@ -1,7 +1,13 @@
 /** @Feature sessions */
 
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import { writeKeepingStaleness } from './cache-write.queries';
@@ -82,10 +88,9 @@ function nextPosition(items: readonly GearItemRecord[]): number {
 }
 
 // @FollowsBlueprint query-module
-export function useGearChecklist(sessionId: string, isEnabled = true) {
-  return useQuery({
+export function gearChecklistQueryOptions(sessionId: string) {
+  return queryOptions({
     queryKey: gearItemKeys.checklist(sessionId),
-    enabled: isEnabled,
     queryFn: async () => {
       const response = await api.api['gear-items'][':sessionId'].$get({ param: { sessionId } });
       if (!response.ok) {
@@ -94,6 +99,11 @@ export function useGearChecklist(sessionId: string, isEnabled = true) {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useGearChecklist(sessionId: string, isEnabled = true) {
+  return useQuery({ ...gearChecklistQueryOptions(sessionId), enabled: isEnabled });
 }
 
 // @FollowsBlueprint query-optimistic-insert

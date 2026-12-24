@@ -309,4 +309,18 @@ describe('a change made on the tasks screen', () => {
 
     expect(app.titles()).toEqual(['Old title', 'Added elsewhere']);
   });
+
+  it('reads again by itself after a dropped read, even when a change was saved in between', async () => {
+    const app = await openApp(database, server);
+    server.isReachable = false;
+    void app.queryClient.invalidateQueries();
+    await settle(5_000);
+    server.tasks.set('task-2', { id: 'task-2', title: 'Added elsewhere' });
+    server.isReachable = true;
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    await settle(60_000);
+
+    expect(app.screen().list.isError).toBe(false);
+    expect(app.titles()).toEqual(['New title', 'Added elsewhere']);
+  });
 });

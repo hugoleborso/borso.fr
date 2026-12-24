@@ -1,6 +1,12 @@
 /** @Feature setlists */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   recountSongsBefore,
   selectInsertedBreakPosition,
@@ -26,11 +32,24 @@ type BreaksCache = Awaited<ReturnType<typeof fetchSetlistBreaks>>;
 export type SetlistBreak = BreaksCache['breaks'][number];
 
 // @FollowsBlueprint query-module
-export function useSetlistBreaks(setlistId: string) {
-  return useQuery({
+export function setlistBreaksQueryOptions(setlistId: string) {
+  return queryOptions({
     queryKey: setlistKeys.breaksOf(setlistId),
     queryFn: () => fetchSetlistBreaks(setlistId),
   });
+}
+
+// @FollowsBlueprint query-module
+export function useSetlistBreaks(setlistId: string) {
+  return useQuery(setlistBreaksQueryOptions(setlistId));
+}
+
+export function mapBreaksOfSetlists<Mapped>(
+  setlistIds: readonly string[],
+  mapQuery: (options: ReturnType<typeof setlistBreaksQueryOptions>) => Mapped,
+): Mapped[] {
+  // eslint-disable-next-line borso/no-request-fan-out-in-site -- one read per setlist of one session; production holds at most 1 per session (measured)
+  return setlistIds.map((setlistId) => mapQuery(setlistBreaksQueryOptions(setlistId)));
 }
 
 type RewriteBreaks = (breaks: readonly SetlistBreak[]) => SetlistBreak[];

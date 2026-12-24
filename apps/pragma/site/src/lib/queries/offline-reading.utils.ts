@@ -22,6 +22,13 @@ export function isSignInUpdate(update: QueryCacheUpdate, sessionQueryHash: strin
   return isAuthenticatedProbe(update.data);
 }
 
+export function isSongDetailBehindList(
+  detail: { readonly dataUpdatedAt: number } | undefined,
+  listedAt: number,
+): boolean {
+  return detail === undefined || detail.dataUpdatedAt < listedAt;
+}
+
 export function selectProfileMemberId(profile: unknown): string | null {
   if (typeof profile !== 'object' || profile === null || !('memberId' in profile)) return null;
   return typeof profile.memberId === 'string' ? profile.memberId : null;

@@ -3,7 +3,8 @@
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import { useMembersList } from '../../lib/queries/members.queries';
-import { useTransitionComment } from '../../lib/queries/transitions.queries';
+import { useTransitionCommentsList } from '../../lib/queries/transitions.queries';
+import { findTransitionNote } from '../../lib/queries/transitions.utils';
 import {
   buildSceneHeadline,
   type SceneEntryInput,
@@ -40,6 +41,7 @@ export interface SceneTransitionPreviewContent {
 }
 
 const NO_MEMBERS: readonly never[] = [];
+const NO_COMMENTS: readonly never[] = [];
 
 // @FollowsBlueprint query-module
 export function useSceneTransitionPreview(
@@ -49,13 +51,7 @@ export function useSceneTransitionPreview(
   const { song, nextEntry, instruments } = input;
   const nextSong =
     nextEntry === undefined ? undefined : findKnown(input.songsById, nextEntry.songId);
-  const commentQuery = useTransitionComment(
-    // Stryker disable next-line StringLiteral: equivalent mutant, the read is disabled without a song on stage, so the placeholder goes nowhere
-    song?.id ?? '',
-    // Stryker disable next-line StringLiteral: equivalent mutant, the read is disabled without a next song, so the placeholder goes nowhere
-    nextSong?.id ?? '',
-    song !== undefined && nextSong !== undefined,
-  );
+  const commentsQuery = useTransitionCommentsList();
   // Stryker disable next-line ConditionalExpression: equivalent mutant, there is no next song without a next entry
   if (nextEntry === undefined || nextSong === undefined) return null;
   const headline = buildSceneHeadline(nextEntry, nextSong);
@@ -73,6 +69,6 @@ export function useSceneTransitionPreview(
             instruments,
           }),
     // eslint-disable-next-line borso/no-default-on-unread-data -- an unread note is not drawn, and no sentence says there is none
-    note: commentQuery.data?.comment.comment ?? '',
+    note: findTransitionNote(commentsQuery.data?.comments ?? NO_COMMENTS, song?.id, nextSong.id),
   };
 }

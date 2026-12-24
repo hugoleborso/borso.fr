@@ -10,11 +10,20 @@ import {
   sessionsListQueryOptions,
 } from './sessions.queries';
 import { mapEntriesOfSetlists } from './setlist-entries.queries';
-import { mapSetlists, setlistsOfSessionQueryOptions } from './setlists.queries';
+import { gearChecklistQueryOptions } from './gear-items.queries';
+import { instrumentsListQueryOptions } from './instruments.queries';
+import { signedInMemberQueryOptions } from './me.queries';
+import { membersListQueryOptions } from './members.queries';
+import { isSongDetailBehindList } from './offline-reading.utils';
+import { mapBreaksOfSetlists } from './setlist-breaks.queries';
+import { transitionCommentsQueryOptions } from './transitions.queries';
+import {
+  mapSetlists,
+  setlistsListQueryOptions,
+  setlistsOfSessionQueryOptions,
+} from './setlists.queries';
 import { songKeys, songsListQueryOptions } from './songs.queries';
 import { writeKeepingStaleness } from './cache-write.queries';
-
-const NEVER_STALE = 'static';
 
 async function readSessionsList(queryClient: QueryClient): Promise<readonly ListedSession[]> {
   const listOptions = sessionsListQueryOptions();
@@ -25,40 +34,53 @@ async function readSessionsList(queryClient: QueryClient): Promise<readonly List
 }
 
 async function seedSongDetails(queryClient: QueryClient): Promise<void> {
-  const list = await queryClient
-    .query({ ...songsListQueryOptions(), staleTime: NEVER_STALE })
-    .catch(() => undefined);
+  const listOptions = songsListQueryOptions();
+  const list = await queryClient.query(listOptions).catch(() => undefined);
+  const listedAt = queryClient.getQueryState(listOptions.queryKey)?.dataUpdatedAt ?? 0;
   for (const song of list?.songs ?? []) {
-    if (queryClient.getQueryData(songKeys.byId(song.id)) === undefined) {
-      writeKeepingStaleness(queryClient, songKeys.byId(song.id), { song });
-    }
+    const detail = queryClient.getQueryState(songKeys.byId(song.id));
+    const isBehindList = isSongDetailBehindList(detail, listedAt);
+    if (isBehindList) writeKeepingStaleness(queryClient, songKeys.byId(song.id), { song });
   }
 }
 
-async function loadNextSession(queryClient: QueryClient, sessionId: string): Promise<void> {
-  const [, setlistsOfSession] = await Promise.all([
-    queryClient.query({ ...sessionQueryOptions(sessionId), staleTime: NEVER_STALE }),
-    queryClient.query({ ...setlistsOfSessionQueryOptions(sessionId), staleTime: NEVER_STALE }),
+async function loadSharedLists(queryClient: QueryClient): Promise<void> {
+  await Promise.allSettled([
+    queryClient.query(membersListQueryOptions()),
+    queryClient.query(instrumentsListQueryOptions()),
+    queryClient.query(signedInMemberQueryOptions()),
+    queryClient.query(transitionCommentsQueryOptions()),
+    queryClient.query(setlistsListQueryOptions()),
   ]);
+}
+
+async function loadSetlistsOfSession(queryClient: QueryClient, sessionId: string): Promise<void> {
+  const setlistsOfSession = await queryClient.query(setlistsOfSessionQueryOptions(sessionId));
   const setlistIds = setlistsOfSession.setlists.map((setlist) => setlist.id);
-  await Promise.all([
-    ...mapSetlists(setlistIds, (options) =>
-      queryClient.query({ ...options, staleTime: NEVER_STALE }),
-    ),
-    ...mapEntriesOfSetlists(setlistIds, (options) =>
-      queryClient.query({ ...options, staleTime: NEVER_STALE }),
-    ),
+  await Promise.allSettled([
+    ...mapSetlists(setlistIds, (options) => queryClient.query(options)),
+    ...mapEntriesOfSetlists(setlistIds, (options) => queryClient.query(options)),
+    ...mapBreaksOfSetlists(setlistIds, (options) => queryClient.query(options)),
+  ]);
+}
+
+async function loadNextSession(queryClient: QueryClient, sessionId: string): Promise<void> {
+  await Promise.allSettled([
+    queryClient.query(sessionQueryOptions(sessionId)),
+    queryClient.query(gearChecklistQueryOptions(sessionId)),
+    loadSetlistsOfSession(queryClient, sessionId),
   ]);
 }
 
 // @FollowsBlueprint query-module
 export async function loadOfflineReadingWhenSignedIn(queryClient: QueryClient): Promise<void> {
   if (!hasSessionMarker() || !isSignedIn(queryClient)) return;
-  const [, sessions] = await Promise.all([
-    seedSongDetails(queryClient),
+  const [sessions] = await Promise.all([
     readSessionsList(queryClient),
+    seedSongDetails(queryClient),
+    loadSharedLists(queryClient),
   ]);
   const nextSession = selectNextSession(sessions, new Date());
   if (nextSession === null) return;
-  await loadNextSession(queryClient, nextSession.id).catch(() => undefined);
+  await loadNextSession(queryClient, nextSession.id);
 }

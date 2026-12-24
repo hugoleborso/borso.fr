@@ -37,6 +37,22 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 11. **Reads recover too.** A read that fails on the network keeps showing the saved copy when there is one, and is read again by itself when the network returns. A page nobody has touched for nine minutes waits for the next gesture, then reads at once. A screen never says a list is empty, nor counts it as zero, when it could not read it. A new attempt never replaces a screen already shown, nor closes a sheet open over it.
 12. **Sentry hears when data is at risk.** Reported: a change that could not be written to disk, a change refused after a restart, and a change still waiting after 24 hours. A network cut that lost nothing stays silent. An alert raised with no network leaves once the server has answered a request again. The browser saying it is online is not enough, and closing the app does not lose it. A disk that stays unreadable is reported too.
 
+### The phone at a concert
+
+The operator added this on 2026-12-24, after the concert of 2026-12-17: the setlist, or the transitions, seemed to be missing from the phone. Measured on production builds in a browser at 375 px, before the change:
+
+| Case | What the phone shows |
+| --- | --- |
+| A new version of pragma came out that day, and its first reads fail | No band data at all. The saved copy was thrown away with each new version, and pragma was deployed on the afternoon of the concert |
+| The app is opened, its reads fail, and it is opened again | The setlist is gone. A read that failed took its copy off the phone |
+| The stage view of a setlist never opened at home | No note between two songs, and no name of who changes instrument |
+
+13. **Everything the evening shows is on the phone.** Once signed in, the app loads the next session, its gear, its setlists with their entries and breaks, every song, the transition notes, the members, the instruments and the profile. The session, its gear, its setlist and the stage view then need no network, even when they were never opened. The stage view reads its notes from the same list as the setlist.
+14. **The copy follows the band.** What another member changed is read again when the app opens and when the member comes back to it, not only the first time.
+15. **A failed read erases nothing.** The copy stays on the phone through any number of openings without network. It is read again as soon as the network answers.
+16. **A new version erases nothing.** The app opens on the copy the earlier version kept, and reads everything again. The "reset" button of the crash screen forgets that copy.
+17. **The app itself opens.** A new version replaces the one on the phone only once it is there in full. After three seconds without a full answer, the app opens on the version it holds, and takes the new one at the next opening. Addresses the server answers itself, such as `/api`, are left alone.
+
 ## Data shapes
 
 - **Waiting change, on the phone (IndexedDB).** `key` (UUID), `memberId`, `root`, `sequence`, `method`, `path`, `body`, the allowed headers, `madeAt`, `state`: `waiting` or `refused`.
@@ -64,6 +80,9 @@ This replaces one line of [the first spec](../../first-features/spec/spec.md), s
 - When the browser refuses `localStorage` alone, an alert not yet delivered is lost if the app closes.
 - When it refuses the disk too, these notes last only as long as the tab. An older value can then still win between two tabs, and an alert is lost if the app closes.
 - While a later change waits behind one set aside, the screens reading the same data keep the copy they hold, so what the member typed stays visible. What others change there shows once the member sends or drops the change set aside.
+- Only the next session is loaded ahead, as the first spec decided. An older or later setlist is on the phone once it was opened there.
+- A chart in PDF or image, the covers and the recorded takes need the network. The text charts are kept.
+- The copy is forgotten seven days after the app last saved it.
 - A visitor with no account, who votes or changes a registration, needs the network. Nothing of theirs is kept, because their token must not reach the disk.
 
 ## Out of scope

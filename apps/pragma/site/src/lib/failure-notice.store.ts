@@ -12,7 +12,6 @@ import {
   type ChangeOutcome,
   type FailedChange,
   type FailedChangeKey,
-  isReadAnswered,
   listReadFailures,
   listUnsaid,
   readKeptRefusals,
@@ -110,19 +109,13 @@ export function readToldRefusals(): readonly RefusedChange[] {
 }
 
 function listQueryFailures(query: Query): readonly unknown[] {
-  const read = {
-    ...query.state,
-    isShown: query.isActive(),
-    isLastAnswerFailed: lastErrors.has(query),
-  };
+  const read = { ...query.state, isShown: query.isActive() };
   return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
 }
 
-function noteRead(event: QueryCacheNotifyEvent): void {
-  const { query } = event;
-  const isAnswered = isReadAnswered(event);
-  if (query.state.error !== null) lastErrors.set(query, query.state.error);
-  if (isAnswered) lastErrors.delete(query);
+function noteRead({ query }: QueryCacheNotifyEvent): void {
+  const error: unknown = query.state.error ?? lastErrors.get(query);
+  lastErrors.set(query, error);
   tellListeners();
 }
 
