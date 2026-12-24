@@ -1,7 +1,6 @@
 /** @Feature successes */
 
 import type { CompetitionPhase } from '@domain/competition.types';
-import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatWeekday } from '../../lib/day-label.utils';
 import type { SignedInMember } from '../../lib/queries/account.queries';
@@ -83,25 +82,30 @@ export function FeedBoard({
       <PageHeader title={t('screen.feed')} />
       <ul className="flex flex-col lg:grid lg:auto-rows-[5.5rem] lg:grid-flow-dense lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
         {groupByDay(successes).map(({ day, successes: declared }) => (
-          <Fragment key={day}>
-            <li className="sticky top-0 z-10 bg-ink px-5 py-2.5 text-[0.9375rem] font-bold text-paper lg:sr-only">
-              <h2>{formatWeekday(day)}</h2>
-            </li>
-            {declared.map((success) => {
-              const actions = selectSuccessActions(success, reader);
-              return (
-                <SuccessRow
-                  key={success.id}
-                  success={success}
-                  day={day}
-                  isLead={success.id === leadId}
-                  onOpen={onOpen}
-                  onRefuse={actions.canRefuse ? onRefuse : undefined}
-                  onDeclareAgain={actions.canDeclareAgain ? onDeclareAgain : undefined}
-                />
-              );
-            })}
-          </Fragment>
+          <li key={day} aria-labelledby={day} className="lg:contents">
+            <h2
+              id={day}
+              className="sticky top-0 z-10 bg-ink px-5 py-2.5 text-[0.9375rem] font-bold text-paper lg:sr-only"
+            >
+              {formatWeekday(day)}
+            </h2>
+            <ul className="lg:contents">
+              {declared.map((success) => {
+                const actions = selectSuccessActions(success, reader);
+                return (
+                  <SuccessRow
+                    key={success.id}
+                    success={success}
+                    day={day}
+                    isLead={success.id === leadId}
+                    onOpen={onOpen}
+                    onRefuse={actions.canRefuse ? onRefuse : undefined}
+                    onDeclareAgain={actions.canDeclareAgain ? onDeclareAgain : undefined}
+                  />
+                );
+              })}
+            </ul>
+          </li>
         ))}
       </ul>
       {opened === null ? null : (

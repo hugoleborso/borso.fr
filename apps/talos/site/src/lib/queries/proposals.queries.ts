@@ -10,7 +10,7 @@ import {
 } from '@borso/shared/query-cache/optimistic-write';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
-import { shiftTodayCount } from './today.queries';
+import { shiftTodayCount, todayKeys } from './today.queries';
 import { nameProposal, nameProposals } from './named-texts.core';
 
 const PROPOSALS_WRITE_SCOPE = { id: 'proposals-writes' } as const;
@@ -68,6 +68,7 @@ export function useDecideProposal() {
   const cancelDecision = useCancelProposalDecision();
   return useMutation({
     scope: PROPOSALS_WRITE_SCOPE,
+    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string } & DecisionBody) => {
       const { slug, ...body } = variables;
       const response = await api.api.proposals[':slug'].decision.$post({
@@ -110,6 +111,7 @@ export function useCancelProposalDecision() {
   const toasts = useMutationToasts();
   return useMutation({
     scope: PROPOSALS_WRITE_SCOPE,
+    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.proposals[':slug'].decision.$delete({
         param: { slug: variables.slug },

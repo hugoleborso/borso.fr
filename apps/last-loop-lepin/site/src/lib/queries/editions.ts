@@ -2,7 +2,10 @@ import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
@@ -40,6 +43,9 @@ export async function writeTheEditionsOptimistically(
   return () => {
     undoList();
     undoCurrent();
+    writeKeepingStaleness<CachedCurrentEdition>(queryClient, currentKey, (cached) =>
+      cached === undefined ? cached : deriveTheCurrentEdition(queryClient, cached),
+    );
   };
 }
 

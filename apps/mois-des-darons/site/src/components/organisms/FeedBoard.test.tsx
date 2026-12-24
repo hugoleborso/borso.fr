@@ -69,7 +69,8 @@ describe('FeedBoard', () => {
     renderFeed({ successes: [SUCCESS, earlier] });
 
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
-    expect(screen.getAllByRole('list')).toHaveLength(1);
+    const [feed] = screen.getAllByRole('list');
+    expect(feed?.children).toHaveLength(2);
   });
 
   it('offers the refusal to an admin alone', async () => {

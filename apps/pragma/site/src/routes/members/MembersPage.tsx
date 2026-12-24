@@ -126,10 +126,9 @@ export function MembersPage(): JSX.Element {
   const replaceAssignedInstruments = (instrumentIds: readonly string[]): void => {
     const memberId = selected?.id ?? '';
     setSaveFailure(null);
-    assignInstruments.mutate(
-      { memberId, instrumentIds: [...instrumentIds] },
-      { onError: reportRefusedSave },
-    );
+    assignInstruments
+      .mutateAsync({ memberId, instrumentIds: [...instrumentIds] })
+      .catch(reportRefusedSave);
   };
 
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {

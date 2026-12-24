@@ -41,7 +41,7 @@ async function writeEntries(
   return { undo };
 }
 
-const ENTRY_MUTATION_KEY = [...setlistKeys.all, 'entry-mutation'] as const;
+const ENTRY_MUTATION_KEY = setlistKeys.entryMutation();
 const ENTRY_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
 
 async function fetchSetlistEntries(setlistId: string) {

@@ -7,7 +7,11 @@ import {
 } from '../../components/organisms/setlist-breaks.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { setlistKeys } from './setlists.queries';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import {
+  refetchOnceWritesSettle,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
 
 const BREAK_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
 
@@ -114,6 +118,7 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     );
     return () => {
       undo();
+      refetchOnceWritesSettle(queryClient, setlistKeys.entryMutation(), key);
       onFailure();
     };
   };

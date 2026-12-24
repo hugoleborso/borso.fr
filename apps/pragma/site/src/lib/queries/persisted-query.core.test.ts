@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { isQueryKeyPersisted, isQueryPersisted } from './persisted-query.core';
+import { isQueryKeyPersisted, isQueryPersisted, serializeCache } from './persisted-query.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
 
@@ -35,4 +35,32 @@ describe('isQueryPersisted', () => {
     );
     expect(isQueryPersisted(pending)).toBe(false);
   });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('serializeCache', () => {
+  it.each([
+    [0, false, false],
+    [1, false, true],
+    [0, true, true],
+  ])(
+    'with %i pending write, saves an entry whose staleness is %s as %s',
+    (pendingWriteCount, isInvalidated, saved) => {
+      const cache = {
+        buster: 'v1',
+        clientState: {
+          mutations: [],
+          queries: [{ queryHash: 'tasks', state: { isInvalidated, data: 1 } }],
+        },
+      };
+
+      expect(JSON.parse(serializeCache(cache, pendingWriteCount))).toEqual({
+        buster: 'v1',
+        clientState: {
+          mutations: [],
+          queries: [{ queryHash: 'tasks', state: { isInvalidated: saved, data: 1 } }],
+        },
+      });
+    },
+  );
 });

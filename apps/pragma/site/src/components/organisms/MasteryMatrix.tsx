@@ -97,28 +97,18 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
 
   const writeScore = useCallback(
     (memberId: string, instrumentId: string, score: number): void => {
-      save.mutate(
-        { memberId, instrumentId, score },
-        {
-          onError: (error) => {
-            onError(error instanceof ApiError ? error.message : 'unknown-error');
-          },
-        },
-      );
+      save.mutateAsync({ memberId, instrumentId, score }).catch((error: unknown) => {
+        onError(error instanceof ApiError ? error.message : 'unknown-error');
+      });
     },
     [save, onError],
   );
 
   const clearScore = useCallback(
     (memberId: string, instrumentId: string): void => {
-      remove.mutate(
-        { memberId, instrumentId },
-        {
-          onError: (error) => {
-            onError(error instanceof ApiError ? error.message : 'unknown-error');
-          },
-        },
-      );
+      remove.mutateAsync({ memberId, instrumentId }).catch((error: unknown) => {
+        onError(error instanceof ApiError ? error.message : 'unknown-error');
+      });
     },
     [remove, onError],
   );

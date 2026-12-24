@@ -146,14 +146,13 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
             const failReorder = breaksFollowing.followReorder(setlistId, orderedIds, () =>
               setHasReorderFailed(true),
             );
-            reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: failReorder });
+            reorder.mutateAsync({ setlistId, entryIds: [...orderedIds] }).catch(failReorder);
           }}
           onEnergyChange={(entryId, level) => {
             setHasEnergyFailed(false);
-            updateEntry.mutate(
-              { setlistId, entryId, energy: level },
-              { onError: () => setHasEnergyFailed(true) },
-            );
+            updateEntry
+              .mutateAsync({ setlistId, entryId, energy: level })
+              .catch(() => setHasEnergyFailed(true));
           }}
         />
       )}

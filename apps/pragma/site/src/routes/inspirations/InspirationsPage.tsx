@@ -75,10 +75,9 @@ export function InspirationsPage(): JSX.Element {
 
   const deleteInspiration = (inspirationId: string): void => {
     setDeletionRefusal(null);
-    remove.mutate(
-      { id: inspirationId },
-      { onError: (error) => setDeletionRefusal(readInspirationRefusal(error)) },
-    );
+    remove
+      .mutateAsync({ id: inspirationId })
+      .catch((error: unknown) => setDeletionRefusal(readInspirationRefusal(error)));
   };
 
   return (

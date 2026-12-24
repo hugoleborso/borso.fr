@@ -23,3 +23,17 @@ export interface PersistableQuery {
 export function isQueryPersisted(query: PersistableQuery): boolean {
   return query.state.status === SUCCESS_STATUS && isQueryKeyPersisted(query.queryKey);
 }
+
+interface PersistedCache {
+  readonly clientState: {
+    readonly queries: readonly { readonly state: { readonly isInvalidated: boolean } }[];
+  };
+}
+
+export function serializeCache(cache: PersistedCache, pendingWriteCount: number): string {
+  const queries = cache.clientState.queries.map((query) => ({
+    ...query,
+    state: { ...query.state, isInvalidated: query.state.isInvalidated || pendingWriteCount > 0 },
+  }));
+  return JSON.stringify({ ...cache, clientState: { ...cache.clientState, queries } });
+}

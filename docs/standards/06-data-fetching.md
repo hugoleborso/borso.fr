@@ -222,6 +222,13 @@ row end on the first value and a counter needs no opposite write. That asks two
 things. Every cache write goes through `writeOptimistically` or
 `writeKeepingStaleness`, and its update reads nothing but its argument.
 
+Some updates hold a number read at the tap, such as the place of a song or the
+count of ready drafts. Played again, they can be one off. Their undo also reads
+the server's value, through `refetchOnceWritesSettle`.
+
+Pass no `onError` to `mutate` when the hook can be called again before the
+answer. TanStack Query drops it. Write `mutateAsync(…).catch(…)`.
+
 A read that answers while a write waits would take that write's prediction off
 the screen. A refusal that shows the cache is out of date reads again through
 `refetchOnceWritesSettle`, which starts once no write under the key is pending.

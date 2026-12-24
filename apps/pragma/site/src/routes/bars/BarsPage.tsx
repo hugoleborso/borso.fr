@@ -164,16 +164,15 @@ export function BarsPage(): JSX.Element {
 
   const removeBar = (barId: string): void => {
     setWriteFailure(null);
-    deleteBar.mutate(
-      { id: barId },
-      {
-        onSuccess: () =>
+    deleteBar
+      .mutateAsync({ id: barId })
+      .then(
+        () =>
           setFormInitial((current) =>
             current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
           ),
-        onError: reportError,
-      },
-    );
+        reportError,
+      );
   };
 
   const openBar = (barId: string): void => {

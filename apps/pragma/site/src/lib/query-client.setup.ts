@@ -11,7 +11,7 @@ import { loadOfflineReadingWhenSignedIn } from './queries/offline-reading.querie
 import { isSignInUpdate } from './queries/offline-reading.utils';
 import { forgetSessionMarker } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
-import { isQueryPersisted } from './queries/persisted-query.core';
+import { isQueryPersisted, serializeCache } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
 const PERSISTED_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,6 +38,7 @@ export const queryClient = new QueryClient({
 const queryCachePersister = createAsyncStoragePersister({
   storage: deviceStorage,
   key: PERSISTED_CACHE_KEY,
+  serialize: (cache) => serializeCache(cache, queryClient.isMutating()),
 });
 
 function isMutationPersisted(): boolean {

@@ -48,18 +48,28 @@ export function useTaskSheet(): TaskSheetController {
   const deleteTask = useDeleteTask();
   const [openSheet, setOpenSheet] = useState<OpenTaskSheet | null>(null);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
+  const [hasWriteFailed, setHasWriteFailed] = useState(false);
   const editedTaskId = openSheet?.isEditing === true ? openSheet.draftKey : null;
 
   const close = (): void => {
     setOpenSheet(null);
   };
 
+  const reportFailure = (error: unknown): never => {
+    setHasWriteFailed(true);
+    throw error;
+  };
+
   const save = async (values: TaskFormShape): Promise<void> => {
     const taskWrite = payloadFromFormValues(values);
     if (taskWrite === null) return;
-    if (editedTaskId === null) await createTask.mutateAsync(taskWrite);
-    else await updateTask.mutateAsync({ id: editedTaskId, ...taskWrite });
-    close();
+    setHasWriteFailed(false);
+    const saving =
+      editedTaskId === null
+        ? createTask.mutateAsync(taskWrite)
+        : updateTask.mutateAsync({ id: editedTaskId, ...taskWrite });
+    await saving.catch(reportFailure);
+    setOpenSheet((current) => (current === openSheet ? null : current));
   };
 
   const applyDeletionEffect = {
@@ -69,19 +79,17 @@ export function useTaskSheet(): TaskSheetController {
 
   const confirmDeletion = (): void => {
     if (pendingDeletionId === null) return;
-    deleteTask.mutate({ id: pendingDeletionId });
+    setHasWriteFailed(false);
+    deleteTask.mutateAsync({ id: pendingDeletionId }).catch(() => setHasWriteFailed(true));
     applyDeletionEffect[selectFormAfterDeletion(editedTaskId, pendingDeletionId)]();
     setPendingDeletionId(null);
   };
 
   const open = (sheet: OpenTaskSheet): void => {
-    createTask.reset();
-    updateTask.reset();
-    deleteTask.reset();
+    setHasWriteFailed(false);
     setOpenSheet(sheet);
   };
 
-  const hasWriteFailed = createTask.isError || updateTask.isError || deleteTask.isError;
   const failure = hasWriteFailed ? t('gear.writeFailed') : null;
 
   return {
@@ -100,7 +108,10 @@ export function useTaskSheet(): TaskSheetController {
       open({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
     },
     toggleDone: (task) => {
-      updateTask.mutate({ id: task.id, status: nextStatusAfterToggle(task.status) });
+      setHasWriteFailed(false);
+      updateTask
+        .mutateAsync({ id: task.id, status: nextStatusAfterToggle(task.status) })
+        .catch(() => setHasWriteFailed(true));
     },
     requestDeletion: (task) => {
       setPendingDeletionId(task.id);

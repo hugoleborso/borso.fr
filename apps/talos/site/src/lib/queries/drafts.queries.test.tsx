@@ -7,7 +7,7 @@ import {
   mountWithClient,
   stubFetch,
 } from './queries.test-utils';
-import { todayKeys } from './today.queries';
+import { todayKeys, useToday } from './today.queries';
 
 const REFUSED_STATUS = 500;
 
@@ -90,6 +90,49 @@ describe('useChangeDraftStatus — two refusals in a row', () => {
     await flushUntil(() => stub.calls.length === 2 && queryClient.isMutating() === 0);
 
     expect(queryClient.getQueryData(todayKeys.overview())).toEqual({ readyDraftCount: 0 });
+    tree.unmount();
+    stub.restore();
+  });
+});
+
+function ProbeToday(): null {
+  useToday();
+  return null;
+}
+
+// @FollowsBlueprint test-query-hook
+describe('a draft deleted while its new status waits', () => {
+  it('ends on the count of the server when the status is refused', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(draftKeys.list(), { items: [{ slug: 'first', status: 'envoye' }] });
+    queryClient.setQueryData(todayKeys.overview(), { readyDraftCount: 2 });
+    const stub = stubFetch(async (request) => {
+      if (request.method === 'GET') return jsonResponse({ readyDraftCount: 2 });
+      return request.method === 'PATCH'
+        ? jsonResponse({ error: 'refused' }, REFUSED_STATUS)
+        : jsonResponse({ slug: 'first' });
+    });
+    const changes: ChangeStatus[] = [];
+    const deletions: DeleteDraft[] = [];
+    const tree = mountWithClient(
+      queryClient,
+      <>
+        <ProbeToday />
+        <ProbeChange sink={(mutate) => changes.push(mutate)} />
+        <ProbeDelete sink={(mutate) => deletions.push(mutate)} />
+      </>,
+    );
+
+    changes[0]?.({ slug: 'first', status: 'pret' });
+    deletions[0]?.({ slug: 'first' });
+    await flushUntil(
+      () =>
+        queryClient.isMutating() === 0 &&
+        stub.calls.some((request) => request.method === 'GET') &&
+        queryClient.isFetching() === 0,
+    );
+
+    expect(queryClient.getQueryData(todayKeys.overview())).toEqual({ readyDraftCount: 2 });
     tree.unmount();
     stub.restore();
   });

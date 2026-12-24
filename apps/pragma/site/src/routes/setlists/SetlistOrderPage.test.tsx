@@ -28,8 +28,8 @@ const order = vi.hoisted(() => ({
     isError: false,
     isFetchedAfterMount: false,
   },
-  updateEntry: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
-  reorder: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
+  updateEntry: vi.fn<(variables: unknown) => Promise<unknown>>(),
+  reorder: vi.fn<(variables: unknown) => Promise<unknown>>(),
 }));
 
 vi.mock('../../lib/queries/setlists.queries', () => ({
@@ -38,8 +38,8 @@ vi.mock('../../lib/queries/setlists.queries', () => ({
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
   useSetlistEntriesToReorder: () => order.entries,
-  useReorderSetlist: () => ({ mutate: order.reorder }),
-  useUpdateSetlistEntry: () => ({ mutate: order.updateEntry }),
+  useReorderSetlist: () => ({ mutateAsync: order.reorder }),
+  useUpdateSetlistEntry: () => ({ mutateAsync: order.updateEntry }),
 }));
 
 vi.mock('../../lib/queries/setlist-breaks.queries', () => ({
@@ -77,7 +77,7 @@ describe('SetlistOrderPage', () => {
     order.entries.isError = false;
     order.entries.isFetchedAfterMount = false;
     order.updateEntry.mockReset();
-    order.reorder.mockReset();
+    order.reorder.mockReset().mockResolvedValue(undefined);
     order.songs = [];
     vi.restoreAllMocks();
   });
@@ -197,27 +197,27 @@ describe('SetlistOrderPage', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
     }
-    expect(order.reorder).toHaveBeenCalledExactlyOnceWith(
-      { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] },
-      expect.objectContaining({ onError: expect.any(Function) }),
-    );
+    expect(order.reorder).toHaveBeenCalledExactlyOnceWith({
+      setlistId: 'set-1',
+      entryIds: ['entry-2', 'entry-1'],
+    });
   });
 
-  it('saves the energy changed on a row, and says so when the save fails', () => {
+  it('saves the energy changed on a row, and says so when the save fails', async () => {
     order.entries.isFetchedAfterMount = true;
+    order.updateEntry.mockRejectedValue(new Error('refused'));
     renderPage();
     const meter = container.querySelector('[role="slider"]');
     act(() => {
       meter?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
-    expect(order.updateEntry).toHaveBeenCalledExactlyOnceWith(
-      { setlistId: 'set-1', entryId: 'entry-1', energy: 6 },
-      expect.objectContaining({ onError: expect.any(Function) }),
-    );
-    expect(container.querySelector('[role="alert"]')).toBeNull();
-    const [, options] = order.updateEntry.mock.calls[0] ?? [];
-    act(() => {
-      options?.onError();
+    expect(order.updateEntry).toHaveBeenCalledExactlyOnceWith({
+      setlistId: 'set-1',
+      entryId: 'entry-1',
+      energy: 6,
+    });
+    await act(async () => {
+      await Promise.resolve();
     });
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       'The change was not saved. Check the connection and try again.',

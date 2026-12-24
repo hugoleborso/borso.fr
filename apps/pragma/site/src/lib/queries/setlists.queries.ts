@@ -26,6 +26,7 @@ export const setlistKeys = {
   detail: (setlistId: string) => [...setlistKeys.all, 'detail', setlistId] as const,
   entriesOf: (setlistId: string) => [...setlistKeys.all, 'entries', setlistId] as const,
   breaksOf: (setlistId: string) => [...setlistKeys.all, 'breaks', setlistId] as const,
+  entryMutation: () => [...setlistKeys.all, 'entry-mutation'] as const,
   creation: () => [...setlistKeys.all, 'creation'] as const,
 };
 

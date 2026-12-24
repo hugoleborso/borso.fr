@@ -6,8 +6,14 @@ interface ExactKey {
 }
 
 interface CachedQuery {
-  readonly state: { readonly isInvalidated: boolean };
+  readonly state: { readonly isInvalidated: boolean; readonly dataUpdateCount: number };
   readonly invalidate: () => void;
+}
+
+interface MutationAccess {
+  readonly getMutationCache: () => { readonly subscribe: (listener: () => void) => () => void };
+  readonly isMutating: (filters: { readonly mutationKey: readonly unknown[] }) => number;
+  readonly invalidateQueries: (filters: { readonly queryKey: readonly unknown[] }) => Promise<void>;
 }
 
 export interface QueryCacheAccess {
@@ -27,21 +33,22 @@ interface CacheWrite {
 
 interface History {
   readonly lastWrite: CacheWrite;
-  readonly written: unknown;
+  readonly updateCount: number;
 }
 
 const historyOf = new WeakMap<CachedQuery, History>();
 
-function append(query: CachedQuery, write: CacheWrite, written: unknown): void {
+function append(query: CachedQuery, write: CacheWrite): void {
   const history = historyOf.get(query);
   if (history !== undefined) history.lastWrite.next = write;
-  historyOf.set(query, { lastWrite: write, written });
+  historyOf.set(query, { lastWrite: write, updateCount: query.state.dataUpdateCount });
 }
 
-function recordRead(query: CachedQuery, now: unknown): void {
+function recordRead(query: CachedQuery | undefined, now: unknown): void {
+  if (query === undefined) return;
   const history = historyOf.get(query);
-  if (history === undefined || history.written === now) return;
-  append(query, { before: history.written, replay: () => now, next: undefined }, now);
+  if (history === undefined || history.updateCount === query.state.dataUpdateCount) return;
+  append(query, { before: now, replay: () => now, next: undefined });
 }
 
 function replayWithout(refused: CacheWrite): unknown {
@@ -87,15 +94,15 @@ export function writeOptimistically<Data>(
   update: Update<Data>,
 ): () => void {
   const before = queryClient.getQueryData(queryKey);
+  recordRead(queryClient.getQueryCache().find({ queryKey, exact: true }), before);
   const query = store(queryClient, queryKey, update);
   if (query === undefined) return () => undefined;
-  recordRead(query, before);
   const write: CacheWrite = {
     before,
     replay: (state: Data | undefined) => applyUpdate(update, state),
     next: undefined,
   };
-  append(query, write, queryClient.getQueryData(queryKey));
+  append(query, write);
   return () => {
     recordRead(query, queryClient.getQueryData(queryKey));
     write.replay = (state) => state;
@@ -103,6 +110,29 @@ export function writeOptimistically<Data>(
     if (state === undefined) void queryClient.resetQueries({ queryKey, exact: true });
     else store(queryClient, queryKey, state);
     const lastWrite = historyOf.get(query)?.lastWrite ?? write;
-    historyOf.set(query, { lastWrite, written: queryClient.getQueryData(queryKey) });
+    historyOf.set(query, { lastWrite, updateCount: query.state.dataUpdateCount });
   };
+}
+
+/**
+ * @Blueprint query-refetch-after-refusal
+ * @BlueprintName Refetch That Waits For The Pending Writes
+ * @BlueprintUsage Use in `onError` when the refusal shows the cache is out of date, such as a row another member deleted, or when its undo is only close, such as a count.
+ * @BlueprintDescription A read answered while another write waits holds none of that write, and would take its prediction off the screen. This one starts once no mutation under the key is pending. The refused mutation still counts as pending in `onError`, so its own end is what starts the read when it is alone.
+ */
+export function refetchOnceWritesSettle(
+  queryClient: MutationAccess,
+  mutationKey: readonly unknown[],
+  queryKey: readonly unknown[],
+): void {
+  const didRefetchSettled = (): boolean => {
+    if (queryClient.isMutating({ mutationKey }) > 0) return false;
+    void queryClient.invalidateQueries({ queryKey });
+    return true;
+  };
+  if (didRefetchSettled()) return;
+  const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+    const isDone = didRefetchSettled();
+    if (isDone) unsubscribe();
+  });
 }

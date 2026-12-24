@@ -6,7 +6,7 @@ const KEY = ['status'] as const;
 function createCache(initial: unknown) {
   const entry = {
     data: initial,
-    state: { isInvalidated: false },
+    state: { isInvalidated: false, dataUpdateCount: 0 },
     invalidate: () => {
       entry.state.isInvalidated = true;
     },
@@ -17,6 +17,7 @@ function createCache(initial: unknown) {
     setQueryData: (_queryKey, update) => {
       entry.data = typeof update === 'function' ? update(entry.data) : update;
       entry.state.isInvalidated = false;
+      entry.state.dataUpdateCount += 1;
     },
     resetQueries: async () => {
       entry.data = undefined;
@@ -126,11 +127,22 @@ describe('writeOptimistically', () => {
     const { entry, write } = createCache([1]);
     const undo = write(add(2));
     entry.data = [1, 9];
+    entry.state.dataUpdateCount += 1;
     write(add(3));
 
     undo();
 
     expect(entry.data).toEqual([1, 9, 3]);
+  });
+
+  it('keeps a value read that equals the refused prediction', () => {
+    const { entry, write } = createCache('T0');
+    const undo = write('T1');
+    entry.state.dataUpdateCount += 1;
+
+    undo();
+
+    expect(entry.data).toBe('T1');
   });
 
   it('never lets a floor add what no write added', () => {

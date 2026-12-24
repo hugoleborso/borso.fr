@@ -54,17 +54,17 @@ export function useSetlistBreakActions(
       restoreBreakPlacement(currentBreaks, placed, songIndex),
     );
     const failReorder = following.followReorder(setlistId, orderedIds, onFailure);
-    reorder.mutate({ setlistId, entryIds: orderedIds }, { onError: failReorder });
+    reorder.mutateAsync({ setlistId, entryIds: orderedIds }).catch(failReorder);
   };
   return {
     listProps: {
       breaks,
       onAddBreakAfter: (afterEntryId) =>
-        insertBreak.mutate({ setlistId, afterEntryId }, { onError: onFailure }),
+        void insertBreak.mutateAsync({ setlistId, afterEntryId }).catch(onFailure),
       onRenameBreak: (breakId, label) =>
-        renameBreak.mutate({ setlistId, breakId, label }, { onError: onFailure }),
+        void renameBreak.mutateAsync({ setlistId, breakId, label }).catch(onFailure),
       onRemoveBreak: (breakId) =>
-        deleteBreak.mutate({ setlistId, breakId }, { onError: onFailure }),
+        void deleteBreak.mutateAsync({ setlistId, breakId }).catch(onFailure),
     },
     withdrawSong: (songIndex, onRemoveFailed) =>
       following.withdrawSong(setlistId, songIndex, onRemoveFailed),

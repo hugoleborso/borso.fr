@@ -18,7 +18,7 @@ import {
   selectDraftReversal,
   selectDraftStatusToast,
 } from './mutation-toasts.core';
-import { shiftTodayCount } from './today.queries';
+import { shiftTodayCount, todayKeys } from './today.queries';
 import { nameDrafts } from './named-texts.core';
 
 const DRAFTS_WRITE_SCOPE = { id: 'drafts-writes' } as const;
@@ -77,6 +77,7 @@ export function useChangeDraftStatus() {
   const toasts = useMutationToasts();
   const changeDraftStatus = useMutation({
     scope: DRAFTS_WRITE_SCOPE,
+    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string; status: DraftStatusChange }) => {
       const response = await api.api.drafts[':slug'].$patch({
         param: { slug: variables.slug },
@@ -122,6 +123,7 @@ export function useDeleteDraft() {
   const toasts = useMutationToasts();
   return useMutation({
     scope: DRAFTS_WRITE_SCOPE,
+    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.drafts[':slug'].$delete({ param: { slug: variables.slug } });
       if (!response.ok) {

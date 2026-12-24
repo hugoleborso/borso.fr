@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -134,6 +134,35 @@ describe('useTaskSheet', () => {
     expect(result.current.pageFailure).toBeNull();
     act(() => result.current.openTask(TASK));
     await waitFor(() => expect(result.current.sheetFailure).toBeNull());
+  });
+
+  it('keeps the task being typed when the one saved before it is accepted', async () => {
+    const { result } = renderWithClient(useTaskSheet);
+    act(() => result.current.openNewTask());
+    let saving: Promise<void> | undefined;
+    act(() => {
+      saving = result.current.save(FILLED_FORM);
+    });
+    act(() => result.current.close());
+    act(() => result.current.openNewTask());
+    await act(async () => await saving);
+    expect(result.current.openSheet).not.toBeNull();
+  });
+
+  it('says the first of two creations was refused though the second is accepted', async () => {
+    const answers = [jsonResponse({}, 500), jsonResponse({ task: TASK }, 201)].values();
+    stub?.restore();
+    stub = stubFetch(async () => answers.next().value ?? jsonResponse({ task: TASK }));
+    const { result } = renderWithClient(useTaskSheet);
+    act(() => result.current.openNewTask());
+    const refused = vi.fn();
+    act(() => {
+      void result.current.save(FILLED_FORM).catch(refused);
+      void result.current.save(FILLED_FORM);
+    });
+    await waitFor(() => expect(result.current.openSheet).toBeNull());
+    expect(refused).toHaveBeenCalledOnce();
+    expect(result.current.pageFailure).toBe(FAILURE);
   });
 
   it('toggles a task, and says a refusal on the page until a sheet opens', async () => {

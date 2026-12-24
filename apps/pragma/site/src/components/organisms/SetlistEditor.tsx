@@ -161,18 +161,16 @@ export function SetlistEditor({
 
   const saveSongLineup = (songId: string, defaultLineup: Record<string, string[]>): void => {
     setFailureKey(null);
-    updateSong.mutate(
-      { id: songId, defaultLineup },
-      { onError: failWith('setlist.failure.songDefaults') },
-    );
+    updateSong
+      .mutateAsync({ id: songId, defaultLineup })
+      .catch(failWith('setlist.failure.songDefaults'));
   };
 
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
     setFailureKey(null);
-    updateEntry.mutate(
-      { setlistId, entryId, ...patch },
-      { onError: failWith('setlist.failure.update') },
-    );
+    updateEntry
+      .mutateAsync({ setlistId, entryId, ...patch })
+      .catch(failWith('setlist.failure.update'));
   };
 
   const removeSetlistEntry = (entryId: string): void => {
@@ -180,17 +178,16 @@ export function SetlistEditor({
     const entry = setlistEntries[index];
     if (entry === undefined) return;
     const failRemoval = breakActions.withdrawSong(index, failWith('setlist.failure.remove'));
-    removeEntry.mutate({ setlistId, entryId }, { onError: failRemoval });
+    removeEntry.mutateAsync({ setlistId, entryId }).catch(failRemoval);
     const putBreaksBack = breakActions.rememberPlacement(index);
     removal.present({ entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack });
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {
     removal.withdraw();
-    restoreEntry.mutate(
-      { setlistId, entry: removed.entry, index: removed.index },
-      { onError: failWith('setlist.failure.restore'), onSuccess: removed.putBreaksBack },
-    );
+    restoreEntry
+      .mutateAsync({ setlistId, entry: removed.entry, index: removed.index })
+      .then(removed.putBreaksBack, failWith('setlist.failure.restore'));
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<unknown> =>
