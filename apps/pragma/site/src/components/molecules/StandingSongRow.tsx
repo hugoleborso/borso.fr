@@ -26,10 +26,10 @@ export function StandingSongRow({
     <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md border border-rule bg-leaf text-ink">
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-body truncate">{title}</span>
+          <span className="font-medium text-body break-words">{title}</span>
           {notConcertReadyLabelKey === null ? null : <Chip>{t(notConcertReadyLabelKey)}</Chip>}
         </span>
-        <span className="text-meta text-ink-soft truncate">{artist}</span>
+        <span className="text-meta text-ink-soft break-words">{artist}</span>
       </span>
       <Badge
         tone="mono"

@@ -1,6 +1,14 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { IconButton } from './IconButton';
+import { selectTitleFit, type TitleFit } from './screen-title.core';
+
+const CLASS_BY_TITLE_FIT: Readonly<Record<TitleFit, string>> = {
+  'one-line': 'text-title leading-8 wrap-anywhere',
+  'two-lines': 'text-xl font-semibold leading-6 wrap-anywhere',
+  'three-lines': 'text-sm font-semibold leading-4 wrap-anywhere',
+  'four-lines': 'text-xs font-semibold leading-3 wrap-anywhere',
+};
 
 interface ScreenHeaderProps {
   readonly title: string;
@@ -9,19 +17,15 @@ interface ScreenHeaderProps {
   readonly aside?: ReactNode;
 }
 
-const LONGEST_TITLE_BESIDE_AN_ASIDE = 18;
-
 // @FollowsBlueprint molecule-presentational
 export function ScreenHeader({ title, backLabel, onBack, aside }: ScreenHeaderProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2">
+    <header className="flex min-h-12 shrink-0 items-center gap-2">
       <IconButton concept="ui.back" label={backLabel} tone="paper" onPress={onBack} />
       <h1
         className={clsx(
           'font-display min-w-0 flex-1',
-          aside !== undefined && title.length > LONGEST_TITLE_BESIDE_AN_ASIDE
-            ? 'line-clamp-2 text-base leading-6 wrap-anywhere'
-            : 'text-title truncate leading-8',
+          CLASS_BY_TITLE_FIT[selectTitleFit(title, aside !== undefined)],
         )}
       >
         {title}

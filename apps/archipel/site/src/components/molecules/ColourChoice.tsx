@@ -1,8 +1,6 @@
-import { clsx } from 'clsx';
 import type { PlayerColour } from '@domain/game-settings.types';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import { ColourBead } from '@site/components/atoms/ColourBead';
 import { listColourOptions } from '@site/lib/lobby-screen.core';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 
 interface ColourChoiceProps {
   readonly chosen: PlayerColour | null;
@@ -15,9 +13,8 @@ interface ColourChoiceProps {
 // @FollowsBlueprint molecule-choice-without-a-select
 export function ColourChoice({ chosen, taken, label, colourLabel, onChoose }: ColourChoiceProps) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-4 gap-2">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-6 gap-1">
       {listColourOptions(chosen, taken).map(({ colour, isChosen, isTaken }) => {
-        const paint = paintPlayerColour(colour);
         return (
           <button
             key={colour}
@@ -27,14 +24,9 @@ export function ColourChoice({ chosen, taken, label, colourLabel, onChoose }: Co
             aria-label={colourLabel(colour)}
             disabled={isTaken}
             onClick={() => onChoose(colour)}
-            className={clsx(
-              'pressable rounded-panel flex h-15 items-center justify-center disabled:opacity-45',
-              isChosen
-                ? 'bg-parchment border-gold border-[3px]'
-                : 'bg-parchment-sunk border-parchment-edge border',
-            )}
+            className="pressable focus-ring flex h-12.5 items-center justify-center rounded-full disabled:opacity-35"
           >
-            <ColourDisc fill={paint.body} ink={paint.ink} size={40} />
+            <ColourBead colour={colour} />
           </button>
         );
       })}

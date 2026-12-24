@@ -15,6 +15,7 @@ import {
   upsertEdition,
 } from './edition.repository';
 import type { GpxMetadata, RaceEdition } from './edition.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
@@ -92,6 +93,12 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
     },
     status: 'setup',
   };
+  addWideEventFields({
+    'edition.slug': edition.slug,
+    'edition.status': edition.status,
+    'edition.distance_m': edition.gpx.distanceMeters,
+    'edition.track_points': track.points.length,
+  });
   if (!(await didInsertEdition(edition))) {
     throw new EditionAlreadyExistsError(`edition "${input.slug}" already exists`);
   }
@@ -101,6 +108,7 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
 export async function getEdition(slug: string): Promise<RaceEdition> {
   const edition = await findEditionBySlug(slug);
   if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  addWideEventFields({ 'edition.slug': edition.slug, 'edition.status': edition.status });
   return edition;
 }
 
@@ -109,7 +117,9 @@ export async function getEditionOrNull(slug: string): Promise<RaceEdition | null
 }
 
 export async function getAllEditions(): Promise<readonly RaceEdition[]> {
-  return listEditions();
+  const editions = await listEditions();
+  addWideEventFields({ 'edition.listed': editions.length });
+  return editions;
 }
 
 export interface CreateEditionFromIsoInput {
@@ -156,7 +166,14 @@ export async function replaceEditionFromInput(
 }
 
 export async function getCurrentEdition(): Promise<RaceEdition | null> {
-  return selectCurrentEdition(await listEditions());
+  const editions = await listEditions();
+  const current = selectCurrentEdition(editions);
+  addWideEventFields({
+    'edition.listed': editions.length,
+    'edition.slug': current?.slug,
+    'edition.status': current?.status,
+  });
+  return current;
 }
 
 export async function transitionEditionStatus(
@@ -164,6 +181,7 @@ export async function transitionEditionStatus(
   status: RaceEdition['status'],
 ): Promise<void> {
   const edition = await getEdition(slug);
+  addWideEventFields({ 'edition.to_status': status });
   if (edition.status === status) return;
   await updateEditionStatus(slug, status);
 }
@@ -188,6 +206,7 @@ export async function replaceSetupEdition(
   if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
   const newTrack =
     input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
+  addWideEventFields({ 'edition.has_new_track': newTrack !== null });
   const startLatLng = newTrack?.startLatLng ?? existing.gpx.startLatLng;
   const { sunriseAt, sunsetAt } = computeSunriseSunset(startLatLng, input.startsAt);
   const replaced: RaceEdition = {

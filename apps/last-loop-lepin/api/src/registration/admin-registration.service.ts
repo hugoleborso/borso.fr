@@ -53,6 +53,7 @@ export async function listRegistrations(
   const teamViews = await buildTeamViews(teams, facts.requests, facts);
   const accounts = await collectAccountsById(facts.requests.flatMap(listRequestAccountIds));
   const signed = collectSignedAccountIds(facts.waivers);
+  addWideEventFields({ 'registration.listed': facts.requests.length });
   return facts.requests
     .map((request) => {
       const owner = accounts.get(request.accountId ?? '');

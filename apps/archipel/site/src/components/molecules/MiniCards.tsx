@@ -6,12 +6,16 @@ import { listShownCards } from '@site/lib/log-entries.core';
 
 interface MiniCardsProps {
   readonly cards: HandCardCounts;
+  readonly isInParentFlow?: boolean;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function MiniCards({ cards }: MiniCardsProps) {
+export function MiniCards({ cards, isInParentFlow = false }: MiniCardsProps) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-0.5" data-testid="mini-cards">
+    <span
+      className={isInParentFlow ? 'contents' : 'inline-flex flex-wrap items-center gap-0.5'}
+      data-testid="mini-cards"
+    >
       {listShownCards(cards).map((shown) => (
         <span key={shown.card} className="inline-flex items-center gap-0.5" data-card={shown.card}>
           <CardFace colour={shown.card} className="h-5 w-4">

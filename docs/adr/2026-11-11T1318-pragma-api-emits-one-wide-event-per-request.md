@@ -45,7 +45,7 @@ The event is a flat record of dotted keys. Its values are strings, numbers, bool
 | `http.request.method`, `http.route`, `http.response.status_code`, `duration_ms` | The middleware |
 | `outcome` | `success` below 400, `refused` from 400 to 499, `failed` from 500 |
 | `member.id` | The session gate and the MCP bearer check |
-| `error.type`, `error.message`, `error.stack` | The error that became a 500 |
+| `error.type`, `error.code`, `error.failed_query`, `error.stack` | The error that became a 500, without its message, which can quote what a person typed |
 | `product.events` | The names passed to `recordProductEvent` during the request |
 | `<slice>.<fact>` | Business context each slice adds, for example `spotify.failure`, `push.failed_hosts`, `calendar_feed.failures`, `free_slots.duration_ms`, `mcp.tools` |
 

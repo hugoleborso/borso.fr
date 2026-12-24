@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   Crown,
+  History,
   KeyRound,
   LogOut,
   type LucideIcon,
@@ -36,6 +37,7 @@ const GLYPHS = {
   signOut: LogOut,
   trash: Trash,
   crown: Crown,
+  history: History,
 } as const satisfies Record<string, LucideIcon>;
 
 export type GlyphName = keyof typeof GLYPHS;

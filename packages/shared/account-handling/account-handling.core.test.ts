@@ -2,7 +2,8 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it } from 'vitest';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type AccountEmail,
   type AccountHandlingSettings,
@@ -41,6 +42,7 @@ const pragmaSettings: AccountHandlingSettings<[], { mustChoosePassword: { type: 
     secure: true,
   },
   passwordHashing,
+  recordFailure: () => undefined,
   socialProviders: { google: { clientId: 'google-client' } },
   userAdditionalFields: { mustChoosePassword: { type: 'boolean' } },
   plugins: [],
@@ -53,7 +55,12 @@ function isValidUsername(username: string): boolean {
   return username.includes('-');
 }
 
-const assembly = { secret: 'claimed-secret', database: undefined, generateId: () => 'fixed-id' };
+const assembly = {
+  secret: 'claimed-secret',
+  database: undefined,
+  generateId: () => 'fixed-id',
+  printWarning: () => undefined,
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('buildBetterAuthOptions', () => {
@@ -253,5 +260,86 @@ describe('buildUsernameOptions', () => {
       maxUsernameLength: USERNAME_MAX_LENGTH,
       usernameValidator: isValidUsername,
     });
+  });
+});
+
+function buildReporting() {
+  const recordFailure = vi.fn();
+  const printWarning = vi.fn();
+  const options = buildBetterAuthOptions(
+    { ...pragmaSettings, recordFailure },
+    { ...assembly, printWarning },
+  );
+  return { recordFailure, printWarning, options };
+}
+
+describe('what Better Auth logs and throws', () => {
+  const REFUSED_INSERT = new DrizzleQueryError(
+    'insert into "auth_user" ("email") values ($1)',
+    ['ada@example.test'],
+    Object.assign(new Error('refused ada@example.test'), { code: '23514' }),
+  );
+  const RECORDED_INSERT = {
+    'account_handling.failure_types': ['Error'],
+    'account_handling.failure_codes': ['23514'],
+    'account_handling.failed_queries': [
+      'Error code=23514, in: insert into "auth_user" ("email") values ($1)',
+    ],
+    'account_handling.failure_stacks': [expect.stringContaining('account-handling.core.test.ts')],
+  };
+
+  it.each([
+    ['beside the message', ['Failed to create user', REFUSED_INSERT]],
+    ['as the message', [REFUSED_INSERT]],
+    ['inside the details', ['Failed to clean up', { anonymousUserId: 'a', error: REFUSED_INSERT }]],
+  ])(
+    'records a failure logged %s by its statement, code and frames, with no value',
+    (_case, logged) => {
+      const { recordFailure, printWarning, options } = buildReporting();
+
+      Reflect.apply(Object(options.logger?.log), undefined, ['error', ...logged]);
+
+      expect(recordFailure).toHaveBeenCalledExactlyOnceWith(RECORDED_INSERT);
+      expect(JSON.stringify(recordFailure.mock.calls)).not.toContain('ada@example.test');
+      expect(printWarning).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([[null], [undefined], ['a word'], [{ provider: 'google' }], [{ error: 'a word' }]])(
+    'records where an error was logged as texts, beside the detail %j, and none of the texts',
+    (detail) => {
+      const { recordFailure, printWarning, options } = buildReporting();
+
+      options.logger?.log?.('error', 'Refused ada@example.test', detail);
+
+      expect(recordFailure).toHaveBeenCalledExactlyOnceWith({
+        'account_handling.failure_types': ['FailureLoggedAsText'],
+        'account_handling.failure_codes': [],
+        'account_handling.failed_queries': [],
+        'account_handling.failure_stacks': [
+          expect.stringContaining('account-handling.core.test.ts'),
+        ],
+      });
+      expect(JSON.stringify(recordFailure.mock.calls)).not.toMatch(/ada@example|a word|google/u);
+      expect(printWarning).not.toHaveBeenCalled();
+    },
+  );
+
+  it('records the failure of a warning and prints its words alone', () => {
+    const { recordFailure, printWarning, options } = buildReporting();
+
+    options.logger?.log?.('warn', 'Could not update user info', REFUSED_INSERT);
+
+    expect(recordFailure).toHaveBeenCalledExactlyOnceWith(RECORDED_INSERT);
+    expect(printWarning).toHaveBeenCalledExactlyOnceWith('Could not update user info');
+  });
+
+  it('prints a warning logged as texts and records no failure', () => {
+    const { recordFailure, printWarning, options } = buildReporting();
+
+    options.logger?.log?.('warn', 'Invalid password', { login: 'ada' });
+
+    expect(recordFailure).not.toHaveBeenCalled();
+    expect(printWarning).toHaveBeenCalledExactlyOnceWith('Invalid password');
   });
 });

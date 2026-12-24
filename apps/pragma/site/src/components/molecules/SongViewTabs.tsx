@@ -15,15 +15,19 @@ export interface SongViewTabsProps<Tab extends SongViewTab> {
 
 const TAB_LABEL_KEY = {
   info: 'catalog.viewTabInfo',
+  notes: 'catalog.viewTabNotes',
   lineup: 'catalog.viewTabLineup',
   chords: 'catalog.viewTabChords',
   takes: 'catalog.viewTabTakes',
+  links: 'catalog.viewTabLinks',
 } as const satisfies Readonly<Record<SongViewTab, string>>;
 const TAB_ICON = {
   info: 'catalog',
+  notes: 'edit',
   lineup: 'members',
   chords: 'text',
   takes: 'mic',
+  links: 'link',
 } as const satisfies Readonly<Record<SongViewTab, IconName>>;
 
 // @FollowsBlueprint molecule-presentational

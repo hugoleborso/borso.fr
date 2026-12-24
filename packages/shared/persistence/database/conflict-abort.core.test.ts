@@ -4,6 +4,8 @@ import {
   conflictRetryDelayAfter,
   isConflictAbort,
   isWorthRetrying,
+  type MeasureCall,
+  measuringCallsOf,
   retryingConflictAborts,
   retryingStatement,
   retryingConflictAbortsOf,
@@ -218,5 +220,82 @@ describe('retryOnConflictAbort', () => {
 
     await expect(retryOnConflictAbort(operation, 3)).rejects.toBe(refusal);
     expect(operation).toHaveBeenCalledTimes(1);
+  });
+});
+
+function recordingMeasure() {
+  const outcomes: string[] = [];
+  const measure: MeasureCall = async (call) => {
+    try {
+      const answer = await call();
+      outcomes.push('answered');
+      return answer;
+    } catch (error) {
+      outcomes.push('failed');
+      throw error;
+    }
+  };
+  return { measure, outcomes };
+}
+
+function buildClient(started: string[], failure: Error | null = null) {
+  const settle = async (query: string): Promise<string> => {
+    started.push(query);
+    if (failure !== null) throw failure;
+    return await Promise.resolve(`rows of ${query}`);
+  };
+  return {
+    options: { parsers: {} },
+    unsafe: (query: string) => ({
+      // eslint-disable-next-line unicorn/no-thenable -- stands in for a lazy postgres.js statement, which is a thenable
+      then: <First, Second>(
+        onFulfilled?: ((rows: string) => First | PromiseLike<First>) | null,
+        onRejected?: ((reason: unknown) => Second | PromiseLike<Second>) | null,
+      ) => settle(query).then(onFulfilled, onRejected),
+      values: async () => `${await settle(query)} as values`,
+    }),
+    begin: async (work: string) => await settle(work),
+  };
+}
+
+describe('measuringCallsOf', () => {
+  it('measures a statement once it is awaited, as rows or as values', async () => {
+    const started: string[] = [];
+    const { measure, outcomes } = recordingMeasure();
+    const client = measuringCallsOf(buildClient(started), measure);
+
+    const statement = client.unsafe('select 1');
+    expect(started).toStrictEqual([]);
+    await expect(statement).resolves.toBe('rows of select 1');
+    await expect(client.unsafe('select 2').values()).resolves.toBe('rows of select 2 as values');
+
+    expect(started).toStrictEqual(['select 1', 'select 2']);
+    expect(outcomes).toStrictEqual(['answered', 'answered']);
+  });
+
+  it('measures a transaction whole', async () => {
+    const { measure, outcomes } = recordingMeasure();
+    const client = measuringCallsOf(buildClient([]), measure);
+
+    await expect(client.begin('work')).resolves.toBe('rows of work');
+
+    expect(outcomes).toStrictEqual(['answered']);
+  });
+
+  it('passes a failure on to the caller, measured as one', async () => {
+    const lost = new Error('connection lost');
+    const { measure, outcomes } = recordingMeasure();
+    const client = measuringCallsOf(buildClient([], lost), measure);
+
+    await expect(client.unsafe('select 1')).rejects.toBe(lost);
+    await expect(client.begin('work')).rejects.toBe(lost);
+
+    expect(outcomes).toStrictEqual(['failed', 'failed']);
+  });
+
+  it('hands every other member through untouched', () => {
+    const client = measuringCallsOf(buildClient([]), recordingMeasure().measure);
+
+    expect(client.options).toEqual({ parsers: {} });
   });
 });

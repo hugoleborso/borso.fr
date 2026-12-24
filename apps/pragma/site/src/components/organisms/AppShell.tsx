@@ -16,6 +16,7 @@ import { useIsOnline } from '../molecules/online-status.hook';
 import { BottomTabBar } from './BottomTabBar';
 import { InstallOffer } from './InstallOffer';
 import {
+  isInstallOfferGivingWay,
   RETURN_PATH_PARAM,
   selectActiveTab,
   SHELL_TABS,
@@ -38,14 +39,15 @@ export function AppShell(): JSX.Element {
   const signedInMember = useSignedInMember();
   const signedInName = signedInMember.data?.firstName ?? '';
   const signedInColor = signedInMember.data?.color ?? MEMBER_LOADING_COLOR;
+  const isPlayerAlone = isInstallOfferGivingWay(location);
   const activeTab = selectActiveTab(
     location.pathname,
     new URLSearchParams(location.search).get(RETURN_PATH_PARAM),
   );
 
   return (
-    <div className="min-h-dvh flex bg-paper text-ink pt-[var(--page-header-height,env(safe-area-inset-top))] lg:pt-[env(safe-area-inset-top)]">
-      <div className="sticky top-0 hidden h-dvh self-start lg:block">
+    <div className="min-h-svh has-[[data-fits-screen]]:h-svh flex bg-paper text-ink pt-[var(--page-header-height,env(safe-area-inset-top))] lg:pt-[env(safe-area-inset-top)]">
+      <div className="sticky top-0 hidden h-svh self-start lg:block">
         <nav className="flex h-full w-[232px] min-w-[232px] flex-col gap-3.5 border-r border-rule bg-sunk px-3.5 py-4">
           <div className="px-2 pt-1.5 pb-1">
             <div className="font-display text-display text-ink">{t('appName')}</div>
@@ -73,16 +75,16 @@ export function AppShell(): JSX.Element {
               size="md"
             />
             <div className="min-w-0">
-              <div className="truncate text-meta font-medium">{signedInName}</div>
-              <div className="truncate text-meta text-ink-soft">{t('shell.meVersion')}</div>
+              <div className="break-words text-meta font-medium">{signedInName}</div>
+              <div className="break-words text-meta text-ink-soft">{t('shell.meVersion')}</div>
             </div>
           </Link>
         </nav>
       </div>
 
-      <main className="flex-1 min-w-0 relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 stage-landscape:pb-0">
         <OfflineBanner isVisible={!isOnline} />
-        <InstallOffer />
+        {isPlayerAlone ? null : <InstallOffer />}
         <Outlet />
       </main>
 

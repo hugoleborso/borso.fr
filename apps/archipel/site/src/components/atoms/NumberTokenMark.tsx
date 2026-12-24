@@ -54,7 +54,7 @@ export const NumberTokenMark = memo(function NumberTokenMark({
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={Math.max(radius * look.font, smallestFont)}
-        className="font-display"
+        className="font-display font-semibold"
         style={{ fill: look.ink }}
       >
         {token}

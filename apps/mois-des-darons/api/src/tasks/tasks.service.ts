@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { randomUUID } from 'node:crypto';
 import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
@@ -14,10 +15,12 @@ export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
 export async function listTasks(reading: TaskReading): Promise<readonly TaskView[]> {
   const [tasks, votes] = await Promise.all([listTaskRows(), listVoteRows()]);
+  addWideEventFields({ 'task.listed': tasks.length });
   return tasks.map((task) => projectTask(task, votes, reading));
 }
 
 export async function getTask(taskId: string, reading: TaskReading): Promise<TaskView> {
+  addWideEventFields({ 'task.id': taskId });
   const [task, votes] = await Promise.all([findTaskRow(taskId), listVoteRows()]);
   if (task === null) throw new CompetitionRefusalError('task-not-found');
   return projectTask(task, votes, reading);
@@ -25,8 +28,9 @@ export async function getTask(taskId: string, reading: TaskReading): Promise<Tas
 
 // @FollowsBlueprint service-orchestration
 export async function proposeTask(proposal: TaskProposal, reading: TaskReading): Promise<TaskView> {
-  assertCompetitionIsOpen(reading.now);
   const id = randomUUID();
+  addWideEventFields({ 'task.id': id, 'task.limit': proposal.limit });
+  assertCompetitionIsOpen(reading.now);
   await insertTask({
     id,
     title: proposal.title,
@@ -45,6 +49,7 @@ export async function changeTaskLimit(
   limit: TaskLimit,
   reading: TaskReading,
 ): Promise<TaskView> {
+  addWideEventFields({ 'task.id': taskId, 'task.limit': limit });
   assertCompetitionIsOpen(reading.now);
   const isTaskKnown = await didUpdateTaskLimit(taskId, limit);
   if (!isTaskKnown) throw new CompetitionRefusalError('task-not-found');

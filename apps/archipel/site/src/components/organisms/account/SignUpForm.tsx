@@ -12,16 +12,20 @@ import { readTextField } from './account-view.core';
 
 interface SignUpFormProps {
   readonly nickname: string;
+  readonly isLatestTried: boolean;
+  readonly onTry: () => void;
   readonly onSignedUp: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
+export function SignUpForm({ nickname, isLatestTried, onTry, onSignedUp }: SignUpFormProps) {
   const { t } = useTranslation('account');
   const signUp = useSignUp();
+  const refusal = isLatestTried ? signUp.error : null;
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    onTry();
     const form = new FormData(event.currentTarget);
     signUp.mutate(
       {
@@ -54,8 +58,8 @@ export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
         minLength={MINIMUM_PASSWORD_LENGTH}
         hint={t('signUp.passwordHint')}
       />
-      {signUp.error === null ? null : (
-        <AccountNotice tone="refusal">{t(selectRefusalKey(signUp.error))}</AccountNotice>
+      {refusal === null ? null : (
+        <AccountNotice tone="refusal">{t(selectRefusalKey(refusal))}</AccountNotice>
       )}
       <TableButton tone="primary" size="action" type="submit" isBusy={signUp.isPending}>
         {t('signUp.submit')}

@@ -2,10 +2,14 @@ import { buildFailureFields } from '@borso/shared/observability/thrown-value';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { recordAttributesOnActiveSpan } from './error-reporting.adapter';
 import {
+  addOutboundCall,
+  addToWideEventCount,
   buildOpeningFields,
   buildReturnedFields,
+  dropAbsentValues,
   mergeWideEventFields,
   type OptionalWideEventFields,
+  type OutboundCall,
   serializeWideEvent,
   type WideEventFields,
 } from './wide-event.core';
@@ -53,8 +57,39 @@ export async function runInWideEvent<Answer>(
   }
 }
 
-export function addWideEventFields(fields: WideEventFields): void {
+export function addWideEventFields(fields: OptionalWideEventFields): void {
   const scope = openScopes.getStore();
   if (scope === undefined) return;
-  scope.fields = mergeWideEventFields(scope.fields, fields);
+  scope.fields = mergeWideEventFields(scope.fields, dropAbsentValues(fields));
+}
+
+export function countInWideEvent(key: string, amount: number): void {
+  const scope = openScopes.getStore();
+  if (scope === undefined) return;
+  scope.fields = addToWideEventCount(scope.fields, key, amount);
+}
+
+function recordOutboundCall(call: OutboundCall): void {
+  const scope = openScopes.getStore();
+  if (scope === undefined) return;
+  scope.fields = addOutboundCall(scope.fields, call);
+}
+
+export async function measureOutboundCall<Answer>(
+  dependency: string,
+  call: () => Promise<Answer>,
+): Promise<Answer> {
+  const startedAt = performance.now();
+  let hasFailed = true;
+  try {
+    const answer = await call();
+    hasFailed = false;
+    return answer;
+  } finally {
+    recordOutboundCall({
+      dependency,
+      durationMilliseconds: Math.round(performance.now() - startedAt),
+      hasFailed,
+    });
+  }
 }

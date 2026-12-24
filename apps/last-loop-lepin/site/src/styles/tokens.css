@@ -186,11 +186,16 @@
   stroke: none;
 }
 
+.course-map-frame[data-credit='folded'] .leaflet-control-attribution {
+  display: none;
+}
+
 .course-map .leaflet-control-attribution {
+  margin: 0 60px 8px 8px;
   min-height: var(--size-touch-target-floor);
   display: flex;
   align-items: center;
-  background: color-mix(in oklch, var(--color-bg-elev) 70%, transparent);
+  background: color-mix(in oklch, var(--color-bg-elev) 92%, transparent);
   color: var(--color-ink-3);
   font-size: 10px;
 }

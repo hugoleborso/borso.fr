@@ -5,6 +5,7 @@ import { useMutationToasts } from '../toast.hook';
 import { removeByPath } from './cache-updates.core';
 import { COMMITMENT_DELETED_TOAST } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
+import { nameCommitments } from './named-texts.core';
 
 const COMMITMENTS_WRITE_SCOPE = { id: 'commitments-writes' } as const;
 const HTTP_NOT_FOUND = 404;
@@ -38,6 +39,7 @@ async function overlayCommitmentRemoval(
 export function useOpenCommitments() {
   return useQuery({
     queryKey: commitmentKeys.open(),
+    select: nameCommitments,
     queryFn: async () => {
       const response = await api.api.commitments.$get();
       if (!response.ok) {

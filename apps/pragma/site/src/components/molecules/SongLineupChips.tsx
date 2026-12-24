@@ -19,19 +19,32 @@ export interface SongLineupChipsProps {
 export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section aria-label={t('catalog.defaultLineup')} className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="m-0 text-label tracking-wider uppercase text-ink-soft font-medium">
-          {t('catalog.defaultLineup')}
-        </h2>
-        <Button variant="quiet" size="sm" icon="edit" onClick={onEdit}>
-          {t('common.edit')}
-        </Button>
-      </div>
+    <section
+      aria-label={t('catalog.defaultLineup')}
+      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-start gap-1 sm:min-h-19 sm:items-center sm:gap-2"
+    >
+      <h2 className="m-0 text-label tracking-wider uppercase text-ink-soft font-medium">
+        {t('catalog.defaultLineup')}
+      </h2>
+      <Button
+        variant="quiet"
+        size="sm"
+        icon="edit"
+        labelDisplay="wide-only"
+        className="max-sm:col-start-2 max-sm:row-start-2"
+        onClick={onEdit}
+      >
+        {t('common.edit')}
+      </Button>
       {rows.length === 0 ? (
-        <NoLineupNotice />
+        <div className="flex max-sm:row-start-2 max-sm:self-center">
+          <NoLineupNotice />
+        </div>
       ) : (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the lineup, the one list of a tab whose page does not scroll
+          className="m-0 flex max-h-full min-h-0 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain p-0 max-sm:row-start-2 sm:col-span-2 sm:gap-2"
+        >
           {rows.map((row) => {
             const namedInWords = selectInstrumentIdsNamedInWords(
               row.instruments.map((instrument) => ({

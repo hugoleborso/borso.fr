@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 const TAB_CLASS =
-  'min-h-12 border-0 border-l-2 border-ink font-mono text-[12px] font-semibold uppercase tracking-[2px] first:border-l-0';
+  'min-h-12 border-0 border-l-2 border-ink font-mono text-[12px] font-semibold uppercase tracking-[1px] first:border-l-0 sm:tracking-[2px]';
 
 const TAB_CLASS_BY_STATE: Readonly<Record<'on' | 'off', string>> = {
   on: 'bg-ink text-paper',

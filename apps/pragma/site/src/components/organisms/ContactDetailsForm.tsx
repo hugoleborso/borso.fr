@@ -38,7 +38,7 @@ export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element 
         event.stopPropagation();
         void form.handleSubmit();
       }}
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-2"
     >
       <label className={FIELD_LABEL_CLASS} htmlFor="account-phone">
         {t('account.phone')}
@@ -72,7 +72,7 @@ export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element 
           />
         )}
       </form.Field>
-      <div className="flex items-center gap-3 mt-2">
+      <div className="flex items-center gap-3 mt-1">
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
           {([canSubmit, isSubmitting]) => (
             <Button

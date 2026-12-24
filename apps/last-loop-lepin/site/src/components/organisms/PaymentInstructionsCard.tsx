@@ -8,12 +8,15 @@ import { Show } from '../atoms/Show';
 import { CopyRow } from '../molecules/CopyRow';
 import { formatEuros } from './registration-status.core';
 
+export type PaymentPanelPlace = 'page' | 'tab';
+
 const KIND_TITLE_KEY_BY_KIND = {
   solo: 'payment.kind-title.solo',
   relay: 'payment.kind-title.relay',
 } as const satisfies Readonly<Record<RegistrationKindDto, string>>;
 
 interface PaymentInstructionsCardProps {
+  readonly place: PaymentPanelPlace;
   readonly instructions: PaymentInstructionsDto;
   readonly kind: RegistrationKindDto;
   readonly editionYear: string;
@@ -26,6 +29,7 @@ interface PaymentInstructionsCardProps {
 
 // @FollowsBlueprint organism-presentational
 export function PaymentInstructionsCard({
+  place,
   instructions,
   kind,
   editionYear,
@@ -39,10 +43,12 @@ export function PaymentInstructionsCard({
   const deadline = new Date(instructions.deadline);
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
-        <span>{t('payment.transfer')}</span>
-        <span className="bg-ink px-2.5 py-1.5 text-paper">
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
+        <Show when={place === 'page'}>
+          <span>{t('payment.transfer')}</span>
+        </Show>
+        <span className="bg-ink px-2.5 py-1 text-paper">
           {t('payment.deadline', {
             date: formatDayMonthNumber(deadline),
             time: formatHourMinute(deadline),
@@ -50,11 +56,11 @@ export function PaymentInstructionsCard({
         </span>
       </div>
       <div className="flex items-stretch border-2 border-ink bg-card">
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-1.5">
           <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
             {t('payment.edition', { year: editionYear })}
           </span>
-          <span className="font-display text-[32px] font-black uppercase leading-none">
+          <span className="font-display text-[26px] font-black uppercase leading-none">
             {t(KIND_TITLE_KEY_BY_KIND[kind])}
           </span>
         </div>
@@ -78,7 +84,7 @@ export function PaymentInstructionsCard({
         <button
           type="button"
           disabled={isDeclaring}
-          className="flex min-h-14 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+          className="flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
           onClick={onDeclare}
         >
           {t(selectLabel(isDeclaring, 'payment.declaring', 'payment.declare'))}

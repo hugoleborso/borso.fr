@@ -145,6 +145,39 @@ describe('GameBottomRow', () => {
     expect(props.onChooseBuild).toHaveBeenCalledWith({ ...ROAD_TILE, isAvailable: false });
   });
 
+  it.each([
+    { chosenBuild: null, edge: 'border-parchment-edge/40' },
+    { chosenBuild: 'road', edge: 'border-brass-rim' },
+  ] as const)(
+    'draws the dashed edge of a planned build in $edge when $chosenBuild is chosen',
+    ({ chosenBuild, edge }) => {
+      mount(<GameBottomRow {...rowProps({ canPlan: () => true, chosenBuild })} />);
+      const road = getButton(translate('plan.tile', { build: translate('build.road') }));
+      expect(road.className.split(' ')).toEqual(expect.arrayContaining(['border-dashed', edge]));
+      expect(road.className).not.toContain('border-transparent');
+    },
+  );
+
+  it('rims a build in brass only once it is chosen', () => {
+    mount(<GameBottomRow {...rowProps({ canPlan: () => false, chosenBuild: 'road' })} />);
+    expect(getButton(translate('build.road')).className).toContain('brass-fill');
+    expect(getButton(translate('build.city')).className).not.toContain('brass');
+  });
+
+  it('turns off a build and an offer answer on the flat face, with no fading', () => {
+    mount(<GameBottomRow {...rowProps({ buildTiles: [CITY_TILE] })} />);
+    const city = getButton(translate('build.city'));
+    expect(city.disabled).toBe(true);
+    expect(city.className).toContain('off-face');
+    expect(city.className).not.toContain('opacity');
+    const answers = [{ seat: 1, mark: 'waiting', canConfirm: false, counter: null }] as const;
+    mount(<GameBottomRow {...rowProps({ mode: 'own-offer', answers })} />);
+    const answer = getButton(translate('trade.confirmWith', { name: 'Hugo' }));
+    expect(answer.disabled).toBe(true);
+    expect(answer.className).toContain('off-face');
+    expect(answer.className).not.toContain('opacity');
+  });
+
   it('turns off a build the board has no spot to plan, and leaves the others open', () => {
     const props = rowProps({
       canPlan: (choice) => choice === 'road',
@@ -214,17 +247,46 @@ describe('GameBottomRow', () => {
       mount(<GameBottomRow {...props} />);
       const answer = getButton(label);
       const sides = [...answer.querySelectorAll('[data-testid=mini-cards]')];
-      expect(sides.map((side) => side.textContent)).toEqual(['2', '']);
+      expect(sides.map((side) => side.textContent)).toEqual(['', '2']);
       expect(
         sides.map((side) =>
           [...side.querySelectorAll<HTMLElement>('[data-card]')].map((card) => card.dataset.card),
         ),
-      ).toEqual([['wool', 'cloth'], ['ore']]);
+      ).toEqual([['ore'], ['wool', 'cloth']]);
       press(label);
       expect(props.onConfirmWith).toHaveBeenCalledWith(1);
       await i18next.changeLanguage('fr');
     },
   );
+
+  it.each([
+    [5, 'puts one side above the other', true],
+    [4, 'keeps the two sides beside each other', false],
+  ])('with %i kinds on one side of a counter-offer, %s', (kinds, _layout, isStacked) => {
+    const give = Object.fromEntries(
+      ['wood', 'brick', 'wheat', 'wool', 'ore'].slice(0, kinds).map((card) => [card, 2]),
+    );
+    const counter = { give, receive: { coin: 1 } };
+    mount(
+      <GameBottomRow
+        {...rowProps({
+          mode: 'own-offer',
+          answers: [{ seat: 1, mark: 'counter', canConfirm: true, counter }],
+        })}
+      />,
+    );
+    const stack = document.querySelector('[data-testid=long-counter]');
+    expect(stack !== null).toBe(isStacked);
+    const sides = [...document.querySelectorAll('[data-testid=mini-cards]')];
+    expect(sides.map((side) => side.querySelectorAll('[data-card]').length)).toEqual([1, kinds]);
+    const arrows = sides.map((side) => side.previousElementSibling);
+    expect(arrows.map((arrow) => arrow?.getAttribute('data-icon'))).toEqual([
+      'action.take-cards',
+      'action.give-cards',
+    ]);
+    expect(arrows[0]?.classList).toContain('text-yes');
+    expect(arrows[1]?.classList).toContain('text-no');
+  });
 
   it.each([
     ['fr', 'Moi, 2 points, 5 cartes, route la plus longue, armée la plus puissante, marchand'],

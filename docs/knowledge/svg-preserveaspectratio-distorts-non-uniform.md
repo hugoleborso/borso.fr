@@ -75,7 +75,7 @@ px box. Pure layout, no measuring, round at any width. See
 
 This trap recurred in PR #31 despite this very entry existing — a
 knowledge doc has no teeth. It is a lint for JSX:
-`eslint-rules/no-circle-in-non-uniform-svg.js` flags `<circle>` /
+`lint-rules/no-circle-in-non-uniform-svg.js` flags `<circle>` /
 `<ellipse>` inside an `<svg preserveAspectRatio="none">`. (It began as a
 GritQL Biome plugin; the repository moved to oxlint and ESLint rules, and
 the rule moved with it.) See

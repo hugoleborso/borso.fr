@@ -16,7 +16,7 @@ import {
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { inputVariants } from '../atoms/input.variants';
+import { Select } from '../atoms/Select';
 import { SegmentedChoice } from '../molecules/SegmentedChoice';
 import { Sheet } from '../molecules/Sheet';
 
@@ -31,6 +31,7 @@ export interface ImprovementFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: ImprovementFormValues;
   readonly onSave: (values: ImprovementFormValues) => Promise<void>;
+  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -41,6 +42,7 @@ export function ImprovementFormSheet({
   isNew,
   initialValues,
   onSave,
+  failure,
   onClose,
 }: ImprovementFormSheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -59,6 +61,7 @@ export function ImprovementFormSheet({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
+      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -125,17 +128,14 @@ export function ImprovementFormSheet({
           {(field) => (
             <label className={FIELD_CLASS}>
               {t('improvements.statusField')}
-              <select
+              <Select
                 value={field.state.value}
-                onChange={(event) => field.handleChange(readStatus(event.target.value))}
-                className={inputVariants({ size: 'md' })}
-              >
-                {IMPROVEMENT_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {t(selectStatusLabelKey(status))}
-                  </option>
-                ))}
-              </select>
+                options={IMPROVEMENT_STATUSES.map((status) => ({
+                  value: status,
+                  label: t(selectStatusLabelKey(status)),
+                }))}
+                onSelect={(picked) => field.handleChange(readStatus(picked))}
+              />
             </label>
           )}
         </form.Field>

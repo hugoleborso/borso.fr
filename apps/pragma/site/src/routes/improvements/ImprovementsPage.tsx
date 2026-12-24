@@ -10,9 +10,11 @@ import { Chip } from '../../components/atoms/Chip';
 import { Icon, type IconName } from '../../components/atoms/Icon';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
+import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { FilterPillGroup } from '../../components/molecules/FilterPillGroup';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
+import { ReadableText } from '../../components/molecules/ReadableText';
 import {
   ImprovementFormSheet,
   type ImprovementFormValues,
@@ -82,8 +84,14 @@ export function ImprovementsPage(): JSX.Element {
     setEdited(null);
   };
 
+  const openForm = (next: EditedImprovement): void => {
+    create.reset();
+    update.reset();
+    setEdited(next);
+  };
+
   const editImprovement = (row: ImprovementRow): void => {
-    setEdited({
+    openForm({
       improvementId: row.id,
       values: {
         title: row.title,
@@ -108,9 +116,14 @@ export function ImprovementsPage(): JSX.Element {
 
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
-  const lastError: unknown =
-    list.error ?? create.error ?? update.error ?? remove.error ?? vote.error ?? null;
-  const failureStatus: WriteFailureStatus = lastError instanceof ApiError ? lastError.status : null;
+  const describeFailure = (error: unknown): string | null => {
+    if (error === null) return null;
+    const failureStatus: WriteFailureStatus = error instanceof ApiError ? error.status : null;
+    return t(selectErrorMessageKey(failureStatus));
+  };
+  const saveError = create.error ?? update.error;
+  const pageFailure =
+    edited === null ? describeFailure(list.error ?? saveError ?? remove.error ?? vote.error) : null;
 
   const filterOptions = [
     {
@@ -136,11 +149,26 @@ export function ImprovementsPage(): JSX.Element {
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
-        <FilterPillGroup options={filterOptions} value={statusFilter} onChange={setStatusFilter} />
+        <div className="sm:hidden">
+          <FilterMenu
+            options={filterOptions.map((option) => ({
+              value: option.value,
+              label: `${option.label} (${String(option.count)})`,
+            }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </div>
+        <FilterPillGroup
+          options={filterOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="max-sm:hidden"
+        />
       </PageHeader>
-      {lastError === null ? null : (
+      {pageFailure === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
-          {t(selectErrorMessageKey(failureStatus))}
+          {pageFailure}
         </p>
       )}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
@@ -168,7 +196,10 @@ export function ImprovementsPage(): JSX.Element {
             </Chip>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <ListRow onClick={() => editImprovement(row)} className="w-auto text-meta">
+                <ListRow
+                  onClick={() => editImprovement(row)}
+                  className="w-auto text-meta wrap-anywhere"
+                >
                   {row.title}
                 </ListRow>
                 <ImprovementKindBadge kind={row.kind} />
@@ -177,9 +208,11 @@ export function ImprovementsPage(): JSX.Element {
                 </Badge>
               </div>
               {row.details === '' ? null : (
-                <p className="text-meta text-ink-soft mt-1 mb-0 whitespace-pre-wrap">
-                  {row.details}
-                </p>
+                <ReadableText
+                  name={t('improvements.detailsField')}
+                  text={row.details}
+                  className="mt-1 text-meta text-ink-soft"
+                />
               )}
             </div>
             <Button
@@ -200,6 +233,7 @@ export function ImprovementsPage(): JSX.Element {
           isNew={edited.improvementId === null}
           initialValues={edited.values}
           onSave={saveImprovement}
+          failure={describeFailure(saveError)}
           onClose={() => setEdited(null)}
         />
       )}
@@ -215,7 +249,7 @@ export function ImprovementsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_IMPROVEMENT)}>
+        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(NEW_IMPROVEMENT)}>
           {t('improvements.newTitle')}
         </Button>
       </BottomActions>

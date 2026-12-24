@@ -65,10 +65,12 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
   const values = useSelector(form.store, (state) => state.values);
 
   return (
-    <Card>
-      <CardHeader title={t(titleKey)} />
+    <Card label={t(titleKey)}>
+      <Show when={currentEdition === null}>
+        <CardHeader title={t(titleKey)} />
+      </Show>
       <form
-        className="flex flex-col gap-3 flex-1 overflow-auto px-5 py-4"
+        className="flex flex-col gap-2 px-3 py-2 sm:gap-3 sm:px-5 sm:py-3"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();

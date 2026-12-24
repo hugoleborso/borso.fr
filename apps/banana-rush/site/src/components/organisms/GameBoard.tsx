@@ -9,6 +9,7 @@ import { RoundReveal } from './RoundReveal';
 
 export interface GameBoardProps {
   readonly game: BroadcastGame;
+  readonly areYouSeated: boolean;
   readonly secondsRemaining: number | null;
   readonly submitting: boolean;
   readonly onBid: (amount: number) => void;
@@ -20,9 +21,16 @@ export interface GameBoardProps {
  * @BlueprintUsage Use where two panels each deserve the same space and a screen that cannot scroll has room for one.
  * @BlueprintDescription Gives the flexible band to whichever panel answers the question the player has right now, rather than stacking both and pushing the controls past the fold. Before a bid is placed the question is what the last round did to everyone, and the reveal answers it while carrying the stashes the decision needs; once the bid is in, the question becomes who is still thinking, and the roster answers that. Only one is ever mounted, so the band is sized once against the fullest table and neither panel has to shrink to accommodate the other.
  */
-export function GameBoard({ game, secondsRemaining, submitting, onBid }: GameBoardProps) {
+export function GameBoard({
+  game,
+  areYouSeated,
+  secondsRemaining,
+  submitting,
+  onBid,
+}: GameBoardProps) {
   const { t } = useTranslation();
   const isYouHaveBid = game.viewerBid !== null;
+  const isBidExpected = areYouSeated && !isYouHaveBid;
   const isRevealShowing = isLastRoundShowing(game.lastRound !== null, isYouHaveBid);
 
   return (
@@ -42,9 +50,8 @@ export function GameBoard({ game, secondsRemaining, submitting, onBid }: GameBoa
           <p className="text-4xl font-black leading-none tabular-nums">{game.viewerBid}</p>
           <p className="mt-1 text-xs font-bold text-ink-soft">{t('game.waiting')}</p>
         </section>
-      ) : (
-        <BidPad onBid={onBid} submitting={submitting} />
-      )}
+      ) : null}
+      {isBidExpected ? <BidPad onBid={onBid} submitting={submitting} /> : null}
 
       {isRevealShowing ? (
         <RoundReveal game={game} />

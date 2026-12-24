@@ -18,8 +18,8 @@ const OUTSIDE_GAME_TONES = new Set([
   'paper',
   'choice',
   'picked',
-  'chip',
   'link',
+  'bare',
   'danger',
 ]);
 

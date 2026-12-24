@@ -14,7 +14,6 @@ import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
@@ -23,7 +22,6 @@ import {
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
-import { RUNNER_ROW_RANK_CLASS } from './runner-row-styles';
 
 const PUNCH_ROW_CLASS =
   'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
@@ -128,10 +126,10 @@ function RunnerPunches({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <li className="flex flex-col gap-2">
       <Button onClick={onToggle} justify="between">
-        <span>{runner.displayName}</span>
-        <span className="font-mono tabular-nums text-ink-3">
+        <span className="min-w-0 break-words text-left">{runner.displayName}</span>
+        <span className="shrink-0 font-mono tabular-nums text-ink-3">
           {t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
       </Button>
@@ -142,7 +140,7 @@ function RunnerPunches({
           </Show>
           {rows.map((punch) => (
             <li key={punch.id} className={PUNCH_ROW_CLASS}>
-              <span className={RUNNER_ROW_RANK_CLASS}>
+              <span className="font-mono text-[13px] tabular-nums text-ink-3">
                 {t('common.loop-short', { loop: punch.loopIndex })}
               </span>
               <Show when={punch.voidedAt === null}>
@@ -190,7 +188,7 @@ function RunnerPunches({
           ))}
         </ul>
       </Show>
-    </div>
+    </li>
   );
 }
 
@@ -205,28 +203,34 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
   const runners = roster.data?.runners ?? [];
 
   return (
-    <Card>
-      <CardHeader title={t('admin.corrections.title')} />
-      <CardBody className="flex flex-col gap-3">
+    <Card label={t('admin.corrections.title')}>
+      <CardBody className="gap-3">
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>
         <Show when={runners.length === 0}>
           <div className="text-ink-3">{t('admin.corrections.empty')}</div>
         </Show>
-        {runners.map((runner) => (
-          <RunnerPunches
-            key={runner.slug}
-            runner={runner}
-            editionSlug={edition.slug}
-            validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
-            isOpen={openRunnerSlug === runner.slug}
-            onToggle={() => {
-              setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
-            }}
-            onFailure={setFailure}
-          />
-        ))}
+        <Show when={runners.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
+            className="m-0 flex min-h-0 list-none flex-col gap-3 overflow-y-auto p-0"
+          >
+            {runners.map((runner) => (
+              <RunnerPunches
+                key={runner.slug}
+                runner={runner}
+                editionSlug={edition.slug}
+                validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
+                isOpen={openRunnerSlug === runner.slug}
+                onToggle={() => {
+                  setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
+                }}
+                onFailure={setFailure}
+              />
+            ))}
+          </ul>
+        </Show>
       </CardBody>
     </Card>
   );

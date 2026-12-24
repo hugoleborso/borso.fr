@@ -55,6 +55,7 @@ import {
   type UpcomingConcertView,
   type WishedSongView,
 } from './concert-registrations.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export const REGISTRATION_TOKEN_HEADER = PRAGMA_REQUEST_HEADERS.registrationToken;
 
@@ -67,6 +68,7 @@ async function mintPosterUrl(posterS3Key: string | null, now: Date): Promise<str
 // @FollowsBlueprint service-read-model
 export async function listUpcomingConcerts(now: Date): Promise<UpcomingConcertView[]> {
   const concerts = await listConcertsFrom(startOfParisDay(now));
+  addWideEventFields({ 'concert.listed': concerts.length });
   return await Promise.all(
     concerts.map(async (concert) => ({
       sessionId: concert.id,
@@ -116,11 +118,13 @@ async function registerWithin(
     registeredAt: params.now,
   });
   if (inserted === null) return refuse('already-registered');
+  addWideEventFields({ 'registration.id': inserted.id });
   return { kind: 'ok', registrationId: inserted.id, editToken };
 }
 
 // @FollowsBlueprint service-orchestration
 export async function register(params: RegisterParams): Promise<RegisterOutcome> {
+  addWideEventFields({ 'concert.id': params.sessionId });
   const canonicalEmail = canonicalizeEmail(params.email);
   try {
     return await runInOneRegistrationTransaction(
@@ -236,6 +240,7 @@ export async function amendRegistration(
     wished.track,
   );
   if (registration === null) return refuse('unknown-registration');
+  addWideEventFields({ 'registration.id': registration.id, 'song.id': registration.wishedSongId });
   return {
     kind: 'ok',
     registration: {
@@ -274,6 +279,7 @@ export interface PatchAnnouncementParams extends AnnouncementChanges {
 export async function patchAnnouncement(
   params: PatchAnnouncementParams,
 ): Promise<AnnouncementOutcome> {
+  addWideEventFields({ 'concert.id': params.sessionId });
   const concert = await findConcertAnnouncement(params.sessionId);
   if (!isConcert(concert)) return refuse('not-a-concert');
   if (!isPosterKeyAcceptable(params.posterS3Key, params.sessionId)) {
@@ -312,13 +318,18 @@ export async function mintPosterUpload(
 }
 
 // @FollowsBlueprint service-read-model
-export async function listRegistrations(sessionId: string): Promise<RegistrationListEntry[]> {
-  const [registrations, members, songs] = await Promise.all([
-    listRegistrationsOfConcert(sessionId),
-    listMemberNames(),
-    getSongs(),
-  ]);
+export async function describeRegistrations(
+  registrations: readonly ConcertRegistrationRow[],
+): Promise<RegistrationListEntry[]> {
+  const [members, songs] = await Promise.all([listMemberNames(), getSongs()]);
+  addWideEventFields({ 'registration.listed': registrations.length });
   return projectRegistrationList(registrations, members, songs);
+}
+
+// @FollowsBlueprint service-read-model
+export async function listRegistrations(sessionId: string): Promise<RegistrationListEntry[]> {
+  addWideEventFields({ 'concert.id': sessionId });
+  return await describeRegistrations(await listRegistrationsOfConcert(sessionId));
 }
 
 export async function listFanWishSongIds(): Promise<string[]> {

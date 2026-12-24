@@ -14,7 +14,7 @@ const chunkyButton = cva(
       size: {
         large: 'min-h-14 px-6 text-lg w-full',
         medium: 'min-h-12 px-5 text-base',
-        small: 'min-h-10 px-3 text-sm',
+        small: 'min-h-11 px-3 text-sm',
       },
     },
     defaultVariants: { tone: 'peel', size: 'large' },

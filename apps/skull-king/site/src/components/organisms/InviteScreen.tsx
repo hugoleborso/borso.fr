@@ -31,7 +31,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
   const edited = game.players.find((player) => player.id === editedId);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-7 px-4 pt-4 pb-6">
+    <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
       <Button
         variant="quiet"
         aria-label={t('common.back')}

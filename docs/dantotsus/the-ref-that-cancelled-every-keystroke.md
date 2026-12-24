@@ -6,7 +6,7 @@ severity: high
 related-pr: '#238'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-inline-ref-callback.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-inline-ref-callback.js, .oxlintrc.json]
 time-to-detect: one review round
 tags: [react, frontend, eslint, pragma, testing, validation]
 zone: apps/pragma/site/src/components/organisms/SetlistSongPicker.tsx
@@ -127,7 +127,7 @@ functions in every prop, `ref` included, but only with `ignoreRefs: false`
 and alongside every event handler. The repository writes inline handlers on
 purpose, so it would need a configuration that keeps only `ref`. oxlint's
 `react` plugin is not enabled here (`.oxlintrc.json`). A twenty-line rule in
-`eslint-rules/` beside its `useSyncExternalStore` sibling is smaller than
+`lint-rules/` beside its `useSyncExternalStore` sibling is smaller than
 enabling and narrowing a plugin.
 
 **Similar instances:** `grep` for `ref={(`, `ref={function` and

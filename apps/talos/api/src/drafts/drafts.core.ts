@@ -10,7 +10,7 @@ import {
   READY_DRAFT_STATUS,
   SENT_DRAFT_STATUS,
 } from '@domain/draft-status.core';
-import { listWikilinkTargets } from '@domain/markdown-page.core';
+import { listWikilinkTargets, type PageTitles } from '@domain/markdown-page.core';
 import type { FileEdit } from '../content/content.service';
 
 export interface DraftRecipient {
@@ -63,11 +63,15 @@ export function isDraftFile(path: string): boolean {
   return path.endsWith(MARKDOWN_EXTENSION);
 }
 
+function readPathTail(path: string): string {
+  return path.slice(path.lastIndexOf(PATH_SEPARATOR) + 1);
+}
+
 function readRecipient(part: string): DraftRecipient | null {
   const page = listWikilinkTargets(part)[0];
   const writtenName = part.replaceAll(WIKILINK_PATTERN, '').trim();
   if (page === undefined) return writtenName === '' ? null : { name: writtenName };
-  const name = writtenName === '' ? page.slice(page.lastIndexOf(PATH_SEPARATOR) + 1) : writtenName;
+  const name = writtenName === '' ? readPathTail(page) : writtenName;
   return { name, page };
 }
 
@@ -76,6 +80,26 @@ export function parseRecipients(raw: string): DraftRecipient[] {
     .split(RECIPIENT_SEPARATOR)
     .map(readRecipient)
     .filter((recipient) => recipient !== null);
+}
+
+function nameRecipient(recipient: DraftRecipient, pageTitles: PageTitles): DraftRecipient {
+  const { name, page } = recipient;
+  if (page === undefined || name !== readPathTail(page)) return recipient;
+  return { name: pageTitles[page] ?? name, page };
+}
+
+export function nameRecipients<NamedDraft extends Draft>(
+  draft: NamedDraft,
+  pageTitles: PageTitles,
+): NamedDraft {
+  return {
+    ...draft,
+    recipients: draft.recipients.map((recipient) => nameRecipient(recipient, pageTitles)),
+  };
+}
+
+export function listRecipientPages(draft: Draft): string[] {
+  return draft.recipients.flatMap(({ page }) => (page === undefined ? [] : [page]));
 }
 
 function readFilledValue(value: string | undefined): string | undefined {

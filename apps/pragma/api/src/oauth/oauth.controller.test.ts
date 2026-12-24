@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import {
   authOAuthAccessTokenTable,
   authOAuthClientTable,
@@ -7,7 +8,7 @@ import {
 import { ensureOAuthResource } from '../auth/oauth-resource.repository';
 import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
-import { isNotNull, isNull } from 'drizzle-orm';
+import { isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -338,6 +339,44 @@ function recordedProductEvents(stdoutWrite: { mock: { calls: unknown[][] } }): s
   });
 }
 
+function capturePrintedLines() {
+  const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  const consoleLines = (['log', 'info', 'warn', 'error'] as const).map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => undefined),
+  );
+  const readStdout = () => stdout.mock.calls.map(([line]) => String(line)).join('');
+  return {
+    readStdout,
+    readStderr: () =>
+      [stderr, ...consoleLines]
+        .flatMap((spy) => spy.mock.calls.map((call) => inspect(call)))
+        .join(''),
+    readWideEvents: () =>
+      readStdout()
+        .split('\n')
+        .filter((line) => line.includes('"event.kind"'))
+        .map((line): unknown => JSON.parse(line)),
+  };
+}
+
+interface SchemaBreakage {
+  readonly breaking: SQL;
+  readonly repairing: SQL;
+}
+
+async function answerWhileSchemaBroken(
+  breakage: SchemaBreakage,
+  answer: () => Promise<Response>,
+): Promise<Response> {
+  await testDatabase().execute(breakage.breaking);
+  try {
+    return await answer();
+  } finally {
+    await testDatabase().execute(breakage.repairing);
+  }
+}
+
 const LEGACY_REFRESH_TOKEN = 'legacy-family.legacy-secret';
 const LEGACY_ACCESS_TOKEN = 'legacy-access-token-issued-before-the-switch';
 
@@ -662,6 +701,18 @@ describe('oauth controller (back-e2e)', () => {
     expect((await readJson(unsupported, errorSchema)).error).toBe('unsupported_grant_type');
     expect(await readJson(malformed, errorSchema)).toEqual({ error: 'invalid_request' });
     expect(await countGrants()).toBe(0);
+  });
+
+  it('never writes the grant type a client typed on the wide event', async () => {
+    const { app } = buildHarness();
+    const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await postForm(app, '/oauth/token', { grant_type: 'ada@example.test' });
+
+    const written = stdoutWrite.mock.calls.map(([line]) => String(line)).join('');
+    stdoutWrite.mockRestore();
+    expect(written).toContain('"oauth.grant_type":"unsupported"');
+    expect(written).not.toContain('ada@example.test');
   });
 
   it('refuses a code presented by another client or for another redirect address', async () => {
@@ -991,6 +1042,67 @@ describe('oauth controller (back-e2e)', () => {
     expect(await countGrants()).toBe(0);
     expect((await refresh(app, clientId, tokens.refresh_token)).status).toBe(400);
   });
+
+  it('fails a registration the database refuses, with its cause on the wide event and no value of it anywhere', async () => {
+    const { app } = buildHarness();
+    const printed = capturePrintedLines();
+
+    const response = await answerWhileSchemaBroken(
+      {
+        breaking: sql`ALTER TABLE auth_oauth_client ADD CONSTRAINT refuse_every_client CHECK (false) NOT VALID`,
+        repairing: sql`ALTER TABLE auth_oauth_client DROP CONSTRAINT refuse_every_client`,
+      },
+      async () =>
+        await register(app, {
+          ...CLAUDE_CODE_REGISTRATION,
+          client_name: 'Assistant of Ada Lovelace',
+        }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(printed.readStderr()).toBe('');
+    expect(printed.readStdout()).not.toContain('Ada Lovelace');
+    expect(printed.readWideEvents()).toEqual([
+      expect.objectContaining({
+        outcome: 'failed',
+        'error.code': '23514',
+        'error.failed_query': expect.stringContaining('insert into "auth_oauth_client"'),
+      }),
+    ]);
+  });
+
+  it.each(['auth_oauth_access_token', 'auth_oauth_refresh_token'])(
+    'fails a revocation while %s cannot be read, and says so on the wide event without its token',
+    async (tableName) => {
+      const { app } = buildHarness();
+      const clientId = await registerClient(app);
+      const table = sql.identifier(tableName);
+      const printed = capturePrintedLines();
+
+      const response = await answerWhileSchemaBroken(
+        {
+          breaking: sql`ALTER TABLE ${table} RENAME TO unreadable_table`,
+          repairing: sql`ALTER TABLE unreadable_table RENAME TO ${table}`,
+        },
+        async () =>
+          await postForm(app, '/oauth/revoke', { token: 'token-of-ada', client_id: clientId }),
+      );
+
+      expect(response.status).toBe(500);
+      expect(printed.readStderr()).toBe('');
+      expect(printed.readStdout()).not.toContain('token-of-ada');
+      expect(printed.readStdout()).not.toContain(hashTokenHex('token-of-ada'));
+      expect(printed.readStdout()).not.toContain('Failed query');
+      expect(printed.readWideEvents()).toEqual([
+        expect.objectContaining({
+          outcome: 'failed',
+          'http.response.status_code': 500,
+          'account_handling.failure_types': ['FailureLoggedAsText'],
+          'account_handling.failure_stacks': [expect.stringContaining('oauth-provider')],
+        }),
+      ]);
+    },
+  );
 
   it("lists a member's own grants and revokes one from the Account page, never another member's", async () => {
     const { app } = buildHarness();

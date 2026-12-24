@@ -27,6 +27,44 @@ The dependency direction is the second reason. An atom cannot import a
 molecule, and a molecule cannot import an organism, so a circular import
 between components is impossible and the leaf components stay reusable.
 
+## Product invariants
+
+Two rules hold on every screen of every application, on a phone and on a
+desktop. The operator set them on 2026-12-22 and does not want to say them
+again. They win over a spec, a mockup or an application's `DESIGN.md` that says
+otherwise.
+
+1. **No unnecessary text, and never a long one.** A text stays only when the
+   screen loses information or an action without it. No interface text passes 80
+   characters, about two lines on a phone. Legal texts and messages no screen
+   draws are the exceptions, listed with their reason in `LONG_BY_DESIGN` of
+   `scripts/pr/copy-length.core.ts`.
+2. **No scroll, except through one list of the same elements.** The page, a
+   sheet, a dialog and a form all fit, down and sideways, at 375 by 667 pixels
+   and at 1280 by 720. Songs, runners or games in a list may scroll. Two
+   sections, a form, a chart or a paragraph may not.
+
+   One other thing may scroll: a long text the reader opens on purpose, in a
+   viewer dedicated to that text (operator, 2026-12-23). The viewer holds the
+   text, the controls that act on it and the way out, nothing else, and carries `data-text-viewer` so the
+   measure knows it. A long text among other content shows its first lines and
+   opens the viewer on a tap.
+
+One screen is exempt from the second rule: the concert ticket of pragma's public
+landing, which scrolls under its large poster. The operator designed it that way
+and refused the version that fits (2026-12-23). Do not shrink the poster.
+
+Both rules serve the same reader, who opens the application to do one thing and
+should see it without reading or searching.
+
+When content does not fit, delete text first, then tighten spacing, then split
+into tabs or steps. Never shrink a tap target or hide the overflow, because
+clipped content is lost where scrolled content was only far. Dropping data or an
+action to make room is the operator's decision.
+
+Screens and texts older than the rule may still break it. The change that
+touches one brings it in line.
+
 ## The atom
 
 An atom is a user interface primitive with no component children of its own,
@@ -121,11 +159,8 @@ sidebars, and full screen modals.
 
 Write the mobile layout first, and then opt into the desktop layout with `lg:`.
 
-A screen shows one section at a time when its sections do not all fit on one
-phone screen without scrolling. Split them with tabs or a segmented control
-inside the screen, rather than stacking them past the fold. One list that
-scrolls is one section. The operator asked for this on 2026-11-13 and said it
-was the mistake agents made every time.
+A screen shows one section at a time when its sections do not all fit without
+scrolling. Split them with tabs or a segmented control inside the screen.
 
 Wherever an opening, a song, a route or any other item with a picture of its
 own is named, the name sits beside a small preview of it. A text-only row
@@ -245,9 +280,17 @@ browser then shows a keyboard ring after a tap.
 - `reviewer` checks that every screen holds together at 375 pixels, using
   `agent-browser` for anything measurable and `scripts/phone.sh` for anything
   touched, because a synthetic click is not a tap.
-- `reviewer` checks, at 375 by 812 pixels, that no screen stacks two sections
-  past the fold where tabs belong, and that a named item with a preview of its
-  own shows it.
+- `script:scripts/pr/check-copy-length.ts` fails a change that adds or edits an
+  interface text longer than 80 characters. It reads the staged catalogues on
+  commit and the branch's in CI, so an older long text passes until someone
+  edits it.
+- `script:scripts/hooks/checks/screen-fits.core.ts` measures the page after
+  every `agent-browser screenshot` and tells the agent when it scrolls for
+  anything but one list.
+- `reviewer` checks both product invariants on every screen a change touches. The
+  visual validator gives each one a row, because no gate can judge that a text
+  is unnecessary.
+- `reviewer` checks that a named item with a preview of its own shows it.
 - `reviewer` checks that a prop set has not grown a family of booleans where one
   variant string belongs.
 - `reviewer` checks that a control taking a drag or a slide writes nothing on

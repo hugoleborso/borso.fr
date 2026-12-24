@@ -180,6 +180,17 @@ describe('the public vote page', () => {
     expect(fetchStub?.calls.some((call) => call.method === 'DELETE')).toBe(true);
   });
 
+  it('counts the round down in its fixed header, so the songs alone scroll', async () => {
+    localStorage.setItem(BALLOT_STORAGE_KEY, A_BALLOT);
+    await renderVotePage(() => Promise.resolve(jsonResponse(openRoundState([]))));
+    await flushUntil(() => voteRow() !== null);
+    const container = tree?.container ?? document.body;
+    const header = container.querySelector('[data-page-header]');
+    expect(header?.querySelector('[role=timer]')).not.toBeNull();
+    expect(header?.contains(voteRow())).toBe(false);
+    expect(container.querySelectorAll('ul')).toHaveLength(1);
+  });
+
   it('shows the count the tap moved, before the server has answered', async () => {
     localStorage.setItem(`pragma.ballot.${A_CONCERT}`, A_BALLOT);
     await renderVotePage((request) => {

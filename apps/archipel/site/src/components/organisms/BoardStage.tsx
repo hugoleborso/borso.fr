@@ -108,7 +108,7 @@ export function BoardStage(props: BoardStageProps) {
           aria-label={t('spectators', { count: props.spectatorCount })}
         >
           <GameIcon concept="ui.spectator" size={16} />
-          <span className="font-display">{props.spectatorCount}</span>
+          <span>{props.spectatorCount}</span>
         </span>
       ) : null}
       {lastRoll === null ? null : (
@@ -153,14 +153,13 @@ export function BoardStage(props: BoardStageProps) {
           aria-label={t('spectating')}
         >
           <GameIcon concept="ui.spectator" size={18} />
-          <span className="font-display">{props.spectatorCount}</span>
+          <span>{props.spectatorCount}</span>
         </span>
       ) : (
         <div className="absolute right-2 bottom-2">
           <CornerButton
             concept={CORNER_CONCEPTS[corner.kind]}
             label={t(selectCornerLabelKey(corner.kind))}
-            tone={isWaiting ? 'wait' : 'go'}
             clock={props.clock}
             tally={readCornerTally(corner)}
             onPress={isWaiting ? undefined : props.onCorner}

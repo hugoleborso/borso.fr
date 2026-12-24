@@ -58,33 +58,31 @@ describe('selectPageLabel', () => {
   });
 });
 
+function nameOfPage(path: string): string {
+  return `Nom de ${path}`;
+}
+
 describe('convertWikilinksToMarkdown', () => {
-  it('turns a bare wikilink into a markdown link named after the page', () => {
-    expect(convertWikilinksToMarkdown('voir [[second-brain/projets/seville]] demain')).toBe(
-      'voir [seville](/brain/page/second-brain/projets/seville) demain',
+  it('names a link after its page, or with the label its writer gave', () => {
+    expect(convertWikilinksToMarkdown('[[a/alice-martin]] et [[b.md| Bob ]]', nameOfPage)).toBe(
+      '[Nom de a/alice-martin](/brain/page/a/alice-martin) et [Bob](/brain/page/b)',
     );
   });
 
-  it('uses the alias after the pipe as the label', () => {
-    expect(convertWikilinksToMarkdown('[[second-brain/moi| Alex ]]')).toBe(
-      '[Alex](/brain/page/second-brain/moi)',
+  it('leaves the anchor out of the address and of the name', () => {
+    expect(convertWikilinksToMarkdown('[[second-brain/moi#faits]]', nameOfPage)).toBe(
+      '[Nom de second-brain/moi](/brain/page/second-brain/moi)',
     );
   });
 
-  it('drops the anchor from the destination', () => {
-    expect(convertWikilinksToMarkdown('[[second-brain/moi#faits]]')).toBe(
-      '[moi](/brain/page/second-brain/moi)',
+  it('writes the marks of a name as text', () => {
+    expect(convertWikilinksToMarkdown('[[a]]', () => 'R&D [x] *y* z_t `u` <b> \\')).toBe(
+      '[R&D \\[x\\] \\*y\\* z\\_t \\`u\\` \\<b> \\\\](/brain/page/a)',
     );
   });
 
-  it('converts every wikilink on the line', () => {
-    expect(convertWikilinksToMarkdown('[[a]] et [[b|B]]')).toBe(
-      '[a](/brain/page/a) et [B](/brain/page/b)',
-    );
-  });
-
-  it('leaves ordinary brackets alone', () => {
-    expect(convertWikilinksToMarkdown('[x] et [[]]')).toBe('[x] et [[]]');
+  it('leaves text without a wikilink untouched', () => {
+    expect(convertWikilinksToMarkdown('[x] et [[]]', nameOfPage)).toBe('[x] et [[]]');
   });
 });
 

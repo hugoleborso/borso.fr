@@ -33,7 +33,7 @@ export function ScoreRow({
   return (
     <li
       className={clsx(
-        'rounded-panel font-display flex h-[54px] items-center gap-2 px-2',
+        'rounded-panel flex min-h-[54px] shrink-0 py-1 items-center gap-2 px-2',
         isWinner ? 'bg-highlight' : 'bg-well',
       )}
     >
@@ -43,7 +43,7 @@ export function ScoreRow({
         {rank}
       </span>
       <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
-      <span className="text-row min-w-0 flex-1 truncate">{name}</span>
+      <span className="text-row min-w-0 flex-1 leading-5 wrap-anywhere">{name}</span>
       <span className="text-label flex items-center gap-1">
         <GameIcon concept="action.place-settlement" size={16} />
         {settlementsBuilt}

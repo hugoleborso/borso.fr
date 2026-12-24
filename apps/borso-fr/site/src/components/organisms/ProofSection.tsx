@@ -5,8 +5,8 @@ import { ProofChip } from '../molecules/ProofChip';
 import { ProofMedia } from '../molecules/ProofMedia';
 
 const SECTION_CLASS_NAME: Readonly<Record<ProofSectionKind, string>> = {
-  media: 'mt-3 flex snap-x snap-mandatory flex-row gap-2 overflow-x-auto pb-1',
-  chip: 'mt-3 flex flex-wrap gap-1.5',
+  media: 'm-0 mt-2 flex list-none flex-wrap gap-2 p-0',
+  chip: 'm-0 mt-2 flex list-none flex-wrap gap-1.5 p-0',
 };
 
 const PROOF_COMPONENT: Readonly<Record<ProofSectionKind, ComponentType<{ proof: Proof }>>> = {
@@ -24,10 +24,12 @@ interface ProofSectionProps {
 export function ProofSection({ challenge, kind, proofs }: ProofSectionProps) {
   const ProofItem = PROOF_COMPONENT[kind];
   return (
-    <div className={SECTION_CLASS_NAME[kind]}>
+    <ul className={SECTION_CLASS_NAME[kind]}>
       {proofs.map((proof) => (
-        <ProofItem key={buildProofKey(challenge, proof)} proof={proof} />
+        <li key={buildProofKey(challenge, proof)}>
+          <ProofItem proof={proof} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

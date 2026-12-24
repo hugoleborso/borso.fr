@@ -37,6 +37,7 @@ import {
 } from './memory.repository';
 import { findDraft } from './memory-drafts.repository';
 import { findDocumentBySlug, readExecutor } from './memory-search.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 async function readComputedSections(
   slug: string,
@@ -122,6 +123,11 @@ export async function readSummarizedMemoryPage(slug: string): Promise<Summarized
     listRelationsTouching(slug),
     listSlugsLinkingTo(slug),
   ]);
+  addWideEventFields({
+    'memory.page_type': rendered.type,
+    'memory.page_relations': relations.length,
+    'memory.page_backlinks': linking.length,
+  });
   return {
     ...composePageView(slug, rendered, relations, linking),
     summarizedOn: rendered.summarizedOn,

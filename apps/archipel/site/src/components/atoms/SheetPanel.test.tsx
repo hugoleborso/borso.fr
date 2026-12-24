@@ -88,10 +88,10 @@ describe('SheetPanel', () => {
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain('bg-scrim-medium');
   });
 
-  it('reaches over the whole screen when asked, so the bottom bar dims and cannot be pressed under it', () => {
+  it('covers the whole screen, so the bottom bar dims and cannot be pressed under it', () => {
     render(
       <ScreenView entrance="none" surface="paper" hasNavigation>
-        <SheetPanel dim="light" label="Rejoindre" reach="screen" onDismiss={vi.fn()}>
+        <SheetPanel dim="light" label="Rejoindre" onDismiss={vi.fn()}>
           join
         </SheetPanel>
       </ScreenView>,
@@ -104,19 +104,19 @@ describe('SheetPanel', () => {
       expect.arrayContaining(['fixed', 'inset-0']),
     );
     const main = screen.getByRole('main');
-    expect(main.matches(':has([data-sheet-reach=screen])')).toBe(true);
-    expect(main.className.split(' ')).toContain('has-[[data-sheet-reach=screen]]:z-30');
+    expect(main.matches(':has([data-sheet])')).toBe(true);
+    expect(main.className.split(' ')).toContain('has-[[data-sheet]]:z-30');
   });
 
-  it('stays inside its screen by default', () => {
+  it('keeps the width of its page on a desktop, the column unless the page sets another', () => {
     render(
-      <SheetPanel dim="light" label="Menu" onDismiss={vi.fn()}>
-        menu
+      <SheetPanel dim="light" label="Rejoindre" onDismiss={vi.fn()}>
+        join
       </SheetPanel>,
     );
-    const panel = screen.getByRole('dialog', { name: 'Menu' }).parentElement;
-    expect(panel?.className.split(' ')).toEqual(expect.arrayContaining(['absolute', 'inset-0']));
-    expect(panel?.hasAttribute('data-sheet-reach')).toBe(false);
+    expect(screen.getByRole('dialog', { name: 'Rejoindre' }).className.split(' ')).toEqual(
+      expect.arrayContaining(['sm:mx-auto', 'sm:max-w-(--sheet-width,28rem)']),
+    );
   });
 
   it('dims the board behind it at the strength its artboard draws', () => {
@@ -152,6 +152,9 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
     ['light', 'no artboard, the token scrim'],
   ],
   'organisms/VictoryScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/groups/GroupScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/groups/GroupsScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/history/GameSummaryScreen.tsx': [['light', 'no artboard, the token scrim']],
 };
 
 function listSheetOwners(directory = ''): readonly string[] {

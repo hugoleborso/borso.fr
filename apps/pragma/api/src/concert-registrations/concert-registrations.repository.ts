@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull } from 'drizzle-orm';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { sessionTable } from '../sessions/sessions.schema';
@@ -6,7 +6,7 @@ import { concertRegistrationTable } from './concert-registrations.schema';
 
 export type ConcertRegistrationRow = typeof concertRegistrationTable.$inferSelect;
 
-export type RegistrationInsertShape = Omit<ConcertRegistrationRow, 'id'>;
+export type RegistrationInsertShape = Omit<ConcertRegistrationRow, 'id' | 'drawnAt'>;
 
 export type RegistrationAnswerShape = Partial<
   Pick<ConcertRegistrationRow, 'comingForMemberId' | 'wishedSongId'>
@@ -44,6 +44,7 @@ const REGISTRATION_PROJECTION = {
   comingForMemberId: concertRegistrationTable.comingForMemberId,
   wishedSongId: concertRegistrationTable.wishedSongId,
   registeredAt: concertRegistrationTable.registeredAt,
+  drawnAt: concertRegistrationTable.drawnAt,
 } as const;
 
 export async function runInOneRegistrationTransaction<Result>(
@@ -192,11 +193,39 @@ export async function updateRegistrationAnswersWithin(
 export async function listRegistrationsOfConcert(
   sessionId: string,
 ): Promise<ConcertRegistrationRow[]> {
-  return await getDatabase()
+  return await listRegistrationsOfConcertWithin(getDatabase(), sessionId);
+}
+
+export async function listRegistrationsOfConcertWithin(
+  executor: DatabaseExecutor,
+  sessionId: string,
+): Promise<ConcertRegistrationRow[]> {
+  return await executor
     .select(REGISTRATION_PROJECTION)
     .from(concertRegistrationTable)
     .where(eq(concertRegistrationTable.sessionId, sessionId))
     .orderBy(desc(concertRegistrationTable.registeredAt));
+}
+
+export async function clearDrawWithin(
+  executor: DatabaseExecutor,
+  winnerIds: readonly string[],
+): Promise<void> {
+  await executor
+    .update(concertRegistrationTable)
+    .set({ drawnAt: null })
+    .where(inArray(concertRegistrationTable.id, [...winnerIds]));
+}
+
+export async function markDrawnWithin(
+  executor: DatabaseExecutor,
+  winnerIds: readonly string[],
+  drawnAt: Date,
+): Promise<void> {
+  await executor
+    .update(concertRegistrationTable)
+    .set({ drawnAt })
+    .where(inArray(concertRegistrationTable.id, [...winnerIds]));
 }
 
 export async function listDistinctWishedSongIds(): Promise<string[]> {

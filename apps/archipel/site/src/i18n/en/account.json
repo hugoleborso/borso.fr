@@ -5,8 +5,7 @@
   "unreachable": "The account does not answer. Check your connection.",
   "retry": "Try again",
   "guest": {
-    "label": "Guest on this phone",
-    "explanation": "Your games stay on this phone. Sign in to keep them."
+    "label": "Guest on this phone"
   },
   "signIn": {
     "google": "Continue with Google",
@@ -25,7 +24,6 @@
     "done": "Signed in. Your games follow you."
   },
   "signUp": {
-    "title": "Create an account",
     "passwordHint": "At least 10 characters.",
     "submit": "Create the account",
     "done": "Account created."

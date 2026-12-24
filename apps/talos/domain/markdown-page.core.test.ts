@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listNamedPaths,
   listWikilinkTargets,
   readPageTitle,
   readSection,
@@ -12,6 +13,11 @@ describe('readPageTitle', () => {
     expect(readPageTitle('intro\n## Sous-titre\n#  Marc Lefort \n# Autre', 'x')).toBe(
       'Marc Lefort',
     );
+  });
+
+  it('skips a comment inside a code block', () => {
+    expect(readPageTitle('```sh\n# installer\n```\n# Serre', 'x')).toBe('Serre');
+    expect(readPageTitle('```sh\n# installer\n```', 'serre')).toBe('serre');
   });
 
   it('falls back when the page has no level one heading', () => {
@@ -101,5 +107,14 @@ describe('summarizePage', () => {
       title: 'nina',
       type: 'page',
     });
+  });
+});
+
+describe('listNamedPaths', () => {
+  it('lists the linked pages and the bare paths, each once and without its extension', () => {
+    expect(listNamedPaths('["[[a/b]]", "[[index]]", "sources/2026/appel.md", "a/b", mot]')).toEqual(
+      ['a/b', 'index', 'sources/2026/appel'],
+    );
+    expect(listNamedPaths('')).toEqual([]);
   });
 });

@@ -16,10 +16,10 @@ export function InstallBanner({ onShowWalkthrough, onDismiss }: InstallBannerPro
   return (
     <aside
       aria-label={t('install.title')}
-      className="flex items-center gap-2 pl-4 pr-1 py-1 bg-accent-soft text-ink border-b border-rule text-meta"
+      className="flex items-center gap-1 sm:gap-2 pl-4 pr-1 py-1 bg-accent-soft text-ink border-b border-rule text-meta"
     >
-      <Icon name="install" size="sm" className="text-accent-strong" />
-      <span className="flex-1 min-w-0">{t('install.banner')}</span>
+      <Icon name="install" size="sm" className="text-accent-strong max-sm:hidden" />
+      <span className="flex-1 min-w-0 max-sm:text-label">{t('install.banner')}</span>
       <Button variant="quiet" size="sm" icon="arrowR" onClick={onShowWalkthrough}>
         {t('install.showMe')}
       </Button>

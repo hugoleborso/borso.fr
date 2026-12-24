@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { composeClassName } from '../atoms/class-name.utils';
-import { Icon, type IconName } from '../atoms/Icon';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
 export interface PageLink {
@@ -11,8 +11,6 @@ export interface PageLink {
 }
 
 export interface PageLinkListProps {
-  readonly label: string;
-  readonly icon: IconName;
   readonly links: readonly PageLink[];
   readonly onLongPress: (link: PageLink) => void;
 }
@@ -40,25 +38,14 @@ function PageLinkChip({
 }
 
 // @FollowsBlueprint molecule-presentational
-export function PageLinkList({
-  label,
-  icon,
-  links,
-  onLongPress,
-}: PageLinkListProps): JSX.Element | null {
-  if (links.length === 0) return null;
+export function PageLinkList({ links, onLongPress }: PageLinkListProps): JSX.Element {
   return (
-    <section aria-label={label} className="mt-5 flex items-start gap-2">
-      <span className="flex items-center justify-center w-6 h-11 shrink-0 text-ink-muted">
-        <Icon name={icon} size={18} />
-      </span>
-      <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-        {links.map((link) => (
-          <li key={link.href}>
-            <PageLinkChip link={link} onLongPress={onLongPress} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ScrollingList className="flex flex-wrap gap-2">
+      {links.map((link) => (
+        <li key={link.href}>
+          <PageLinkChip link={link} onLongPress={onLongPress} />
+        </li>
+      ))}
+    </ScrollingList>
   );
 }

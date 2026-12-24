@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { navigate } from '../../lib/navigation';
@@ -11,10 +11,15 @@ import {
 } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
-import { WaiverConsent } from '../molecules/WaiverConsent';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
-import { deriveTeamJoinFormGaps, hasNoGap } from './form-gaps.core';
+import {
+  deriveProfileFormGaps,
+  hasNoGap,
+  type RegistrationFormTab,
+  selectOpeningTab,
+} from './form-gaps.core';
+import { RegistrationFormTabs } from './RegistrationFormTabs';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
 
@@ -27,6 +32,7 @@ interface TeamJoinFormProps {
   readonly profile: RunnerProfileDto | null;
   readonly requiresLicenceOrPps: boolean;
   readonly waiverVersion: string;
+  readonly roster: ReactNode;
 }
 
 // @FollowsBlueprint organism-form
@@ -36,10 +42,16 @@ export function TeamJoinForm({
   profile,
   requiresLicenceOrPps,
   waiverVersion,
+  roster,
 }: TeamJoinFormProps) {
   const { t } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
+    selectOpeningTab(
+      deriveProfileFormGaps(buildProfileFormDefaults(profile), requiresLicenceOrPps),
+    ),
+  );
   const replaceProfile = useReplaceProfile();
   const joinTeam = useJoinTeam();
   const acceptWaiver = useAcceptWaiver();
@@ -63,41 +75,49 @@ export function TeamJoinForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveTeamJoinFormGaps(values, requiresLicenceOrPps, hasAcceptedWaiver);
-  const isReady = hasNoGap(gaps);
+  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
+  const canSubmit = hasNoGap(gaps) && hasAcceptedWaiver && !isSubmitting;
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex min-h-0 flex-1 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        void form.handleSubmit();
+        if (canSubmit) void form.handleSubmit();
       }}
     >
-      <RunnerProfileFields
+      <RegistrationFormTabs
         idPrefix={ID_PREFIX}
-        values={values}
-        requiresLicenceOrPps={requiresLicenceOrPps}
-        onFieldChange={(name, value) => {
-          form.setFieldValue(name, value);
-        }}
+        mainLabel={t('team.tab')}
+        main={
+          <>
+            {roster}
+            {listPresent(failure).map((key) => (
+              <ErrorText key={key}>{t(key)}</ErrorText>
+            ))}
+          </>
+        }
+        details={
+          <>
+            <RunnerProfileFields
+              idPrefix={ID_PREFIX}
+              values={values}
+              requiresLicenceOrPps={requiresLicenceOrPps}
+              onFieldChange={(name, value) => {
+                form.setFieldValue(name, value);
+              }}
+            />
+            <FormGapsNote gaps={gaps} />
+          </>
+        }
+        submit={t(selectLabel(isSubmitting, 'team.joining', 'team.join'))}
+        isSubmittable={canSubmit}
+        hasAcceptedWaiver={hasAcceptedWaiver}
+        onWaiverChange={setHasAcceptedWaiver}
+        gaps={gaps}
+        selected={selectedTab}
+        onSelect={setSelectedTab}
       />
-      <WaiverConsent
-        id={`${ID_PREFIX}-waiver`}
-        isChecked={hasAcceptedWaiver}
-        onCheckedChange={setHasAcceptedWaiver}
-      />
-      {listPresent(failure).map((key) => (
-        <ErrorText key={key}>{t(key)}</ErrorText>
-      ))}
-      <FormGapsNote gaps={gaps} />
-      <button
-        type="submit"
-        disabled={!isReady || isSubmitting}
-        className="flex min-h-14 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
-      >
-        {t(selectLabel(isSubmitting, 'team.joining', 'team.join'))}
-      </button>
     </form>
   );
 }

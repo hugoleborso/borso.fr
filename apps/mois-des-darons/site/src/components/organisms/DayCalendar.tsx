@@ -106,6 +106,7 @@ export function DayCalendar({ days }: DayCalendarProps) {
           <div className="relative min-w-0 flex-1">
             <ol
               key={shownDay.dayKey}
+              // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the calendar, the successes of the shown day
               className="scroll-shadows absolute inset-x-0 top-0 flex h-[round(down,100%,1.6rem)] flex-col overflow-y-auto"
             >
               {shownDay.successes.map((success, position) => (

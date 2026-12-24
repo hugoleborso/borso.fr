@@ -35,6 +35,7 @@ function renderTaskForm(
     <TaskForm
       draftKey={draftKey}
       values={values}
+      failure={null}
       isEditing={draftKey !== 'new'}
       members={members}
       songs={SONGS}
@@ -65,12 +66,28 @@ describe('the task sheet links', () => {
     cleanup();
   });
 
+  it('scrolls the members alone when a large band does not fit, never the fields', () => {
+    renderTaskForm('task-band', BLANK, MEMBERS);
+    const list = screen.getByRole('list', { name: 'Assignee' });
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.contains(screen.getByRole('button', { name: /Bo/ }))).toBe(true);
+    expect(list.contains(screen.getByLabelText('Song'))).toBe(false);
+    expect(list.closest('[data-fits-sheet]')).not.toBeNull();
+  });
+
   it('offers every song, not only the compositions', () => {
     renderTaskForm('task-songs');
     const options = Array.from(screen.getByLabelText('Song').querySelectorAll('option')).map(
       (option) => option.textContent,
     );
     expect(options).toEqual(['No song', 'Psycho Killer', 'Runaway Sun']);
+  });
+
+  it('puts the linked song and the linked session on one row', () => {
+    renderTaskForm('task-row');
+    const row = screen.getByLabelText('Song').closest('.grid-cols-2');
+    expect(row).not.toBeNull();
+    expect(row?.contains(screen.getByLabelText('Session'))).toBe(true);
   });
 
   it('opens already linked to the session it was opened from', () => {

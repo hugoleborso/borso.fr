@@ -11,6 +11,7 @@ const PRACTICE_DAY_PILLS: SessionPills = {
   setlistVariant: 'primary',
   setlistLabelKey: 'home.openSetlist',
   isAddSetlistShown: false,
+  isAddAnotherSetlistShown: false,
   chooseSongsVariant: 'secondary',
   isOrderSongsShown: true,
 };
@@ -22,6 +23,7 @@ function renderActions(pills: SessionPills): void {
         pills={pills}
         isAddingSetlist={false}
         onAddSetlist={vi.fn()}
+        onAddAnotherSetlist={vi.fn()}
         onChooseSongs={vi.fn()}
         orderSongs={{ order: vi.fn(), isPending: false }}
       />

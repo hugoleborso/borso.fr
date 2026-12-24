@@ -32,7 +32,7 @@ A branch gets two rounds at most. Before reading anything, record `git rev-parse
 - The spec in full, and the plan if present.
 - The diff: `git diff <base_ref>...HEAD --name-status`, then per file.
 - The standards checklist: every bullet opening with `reviewer` in the `## Enforced by` section of each `docs/standards/NN-*.md`. List them with `grep -n -A6 '^- \`reviewer\`' docs/standards/[0-9]*.md` and read each in full.
-- `.oxlintrc.json` and the custom rules under `eslint-rules/`.
+- `.oxlintrc.json` and the custom rules under `lint-rules/`.
 - The test scripts in `apps/*/package.json` and `infra/*/package.json`.
 
 A referenced file that does not exist makes its rows UNVERIFIABLE, explained in Notes. Do not guess at intent.

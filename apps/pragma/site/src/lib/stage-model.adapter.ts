@@ -23,8 +23,9 @@ import stageObjects from '../assets/stage-objects.json';
 import { listCableSegments } from './stage-cable-path.core';
 import {
   readStageObjectHint,
+  type StageAim,
+  type StageBox,
   type StagePoint,
-  type StageSight,
   selectSight,
 } from './stage-geometry.core';
 import {
@@ -61,7 +62,8 @@ export interface StageModel {
   readonly hideOverheadFrom: (eyeHeight: number) => void;
   readonly pick: (raycaster: Raycaster) => StageObject | null;
   readonly findAnchor: (name: string) => Vector3 | undefined;
-  readonly findSight: (name: string, aspect: number) => StageSight | null;
+  readonly findAim: (name: string) => StageAim | null;
+  readonly listBoxes: (names: readonly StageObject[]) => readonly StageBox[];
 }
 
 interface StageCableModel {
@@ -195,7 +197,7 @@ export function buildStageModel(requestRender: () => void): StageModel {
       return nearest === undefined ? null : findStageObjectAround(nearest.object);
     },
     findAnchor: (name) => anchors.get(name),
-    findSight: (name, aspect) => {
+    findAim: (name) => {
       const object = objects.get(name);
       if (object === undefined) return null;
       const box = new Box3().setFromObject(object);
@@ -204,7 +206,12 @@ export function buildStageModel(requestRender: () => void): StageModel {
         size: box.getSize(new Vector3()).length(),
       };
       const isCable = cables.has(name);
-      return selectSight(bounds, readStageObjectHint(object.userData), aspect, isCable);
+      const hint = readStageObjectHint(object.userData);
+      return (aspect) => selectSight(bounds, hint, aspect, isCable);
     },
+    listBoxes: (names) =>
+      stageNodes
+        .filter(([name]) => names.includes(name))
+        .map(([, object]) => new Box3().setFromObject(object)),
   };
 }

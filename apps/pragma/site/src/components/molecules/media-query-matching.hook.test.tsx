@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BREAKPOINT_LG, BREAKPOINT_MD, useIsMediaQueryMatching } from './media-query-matching.hook';
 
@@ -10,9 +11,10 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 interface FakeMediaQueryList {
   matches: boolean;
-  addEventListener: (event: 'change', listener: () => void) => void;
-  removeEventListener: (event: 'change', listener: () => void) => void;
+  addEventListener: (event: string, listener: () => void) => void;
+  removeEventListener: (event: string, listener: () => void) => void;
   _fire: () => void;
+  _countListeners: () => number;
 }
 
 function setMatchMedia(list: FakeMediaQueryList): void {
@@ -24,18 +26,19 @@ function setMatchMedia(list: FakeMediaQueryList): void {
 }
 
 function makeFakeMediaQuery(isInitiallyMatching: boolean): FakeMediaQueryList {
-  const listeners = new Set<() => void>();
+  const listeners = new Map<() => void, string>();
   const list: FakeMediaQueryList = {
     matches: isInitiallyMatching,
-    addEventListener: (_event, listener) => {
-      listeners.add(listener);
+    addEventListener: (event, listener) => {
+      listeners.set(listener, event);
     },
-    removeEventListener: (_event, listener) => {
-      listeners.delete(listener);
+    removeEventListener: (event, listener) => {
+      if (listeners.get(listener) === event) listeners.delete(listener);
     },
     _fire: () => {
-      for (const listener of listeners) listener();
+      for (const [listener, event] of listeners) if (event === 'change') listener();
     },
+    _countListeners: () => listeners.size,
   };
   return list;
 }
@@ -107,6 +110,27 @@ describe('useIsMediaQueryMatching', () => {
       list._fire();
     });
     expect(isLast).toBe(true);
+  });
+
+  it('stops listening to the MediaQueryList once unmounted', () => {
+    const list = makeFakeMediaQuery(false);
+    setMatchMedia(list);
+    act(() => {
+      root.render(<Probe query="(min-width: 640px)" sink={() => undefined} />);
+    });
+    expect(list._countListeners()).toBe(1);
+
+    act(() => root.render(null));
+    expect(list._countListeners()).toBe(0);
+  });
+
+  it('answers no match on a server, where no screen can be measured', () => {
+    setMatchMedia(makeFakeMediaQuery(true));
+    const answers: boolean[] = [];
+    renderToString(
+      <Probe query="(min-width: 768px)" sink={(isMatching) => answers.push(isMatching)} />,
+    );
+    expect(answers).toEqual([false]);
   });
 
   it('exposes the BREAKPOINT_MD and BREAKPOINT_LG named constants', () => {

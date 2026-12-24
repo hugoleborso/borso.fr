@@ -81,6 +81,30 @@ const OTHER_COMPOSITION = {
   createdAt: '2026-10-02T00:00:00.000Z',
 };
 
+const TAKE = {
+  id: 'take-1',
+  songId: SONG.id,
+  sessionId: 'session-1',
+  memberId: 'member-1',
+  authorName: 'Hugo',
+  objectKey: 'take/song-1/take-1.webm',
+  contentType: 'audio/webm',
+  durationSeconds: 200,
+  recordedAt: '2026-10-24T18:00:00.000Z',
+  createdAt: '2026-10-24T18:00:00.000Z',
+  commentCount: 0,
+};
+
+const TAKE_SESSION = {
+  id: TAKE.sessionId,
+  kind: 'concert',
+  date: TAKE.recordedAt,
+  venue: 'Le Petit Bain',
+  capacity: null,
+  friendsCountPerMember: {},
+  preparedConcertId: null,
+};
+
 const PREVIEW_URL = 'https://cdnt-preview.dzcdn.net/api/1/1/c/8/a/0/c8a6.mp3?hdnea=exp=1';
 
 function answerSongApi(
@@ -103,8 +127,9 @@ function answerSongApi(
   }
   if (pathname === '/api/mastery/defaults') return jsonResponse({ defaults: [] });
   if (pathname.startsWith('/api/mastery/')) return jsonResponse({ overrides: [], history: [] });
-  if (pathname === '/api/takes') return jsonResponse({ takes: [] });
-  if (pathname === '/api/sessions') return jsonResponse({ sessions: [] });
+  if (pathname === '/api/takes') return jsonResponse({ takes: [TAKE] });
+  if (pathname === `/api/takes/${TAKE.id}/comments`) return jsonResponse({ comments: [] });
+  if (pathname === '/api/sessions') return jsonResponse({ sessions: [TAKE_SESSION] });
   return new Response(null, { status: 404 });
 }
 
@@ -188,7 +213,7 @@ describe('song page', () => {
     );
     expect(within(header).queryByText('F#m')).toBeNull();
     expect(title.classList.contains('wrap-anywhere')).toBe(true);
-    expect(title.classList.contains('line-clamp-3')).toBe(true);
+    expect(title.className).not.toMatch(/line-clamp|truncate/);
 
     fireEvent.click(within(header).getByRole('link', { name: 'Edit' }));
     expect(await screen.findByText('Song edit form')).toBeTruthy();
@@ -223,9 +248,48 @@ describe('song page', () => {
     expect(screen.queryByRole('button', { name: 'Practised' })).toBeNull();
   });
 
-  it('shows the comments inline, then the lineup as chips with no mastery', async () => {
-    renderSongPage();
+  it('keeps the comments in their own tab, first lines on the page and whole in the viewer', async () => {
+    renderSongPage('?tab=notes');
     expect(await screen.findByText('Count in four.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Notes' }));
+
+    const viewer = await screen.findByRole('dialog', { name: 'Notes' });
+    expect(within(viewer).getByText('Count in four.').closest('[data-text-viewer]')).not.toBeNull();
+  });
+
+  it('opens the whole chart at the chosen transposition, and only there lets it slide', async () => {
+    renderSongPage('?tab=chords');
+    const transpose = await screen.findByRole('group', { name: 'Transpose' });
+    fireEvent.click(within(transpose).getByRole('button', { name: 'Transpose up' }));
+    expect(document.querySelector('[data-text-viewer]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Chord chart' }));
+
+    const viewer = await screen.findByRole('dialog', { name: 'Chord chart' });
+    expect(viewer.querySelector('[data-text-viewer]')).not.toBeNull();
+    expect(viewer.querySelector('[data-chord="A#"]')).not.toBeNull();
+  });
+
+  it('shows one player in the Links tab and none on Info', async () => {
+    renderSongPage();
+    await screen.findByRole('heading', { name: 'Get Lucky' });
+    expect(document.querySelector('iframe')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Links' }));
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+  });
+
+  it('pins the listen buttons and the tabs with the title', async () => {
+    renderSongPage();
+    const title = await screen.findByRole('heading', { name: 'Get Lucky' });
+    const header = title.closest('header');
+    if (header === null) throw new Error('no page header');
+    expect(within(header).getByRole('list', { name: 'Listen' })).toBeTruthy();
+    expect(within(header).getAllByRole('tab')).toHaveLength(5);
+  });
+
+  it('shows the lineup as chips with no mastery', async () => {
+    renderSongPage();
     const lineup = await screen.findByRole('region', { name: 'Default lineup' });
     expect(within(lineup).getByRole('img', { name: 'Bass' })).toBeTruthy();
     expect(within(lineup).getByRole('img', { name: 'Hugo' })).toBeTruthy();
@@ -260,6 +324,8 @@ describe('song page', () => {
 
     const sketchLink = await screen.findByRole('link', { name: 'Open the sketch' });
     expect(sketchLink.getAttribute('href')).toBe(`/compos/${LINKING_COMPOSITION.id}/sketch`);
+    expect(within(sketchLink).getByText('Open the sketch').className).toContain('max-sm:sr-only');
+    expect(sketchLink.parentElement?.querySelector('p')).not.toBeNull();
   });
 
   it('offers no sketch link when no composition links the song', async () => {
@@ -272,20 +338,31 @@ describe('song page', () => {
     expect(screen.queryByRole('link', { name: 'Open the sketch' })).toBeNull();
   });
 
-  it('opens on the Info tab and moves between Info, Chords and Takes', async () => {
+  it('opens on the Info tab and moves between its five tabs', async () => {
     renderSongPage();
     await screen.findByRole('heading', { name: 'Get Lucky' });
-    await screen.findByRole('tab', { name: 'Takes (0)' });
+    await screen.findByRole('tab', { name: 'Takes (1)' });
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Info',
+      'Notes',
       'Chords',
-      'Takes (0)',
+      'Takes (1)',
+      'Links',
     ]);
     expect(screen.getByRole('tab', { name: 'Info' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Takes (0)' }));
-    expect(await screen.findByRole('heading', { name: 'Takes' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Takes (0)' }).getAttribute('aria-selected')).toBe(
+    fireEvent.click(screen.getByRole('tab', { name: 'Takes (1)' }));
+    expect(await screen.findByRole('button', { name: 'Upload' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Takes' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Takes (1)' }).getAttribute('aria-selected')).toBe(
       'true',
+    );
+  });
+
+  it('says the date and the venue of each take, which the page does not say', async () => {
+    renderSongPage('?tab=takes');
+    const take = await screen.findByRole('button', { name: /3:20/ });
+    await waitFor(() =>
+      expect(take.textContent).toMatch(/24.*2026.*Le Petit Bain\s· 3:20\s· Hugo$/),
     );
   });
 
@@ -295,9 +372,13 @@ describe('song page', () => {
     expect(screen.getByRole('tab', { name: 'Info' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('opens on the Takes tab when the address selects a take', async () => {
+  it('opens the take the address selects in its sheet, over the Takes tab', async () => {
     renderSongPage('?take=take-1');
-    await screen.findByRole('heading', { name: 'Get Lucky' });
-    expect(screen.getByRole('tab', { name: /^Takes/ }).getAttribute('aria-selected')).toBe('true');
+    const sheet = await screen.findByRole('dialog', { name: 'Take' });
+    expect(within(sheet).getByRole('heading', { name: 'Get Lucky' })).toBeTruthy();
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

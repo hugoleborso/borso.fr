@@ -25,7 +25,7 @@ describe('ProposalCard', () => {
     container.remove();
   });
 
-  it('shows the exact draft in a preformatted block, keeping its line breaks', () => {
+  it('shows its chips and its title above what it holds', () => {
     act(() => {
       root.render(
         <ProposalCard
@@ -34,8 +34,6 @@ describe('ProposalCard', () => {
           priorityLabel="Priorité haute"
           priorityTone="danger"
           dateLabel="Expire le lun. 5 oct."
-          whyHtml="<p>Conflit avec l'appel</p>"
-          draft={'Bonjour,\nje décale.'}
           onLongPress={() => undefined}
         >
           <button type="button">slot</button>
@@ -43,9 +41,9 @@ describe('ProposalCard', () => {
       );
     });
     expect(container.querySelector('h2')?.textContent).toBe('Déplacer le bloc Umbrella');
-    expect(container.querySelector('pre')?.textContent).toBe('Bonjour,\nje décale.');
-    expect(container.textContent).toContain("Conflit avec l'appel");
-    expect(container.textContent).toContain('Brouillon');
-    expect(container.querySelector('button')?.textContent).toBe('slot');
+    expect(container.textContent).toContain('Priorité hauteActionExpire le lun. 5 oct.');
+    expect(container.textContent).toContain('slot');
+    const title = container.querySelector('h2')?.closest('[data-long-text]');
+    expect(title?.parentElement?.className).toContain('var(--screen-frame-height)');
   });
 });

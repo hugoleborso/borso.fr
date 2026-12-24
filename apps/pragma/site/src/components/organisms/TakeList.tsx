@@ -11,11 +11,14 @@ import { formatDuration } from '../molecules/song-duration.utils';
 import {
   describeTakeRow,
   type ListedTakeSummary,
+  isSessionNamedInRow,
   type SessionSummary,
+  type TakeListPage,
   type TakeListRow,
 } from './take-list.core';
 
 export interface TakeListProps {
+  readonly page: TakeListPage;
   readonly rows: readonly TakeListRow<ListedTakeSummary>[];
   readonly sessions: readonly SessionSummary[];
   readonly selectedTakeId: string | null;
@@ -30,6 +33,7 @@ const ROW_CLASS = 'border-rule bg-paper';
 
 // @FollowsBlueprint organism-presentational
 export function TakeList({
+  page,
   rows,
   sessions,
   selectedTakeId,
@@ -37,6 +41,7 @@ export function TakeList({
   onRetry,
 }: TakeListProps): JSX.Element {
   const { t, i18n } = useTranslation();
+  const isSessionNamed = isSessionNamedInRow(page);
 
   if (rows.length === 0) {
     return <p className="text-ink-soft italic text-meta m-0">{t('takes.empty')}</p>;
@@ -46,11 +51,17 @@ export function TakeList({
     <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
       {rows.map((row) => {
         const view = describeTakeRow(row, sessions);
-        const summary = [
+        const sessionFacts = [
           formatSessionDate(row.recordedAt, i18n.language),
           view.session.venue ?? t(view.session.key),
+        ];
+        const summary = [
+          ...(isSessionNamed ? sessionFacts : []),
           ...(view.durationSeconds === null ? [] : [formatDuration(view.durationSeconds)]),
           ...(view.author === null ? [] : [view.author.name ?? t('takes.formerMember')]),
+          ...(view.commentCount === null
+            ? []
+            : [t('takes.commentCount', { count: view.commentCount })]),
         ].join(SEPARATOR);
         const isSelected = row.id === selectedTakeId;
         return (
@@ -75,11 +86,6 @@ export function TakeList({
               <span className="flex flex-1 min-w-0 items-center gap-2 min-h-11 text-meta text-ink-soft">
                 <Icon name="cloudOff" size="sm" />
                 <span className="min-w-0 break-words">{summary}</span>
-              </span>
-            )}
-            {view.commentCount === null ? null : (
-              <span className="text-meta text-ink-soft shrink-0">
-                {t('takes.commentCount', { count: view.commentCount })}
               </span>
             )}
             {view.isPending ? (

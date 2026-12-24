@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { assertAdminChangeIsAllowed, assertPasswordCanBeReplaced } from './admin-change.core';
@@ -78,6 +79,7 @@ export async function getPortraitKey(memberId: string): Promise<string> {
 
 export async function listTeam(): Promise<readonly TeamMemberView[]> {
   const [rows, firstAdminKey] = await Promise.all([listMemberRows(), findFirstAdminKey()]);
+  addWideEventFields({ 'team.member_count': rows.length });
   return projectTeam(rows, firstAdminKey);
 }
 
@@ -93,6 +95,10 @@ async function getTeamMember(memberId: string): Promise<TeamMemberView> {
 }
 
 export async function changeAdminRight(change: AdminRightChange): Promise<TeamMemberView> {
+  addWideEventFields({
+    'team.changed_member_id': change.memberId,
+    'team.is_admin': change.isAdmin,
+  });
   assertCompetitionIsOpen(change.now);
   const target = await getTeamMember(change.memberId);
   assertAdminChangeIsAllowed({ actorId: change.actorId, target, isAdmin: change.isAdmin });

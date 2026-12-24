@@ -7,6 +7,7 @@ import { projectStreaksForTool } from '../streaks/streaks.core';
 import { recordPresence } from '../streaks/presences.service';
 import { readStreaks } from '../streaks/streaks.service';
 import { readStudiesOverviewForTool } from '../studies/studies.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { changePassword } from '../auth/credentials.service';
 export { removeCalendarFeed, saveCalendarFeed } from '../calendar-feeds/calendar-feeds.service';
@@ -35,6 +36,10 @@ export async function readSignedInMember(memberId: string): Promise<SignedInMemb
     getMembersSortedByFirstName(),
     listCalendarFeeds(memberId),
   ]);
+  addWideEventFields({
+    'me.has_credential': credential !== null,
+    'calendar_feed.listed': calendarFeeds.length,
+  });
   if (credential === null) return null;
   const member = members.find((candidate) => candidate.id === memberId);
   if (member === undefined) return null;
@@ -100,6 +105,7 @@ export async function updateMeForTool(
   contact: ContactChanges,
 ): Promise<MeToolUpdateOutcome> {
   const { updated } = confirmUpdate(actor.memberId, contact);
+  addWideEventFields({ 'me.changed': updated });
   if (updated.length === 0) return { kind: 'refused', error: 'empty-update' };
   const saved = await saveOwnContactDetails(actor.memberId, contact);
   if (saved.kind !== 'ok') return { kind: 'refused', error: 'unknown-member' };

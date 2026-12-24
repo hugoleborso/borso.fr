@@ -16,7 +16,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream pb-[env(safe-area-inset-bottom)]">
       <header className="mx-auto flex w-full max-w-lg shrink-0 items-center justify-between gap-2 px-4 pt-3">
-        <a href="/" className="flex items-center gap-1.5 text-lg font-black">
+        <a href="/" className="flex min-h-11 items-center gap-1.5 text-lg font-black">
           <TreasureIcon className="h-7 w-7" />
           {t('appName')}
         </a>
@@ -32,7 +32,7 @@ export function AppShell({ children }: AppShellProps) {
                   void switchLocale(locale);
                 }}
                 className={clsx(
-                  'min-h-11 rounded-pill border-2 border-ink px-3 text-xs font-extrabold',
+                  'min-h-11 min-w-11 rounded-pill border-2 border-ink px-3 text-xs font-extrabold',
                   isCurrent ? 'bg-peel' : 'bg-cream',
                 )}
               >

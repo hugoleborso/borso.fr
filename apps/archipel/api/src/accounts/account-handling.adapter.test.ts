@@ -50,6 +50,7 @@ vi.mock('./accounts.repository', () => ({
   movePlayerRecords,
 }));
 
+vi.mock('../helpers/observability/wide-event.adapter', () => ({ addWideEventFields: vi.fn() }));
 vi.mock('./account-email.setup', () => ({
   sendingAccountEmailFrom: () => SEND_ACCOUNT_EMAIL,
 }));

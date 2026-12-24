@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isAnyTextSaveRefused,
   isInFlightSaveSuperseded,
   buildLatestTextSaveState,
   type LatestTextSaveEvent,
@@ -141,5 +142,15 @@ describe('isInFlightSaveSuperseded', () => {
     });
     const state = reduceLatestTextSave(inFlight, { kind: 'typed', text: 'Intro long' });
     expect(isInFlightSaveSuperseded(state)).toBe(true);
+  });
+});
+
+describe('isAnyTextSaveRefused', () => {
+  it('is true once one text of several was refused', () => {
+    expect(isAnyTextSaveRefused(['saved', 'failed'])).toBe(true);
+  });
+
+  it('is false while every text is saved, waiting or on its way', () => {
+    expect(isAnyTextSaveRefused(['saved', 'unsaved', 'saving'])).toBe(false);
   });
 });

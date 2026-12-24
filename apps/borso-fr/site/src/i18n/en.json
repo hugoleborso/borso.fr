@@ -31,18 +31,23 @@
       "twelve-labours": "The twelve labours of Borso"
     },
     "date-request": {
-      "message": "Date requests are no longer available on borso.fr - hugs all the same",
+      "message": "No more date requests here. Hugs all the same.",
       "close": "Close"
     }
   },
   "twelve-labours": {
     "project": {
       "label": "The project",
-      "description": "Twelve challenges a year, one a month. The list is fixed in January and written up as the year goes."
+      "description": "Twelve challenges a year, one a month, set in January and written up as I go."
     },
     "title": {
       "first-line": "The twelve",
       "second-line": "labours"
+    },
+    "tabs": {
+      "label": "Month or year",
+      "month": "The month",
+      "year": "The year"
     },
     "hero": {
       "edition-label": "Edition",
@@ -53,19 +58,11 @@
       "one-shot": "One-off",
       "remaining": "Remaining"
     },
-    "filmstrip": {
-      "heading": "The year in twelve chapters",
-      "hint": "click to bring into focus"
-    },
     "featured": {
-      "label": "Month in focus · {{month}}/{{year}}",
       "score_one": "{{completed}} of {{total}} completed",
       "score_other": "{{completed}} of {{total}} completed",
       "cover-alt": "Cover {{month}}",
       "note": "“{{note}}”"
-    },
-    "footer": {
-      "credit": "borso.fr · the twelve labours"
     },
     "status": {
       "done": "Completed",
@@ -141,7 +138,7 @@
         "june": {
           "monte-cristo": {
             "title": "The Monte-Cristo (5 km swim)",
-            "note": "The sea race was cancelled — 5 km in a pool instead, then views over the calanques."
+            "note": "Sea race cancelled: 5 km in a pool instead, then views over the calanques."
           }
         },
         "july": {
@@ -174,7 +171,7 @@
         "october": {
           "free-diving": {
             "title": "20 m free diving",
-            "note": "10 m in the dive pit (the permitted maximum) ; 50 m dynamic alongside. Wonderful — and easier than expected."
+            "note": "10 m in the pit (the maximum), 50 m dynamic. Wonderful, easier than expected."
           }
         },
         "november": {
@@ -206,7 +203,7 @@
         "february": {
           "early-nights": {
             "title": "In bed at 11pm, lights out at 11.30pm (six days out of seven)",
-            "note": "Three weeks out of four. A real change of life ; good to wake up without an alarm."
+            "note": "Three weeks out of four. A real change of life; good to wake with no alarm."
           },
           "pragma-dates": {
             "title": "Find and book two gigs for Pragma",
@@ -246,13 +243,13 @@
           },
           "montecristo": {
             "title": "Finish the Montecristo",
-            "note": "A 5 km open-water swim in Marseille with Salomé. My neck was wrecked coming out."
+            "note": "A 5 km open-water swim in Marseille with Salomé. My neck was wrecked after."
           }
         },
         "july": {
           "half-marathon": {
             "title": "Half marathon under 1h35",
-            "note": "First attempt in early July: blew up in the heat. Target revised from 1h30 to 1h35 for the second attempt at the end of July."
+            "note": "Early July: blew up in the heat. 1h30 became 1h35 for a second try, end of July."
           },
           "catan-championship": {
             "title": "Take part in the French Catan championship"
@@ -294,15 +291,13 @@
     "brandmark": "Borso’s Atelier · Est. 1999",
     "title": "Mondrian",
     "generator-tag": "— Generator —",
-    "subtitle-before-de-stijl": "A studio for composing in the manner of",
-    "subtitle-de-stijl": "De Stijl",
-    "subtitle-after-de-stijl": ": rectangles, primary colors, and the deliberate quiet between them.",
     "rail": {
       "label": "Studio controls",
       "open": "Studio",
       "close": "Close"
     },
     "section": {
+      "legend": "Studio sections",
       "composition": "Composition",
       "palette": "Palette",
       "animation": "Animation"
@@ -420,15 +415,6 @@
     "action": {
       "compose": "Compose",
       "download": "Download"
-    },
-    "credit": {
-      "heading": "Studio note",
-      "body": "Each composition is generated from a single seed.",
-      "hint-fine": "Press space to compose anew",
-      "hint-coarse": "Tap the painting to compose anew",
-      "tail-before-cascade": ". Hold a palette to sit with it; switch to",
-      "tail-cascade": "Cascade",
-      "tail-after-cascade": "to let the room rearrange itself."
     },
     "stage": {
       "work-number": "Composition · {{number}}",

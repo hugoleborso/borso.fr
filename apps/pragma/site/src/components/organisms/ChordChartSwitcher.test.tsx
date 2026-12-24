@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { stubLayout } from '../molecules/layout.test-utils';
 import { ChordChartSwitcher, type SwitchableChart } from './ChordChartSwitcher';
 
 declare global {
@@ -73,6 +74,35 @@ describe('ChordChartSwitcher', () => {
     });
     expect(onPick).toHaveBeenCalledWith(0);
   });
+
+  it.each(['paper', 'stage'] as const)(
+    'offers a select in place of pills that do not fit on one line, on %s',
+    (tone) => {
+      const restoreLayout = stubLayout({ clientWidth: 291, scrollWidth: 653 });
+      const onPick = vi.fn();
+      act(() => {
+        root.render(
+          <ChordChartSwitcher
+            charts={[EVERY_INSTRUMENT, GUITAR_SOLO]}
+            instruments={INSTRUMENTS}
+            shownIndex={1}
+            onPick={onPick}
+            tone={tone}
+          />,
+        );
+      });
+      const select = container.querySelector('select');
+      if (select === null) throw new Error('no select');
+      expect([...select.options].map((option) => option.text)).toEqual(['Chords', 'Guitare']);
+      select.value = '0';
+      act(() => {
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(onPick).toHaveBeenCalledExactlyOnceWith(0);
+      expect(select.parentElement?.classList.contains('bg-stage-bg')).toBe(tone === 'stage');
+      restoreLayout();
+    },
+  );
 
   it('draws nothing for a song with one chart', () => {
     act(() => {

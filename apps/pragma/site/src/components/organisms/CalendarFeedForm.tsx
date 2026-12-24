@@ -12,6 +12,7 @@ import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { Sheet } from '../molecules/Sheet';
 import type { CalendarFeedSummary } from '../../lib/queries/me.queries';
 import {
   type CalendarFeedFormMode,
@@ -70,10 +71,9 @@ function CalendarFeedList({
 
 interface AddressFieldProps {
   readonly onSave: (address: string) => Promise<void>;
-  readonly onCancel: (() => void) | null;
 }
 
-function AddressField({ onSave, onCancel }: AddressFieldProps): JSX.Element {
+function AddressField({ onSave }: AddressFieldProps): JSX.Element {
   const { t } = useTranslation();
   const [hasPasteFailed, setHasPasteFailed] = useState(false);
   const form = useForm({
@@ -132,7 +132,7 @@ function AddressField({ onSave, onCancel }: AddressFieldProps): JSX.Element {
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
-            placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+            placeholder="https://…/basic.ics"
             maxLength={CALENDAR_FEED_ADDRESS_MAX_LENGTH}
             value={field.state.value}
             onChange={(event) => field.handleChange(event.target.value)}
@@ -141,7 +141,7 @@ function AddressField({ onSave, onCancel }: AddressFieldProps): JSX.Element {
           />
         )}
       </form.Field>
-      <div className="flex flex-wrap items-center gap-3 mt-1">
+      <div className="mt-1">
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
           {([canSubmit, isSubmitting]) => (
             <Button
@@ -154,11 +154,6 @@ function AddressField({ onSave, onCancel }: AddressFieldProps): JSX.Element {
             </Button>
           )}
         </form.Subscribe>
-        {onCancel === null ? null : (
-          <Button icon="close" type="button" variant="quiet" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
-        )}
       </div>
     </form>
   );
@@ -174,17 +169,26 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
     setIsAdding(isAddressFieldKeptOpen(outcome));
   };
   const mode = selectCalendarFeedFormMode(props.feeds.length, isAdding);
+  const isAddressSheetOpen = mode === 'adding';
   const labelOf = (feed: CalendarFeedSummary): string =>
     feed.name ?? t('account.calendarFeedUnnamed', { position: props.feeds.indexOf(feed) + 1 });
   const addButton = (
-    <Button icon="plus" type="button" variant="secondary" onClick={() => setIsAdding(true)}>
-      {t('account.calendarFeedAdd')}
-    </Button>
+    <div>
+      <Button icon="plus" type="button" variant="secondary" onClick={() => setIsAdding(true)}>
+        {t('account.calendarFeedAdd')}
+      </Button>
+    </div>
   );
+  const errorLine =
+    props.error === null ? null : (
+      <p className="text-danger text-meta m-0" role="alert">
+        {props.error}
+      </p>
+    );
   const fieldByMode: Readonly<Record<CalendarFeedFormMode, JSX.Element | null>> = {
-    entering: <AddressField onSave={saveAndClose} onCancel={null} />,
-    adding: <AddressField onSave={saveAndClose} onCancel={() => setIsAdding(false)} />,
-    listing: <div>{addButton}</div>,
+    entering: <AddressField onSave={saveAndClose} />,
+    adding: addButton,
+    listing: addButton,
     full: (
       <p className="m-0 text-meta text-ink-soft">
         {t('account.calendarFeedsFull', { count: props.feeds.length })}
@@ -203,6 +207,18 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
         />
       )}
       {fieldByMode[mode]}
+      {isAddressSheetOpen ? (
+        <Sheet
+          title={t('account.calendarFeedAdd')}
+          label={t('account.calendarFeedAdd')}
+          onClose={() => setIsAdding(false)}
+        >
+          <div className="flex flex-col gap-3">
+            <AddressField onSave={saveAndClose} />
+            {errorLine}
+          </div>
+        </Sheet>
+      ) : null}
       {feedToRemove === null ? null : (
         <ConfirmDialog
           question={t('account.calendarFeedRemoveQuestion', { name: labelOf(feedToRemove) })}
@@ -214,11 +230,7 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
           onCancel={() => setFeedToRemove(null)}
         />
       )}
-      {props.error === null ? null : (
-        <p className="text-danger text-meta m-0" role="alert">
-          {props.error}
-        </p>
-      )}
+      {isAddressSheetOpen ? null : errorLine}
       {props.message === null ? null : (
         <p className="text-meta text-ink-soft m-0" role="status">
           {props.message}

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { MonoNote } from '../components/atoms/MonoNote';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { ConfirmedBibCard } from '../components/organisms/ConfirmedBibCard';
@@ -29,7 +30,7 @@ export function ConfirmationPage() {
   const isRegistrationMissing = registration.isSuccess && myRegistration === null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
+    <Screen>
       <Show when={signedIn.isSuccess && account === null}>
         <SignInPanel place="account" />
       </Show>
@@ -58,6 +59,6 @@ export function ConfirmationPage() {
         <MonoNote>{t('confirmation.no-registration')}</MonoNote>
         <ActionLink href={selectRegistrationPath(null)}>{t('payment.go-to-shotgun')}</ActionLink>
       </Show>
-    </div>
+    </Screen>
   );
 }

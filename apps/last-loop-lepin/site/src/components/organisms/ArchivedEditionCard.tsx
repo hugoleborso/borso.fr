@@ -11,15 +11,9 @@ import { ButtonLink } from '../atoms/ButtonLink';
 import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { StandingMark } from '../molecules/StandingMark';
 
 const STANDING_ICON_SIZE_PX = 44;
-
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'common.loop-short',
-  finisher: 'live.where.finisher',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
 
 interface ArchivedEditionCardProps {
   readonly edition: RaceEditionDto;
@@ -83,7 +77,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
                   <span className="w-7 shrink-0 font-semibold tabular-nums">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">
+                  <span className="min-w-0 flex-1 break-words font-semibold leading-tight">
                     {entry.runner.displayName}
                   </span>
                   <span
@@ -92,7 +86,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
                       isOutStanding(standing) ? 'text-rust' : 'text-ink',
                     )}
                   >
-                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                    <StandingMark standing={standing} />
                   </span>
                 </a>
               </li>

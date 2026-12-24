@@ -10,6 +10,7 @@ import {
 import type { AllowedUploadContentType } from '@domain/chart-upload.core';
 import type { PresignedGetUrl, PresignedPutUrl, UploadsBucketSource } from './uploads.types';
 import { UPLOAD_URL_EXPIRES_SECONDS } from './uploads.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const MILLISECONDS_PER_SECOND = 1_000;
 
@@ -43,6 +44,10 @@ export interface MintObjectUploadParams {
 }
 
 export async function mintObjectUpload(params: MintObjectUploadParams): Promise<PresignedPutUrl> {
+  addWideEventFields({
+    'upload.content_type': params.contentType,
+    'upload.content_length': params.contentLength,
+  });
   const uploadUrl = await presignPutObject({
     objectKey: params.objectKey,
     contentType: params.contentType,
@@ -71,6 +76,7 @@ export async function deleteStoredObjects(
   objectKeys: readonly string[],
 ): Promise<StoredObjectDeletion> {
   try {
+    addWideEventFields({ 'upload.deleted_objects': objectKeys.length });
     return { failedObjectKeys: await deleteObjects(objectKeys), failureName: null };
   } catch (error) {
     return { failedObjectKeys: objectKeys, failureName: readFailureName(error) };
@@ -89,7 +95,9 @@ async function resolveReadSource(objectKey: string): Promise<UploadsBucketSource
   );
   if (!canReadFromProduction) return 'own';
   const isInOwnBucket = await isStoredInOwnBucket(objectKey);
-  return isInOwnBucket ? 'own' : 'production';
+  const source = isInOwnBucket ? 'own' : 'production';
+  addWideEventFields({ 'upload.read_source': source });
+  return source;
 }
 
 export async function mintChartGetUrl(params: MintChartGetUrlParams): Promise<PresignedGetUrl> {

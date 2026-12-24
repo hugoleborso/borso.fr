@@ -1,7 +1,12 @@
-import { readSection, summarizePage } from '@domain/markdown-page.core';
+import {
+  listNamedPaths,
+  type NamedPages,
+  readSection,
+  summarizePage,
+} from '@domain/markdown-page.core';
 import { CONTAINED_HEADING, HEADING_PREFIXES } from '../memory/computed-sections.core';
 
-export interface Page {
+export interface Page extends NamedPages {
   readonly path: string;
   readonly title: string;
   readonly type: string;
@@ -40,6 +45,19 @@ export function hideHandWrittenCopy(body: string): string {
   const contained = readSection(body, CONTAINED_HEADING);
   const hasComputedContainment = contained !== null && contained !== '';
   return hasComputedContainment ? removeSection(body, HAND_WRITTEN_COPY_HEADING) : body;
+}
+
+export function listPathsOfPage(page: Page): string[] {
+  return [
+    page.path,
+    ...page.outgoingLinks,
+    ...page.incomingLinks,
+    ...Object.values(page.frontMatter).flatMap(listNamedPaths),
+  ];
+}
+
+export function applyStoredTitle(page: Page): Page {
+  return { ...page, title: page.pageTitles?.[page.path] ?? page.title };
 }
 
 // @FollowsBlueprint core-projection

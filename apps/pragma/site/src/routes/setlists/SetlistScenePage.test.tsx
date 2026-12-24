@@ -296,6 +296,12 @@ describe('SetlistScenePage', () => {
     );
   });
 
+  it('marks the part of the scene that scrolls as the viewer of its chart', () => {
+    const scrollBody = container.querySelector('dialog [style*="font-size"]');
+    expect(scrollBody?.textContent).toContain('Take five');
+    expect(scrollBody?.matches('[data-text-viewer]')).toBe(true);
+  });
+
   it('renders the chart of the song being played', () => {
     expect(container.textContent).toContain('Take five');
   });

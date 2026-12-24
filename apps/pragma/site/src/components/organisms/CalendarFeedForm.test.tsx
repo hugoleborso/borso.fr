@@ -57,7 +57,9 @@ describe('CalendarFeedForm', () => {
     expect(
       screen.getByRole('link', { name: 'Open Google Calendar settings' }).getAttribute('href'),
     ).toBe(GOOGLE_CALENDAR_SETTINGS_ADDRESS);
-    expect(screen.getByLabelText('Secret iCal address')).not.toBeNull();
+    expect(screen.getByLabelText('Secret iCal address').getAttribute('placeholder')).toBe(
+      'https://…/basic.ics',
+    );
     expect(screen.queryByRole('list')).toBeNull();
   });
 
@@ -90,6 +92,16 @@ describe('CalendarFeedForm', () => {
     expect(screen.queryByLabelText('Secret iCal address')).toBeNull();
   });
 
+  it('opens the address in a sheet, the calendars and the add button staying on the page', () => {
+    renderForm({ feeds: TWO_FEEDS });
+    const list = screen.getByRole('list', { name: 'Connected calendars' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a calendar' }));
+    const sheet = screen.getByRole('dialog', { name: 'Add a calendar' });
+    expect(sheet.contains(screen.getByLabelText('Secret iCal address'))).toBe(true);
+    expect(list.isConnected).toBe(true);
+    expect(sheet.contains(list)).toBe(false);
+  });
+
   it('opens the address field to add one more calendar', async () => {
     const onSave = vi.fn(async () => await Promise.resolve('saved' as const));
     renderForm({ feeds: TWO_FEEDS, onSave });
@@ -111,7 +123,7 @@ describe('CalendarFeedForm', () => {
     const [removeWork] = screen.getAllByRole('button', { name: 'Remove' });
     if (removeWork === undefined) throw new Error('no Remove button');
     fireEvent.click(removeWork);
-    expect(screen.getByText(/Remove the calendar Work\?/)).not.toBeNull();
+    expect(screen.getByText(/Remove Work\?/)).not.toBeNull();
     const confirmButtons = screen.getAllByRole('button', { name: 'Remove' });
     const confirm = confirmButtons.at(-1);
     if (confirm === undefined) throw new Error('no confirm button');

@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#49'
 fix-commits: [01e8a281d5, e065cd169c, b5c02e572e, self]
 eradication-level: 1
-eradication-paths: [scripts/vitest-coverage-gate.ts, eslint-rules/impurity.js]
+eradication-paths: [scripts/vitest-coverage-gate.ts, lint-rules/impurity.js]
 time-to-detect: days
 tags: [ci, gates, pre-commit, github-actions, vitest, eslint, drift]
-zone: eslint-rules/impurity.js
+zone: lint-rules/impurity.js
 recurs: none (first entry on a rule held in two hand-written copies; later pairs joined the same check)
 ---
 
@@ -23,7 +23,7 @@ Each copy read correctly on its own (found by the PR #49 audit).
 | The rule | Copy A | Copy B | What the maintainer saw | Expected |
 | --- | --- | --- | --- | --- |
 | Paths that make the architecture map stale | `.husky/pre-commit`, a `grep -E` | `.github/workflows/architecture.yml`, a YAML list | a commit touching only `blueprint-utils.ts` reached CI with a stale map | the map regenerated |
-| Suffixes that must ship a tested sibling | `eslint-rules/impurity.js`, a regex | every app's `vitest.config.ts`, `coverage.include` | a `.schema.ts` with no test caught by a coverage number and no rule naming it | one rule naming it |
+| Suffixes that must ship a tested sibling | `lint-rules/impurity.js`, a regex | every app's `vitest.config.ts`, `coverage.include` | a `.schema.ts` with no test caught by a coverage number and no rule naming it | one rule naming it |
 | Text of the "browse the map" link | the workflow's comment body | the guard deciding whether to rewrite it | the comment renotified everyone on every push | one notification |
 | Fields of a journey feature | the model in `architecture-journeys.ts` | the projection in `architecture-page.ts` | the overview entry vanished from every feature | the overview entry shown |
 
@@ -34,7 +34,7 @@ Each copy read correctly on its own (found by the PR #49 audit).
     - The workflow's YAML listed `blueprint-utils.ts` and the hook's `grep -E` did not.
       - A path was added to one list and not to the other. Each list was written in its consumer's dialect and neither file could import the other.
   - A `.schema.ts` had a coverage gate and no rule naming it.
-    - `TESTED_FILE_PATTERN` and the configs' `coverage.include` disagreed by one suffix on the day both were written. Today the rule reads (`eslint-rules/impurity.js:2`):
+    - `TESTED_FILE_PATTERN` and the configs' `coverage.include` disagreed by one suffix on the day both were written. Today the rule reads (`lint-rules/impurity.js:2`):
 
       ```js
       const TESTED_FILE_PATTERN = /\.(core|utils|adapter|schema)\.tsx?$/;   // copy A
@@ -81,7 +81,7 @@ than text, and failing loudly when an extraction read nothing.
 
 ## Eradication
 
-**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `eslint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/check-coupled-lists.sh` is deleted. `scripts/check-app-registration.sh` refuses an app whose `vitest.config.ts` writes its own coverage block.
+**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `lint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/check-coupled-lists.sh` is deleted. `scripts/check-app-registration.sh` refuses an app whose `vitest.config.ts` writes its own coverage block.
 
 The rung recorded below is what held before; it is gone.
 
@@ -110,7 +110,7 @@ added to `TESTED_FILE_PATTERN` alone. It exited 1, once per app:
 ```
 
 **Proposed:** subtract the suffix pair as the other two were. Export the
-suffix list from one module that `eslint-rules/impurity.js` builds its regex
+suffix list from one module that `lint-rules/impurity.js` builds its regex
 from, and add a shared coverage preset that every `vitest.config.ts` imports
 and that builds `coverage.include` from the same list. A suffix then has one
 place to land, section 2 of `check-coupled-lists.sh` can be deleted, and a

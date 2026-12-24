@@ -29,42 +29,46 @@ export function VoteProposalRow(props: VoteProposalRowProps): JSX.Element {
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       data-dragging={isDragging}
-      className="flex items-center gap-2 rounded-lg border border-rule bg-leaf px-3 py-2 touch-none"
+      className="flex flex-wrap items-center justify-end gap-x-2 rounded-lg border border-rule bg-leaf px-3 py-2 touch-none"
     >
-      <IconButton
-        icon="drag"
-        label={t('voting.dragHandle')}
-        size="sm"
-        className="shrink-0 cursor-grab text-ink-faint"
-        {...attributes}
-        {...listeners}
-      />
-      <span className="w-6 text-right tabular-nums text-ink-soft">{props.position + 1}</span>
-      <span className="flex-1 min-w-0 truncate text-ink">{props.title}</span>
-      <PointsBadge points={props.points} />
-      <IconButton
-        variant="quiet"
-        disabled={props.isFirst}
-        onClick={props.onMoveUp}
-        icon="chevD"
-        label={t('voting.moveUp')}
-        className="rotate-180"
-      />
-      <IconButton
-        variant="quiet"
-        disabled={props.isLast}
-        onClick={props.onMoveDown}
-        icon="chevD"
-        label={t('voting.moveDown')}
-      />
-      <IconButton
-        variant="quiet"
-        onClick={props.onRemove}
-        icon="close"
-        label={t('voting.removeFromProposal')}
-      />
+      <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+        <IconButton
+          icon="drag"
+          label={t('voting.dragHandle')}
+          size="sm"
+          className="shrink-0 cursor-grab text-ink-faint"
+          {...attributes}
+          {...listeners}
+        />
+        <span className="w-6 text-right tabular-nums text-ink-soft">{props.position + 1}</span>
+        <span className="min-w-0 flex-1 break-words text-ink">{props.title}</span>
+        <PointsBadge points={props.points} />
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <IconButton
+          variant="quiet"
+          disabled={props.isFirst}
+          onClick={props.onMoveUp}
+          icon="chevD"
+          label={t('voting.moveUp')}
+          className="rotate-180"
+        />
+        <IconButton
+          variant="quiet"
+          disabled={props.isLast}
+          onClick={props.onMoveDown}
+          icon="chevD"
+          label={t('voting.moveDown')}
+        />
+        <IconButton
+          variant="quiet"
+          onClick={props.onRemove}
+          icon="close"
+          label={t('voting.removeFromProposal')}
+        />
+      </div>
     </li>
   );
 }

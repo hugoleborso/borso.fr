@@ -17,7 +17,7 @@ import {
 
 const REPOSITORY_ROOT = process.cwd();
 const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-defects.md');
-const SCAN_DIRECTORIES = ['apps', 'infra', 'eslint-rules'];
+const SCAN_DIRECTORIES = ['apps', 'infra', 'lint-rules'];
 function readAdoptions(): readonly BlueprintAdoption[] {
   const followerCounts = new Map<string, number>();
   const adoptions: BlueprintAdoption[] = [];

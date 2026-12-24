@@ -5,11 +5,8 @@
 // @FollowsBlueprint test-node-adapter
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { type ExternalFetcher, resolveSpotifyTrackId, type SpotifyState } from './spotify.adapter';
-
-const wideEvent = vi.hoisted(() => ({ addWideEventFields: vi.fn() }));
-
-vi.mock('../helpers/observability/wide-event.adapter', () => wideEvent);
 
 const ISRC = 'USQX91300108';
 const TRACK_ID = '2Foc5Q5nqNiosCNqttzHof';
@@ -51,9 +48,11 @@ const tokenThenRefusedSearch: ExternalFetcher = (url) =>
       : jsonResponse({ tracks: { items: [{ id: TRACK_ID }] } }, 429),
   );
 
-function captureRecordedFailures() {
-  wideEvent.addWideEventFields.mockClear();
-  return wideEvent.addWideEventFields;
+async function resolveInWideEvent(...input: Parameters<typeof resolveSpotifyTrackId>) {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  const found = await runInWideEvent({}, async () => await resolveSpotifyTrackId(...input));
+  const writtenEvent: unknown = JSON.parse(String(write.mock.calls[0]?.[0]));
+  return { found, writtenEvent };
 }
 
 afterEach(() => {
@@ -70,10 +69,9 @@ describe('resolveSpotifyTrackId', () => {
   });
 
   it('never reads a parameter the environment does not name', async () => {
-    const recordedFailures = captureRecordedFailures();
     const fetcher = vi.fn(tokenThenSearch([{ id: TRACK_ID }]));
     const readParameter = vi.fn(readsParameter('id-1:secret-1'));
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher,
       state: freshState(),
       readParameter,
@@ -81,21 +79,20 @@ describe('resolveSpotifyTrackId', () => {
     expect(found).toBeNull();
     expect(readParameter).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
-    expect(recordedFailures).not.toHaveBeenCalled();
+    expect(writtenEvent).not.toHaveProperty(['spotify.failure']);
   });
 
   it('asks nothing when the named parameter holds no usable pair', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS_PARAMETER', PARAMETER_NAME);
-    const recordedFailures = captureRecordedFailures();
     const fetcher = vi.fn(tokenThenSearch([{ id: TRACK_ID }]));
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher,
       state: freshState(),
       readParameter: readsParameter(undefined),
     });
     expect(found).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
-    expect(recordedFailures).not.toHaveBeenCalled();
+    expect(writtenEvent).not.toHaveProperty(['spotify.failure']);
   });
 
   it('reads the credential from the parameter the environment names', async () => {
@@ -193,24 +190,22 @@ describe('resolveSpotifyTrackId', () => {
 
   it('answers nothing when the credential is refused, whatever the body carries', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
-    const recordedFailures = captureRecordedFailures();
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher: refusedTokenThenSearch,
       state: freshState(),
     });
     expect(found).toBeNull();
-    expect(recordedFailures).not.toHaveBeenCalled();
+    expect(writtenEvent).not.toHaveProperty(['spotify.failure']);
   });
 
   it('answers nothing when the grant is malformed', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
-    const recordedFailures = captureRecordedFailures();
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher: () => Promise.resolve(jsonResponse({ nothing: 'useful' })),
       state: freshState(),
     });
     expect(found).toBeNull();
-    expect(recordedFailures).not.toHaveBeenCalled();
+    expect(writtenEvent).not.toHaveProperty(['spotify.failure']);
   });
 
   it('answers nothing when the search is refused, even carrying a track it will not use', async () => {
@@ -233,39 +228,51 @@ describe('resolveSpotifyTrackId', () => {
 
   it('answers nothing when the parameter store refuses, rather than failing the write', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS_PARAMETER', PARAMETER_NAME);
-    const recordedFailures = captureRecordedFailures();
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher: tokenThenSearch([{ id: TRACK_ID }]),
       state: freshState(),
       readParameter: () => Promise.reject(new Error('ParameterNotFound')),
     });
     expect(found).toBeNull();
-    expect(recordedFailures).toHaveBeenCalledExactlyOnceWith({
+    expect(writtenEvent).toMatchObject({
       'spotify.failure': ['Error'],
-      'spotify.failure_message': ['ParameterNotFound'],
+      'spotify.failure_code': [],
+      'spotify.failure_stack': [expect.stringContaining('spotify.adapter.test.ts')],
     });
+    expect(JSON.stringify(writtenEvent)).not.toContain('ParameterNotFound');
   });
 
   it('answers nothing when the network itself fails', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
-    const recordedFailures = captureRecordedFailures();
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher: () => Promise.reject(new Error('getaddrinfo ENOTFOUND')),
       state: freshState(),
     });
     expect(found).toBeNull();
-    expect(recordedFailures).toHaveBeenCalledOnce();
+    expect(writtenEvent).toMatchObject({ 'spotify.failure': [expect.any(String)] });
   });
 
   it('answers nothing when a response body is not the json it claims', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
-    const recordedFailures = captureRecordedFailures();
-    const found = await resolveSpotifyTrackId([ISRC], {
+    const { found, writtenEvent } = await resolveInWideEvent([ISRC], {
       fetcher: () => Promise.resolve(new Response('<html>nope', { status: 200 })),
       state: freshState(),
     });
     expect(found).toBeNull();
-    expect(recordedFailures).toHaveBeenCalledOnce();
+    expect(writtenEvent).toMatchObject({ 'spotify.failure': [expect.any(String)] });
+  });
+
+  it('records both calls and their statuses on the wide event', async () => {
+    vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
+    const { writtenEvent } = await resolveInWideEvent([ISRC], {
+      fetcher: tokenThenRefusedSearch,
+      state: freshState(),
+    });
+    expect(writtenEvent).toMatchObject({
+      'spotify.calls': 2,
+      'spotify.token_status_code': 200,
+      'spotify.status_code': 429,
+    });
   });
 
   it('falls back to its own state and clock when the caller names neither', async () => {

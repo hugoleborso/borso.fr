@@ -1,14 +1,15 @@
 /** @Feature songs */
 
-import { useMemo } from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { SongListenProvider } from '../../lib/listen-links.utils';
+import { SONG_LINK_PROVIDER_LABEL_KEY } from '../../routes/catalog/song-links.core';
+import { ExternalLink } from '../atoms/ExternalLink';
 import { IconButton } from '../atoms/IconButton';
-import { SongEmbed } from '../molecules/SongEmbed';
-import { resolveEmbed } from '../../lib/embed.utils';
 
 export interface SongExternalLinkValue {
   readonly url: string;
-  readonly provider: 'spotify' | 'deezer' | 'youtube' | 'other';
+  readonly provider: SongListenProvider;
   readonly comment: string;
 }
 
@@ -20,21 +21,21 @@ interface SongExternalLinksProps {
 // @FollowsBlueprint organism-presentational
 export function SongExternalLinks({ links, onRemove }: SongExternalLinksProps): JSX.Element | null {
   const { t } = useTranslation();
-  const embeds = useMemo(
-    () => links.map((link) => ({ link, embed: resolveEmbed(link.url) })),
-    [links],
-  );
-  if (embeds.length === 0) return null;
+  if (links.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-2 mt-3">
-      {embeds.map(({ link, embed }, index) => (
-        <li
-          key={link.url}
-          className="relative bg-paper border border-rule rounded-md p-2 flex items-start gap-2"
-        >
-          <div className="flex-1 min-w-0">
-            <SongEmbed embed={embed} title={`${link.provider}-${link.url}`} />
-          </div>
+    <ul
+      // eslint-disable-next-line borso/no-vertical-scroll-container -- the links, the one list of a section whose page does not scroll
+      className="m-0 mt-2 flex min-h-0 list-none flex-col overflow-y-auto overscroll-contain p-0"
+    >
+      {links.map((link, index) => (
+        <li key={link.url} className="flex min-h-11 items-center gap-2 text-meta">
+          <span className="shrink-0 font-medium text-ink">
+            {t(SONG_LINK_PROVIDER_LABEL_KEY[link.provider])}
+          </span>
+          <ExternalLink
+            address={link.url}
+            className="flex min-h-11 min-w-0 flex-1 items-center break-all text-accent hover:underline"
+          />
           <IconButton
             icon="trash"
             variant="danger"

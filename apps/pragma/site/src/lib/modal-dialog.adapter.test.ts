@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { focusFirstField, openDialogOnAttach } from './modal-dialog.adapter';
+import { focusFirstField, holdFocusOnAttach, openDialogOnAttach } from './modal-dialog.adapter';
 
 interface StubbedDialog {
   readonly dialog: HTMLDialogElement;
@@ -94,6 +94,43 @@ describe('focusFirstField', () => {
     const dialog = document.createElement('dialog');
     expect(() => {
       focusFirstField(dialog);
+    }).not.toThrow();
+  });
+});
+
+function heldSheet(): { sheet: HTMLElement; save: HTMLButtonElement; field: HTMLInputElement } {
+  const sheet = sheetWith('<input id="title" /><button id="save">Save</button>');
+  sheet.tabIndex = -1;
+  const save = sheet.querySelector<HTMLButtonElement>('#save');
+  const field = sheet.querySelector<HTMLInputElement>('#title');
+  if (save === null || field === null) throw new Error('no control');
+  holdFocusOnAttach(sheet);
+  return { sheet, save, field };
+}
+
+describe('holdFocusOnAttach', () => {
+  it('starts on the first field, and takes the focus of a button turned off, without scrolling', async () => {
+    const { sheet, save, field } = heldSheet();
+    expect(document.activeElement).toBe(field);
+    const focus = vi.spyOn(sheet, 'focus');
+    save.focus();
+    save.disabled = true;
+    await vi.waitFor(() => expect(document.activeElement).toBe(sheet));
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    sheet.remove();
+  });
+
+  it('leaves the focus on a field when a button beside it is turned off', async () => {
+    const { sheet, save, field } = heldSheet();
+    save.disabled = true;
+    await Promise.resolve();
+    expect(document.activeElement).toBe(field);
+    sheet.remove();
+  });
+
+  it('does nothing on the detach call React makes with null', () => {
+    expect(() => {
+      holdFocusOnAttach(null);
     }).not.toThrow();
   });
 });

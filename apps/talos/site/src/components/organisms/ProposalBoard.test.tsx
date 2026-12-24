@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 import { act } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import {
@@ -16,6 +16,16 @@ import {
 import { dismissToast } from '../../lib/toast.hook';
 import { ProposalBoard } from './ProposalBoard';
 import { ToastViewport } from './ToastViewport';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 interface StoredProposal {
   slug: string;
@@ -211,7 +221,9 @@ describe('« Talos propose », the proposals', () => {
     expect(sentDecisions).toEqual([{ decision: 'acceptee' }]);
     expect(findButton(tree, 'Accepter : Envoyer le CV')).toBeUndefined();
     expect(tree.container.textContent).toContain('Propositions\n0');
-    expect(tree.container.textContent).toContain('Rien à décider. Talos repassera ce soir.');
+    expect(tree.container.querySelector('[data-proposal-list] p')?.textContent).toBe(
+      'Rien à décider',
+    );
     act(() => {
       findButton(tree, 'Annuler')?.click();
     });
@@ -294,7 +306,7 @@ describe('« Talos propose », the proposals', () => {
     tree.unmount();
   });
 
-  it('reopens a proposal decided earlier from the history, and folds an expired one', async () => {
+  it('opens expired and decided proposals in one history sheet, and reopens a decided one from it', async () => {
     fetchStub = serveBoard({
       proposals: [
         buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle'),
@@ -306,12 +318,22 @@ describe('« Talos propose », the proposals', () => {
       drafts: [],
     });
     const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'Revenir sur ma décision') !== undefined);
-    expect(tree.container.textContent).toContain('Expirée (1)');
+    await flushUntil(() => findButton(tree, 'Historique (2)') !== undefined);
+    expect(tree.container.textContent).not.toContain('Vieux sujet');
+    act(() => {
+      findButton(tree, 'Historique (2)')?.click();
+    });
+    const rows = [...tree.container.querySelectorAll('dialog li')].map((row) => row.textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(/Réserver la salle.*Refusée|Refusée.*Réserver la salle/),
+      expect.stringMatching(/Vieux sujet.*Expirée|Expirée.*Vieux sujet/),
+    ]);
     act(() => {
       findButton(tree, 'Revenir sur ma décision')?.click();
     });
     await flushUntil(() => findButton(tree, 'Accepter : Réserver la salle') !== undefined);
+    expect(tree.container.querySelector('dialog')).toBeNull();
+    expect(findButton(tree, 'Historique (1)')).toBeDefined();
     tree.unmount();
   });
 
@@ -388,6 +410,23 @@ describe('« Talos propose », the ready drafts', () => {
     const deletions = fetchStub?.calls.filter((request) => request.method === 'DELETE') ?? [];
     expect(deletions.map((request) => new URL(request.url).pathname)).toEqual(['/api/drafts/neuf']);
     expect(findButton(tree, 'Annuler')).toBeUndefined();
+    tree.unmount();
+  });
+
+  it('offers no history over the drafts, even with a decided proposal', async () => {
+    const tree = await openDrafts({
+      proposals: [buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle')],
+      drafts: [
+        buildDraft('ancien', 'pret', '2026-10-01'),
+        buildDraft('neuf', 'pret', '2026-10-05'),
+      ],
+    });
+    await flushUntil(() => findButton(tree, 'Propositions\n0') !== undefined);
+    expect(findButton(tree, 'Historique (1)')).toBeUndefined();
+    act(() => {
+      findButton(tree, 'Propositions\n0')?.click();
+    });
+    expect(findButton(tree, 'Historique (1)')).toBeDefined();
     tree.unmount();
   });
 

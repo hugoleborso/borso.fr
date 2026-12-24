@@ -1,5 +1,9 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
+import { SegmentedChoice } from '../atoms/SegmentedChoice';
+import { Show } from '../atoms/Show';
 import { CreateEditionForm } from './CreateEditionForm';
 import {
   selectCreateFormTitleKey,
@@ -17,19 +21,37 @@ interface SetupPanelProps {
 
 // @FollowsBlueprint organism-presentational
 export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
+  const { t } = useTranslation();
+  const [view, setView] = useState<'current' | 'new'>('current');
+  const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
-      {listPresent(selectEditableEdition(currentEdition)).map((edition) => (
-        <EditionEditForm key={edition.slug} edition={edition} />
-      ))}
-      <CreateEditionForm
-        currentEdition={currentEdition}
-        titleKey={selectCreateFormTitleKey(currentEdition)}
-        now={now}
-      />
-      {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
-        <StartedEditionCard key={edition.slug} edition={edition} locale={locale} />
-      ))}
+      <Show when={currentEdition !== null}>
+        <SegmentedChoice
+          label={t('admin.tab.setup')}
+          options={[
+            { value: 'current', label: t('admin.setup.current-edition-title') },
+            { value: 'new', label: t('admin.setup.new-edition-title') },
+          ]}
+          selected={view}
+          onSelect={setView}
+        />
+      </Show>
+      <Show when={isCurrentShown}>
+        {listPresent(selectEditableEdition(currentEdition)).map((edition) => (
+          <EditionEditForm key={edition.slug} edition={edition} />
+        ))}
+        {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
+          <StartedEditionCard key={edition.slug} edition={edition} locale={locale} />
+        ))}
+      </Show>
+      <Show when={!isCurrentShown}>
+        <CreateEditionForm
+          currentEdition={currentEdition}
+          titleKey={selectCreateFormTitleKey(currentEdition)}
+          now={now}
+        />
+      </Show>
     </>
   );
 }

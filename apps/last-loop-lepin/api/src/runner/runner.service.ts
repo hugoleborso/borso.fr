@@ -20,6 +20,7 @@ import {
   setRunnerBib,
 } from './runner.repository';
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
@@ -59,6 +60,7 @@ export async function createRunnerAsDto(input: CreateRunnerInput): Promise<Runne
 
 // @FollowsBlueprint service-orchestration
 export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
+  addWideEventFields({ 'runner.has_bib': input.bib != null });
   const runner: Runner = {
     editionSlug: input.editionSlug,
     slug: input.slug,
@@ -92,7 +94,9 @@ export async function getRunner(editionSlug: string, runnerSlug: string): Promis
 }
 
 export async function listRunners(editionSlug: string): Promise<readonly Runner[]> {
-  return listRunnersForEdition(editionSlug);
+  const runners = await listRunnersForEdition(editionSlug);
+  addWideEventFields({ 'runner.listed': runners.length });
+  return runners;
 }
 
 /**
@@ -103,7 +107,7 @@ export async function listRunners(editionSlug: string): Promise<readonly Runner[
  */
 export async function listRunnersAsDto(editionSlug: string): Promise<readonly RunnerDto[]> {
   const cdnHost = readPhotosCdnHost();
-  const runners = await listRunnersForEdition(editionSlug);
+  const runners = await listRunners(editionSlug);
   return runners.map((runner) => toRunnerDto(runner, cdnHost));
 }
 
@@ -161,7 +165,7 @@ async function insertUnderFirstFreeSlug(
     const candidate = { ...runner, slug };
     if (await didInsertConfirmedRunner(executor, candidate)) return candidate;
   }
-  throw new RunnerAlreadyExistsError(`no free slug for "${runner.displayName}"`);
+  throw new RunnerAlreadyExistsError(`no free slug left in edition "${runner.editionSlug}"`);
 }
 
 function selectFreeBib(input: ConfirmRunnerInput, takenBibs: readonly number[]): number {
@@ -193,6 +197,7 @@ export async function createConfirmedRunner(
   input: ConfirmRunnerInput,
 ): Promise<ConfirmedRunner> {
   const takenBibs = await listClaimedBibs(executor, input.editionSlug);
+  addWideEventFields({ 'runner.kind': input.kind, 'runner.claimed_bibs': takenBibs.length });
   const runner = await insertUnderFirstFreeSlug(executor, {
     ...input,
     photoKey: null,

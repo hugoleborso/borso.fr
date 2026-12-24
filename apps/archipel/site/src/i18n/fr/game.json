@@ -133,6 +133,7 @@
     "receiveCard": "Demander une carte {{card}}",
     "giveCard": "Reprendre une carte {{card}}",
     "confirmCounterWith": "Conclure avec {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "ownOffer": "Ton offre. Tu donnes {{given}}. Tu reçois {{received}}.",
     "counterReceived": "{{name}} fait une contre-offre. Tu donnes {{given}}. Tu reçois {{received}}.",
     "counterSent": "Contre-offre envoyée à {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
     "cards_one": "{{count}} carte {{card}}",
@@ -147,10 +148,10 @@
     "monopoly": "Monopole",
     "victory-point": "Point de victoire",
     "help": {
-      "knight": "Déplace le Voleur, vole une carte à un voisin et compte pour l’armée la plus puissante.",
+      "knight": "Déplace le Voleur, vole une carte et compte pour la plus grande armée.",
       "road-building": "Te donne jusqu’à 2 routes gratuites à poser ce tour-ci.",
       "year-of-plenty": "Prend dans la banque 2 ressources de ton choix, même identiques.",
-      "monopoly": "Prend à tous les autres joueurs toutes leurs cartes d’une ressource de ton choix.",
+      "monopoly": "Prend à tous les autres leurs cartes d’une ressource de ton choix.",
       "victory-point": "Vaut 1 point dans ta main, sans jamais être jouée."
     }
   },

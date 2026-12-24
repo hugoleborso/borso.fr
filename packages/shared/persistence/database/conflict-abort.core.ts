@@ -100,6 +100,38 @@ export function retryingConflictAbortsOf<
   });
 }
 
+export type MeasureCall = <Answer>(call: () => Promise<Answer>) => Promise<Answer>;
+
+function measuringStatement<Rows, Values>(
+  start: () => StartedStatement<Rows, Values>,
+  measure: MeasureCall,
+): RetriedStatement<Rows, Values> {
+  return {
+    // eslint-disable-next-line unicorn/no-thenable -- Drizzle awaits a postgres.js statement or calls its values(), and a statement starts only then, so the measured one must be a lazy thenable too
+    then: (onFulfilled, onRejected) =>
+      measure(async () => await start()).then(onFulfilled, onRejected),
+    values: async () => await measure(async () => await start().values()),
+  };
+}
+
+export function measuringCallsOf<
+  Client extends { unsafe: UnsafeStatementRunner; begin: TransactionRunner },
+>(client: Client, measure: MeasureCall): Client {
+  return new Proxy(client, {
+    get(target, property, receiver): unknown {
+      if (property === 'unsafe') {
+        return (...statement: Parameters<Client['unsafe']>) =>
+          measuringStatement(() => target.unsafe(...statement), measure);
+      }
+      if (property === 'begin') {
+        return async (...transaction: Parameters<Client['begin']>) =>
+          await measure(async () => await target.begin(...transaction));
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+}
+
 export async function retryOnConflictAbort<Result>(
   operation: () => Promise<Result>,
   retries: number,

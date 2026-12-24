@@ -9,6 +9,7 @@ import {
 import { getEditionSettings } from '../edition/edition-settings.service';
 import {
   buildTeamViews,
+  type EditionFacts,
   getAllocation,
   getClaimedRequestAmong,
   readEditionAllocation,
@@ -24,8 +25,14 @@ import {
   findShotgunRequest,
   findTeam,
 } from './registration.repository';
-import type { RegistrationView, ShotgunRequestRecord } from './registration.types';
+import type {
+  ParticipantClaim,
+  RegistrationView,
+  ShotgunRequestRecord,
+} from './registration.types';
+import { hasClaimedRequest } from './shotgun-claim.core';
 import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export {
@@ -48,22 +55,45 @@ export async function replaceMyProfile(
   return replaceAccountProfile(accountId, profile, now);
 }
 
+interface AccountPlace {
+  readonly claim: ParticipantClaim;
+  readonly facts: EditionFacts;
+}
+
+async function readAccountPlace(
+  accountId: string,
+  editionSlug: string,
+  now: Date,
+): Promise<AccountPlace> {
+  const claim = await findParticipantClaim(editionSlug, accountId);
+  if (claim === null) throw refuseRegistration('not-registered');
+  const facts = await readEditionFacts(editionSlug, now);
+  if (hasClaimedRequest(facts.requests, claim.shotgunRequestId)) return { claim, facts };
+  const latest = await findParticipantClaim(editionSlug, accountId);
+  const hasMovedSince = latest !== null && latest.shotgunRequestId !== claim.shotgunRequestId;
+  return hasMovedSince ? readAccountPlace(accountId, editionSlug, now) : { claim, facts };
+}
+
 // @FollowsBlueprint service-read-model
 export async function getMyRegistration(
   accountId: string,
   editionSlug: string,
   now: Date,
 ): Promise<RegistrationView> {
-  const claim = await findParticipantClaim(editionSlug, accountId);
-  if (claim === null) throw refuseRegistration('not-registered');
-  const facts = await readEditionFacts(editionSlug, now);
+  const { claim, facts } = await readAccountPlace(accountId, editionSlug, now);
   const request = getClaimedRequestAmong(facts.requests, claim.shotgunRequestId);
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   const teamViews = await buildTeamViews(team === null ? [] : [team], [request], facts);
+  const allocation = getAllocation(facts, request.id);
+  addWideEventFields({
+    'registration.request_id': request.id,
+    'registration.role': claim.role,
+    'registration.status': allocation.status,
+  });
   return projectRegistrationView({
     request,
     role: claim.role,
-    allocation: getAllocation(facts, request.id),
+    allocation,
     settings: facts.settings,
     bib:
       request.runnerSlug === null ? null : (facts.bibByRunnerSlug.get(request.runnerSlug) ?? null),

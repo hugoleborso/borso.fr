@@ -20,6 +20,7 @@ import {
   judgeSessionCookie,
   type SessionCookieVerdict,
 } from './session-cookie.utils';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { readClientAddress } from '@borso/shared/http/client-address';
 export { isCookieSecure } from './auth.environment';
@@ -83,6 +84,12 @@ export async function attemptSignIn(params: AttemptSignInParams): Promise<SignIn
       params.password,
     ),
   });
+  addWideEventFields({
+    'auth.attempts': attempt.attemptCount,
+    'auth.is_rate_limited': isLimited,
+    'auth.sign_in': decision.kind,
+    'auth.has_credential': credential !== null,
+  });
   if (decision.kind === 'refused') return decision;
   await deleteSignInAttempts(addressHash);
   return {
@@ -100,7 +107,14 @@ export async function readSessionVerdict(
     findOperatorCredential(OPERATOR_CREDENTIAL_ID),
     findSigningKey(SIGNING_KEY_ID),
   ]);
-  return judgeSessionCookie({ cookieValue, signingKey, credential, nowMillis: now.getTime() });
+  const verdict = judgeSessionCookie({
+    cookieValue,
+    signingKey,
+    credential,
+    nowMillis: now.getTime(),
+  });
+  addWideEventFields({ 'auth.session': verdict });
+  return verdict;
 }
 
 export async function isOperatorSignedIn(

@@ -12,6 +12,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { UploadsBucketSource } from './uploads.types';
+import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 
 let cachedClient: S3Client | null = null;
 
@@ -88,7 +89,10 @@ export function hasProductionUploadsBucket(): boolean {
 export async function isStoredInOwnBucket(objectKey: string): Promise<boolean> {
   const bucket = readBucketOf('own');
   try {
-    await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: objectKey }));
+    await measureOutboundCall(
+      'object_store',
+      async () => await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: objectKey })),
+    );
     return true;
   } catch (error) {
     if (error instanceof NotFound) return false;
@@ -107,11 +111,15 @@ function splitIntoBatches(objectKeys: readonly string[]): string[][] {
 }
 
 async function deleteOneBatch(bucket: string, objectKeys: readonly string[]): Promise<string[]> {
-  const answer = await getClient().send(
-    new DeleteObjectsCommand({
-      Bucket: bucket,
-      Delete: { Objects: objectKeys.map((objectKey) => ({ Key: objectKey })), Quiet: true },
-    }),
+  const answer = await measureOutboundCall(
+    'object_store',
+    async () =>
+      await getClient().send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: objectKeys.map((objectKey) => ({ Key: objectKey })), Quiet: true },
+        }),
+      ),
   );
   return (
     answer.Errors?.flatMap((failure) => (failure.Key === undefined ? [] : [failure.Key])) ?? []

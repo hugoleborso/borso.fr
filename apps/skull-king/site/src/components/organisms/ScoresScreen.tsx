@@ -5,6 +5,7 @@ import {
   selectRound,
   selectScoredRounds,
   selectStandings,
+  selectWinnerIds,
 } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat, isMySeat } from '@site/lib/my-games.core';
@@ -15,8 +16,8 @@ import { hasUnbalancedClosedRound } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
-import { NamedMark } from '../atoms/NamedMark';
 import { ScreenHeader } from '../atoms/ScreenHeader';
+import { SectionTabs } from '../atoms/SectionTabs';
 import { RankingTile } from '../molecules/RankingTile';
 import { ScoreGrid } from '../molecules/ScoreGrid';
 import { ShareButton } from '../molecules/ShareButton';
@@ -30,6 +31,8 @@ export interface ScoresScreenProps {
   readonly onRematch: (joinCode: string) => void;
 }
 
+type ScoresTab = 'ranking' | 'rounds';
+
 interface OpenCell {
   readonly roundNumber: number;
   readonly playerId: string;
@@ -42,73 +45,77 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
   const claimSeat = useClaimSeat(game.joinCode);
   const accountId = useMe().data?.id ?? null;
   const isClaimable = canClaimSeat(game, accountId);
+  const [tab, setTab] = useState<ScoresTab>('ranking');
   const [openCell, setOpenCell] = useState<OpenCell | null>(null);
   const standings = selectStandings(game);
   const leaderIds = selectLeaderIds(standings);
+  const winnerIds = selectWinnerIds(game, leaderIds);
+  const isRankingShown = tab === 'ranking';
   const isFinished = game.phase === 'finished';
   const isBlocked = hasUnbalancedClosedRound(game);
-  const winners = game.players.filter((player) => leaderIds.includes(player.id));
   const openRound = openCell === null ? null : selectRound(game, openCell.roundNumber);
   const openPlayer = game.players.find((player) => player.id === openCell?.playerId);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      <header className="px-4 pt-4 pb-3">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <ScreenHeader title={t('common.scores')}>
           <ShareButton joinCode={game.joinCode} variant="surface" />
         </ScreenHeader>
       </header>
 
-      {isFinished ? (
-        <section
-          aria-label={t('scores.winner')}
-          className="flex flex-col items-center gap-2 px-4 pb-4"
-        >
-          <Glyph name="crown" className="size-8 text-accent" />
-          <div className="flex flex-wrap justify-center gap-4">
-            {winners.map((winner) => (
-              <NamedMark
-                key={winner.id}
-                avatar={winner.avatar}
-                color={winner.color}
-                name={winner.name}
-                size="big"
-                layout="under"
-                nameStyle="title"
-                emphasis="ringed"
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4">
-        {standings.map((standing) => (
-          <RankingTile
-            key={standing.player.id}
-            standing={standing}
-            isLeader={leaderIds.includes(standing.player.id)}
-            isMine={isMySeat(standing.player, accountId)}
-            claimLabel={isClaimable ? t('account.claimSeat') : null}
-            onClaim={() => {
-              if (accountId === null) return;
-              claimSeat.mutate({ playerId: standing.player.id, accountId });
-            }}
-          />
-        ))}
-      </ol>
-
-      <div className="flex-1 sm:px-4">
-        <ScoreGrid
-          players={game.players}
-          rounds={selectScoredRounds(game)}
-          onOpenCell={(roundNumber, playerId) => {
-            setOpenCell({ roundNumber, playerId });
-          }}
+      <div className="px-4">
+        <SectionTabs
+          label={t('common.scores')}
+          tabs={[
+            { id: 'ranking', label: t('scores.ranking') },
+            {
+              id: 'rounds',
+              label: t('scores.rounds'),
+              alert: isBlocked ? t('scores.unbalanced') : null,
+            },
+          ]}
+          selectedId={tab}
+          onSelect={setTab}
         />
       </div>
 
-      <footer className="sticky bottom-0 flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
+      {isRankingShown ? (
+        <div role="tabpanel" aria-label={t('scores.ranking')} className="flex-1 pt-3">
+          <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4">
+            {standings.map((standing) => (
+              <RankingTile
+                key={standing.player.id}
+                standing={standing}
+                isLeader={leaderIds.includes(standing.player.id)}
+                isWinner={winnerIds.includes(standing.player.id)}
+                isMine={isMySeat(standing.player, accountId)}
+                claimLabel={isClaimable ? t('account.claimSeat') : null}
+                onClaim={() => {
+                  if (accountId === null) return;
+                  claimSeat.mutate({ playerId: standing.player.id, accountId });
+                }}
+              />
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          aria-label={t('scores.rounds')}
+          className="flex min-h-28 flex-1 flex-col pt-3 pb-2 sm:px-4"
+        >
+          <ScoreGrid
+            players={game.players}
+            rounds={selectScoredRounds(game)}
+            onOpenCell={(roundNumber, playerId) => {
+              setOpenCell({ roundNumber, playerId });
+            }}
+          />
+        </div>
+      )}
+
+      <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
         <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error)} />
         {isFinished ? (
           <Button

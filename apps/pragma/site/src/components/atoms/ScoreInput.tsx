@@ -3,7 +3,7 @@ import { Input, NumberField } from 'react-aria-components';
 import { toScoreEditText } from './score-input.utils';
 
 const SCORE_INPUT_CLASS =
-  'w-11 min-h-11 appearance-none text-center bg-raised border border-rule-strong rounded-sm text-body py-1 ' +
+  'w-full max-w-11 min-h-11 appearance-none text-center bg-raised border border-rule-strong rounded-sm text-body py-1 ' +
   'outline-none focus:border-accent font-mono';
 
 interface ScoreInputProps {

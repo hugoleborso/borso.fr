@@ -1,10 +1,9 @@
 /** @Feature songs */
 
-import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '../atoms/Input';
+import { composeClassName } from '../atoms/class-name.utils';
 import { SongSearch } from './SongSearch';
 import { deriveTonality } from '@domain/tonality.core';
 import { convertChordsAboveLyrics } from '../../routes/catalog/chords-above-lyrics.core';
@@ -17,8 +16,9 @@ import { SongExternalMetadataPanel } from '../molecules/SongExternalMetadataPane
 import { SongNotesFields } from '../molecules/SongNotesFields';
 import type { LineupEditorMember } from '../molecules/lineup-editor.core';
 import type { LineupMemberRowInstrument } from '../molecules/LineupMemberRow';
-import { FIELD_LABEL_CLASS, LabelledField } from '../atoms/LabelledField';
+import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { SongKeyEnergyFields } from '../molecules/SongKeyEnergyFields';
+import { SongNameFields } from '../molecules/SongNameFields';
 import { SongLineupFields } from '../molecules/SongLineupFields';
 import {
   applyExternalIdentityToDraft,
@@ -28,6 +28,7 @@ import {
 } from '../../routes/catalog/song-draft.core';
 import { withChartCardChanged } from '../../routes/catalog/song-chart-cards.core';
 import {
+  isSectionFillingScreen,
   type SongEditSection,
   toggleLineupInstrument,
 } from '../../routes/catalog/song-edit-page.core';
@@ -50,6 +51,8 @@ interface SongEditFormProps {
 }
 
 const SONG_EDIT_FORM_ID = 'song-edit-form';
+const FILLING_CLASS = 'min-h-0 flex-1';
+
 // @FollowsBlueprint route-form
 export function SongEditForm({
   isNew,
@@ -116,32 +119,19 @@ export function SongEditForm({
         }}
       />
       <form.Field name="title">
-        {(field) => (
-          <LabelledField id="song-title" label={t('catalog.songTitle')}>
-            <Input
-              id="song-title"
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              required
-              maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
-            />
-          </LabelledField>
-        )}
-      </form.Field>
-      <form.Field name="artist">
-        {(field) => (
-          <LabelledField id="song-artist" label={t('catalog.artist')}>
-            <Input
-              id="song-artist"
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
-            />
-          </LabelledField>
+        {(titleField) => (
+          <form.Field name="artist">
+            {(artistField) => (
+              <SongNameFields
+                title={titleField.state.value}
+                artist={artistField.state.value}
+                onTitleChange={titleField.handleChange}
+                onTitleBlur={titleField.handleBlur}
+                onArtistChange={artistField.handleChange}
+                onArtistBlur={artistField.handleBlur}
+              />
+            )}
+          </form.Field>
         )}
       </form.Field>
       <form.Field name="status">
@@ -161,6 +151,17 @@ export function SongEditForm({
           </form.Field>
         )}
       </form.Field>
+      {isExistingSong ? <SongDeleteAction onDelete={onDelete} /> : null}
+    </>
+  );
+
+  const linksPanel = (
+    <>
+      <SongLinkAdder newLinkUrl={newLinkUrl} setNewLinkUrl={setNewLinkUrl} onAdd={addLink}>
+        <form.Field name="links">
+          {(field) => <SongExternalLinks links={field.state.value} onRemove={removeLink} />}
+        </form.Field>
+      </SongLinkAdder>
       <form.Subscribe
         selector={(state) =>
           [
@@ -182,12 +183,6 @@ export function SongEditForm({
           />
         )}
       </form.Subscribe>
-      <SongLinkAdder newLinkUrl={newLinkUrl} setNewLinkUrl={setNewLinkUrl} onAdd={addLink}>
-        <form.Field name="links">
-          {(field) => <SongExternalLinks links={field.state.value} onRemove={removeLink} />}
-        </form.Field>
-      </SongLinkAdder>
-      {isExistingSong ? <SongDeleteAction onDelete={onDelete} /> : null}
     </>
   );
 
@@ -209,18 +204,21 @@ export function SongEditForm({
           />
         )}
       </form.Subscribe>
-      <form.Subscribe selector={(state) => state.values.charts}>
-        {(charts) => (
-          <SongChartFields
-            cards={charts}
-            instruments={instruments}
-            {...(isExistingSong ? { songId } : {})}
-            onCardsChange={updateCharts}
-            onChordproChange={applyChordproText}
-          />
-        )}
-      </form.Subscribe>
     </>
+  );
+
+  const chordsPanel = (
+    <form.Subscribe selector={(state) => state.values.charts}>
+      {(charts) => (
+        <SongChartFields
+          cards={charts}
+          instruments={instruments}
+          {...(isExistingSong ? { songId } : {})}
+          onCardsChange={updateCharts}
+          onChordproChange={applyChordproText}
+        />
+      )}
+    </form.Subscribe>
   );
 
   const notesPanel = (
@@ -257,15 +255,24 @@ export function SongEditForm({
     </form.Field>
   );
 
+  const isFillingScreen = isSectionFillingScreen(section);
   const panelBySection: Readonly<Record<SongEditSection, JSX.Element>> = {
     identity: identityPanel,
+    links: linksPanel,
     music: musicPanel,
+    chords: chordsPanel,
     notes: notesPanel,
     lineup: lineupPanel,
   };
 
   return (
-    <section className="flex max-w-3xl flex-col px-4 py-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen={isFillingScreen ? true : undefined}
+      className={composeClassName(
+        'flex max-w-3xl flex-col px-4 py-2 sm:px-9 sm:py-7',
+        isFillingScreen ? FILLING_CLASS : null,
+      )}
+    >
       <form.Subscribe
         selector={(state) =>
           [state.values.artist, state.values.title, state.canSubmit, state.isSubmitting] as const
@@ -296,7 +303,10 @@ export function SongEditForm({
           event.stopPropagation();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-4 pt-4 pb-8"
+        className={composeClassName(
+          'flex flex-col gap-2 sm:gap-3 sm:pt-4',
+          isFillingScreen ? FILLING_CLASS : null,
+        )}
       >
         {panelBySection[section]}
       </form>

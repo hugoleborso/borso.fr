@@ -10,6 +10,7 @@ const SINGLE_WINNER = 1;
 
 export interface FinalScoreboardProps {
   readonly game: BroadcastGame;
+  readonly areYouSeated: boolean;
   readonly onHome: () => void;
   readonly onRecap: () => void;
   readonly onPlayAgain: () => void;
@@ -19,6 +20,7 @@ export interface FinalScoreboardProps {
 // @FollowsBlueprint organism-presentational
 export function FinalScoreboard({
   game,
+  areYouSeated,
   onHome,
   onRecap,
   onPlayAgain,
@@ -32,10 +34,7 @@ export function FinalScoreboard({
     <div className="relative flex min-h-0 flex-1 flex-col gap-3">
       <BananaRain />
       <section className="shrink-0 rounded-chunk border-[3px] border-ink bg-peel px-4 py-3 text-center shadow-chunk">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-ink-soft">
-          {t('final.title')}
-        </p>
-        <div className="mt-1 flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           {winners.map((winner) => (
             <MonkeyFace
               key={winner.id}
@@ -70,17 +69,19 @@ export function FinalScoreboard({
         <ChunkyButton tone="cream" size="medium" className="min-w-0 flex-1 px-2" onClick={onRecap}>
           {t('final.recap')}
         </ChunkyButton>
-        <ChunkyButton
-          tone="leaf"
-          size="medium"
-          className="min-w-0 flex-1 px-2"
-          disabled={playingAgain}
-          onClick={onPlayAgain}
-        >
-          {t('final.playAgain')}
-        </ChunkyButton>
+        {areYouSeated ? (
+          <ChunkyButton
+            tone="leaf"
+            size="medium"
+            className="min-w-0 flex-1 px-2"
+            disabled={playingAgain}
+            onClick={onPlayAgain}
+          >
+            {t('final.playAgain')}
+          </ChunkyButton>
+        ) : null}
         <ChunkyButton tone="cream" size="medium" className="min-w-0 flex-1 px-2" onClick={onHome}>
-          {t('final.home')}
+          {t('common.home')}
         </ChunkyButton>
       </div>
     </div>

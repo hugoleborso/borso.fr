@@ -5,6 +5,7 @@ import {
   resetMigrationRunnerMockState,
   state,
 } from './helpers/migration-runner-mock.js';
+import { captureWideEvents } from './helpers/written-events.js';
 
 vi.mock('postgres', () => ({
   default: vi.fn(() => makeSql()),
@@ -32,8 +33,37 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+async function failAfterAllTimers(props: typeof baseProps): Promise<{
+  readonly failure: unknown;
+  readonly waitedMilliseconds: number;
+}> {
+  vi.useFakeTimers();
+  try {
+    const startedAt = Date.now();
+    const outcome = handler({ RequestType: 'Create', ResourceProperties: props }).then(
+      () => ({ failure: null, waitedMilliseconds: Date.now() - startedAt }),
+      (error: unknown) => ({ failure: error, waitedMilliseconds: Date.now() - startedAt }),
+    );
+    await vi.runAllTimersAsync();
+    return await outcome;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const uniqueIndexMigration = {
+  ...baseProps,
+  migrations: [
+    {
+      name: '0005_unique_track.sql',
+      sql: 'CREATE UNIQUE INDEX "song_deezer_track_id_idx" ON "song" ("deezer_track_id");',
+    },
+  ],
+};
 
 /**
  * @Blueprint test-handler-mocked-sdk
@@ -403,16 +433,6 @@ describe('migration-runner handler', () => {
     expect(queries).toMatch(/CREATE UNIQUE INDEX ASYNC IF NOT EXISTS bar_idx ON bar \(col\)/);
   });
 
-  const uniqueIndexMigration = {
-    ...baseProps,
-    migrations: [
-      {
-        name: '0005_unique_track.sql',
-        sql: 'CREATE UNIQUE INDEX "song_deezer_track_id_idx" ON "song" ("deezer_track_id");',
-      },
-    ],
-  };
-
   it('Create: waits on the DSQL job an index build returns before recording the migration', async () => {
     state.indexBuildStatuses.set('job-song_deezer_track_id_idx', [
       { status: 'submitted', details: null },
@@ -482,24 +502,6 @@ describe('migration-runner handler', () => {
     expect(state.appliedMigrations.has('0005_unique_track.sql')).toBe(false);
     expect(state.ended).toBe(1);
   });
-
-  async function failAfterAllTimers(props: typeof baseProps): Promise<{
-    readonly failure: unknown;
-    readonly waitedMilliseconds: number;
-  }> {
-    vi.useFakeTimers();
-    try {
-      const startedAt = Date.now();
-      const outcome = handler({ RequestType: 'Create', ResourceProperties: props }).then(
-        () => ({ failure: null, waitedMilliseconds: Date.now() - startedAt }),
-        (error: unknown) => ({ failure: error, waitedMilliseconds: Date.now() - startedAt }),
-      );
-      await vi.runAllTimersAsync();
-      return await outcome;
-    } finally {
-      vi.useRealTimers();
-    }
-  }
 
   it('Create: waits for all index builds against one deadline, not one each', async () => {
     const twoSlowBuilds = {
@@ -634,5 +636,74 @@ describe('migration-runner handler', () => {
       'boom',
     );
     expect(state.ended).toBe(1);
+  });
+});
+
+describe('migration-runner wide event', () => {
+  it('writes the schema, the migrations it applied and none it had already applied', async () => {
+    const readEvents = captureWideEvents();
+
+    await handler({ RequestType: 'Create', ResourceProperties: baseProps });
+    await handler({
+      RequestType: 'Update',
+      PhysicalResourceId: 'dsql-schema:test_app',
+      ResourceProperties: baseProps,
+    });
+
+    const [created, updated] = readEvents();
+    expect(created).toMatchObject({
+      'service.name': 'migration-runner',
+      outcome: 'success',
+      'cloudformation.request_type': 'Create',
+      'migration.schema': 'test_app',
+      'migration.declared': 2,
+      'migration.applied': ['0001_init.sql', '0002_more.sql'],
+    });
+    expect(updated).toMatchObject({
+      'cloudformation.request_type': 'Update',
+      'migration.applied': [],
+    });
+  });
+
+  it('applies no migration when the schema is deleted', async () => {
+    const readEvents = captureWideEvents();
+
+    await handler({
+      RequestType: 'Delete',
+      PhysicalResourceId: 'dsql-schema:test_app',
+      ResourceProperties: baseProps,
+    });
+
+    expect(readEvents()).toMatchObject([
+      { 'cloudformation.request_type': 'Delete', 'migration.applied': [] },
+    ]);
+  });
+
+  it('names the migration whose statement failed', async () => {
+    const readEvents = captureWideEvents();
+    const failure = Object.assign(new Error('missing'), { code: '42P01' });
+    state.rejectOnceWhen = { fragment: 'missing_table', error: failure };
+    const migrations = [{ name: '0001_broken.sql', sql: 'SELECT * FROM missing_table;' }];
+
+    await expect(
+      handler({ RequestType: 'Create', ResourceProperties: { ...baseProps, migrations } }),
+    ).rejects.toThrow('missing');
+
+    expect(readEvents()).toMatchObject([
+      { outcome: 'failed', 'error.code': '42P01', 'migration.failed': '0001_broken.sql' },
+    ]);
+  });
+
+  it('names the migration whose index build failed', async () => {
+    const readEvents = captureWideEvents();
+    state.indexBuildStatuses.set('job-song_deezer_track_id_idx', [
+      { status: 'failed', details: 'Found duplicate key' },
+    ]);
+
+    await expect(
+      handler({ RequestType: 'Create', ResourceProperties: uniqueIndexMigration }),
+    ).rejects.toThrow('Found duplicate key');
+
+    expect(readEvents()).toMatchObject([{ 'migration.failed': '0005_unique_track.sql' }]);
   });
 });

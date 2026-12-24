@@ -6,13 +6,15 @@ import {
   interpolateSight,
   selectViewSight,
   selectWalkedSight,
+  STAGE_FIELD_OF_VIEW,
+  type StageAim,
   type StageSight,
   type WalkKey,
 } from './stage-geometry.core';
 import { selectFlightProgress, selectStepSeconds, selectWalkKey } from './stage-interaction.core';
 
-const LENS = { fieldOfView: 42, aspect: 1, near: 0.05, far: 60 } as const;
-const ORBIT = { maxPolarAngle: 1.5, minDistance: 0.5, maxDistance: 15 } as const;
+const LENS = { fieldOfView: STAGE_FIELD_OF_VIEW, aspect: 1, near: 0.05, far: 60 } as const;
+const ORBIT = { maxPolarAngle: 1.5, minDistance: 0.5, maxDistance: 32 } as const;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const KEYBOARD_OWNERS =
   'input, select, textarea, [role="tab"], [role="radio"], [role="dialog"], [role="menu"]';
@@ -25,7 +27,8 @@ interface StageFlight {
 
 export interface StageCamera {
   readonly camera: PerspectiveCamera;
-  readonly flyTo: (sight: StageSight) => void;
+  readonly flyTo: (aim: StageAim) => void;
+  readonly readAim: () => StageAim;
   readonly resize: (aspect: number) => void;
   readonly advance: (now: number) => void;
   readonly close: () => void;
@@ -43,6 +46,7 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
   const heldKeys = new Map<string, WalkKey>();
   const listening = new AbortController();
   let flight: StageFlight | null = null;
+  let heldAim: StageAim | null = null;
   // Stryker disable next-line BooleanLiteral: equivalent mutant, the key press that starts a walk always sets the pace first.
   let isFast = false;
   let lastStepAt: number | null = null;
@@ -51,9 +55,16 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
     eye: camera.position.clone(),
     target: controls.target.clone(),
   });
+  const letGoOfAim = (): void => {
+    flight = null;
+    heldAim = null;
+  };
   const applySight = ({ eye, target }: StageSight): void => {
+    controls.removeEventListener('change', letGoOfAim);
     camera.position.set(eye.x, eye.y, eye.z);
     controls.target.set(target.x, target.y, target.z);
+    controls.update();
+    controls.addEventListener('change', letGoOfAim);
   };
   const advanceFlight = (now: number): void => {
     if (flight === null) return;
@@ -77,11 +88,8 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
     requestRender();
   };
 
-  applySight(selectViewSight('audience', LENS.aspect));
+  applySight(selectViewSight('audience', LENS.aspect, []));
   controls.addEventListener('change', requestRender);
-  controls.addEventListener('start', () => {
-    flight = null;
-  });
   window.addEventListener(
     'keydown',
     (event) => {
@@ -93,7 +101,7 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
       });
       if (walkKey === null) return;
       event.preventDefault();
-      flight = null;
+      letGoOfAim();
       heldKeys.set(event.key, walkKey);
       requestRender();
     },
@@ -111,18 +119,26 @@ export function openStageCamera(canvas: HTMLElement, requestRender: () => void):
 
   return {
     camera,
-    flyTo: (sight) => {
-      flight = { from: readSight(), towards: sight, startedAt: null };
+    flyTo: (aim) => {
+      heldAim = aim;
+      flight = { from: readSight(), towards: aim(camera.aspect), startedAt: null };
       requestRender();
+    },
+    readAim: () => {
+      const sight = readSight();
+      return heldAim ?? (() => sight);
     },
     resize: (aspect) => {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
+      if (heldAim === null) return;
+      const sight = heldAim(aspect);
+      if (flight === null) applySight(sight);
+      else flight = { ...flight, towards: sight };
     },
     advance: (now) => {
       advanceFlight(now);
       advanceWalk(now);
-      controls.update();
     },
     close: () => {
       listening.abort();

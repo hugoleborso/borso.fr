@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
+import { nameGraph } from './named-texts.core';
 
 const GRAPH_STALE_TIME_MS = 300_000;
 
@@ -44,6 +45,7 @@ export function useGraph(date: string) {
       if (!response.ok) throw new ApiError(response.status, `graph ${response.status}`, null);
       return await response.json();
     },
+    select: nameGraph,
     placeholderData: keepPreviousData,
     staleTime: GRAPH_STALE_TIME_MS,
   });

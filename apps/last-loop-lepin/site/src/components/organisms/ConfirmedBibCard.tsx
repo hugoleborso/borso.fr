@@ -1,5 +1,7 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatRaceDays } from '../../lib/formatters.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto, RegistrationDto } from '../../lib/race.types';
 import { Icon } from '../atoms/Icon';
@@ -12,6 +14,10 @@ import { hasSignedCurrentWaiver } from './registration-status.core';
 const ACCOUNT_PATH = '/compte';
 const PAYMENT_PATH = '/paiement';
 const CALENDAR_UID_DOMAIN = 'last-loop-lepin.borso.fr';
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[20px]',
+  long: 'text-[14px] lg:text-[20px]',
+};
 
 const OUTLINED_LINK_CLASS =
   'flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-4 font-display text-[20px] font-black uppercase text-ink no-underline';
@@ -50,7 +56,14 @@ export function ConfirmedBibCard({
             <span className="font-mono text-[11px] uppercase text-ink-3">
               {t('confirmation.runner')}
             </span>
-            <span className="truncate text-[20px] font-bold">{runnerName}</span>
+            <span
+              className={clsx(
+                'break-words leading-tight font-bold',
+                NAME_CLASS_BY_SIZE[selectNameSize(runnerName)],
+              )}
+            >
+              {runnerName}
+            </span>
           </div>
           {listPresent(registration.bibLabel).map((bibLabel) => (
             <span

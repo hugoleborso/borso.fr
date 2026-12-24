@@ -5,11 +5,11 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
-import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Input } from '../atoms/Input';
-import { MemberChip } from '../molecules/MemberChip';
+import { MemberMark } from '../atoms/MemberMark';
 
 export interface ConcertEditFormMember {
   readonly id: string;
@@ -52,118 +52,111 @@ export function ConcertEditForm({
     onSubmit: ({ value }) => onSubmit(value),
   });
   return (
-    <Card>
-      <form
-        className="flex flex-col gap-2.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          void form.handleSubmit();
-        }}
-      >
-        <label className={LABEL_CLASS} htmlFor="session-venue">
-          {t('sessions.venue')}
-        </label>
-        <form.Field name="venue">
-          {(field) => (
-            <Input
-              id="session-venue"
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              maxLength={CONCERT_VENUE_MAX_LENGTH}
-            />
-          )}
-        </form.Field>
-        <label className={LABEL_CLASS} htmlFor="session-capacity">
-          {t('sessions.capacity')}
-        </label>
-        <form.Field name="capacity">
-          {(field) => (
-            <Input
-              id="session-capacity"
-              type="number"
-              min={0}
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-            />
-          )}
-        </form.Field>
-        <fieldset className="border border-rule rounded-md p-3 mt-2">
-          <legend className={composeClassName(LABEL_CLASS, 'px-2')}>
-            {t('sessions.friendsCountPerMember')}
-          </legend>
-          <form.Field name="friends">
-            {(friendsField) => (
-              <>
-                <div className="flex flex-col gap-2">
-                  {members.map((member) => (
-                    <div key={member.id} className="flex items-center gap-2.5">
-                      <span className="flex min-w-0 flex-1">
-                        <MemberChip
-                          memberName={member.firstName}
-                          memberColor={member.color}
-                          withName
-                        />
-                      </span>
-                      <div className="w-20 shrink-0">
-                        <Input
-                          type="number"
-                          size="sm"
-                          min={0}
-                          max={FRIENDS_PER_MEMBER_MAX}
-                          value={friendsField.state.value[member.id] ?? 0}
-                          onChange={(event) => {
-                            const clamped = Math.max(
-                              0,
-                              Math.min(FRIENDS_PER_MEMBER_MAX, Number(event.target.value)),
-                            );
-                            friendsField.handleChange({
-                              ...friendsField.state.value,
-                              [member.id]: clamped,
-                            });
-                          }}
-                          onBlur={friendsField.handleBlur}
-                          className="text-right font-mono"
-                          aria-label={`${t('sessions.friendsCount')} — ${member.firstName}`}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-meta text-ink-soft mt-3 text-right font-mono">
-                  {t('sessions.friendsCount')} :{' '}
-                  <span className="text-ink">
-                    {Object.values(friendsField.state.value).reduce(
-                      (accumulator, current) => accumulator + current,
-                      0,
-                    )}
-                  </span>
-                </p>
-              </>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      <div className="grid grid-cols-3 gap-3">
+        <div className="col-span-2">
+          <label className={LABEL_CLASS} htmlFor="session-venue">
+            {t('sessions.venue')}
+          </label>
+          <form.Field name="venue">
+            {(field) => (
+              <Input
+                id="session-venue"
+                type="text"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                maxLength={CONCERT_VENUE_MAX_LENGTH}
+              />
             )}
           </form.Field>
-        </fieldset>
-        <div className="flex gap-2 mt-2">
-          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-            {([canSubmit, isSubmitting]) => (
-              <Button
-                icon="check"
-                type="submit"
-                variant="primary"
-                disabled={!canSubmit || isSubmitting}
-              >
-                {t('sessions.saveConcertDetails')}
-              </Button>
-            )}
-          </form.Subscribe>
-          <Button icon="close" type="button" variant="quiet" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
         </div>
-      </form>
-    </Card>
+        <div>
+          <label className={LABEL_CLASS} htmlFor="session-capacity">
+            {t('sessions.capacity')}
+          </label>
+          <form.Field name="capacity">
+            {(field) => (
+              <Input
+                id="session-capacity"
+                type="number"
+                min={0}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
+        </div>
+      </div>
+      <form.Field name="friends">
+        {(friendsField) => (
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className={composeClassName(LABEL_CLASS, 'mb-2 p-0')}>
+              {t('sessions.friendsCountPerMember')} ·{' '}
+              {Object.values(friendsField.state.value).reduce(
+                (accumulator, current) => accumulator + current,
+                0,
+              )}
+            </legend>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4">
+              {members.map((member) => (
+                <div key={member.id} className="flex items-center gap-2">
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-meta font-medium text-ink">
+                    <MemberMark color={member.color} shape="dot" />
+                    <span className="min-w-0 leading-tight break-words">{member.firstName}</span>
+                  </span>
+                  <div className="w-13 shrink-0 sm:w-17">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={FRIENDS_PER_MEMBER_MAX}
+                      value={friendsField.state.value[member.id] ?? 0}
+                      onChange={(event) => {
+                        const clamped = Math.max(
+                          0,
+                          Math.min(FRIENDS_PER_MEMBER_MAX, Number(event.target.value)),
+                        );
+                        friendsField.handleChange({
+                          ...friendsField.state.value,
+                          [member.id]: clamped,
+                        });
+                      }}
+                      onBlur={friendsField.handleBlur}
+                      className="px-2 text-right font-mono sm:px-3"
+                      aria-label={`${t('sessions.friendsCount')} — ${member.firstName}`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </form.Field>
+      <BottomActions>
+        <Button icon="close" type="button" variant="secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
+          {([canSubmit, isSubmitting]) => (
+            <Button
+              icon="check"
+              type="submit"
+              variant="primary"
+              disabled={!canSubmit || isSubmitting}
+            >
+              {t('sessions.saveConcertDetails')}
+            </Button>
+          )}
+        </form.Subscribe>
+      </BottomActions>
+    </form>
   );
 }

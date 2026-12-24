@@ -9,8 +9,8 @@ interface ControlFieldProps {
 // @FollowsBlueprint atom-plain
 export function ControlField({ label, value, children }: ControlFieldProps) {
   return (
-    <div className="mb-[22px]">
-      <div className="mb-2 flex items-baseline justify-between">
+    <div className="mb-2 last:mb-0">
+      <div className="flex items-baseline justify-between">
         <span className="font-atelier-serif text-[15px] font-normal text-atelier-ink italic atelier-roomy:text-[17px]">
           {label}
         </span>

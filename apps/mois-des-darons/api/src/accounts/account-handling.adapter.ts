@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { randomUUID } from 'node:crypto';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import {
@@ -51,6 +52,7 @@ function buildSettings(): AccountHandlingOptions<MoisDesDaronsPlugins, typeof ME
     appName: APPLICATION_NAME,
     baseUrl: issuer,
     trustedOrigins: [...new Set([siteOrigin, issuer])],
+    recordFailure: addWideEventFields,
     database: lendAccountHandlingDatabase(),
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
     emailField: 'email',

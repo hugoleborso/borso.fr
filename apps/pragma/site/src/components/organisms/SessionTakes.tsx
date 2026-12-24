@@ -12,11 +12,10 @@ import {
   groupTakesBySong,
   toggleTakeSelection,
 } from '../../routes/sessions/session-page.core';
-import { Sheet } from '../molecules/Sheet';
 import { SongCard } from './SongCard';
 import { mergePendingTakes } from './take-list.core';
 import { TakeList } from './TakeList';
-import { TakePlayer } from './TakePlayer';
+import { TakeSheet } from './TakeSheet';
 
 export interface SessionTakesProps {
   readonly sessionId: string;
@@ -55,10 +54,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
   const closeTake = (): void => setSelectedTakeId(null);
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="session-takes-title">
-      <h2 id="session-takes-title" className="m-0 font-display text-title text-ink">
-        {t('sessions.takesTitle')}
-      </h2>
+    <section className="flex flex-col gap-3">
       {takesQuery.isError ? (
         <p className="m-0 text-meta text-danger" role="alert">
           {t('common.loadFailed')}
@@ -70,39 +66,39 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
       {groups.length === 0 && !takesQuery.isLoading ? (
         <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
       ) : null}
-      {groups.map((group) => {
-        const song = songsById.get(group.songId);
-        return (
-          <div key={group.songId} className="flex flex-col gap-1.5">
-            {song === undefined ? null : <SongCard {...toSongCard(song, song.artist)} />}
-            <TakeList
-              rows={mergePendingTakes(
-                serverTakes.filter((take) => take.songId === group.songId),
-                queuedHere,
-                group.songId,
-              )}
-              sessions={sessions}
-              selectedTakeId={selectedTakeId}
-              onSelect={(takeId) => setSelectedTakeId(toggleTakeSelection(selectedTakeId, takeId))}
-              onRetry={(takeId) => void takeQueue.retry(takeId)}
-            />
-          </div>
-        );
-      })}
+      {groups.length === 0 ? null : (
+        <ul aria-label={t('sessions.takesTitle')} className="m-0 flex list-none flex-col gap-3 p-0">
+          {groups.map((group) => {
+            const song = songsById.get(group.songId);
+            return (
+              <li key={group.songId} className="flex flex-col gap-1.5">
+                {song === undefined ? null : <SongCard {...toSongCard(song, song.artist)} />}
+                <TakeList
+                  page="session"
+                  rows={mergePendingTakes(
+                    serverTakes.filter((take) => take.songId === group.songId),
+                    queuedHere,
+                    group.songId,
+                  )}
+                  sessions={sessions}
+                  selectedTakeId={selectedTakeId}
+                  onSelect={(takeId) =>
+                    setSelectedTakeId(toggleTakeSelection(selectedTakeId, takeId))
+                  }
+                  onRetry={(takeId) => void takeQueue.retry(takeId)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {selectedTake === null ? null : (
-        <Sheet
-          title={songsById.get(selectedTake.songId)?.title ?? t('takes.player.title')}
-          label={t('takes.player.title')}
-          isTitleARecordName
+        <TakeSheet
+          key={selectedTake.id}
+          take={selectedTake}
+          songTitle={songsById.get(selectedTake.songId)?.title ?? t('takes.player.title')}
           onClose={closeTake}
-        >
-          <TakePlayer
-            key={selectedTake.id}
-            take={selectedTake}
-            layout="sheet"
-            onClose={closeTake}
-          />
-        </Sheet>
+        />
       )}
     </section>
   );

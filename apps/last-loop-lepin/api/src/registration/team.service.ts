@@ -28,6 +28,7 @@ async function getTeamRequest(
   if (request === null) throw refuseRegistration('team-not-found');
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   if (team === null) throw refuseRegistration('team-not-found');
+  addWideEventFields({ 'registration.request_id': request.id, 'registration.team_id': team.id });
   return { request, team };
 }
 

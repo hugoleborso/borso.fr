@@ -60,9 +60,23 @@ const BLOCK_COMMENT_CLOSER = '*/';
 const NEWLINE = '\n';
 export const ROW_CAP = 200;
 
-export type QueryDecision =
-  | { readonly accepted: true; readonly statement: string }
-  | { readonly accepted: false; readonly reason: string };
+export type QueryRefusalCode =
+  | 'query-missing'
+  | 'query-unterminated'
+  | 'query-empty'
+  | 'query-holds-several-statements'
+  | 'query-holds-a-backslash'
+  | 'query-starts-with-another-keyword'
+  | 'query-uses-a-write-keyword'
+  | 'query-names-a-blocklisted-table';
+
+export interface QueryRefusal {
+  readonly accepted: false;
+  readonly code: QueryRefusalCode;
+  readonly reason: string;
+}
+
+export type QueryDecision = { readonly accepted: true; readonly statement: string } | QueryRefusal;
 
 interface MaskedSource {
   readonly code: string;
@@ -168,31 +182,41 @@ function forbiddenKeywordsIn(code: string): string[] {
   return [...new Set(words.filter((word) => FORBIDDEN_KEYWORDS.has(word)))];
 }
 
-function refuse(reason: string): QueryDecision {
-  return { accepted: false, reason };
+function refuse(code: QueryRefusalCode, reason: string): QueryRefusal {
+  return { accepted: false, code, reason };
 }
 
 // @FollowsBlueprint utils-pure-module
 export function decideReadOnlyQuery(source: string): QueryDecision {
   const masked = maskLiteralsAndComments(source);
   if (masked.unterminated !== undefined) {
-    return refuse(`the query has an unterminated ${masked.unterminated}.`);
+    return refuse('query-unterminated', `the query has an unterminated ${masked.unterminated}.`);
   }
   const code = masked.code.replace(TRAILING_TERMINATOR_PATTERN, '');
-  if (code.trim() === '') return refuse('the query is empty.');
+  if (code.trim() === '') return refuse('query-empty', 'the query is empty.');
   if (code.includes(STATEMENT_SEPARATOR)) {
-    return refuse('the query holds more than one statement; send exactly one.');
+    return refuse(
+      'query-holds-several-statements',
+      'the query holds more than one statement; send exactly one.',
+    );
   }
   if (code.includes(BACKSLASH)) {
-    return refuse('the query holds a backslash outside a string, which psql reads as a command.');
+    return refuse(
+      'query-holds-a-backslash',
+      'the query holds a backslash outside a string, which psql reads as a command.',
+    );
   }
   const keyword = firstKeyword(code);
   if (!ALLOWED_FIRST_KEYWORDS.has(keyword)) {
-    return refuse(`the query must start with SELECT or WITH, not "${keyword}".`);
+    return refuse(
+      'query-starts-with-another-keyword',
+      `the query must start with SELECT or WITH, not "${keyword}".`,
+    );
   }
   const forbidden = forbiddenKeywordsIn(code);
   if (forbidden.length > 0) {
     return refuse(
+      'query-uses-a-write-keyword',
       `the query uses ${forbidden.join(', ').toUpperCase()}, which a read never needs.`,
     );
   }
@@ -209,6 +233,7 @@ export function decideTableAccess(source: string, blocklist: readonly string[]):
   const named = listBlocklistedTables(source, blocklist);
   if (named.length > 0) {
     return refuse(
+      'query-names-a-blocklisted-table',
       `the query names ${named.join(', ')}, which the reader cannot read: those tables hold credentials, keys or tokens (ADR-2026-10-25T0054).`,
     );
   }

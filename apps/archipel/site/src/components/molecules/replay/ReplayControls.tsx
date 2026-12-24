@@ -58,7 +58,7 @@ export function ReplayControls({
           step={1}
           value={applied}
           aria-label={t('scrubber', { applied, total: recordCount })}
-          className="relative h-11 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-parchment-edge [&::-moz-range-thumb]:bg-parchment-light [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-parchment-edge [&::-webkit-slider-thumb]:bg-parchment-light"
+          className="relative h-11 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brass-rim [&::-moz-range-thumb]:bg-parchment-light [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brass-rim [&::-webkit-slider-thumb]:bg-parchment-light"
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>

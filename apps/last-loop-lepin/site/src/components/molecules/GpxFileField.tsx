@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { formatKilobytes } from '../../lib/formatters.utils';
+import { listPresent } from '../../lib/optional.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { FileInput } from '../atoms/FileInput';
 import { Label } from '../atoms/Label';
-import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 
 export type GpxErrorKey =
@@ -23,8 +23,8 @@ interface GpxFileFieldProps {
 /**
  * @Blueprint molecule-field
  * @BlueprintName Molecule Form Field
- * @BlueprintUsage Use for one labelled form control with its hint and its error message.
- * @BlueprintDescription Composes the `Label`, `FileInput` and `ErrorText` atoms into one field, and owns no state: the picked file, whether it is required, and which error to show all arrive as props, so the form that owns the field state decides everything. The hint and the error are gated by `Show` rather than a ternary, and the error is a translation key union rather than a message, so the field never holds a user facing string.
+ * @BlueprintUsage Use for one labelled form control with its error message.
+ * @BlueprintDescription Composes the `Label`, `FileInput` and `ErrorText` atoms into one field, and owns no state: the picked file, whether it is required, and which error to show all arrive as props, so the form that owns the field state decides everything. The picked file is written inside the field, whole, and the error is gated by `Show` rather than a ternary, and it is a translation key union rather than a message, so the field never holds a user facing string.
  */
 export function GpxFileField({
   id,
@@ -35,18 +35,19 @@ export function GpxFileField({
   errorKey,
 }: GpxFileFieldProps) {
   const { t } = useTranslation();
+  const [chosenFile = null] = listPresent(file).map(({ name, size }) =>
+    t('admin.setup.gpx-file-summary', { name, kilobytes: formatKilobytes(size) }),
+  );
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <FileInput id={id} onFileChange={onFileChange} required={required} />
-      <Show when={file !== null}>
-        <MonoNote>
-          {t('admin.setup.gpx-file-summary', {
-            name: file?.name ?? '',
-            kilobytes: formatKilobytes(file?.size ?? 0),
-          })}
-        </MonoNote>
-      </Show>
+      <FileInput
+        id={id}
+        chooseLabel={t('common.choose-file')}
+        chosenFile={chosenFile}
+        onFileChange={onFileChange}
+        required={required}
+      />
       <Show when={errorKey !== null}>
         <ErrorText>{t(errorKey ?? 'admin.setup.gpx-unreadable')}</ErrorText>
       </Show>

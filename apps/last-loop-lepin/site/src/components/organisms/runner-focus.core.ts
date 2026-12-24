@@ -1,3 +1,4 @@
+import type { SelfPunchClaimant } from '@domain/self-punch-authority.core';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import type {
   RaceEditionDto,
@@ -14,7 +15,6 @@ import {
 } from './runner-splits.core';
 import {
   buildStationTimeline,
-  selectNextNode,
   selectTimelineLoop,
   type TimelineNode,
 } from './station-timeline.core';
@@ -23,7 +23,6 @@ export interface RunnerFocus {
   readonly entry: RankedRunnerDto;
   readonly loopIndex: number;
   readonly nodes: readonly TimelineNode[];
-  readonly nextNode: TimelineNode | null;
   readonly arrival: LoopArrival | null;
 }
 
@@ -141,7 +140,16 @@ export function buildRunnerFocus(inputs: RunnerFocusInputs): RunnerFocus {
     entry,
     loopIndex,
     nodes,
-    nextNode: entry.status.kind === 'in-race' ? selectNextNode(nodes) : null,
     arrival: projectLoopArrival(edition, entry, inputs.nowMs),
   };
+}
+
+// @FollowsBlueprint core-view-intent
+export function selectRunnerToPunch(
+  ranked: readonly RankedRunnerDto[],
+  focusedRunner: RankedRunnerDto | null,
+  claimant: SelfPunchClaimant,
+): RankedRunnerDto | null {
+  if (claimant.isOrganiser) return focusedRunner;
+  return ranked.find((entry) => entry.runner.slug === claimant.ownKey) ?? null;
 }

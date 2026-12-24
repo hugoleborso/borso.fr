@@ -1,3 +1,4 @@
+import { TalosError } from '../helpers/errors/talos-error.types';
 import type { ChangeOperation } from './memory-changes.schema';
 import { findDraft, findDraftForUpdate } from './memory-drafts.repository';
 import type { OperationContext, OperationOutcome } from './memory-entity-operations.service';
@@ -10,6 +11,7 @@ import { upsertDraft } from './memory-write.repository';
 type OperationOf<Name extends ChangeOperation['op']> = Extract<ChangeOperation, { op: Name }>;
 
 // @FollowsBlueprint service-orchestration
+// eslint-disable-next-line borso/api-slice-adds-wide-event-fields -- memory-changes.service.ts adds every operation and its status as memory.operations
 export async function upsertDraftOperation(
   context: OperationContext,
   operation: OperationOf<'draft.upsert'>,
@@ -60,6 +62,11 @@ export async function changeDraftStatusOperation(
   operation: OperationOf<'draft.status'>,
 ): Promise<OperationOutcome> {
   const before = await getVisibleDraft(context.executor, operation.slug);
+  if (operation.expectedStatus !== undefined && operation.expectedStatus !== before.status) {
+    throw new TalosError('memory-conflict', {
+      message: `statut attendu périmé : ${operation.slug}`,
+    });
+  }
   const after = {
     ...before,
     ...planDraftStatus(before, operation.status, operation.sentOn),

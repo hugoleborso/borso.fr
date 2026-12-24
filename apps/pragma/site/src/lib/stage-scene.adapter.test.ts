@@ -1,8 +1,10 @@
 import { STAGE_OBJECTS } from '@domain/stage-plot.core';
+import type { PerspectiveCamera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageScenery } from './stage-interaction.core';
 import {
   openStageScene,
+  STAGE_CONTROLS_ATTRIBUTE,
   STAGE_LABEL_ATTRIBUTE,
   STAGE_LABEL_PINNED_ATTRIBUTE,
   type StageControl,
@@ -11,9 +13,7 @@ import {
 const renderer = vi.hoisted(() => ({
   open: vi.fn(),
   shadowMap: { enabled: false },
-  render: vi.fn((_scene: unknown, camera: { updateMatrixWorld: () => void }) =>
-    camera.updateMatrixWorld(),
-  ),
+  render: vi.fn((_scene: unknown, camera: PerspectiveCamera) => camera.updateMatrixWorld()),
   dispose: vi.fn(),
   forceContextLoss: vi.fn(),
   setSize: vi.fn(),
@@ -42,6 +42,7 @@ const SCENERY: StageScenery = {
   listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
+  isBriefVisit: false,
 };
 const WIDTH = 800;
 const HEIGHT = 500;
@@ -69,6 +70,12 @@ describe('openStageScene', () => {
   function drawFrames(): void {
     now += 1000;
     for (const frame of frames.splice(0)) frame(now);
+  }
+
+  function readEye(): string[] {
+    drawFrames();
+    const eye = renderer.render.mock.lastCall?.[1].position.toArray() ?? [];
+    return eye.map((share) => share.toFixed(6));
   }
 
   function point(type: string, clientX: number, clientY: number, pointerType = 'mouse'): void {
@@ -136,6 +143,25 @@ describe('openStageScene', () => {
     expect(renderer.setSize).toHaveBeenLastCalledWith(400, 200);
   });
 
+  it('frames the object and the view it shows again when its host changes shape', () => {
+    stage.show({ ...SCENERY, selected: 'guitar-amp' });
+    drawFrames();
+    const readEyeHeight = (): number | undefined => {
+      drawFrames();
+      return renderer.render.mock.lastCall?.[1].position.y;
+    };
+    const objectEyeHeight = readEyeHeight();
+    hostSize = { width: HEIGHT / 2, height: HEIGHT };
+    refit();
+    expect(readEyeHeight()).toBeGreaterThan(Number(objectEyeHeight));
+    stage.fly('top');
+    drawFrames();
+    expect(readEyeHeight()).toBeCloseTo((9 * 1.55) / 0.5);
+    hostSize = { width: WIDTH, height: HEIGHT };
+    refit();
+    expect(readEyeHeight()).toBeCloseTo(9);
+  });
+
   it('puts each name over its object, and hides a name with no object', () => {
     const consoleLabel = addLabel(host, 'console');
     const unknown = addLabel(host, 'nothing');
@@ -144,6 +170,91 @@ describe('openStageScene', () => {
     expect(consoleLabel.style.visibility).toBe('visible');
     expect(consoleLabel.style.transform).toMatch(/^translate\(/);
     expect(unknown.style.visibility).toBe('hidden');
+  });
+
+  it('hides a name under the notch, and brings the pinned one down', () => {
+    const plain = addLabel(host, 'console');
+    const pinned = addLabel(host, 'console', true);
+    host.style.paddingTop = '300px';
+    document.body.append(host);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(plain.style.visibility).toBe('hidden');
+    expect(pinned.style.transform).toMatch(/ 306px\)$/);
+    host.remove();
+  });
+
+  it.each([
+    ['paddingLeft', '420px', 'translate(422px, 178.59px)'],
+    ['paddingRight', '420px', 'translate(378px, 178.59px)'],
+    ['paddingBottom', '400px', 'translate(400px, 94px)'],
+  ] as const)('keeps the pinned name off %s', (side, inset, place) => {
+    const pinned = addLabel(host, 'console', true);
+    host.style[side] = inset;
+    document.body.append(host);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(pinned.style.transform).toBe(place);
+    host.remove();
+  });
+
+  it('moves the pinned name off a button, and hides the others under it', () => {
+    const region = document.createElement('div');
+    const controls = document.createElement('div');
+    controls.setAttribute(STAGE_CONTROLS_ATTRIBUTE, '');
+    const button = document.createElement('button');
+    controls.append(button);
+    region.append(host, controls);
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(50, 100, WIDTH, HEIGHT));
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(440, 270, 20, 40));
+    const plain = addLabel(host, 'console');
+    const pinned = addLabel(host, 'console', true);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(plain.style.visibility).toBe('hidden');
+    expect(pinned.style.transform).toBe('translate(400px, 166px)');
+  });
+
+  it.each([
+    ['ends before', new DOMRect(350, 270, 20, 40)],
+    ['ends above', new DOMRect(440, 180, 20, 40)],
+  ])('keeps a name that a button %s', (_place, box) => {
+    const region = document.createElement('div');
+    const controls = document.createElement('div');
+    controls.setAttribute(STAGE_CONTROLS_ATTRIBUTE, '');
+    const button = document.createElement('button');
+    controls.append(button);
+    region.append(host, controls);
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(50, 100, WIDTH, HEIGHT));
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(box);
+    const plain = addLabel(host, 'console');
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(plain.style.visibility).toBe('visible');
+  });
+
+  it('comes back from a brief visit to the view it had, and to no other visit', () => {
+    stage.fly('top');
+    const before = readEye();
+    stage.show({ ...SCENERY, selected: 'console', isBriefVisit: true });
+    expect(readEye()).not.toEqual(before);
+    stage.show({ ...SCENERY, selected: 'guitar-amp', isBriefVisit: true });
+    readEye();
+    stage.show(SCENERY);
+    expect(readEye()).toEqual(before);
+    stage.show({ ...SCENERY, selected: 'console' });
+    const chosen = readEye();
+    expect(chosen).not.toEqual(before);
+    stage.show(SCENERY);
+    expect(readEye()).toEqual(chosen);
+  });
+
+  it('backs off on a narrow frame until the subject of the view is whole', () => {
+    stage.fly('bass');
+    const wideEye = readEye();
+    hostSize = { width: HEIGHT / 2, height: HEIGHT };
+    refit();
+    expect(Number(readEye()[1])).toBeGreaterThan(Number(wideEye[1]));
   });
 
   it('keeps the pinned name even when another holds its place', () => {

@@ -7,6 +7,8 @@ import {
   type AllowedPosterContentType,
   type MemberNameView,
   POSTER_OBJECT_PREFIX,
+  refuse,
+  type Refused,
   type RegistrationListEntry,
   type WishedSongView,
 } from './concert-registrations.types';
@@ -88,6 +90,7 @@ export interface RegistrationCandidate {
   readonly firstName: string;
   readonly email: string;
   readonly registeredAt: Date;
+  readonly drawnAt: Date | null;
   readonly comingForMemberId: string | null;
   readonly wishedSongId: string | null;
 }
@@ -111,10 +114,51 @@ export function projectRegistrationList(
       firstName: registration.firstName,
       email: registration.email,
       registeredAt: registration.registeredAt.toISOString(),
+      drawnAt: registration.drawnAt?.toISOString() ?? null,
       comingFor: member === null ? null : { id: member.id, firstName: member.firstName },
       wishedSong: projectWishedSong(pickById(songs, registration.wishedSongId)),
     };
   });
+}
+
+export const DRAW_WINNER_COUNT = 3;
+
+export function pickDrawWinners<Entrant>(
+  entrants: readonly Entrant[],
+  random: () => number,
+): readonly Entrant[] {
+  const pool = [...entrants];
+  const winners: Entrant[] = [];
+  while (winners.length < DRAW_WINNER_COUNT && pool.length > 0) {
+    const index = Math.floor(random() * pool.length);
+    winners.push(...pool.splice(index, 1));
+  }
+  return winners;
+}
+
+export interface DrawParams {
+  readonly registrations: readonly Pick<RegistrationCandidate, 'id' | 'drawnAt'>[];
+  readonly replacesWinners: boolean;
+  readonly random: () => number;
+}
+
+export interface Draw {
+  readonly kind: 'ok';
+  readonly entrantCount: number;
+  readonly replacedWinnerIds: readonly string[];
+  readonly winnerIds: readonly string[];
+}
+
+export function decideDraw(params: DrawParams): Draw | Refused {
+  const { registrations, replacesWinners, random } = params;
+  const currentWinners = registrations.filter(({ drawnAt }) => drawnAt !== null);
+  if (currentWinners.length > 0 && !replacesWinners) return refuse('already-drawn');
+  return {
+    kind: 'ok',
+    entrantCount: registrations.length,
+    replacedWinnerIds: currentWinners.map(({ id }) => id),
+    winnerIds: pickDrawWinners(registrations, random).map(({ id }) => id),
+  };
 }
 
 export type AnnouncementChanges = Readonly<z.infer<typeof announcementPatchSchema>>;

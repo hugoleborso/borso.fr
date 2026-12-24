@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageHeading } from '../components/atoms/PageHeading';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { ReceiptSheet } from '../components/organisms/ReceiptSheet';
@@ -26,7 +27,7 @@ export function ReceiptPage() {
   const isReceiptMissing = registration.isSuccess && receipts.length === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
+    <Screen>
       <Show when={signedIn.isSuccess && account === null}>
         <SignInPanel place="account" />
       </Show>
@@ -37,6 +38,6 @@ export function ReceiptPage() {
         <PageHeading eyebrow={t('receipt.eyebrow')} title={t('receipt.none-title')} />
         <ActionLink href={ACCOUNT_PATH}>{t('confirmation.my-account')}</ActionLink>
       </Show>
-    </div>
+    </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import { usePushSender } from '@borso/shared/notifications/web-push';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { sessionCookieFor, truncateAllTables } from '../../../test/database-utils';
 import {
@@ -234,6 +234,20 @@ describe('push subscriptions and follows', () => {
   });
 
   describe('follows', () => {
+    it('keep the edition and the runner the client typed out of the event', async () => {
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const typed = `/api/follows/ada-lovelace/grace-hopper?deviceId=${deviceIdOf(1)}`;
+      for (const method of ['PUT', 'DELETE']) await app.request(typed, { method });
+      await app.request('/api/editions/ada-lovelace');
+      const events = write.mock.calls.map(([line]) => String(line)).join('');
+      write.mockRestore();
+
+      expect(events).toContain('follow_saved');
+      expect(events).toContain('follow_deleted');
+      expect(events).toContain('/api/editions/:');
+      expect(events).not.toMatch(/ada-lovelace|grace-hopper/);
+    });
+
     it('are kept per device and edition, and listed', async () => {
       expect(await follow('PUT', 1, 'camille')).toEqual(['camille']);
       expect(await follow('PUT', 1, 'basile')).toEqual(['basile', 'camille']);

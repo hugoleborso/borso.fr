@@ -67,7 +67,9 @@ describe('VictoryScreen', () => {
     expect(document.querySelector('h1')?.textContent).toBe(
       translate('victory.wins', { name: 'Hugo' }),
     );
+    expect(document.querySelector('h1')?.className.split(' ')).toContain('text-center');
     expect(document.querySelectorAll('ol > *')).toHaveLength(4);
+    expect(document.querySelectorAll('ol .wrap-anywhere')).toHaveLength(4);
   });
 
   it('says how long the game lasted beside its length, as the end artboard does', () => {

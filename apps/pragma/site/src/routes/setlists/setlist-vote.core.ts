@@ -31,8 +31,8 @@ export function isBallotShown(isVoting: boolean, panel: VotePanel): boolean {
   return isVoting && panel === 'ballot';
 }
 
-export function isTallyShown(isVoting: boolean, panel: VotePanel): boolean {
-  return !isVoting || panel === 'results';
+export function isTallyShown(state: VotePageState, panel: VotePanel): boolean {
+  return state === 'locked' || (state === 'voting' && panel === 'results');
 }
 
 export type VoteHeaderAction = 'back-to-vote' | 'close-vote' | 'open-vote';

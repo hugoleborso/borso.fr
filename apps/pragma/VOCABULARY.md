@@ -241,6 +241,17 @@ Invariants: `api/src/concert-registrations/INVARIANTS.md`
 
 Not to be confused with: a **ballot** token, which votes during a concert.
 
+## Giveaway winner
+
+A **concert registration** a member drew for the prize of its concert, tagged
+"Gagnant" on the sign-ups tab.
+
+Lives in: `api/src/concert-registrations/` (`concert_registration.drawn_at`)
+
+Invariants: `api/src/concert-registrations/INVARIANTS.md`
+
+Not to be confused with: the winner of a **voting round**, which is a song.
+
 ## Energy
 
 How much the room lifts during a song, on a scale of 1 to 10.
@@ -751,6 +762,7 @@ The 3D drawing of a concert's stage on the **gear page**, seen from a chosen
 view or walked through with the arrow keys. It draws fixed furniture,
 **stage objects** and the cables between them. `domain/stage-plot.core.ts`
 names the objects of the one stage drawn today.
+It covers the whole screen at `/sessions/:id/gear?stage=full`.
 
 Lives in: `site/src/lib/` (`stage-*`), drawn from `site/src/assets/stage-*.json`
 
@@ -900,8 +912,8 @@ to.
   and once placed on a lane it is a **sketch clip**.
 - **musician**, **bandmate**: the person is a **member**. **player**
   names a member only in relation to one instrument (an instrument's
-  `players`, `InstrumentPlayerLink`), and `TakePlayer` is the audio
-  player; it never names the person in the band.
+  `players`, `InstrumentPlayerLink`), and in `takes.player` it is the
+  audio player; it never names the person in the band.
 - **user**: the person is a **member**. **account** is allowed as everyday
   prose for a **member credential**, which is the word identifiers use.
 - **admin**, **role**, **permission**: every member can do everything,

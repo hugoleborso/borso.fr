@@ -6,10 +6,19 @@ import { returnToGameListPlace } from '@/games/game-list-place.store';
 import { readOpeningIndexRequest } from '@/games/game-openings.setup';
 import { useListWindow } from '@/games/list-window.hook';
 import type { GameAnalysis, PlayedGame } from '@/games/played-game.types';
+import type { ValueByFlag } from '@/lib/componentTable.types';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import { GameRow } from './GameRow';
 
 const ROW_HEIGHT_REM = 5.5;
+
+const ROW_CLASS = 'absolute inset-x-0 top-0';
+
+// @FollowsBlueprint component-lookup-table
+const ROW_CLASS_BY_LAST: ValueByFlag<string> = {
+  true: ROW_CLASS,
+  false: ROW_CLASS + ' border-b border-rule',
+};
 
 interface GameListProps {
   games: readonly PlayedGame[];
@@ -52,7 +61,7 @@ export function GameList({
             key={game.id}
             aria-setsize={games.length}
             aria-posinset={start + offset + 1}
-            className="absolute inset-x-0 top-0"
+            className={ROW_CLASS_BY_LAST[`${start + offset === games.length - 1}`]}
             style={{
               height: `${String(ROW_HEIGHT_REM)}rem`,
               transform: `translateY(${String((start + offset) * ROW_HEIGHT_REM)}rem)`,

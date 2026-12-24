@@ -1,6 +1,5 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { NavigationBar } from './components/organisms/NavigationBar';
-import { SiteFooter } from './components/organisms/SiteFooter';
 import { readPathname, readServerPathname, subscribeLocation } from './lib/navigation';
 import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
@@ -58,14 +57,15 @@ export function App() {
   const Page = PAGE_BY_ROUTE[route.name];
 
   return (
-    <div className="group/app grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] min-h-screen bg-bg pb-[68px] has-[[data-hides-bottom-navigation]]:pb-0 md:pb-0 print:pb-0">
+    <div className="group/app flex h-svh flex-col bg-bg pb-[68px] has-[[data-hides-bottom-navigation]]:pb-0 md:pb-0 print:h-auto print:pb-0">
       <NavigationBar />
-      <Page
-        editionSlug={route.editionSlug}
-        runnerSlug={route.runnerSlug}
-        teamCode={route.teamCode}
-      />
-      <SiteFooter />
+      <main className="flex min-h-0 flex-1 flex-col">
+        <Page
+          editionSlug={route.editionSlug}
+          runnerSlug={route.runnerSlug}
+          teamCode={route.teamCode}
+        />
+      </main>
     </div>
   );
 }

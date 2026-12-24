@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
 import { FOCUS_SAVED_TOAST } from './mutation-toasts.core';
+import { nameFocus } from './named-texts.core';
 
 export const focusKeys = {
   all: ['focus'] as const,
@@ -10,18 +11,21 @@ export const focusKeys = {
   candidates: () => [...focusKeys.all, 'candidates'] as const,
 };
 
+async function fetchFocus() {
+  const response = await api.api.focus.$get();
+  if (!response.ok) {
+    throw new ApiError(response.status, `focus ${response.status}`, null);
+  }
+  return await response.json();
+}
+
 // @FollowsBlueprint query-module
 export function useFocus() {
-  return useQuery({
-    queryKey: focusKeys.current(),
-    queryFn: async () => {
-      const response = await api.api.focus.$get();
-      if (!response.ok) {
-        throw new ApiError(response.status, `focus ${response.status}`, null);
-      }
-      return await response.json();
-    },
-  });
+  return useQuery({ queryKey: focusKeys.current(), select: nameFocus, queryFn: fetchFocus });
+}
+
+export function useStoredFocus() {
+  return useQuery({ queryKey: focusKeys.current(), queryFn: fetchFocus });
 }
 
 // @FollowsBlueprint query-module

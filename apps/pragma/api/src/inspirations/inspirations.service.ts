@@ -19,6 +19,7 @@ import type {
   InspirationView,
   InspirationWriteOutcome,
 } from './inspirations.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 interface ActorCommand {
   readonly memberId: string;
@@ -51,6 +52,7 @@ export async function listInspirationViewsNewestFirst(): Promise<InspirationView
     listInspirationsNewestFirst(),
     listInspirationUsages(),
   ]);
+  addWideEventFields({ 'inspiration.listed': rows.length });
   return projectInspirationViews(rows, usages);
 }
 
@@ -72,6 +74,7 @@ export async function createInspiration(
       inspiration: await getWrittenInspirationViewWithin(executor, id),
     };
   });
+  addWideEventFields({ 'inspiration.id': id, 'inspiration.is_new': recording.isNewInspiration });
   if (recording.isNewInspiration) {
     recordProductEvent({
       event: 'inspiration_created',
@@ -85,6 +88,7 @@ export async function updateInspiration(
   id: string,
   input: InspirationUpdateInput,
 ): Promise<InspirationWriteOutcome> {
+  addWideEventFields({ 'inspiration.id': id, 'inspiration.changed': Object.keys(input) });
   return await runInOneInspirationTransaction(async (executor) => {
     const isUpdated = await didUpdateInspirationWithin(executor, id, input);
     if (!isUpdated) return { kind: 'inspiration-not-found' };
@@ -93,6 +97,7 @@ export async function updateInspiration(
 }
 
 export async function removeInspiration(id: string): Promise<InspirationDeletion> {
+  addWideEventFields({ 'inspiration.id': id });
   return await runInOneInspirationTransaction(async (executor): Promise<InspirationDeletion> => {
     const isClaimed = await didClaimInspirationRowWithin(executor, id);
     if (!isClaimed) return { kind: 'inspiration-not-found' };

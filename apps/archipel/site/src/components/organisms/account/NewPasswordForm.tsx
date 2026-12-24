@@ -36,7 +36,7 @@ export function NewPasswordForm({ token, onLeaveLink }: NewPasswordFormProps) {
 
   return (
     <form className="flex flex-col gap-[5px]" onSubmit={submit}>
-      <h2 className="font-display text-xl">{t('newPassword.title')}</h2>
+      <h2 className="font-display text-xl font-semibold">{t('newPassword.title')}</h2>
       <PasswordField
         autoComplete="new-password"
         minLength={MINIMUM_PASSWORD_LENGTH}

@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
 import { navigate } from '../../lib/navigation';
@@ -15,34 +15,49 @@ import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { StubTicket } from '../atoms/StubTicket';
 import { FormField } from '../molecules/FormField';
-import { WaiverConsent } from '../molecules/WaiverConsent';
-import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import {
+  formatEuros,
+  type RegistrationErrorKey,
+  selectRegistrationErrorKey,
+} from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
-import { deriveShotgunFormGaps, hasNoGap, selectSubmitIconName } from './form-gaps.core';
+import {
+  deriveShotgunFormGaps,
+  hasNoGap,
+  type RegistrationFormTab,
+  selectOpeningTab,
+  selectSubmitIconName,
+} from './form-gaps.core';
+import { RegistrationFormTabs } from './RegistrationFormTabs';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
   areOfferedKindsFull,
   buildProfilePayload,
-  buildShotgunFormDefaults,
+  buildProfileFormDefaults,
   buildShotgunRequestPayload,
   isKindFull,
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
+  selectPriceCents,
   selectSeatTally,
   selectSubmitLabelKey,
+  type ShotgunChoice,
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'shotgun';
 const PAYMENT_PATH = '/paiement';
 
 const KIND_TAB_CLASS =
-  'flex-1 min-h-11 border-2 border-ink font-display text-[18px] font-black uppercase';
+  'flex min-h-12 flex-1 items-center justify-center gap-2 border-2 border-ink font-display text-[18px] font-black uppercase';
 
 const KIND_TAB_CLASS_BY_STATE = {
   active: 'bg-ink text-paper',
   inactive: 'bg-bg-elev text-ink',
 } as const;
+
+const SUBMIT_CLASS =
+  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
 
 interface ShotgunFormProps {
   readonly editionSlug: string;
@@ -51,6 +66,9 @@ interface ShotgunFormProps {
   readonly waiverVersion: string;
   readonly isOpen: boolean;
   readonly isSignedIn: boolean;
+  readonly card: ReactNode;
+  readonly choice: ShotgunChoice;
+  readonly onChoiceChange: (choice: ShotgunChoice) => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -61,20 +79,33 @@ export function ShotgunForm({
   waiverVersion,
   isOpen,
   isSignedIn,
+  card,
+  choice,
+  onChoiceChange,
 }: ShotgunFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
+    selectOpeningTab(
+      deriveShotgunFormGaps(
+        { ...buildProfileFormDefaults(profile), ...choice },
+        settings.requiresLicenceOrPps,
+        isSignedIn,
+      ),
+    ),
+  );
+  const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
   const replaceProfile = useReplaceProfile();
   const requestSeat = useRequestSeat();
   const acceptWaiver = useAcceptWaiver();
 
   const form = useForm({
-    defaultValues: buildShotgunFormDefaults(profile),
+    defaultValues: buildProfileFormDefaults(profile),
     onSubmit: async ({ value }) => {
       setFailure(null);
       if (!isSignedIn) {
         await requestSeat
-          .mutateAsync(buildShotgunRequestPayload(editionSlug, value))
+          .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
           .catch((error: unknown) => {
             setFailure(selectRegistrationErrorKey(error));
           });
@@ -82,7 +113,7 @@ export function ShotgunForm({
       }
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, value)))
+        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice)))
         .then(async () =>
           acceptWaiver.mutateAsync({ editionSlug, textVersion: waiverVersion }).catch(() => null),
         )
@@ -96,92 +127,129 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveShotgunFormGaps(values, settings.requiresLicenceOrPps, isSignedIn);
-  const isComplete = hasNoGap(gaps);
-  const canSubmit = isOpen && isComplete && !isSubmitting;
-  const isChosenKindFull = isOpen && isKindFull(settings, values.kind);
+  const gaps = deriveShotgunFormGaps(
+    { ...values, ...choice },
+    settings.requiresLicenceOrPps,
+    isSignedIn,
+  );
+  const hasWaiverItNeeds = !isSignedIn || hasAcceptedWaiver;
+  const canSubmit = isOpen && hasNoGap(gaps) && hasWaiverItNeeds && !isSubmitting;
+  const isChosenKindFull = isOpen && isKindFull(settings, choice.kind);
 
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
+  const teamName = (
+    <Show when={choice.kind === 'relay'}>
+      <FormField
+        id={`${ID_PREFIX}-team-name`}
+        label={t('shotgun.team-name')}
+        required
+        value={choice.teamName}
+        onValueChange={(value) => {
+          onChoiceChange({ ...choice, teamName: value });
+        }}
+      />
+    </Show>
+  );
+
+  const ticket = (
+    <>
+      {card}
       <Show when={listOfferedKinds(settings).length > 1}>
         <div className="flex" role="group" aria-label={t('shotgun.kind-label')}>
           {listOfferedKinds(settings).map((kind) => (
             <button
               key={kind}
               type="button"
-              aria-pressed={values.kind === kind}
+              aria-pressed={choice.kind === kind}
               className={clsx(
                 KIND_TAB_CLASS,
-                KIND_TAB_CLASS_BY_STATE[selectKindTabState(values.kind, kind)],
+                KIND_TAB_CLASS_BY_STATE[selectKindTabState(choice.kind, kind)],
               )}
               onClick={() => {
-                form.setFieldValue('kind', kind);
+                onChoiceChange({ ...choice, kind });
               }}
             >
               {t(selectKindLabelKey(kind))}
+              {listPresent(selectPriceCents(settings, kind)).map((priceCents) => (
+                <span key="price" className="font-mono text-[13px] font-semibold">
+                  {formatEuros(priceCents, i18n.language)}
+                </span>
+              ))}
             </button>
           ))}
         </div>
       </Show>
-      <Show when={values.kind === 'relay'}>
-        <FormField
-          id={`${ID_PREFIX}-team-name`}
-          label={t('shotgun.team-name')}
-          required
-          value={values.teamName}
-          onValueChange={(value) => {
-            form.setFieldValue('teamName', value);
-          }}
-        />
+      <Show when={choice.kind === 'relay'}>
         <p className="m-0 font-mono text-[12px] text-ink-3">
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
-      <Show when={isSignedIn}>
-        <RunnerProfileFields
-          idPrefix={ID_PREFIX}
-          values={values}
-          requiresLicenceOrPps={settings.requiresLicenceOrPps}
-          onFieldChange={(name, value) => {
-            form.setFieldValue(name, value);
-          }}
-        />
-        <WaiverConsent
-          id={`${ID_PREFIX}-waiver`}
-          isChecked={values.hasAcceptedWaiver}
-          onCheckedChange={(isChecked) => {
-            form.setFieldValue('hasAcceptedWaiver', isChecked);
-          }}
-        />
-      </Show>
-      {listPresent(failure).map((key) => (
-        <ErrorText key={key}>{t(key)}</ErrorText>
-      ))}
       <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
         <StubTicket
           testId="shotgun-full"
           title={t('shotgun.full.title')}
           stub={t('shotgun.full.seats', {
-            taken: selectSeatTally(settings, values.kind).count,
-            count: selectSeatTally(settings, values.kind).count,
+            taken: selectSeatTally(settings, choice.kind).count,
+            count: selectSeatTally(settings, choice.kind).count,
           })}
         />
       </Show>
-      <FormGapsNote gaps={gaps} />
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="flex min-h-14 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
-      >
-        {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
-        <Icon name={selectSubmitIconName(canSubmit, isChosenKindFull)} />
-      </button>
+      {listPresent(failure).map((key) => (
+        <ErrorText key={key}>{t(key)}</ErrorText>
+      ))}
+    </>
+  );
+
+  const submitLabel = (
+    <>
+      {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
+      <Icon name={selectSubmitIconName(canSubmit, isChosenKindFull)} />
+    </>
+  );
+
+  return (
+    <form
+      className="flex min-h-0 flex-col gap-2 sm:gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (canSubmit) void form.handleSubmit();
+      }}
+    >
+      <Show when={isSignedIn}>
+        <RegistrationFormTabs
+          idPrefix={ID_PREFIX}
+          mainLabel={t('shotgun.tabs.bib')}
+          main={ticket}
+          details={
+            <>
+              {teamName}
+              <RunnerProfileFields
+                idPrefix={ID_PREFIX}
+                values={values}
+                requiresLicenceOrPps={settings.requiresLicenceOrPps}
+                onFieldChange={(name, value) => {
+                  form.setFieldValue(name, value);
+                }}
+              />
+              <FormGapsNote gaps={gaps} />
+            </>
+          }
+          submit={submitLabel}
+          isSubmittable={canSubmit}
+          hasAcceptedWaiver={hasAcceptedWaiver}
+          onWaiverChange={setHasAcceptedWaiver}
+          gaps={gaps}
+          selected={selectedTab}
+          onSelect={setSelectedTab}
+        />
+      </Show>
+      <Show when={!isSignedIn}>
+        {ticket}
+        {teamName}
+        <FormGapsNote gaps={gaps} />
+        <button type="submit" disabled={!canSubmit} className={SUBMIT_CLASS}>
+          {submitLabel}
+        </button>
+      </Show>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { StreamableHTTPTransport } from '@hono/mcp';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -135,6 +136,25 @@ describe('answerMcpRequest', () => {
       expect(reportFailure).toHaveBeenCalledExactlyOnceWith(thrown);
     },
   );
+
+  it('logs the statement of a failed query, without its parameters', async () => {
+    const write = spyOnLines();
+    const app = new Hono().post('/mcp', async (context) =>
+      answerMcpRequest(context, {
+        tools: TOOLS,
+        siteOrigin: 'https://mois-des-darons.example',
+        runTool: async () =>
+          await Promise.reject(new DrizzleQueryError('select $1', ['Ranger'], new Error('lost'))),
+        reportFailure: vi.fn(),
+      }),
+    );
+    const client = await connectClient(app);
+    await client.callTool({ name: 'crash', arguments: { title: 'Ranger' } });
+    expect(readLastEvent(write)).toMatchObject({
+      'mcp.thrown_failed_queries': [expect.stringContaining('select $1')],
+    });
+    expect(JSON.stringify(readLastEvent(write))).not.toContain('Ranger');
+  });
 
   it('names the field it cannot read, one it does not know included', async () => {
     const client = await connectClient(buildServerApp());

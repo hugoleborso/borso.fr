@@ -119,6 +119,14 @@ describe('CreateSeatsScreen', () => {
     vi.unstubAllGlobals();
   });
 
+  it('holds no scrolling area of its own, so a short phone scrolls the page alone', () => {
+    mount(withQueries(<CreateSeatsScreen />));
+    expect(document.querySelectorAll('[class*=overflow-y-auto]')).toHaveLength(0);
+    expect(document.querySelector('[data-page-shell]')?.className.split(' ')).toContain(
+      'min-h-full',
+    );
+  });
+
   it('adds a seat and shuffles the seat order from the two controls under the seats', () => {
     mount(withQueries(<CreateSeatsScreen />));
     const before = countRows();

@@ -1,7 +1,14 @@
+export type DateFieldDensity = 'normal' | 'compact';
+
 export const DATE_FIELD_FRAME_CLASS =
   'flex w-full min-h-11 items-center border-0 border-b-2 border-ink bg-card font-mono text-[13px] text-ink data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-accent data-invalid:border-danger';
 
-export const DATE_INPUT_CLASS = 'flex min-w-0 flex-1 items-center px-3 py-2.5 tabular-nums';
+const DATE_INPUT_CLASS = 'flex min-w-0 flex-1 items-center py-2.5 tabular-nums';
+
+export const DATE_INPUT_CLASS_BY_DENSITY: Readonly<Record<DateFieldDensity, string>> = {
+  normal: `${DATE_INPUT_CLASS} px-3`,
+  compact: `${DATE_INPUT_CLASS} pl-1 text-[11px] tracking-tighter sm:px-3 sm:text-[13px] sm:tracking-normal`,
+};
 
 export const TIME_INPUT_CLASS = `${DATE_FIELD_FRAME_CLASS} px-3 py-2.5 tabular-nums`;
 

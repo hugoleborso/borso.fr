@@ -3,7 +3,12 @@ import { CardFace } from '@site/components/atoms/CardFace';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
-import { type CardStack, type HandCardState, selectRemainingCount } from '@site/lib/game-hand.core';
+import {
+  type CardStack,
+  type HandCardState,
+  isStackEmpty,
+  selectRemainingCount,
+} from '@site/lib/game-hand.core';
 import { selectCardLabelKey, selectStackLabelKey } from '@site/lib/game-labels.core';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +27,7 @@ const STACK_ICONS = {
 // @FollowsBlueprint organism-presentational
 export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) {
   const { t } = useTranslation('game');
+  const isEmpty = isStackEmpty(stack);
   return (
     <div className="flex shrink-0 items-end gap-1 pt-2">
       {cards.map((card) => {
@@ -42,11 +48,12 @@ export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) 
       <button
         type="button"
         onClick={onOpenStack}
+        disabled={isEmpty}
         aria-label={t(selectStackLabelKey(stack.kind))}
         className="pressable relative flex min-w-0 flex-1 flex-col"
         data-testid={`${stack.kind}-stack`}
       >
-        <CardFace colour={stack.kind} className="h-12 w-full">
+        <CardFace colour={stack.kind} isDimmed={isEmpty} className="h-12 w-full">
           <GameIcon concept={STACK_ICONS[stack.kind]} size={24} className="text-on-dark" />
         </CardFace>
         <span className="absolute right-0 -bottom-1.5">

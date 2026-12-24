@@ -120,6 +120,43 @@ describe('GameSheets', () => {
     expect(props.onGoHome).toHaveBeenCalledOnce();
   });
 
+  it('writes the whole name of a player on a line of the log', () => {
+    const name = 'Marie-Charlotte Beaumont';
+    mount(
+      <GameSheets {...sheetProps({ sheet: 'log', seatOf: () => ({ name, colour: 'blue' }) })} />,
+    );
+    expect(document.querySelector('[role=dialog] li')?.textContent).toContain(name);
+  });
+
+  it('lets the gains and the reason of a refusal go under a whole name', () => {
+    const name = 'Maximilien Vandenberghen';
+    const gain: LogEntry = {
+      ...LINE,
+      parts: [
+        {
+          kind: 'gain',
+          seat: 1,
+          cards: (['wood', 'ore', 'wheat', 'brick'] as const).map((card) => ({ card, count: 1 })),
+        },
+      ],
+    };
+    const refused: LogEntry = { ...LINE, key: 'refused', refusal: 'not-your-turn' };
+    mount(
+      <GameSheets
+        {...sheetProps({
+          sheet: 'log',
+          logLines: [gain, refused],
+          seatOf: () => ({ name, colour: 'blue' }),
+        })}
+      />,
+    );
+    const drawnGain = document.querySelector('[role=dialog] [data-testid="log-gain"]');
+    expect(drawnGain?.textContent).toBe(`${name}+1+1+1+1`);
+    expect(drawnGain?.className).toContain('flex-wrap');
+    expect(drawnGain?.className).not.toContain('whitespace-nowrap');
+    expect(document.querySelector('[role=dialog] .text-no')?.className).toContain('min-w-1/2');
+  });
+
   it('sends the tapped reaction', () => {
     const props = sheetProps({ sheet: 'reactions' });
     mount(<GameSheets {...props} />);

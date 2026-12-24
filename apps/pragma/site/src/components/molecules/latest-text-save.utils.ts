@@ -49,6 +49,10 @@ export function selectLatestTextSaveStatus(state: LatestTextSaveState): LatestTe
   return state.latestText === state.savedText ? 'saved' : 'unsaved';
 }
 
+export function isAnyTextSaveRefused(statuses: readonly LatestTextSaveStatus[]): boolean {
+  return statuses.includes('failed');
+}
+
 export type TextSaveDisplay = 'none' | 'saving' | 'saved' | 'failed';
 
 export function selectTextSaveDisplay(

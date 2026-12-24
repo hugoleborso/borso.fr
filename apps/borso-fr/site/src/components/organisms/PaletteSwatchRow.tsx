@@ -32,7 +32,7 @@ export function PaletteSwatchRow({
 }: PaletteSwatchRowProps) {
   const Swatches = SWATCHES_BY_KIND[selectSwatchRowKind(paletteKey)];
   return (
-    <div className="mt-[18px] flex flex-wrap gap-2 atelier-roomy:gap-2.5 [@media(hover:none)]:gap-x-4 [@media(hover:none)]:gap-y-7">
+    <div className="mt-4 flex flex-wrap gap-2 atelier-roomy:gap-2.5 [@media(hover:none)]:gap-x-4 [@media(hover:none)]:gap-y-7">
       <Swatches
         palette={palette}
         customColors={customColors}

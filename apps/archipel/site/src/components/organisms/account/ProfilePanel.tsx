@@ -1,11 +1,11 @@
 import { PLAYER_COLOURS, type PlayerColour } from '@domain/game-settings.types';
 import { Fingerprint, LogOut, UserRound } from 'lucide-react';
-import type { SubmitEvent } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
-import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
+import { ColourBead } from '@site/components/atoms/ColourBead';
 import {
   type PlayerView,
   useAddPasskey,
@@ -28,10 +28,22 @@ interface ProfilePanelProps {
   readonly onSignedOut: () => void;
 }
 
+type RefusalKey = ReturnType<typeof selectRefusalKey>;
+
 const ARRIVAL_NOTICE_KEY = {
   'signed-in': 'signIn.done',
   'signed-up': 'signUp.done',
 } as const satisfies Record<AccountArrival, string>;
+
+type ProfileNotice =
+  | { readonly tone: 'refusal'; readonly key: RefusalKey }
+  | {
+      readonly tone: 'success';
+      readonly key:
+        | (typeof ARRIVAL_NOTICE_KEY)[AccountArrival]
+        | 'profile.saved'
+        | 'profile.passkeyAdded';
+    };
 
 function readChosenColour(form: FormData): PlayerColour | undefined {
   const chosen = readTextField(form, 'colour');
@@ -45,22 +57,36 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   const addPasskey = useAddPasskey();
   const signOut = useSignOut();
   const choices = selectProfileChoices(player, isPasskeySupported());
-  const failure = profileChange.error ?? addPasskey.error ?? signOut.error;
+  const [latest, setLatest] = useState<ProfileNotice | null>(null);
+  const welcome: ProfileNotice | null =
+    arrival === null ? null : { tone: 'success', key: ARRIVAL_NOTICE_KEY[arrival] };
+  const notice = latest ?? welcome;
+
+  function refuse(error: Error) {
+    setLatest({ tone: 'refusal', key: selectRefusalKey(error) });
+  }
+
+  function addAccessKey() {
+    addPasskey.mutate(undefined, {
+      onSuccess: () => setLatest({ tone: 'success', key: 'profile.passkeyAdded' }),
+      onError: refuse,
+    });
+  }
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    profileChange.mutate({
-      nickname: readTextField(form, 'nickname'),
-      colour: readChosenColour(form),
-    });
+    profileChange.mutate(
+      { nickname: readTextField(form, 'nickname'), colour: readChosenColour(form) },
+      {
+        onSuccess: () => setLatest({ tone: 'success', key: 'profile.saved' }),
+        onError: refuse,
+      },
+    );
   }
 
   return (
-    <div className="flex flex-col gap-5 text-left">
-      {arrival === null ? null : (
-        <AccountNotice tone="success">{t(ARRIVAL_NOTICE_KEY[arrival])}</AccountNotice>
-      )}
+    <div className="flex flex-col gap-2 text-left">
       <form className="flex flex-col gap-[5px]" onSubmit={save}>
         <AccountField
           label={t('profile.nickname')}
@@ -69,13 +95,13 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           autoComplete="nickname"
           defaultValue={player.nickname}
         />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-muted mb-1 text-sm">{t('profile.colour')}</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <fieldset>
+          <legend className="text-muted text-sm">{t('profile.colour')}</legend>
+          <div className="grid grid-cols-6 gap-1">
             {PLAYER_COLOURS.map((colour) => (
               <label
                 key={colour}
-                className="rounded-card has-checked:border-ink flex min-h-11 flex-col items-center gap-1 border-2 border-transparent p-1 text-xs"
+                className="has-focus-visible:outline-sea-deep relative flex h-12.5 items-center justify-center rounded-full has-focus-visible:outline-3"
               >
                 <input
                   className="sr-only"
@@ -84,23 +110,20 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
                   value={colour}
                   defaultChecked={player.colour === colour}
                 />
-                <ColourSwatch colour={colour} size="small" />
-                {t(COLOUR_LABEL_KEY[colour])}
+                <ColourBead colour={colour} />
+                <span className="sr-only">{t(COLOUR_LABEL_KEY[colour])}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        {profileChange.isSuccess ? (
-          <AccountNotice tone="success">{t('profile.saved')}</AccountNotice>
-        ) : null}
         <TableButton tone="primary" size="action" type="submit" isBusy={profileChange.isPending}>
           {t('profile.save')}
         </TableButton>
       </form>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-display text-lg">{t('profile.methods')}</h2>
-        <ul className="flex flex-col gap-1 text-sm">
+      <section className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold">{t('profile.methods')}</h2>
+        <ul className="flex flex-wrap gap-x-3 text-sm">
           {player.signInMethods.map((method) => (
             <li key={method}>{t(METHOD_LABEL_KEY[method])}</li>
           ))}
@@ -108,33 +131,21 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
         {player.email === null ? null : (
           <p className="text-muted text-sm wrap-anywhere">{player.email}</p>
         )}
+        {notice === null ? null : <AccountNotice tone={notice.tone}>{t(notice.key)}</AccountNotice>}
         {choices.canAddPasskey ? (
-          <TableButton
-            tone="paper"
-            size="bar"
-            isBusy={addPasskey.isPending}
-            onPress={() => {
-              addPasskey.mutate();
-            }}
-          >
+          <TableButton tone="paper" size="bar" isBusy={addPasskey.isPending} onPress={addAccessKey}>
             <Fingerprint aria-hidden="true" className="size-5" />
             {t('profile.addPasskey')}
           </TableButton>
         ) : null}
-        {addPasskey.isSuccess ? (
-          <AccountNotice tone="success">{t('profile.passkeyAdded')}</AccountNotice>
-        ) : null}
       </section>
 
-      {failure === null ? null : (
-        <AccountNotice tone="refusal">{t(selectRefusalKey(failure))}</AccountNotice>
-      )}
       <TableButton
         tone="paper"
         size="bar"
         isBusy={signOut.isPending}
         onPress={() => {
-          signOut.mutate(undefined, { onSuccess: onSignedOut });
+          signOut.mutate(undefined, { onSuccess: onSignedOut, onError: refuse });
         }}
       >
         <LogOut aria-hidden="true" className="size-5" />

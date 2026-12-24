@@ -1,17 +1,28 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
-import type { ReplayInstantLabel, ReplayMarks } from '../../routes/archived-race.core';
+import type { NameSize } from '../../lib/name-size.utils';
+import {
+  type ReplayInstantLabel,
+  type ReplayMarks,
+  selectCaptionNameSize,
+} from '../../routes/archived-race.core';
 import {
   REPLAY_SPEEDS,
   type ReplayBounds,
   type ReplaySpeed,
   readReplaySpeed,
   replayFractionAt,
+  REPLAY_SEEK_STEP_MS,
 } from '../../routes/replay-playback.core';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 
-const SLIDER_STEP_MS = 1_000;
 const PERCENT = 100;
+
+const CAPTION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'font-mono leading-[15px]',
+  long: 'font-display font-semibold leading-[13px] lg:font-mono lg:font-normal lg:leading-[15px]',
+};
 
 interface ReplayBarProps {
   readonly bounds: ReplayBounds;
@@ -42,29 +53,24 @@ export function ReplayBar({
   return (
     <section
       aria-label={t('archived-race.replay-label')}
-      className="fixed inset-x-0 bottom-[68px] z-4 flex flex-col gap-2 border-t-2 border-ink bg-card px-3.5 pb-3 pt-2.5 md:bottom-0 print:hidden"
+      className="flex shrink-0 flex-col gap-1 border-t-2 border-ink bg-card px-3.5 pb-1 pt-2 print:hidden"
     >
-      <div className="mx-auto flex w-full max-w-2xl items-center gap-2.5">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-[44px_minmax(0,1fr)_136px] items-center gap-x-2.5 gap-y-1 sm:grid-cols-[44px_minmax(0,1fr)_168px] sm:gap-y-0">
         <button
           type="button"
           aria-label={t(isRunning ? 'archived-race.pause' : 'archived-race.play')}
           onClick={onToggle}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-rust font-mono text-[16px] font-bold text-on-rust"
+          className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-rust font-mono text-[16px] font-bold text-on-rust sm:row-span-2"
         >
           {isRunning ? '❚❚' : '▶'}
         </button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <strong className="font-display text-[22px] font-black leading-none" aria-live="off">
-            {t(label.key, {
-              loop: label.loop,
-              clock: formatHourMinute(new Date(label.clockMs)),
-            })}
-          </strong>
-          <span className="truncate font-mono text-[12px]">
-            {t(label.caption.key, label.caption)}
-          </span>
-        </div>
-        <div className="w-[132px] shrink-0">
+        <strong className="font-display text-[22px] font-black leading-none" aria-live="off">
+          {t(label.key, {
+            loop: label.loop,
+            clock: formatHourMinute(new Date(label.clockMs)),
+          })}
+        </strong>
+        <div className="sm:row-span-2">
           <SegmentedChoice
             label={t('archived-race.speed')}
             options={REPLAY_SPEEDS.map((option) => ({
@@ -77,6 +83,14 @@ export function ReplayBar({
             }}
           />
         </div>
+        <p
+          className={clsx(
+            'col-span-3 m-0 min-h-[30px] break-words text-[12px] sm:col-span-1 sm:col-start-2 sm:min-h-0',
+            CAPTION_CLASS_BY_SIZE[selectCaptionNameSize(label.caption)],
+          )}
+        >
+          {t(label.caption.key, label.caption)}
+        </p>
       </div>
       <div className="relative mx-auto h-9 w-full max-w-2xl">
         <div className="absolute inset-x-0 top-[13px] h-1 bg-line" />
@@ -115,7 +129,7 @@ export function ReplayBar({
           aria-label={t('archived-race.cursor')}
           min={bounds.startMs}
           max={bounds.endMs}
-          step={SLIDER_STEP_MS}
+          step={REPLAY_SEEK_STEP_MS}
           value={instantMs}
           onChange={(event) => {
             onSeek(Number(event.target.value));

@@ -1,3 +1,4 @@
+import type { PageTitles } from '@domain/markdown-page.core';
 import { type FocusItem, isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
@@ -5,13 +6,19 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { Notice } from '../atoms/Notice';
 import { PageTitle } from '../atoms/PageTitle';
+import { ScreenFrame } from '../atoms/ScreenFrame';
+import { ScrollingList } from '../atoms/ScrollingList';
 import { Spinner } from '../atoms/Spinner';
 import { FocusCandidateCard } from '../molecules/FocusCandidateCard';
 import { QueryState } from '../molecules/QueryState';
 import { DISPLAY_LOCALE, formatDayAndMonth } from '../../lib/calendar-day.utils';
-import { useFocus, useFocusCandidates, useReplaceFocus } from '../../lib/queries/focus.queries';
+import { readTitleText } from '../../lib/plain-text.core';
+import {
+  useFocusCandidates,
+  useReplaceFocus,
+  useStoredFocus,
+} from '../../lib/queries/focus.queries';
 import {
   addOwnCandidate,
   buildChoiceList,
@@ -35,7 +42,7 @@ const TODAY_PATH = '/';
 // @FollowsBlueprint organism-mutation-panel
 export function FocusChoice(): JSX.Element {
   const { t } = useTranslation();
-  const focus = useFocus();
+  const focus = useStoredFocus();
   const candidates = useFocusCandidates();
   const readsPhase = selectReadsPhase([focus, candidates]);
   if (readsPhase === 'first-load') {
@@ -53,6 +60,7 @@ export function FocusChoice(): JSX.Element {
     <FocusChoiceForm
       currentItems={focus.data?.items ?? []}
       candidates={candidates.data?.candidates ?? []}
+      pageTitles={{ ...focus.data?.pageTitles, ...candidates.data?.pageTitles }}
       generatedAt={candidates.data?.generatedAt ?? null}
       isCurrentFocusUnknown={focus.data === undefined}
       isRetrying={readsPhase === 'retrying'}
@@ -71,6 +79,7 @@ export function FocusChoice(): JSX.Element {
 interface FocusChoiceFormProps {
   readonly currentItems: readonly FocusItem[];
   readonly candidates: readonly FocusCandidateShape[];
+  readonly pageTitles: PageTitles;
   readonly generatedAt: string | null;
   readonly isCurrentFocusUnknown: boolean;
   readonly isRetrying: boolean;
@@ -80,6 +89,7 @@ interface FocusChoiceFormProps {
 function FocusChoiceForm({
   currentItems,
   candidates,
+  pageTitles,
   generatedAt,
   isCurrentFocusUnknown,
   isRetrying,
@@ -111,7 +121,7 @@ function FocusChoiceForm({
     recommended: RECOMMENDED_FOCUS_ITEMS,
   });
   return (
-    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+    <ScreenFrame>
       <PageTitle
         subtitle={
           <>
@@ -132,12 +142,12 @@ function FocusChoiceForm({
       {list.length === 0 && onRetry === null ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
-      <ul className="flex flex-col gap-2 min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
+      <ScrollingList className="flex flex-col flex-1 gap-2 *:shrink-0">
         {list.map((candidate) => (
           <FocusCandidateCard
             key={candidate.title}
-            title={candidate.title}
-            why={candidate.why}
+            title={readTitleText(candidate.title, pageTitles)}
+            why={candidate.why === null ? null : readTitleText(candidate.why, pageTitles)}
             rank={selectRank(kept, candidate.title)}
             horizon={readHorizon(candidate, editedHorizons)}
             horizonLabel={t('focus.choice.horizon')}
@@ -147,7 +157,7 @@ function FocusChoiceForm({
             }
           />
         ))}
-      </ul>
+      </ScrollingList>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -174,16 +184,6 @@ function FocusChoiceForm({
           )}
         </ownItemForm.Subscribe>
       </form>
-      {isOverloaded ? (
-        <div className="mt-3 shrink-0">
-          <Notice tone="danger">
-            {t('focus.choice.overloaded', {
-              count: kept.length,
-              recommended: RECOMMENDED_FOCUS_ITEMS,
-            })}
-          </Notice>
-        </div>
-      ) : null}
       <Button
         variant="primary"
         size="lg"
@@ -198,6 +198,6 @@ function FocusChoiceForm({
       >
         {t('focus.choice.validate')}
       </Button>
-    </div>
+    </ScreenFrame>
   );
 }

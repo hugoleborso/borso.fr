@@ -12,7 +12,7 @@ export function NotFoundScreen() {
     <PageShell>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2" role="alert">
         <Link2Off aria-hidden="true" className="text-ink-soft size-12" />
-        <p className="font-display text-ink text-center text-lg text-balance">
+        <p className="text-ink text-center text-lg font-medium text-balance">
           {t('notFound.message')}
         </p>
       </div>

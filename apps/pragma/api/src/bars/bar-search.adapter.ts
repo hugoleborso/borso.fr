@@ -8,6 +8,10 @@ import {
   expiredBarSearchCacheKeys,
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma-music.fr)';
@@ -76,9 +80,14 @@ export async function searchPlacesForBars(
   if (cached !== undefined) return { kind: 'ok', hits: [...cached.value] };
   await waitForRateSlot(state, now);
   state.lastCallAt = now();
-  const response = await fetcher(buildSearchUrl(trimmed), {
-    headers: { 'User-Agent': NOMINATIM_USER_AGENT, Accept: 'application/json' },
-  });
+  const response = await measureOutboundCall(
+    'nominatim',
+    async () =>
+      await fetcher(buildSearchUrl(trimmed), {
+        headers: { 'User-Agent': NOMINATIM_USER_AGENT, Accept: 'application/json' },
+      }),
+  );
+  addWideEventFields({ 'nominatim.status_code': response.status });
   if (!response.ok) return { kind: 'unavailable' };
   const nominatimBody: unknown = await response.json();
   const hits = mapNominatimToBarSearchHits(nominatimBody);

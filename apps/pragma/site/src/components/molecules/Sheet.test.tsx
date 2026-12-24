@@ -304,6 +304,25 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('says a refused save between its body and its footer, out of what scrolls', () => {
+    renderSheet(
+      root,
+      <Sheet
+        title={TITLE}
+        label={TITLE}
+        onClose={vi.fn()}
+        failure="Not saved"
+        footer={<Button icon="check">Save</Button>}
+      >
+        <p>Body</p>
+      </Sheet>,
+    );
+    const failure = document.querySelector('[data-sheet] [role=alert]');
+    expect(failure?.textContent).toBe('Not saved');
+    expect(failure?.closest('[data-sheet-body]')).toBeNull();
+    expect(failure?.nextElementSibling?.textContent).toBe('Save');
+  });
+
   it('reads as an alert when it asks to confirm', () => {
     renderSheet(
       root,

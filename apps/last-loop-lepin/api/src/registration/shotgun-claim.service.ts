@@ -32,7 +32,12 @@ import {
   selectReadableClicks,
   selectRequestClaimStep,
 } from './shotgun-claim.core';
-import { PlaceRaceError, refuseOnRace, releaseFormerPlaceWithin } from './former-place.service';
+import {
+  getHeldPlaceStatus,
+  PlaceRaceError,
+  refuseOnRace,
+  releaseFormerPlaceWithin,
+} from './former-place.service';
 import { settleReferenceWithin, withFreshPaymentReference } from './payment-reference.service';
 import { didTakeAccountPlaceWithin, insertTeamWithCaptain } from './shotgun-request.service';
 import type { UnclaimedLookupInput } from './registration.schema';
@@ -105,7 +110,7 @@ async function moveHeldPlaceToClaimedRequest(
   if (write.team !== null) await insertTeamWithCaptain(write.executor, write.team);
   const heldPlacement = {
     request: held.request,
-    status: getAllocation(allocation, held.request.id).status,
+    status: getHeldPlaceStatus(allocation, held),
   };
   for (const requestId of listWithdrawnOnClaim(heldPlacement)) {
     refuseOnRace(
@@ -133,7 +138,7 @@ async function settleHeldPlaceWithin(write: ClaimWrite): Promise<void> {
     { request: write.request, status: getAllocation(allocation, write.request.id).status },
     {
       request: held.request,
-      status: getAllocation(allocation, held.request.id).status,
+      status: getHeldPlaceStatus(allocation, held),
       role: held.claim.role,
     },
   );
@@ -210,6 +215,7 @@ export async function lookUpUnclaimedRequests(
   const settings = await getEditionSettingsOfExistingEdition(input.editionSlug);
   const facts = await readEditionAllocation(settings, now);
   const allocations = [...facts.allocationById.values()];
+  addWideEventFields({ 'registration.clicks_looked_up': input.clicks.length });
   return selectReadableClicks(facts.requests, input.clicks).map(({ request, claimToken }) =>
     projectUnclaimedRequestView({
       request,

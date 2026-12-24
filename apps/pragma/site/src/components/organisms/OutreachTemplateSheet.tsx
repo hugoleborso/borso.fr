@@ -13,6 +13,7 @@ import { Sheet } from '../molecules/Sheet';
 export interface OutreachTemplateSheetProps {
   readonly template: string;
   readonly message: string | null;
+  readonly failure: string | null;
   readonly onSave: (body: string) => void;
   readonly onClose: () => void;
 }
@@ -35,6 +36,7 @@ export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.El
       label={title}
       size="full"
       onClose={props.onClose}
+      failure={props.failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -61,7 +63,7 @@ export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.El
         </>
       }
     >
-      <div className="flex min-h-full flex-col">
+      <div className="flex-auto">
         <p className="text-meta text-ink-soft mt-0 mb-3">
           {t('bars.outreachPlaceholdersHint', {
             bar: OUTREACH_PLACEHOLDERS.bar,
@@ -78,7 +80,7 @@ export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.El
               onChange={(event) => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}
               maxLength={OUTREACH_TEMPLATE_MAX_LENGTH}
-              className="shrink-0 grow"
+              className="grow"
             />
           )}
         </form.Field>

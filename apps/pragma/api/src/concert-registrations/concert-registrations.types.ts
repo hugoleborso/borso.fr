@@ -16,6 +16,7 @@ export const CONCERT_REGISTRATION_REFUSALS = [
   'unknown-track',
   'foreign-poster-key',
   'external-search-unavailable',
+  'already-drawn',
 ] as const;
 
 export type ConcertRegistrationRefusal = (typeof CONCERT_REGISTRATION_REFUSALS)[number];
@@ -77,6 +78,7 @@ export interface RegistrationListEntry {
   readonly firstName: string;
   readonly email: string;
   readonly registeredAt: string;
+  readonly drawnAt: string | null;
   readonly comingFor: MemberNameView | null;
   readonly wishedSong: WishedSongView | null;
 }

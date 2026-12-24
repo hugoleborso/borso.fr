@@ -6,7 +6,7 @@ severity: high
 related-pr: '#31'
 fix-commits: [c933140e0f, a5f609da82]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-refetch-of-optimistically-written-query.js]
+eradication-paths: [lint-rules/no-refetch-of-optimistically-written-query.js]
 time-to-detect: months
 tags: [react, tanstack-query, dsql, optimistic-updates, pragma, last-loop-lepin, blueprints]
 zone: apps/pragma/site/src/lib/queries
@@ -146,6 +146,6 @@ stub answers any `GET` with the pre-delete list, and the test asserts both that
 the row stays gone and that the delete issues no read. It fails on the old code
 with the reported symptom, the deleted row present again.
 
-**Proof it can fail:** the rule's suite, `eslint-rules/no-refetch-of-optimistically-written-query.test.js`, refuses a refetch of `editionKeys.all` beside an optimistic write of `editionKeys.list()`, and the regression test fails on the old code with the deleted row present again.
+**Proof it can fail:** the rule's suite, `lint-rules/no-refetch-of-optimistically-written-query.test.js`, refuses a refetch of `editionKeys.all` beside an optimistic write of `editionKeys.list()`, and the regression test fails on the old code with the deleted row present again.
 
 **Similar instances:** all 23 `@FollowsBlueprint query-optimistic-mutation` sites were changed in the same pass. `grep -rn "@FollowsBlueprint query-optimistic" apps/` lists today's followers, and the rule runs on each of them.

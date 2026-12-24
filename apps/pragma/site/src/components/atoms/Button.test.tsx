@@ -58,4 +58,13 @@ describe('a pill whose label shows on wide screens only', () => {
     expect(pill?.querySelector('span')).toBeNull();
     expect(pill?.textContent).toBe(LABEL);
   });
+
+  it('dims the icon of a disabled secondary pill, which is all a phone shows', () => {
+    const pill = renderPill(
+      <Button icon="bolt" variant="secondary" labelDisplay="wide-only" disabled>
+        {LABEL}
+      </Button>,
+    );
+    expect(pill?.classList).toContain('disabled:[&_svg]:text-ink-faint');
+  });
 });

@@ -2,15 +2,19 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../atoms/PageTitle';
+import { ScreenFrame } from '../atoms/ScreenFrame';
+import { HistoryButton } from '../molecules/HistoryButton';
 import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useDrafts } from '../../lib/queries/drafts.queries';
 import { useProposals } from '../../lib/queries/proposals.queries';
 import { partitionLearnings } from './learning-board.core';
+import { LearningHistorySheet } from './LearningHistorySheet';
 import { LearningList } from './LearningList';
 import { selectReadyDraftsNewestFirst } from './draft-board.core';
 import { PendingProposalList } from './PendingProposalList';
 import { partitionProposals } from './proposal-board.core';
+import { ProposalHistorySheet } from './ProposalHistorySheet';
 import { ReadyDraftList } from './ReadyDraftList';
 
 export type ProposalBoardView = 'proposals' | 'learnings' | 'drafts';
@@ -27,6 +31,56 @@ const VIEW_BODY: Readonly<Record<ProposalBoardView, () => JSX.Element>> = {
   proposals: PendingProposalList,
   learnings: LearningList,
   drafts: ReadyDraftList,
+};
+
+function ProposalHistory({ today }: { readonly today: string }): JSX.Element | null {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const { settled } = partitionProposals(useProposals().data ?? [], today);
+  if (settled.length === 0) return null;
+  return (
+    <>
+      <HistoryButton
+        label={t('proposals.history', { count: settled.length })}
+        count={settled.length}
+        onOpen={() => setIsOpen(true)}
+      />
+      {isOpen ? (
+        <ProposalHistorySheet proposals={settled} today={today} onClose={() => setIsOpen(false)} />
+      ) : null}
+    </>
+  );
+}
+
+function LearningHistory({ today }: { readonly today: string }): JSX.Element | null {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const { decided } = partitionLearnings(useProposals().data ?? [], today);
+  if (decided.length === 0) return null;
+  return (
+    <>
+      <HistoryButton
+        label={t('learnings.decided', { count: decided.length })}
+        count={decided.length}
+        onOpen={() => setIsOpen(true)}
+      />
+      {isOpen ? (
+        <LearningHistorySheet learnings={decided} today={today} onClose={() => setIsOpen(false)} />
+      ) : null}
+    </>
+  );
+}
+
+function NoHistory(): null {
+  return null;
+}
+
+const VIEW_HISTORY: Readonly<
+  Record<ProposalBoardView, (props: { readonly today: string }) => JSX.Element | null>
+> = {
+  proposals: ProposalHistory,
+  learnings: LearningHistory,
+  drafts: NoHistory,
 };
 
 export interface ProposalBoardProps {
@@ -55,9 +109,12 @@ export function ProposalBoard({ initialView = 'proposals' }: ProposalBoardProps)
         : selectReadyDraftsNewestFirst(drafts.data.items).length,
   };
   const ViewBody = VIEW_BODY[view];
+  const ViewHistory = VIEW_HISTORY[view];
   return (
-    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
-      <PageTitle hasMark>{t('proposals.board.title')}</PageTitle>
+    <ScreenFrame>
+      <PageTitle hasMark trailing={<ViewHistory today={today} />}>
+        {t('proposals.board.title')}
+      </PageTitle>
       <SegmentedFilter
         label={t('proposals.board.view-label')}
         options={BOARD_VIEWS.map((value) => {
@@ -71,12 +128,9 @@ export function ProposalBoard({ initialView = 'proposals' }: ProposalBoardProps)
         selected={view}
         onSelected={setView}
       />
-      <div
-        data-proposal-list=""
-        className="flex flex-col min-h-0 flex-1 mt-3 pb-20 overflow-y-auto overscroll-contain"
-      >
+      <div data-proposal-list="" className="flex flex-col min-h-0 flex-1 mt-3 pb-3">
         <ViewBody />
       </div>
-    </div>
+    </ScreenFrame>
   );
 }

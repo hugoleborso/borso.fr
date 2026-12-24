@@ -127,7 +127,7 @@ describe('admin edition controller', () => {
     );
     expect(response.status).toBe(400);
     const body = errorEnvelopeSchema.parse(await response.json());
-    expect(body.error).toBe('sun calculation failed');
+    expect(body.error).toBe('sun-calculation-failed');
   });
 
   it('answers 400 ends-before-start, never 500, when an edition would end before it starts', async () => {

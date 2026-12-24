@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react';
 export const BREAKPOINT_MD = '(min-width: 768px)';
 export const BREAKPOINT_LG = '(min-width: 1024px)';
 export const BREAKPOINT_BELOW_LG = '(max-width: 1023px)';
+export const BREAKPOINT_STAGE_ALONE =
+  '(width < 64rem) and ((orientation: portrait) or (height >= 32rem))';
 
 type Subscribe = (onStoreChange: () => void) => () => void;
 type ReadMatch = () => boolean;

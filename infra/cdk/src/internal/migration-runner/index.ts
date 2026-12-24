@@ -16,12 +16,14 @@ import {
   selectMappedArns,
   type TableAccess,
 } from './database-role.utils.js';
+import { readFailedMigration } from './failed-statement.utils.js';
 import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds } from './index-build-wait.js';
 import { shouldDropLeftoverBeforeCreate } from './leftover-schema.utils.js';
 import { selectAppliedMigrations } from './pending-migrations.utils.js';
 import { hasSchema, listColumns, listTablesInSchema } from './schema-catalogue.js';
 import { connect, type SchemaConnection } from './schema-connection.js';
+import { runInWideEvent } from '../wide-event/wide-event.js';
 
 interface CloneFromSchemaProps {
   readonly sourceSchemaName: string;
@@ -56,6 +58,8 @@ interface CfnResponse {
 }
 
 const CONNECTION_CLOSE_TIMEOUT_SECONDS = 5;
+const SERVICE_NAME = 'migration-runner';
+const NO_MIGRATION: readonly string[] = [];
 
 async function ensureSchema(sql: SchemaConnection, schemaName: string): Promise<void> {
   await sql.unsafe(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
@@ -103,17 +107,18 @@ async function migrateFromSource(
   props: ResourceProps,
   config: CloneFromSchemaProps,
   indexBuildDeadline: number,
-): Promise<void> {
-  if (config.sourceSchemaName === props.schemaName) return;
-  if (!(await hasSchema(sql, config.sourceSchemaName))) return;
+): Promise<readonly string[]> {
+  if (config.sourceSchemaName === props.schemaName) return NO_MIGRATION;
+  if (!(await hasSchema(sql, config.sourceSchemaName))) return NO_MIGRATION;
   const sourceAppliedNames = await readAppliedMigrationNames(sql, config.sourceSchemaName);
-  await applyMigrations(
+  const appliedNames = await applyMigrations(
     sql,
     props.schemaName,
     selectAppliedMigrations(props.migrations, sourceAppliedNames),
     indexBuildDeadline,
   );
   await copySourceRows(sql, props.schemaName, config);
+  return appliedNames;
 }
 
 async function dropSchema(sql: SchemaConnection, schemaName: string): Promise<void> {
@@ -197,12 +202,18 @@ async function provisionSchema(
   props: ResourceProps,
   oldProps: ResourceProps | undefined,
   indexBuildDeadline: number,
-): Promise<void> {
+): Promise<readonly string[]> {
   await ensureSchema(sql, props.schemaName);
-  if (props.cloneFromSchema !== undefined) {
-    await migrateFromSource(sql, props, props.cloneFromSchema, indexBuildDeadline);
-  }
-  await applyMigrations(sql, props.schemaName, props.migrations, indexBuildDeadline);
+  const namesAppliedBeforeCopy =
+    props.cloneFromSchema === undefined
+      ? NO_MIGRATION
+      : await migrateFromSource(sql, props, props.cloneFromSchema, indexBuildDeadline);
+  const namesAppliedAfterCopy = await applyMigrations(
+    sql,
+    props.schemaName,
+    props.migrations,
+    indexBuildDeadline,
+  );
   await provisionRole(sql, props.schemaName, {
     roleName: props.apiRoleName,
     principalArns: props.apiPrincipalArns,
@@ -217,6 +228,7 @@ async function provisionSchema(
       : { tableBlocklist: props.readerTableBlocklist }),
   });
   await retireDroppedReader(sql, props, oldProps);
+  return [...namesAppliedBeforeCopy, ...namesAppliedAfterCopy];
 }
 
 async function dropLeftoverOfFailedCreate(
@@ -233,26 +245,23 @@ async function createSchema(
   sql: SchemaConnection,
   props: ResourceProps,
   indexBuildDeadline: number,
-): Promise<void> {
+): Promise<readonly string[]> {
   await dropLeftoverOfFailedCreate(sql, props, indexBuildDeadline);
-  await provisionSchema(sql, props, undefined, indexBuildDeadline);
+  return await provisionSchema(sql, props, undefined, indexBuildDeadline);
 }
 
-async function deprovisionSchema(sql: SchemaConnection, props: ResourceProps): Promise<void> {
+async function deprovisionSchema(
+  sql: SchemaConnection,
+  props: ResourceProps,
+): Promise<readonly string[]> {
   await dropSchema(sql, props.schemaName);
   await removeRole(sql, props.apiRoleName);
   await removeRole(sql, props.readerRoleName);
+  return NO_MIGRATION;
 }
 
-/**
- * @Blueprint custom-resource-handler
- * @BlueprintName Custom Resource Handler
- * @BlueprintUsage Use for the Lambda behind a CloudFormation custom resource.
- * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function, except that a Create of any schema but production first drops what a failed Create left, because CDK's provider framework skips the Delete of a resource whose Create failed. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
- */
-export async function handler(event: CfnEvent): Promise<CfnResponse> {
+async function applyResourceChange(event: CfnEvent): Promise<readonly string[]> {
   const props = event.ResourceProperties;
-  const physicalId = event.PhysicalResourceId ?? `dsql-schema:${props.schemaName}`;
   const indexBuildDeadline = computeIndexBuildDeadline(Date.now());
 
   const applyByRequestType = {
@@ -264,13 +273,36 @@ export async function handler(event: CfnEvent): Promise<CfnResponse> {
 
   const sql = await connect(props.clusterEndpoint, props.region);
   try {
-    await applyByRequestType[event.RequestType](sql);
+    return await applyByRequestType[event.RequestType](sql);
   } finally {
     await sql.end({ timeout: CONNECTION_CLOSE_TIMEOUT_SECONDS });
   }
+}
 
-  return {
-    PhysicalResourceId: physicalId,
-    Data: { SchemaName: props.schemaName },
-  };
+/**
+ * @Blueprint custom-resource-handler
+ * @BlueprintName Custom Resource Handler
+ * @BlueprintUsage Use for the Lambda behind a CloudFormation custom resource.
+ * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function, except that a Create of any schema but production first drops what a failed Create left, because CDK's provider framework skips the Delete of a resource whose Create failed. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
+ */
+export async function handler(event: CfnEvent): Promise<CfnResponse> {
+  const { schemaName, migrations, cloneFromSchema } = event.ResourceProperties;
+  return await runInWideEvent(SERVICE_NAME, async (addWideEventFields) => {
+    addWideEventFields({
+      'cloudformation.request_type': event.RequestType,
+      'migration.schema': schemaName,
+      'migration.cloned_from': cloneFromSchema?.sourceSchemaName,
+      'migration.declared': migrations.length,
+    });
+    try {
+      addWideEventFields({ 'migration.applied': await applyResourceChange(event) });
+    } catch (error) {
+      addWideEventFields({ 'migration.failed': readFailedMigration(error) });
+      throw error;
+    }
+    return {
+      PhysicalResourceId: event.PhysicalResourceId ?? `dsql-schema:${schemaName}`,
+      Data: { SchemaName: schemaName },
+    };
+  });
 }

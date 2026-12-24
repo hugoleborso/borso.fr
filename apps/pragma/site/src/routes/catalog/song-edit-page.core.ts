@@ -3,15 +3,32 @@
 import { toggleInstrumentHeld } from '../../components/molecules/lineup-editor.core';
 
 export const SONG_EDIT_SECTION_PARAM = 'section';
-export const SONG_EDIT_SECTIONS = ['identity', 'music', 'notes', 'lineup'] as const;
+export const SONG_EDIT_SECTIONS = [
+  'identity',
+  'links',
+  'music',
+  'chords',
+  'notes',
+  'lineup',
+] as const;
 export type SongEditSection = (typeof SONG_EDIT_SECTIONS)[number];
 const DEFAULT_SONG_EDIT_SECTION: SongEditSection = 'identity';
 
 export type SongLineupDraft = Readonly<Record<string, readonly string[]>>;
 
+const SECTIONS_FILLING_THE_SCREEN: ReadonlySet<SongEditSection> = new Set([
+  'chords',
+  'links',
+  'notes',
+]);
+
 // @FollowsBlueprint core-decision
 export function readSongEditSection(requested: string | null): SongEditSection {
   return SONG_EDIT_SECTIONS.find((section) => section === requested) ?? DEFAULT_SONG_EDIT_SECTION;
+}
+
+export function isSectionFillingScreen(section: SongEditSection): boolean {
+  return SECTIONS_FILLING_THE_SCREEN.has(section);
 }
 
 // @FollowsBlueprint core-decision

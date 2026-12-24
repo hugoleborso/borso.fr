@@ -1,11 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import {
-  describeFailedQuery,
-  describeFailedQueryStack,
-  redactFailedQuery,
-  type SentError,
-} from './failed-query.core';
+import { describeFailedQuery, redactErrorEvent, type SentError } from './failed-query.core';
 
 const SECRET = 'reset-password:the-token';
 const STATEMENT = 'insert into "rows" ("email") values ($1)';
@@ -39,31 +34,23 @@ describe('describeFailedQuery', () => {
   it('keeps the statement and the facts the driver names, and none of its values', () => {
     const description = describeFailedQuery(buildFailedQuery(buildDriverError()));
 
-    expect(description).toStrictEqual({
-      type: 'FailedQuery',
-      message: `${DRIVER_FACTS}, in: ${STATEMENT}`,
-    });
+    expect(description).toBe(`${DRIVER_FACTS}, in: ${STATEMENT}`);
   });
 
   it('names a failure of the connection by its type and code', () => {
     const cause = Object.assign(new Error('connect 10.0.0.1'), { code: 'ECONNREFUSED' });
 
-    expect(describeFailedQuery(buildFailedQuery(cause))?.message).toBe(
+    expect(describeFailedQuery(buildFailedQuery(cause))).toBe(
       `Error code=ECONNREFUSED, in: ${STATEMENT}`,
     );
   });
 
   it('says so when no driver error explains the failure', () => {
-    expect(describeFailedQuery(buildFailedQuery())?.message).toBe(
-      `no driver error, in: ${STATEMENT}`,
-    );
+    expect(describeFailedQuery(buildFailedQuery())).toBe(`no driver error, in: ${STATEMENT}`);
   });
 
   it('describes a driver error no statement wraps, as a failed commit throws', () => {
-    expect(describeFailedQuery(buildDriverError())).toStrictEqual({
-      type: 'FailedQuery',
-      message: DRIVER_FACTS,
-    });
+    expect(describeFailedQuery(buildDriverError())).toBe(DRIVER_FACTS);
   });
 
   it('finds a failed query under the errors that wrap it', () => {
@@ -71,7 +58,7 @@ describe('describeFailedQuery', () => {
       cause: new Error('middle', { cause: buildFailedQuery(buildDriverError()) }),
     });
 
-    expect(describeFailedQuery(wrapped)?.message).toBe(`${DRIVER_FACTS}, in: ${STATEMENT}`);
+    expect(describeFailedQuery(wrapped)).toBe(`${DRIVER_FACTS}, in: ${STATEMENT}`);
   });
 
   it('answers null for every other thrown value, one whose causes loop included', () => {
@@ -86,31 +73,7 @@ describe('describeFailedQuery', () => {
   });
 });
 
-describe('describeFailedQueryStack', () => {
-  const description = { type: 'FailedQuery', message: 'refused' };
-
-  it('keeps the frames under the new message', () => {
-    const error = new Error(`params: ${SECRET}`);
-    error.stack = `Error: params: ${SECRET}\n    at rows.repository.ts:12\n    at app.ts:3`;
-
-    expect(describeFailedQueryStack(error, description)).toBe(
-      'FailedQuery: refused\n    at rows.repository.ts:12\n    at app.ts:3',
-    );
-  });
-
-  it.each([
-    ['is missing', undefined],
-    ['does not open with the message', `Error: other ${SECRET}\n    at app.ts:3`],
-  ])('keeps no frame when the stack %s', (_case, stack) => {
-    const error = new Error('params');
-    if (stack === undefined) delete error.stack;
-    else error.stack = stack;
-
-    expect(describeFailedQueryStack(error, description)).toBe('FailedQuery: refused');
-  });
-});
-
-describe('redactFailedQuery', () => {
+describe('redactErrorEvent', () => {
   const failedQuery = buildFailedQuery(buildDriverError());
 
   it('reports one exception with the frames of the failed query, and drops its cause', () => {
@@ -121,7 +84,7 @@ describe('redactFailedQuery', () => {
       { type: 'Error', value: failedQuery.message, stacktrace },
     ]);
 
-    expect(redactFailedQuery(event, { originalException: failedQuery })).toStrictEqual({
+    expect(redactErrorEvent(event, { originalException: failedQuery })).toStrictEqual({
       type: undefined,
       event_id: 'event-1',
       exception: {
@@ -137,15 +100,37 @@ describe('redactFailedQuery', () => {
     'names the failure on an event holding %s',
     (_case, event) => {
       expect(
-        redactFailedQuery(event, { originalException: failedQuery }).exception?.values,
+        redactErrorEvent(event, { originalException: failedQuery }).exception?.values,
       ).toStrictEqual([{ type: 'FailedQuery', value: `${DRIVER_FACTS}, in: ${STATEMENT}` }]);
+    },
+  );
+
+  it.each([
+    ['a failed query', failedQuery],
+    ['any other failure', new Error('boom')],
+  ])(
+    'drops what the console printed before %s, and keeps the other breadcrumbs',
+    (_case, thrown) => {
+      const navigation = { category: 'http', message: 'GET' };
+      const event: SentError = {
+        type: undefined,
+        breadcrumbs: [
+          { category: 'console', data: { arguments: [SECRET] } },
+          navigation,
+          { category: 'console', message: SECRET },
+        ],
+      };
+
+      expect(redactErrorEvent(event, { originalException: thrown }).breadcrumbs).toStrictEqual([
+        navigation,
+      ]);
     },
   );
 
   it('sends every other event as it is', () => {
     const event = sentError([{ type: 'Error', value: 'boom' }]);
 
-    expect(redactFailedQuery(event, { originalException: new Error('boom') })).toBe(event);
-    expect(redactFailedQuery(event, {})).toBe(event);
+    expect(redactErrorEvent(event, { originalException: new Error('boom') })).toBe(event);
+    expect(redactErrorEvent(event, {})).toBe(event);
   });
 });

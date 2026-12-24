@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reserveRoomForPageHeader } from '../../lib/page-header-room.adapter';
 import { Button } from '../atoms/Button';
 import { BackLink } from '../molecules/BackLink';
 import { Menu } from '../molecules/Menu';
@@ -32,6 +33,7 @@ export function PracticeHeader(props: PracticeHeaderProps): JSX.Element {
     .join(LINE_SEPARATOR);
   return (
     <header
+      ref={reserveRoomForPageHeader}
       data-page-header
       className={composeClassName(PINNED_HEADER_CLASS, 'mb-0 flex flex-col')}
     >

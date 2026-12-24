@@ -79,7 +79,7 @@ export function App() {
   };
 
   return (
-    <div className="grid min-h-[100dvh] grid-cols-1 atelier-desk:grid-cols-[clamp(320px,26vw,400px)_1fr]">
+    <div className="grid min-h-svh grid-cols-1 atelier-desk:grid-cols-[clamp(320px,26vw,400px)_1fr]">
       <button
         type="button"
         className={RAIL_TOGGLE_CLASS_NAME}

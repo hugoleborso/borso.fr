@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSql, resetAgentReaderMockState, state } from './helpers/agent-reader-mock.js';
+import { captureWideEvents } from './helpers/written-events.js';
 
 vi.mock('postgres', () => ({
   default: vi.fn((options: Record<string, unknown>) => makeSql(options)),
@@ -34,6 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -126,5 +128,56 @@ describe('agent-reader handler', () => {
   it('names a variable that is absent entirely', async () => {
     vi.stubEnv('DSQL_ENDPOINT', undefined);
     await expect(handler({ query: 'SELECT 1' })).rejects.toThrow('DSQL_ENDPOINT is not set');
+  });
+});
+
+describe('agent-reader wide event', () => {
+  it('writes what a read returned, without the statement', async () => {
+    const readEvents = captureWideEvents();
+    state.rows = [{ count: 3 }];
+
+    await handler({ query: "SELECT count(*) FROM member WHERE email = 'ada@example.test'" });
+
+    const events = readEvents();
+    expect(events).toMatchObject([
+      {
+        'service.name': 'agent-reader',
+        outcome: 'success',
+        'reader.schema': 'prod',
+        'reader.role': 'ai_reader_prod',
+        'reader.rows': 1,
+        'reader.is_capped': false,
+      },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('ada@example.test');
+  });
+
+  it('writes why a read was refused', async () => {
+    const readEvents = captureWideEvents();
+
+    await handler({ query: 'SELECT 1 FROM member_credential' });
+    await handler({ query: 'lovelace SELECT 1' });
+    await handler({});
+
+    const events = readEvents();
+    expect(events).toMatchObject([
+      { outcome: 'refused', 'refusal.reason': 'query-names-a-blocklisted-table' },
+      { outcome: 'refused', 'refusal.reason': 'query-starts-with-another-keyword' },
+      { outcome: 'refused', 'refusal.reason': 'query-missing' },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('lovelace');
+  });
+
+  it('writes the error of a read that failed', async () => {
+    const readEvents = captureWideEvents();
+    state.failOn = 'capped_result';
+
+    await expect(handler({ query: 'SELECT oops FROM member' })).rejects.toThrow('boom');
+
+    const events = readEvents();
+    expect(events).toMatchObject([
+      { outcome: 'failed', 'error.type': 'Error', 'reader.schema': 'prod' },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('boom');
   });
 });

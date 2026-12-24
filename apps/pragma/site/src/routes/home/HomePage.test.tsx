@@ -166,7 +166,9 @@ describe('the home page', () => {
     const card = await screen.findByRole('region', { name: 'Next session' });
     const concertLink = within(card).getByRole('link', { name: /Next concert/ });
     expect(concertLink.getAttribute('href')).toBe(`/sessions/${LATER_CONCERT.id}`);
-    expect(within(concertLink).getByText(new RegExp(LATER_CONCERT.venue))).toBeTruthy();
+    const facts = within(concertLink).getByText(new RegExp(LATER_CONCERT.venue));
+    expect(facts.classList.contains('truncate')).toBe(false);
+    expect(facts.textContent).not.toMatch(/20\d\d/);
   });
 
   it('does not repeat the concert when the next session is that concert', async () => {
@@ -193,6 +195,17 @@ describe('the home page', () => {
     const link = await screen.findByRole('link', { name: 'Start the practice' });
     expect(link.getAttribute('href')).toBe(`/sessions/${PRACTICE_TODAY.id}/practice`);
     expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
+  });
+
+  it('keeps the next session and the tabs in the header, so the list alone scrolls', async () => {
+    const answer = answerHomeApi([NEXT_PRACTICE]);
+    stub = stubFetch((request) => Promise.resolve(answer(request)));
+    renderHomePage();
+    const list = await screen.findByRole('list', { name: 'My part' });
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('region', { name: 'Next session' })).toBeTruthy();
+    expect(within(header).getByRole('tab', { name: 'My tasks' })).toBeTruthy();
+    expect(header.contains(list)).toBe(false);
   });
 
   it('lists the songs the member plays and their open tasks', async () => {

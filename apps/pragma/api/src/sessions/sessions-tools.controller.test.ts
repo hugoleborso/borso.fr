@@ -129,6 +129,28 @@ describe('sessions tools (back-e2e)', () => {
     });
   });
 
+  it.each([
+    ['adding', {}],
+    ['changing', { session: '2026-11-03' }],
+  ])(
+    'refuses a concert that does not exist when %s a practice, and tells nobody',
+    async (_case, target) => {
+      const band = await prepareAssistantBand();
+      await callTool(band.assistant, 'save_session', { kind: 'practice', date: PRACTICE_DATE });
+      const sentBefore = readSentNotifications(band.send).length;
+
+      const refused = await callTool(band.assistant, 'save_session', {
+        kind: 'practice',
+        date: MOVED_PRACTICE_DATE,
+        preparedConcertId: randomUUID(),
+        ...target,
+      });
+
+      expect(refused).toEqual({ isError: true, body: { error: 'session-not-found' } });
+      expect(readSentNotifications(band.send)).toHaveLength(sentBefore);
+    },
+  );
+
   it('pushes a created and a changed session to the other members only', async () => {
     const band = await prepareAssistantBand();
 

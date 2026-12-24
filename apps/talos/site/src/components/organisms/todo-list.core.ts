@@ -126,3 +126,13 @@ export function projectTodoRowDetails<Step>(
     ready: isDetailed ? (todo.ready ?? null) : null,
   };
 }
+
+type TitleNeighbour = 'commitment' | 'source' | 'none';
+
+export function selectTitleNeighbour(todo: {
+  readonly commitment?: string;
+  readonly source?: string;
+}): TitleNeighbour {
+  if (todo.commitment !== undefined) return 'commitment';
+  return todo.source === undefined ? 'none' : 'source';
+}

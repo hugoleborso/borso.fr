@@ -11,7 +11,7 @@ import { readReviewLog } from '@/review/review-log.store';
 import {
   openApplication,
   readCount,
-  selectDecksRow,
+  openDeckList,
   stubBoardGeometry,
   stubDecksFetch,
 } from '@/routes/trainer-page.test-utils';
@@ -107,7 +107,7 @@ describe('a game against Stockfish on a deck page', () => {
     queryClient.removeQueries({ queryKey: stockfishEvaluationKeys.all });
     sentry.captureException.mockClear();
     await openApplication();
-    await selectDecksRow();
+    await openDeckList();
     await userEvent.click(await screen.findByRole('button', { name: /Albin Countergambit/ }));
     await userEvent.click(screen.getByRole('tab', { name: 'Play' }));
   });
@@ -178,7 +178,7 @@ describe('a game against Stockfish on a deck page', () => {
   it('stores no review, so the counts of the daily review stay as they were', async () => {
     await playMainLineToItsEnd();
     await screen.findByText('Stockfish played 5. a3');
-    await selectDecksRow();
+    await openDeckList();
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(readReviewLog().events).toEqual([]);
@@ -201,6 +201,7 @@ describe('a game against Stockfish on a deck page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Leave the game' }));
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     const settings = within(screen.getByRole('dialog', { name: 'Settings' }));
+    await userEvent.click(settings.getByRole('tab', { name: 'General' }));
     await userEvent.selectOptions(
       settings.getByRole('combobox', { name: 'Stockfish strength' }),
       'elo-2000',

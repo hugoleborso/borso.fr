@@ -21,7 +21,7 @@ Agents had pushes refused for tests that pass alone.
 
 | | Seen | Expected |
 | --- | --- | --- |
-| One weekend, 12 agents | 5 had a push refused: infra-cdk synth tests past 30 s, talos `App.test.tsx` past its 4 s `flushUntil`, eslint-rules suites, a pragma typecheck killed with exit 137. One agent needed three attempts for one push. | each push refused only for a test that fails |
+| One weekend, 12 agents | 5 had a push refused: infra-cdk synth tests past 30 s, talos `App.test.tsx` past its 4 s `flushUntil`, lint-rules suites, a pragma typecheck killed with exit 137. One agent needed three attempts for one push. | each push refused only for a test that fails |
 | Machine | load average 40 on a four-core sandbox | a load the gates fit in |
 
 Counts as recorded when this entry was first written, on 2026-10-12.

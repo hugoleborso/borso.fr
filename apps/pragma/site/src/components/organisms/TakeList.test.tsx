@@ -27,6 +27,7 @@ describe('TakeList', () => {
   it('shows every fact of a take row whole, wrapping instead of hiding them behind an ellipsis', () => {
     render(
       <TakeList
+        page="song"
         rows={[LISTED_ROW]}
         sessions={[PRACTICE_SESSION]}
         selectedTakeId={null}
@@ -40,5 +41,19 @@ describe('TakeList', () => {
       expect(summary.classList.contains(ellipsisClass)).toBe(false);
     }
     expect(summary.classList.contains('break-words')).toBe(true);
+  });
+
+  it('leaves out the venue and the date on the page of the session that says them', () => {
+    render(
+      <TakeList
+        page="session"
+        rows={[LISTED_ROW]}
+        sessions={[PRACTICE_SESSION]}
+        selectedTakeId={null}
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('listitem').textContent).toMatch(/^0:17\s· Hugo$/);
   });
 });

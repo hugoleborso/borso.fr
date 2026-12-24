@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { TEXT_LINK_CLASS } from './text-link-styles';
+import { TEXT_LINK_CLASS_BY_LOOK } from './text-link-styles';
 
 interface TextButtonProps {
   readonly onClick: () => void;
@@ -12,7 +12,7 @@ export function TextButton({ onClick, children }: TextButtonProps) {
   return (
     <button
       type="button"
-      className={clsx(TEXT_LINK_CLASS, 'self-start text-left')}
+      className={clsx(TEXT_LINK_CLASS_BY_LOOK.default, 'self-start text-left')}
       onClick={onClick}
     >
       {children}

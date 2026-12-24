@@ -46,7 +46,7 @@ export function SeatCountsTable({ caption, columns, rows }: SeatCountsTableProps
               <span className="sr-only">{row.name}</span>
             </th>
             {columns.map((column) => (
-              <td key={column.key} className="font-display text-sm">
+              <td key={column.key} className="text-sm">
                 <span className="flex items-center gap-1">
                   {column.icon}
                   {row.counts[column.key] ?? 0}

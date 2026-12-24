@@ -15,14 +15,14 @@ export function DeckProgressBar({ deckLength, cardIndex }: DeckProgressBarProps)
   const { t } = useTranslation();
 
   return (
-    <div className="px-4">
+    <div className="shrink-0 px-4 sm:px-9">
       <div className="flex items-baseline justify-between gap-3">
         <Overline>{t('voting.songsLeftLabel')}</Overline>
         <span className="font-sans font-semibold tabular-nums text-ink">
           {selectSongsLeft(deckLength, cardIndex)} / {deckLength}
         </span>
       </div>
-      <div className="mt-2 h-1.5 w-full rounded-full bg-rule overflow-hidden">
+      <div className="mt-1 h-1.5 w-full rounded-full bg-rule overflow-hidden">
         <div
           className="h-full bg-ink-soft"
           style={{ width: `${String(selectSeenShare(deckLength, cardIndex))}%` }}

@@ -32,7 +32,7 @@ The configuration is one file at the repository root.
 ```
 .oxlintrc.json                the shared configuration
 .oxfmtrc.json                 the formatter's settings and ignore list
-eslint-rules/                 the custom rules, one file each
+lint-rules/                 the custom rules, one file each
   index.js                    the plugin object
   <rule-name>.js
   <rule-name>.test.js         a RuleTester suite per rule
@@ -50,7 +50,7 @@ misfires costs more than the rule saves. The suites run on oxlint's
 `RuleTester`, from `oxlint/plugins-dev`, which parses with the same parser the
 rules meet in the linter. It does not apply disable comments, so the cases
 that check a disable comment silences a rule live in
-`eslint-rules/disable-directives.test.js`, which runs the real oxlint over
+`lint-rules/disable-directives.test.js`, which runs the real oxlint over
 planted files. ESLint is still installed for the `eslint-js` alias below and
 as the peer of the upstream plugins.
 
@@ -77,7 +77,7 @@ plugin on this repository's code:
 | `eslint-js` | `no-octal`, `no-dupe-args` | oxlint relies on strict mode, and a CloudFront Function file is not in strict mode |
 
 `@eslint-community/eslint-comments` keeps its name and runs through
-`eslint-rules/js-plugins/eslint-comments.js`, which moves a report placed at
+`lint-rules/js-plugins/eslint-comments.js`, which moves a report placed at
 column -1, ESLint's convention for a whole line, to column 0: oxlint reads -1
 as the end of the previous line.
 
@@ -99,6 +99,8 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-type-assertion-except-unknown`               | [03](./03-typing.md)                                       |
 | `borso/no-controller-imports-outside-service`          | [04](./04-backend-architecture.md)                         |
 | `borso/no-array-methods-in-controllers`                | [04](./04-backend-architecture.md)                         |
+| `borso/api-slice-adds-wide-event-fields`               | [04](./04-backend-architecture.md)                         |
+| `borso/entrypoint-runs-in-wide-event`                  | [04](./04-backend-architecture.md)                         |
 | `borso/no-database-client-outside-repository`          | [04](./04-backend-architecture.md), [11](./11-database.md) |
 | `borso/atomic-design-composition`                      | [05](./05-frontend-architecture.md)                        |
 | `borso/atomic-design-import-direction`                 | [05](./05-frontend-architecture.md)                        |
@@ -136,6 +138,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-circle-in-non-uniform-svg`                   | a dantotsu, kept from the Biome plugins                    |
 | `borso/no-flex-one-in-auto-height-dialog`              | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-scroll-container-on-main`                    | a dantotsu, [08](./08-styling.md)                          |
+| `borso/no-vertical-scroll-container`                   | [05](./05-frontend-architecture.md), [08](./08-styling.md) |
 
 Six of the rules above came across from the Biome grit plugins, which are
 `no-type-assertion-except-unknown`, `no-controller-imports-outside-service`,
@@ -420,7 +423,7 @@ review.
   in CI.
 - `gate:typecheck` runs `tsc --noEmit` in every workspace, and again over the
   tooling that belongs to none. `scripts/`, `.claude/skills/` and
-  `eslint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
+  `lint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
   and the root `tsconfig.json` is what does: every generator and every gate this
   repository runs on itself is checked by the same compiler as the applications.
   `tsx` strips types without reading them, so before this a name that no longer
@@ -446,7 +449,7 @@ review.
   `eslint-comments/require-description` is not the rule's identifier, and this
   document cited it for months.
 - `script:scripts/check-coupled-lists.sh` fails when two copies of one list
-  disagree — among them the gated file suffixes in `eslint-rules/impurity.js`
+  disagree — among them the gated file suffixes in `lint-rules/impurity.js`
   and in every `vitest.config.ts`. Neither half is wrong on its own, which is
   why a reviewer reads past both.
 - `script:scripts/check-dated-records-are-append-only.sh` fails a change that

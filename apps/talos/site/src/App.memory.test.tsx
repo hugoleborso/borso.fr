@@ -261,18 +261,21 @@ describe('the memory, its late pages made visible', () => {
     tree.unmount();
   });
 
-  it('lists the late pages above the search, folded until tapped, the most late first, each with the name of its level by its kind and none without a closeness, each opening its page', async () => {
-    const tree = await openApp(
-      '/brain',
-      (shown) => shown.container.querySelector('summary') !== null,
+  it('lists the late pages above the search, in a sheet opened on a tap, the most late first, each with the name of its level by its kind and none without a closeness, each opening its page', async () => {
+    const tree = await openApp('/brain', (shown) =>
+      shown.container.textContent.includes('En retard'),
     );
-    const section = tree.container.querySelector('details');
-    if (section === null) throw new Error('no late section');
-    expect(section.open).toBe(false);
-    expect(section.querySelector('summary')?.textContent).toBe('En retard · 7');
+    const opener = [...tree.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'En retard · 7',
+    );
+    if (opener === undefined) throw new Error('no late pages');
+    expect(tree.container.textContent).not.toContain('Potager');
     const search = tree.container.querySelector('input[type="search"]');
     if (search === null) throw new Error('no search');
-    expect(section.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(opener.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    fireEvent.click(opener);
+    const section = tree.container.querySelector('dialog[open]');
+    if (section === null) throw new Error('no late sheet');
     expect([...section.querySelectorAll('li')].map((row) => row.textContent)).toStrictEqual([
       'Serreprojet · Important · Résumé du sam. 12 sept.',
       'Potagerprojet · Résumé du jeu. 1 oct.',
@@ -297,8 +300,39 @@ describe('the memory, its late pages made visible', () => {
       answer({ ...ROUTES, [FRESHNESS_PATH]: freshness }),
     );
     await flushTasks();
-    expect(tree.container.querySelector('details')).toBeNull();
     expect(tree.container.textContent).not.toContain('En retard');
+    tree.unmount();
+  });
+
+  it('shows the results of a search in place of everything under the field, until it is cleared', async () => {
+    const answerRoutes = answer(ROUTES);
+    const tree = await openApp(
+      '/brain',
+      (shown) => shown.container.textContent.includes('En retard'),
+      (request) =>
+        new URL(request.url).pathname.startsWith('/api/search')
+          ? Promise.resolve(
+              jsonResponse([
+                { path: GARDEN, title: 'Jardin', excerpt: '# Les tomates.' },
+                { path: GREENHOUSE, title: 'Serre à tomates', excerpt: '# Serre à tomates' },
+              ]),
+            )
+          : answerRoutes(request),
+    );
+    const { container } = tree;
+    const field = container.querySelector<HTMLInputElement>('input[type="search"]');
+    if (field === null) throw new Error('no search');
+    fireEvent.change(field, { target: { value: 'tomates' } });
+    await flushUntil(() => container.textContent.includes('Les tomates.'));
+    expect(container.textContent).not.toContain('#');
+    expect(container.textContent.split('Serre à tomates')).toHaveLength(2);
+    expect(container.textContent).not.toContain('En retard');
+    expect(container.querySelector('a[href="/brain/graph"]')).toBeNull();
+    expect(container.querySelector('nav[aria-label="Ailleurs dans Talos"]')).toBeNull();
+    expect(container.querySelector('input[type="search"]')).toBe(field);
+    fireEvent.change(field, { target: { value: '' } });
+    await flushUntil(() => container.textContent.includes('En retard'));
+    expect(container.querySelector('nav[aria-label="Ailleurs dans Talos"] h2')).toBeNull();
     tree.unmount();
   });
 
@@ -309,7 +343,9 @@ describe('the memory, its late pages made visible', () => {
     const line = getSummaryLine(tree);
     expect(line.textContent).toBe('Résumé du mar. 20 oct.');
     expect(line.className).not.toContain(ALERT_TEXT_CLASS);
-    expect(line.previousElementSibling?.querySelector('h1')?.textContent).toBe('Jardin');
+    expect(tree.container.querySelector('h1')?.textContent).toBe('Jardin');
+    expect(tree.container.querySelectorAll('h1')).toHaveLength(1);
+    expect(tree.container.textContent).not.toContain(GARDEN);
     expect(line.nextElementSibling?.textContent).toContain('Le jardin.');
     expect(tree.container.textContent).toContain('Comprend');
     expect(tree.container.textContent).not.toContain('Projets liés');
@@ -329,7 +365,7 @@ describe('the memory, its late pages made visible', () => {
   it('shows no summary line on what is not an entity', async () => {
     const tree = await openApp(
       '/brain/page/journal/2026-10-05',
-      (shown) => shown.container.querySelector('article h1') !== null,
+      (shown) => shown.container.querySelector('h1')?.textContent === '2026-10-05',
     );
     await flushTasks();
     expect(tree.container.textContent).not.toContain('Résumé du');

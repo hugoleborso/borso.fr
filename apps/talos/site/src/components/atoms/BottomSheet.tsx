@@ -1,11 +1,13 @@
 import type { JSX, ReactNode } from 'react';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { buttonVariants } from './button.variants';
+import { composeClassName } from './class-name.utils';
 import { Icon } from './Icon';
 
 export interface BottomSheetProps {
   readonly title: string;
   readonly closeLabel: string;
+  readonly height?: 'content' | 'full';
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -14,12 +16,15 @@ const DIALOG_CLASS_NAME =
   'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none bg-transparent text-ink backdrop:bg-transparent';
 
 const SHEET_CLASS_NAME =
-  'absolute inset-x-0 bottom-0 flex flex-col max-w-[560px] max-h-[85dvh] mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
+  'absolute inset-x-0 bottom-0 flex flex-col max-w-[560px] mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
+
+const HEIGHT_CLASS_NAME = { content: 'max-h-[85dvh]', full: 'h-[85dvh]' } as const;
 
 // @FollowsBlueprint atom-plain
 export function BottomSheet({
   title,
   closeLabel,
+  height = 'content',
   onClose,
   children,
 }: BottomSheetProps): JSX.Element {
@@ -41,7 +46,7 @@ export function BottomSheet({
         onClick={onClose}
         className="absolute inset-0 w-full h-full bg-scrim border-0 cursor-default"
       />
-      <div className={SHEET_CLASS_NAME}>
+      <div className={composeClassName(SHEET_CLASS_NAME, HEIGHT_CLASS_NAME[height])}>
         <div className="relative flex justify-end">
           <span
             aria-hidden="true"

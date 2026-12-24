@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
 import { PageTitle } from '../atoms/PageTitle';
+import { ScreenFrame } from '../atoms/ScreenFrame';
 import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { AroundView } from './AroundView';
@@ -37,7 +38,7 @@ export function GraphScreen(): JSX.Element {
   const address = readGraphAddress(parameters);
   const ViewBody = VIEW_BODY[address.view];
   return (
-    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+    <ScreenFrame>
       <PageTitle
         trailing={
           <Link
@@ -64,6 +65,6 @@ export function GraphScreen(): JSX.Element {
           onCentre={(pageId) => void navigate(buildGraphHref('around', pageId))}
         />
       </div>
-    </div>
+    </ScreenFrame>
   );
 }

@@ -12,6 +12,9 @@ import {
   removeOrganiserEmail,
   SEAT_COUNTER_BOUNDS,
   stepCounter,
+  hasInvalidField,
+  hasInvalidPrice,
+  SETTINGS_TABS,
 } from './registration-settings-form.core';
 
 const PLAGE = { id: 'plage', name: 'Plage', distanceMeters: 2_100 };
@@ -251,5 +254,22 @@ describe('removeOrganiserEmail', () => {
     expect(removeOrganiserEmail(['a@example.test', 'b@example.test'], 'a@example.test')).toEqual([
       'b@example.test',
     ]);
+  });
+});
+
+describe('hasInvalidField', () => {
+  it('marks only the tab that holds the invalid field', () => {
+    const invalidDate = new Set(['shotgunOpensAt'] as const);
+    const invalidIban = new Set(['payeeIban'] as const);
+    expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidDate))).toEqual(['shotgun']);
+    expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidIban))).toEqual(['payment']);
+  });
+});
+
+describe('hasInvalidPrice', () => {
+  it('covers both prices and nothing else', () => {
+    expect(hasInvalidPrice(new Set(['price']))).toBe(true);
+    expect(hasInvalidPrice(new Set(['relayPrice']))).toBe(true);
+    expect(hasInvalidPrice(new Set(['payeeIban']))).toBe(false);
   });
 });

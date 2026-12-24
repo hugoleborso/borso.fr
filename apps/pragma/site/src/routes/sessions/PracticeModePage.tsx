@@ -19,7 +19,7 @@ import { useRecordingSheet } from '../../components/organisms/recording-sheet.ho
 import { indexById } from '../../components/organisms/setlist-editor.utils';
 import { selectPracticeTakes } from '../../components/organisms/take-list.core';
 import { TakeList } from '../../components/organisms/TakeList';
-import { TakePlayer } from '../../components/organisms/TakePlayer';
+import { TakeSheet } from '../../components/organisms/TakeSheet';
 import { indexTransitionComments } from '../../components/organisms/transition-view.core';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useStoredPracticePosition } from '../../lib/practice-position.store';
@@ -190,7 +190,10 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const nextLine = formatPracticeNextLine(screen.next);
 
   return (
-    <section className="flex max-w-[720px] flex-col gap-4 px-4 pt-1 pb-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen
+      className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 sm:gap-4 sm:px-9 sm:pt-7"
+    >
       <PracticeHeader
         sessionPath={sessionPath}
         sessionLabel={sessionLabel}
@@ -219,31 +222,40 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         onOpenNote={() => setIsNoteOpen(true)}
       />
 
-      <section className="flex flex-col gap-1.5" aria-labelledby="practice-takes-title">
+      <section className="flex min-h-20.5 flex-col gap-1.5" aria-labelledby="practice-takes-title">
         <h2
           id="practice-takes-title"
           className="m-0 text-label font-medium text-ink-soft uppercase"
         >
           {t('practice.takesTitle')}
         </h2>
-        <TakeList
-          rows={takeRows}
-          sessions={sessionsQuery.data?.sessions ?? NO_ROWS}
-          selectedTakeId={selectedTakeId}
-          onSelect={setSelectedTakeId}
-          onRetry={(takeId) => void takeQueue.retry(takeId)}
-        />
+        <div
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the takes, the one list of a page that does not scroll
+          className="min-h-15 overflow-y-auto overscroll-contain"
+        >
+          <TakeList
+            page="session"
+            rows={takeRows}
+            sessions={sessionsQuery.data?.sessions ?? NO_ROWS}
+            selectedTakeId={selectedTakeId}
+            onSelect={setSelectedTakeId}
+            onRetry={(takeId) => void takeQueue.retry(takeId)}
+          />
+        </div>
         {selectedTake === null ? null : (
-          <TakePlayer
+          <TakeSheet
             key={selectedTake.id}
             take={selectedTake}
+            songTitle={current.title}
             onClose={() => setSelectedTakeId(null)}
           />
         )}
       </section>
 
       {nextLine === null ? null : (
-        <p className="m-0 text-meta text-ink-soft">{t('practice.next', { song: nextLine })}</p>
+        <p className="m-0 shrink-0 text-meta break-words text-ink-soft">
+          {t('practice.next', { song: nextLine })}
+        </p>
       )}
 
       {isSongListOpen ? (

@@ -58,6 +58,13 @@ describe('bot names outside the game screen', () => {
       />,
     );
     expect(document.body.textContent).toContain('Léa');
+    const wordsOf = (text: string) =>
+      [...document.querySelectorAll('p span')].findLast((part) => part.textContent === text)
+        ?.classList;
+    expect(wordsOf('Léa')).toContain('wrap-anywhere');
+    const label = wordsOf(i18next.t('replay:log.roll'));
+    expect(label).toBeDefined();
+    expect(label).not.toContain('truncate');
   });
 
   it('names the bot that won a group game with its level', () => {

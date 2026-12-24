@@ -23,14 +23,18 @@ export interface SongEditHeaderProps {
 
 const SECTION_LABEL_KEY = {
   identity: 'catalog.editSectionIdentity',
+  links: 'catalog.editSectionLinks',
   music: 'catalog.editSectionMusic',
+  chords: 'catalog.editSectionChords',
   notes: 'catalog.editSectionNotes',
   lineup: 'catalog.editSectionLineup',
 } as const satisfies Readonly<Record<SongEditSection, string>>;
 const SECTION_ICON = {
   identity: 'catalog',
+  links: 'link',
   music: 'song',
-  notes: 'text',
+  chords: 'text',
+  notes: 'edit',
   lineup: 'members',
 } as const satisfies Readonly<Record<SongEditSection, IconName>>;
 

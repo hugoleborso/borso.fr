@@ -1,15 +1,18 @@
 import { orderSessionsForListing } from '@domain/session-schedule.core';
 import type { z } from 'zod';
 import { buildSessionInsertShape } from './sessions.core';
+import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import {
   deleteSessionWithCascade,
+  didClaimConcertWithin,
   findSessionById,
-  insertSession,
+  insertSessionWithin,
   listSessions,
+  runInOneSessionTransaction,
   type SessionRow,
-  updateSession,
+  updateSessionWithin,
 } from './sessions.repository';
 export {
   didClaimConcertWithin,
@@ -40,9 +43,16 @@ import {
   sessionPersistedUpdateSchema,
   type sessionUpdateSchema,
 } from './sessions.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type SessionCreateInput = z.infer<typeof sessionCreateSchema>;
 type SessionUpdateInput = z.infer<typeof sessionUpdateSchema>;
+
+export type SessionCreateOutcome =
+  | { kind: 'ok'; session: SessionRow }
+  | { kind: 'session-not-found' };
+
+export type SessionWriteOutcome = SessionCreateOutcome | { kind: 'empty' } | { kind: 'not-found' };
 
 function valuesFromUpdate(input: SessionUpdateInput): SessionPersistedUpdate {
   const updates: SessionPersistedUpdate = {};
@@ -58,9 +68,19 @@ function valuesFromUpdate(input: SessionUpdateInput): SessionPersistedUpdate {
   return sessionPersistedUpdateSchema.parse(updates);
 }
 
+async function isPreparedConcertMissingWithin(
+  executor: DatabaseExecutor,
+  preparedConcertId: string | null | undefined,
+): Promise<boolean> {
+  if (preparedConcertId === null || preparedConcertId === undefined) return false;
+  return !(await didClaimConcertWithin(executor, preparedConcertId));
+}
+
 // @FollowsBlueprint service-clock-injected
 export async function getSessions(now: Date): Promise<SessionRow[]> {
-  return orderSessionsForListing(await listSessions(), now);
+  const sessions = await listSessions();
+  addWideEventFields({ 'session.listed': sessions.length });
+  return orderSessionsForListing(sessions, now);
 }
 
 async function notifySessionWritten(
@@ -79,10 +99,21 @@ async function notifySessionWritten(
 export async function createSession(
   input: SessionCreateInput,
   actor: WriteActor,
-): Promise<SessionRow> {
-  const session = await insertSession(buildSessionInsertShape(input));
-  await notifySessionWritten('session-created', session, actor);
-  return session;
+): Promise<SessionCreateOutcome> {
+  const values = buildSessionInsertShape(input);
+  const preparedConcertId = values.kind === 'practice' ? values.preparedConcertId : null;
+  addWideEventFields({ 'session.kind': values.kind });
+  const outcome = await runInOneSessionTransaction(
+    async (executor): Promise<SessionCreateOutcome> => {
+      const isConcertMissing = await isPreparedConcertMissingWithin(executor, preparedConcertId);
+      if (isConcertMissing) return { kind: 'session-not-found' };
+      return { kind: 'ok', session: await insertSessionWithin(executor, values) };
+    },
+  );
+  if (outcome.kind !== 'ok') return outcome;
+  addWideEventFields({ 'session.id': outcome.session.id });
+  await notifySessionWritten('session-created', outcome.session, actor);
+  return outcome;
 }
 
 // @FollowsBlueprint service-crud-update
@@ -90,13 +121,25 @@ export async function patchSession(
   id: string,
   input: SessionUpdateInput,
   actor: WriteActor,
-): Promise<{ kind: 'ok'; session: SessionRow } | { kind: 'empty' } | { kind: 'not-found' }> {
+): Promise<SessionWriteOutcome> {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'session.id': id, 'session.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
-  const session = await updateSession(id, updates);
-  if (session === null) return { kind: 'not-found' };
-  await notifySessionWritten('session-changed', session, actor);
-  return { kind: 'ok', session };
+  const outcome = await runInOneSessionTransaction(
+    async (executor): Promise<SessionWriteOutcome> => {
+      const isConcertMissing = await isPreparedConcertMissingWithin(
+        executor,
+        updates.preparedConcertId,
+      );
+      if (isConcertMissing) return { kind: 'session-not-found' };
+      const session = await updateSessionWithin(executor, id, updates);
+      if (session === null) return { kind: 'not-found' };
+      return { kind: 'ok', session };
+    },
+  );
+  if (outcome.kind !== 'ok') return outcome;
+  await notifySessionWritten('session-changed', outcome.session, actor);
+  return outcome;
 }
 
 export async function listSessionsForTool(
@@ -118,11 +161,13 @@ export async function resolveSessionId(reference: string, now: Date): Promise<st
 export type SessionToolView = ReturnType<typeof projectSessionForTool>;
 
 export async function readSessionForTool(id: string): Promise<SessionToolView | null> {
+  addWideEventFields({ 'session.id': id });
   const [session, names] = await Promise.all([findSessionById(id), readLineupNames()]);
   if (session === null) return null;
   return projectSessionForTool(session, names.members);
 }
 
 export async function removeSession(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'session.id': id });
   return await deleteSessionWithCascade(id);
 }

@@ -17,7 +17,7 @@ const adminPasswordAccountRouter = new Hono()
         return context.json({ ok: true });
       } catch (error) {
         if (error instanceof PasswordAccountNotFoundError) {
-          return context.json({ error: 'password account not found' }, 404);
+          return context.json({ error: 'password-account-not-found' }, 404);
         }
         throw error;
       }

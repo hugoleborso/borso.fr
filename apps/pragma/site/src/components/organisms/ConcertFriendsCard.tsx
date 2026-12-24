@@ -31,12 +31,13 @@ export interface ConcertFriendsCardProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const ROW_CLASS = 'flex h-7 items-center gap-2.5';
-const NAME_CLASS = 'flex w-24 min-w-0 shrink-0 items-center gap-1.5 text-meta text-ink';
-const TRACK_CLASS = 'relative h-2.5 flex-1';
+const ROW_CLASS = 'flex items-center gap-x-2';
+const MEMBER_ROW_CLASS = 'flex-wrap content-start';
+const NAME_CLASS = 'flex min-w-0 items-center gap-1.5 text-meta text-ink';
+const TRACK_CLASS = 'relative h-2.5 min-w-0 flex-1';
 const BAR_CLASS = 'absolute inset-y-0 left-0 h-full min-h-0 min-w-0 rounded-sm px-0';
 const EXPECTED_BAR_CLASS = 'size-auto border-[1.5px] border-dashed';
-const COUNT_CLASS = 'min-w-11 text-right font-mono text-meta';
+const COUNT_CLASS = 'text-right font-mono text-meta';
 const LEGEND_SWATCH_CLASS = 'h-2 w-4.5 rounded-cover';
 const NO_REGISTRATIONS: readonly never[] = [];
 
@@ -56,21 +57,42 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
   );
   const isVenueFillShown = isCapacityKnown(capacity);
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <Card className="flex min-h-48 flex-col gap-2 p-3 sm:p-4">
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-3">
         <span className={LABEL_CLASS}>{t('sessions.friendsCountPerMember')}</span>
-        <span className="text-meta text-ink-soft">
-          <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
-          {t('sessions.friendsRegistered', { count: tally.registeredTotal })} ·{' '}
-          {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
+        <span className="flex gap-3 text-meta text-ink-soft">
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')}
+            />
+            <span>
+              <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
+              {t('sessions.friendsRegistered', { count: tally.registeredTotal })}
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={composeClassName(
+                LEGEND_SWATCH_CLASS,
+                'border-[1.5px] border-dashed border-ink-soft',
+              )}
+            />
+            {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
+          </span>
         </span>
       </div>
-      <div className="flex flex-col">
+      <ul
+        aria-label={t('sessions.friendsCountPerMember')}
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of a tab whose page does not scroll
+        className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto overscroll-contain p-0"
+      >
         {tally.rows.map(({ member, ...row }) => (
-          <div key={member.id} className={ROW_CLASS}>
-            <span className={NAME_CLASS}>
+          <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>
+            <span className={composeClassName(NAME_CLASS, 'basis-full')}>
               <MemberMark color={member.color} shape="dot" />
-              <span className="truncate">{member.firstName}</span>
+              <span className="min-w-0 break-words">{member.firstName}</span>
             </span>
             <div className={TRACK_CLASS} aria-hidden="true">
               {row.isExpectedShown ? (
@@ -92,17 +114,17 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
               <b className="font-semibold text-ink">{row.registered}</b>
               <span className="text-ink-soft"> / {row.expected}</span>
             </span>
-          </div>
+          </li>
         ))}
-        <div
+        <li
           className={composeClassName(
             ROW_CLASS,
-            'mt-1 box-content border-t border-dashed border-rule pt-1.5',
+            'col-span-2 border-t border-dashed border-rule pt-1.5',
           )}
         >
           <span className={NAME_CLASS}>
             <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
-            <span className="truncate">{t('sessions.friendsNoPreference')}</span>
+            <span className="break-words">{t('sessions.friendsNoPreference')}</span>
           </span>
           <div className={TRACK_CLASS} aria-hidden="true">
             <span
@@ -113,25 +135,10 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           <span className={COUNT_CLASS}>
             <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
           </span>
-        </div>
-      </div>
-      <div className="mt-2.5 flex gap-4 text-label text-ink-soft" aria-hidden="true">
-        <span className="flex items-center gap-1.5">
-          <span className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')} />
-          {t('sessions.friendsLegendRegistered')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span
-            className={composeClassName(
-              LEGEND_SWATCH_CLASS,
-              'border-[1.5px] border-dashed border-ink-soft',
-            )}
-          />
-          {t('sessions.friendsLegendExpected')}
-        </span>
-      </div>
+        </li>
+      </ul>
       {isVenueFillShown ? (
-        <div className="mt-3.5 flex justify-between border-t border-rule pt-3.5 text-meta">
+        <div className="flex shrink-0 justify-between border-t border-rule pt-2 text-meta">
           <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>
           <span className="font-mono">
             {Math.round(computeSharePercent(tally.registeredTotal, capacity))}% ·{' '}

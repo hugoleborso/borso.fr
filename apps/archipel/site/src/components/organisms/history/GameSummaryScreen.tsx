@@ -1,5 +1,6 @@
 import { ActionRow } from '@site/components/atoms/ActionRow';
 import { PageShell } from '@site/components/atoms/PageShell';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { KeyMomentRow } from '@site/components/molecules/history/KeyMomentRow';
@@ -63,7 +64,7 @@ export function GameSummaryScreen({
     setShared(await shareLink({ title: t('summary.shareTitle'), url }));
   };
   return (
-    <PageShell isScrollable>
+    <PageShell>
       <ScreenHeader
         title={answer === undefined ? t('summary.title') : labelMoment(answer.finishedAt)}
         backLabel={t('back')}
@@ -76,7 +77,7 @@ export function GameSummaryScreen({
                 label={t('summary.makeGroup')}
                 tone="paper"
                 iconSize={20}
-                onPress={() => setIsGrouping(!isGrouping)}
+                onPress={() => setIsGrouping(true)}
               />
             ) : null}
             {canOpenGroup && keptGroupId !== null ? (
@@ -103,7 +104,6 @@ export function GameSummaryScreen({
           {t(SHARE_OUTCOME_KEY[shared])}
         </p>
       )}
-      {showsGroupForm ? <CreateGroupForm fromGame={code} onCreated={onOpenGroup} /> : null}
       {statistics.isError ? (
         <div
           role="alert"
@@ -121,21 +121,27 @@ export function GameSummaryScreen({
           <p className="flex min-h-11 items-center gap-2">
             <Crown aria-hidden="true" className="text-gold-deep size-5 shrink-0" />
             {winner === null ? (
-              <span className="font-display flex-1">{t('summary.noWinner')}</span>
+              <span className="flex-1">{t('summary.noWinner')}</span>
             ) : (
               <>
                 <SeatDisc nickname={winner.nickname} colour={winner.colour} isBot={winner.isBot} />
-                <span className="font-display min-w-0 flex-1 truncate text-base">
-                  {t('summary.winner', { name: nameSeat(winner), count: winner.points })}
+                <span className="min-w-0 flex-1 text-base leading-5 wrap-anywhere">
+                  {nameSeat(winner)}
+                </span>
+                <span className="font-display shrink-0 font-semibold">
+                  {t('summary.winnerPoints', { count: winner.points })}
                 </span>
               </>
             )}
-            <span className="font-display text-ink-soft shrink-0 text-sm">
+            <span className="text-ink-soft shrink-0 text-sm">
               {t('stats.minutes', { count: countMinutes(answer.statistics.durationSeconds) })}
             </span>
           </p>
           <h2 className="text-ink-soft text-label">{t('summary.keyMoments')}</h2>
-          <ul className="flex flex-col gap-1.5">
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the summary, its key moments
+            className="relative flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto"
+          >
             {listMomentLines(answer.seats, answer.statistics.keyMoments).map((moment) => (
               <KeyMomentRow
                 key={`${moment.revision}-${moment.kind}`}
@@ -173,6 +179,15 @@ export function GameSummaryScreen({
           <span className="truncate">{t('summary.replay')}</span>
         </TableButton>
       </ActionRow>
+      {showsGroupForm ? (
+        <SheetPanel
+          dim="light"
+          label={t('summary.makeGroup')}
+          onDismiss={() => setIsGrouping(false)}
+        >
+          <CreateGroupForm fromGame={code} onCreated={onOpenGroup} />
+        </SheetPanel>
+      ) : null}
     </PageShell>
   );
 }

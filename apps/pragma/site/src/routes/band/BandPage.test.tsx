@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -53,15 +53,23 @@ describe('the band page', () => {
     expect(links[0]?.textContent).toBe('Tasks');
   });
 
-  it('keeps the band links under the menu', async () => {
+  it('shows the menu or the band links, chosen from two tabs in its fixed header', async () => {
     renderBandPage();
-    expect(await screen.findByRole('heading', { name: 'Links' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add a link' })).toBeTruthy();
+    const header = screen.getByRole('heading', { level: 1, name: 'Band' }).closest('header');
+    if (header === null) throw new Error('no page header');
+    expect(
+      within(header)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Band', 'Links']);
+    expect(screen.queryByRole('button', { name: 'Add a link' })).toBeNull();
+    fireEvent.click(within(header).getByRole('tab', { name: 'Links' }));
+    expect(await within(header).findByRole('button', { name: 'Add a link' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'The band' })).toBeNull();
   });
 
-  it('holds no task list and no tabs', () => {
+  it('holds no task list', () => {
     renderBandPage();
-    expect(screen.queryByRole('tablist')).toBe(null);
     expect(screen.queryByRole('list', { name: 'My tasks' })).toBe(null);
   });
 });

@@ -31,21 +31,21 @@ const UNKNOWN_MEMBER_COLOR = MEMBER_LOADING_COLOR;
 export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): JSX.Element {
   const { t } = useTranslation();
   if (tallies.length === 0) {
-    return <p className="text-meta text-ink-soft px-4">{t('voting.tallyEmpty')}</p>;
+    return <p className="text-meta text-ink-soft px-4 sm:px-9">{t('voting.tallyEmpty')}</p>;
   }
   return (
-    <ol className="list-none p-0 m-0 flex flex-col gap-2 px-4">
+    <ol className="list-none p-0 m-0 flex flex-col gap-2 px-4 sm:px-9">
       {tallies.map((tally, rank) => (
         <li
           key={tally.songId}
-          className="flex items-center gap-3 rounded-lg border border-rule bg-leaf px-3 py-2"
+          className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 rounded-lg border border-rule bg-leaf px-3 py-2"
         >
           <span className="w-6 text-right tabular-nums text-ink-soft">{rank + 1}</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-ink m-0 truncate">
+          <div className="min-w-0 flex-1 basis-36">
+            <p className="text-ink m-0 break-words">
               {songsById.get(tally.songId)?.title ?? tally.songId}
             </p>
-            <p className="text-meta text-ink-soft m-0 truncate">
+            <p className="text-meta text-ink-soft m-0 break-words">
               {songsById.get(tally.songId)?.artist ?? ''}
             </p>
           </div>

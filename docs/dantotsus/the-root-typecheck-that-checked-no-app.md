@@ -28,7 +28,7 @@ No broken code reached `main`. CI runs `pnpm -r typecheck`, which would have fai
 ## Causal chain
 
 1. The session cherry-picked the i18next 27 bump and ran `pnpm typecheck` at the root to check it.
-2. The root `typecheck` script was `tsc -p tsconfig.json --noEmit`. That `tsconfig.json` covers `scripts/`, `.claude/skills/` and `eslint-rules/`, and no workspace.
+2. The root `typecheck` script was `tsc -p tsconfig.json --noEmit`. That `tsconfig.json` covers `scripts/`, `.claude/skills/` and `lint-rules/`, and no workspace.
 3. The command passed. The session cleared `node_modules/.cache/tsc` in borso-fr on a hunch and ran the app's own `typecheck`, which failed.
 4. The session's summary then named "stale incremental tsc caches" as the cause. No run ever compared the app's typecheck with and without its cache. The root command had simply never reached the app.
 

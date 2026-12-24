@@ -11,6 +11,7 @@ import {
 import { HolderSelect } from './HolderSelect';
 import { InstalledCheckbox } from './InstalledCheckbox';
 import { ListRow } from './ListRow';
+import { ReadableText } from './ReadableText';
 
 export interface StageGearRowProps {
   readonly item: StageGearItem;
@@ -32,18 +33,23 @@ export function StageGearRow({
 }: StageGearRowProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_6.5rem_2.75rem] items-center gap-1.5 border-b border-rule">
-      <ListRow
-        isChevronShown={false}
-        aria-label={t('gear.stage.show', { label: item.label })}
-        onClick={onSelect}
-        className="min-w-0 flex-col items-start justify-center gap-0 py-1.5"
-      >
-        <span className="text-body">{item.label}</span>
-        <span className="max-w-full truncate text-meta text-ink-soft">
-          {formatItemDetail(item)}
-        </span>
-      </ListRow>
+    <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_7.5rem_2.75rem] items-center gap-1.5 border-b border-rule">
+      <div className="relative isolate flex min-h-11 min-w-0 flex-col justify-center py-1.5">
+        <ListRow
+          isChevronShown={false}
+          isCoveringItsRow
+          aria-label={t('gear.stage.show', { label: item.label })}
+          onClick={onSelect}
+          className="min-h-0"
+        >
+          <span className="min-w-0 text-body wrap-anywhere">{item.label}</span>
+        </ListRow>
+        <ReadableText
+          name={item.label}
+          text={formatItemDetail(item)}
+          className="text-meta text-ink-soft"
+        />
+      </div>
       <HolderSelect
         label={t('gear.stage.holderOf', { label: item.label })}
         holding={item}

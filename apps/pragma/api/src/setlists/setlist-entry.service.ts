@@ -23,6 +23,7 @@ import type {
   setlistEntryCreateSchema,
 } from './setlists.schema';
 import { notifySetlistChangedById } from './setlists.service';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type EntryCreateInput = z.infer<typeof setlistEntryCreateSchema>;
 type EntryBatchCreateInput = z.infer<typeof setlistEntryBatchCreateSchema>;
@@ -34,6 +35,7 @@ export async function appendEntry(
   input: EntryCreateInput,
   actor: WriteActor,
 ): Promise<AppendEntryOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId, 'song.id': input.songId });
   const entry = await runInOneSetlistTransaction(async (executor) => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return null;
@@ -98,6 +100,7 @@ export async function addEntries(
   input: EntryBatchCreateInput,
   actor: WriteActor,
 ): Promise<AddEntriesOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_added': input.songIds.length });
   const outcome = await runInOneSetlistTransaction(async (executor): Promise<AddEntriesOutcome> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return { kind: 'not-found' };
@@ -117,6 +120,11 @@ export async function patchEntry(
   input: SetlistEntryPersistedUpdate,
   actor: WriteActor,
 ): Promise<{ kind: 'ok'; entry: SetlistEntryRow } | { kind: 'empty' } | { kind: 'not-found' }> {
+  addWideEventFields({
+    'setlist.id': setlistId,
+    'setlist_entry.id': entryId,
+    'setlist_entry.changed': Object.keys(input),
+  });
   if (Object.keys(input).length === 0) return { kind: 'empty' };
   const entry = await updateEntry(setlistId, entryId, input);
   if (entry === null) return { kind: 'not-found' };
@@ -129,6 +137,7 @@ export async function removeEntryAndCompact(
   entryId: string,
   actor: WriteActor,
 ): Promise<DeletionOutcome> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist_entry.id': entryId });
   const outcome = await runInOneSetlistTransaction(async (executor): Promise<DeletionOutcome> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return 'not-found';
@@ -148,6 +157,7 @@ export async function reorderEntries(
   entryIds: readonly string[],
   actor: WriteActor,
 ): Promise<ReorderResult> {
+  addWideEventFields({ 'setlist.id': setlistId, 'setlist.reordered': entryIds.length });
   const reorder = await runInOneSetlistTransaction(async (executor): Promise<ReorderResult> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return { kind: 'not-found' };

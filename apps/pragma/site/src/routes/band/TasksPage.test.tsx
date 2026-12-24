@@ -29,6 +29,9 @@ const OTHER_TASK = {
   notes: '',
   assigneeId: OTHER_MEMBER.id,
 };
+const SECOND_OTHER_TASK = { ...OTHER_TASK, id: 'task-7', title: 'Tune the drums' };
+const DONE_OTHER_TASK = { ...OTHER_TASK, id: 'task-8', title: 'Pay the room', status: 'done' };
+const UNASSIGNED_TASK = { ...EXISTING_TASK, id: 'task-9', title: 'Find a van', assigneeId: null };
 const SIGNED_IN = {
   memberId: MEMBER.id,
   firstName: MEMBER.firstName,
@@ -54,7 +57,9 @@ function answerBandApi(request: Request): Response {
     return jsonResponse({ task: { ...EXISTING_TASK, id: 'task-3', title: 'Buy strings' } }, 201);
   }
   if (request.url.includes('/api/tasks'))
-    return jsonResponse({ tasks: [EXISTING_TASK, OTHER_TASK] });
+    return jsonResponse({
+      tasks: [EXISTING_TASK, OTHER_TASK, SECOND_OTHER_TASK, DONE_OTHER_TASK, UNASSIGNED_TASK],
+    });
   if (request.url.includes('/api/members'))
     return jsonResponse({ members: [MEMBER, OTHER_MEMBER] });
   if (request.url.includes('/api/songs')) return jsonResponse({ songs: [] });
@@ -82,17 +87,32 @@ describe('the tasks page', () => {
     expect(within(myTasks).queryByText(OTHER_TASK.title)).toBe(null);
   });
 
-  it('shows every member column on Everyone', async () => {
+  it('shows one member at a time on Everyone, picked from the pinned row', async () => {
     renderTasksPage('/tasks?view=everyone');
-    expect(await screen.findByRole('list', { name: OTHER_MEMBER.firstName })).toBeTruthy();
-    expect(screen.getByText(OTHER_TASK.title)).toBeTruthy();
+    const header = screen.getByRole('heading', { level: 1, name: 'Tasks' }).closest('header');
+    fireEvent.click(await within(header ?? document.body).findByRole('radio', { name: /^Bo/ }));
+    expect(await screen.findByText(OTHER_TASK.title)).toBeTruthy();
+    expect(screen.queryByText(EXISTING_TASK.title)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /^Ada/ }));
+    expect(screen.getByText(EXISTING_TASK.title)).toBeTruthy();
+    expect(screen.queryByText(OTHER_TASK.title)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /^Unclaimed/ }));
+    expect(screen.getByText(UNASSIGNED_TASK.title)).toBeTruthy();
+  });
+
+  it('writes on each avatar how many tasks its member still has open', async () => {
+    renderTasksPage('/tasks?view=everyone');
+    expect(await screen.findByRole('radio', { name: 'Bo 2' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Ada 1' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Unclaimed 1' })).toBeTruthy();
   });
 
   it('switches to Everyone from the section tab', async () => {
     renderTasksPage();
     await screen.findByText(EXISTING_TASK.title);
+    expect(screen.queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Everyone' }));
-    expect(await screen.findByText(OTHER_TASK.title)).toBeTruthy();
+    expect(await screen.findByRole('radio', { name: /^Bo/ })).toBeTruthy();
   });
 
   it('carries New task as its one primary action and no quick add field', async () => {

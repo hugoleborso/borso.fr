@@ -58,7 +58,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
         </ListRow>
         <div className="flex flex-wrap items-center gap-1.5">
           {props.assignee === undefined || props.assignee === null ? null : (
-            <span className="inline-flex items-center gap-1 text-meta text-ink-soft">
+            <span className="inline-flex items-center gap-1 text-meta wrap-anywhere text-ink-soft">
               <MemberMark shape="dot" color={props.assignee.color} />
               {props.assignee.name}
             </span>
@@ -67,8 +67,12 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             {t(TASK_STATUS_LABEL_KEY[props.status])}
           </Badge>
           {props.songTitle === null ? null : (
-            <Badge tone="default" size="sm" className="min-w-0 max-w-full">
-              <span className="truncate">{props.songTitle}</span>
+            <Badge
+              tone="default"
+              size="sm"
+              className="min-w-0 max-w-full rounded-lg leading-tight whitespace-normal"
+            >
+              <span className="min-w-0 break-words">{props.songTitle}</span>
             </Badge>
           )}
           {props.dueLabel === null ? null : (

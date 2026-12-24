@@ -11,13 +11,11 @@ import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflic
 import { broadcastGame } from '../realtime/realtime.service';
 import { buildGameView } from './game-view.core';
 import {
-  assembleBidTable,
   AUTOMATIC_BID_BANANAS,
   listOpenSeats,
   narrowGameStatus,
   refuseJoin,
   refuseLostSeating,
-  selectGameWinners,
   selectMissingBidders,
   selectWinnersWhenFinished,
 } from './game.core';
@@ -25,7 +23,6 @@ import type { CreateGameInput, JoinGameInput } from './games.schema';
 import {
   type BidToWrite,
   didClaimBid,
-  didCommitRound,
   findGameByJoinCode,
   findLatestRoundResult,
   findPlayerByTokenHash,
@@ -42,7 +39,8 @@ import type { GameView, RoundResultView, SeatedPlayer } from './games.types';
 import { insertGameUnlessCodeTaken } from './game-creation.repository';
 import { buildJoinCode } from './join-code.utils';
 import { hashPlayerToken } from './player-token.utils';
-import { resolveRound } from './round.core';
+import { resolveWhenEverybodyHasAnswered } from './round-resolution.service';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 export const FIRST_ROUND = 1;
 const FIRST_SEAT = 0;
@@ -52,12 +50,14 @@ const CONFLICT_RETRIES = MAXIMUM_SEATS - 1;
 export async function loadGameOrRefuse(joinCode: string): Promise<GameRow> {
   const game = await findGameByJoinCode(joinCode);
   if (game === null) throw new GameError('game-not-found');
+  addWideEventFields({ 'game.id': game.id, 'game.round': game.currentRound });
   return game;
 }
 
 export async function loadPlayerOrRefuse(gameId: string, token: string): Promise<PlayerRow> {
   const player = await findPlayerByTokenHash(gameId, hashPlayerToken(token));
   if (player === null) throw new GameError('not-a-player');
+  addWideEventFields({ 'game.seat_order': player.seatOrder, 'game.is_host': player.isHost });
   return player;
 }
 
@@ -68,6 +68,15 @@ export async function describeGame(game: GameRow, viewerId: string | null): Prom
     findLatestRoundResult(game.id),
   ]);
   const status = narrowGameStatus(game.status);
+  addWideEventFields({
+    'game.id': game.id,
+    'game.status': status,
+    'game.round': game.currentRound,
+    'game.crate_bananas': game.crateBananas,
+    'game.players': players.length,
+    'game.max_players': game.maxPlayers,
+    'game.bids_placed': bidsThisRound.length,
+  });
   const standings = players.map((player) => ({
     playerId: player.id,
     stash: player.stashBananas,
@@ -163,6 +172,7 @@ async function seatJoiningPlayer(
   if (refusal !== null) throw new GameError(refusal);
 
   const playerToken = randomUUID();
+  countInWideEvent('game.seating_attempts', 1);
   const seating = await seatPlayer(
     {
       gameId: game.id,
@@ -179,6 +189,7 @@ async function seatJoiningPlayer(
     ),
   );
   if (seating.kind === 'lost') throw new GameError(refuseLostSeating(seating.loss));
+  addWideEventFields({ 'game.seat_order': seating.player.seatOrder });
   return { game, player: seating.player, playerToken };
 }
 
@@ -240,29 +251,6 @@ export async function findSocketSubject(
   return { gameId: game.id, playerId: player?.id ?? null };
 }
 
-async function resolveWhenEverybodyHasAnswered(game: GameRow, now: Date): Promise<void> {
-  const players = await listPlayers(game.id);
-  const bids = await listBidsForRound(game.id, game.currentRound);
-  const amountByPlayerId = new Map(bids.map((bid) => [bid.playerId, bid.amount]));
-  const table = assembleBidTable(players, amountByPlayerId);
-  if (table === null) return;
-
-  const resolution = resolveRound({ bids: table, crateBefore: game.crateBananas });
-  const standings = resolution.outcomes.map((outcome) => ({
-    playerId: outcome.playerId,
-    stash: outcome.stashAfter,
-  }));
-  const winnerIds = selectGameWinners(standings, game.winningScore);
-
-  await didCommitRound({
-    gameId: game.id,
-    roundNumber: game.currentRound,
-    resolution,
-    winnerIds,
-    now,
-  });
-}
-
 export async function placeBid(
   joinCode: string,
   token: string,
@@ -273,6 +261,7 @@ export async function placeBid(
   if (narrowGameStatus(game.status) !== 'playing') throw new GameError('not-playing');
   const player = await loadPlayerOrRefuse(game.id, token);
 
+  addWideEventFields({ 'bid.amount': amount, 'bid.round': game.currentRound });
   const wasAccepted = await didClaimBid({
     gameId: game.id,
     playerId: player.id,
@@ -312,6 +301,7 @@ export async function resolveExpiredRound(
       placedAt: now,
     }),
   );
+  addWideEventFields({ 'round.automatic_bids': automatic.length });
   await insertBidsForMissingPlayers(automatic);
   await resolveWhenEverybodyHasAnswered(game, now);
 
@@ -324,5 +314,7 @@ export async function resolveExpiredRound(
 
 export async function readGameRounds(joinCode: string): Promise<readonly RoundResultView[]> {
   const game = await loadGameOrRefuse(joinCode);
-  return await listRoundResults(game.id);
+  const rounds = await listRoundResults(game.id);
+  addWideEventFields({ 'game.rounds_resolved': rounds.length });
+  return rounds;
 }

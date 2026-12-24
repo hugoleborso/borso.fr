@@ -4,6 +4,7 @@ import { listPresent } from '../../lib/optional.utils';
 import { useGoogleSignIn, useSignInConfiguration, useTestSignIn } from '../../lib/queries/auth';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
+import { PageHeading } from '../atoms/PageHeading';
 import { Show } from '../atoms/Show';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PasswordAccess } from './PasswordAccess';
@@ -14,14 +15,12 @@ export type SignInPanelPlace = 'account' | 'admin';
 
 const TEXT_KEYS_BY_PLACE = {
   account: {
-    eyebrow: 'account.eyebrow',
-    title: 'account.title',
+    heading: null,
     note: null,
     offersPassword: true,
   },
   admin: {
-    eyebrow: 'admin.eyebrow',
-    title: 'admin.title',
+    heading: { eyebrow: 'admin.eyebrow', title: 'admin.title' },
     note: 'admin.organisers-only',
     offersPassword: false,
   },
@@ -45,13 +44,10 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
   const failure = googleSignIn.error ?? testSignIn.error;
 
   return (
-    <section className="flex flex-col gap-[18px]">
-      <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
-        {t(textKeys.eyebrow)}
-      </span>
-      <h1 className="m-0 font-display text-[44px] font-black uppercase leading-[0.92] sm:text-[56px]">
-        {t(textKeys.title)}
-      </h1>
+    <section aria-label={t('account.password.sign-in')} className="flex flex-col gap-3">
+      {listPresent(textKeys.heading).map((heading) => (
+        <PageHeading key="heading" eyebrow={t(heading.eyebrow)} title={t(heading.title)} />
+      ))}
       {listPresent(googleClientId).map((clientId) => (
         <Fragment key={clientId}>
           <GoogleSignInButton

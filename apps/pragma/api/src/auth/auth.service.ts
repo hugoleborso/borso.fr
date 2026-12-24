@@ -8,6 +8,7 @@ import {
 } from './auth.repository';
 import { deleteEverySession, runInOneCredentialTransaction } from './credentials.repository';
 import { hashPassword } from './password-hash.utils';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const HMAC_KEY_BYTES = 32;
 
@@ -23,6 +24,7 @@ export async function bootstrapAuth(password: string, now: Date): Promise<Bootst
   const hash = await hashPassword(password);
   const hmacKey = randomBytes(HMAC_KEY_BYTES);
   const isBootstrapped = await didInsertInitialAppConfig(hash, hmacKey, now);
+  addWideEventFields({ 'auth.is_bootstrapped': isBootstrapped });
   return isBootstrapped ? { kind: 'ok' } : { kind: 'already-bootstrapped' };
 }
 
@@ -37,6 +39,7 @@ export async function rotatePassword(password: string, now: Date): Promise<Rotat
     await updateAppConfig(executor, hash, hmacKey, now);
     await deleteEverySession(executor);
   });
+  addWideEventFields({ 'auth.is_password_rotated': true });
   return { kind: 'ok' };
 }
 

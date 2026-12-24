@@ -4,7 +4,7 @@
 
 import type { BetterAuthPlugin } from 'better-auth';
 import { pgTable, text } from 'drizzle-orm/pg-core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type AccountHandlingOptions,
   buildAnonymousPlugin,
@@ -43,6 +43,7 @@ function buildPragmaShapedOptions(
     database,
     tables: { user: authUserTable, ...sharedAccountHandlingTables },
     emailField: 'login',
+    recordFailure: vi.fn(),
     session: {
       cookieName: 'pragma_session',
       lifetimeSeconds: THIRTY_DAYS_SECONDS,
@@ -105,6 +106,95 @@ describe('createAccountHandling', () => {
     const getAccountHandling = createAccountHandling(buildPragmaShapedOptions(recording.database));
     expect((await getAccountHandling()).options.secret).toBe('stored-secret');
     expect(recording.statements[0]?.query).toContain('insert into "auth_signing_secret"');
+  });
+});
+
+describe('what Better Auth logs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('records a failure and prints nothing of it', async () => {
+    const printError = vi.spyOn(console, 'error');
+    const recordFailure = vi.fn();
+    const getAccountHandling = createAccountHandling(
+      { ...buildPragmaShapedOptions(), recordFailure },
+      async () => await Promise.resolve('claimed-secret'),
+    );
+    const { logger } = await (await getAccountHandling()).$context;
+
+    logger.error('Failed to create user', new Error('refused "ada@example.test"'));
+
+    expect(printError).not.toHaveBeenCalled();
+    expect(recordFailure).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ 'account_handling.failure_types': ['Error'] }),
+    );
+  });
+
+  it('prints the words of a warning and none of its details', async () => {
+    const printWarning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const getAccountHandling = createAccountHandling(
+      buildPragmaShapedOptions(),
+      async () => await Promise.resolve('claimed-secret'),
+    );
+    const { logger } = await (await getAccountHandling()).$context;
+
+    logger.warn('Invalid password', { email: 'ada@example.test' });
+
+    expect(printWarning.mock.calls).toStrictEqual([['Invalid password']]);
+  });
+});
+
+async function signInThroughTheRouter(body: string): Promise<Response> {
+  const refusal = Object.assign(new Error('refused ada'), { code: '42P01' });
+  const { database } = recordingPostgres([refusal]);
+  const getAccountHandling = createAccountHandling(
+    {
+      ...buildPragmaShapedOptions(database),
+      passwordHashing: {
+        hash: async (password) => await Promise.resolve(password),
+        verify: async () => await Promise.resolve(false),
+        minLength: 8,
+        maxLength: 256,
+      },
+    },
+    async () => await Promise.resolve('claimed-secret'),
+  );
+  return await (
+    await getAccountHandling()
+  ).handler(
+    new Request('https://pragma.example/sign-in/username', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://pragma.example' },
+      body,
+    }),
+  );
+}
+
+describe('what the router of Better Auth throws', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('hands a refused query to the app and prints nothing of it', async () => {
+    const printError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      signInThroughTheRouter(JSON.stringify({ username: 'ada', password: 'a-long-password' })),
+    ).rejects.toHaveProperty('cause.code', '42P01');
+
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  it('still answers the refusal its router threw', async () => {
+    const refused = await signInThroughTheRouter('{');
+
+    expect(refused.status).toBe(400);
+    expect([...refused.headers]).toEqual([['content-type', 'application/json']]);
+    expect(await refused.json()).toEqual({
+      message: 'Invalid JSON in request body',
+      code: 'BAD_REQUEST',
+    });
   });
 });
 

@@ -133,6 +133,7 @@
     "receiveCard": "Ask for {{card}}",
     "giveCard": "Take back {{card}}",
     "confirmCounterWith": "Trade with {{name}}. You give {{given}}. You receive {{received}}.",
+    "ownOffer": "Your offer. You give {{given}}. You receive {{received}}.",
     "counterReceived": "{{name}} makes a counter-offer. You give {{given}}. You receive {{received}}.",
     "counterSent": "Counter-offer sent to {{name}}. You give {{given}}. You receive {{received}}.",
     "cards_one": "{{count}} {{card}} card",
@@ -147,10 +148,10 @@
     "monopoly": "Monopoly",
     "victory-point": "Victory point",
     "help": {
-      "knight": "Moves the Robber, steals a card from a player beside it and counts toward the largest army.",
+      "knight": "Moves the Robber, steals a card and counts toward the largest army.",
       "road-building": "Gives you up to 2 free roads to build this turn.",
       "year-of-plenty": "Takes 2 resources of your choice from the bank, even two of the same.",
-      "monopoly": "Takes every card of one resource of your choice from all the other players.",
+      "monopoly": "Takes every card of one resource of your choice from the others.",
       "victory-point": "Is worth 1 point in your hand and is never played."
     }
   },

@@ -1,5 +1,5 @@
+import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { describeThrownValue } from '@borso/shared/observability/thrown-value';
 import { StreamableHTTPTransport } from '@hono/mcp';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
@@ -52,7 +52,8 @@ async function runTool(
       'mcp.tools': [tool.name],
       'mcp.tool_outcomes': ['failed'],
       'mcp.failure_types': [failure.type],
-      'mcp.failure_messages': [failure.message],
+      'mcp.failure_codes': listKnownTexts(failure.code),
+      'mcp.failure_stacks': listKnownTexts(failure.stack),
     });
     session.reportFailure({
       name: TOOL_FAILURE,

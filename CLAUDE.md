@@ -48,6 +48,10 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: label a `kaizen` pull request that leaves the operator no decision before its CI ends (a sweep gets its label from its title, as `/after-task-kaizen` says), and `.github/workflows/kaizen-merge.yml` merges it once clean, and merge a fix the operator ordered, such as "Fix main".
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
+- Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):
+  - No unnecessary text, and never a long one.
+  - Never any scroll, except through one list of the same elements, or a long text opened on purpose in a dedicated text viewer.
+- Logging invariant, in every app: each request, socket message and scheduled run emits one wide event that tells its whole story, business context included (`docs/standards/04-backend-architecture.md`).
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
 - Each destructive action gets its own confirmation, never a ride on a related cleanup.

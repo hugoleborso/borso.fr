@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPosterObjectKey,
+  decideDraw,
   encodeEditToken,
   hashEditToken,
   isConcert,
   isPosterKeyAcceptable,
   isUpcomingConcert,
+  pickDrawWinners,
   projectRegistrationList,
   projectWishedSong,
   startOfParisDay,
@@ -124,6 +126,64 @@ describe('projectWishedSong', () => {
   });
 });
 
+describe('pickDrawWinners', () => {
+  it('picks three distinct entrants, at the places the random numbers name', () => {
+    const entrants = ['a', 'b', 'c', 'd', 'e'];
+    expect(pickDrawWinners(entrants, () => 0)).toStrictEqual(['a', 'b', 'c']);
+    expect(pickDrawWinners(entrants, () => 0.99)).toStrictEqual(['e', 'd', 'c']);
+    expect(entrants).toStrictEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('picks everyone when fewer than three signed up', () => {
+    expect(pickDrawWinners(['a', 'b'], () => 0.5)).toStrictEqual(['b', 'a']);
+    expect(pickDrawWinners([], () => 0.5)).toStrictEqual([]);
+  });
+});
+
+const pickFirst = (): number => 0;
+
+describe('decideDraw', () => {
+  const DRAWN_AT = new Date('2026-12-17T21:00:00Z');
+  const NOBODY_WON = ['a', 'b', 'c', 'd'].map((id) => ({ id, drawnAt: null }));
+  const ONE_WON = NOBODY_WON.map((entry) => ({
+    ...entry,
+    drawnAt: entry.id === 'd' ? DRAWN_AT : null,
+  }));
+
+  it('draws three sign-ups of a concert without a winner, asked to replace or not', () => {
+    for (const replacesWinners of [false, true]) {
+      expect(
+        decideDraw({ registrations: NOBODY_WON, replacesWinners, random: pickFirst }),
+      ).toStrictEqual({
+        kind: 'ok',
+        entrantCount: 4,
+        replacedWinnerIds: [],
+        winnerIds: ['a', 'b', 'c'],
+      });
+    }
+  });
+
+  it('refuses to draw over a winner the caller did not agree to replace', () => {
+    expect(
+      decideDraw({ registrations: ONE_WON, replacesWinners: false, random: pickFirst }),
+    ).toStrictEqual({
+      kind: 'refused',
+      reason: 'already-drawn',
+    });
+  });
+
+  it('names the winners it replaces, and draws them again like anyone else', () => {
+    expect(
+      decideDraw({ registrations: ONE_WON, replacesWinners: true, random: () => 0.99 }),
+    ).toStrictEqual({
+      kind: 'ok',
+      entrantCount: 4,
+      replacedWinnerIds: ['d'],
+      winnerIds: ['d', 'c', 'b'],
+    });
+  });
+});
+
 describe('projectRegistrationList', () => {
   const registeredAt = new Date('2026-11-26T18:00:00Z');
   const members = [{ id: MEMBER_ID, firstName: 'Hugo' }];
@@ -138,6 +198,7 @@ describe('projectRegistrationList', () => {
             firstName: 'Lou',
             email: 'lou@example.com',
             registeredAt,
+            drawnAt: new Date('2026-12-17T21:00:00Z'),
             comingForMemberId: MEMBER_ID,
             wishedSongId: SONG_ID,
           },
@@ -151,6 +212,7 @@ describe('projectRegistrationList', () => {
         firstName: 'Lou',
         email: 'lou@example.com',
         registeredAt: '2026-11-26T18:00:00.000Z',
+        drawnAt: '2026-12-17T21:00:00.000Z',
         comingFor: { id: MEMBER_ID, firstName: 'Hugo' },
         wishedSong: { id: SONG_ID, title: 'Riff', artist: 'The Band' },
       },
@@ -165,6 +227,7 @@ describe('projectRegistrationList', () => {
           firstName: 'Lou',
           email: 'lou@example.com',
           registeredAt,
+          drawnAt: null,
           comingForMemberId: SESSION_ID,
           wishedSongId: null,
         },
@@ -172,6 +235,7 @@ describe('projectRegistrationList', () => {
       members,
       songs,
     );
+    expect(entry?.drawnAt).toBeNull();
     expect(entry?.comingFor).toBeNull();
     expect(entry?.wishedSong).toBeNull();
   });

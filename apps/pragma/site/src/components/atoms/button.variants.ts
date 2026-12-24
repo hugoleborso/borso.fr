@@ -17,7 +17,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-accent text-on-accent hover:bg-accent-pressed',
-        secondary: 'bg-glass text-ink hover:bg-hover [&_svg]:text-accent',
+        secondary:
+          'bg-glass text-ink hover:bg-hover [&_svg]:text-accent disabled:[&_svg]:text-ink-faint',
         quiet: 'bg-transparent text-ink hover:bg-hover',
         danger: 'bg-danger text-on-danger hover:opacity-90',
         stage:

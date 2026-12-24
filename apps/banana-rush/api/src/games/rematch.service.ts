@@ -15,6 +15,7 @@ import { type RematchOutcome, startRematchUnlessAnnounced } from './game-creatio
 import type { GameView, SeatedPlayer } from './games.types';
 import { hashPlayerToken } from './player-token.utils';
 import { buildRematchSeats, refuseRematch, selectSeatForAvatar } from './rematch.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 async function seatRematch(game: GameRow, now: Date): Promise<void> {
   const players = await listPlayers(game.id);
@@ -56,6 +57,7 @@ export async function startRematch(joinCode: string, token: string, now: Date): 
   const player = await loadPlayerOrRefuse(game.id, token);
   const refusal = refuseRematch(narrowGameStatus(game.status), player.isHost);
   if (refusal !== null) throw new GameError(refusal);
+  addWideEventFields({ 'rematch.is_new': game.rematchJoinCode === null });
   if (game.rematchJoinCode !== null) return await describeGame(game, player.id);
 
   await seatRematch(game, now);
@@ -72,6 +74,7 @@ export async function claimRematchSeat(joinCode: string, token: string): Promise
   const player = await loadPlayerOrRefuse(game.id, token);
 
   const rematch = await loadGameOrRefuse(game.rematchJoinCode);
+  addWideEventFields({ 'rematch.of_game_id': game.id });
   const seats = await listPlayers(rematch.id);
   const seatId = selectSeatForAvatar(seats, player.avatar);
   if (seatId === null) throw new GameError('not-a-player');

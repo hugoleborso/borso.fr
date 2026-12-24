@@ -2,6 +2,7 @@
 
 import { bandDayOf } from '@domain/session-schedule.core';
 import type { Lineup } from '@domain/lineup.core';
+import { type DatedSession, selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { sumKnownDurations } from '../../components/molecules/song-duration.utils';
 import {
   compactLineup,
@@ -117,12 +118,22 @@ export function isPreparedConcertPickerShown(input: PreparedConcertPickerInput):
   return !isPast || input.preparedConcertId !== null;
 }
 
+export function listPreparableConcerts<TSession extends DatedSession & { readonly id: string }>(
+  sessions: readonly TSession[],
+  preparedConcertId: string | null,
+  nowEpochMs: number,
+): TSession[] {
+  const upcoming = new Set(selectUpcomingConcerts(sessions, nowEpochMs));
+  return sessions.filter((session) => upcoming.has(session) || session.id === preparedConcertId);
+}
+
 export interface SessionPills {
   readonly practicePath: string | null;
   readonly setlistPath: string | null;
   readonly setlistVariant: 'primary' | 'secondary';
   readonly setlistLabelKey: 'home.openSetlist' | 'sessions.setlist';
   readonly isAddSetlistShown: boolean;
+  readonly isAddAnotherSetlistShown: boolean;
   readonly chooseSongsVariant: 'primary' | 'secondary' | null;
   readonly isOrderSongsShown: boolean;
 }
@@ -133,6 +144,7 @@ const NO_PILLS: SessionPills = {
   setlistVariant: 'primary',
   setlistLabelKey: 'home.openSetlist',
   isAddSetlistShown: false,
+  isAddAnotherSetlistShown: false,
   chooseSongsVariant: null,
   isOrderSongsShown: false,
 };
@@ -171,13 +183,21 @@ function selectPracticePills(input: SessionPrimaryActionsInput): SessionPills {
 export function selectSessionPills(input: SessionPrimaryActionsInput): SessionPills {
   if (input.isLoading) return NO_PILLS;
   if (input.isPractice) return selectPracticePills(input);
+  const practicePath =
+    input.isPracticeModeOffered && input.firstSetlistId !== null
+      ? buildPracticePath(input.sessionId)
+      : null;
+  if (input.view !== 'setlist') return { ...NO_PILLS, practicePath };
   if (input.firstSetlistId === null) return { ...NO_PILLS, isAddSetlistShown: true };
-  const setlistPath = `/setlists/${input.firstSetlistId}`;
-  if (!input.isPracticeModeOffered) return { ...NO_PILLS, setlistPath };
-  return {
+  const setlistPills = {
     ...NO_PILLS,
-    practicePath: buildPracticePath(input.sessionId),
-    setlistPath,
+    practicePath,
+    setlistPath: `/setlists/${input.firstSetlistId}`,
+    isAddAnotherSetlistShown: true,
+  };
+  if (practicePath === null) return setlistPills;
+  return {
+    ...setlistPills,
     setlistVariant: 'secondary',
     setlistLabelKey: 'sessions.setlist',
   };
@@ -185,16 +205,25 @@ export function selectSessionPills(input: SessionPrimaryActionsInput): SessionPi
 
 const FEWEST_ACTIONS_OF_A_CROWDED_ROW = 3;
 
-// @FollowsBlueprint core-decision
-export function isSessionPillRowCrowded(pills: SessionPills): boolean {
-  const shownCount = [
+function countShownPills(pills: SessionPills): number {
+  return [
     pills.practicePath !== null,
     pills.setlistPath !== null,
     pills.isAddSetlistShown,
+    pills.isAddAnotherSetlistShown,
     pills.chooseSongsVariant !== null,
     pills.isOrderSongsShown,
   ].filter((isShown) => isShown).length;
-  return shownCount >= FEWEST_ACTIONS_OF_A_CROWDED_ROW;
+}
+
+// @FollowsBlueprint core-decision
+export function isSessionPillRowCrowded(pills: SessionPills): boolean {
+  return countShownPills(pills) >= FEWEST_ACTIONS_OF_A_CROWDED_ROW;
+}
+
+// @FollowsBlueprint core-decision
+export function isSessionPillRowEmpty(pills: SessionPills): boolean {
+  return countShownPills(pills) === 0;
 }
 
 export const SESSION_VIEW_PARAM = 'view';

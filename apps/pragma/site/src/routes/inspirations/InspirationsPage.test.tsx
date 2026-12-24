@@ -104,6 +104,19 @@ describe('the inspirations page', () => {
     );
   });
 
+  it('opens Edit on the passage, with the song one tap away', async () => {
+    renderInspirationsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Call Me Maybe' }));
+    const sheet = screen.getByRole('dialog', { name: 'Edit the inspiration' });
+    expect(within(sheet).getByRole('textbox', { name: 'Note' })).toBeTruthy();
+    expect(within(sheet).queryByRole('textbox', { name: 'Title' })).toBeNull();
+    fireEvent.click(within(sheet).getByRole('tab', { name: 'Song' }));
+    expect(within(sheet).getByRole('textbox', { name: 'Title' })).toHaveProperty(
+      'value',
+      CALL_ME_MAYBE.title,
+    );
+  });
+
   it('names the sketch that refuses the deletion and keeps the card', async () => {
     renderInspirationsPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Call Me Maybe' }));

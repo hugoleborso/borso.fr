@@ -6,6 +6,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import { TermsLine } from '@site/components/molecules/TermsLine';
+import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
 import { DockButtons } from '@site/components/organisms/DockButtons';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
@@ -59,7 +60,7 @@ export function GameDock(props: GameDockProps) {
   if (mode === 'confirm' && pending !== null) {
     return (
       <div
-        className="bg-parchment-light rounded-panel shadow-panel flex min-h-16 shrink-0 items-center gap-2 px-2"
+        className="bg-parchment-light shadow-tile flex min-h-16 shrink-0 items-center gap-2 rounded-full pr-2 pl-5"
         data-testid="confirm-bar"
       >
         <GameIcon concept={`action.${pending.type}`} size={30} />
@@ -83,7 +84,7 @@ export function GameDock(props: GameDockProps) {
     );
   }
   if (mode === 'own-offer' && offer !== null) {
-    return <TradeTray received={offer.receive} given={offer.give} />;
+    return <OwnOfferTray offer={offer} />;
   }
   if (mode === 'counter') {
     return (
@@ -118,7 +119,7 @@ export function GameDock(props: GameDockProps) {
         }
         party={
           <span
-            className="ml-auto shrink-0 rounded px-1.5 text-sm whitespace-nowrap"
+            className="ml-auto shrink-0 rounded-chip px-1.5 text-sm font-semibold whitespace-nowrap"
             style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
             data-testid="offer-proposer"
           >
@@ -173,7 +174,7 @@ export function GameDock(props: GameDockProps) {
         onClick={props.onOpenLog}
         aria-label={t('logStrip')}
         className={clsx(
-          'pressable bg-parchment-light rounded-panel shadow-panel flex min-h-12 min-w-0 flex-1 items-center gap-2 px-2',
+          'brass-button face-paper rounded-3xl flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3.5',
           { 'animate-shake': isRefusal },
         )}
         key={props.shakeKey}

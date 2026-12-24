@@ -22,14 +22,14 @@ export interface SetlistLineupGridProps {
 }
 
 const COLUMNS_CLASS_BY_COUNT = [
-  'grid-cols-[7rem_repeat(1,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(2,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(3,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(4,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(5,minmax(0,1fr))]',
-  'grid-cols-[7rem_repeat(6,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(1,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(2,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(3,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(4,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(5,minmax(0,1fr))]',
+  'grid-cols-[var(--title-column)_repeat(6,minmax(0,1fr))]',
 ] as const;
-const WIDEST_COLUMNS_CLASS = 'grid-cols-[7rem_repeat(6,minmax(0,1fr))]';
+const WIDEST_COLUMNS_CLASS = 'grid-cols-[var(--title-column)_repeat(6,minmax(0,1fr))]';
 const POSITION_DIGITS = 2;
 const NAME_SEPARATOR = ', ';
 const CELL_BUTTON_CLASS =
@@ -42,6 +42,7 @@ const RUN_START_CORNERS_CLASS = 'rounded-t-sm';
 const RUN_END_CORNERS_CLASS = 'rounded-b-sm';
 const JOINED_MARK_CLASS = 'text-ink';
 const JOINED_GLYPHS_CLASS = 'opacity-40';
+const COLUMN_HEADS_CLASS = 'sticky top-(--page-header-height,0px) z-10 grid gap-x-1 bg-paper pt-1';
 const HEADER_BUTTON_CLASS = 'min-w-0 flex-col justify-center gap-0 py-0.5';
 
 function columnsClassFor(count: number): string {
@@ -144,7 +145,7 @@ function RowTitle({ row }: { readonly row: LineupGridRow }): JSX.Element {
         <span className="shrink-0 font-mono text-ink-faint">
           {String(row.position).padStart(POSITION_DIGITS, '0')}
         </span>
-        <span className="truncate font-medium">{row.title}</span>
+        <span className="min-w-0 break-words font-medium">{row.title}</span>
       </p>
       {isBadgeShown ? (
         <span
@@ -171,8 +172,8 @@ export function SetlistLineupGrid({
   const { t } = useTranslation();
   const columnsClass = columnsClassFor(grid.columns.length);
   return (
-    <div data-lineup-grid>
-      <div className={composeClassName('grid gap-x-1 pt-1', columnsClass)}>
+    <div data-lineup-grid className="[--title-column:7rem] lg:[--title-column:13rem]">
+      <div className={composeClassName(COLUMN_HEADS_CLASS, columnsClass)}>
         <span aria-hidden="true" />
         {grid.columns.map((column) => (
           <ListRow

@@ -35,7 +35,7 @@ import frenchCities from './fr/cities.json';
 import frenchGame from './fr/game.json';
 
 const SEAT = 0;
-const LONGEST_SENTENCE_ON_TWO_LINES = 95;
+const LONGEST_TEXT = 80;
 const PROGRESS_KINDS = IMPROVEMENT_TRACKS.flatMap((track) => PROGRESS_CARDS[track]);
 
 const HELP_BY_LOCALE = {
@@ -106,10 +106,10 @@ describe.each(['fr', 'en'] as const)('the sentence that explains each card, in %
   const help = HELP_BY_LOCALE[locale];
 
   it.each([...DEVELOPMENT_CARDS, ...PROGRESS_KINDS])(
-    'says in one short sentence what %s does',
+    'says in at most two short sentences what %s does',
     (kind) => {
-      expect(help[kind]).toMatch(/^\p{Lu}[^.!?]+\.$/u);
-      expect(help[kind].length).toBeLessThanOrEqual(LONGEST_SENTENCE_ON_TWO_LINES);
+      expect(help[kind]).toMatch(/^\p{Lu}[^.!?]+\.(?: \p{Lu}[^.!?]+\.)?$/u);
+      expect(help[kind].length).toBeLessThanOrEqual(LONGEST_TEXT);
     },
   );
 
@@ -129,7 +129,7 @@ describe('the words of the sentences', () => {
     expect(HELP_BY_LOCALE.en.sabotage).toContain('half');
   });
 
-  it('say up to one resource per player for a forced exchange, because the last resource ends it', () => {
+  it('say one resource per player for a forced exchange, because the last resource ends it', () => {
     const givers = [1, 2].reduce(
       (state, giver) => withHand(state, giver, { coin: 1 }),
       withCitiesSeat(CITIES, SEAT, { progressCards: { 'forced-exchange': 1 } }),
@@ -140,7 +140,7 @@ describe('the words of the sentences', () => {
         card: { kind: 'forced-exchange' },
       }).pending.length;
     expect([askedWith(1), askedWith(2)]).toStrictEqual([1, 2]);
-    expect(HELP_BY_LOCALE.fr['forced-exchange']).toContain('jusqu’à une ressource par joueur');
-    expect(HELP_BY_LOCALE.en['forced-exchange']).toContain('up to one resource per player');
+    expect(HELP_BY_LOCALE.fr['forced-exchange']).toContain('une ressource par joueur');
+    expect(HELP_BY_LOCALE.en['forced-exchange']).toContain('one resource per player');
   });
 });

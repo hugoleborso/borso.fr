@@ -19,7 +19,6 @@ import { useTransitionCommentsList } from '../../lib/queries/transitions.queries
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
-import { SectionTabs } from '../molecules/SectionTabs';
 import { useTimedOffer } from '../molecules/timed-offer.hook';
 import { UndoSnackbar } from '../molecules/UndoSnackbar';
 import { indexLineupChangesTonight } from './entry-lineup-change.core';
@@ -44,7 +43,6 @@ interface SetlistEditorProps {
   readonly setlistName: string;
   readonly view: SetlistEditorView;
   readonly memberId: string | null;
-  readonly onSelectView: (view: SetlistEditorView) => void;
   readonly onSelectMember: (memberId: string) => void;
 }
 
@@ -82,7 +80,6 @@ export function SetlistEditor({
   setlistName,
   view,
   memberId,
-  onSelectView,
   onSelectMember,
 }: SetlistEditorProps): JSX.Element {
   const { t } = useTranslation();
@@ -157,7 +154,21 @@ export function SetlistEditor({
   const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
   const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
 
+  const showEntry = (next: OpenEntry): void => {
+    setFailureKey(null);
+    setOpenEntry(next);
+  };
+
+  const saveSongLineup = (songId: string, defaultLineup: Record<string, string[]>): void => {
+    setFailureKey(null);
+    updateSong.mutate(
+      { id: songId, defaultLineup },
+      { onError: failWith('setlist.failure.songDefaults') },
+    );
+  };
+
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
+    setFailureKey(null);
     updateEntry.mutate(
       { setlistId, entryId, ...patch },
       { onError: failWith('setlist.failure.update') },
@@ -211,7 +222,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => setOpenEntry({ entryId, focus: 'info' })}
+      onOpen={(entryId) => showEntry({ entryId, focus: 'info' })}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -220,17 +231,7 @@ export function SetlistEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <SectionTabs
-        label={t('setlist.viewLabel')}
-        tabs={[
-          { value: 'songs', label: t('setlist.viewSongs'), icon: 'song' },
-          { value: 'lineup', label: t('setlist.viewLineup'), icon: 'members' },
-          { value: 'my-part', label: t('setlist.viewMyPart'), icon: 'user' },
-        ]}
-        value={view}
-        onChange={onSelectView}
-      />
-      {displayFailureKey === null ? null : (
+      {displayFailureKey === null || openEntry !== null ? null : (
         <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
           {t(displayFailureKey)}
         </p>
@@ -241,7 +242,7 @@ export function SetlistEditor({
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
         shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
         lineupGrid={lineupGrid}
-        onOpenLineupCell={(entryId) => setOpenEntry({ entryId, focus: 'lineup' })}
+        onOpenLineupCell={(entryId) => showEntry({ entryId, focus: 'lineup' })}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -251,10 +252,17 @@ export function SetlistEditor({
           variant="secondary"
           icon="reorder"
           size="lg"
+          className="max-sm:px-3"
         >
           {t('setlist.order')}
         </ButtonLink>
-        <Button variant="primary" icon="plus" size="lg" onClick={() => setPickerOpen(true)}>
+        <Button
+          variant="primary"
+          icon="plus"
+          size="lg"
+          className="max-sm:px-3"
+          onClick={() => setPickerOpen(true)}
+        >
           {t('setlist.addSongs')}
         </Button>
       </BottomActions>
@@ -289,12 +297,8 @@ export function SetlistEditor({
           signedInMember={signedInMember.data}
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
-          onSaveSongLineup={(lineup) =>
-            updateSong.mutate(
-              { id: openedEntry.songId, defaultLineup: lineup },
-              { onError: failWith('setlist.failure.songDefaults') },
-            )
-          }
+          onSaveSongLineup={(lineup) => saveSongLineup(openedEntry.songId, lineup)}
+          failure={failureKey === null ? null : t(failureKey)}
           onRecordTake={() => {
             setOpenEntry(null);
             void recording.start({

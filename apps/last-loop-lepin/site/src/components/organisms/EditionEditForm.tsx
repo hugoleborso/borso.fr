@@ -13,9 +13,7 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
-import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
 import {
   type AdminErrorMessage,
   selectEditionDeleteError,
@@ -100,10 +98,9 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
   const isBusy = replaceEdition.isPending || deleteEdition.isPending || transition.isPending;
 
   return (
-    <Card>
-      <CardHeader title={t('admin.setup.edit-title')} />
+    <Card label={t('admin.setup.edit-title')}>
       <form
-        className="flex flex-col gap-3 flex-1 overflow-auto px-5 py-4"
+        className="flex flex-col gap-2 px-3 py-2 sm:gap-3 sm:px-5 sm:py-3"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -161,29 +158,24 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
           }}
           scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked
-          gpxLabel={t('admin.setup.gpx-replacement')}
+          gpxLabel={t('admin.setup.gpx-current', {
+            distance: t('common.distance', {
+              kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
+            }),
+            elevation: t('common.elevation-gain', {
+              metres: formatElevationMetres(edition.gpx.elevationGainMeters),
+            }),
+          })}
           gpxFile={gpx.file}
           onGpxFileChange={gpx.pickFile}
           isGpxRequired={false}
           gpxErrorKey={gpx.errorKey}
-          gpxNote={
-            <MonoNote>
-              {t('admin.setup.gpx-current', {
-                distance: t('common.distance', {
-                  kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
-                }),
-                elevation: t('common.elevation-gain', {
-                  metres: formatElevationMetres(edition.gpx.elevationGainMeters),
-                }),
-              })}
-            </MonoNote>
-          }
         />
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={isBusy}>
+        <div className="grid grid-cols-3 gap-2 sm:flex">
+          <Button type="submit" variant="primary" size="small" disabled={isBusy}>
             {t(
               selectLabel(
                 replaceEdition.isPending,
@@ -192,10 +184,12 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
               ),
             )}
           </Button>
-          <Button variant="primary" onClick={startRace} disabled={isBusy}>
-            {t(selectLabel(transition.isPending, 'admin.setup.starting', 'admin.setup.start-race'))}
+          <Button variant="primary" size="small" onClick={startRace} disabled={isBusy}>
+            {t(
+              selectLabel(transition.isPending, 'admin.setup.starting', 'admin.setup.start-action'),
+            )}
           </Button>
-          <Button variant="danger" onClick={removeEdition} disabled={isBusy}>
+          <Button variant="danger" size="small" onClick={removeEdition} disabled={isBusy}>
             {t(selectLabel(deleteEdition.isPending, 'admin.setup.deleting', 'admin.setup.delete'))}
           </Button>
         </div>

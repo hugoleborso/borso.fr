@@ -191,3 +191,14 @@ export function selectAnswerStatus(
 ): typeof ANSWER_ACCEPTED | typeof ANSWER_REFUSED {
   return 'refused' in answer ? ANSWER_REFUSED : ANSWER_ACCEPTED;
 }
+
+export function describeGameFacts(game: StoredGame): Record<string, string | number | null> {
+  return {
+    'game.map_seed': game.settings.mapSeed,
+    'game.revision': game.revision,
+    'game.status': game.status,
+    'game.mode': game.settings.mode,
+    'game.seat_count': game.settings.seatCount,
+    'game.group_id': game.groupId,
+  };
+}

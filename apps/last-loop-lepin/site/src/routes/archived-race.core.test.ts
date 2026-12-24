@@ -12,6 +12,7 @@ import {
   describeReplayInstant,
   projectReplayMarks,
   type ReplayInput,
+  selectCaptionNameSize,
   selectEditionAt,
   selectEventsUpTo,
   selectPassagesUpTo,
@@ -301,39 +302,33 @@ describe('describeReplayInstant', () => {
     expect(label.caption).toEqual({ key: 'archived-race.caption.out', name: 'Carla', loop: 2 });
   });
 
-  it('names the finishers at the end', () => {
+  it('names the one finisher at the end', () => {
     expect(describeReplayInstant(INPUT, BOUNDS, projectMarks(), BOUNDS.endMs)).toEqual({
       key: 'archived-race.end-at',
       loop: 5,
       clockMs: BOUNDS.endMs,
-      caption: { key: 'archived-race.caption.finish', names: 'Alice', count: 1, loop: 5 },
+      caption: { key: 'archived-race.caption.finish', name: 'Alice', loop: 5 },
     });
   });
 
-  it('joins the names of several finishers', () => {
-    const twoFinishers: ReplayInput = {
+  it.each([2, 3])('counts the finishers when %i are left', (count) => {
+    const manyFinishers: ReplayInput = {
       ...INPUT,
       finalStandings: {
         ...INPUT.finalStandings,
-        ranked: FINAL_RANKED.map((entry) =>
-          entry.runner.slug === 'bob'
-            ? { ...entry, status: { kind: 'finisher', lastLoop: 5 } }
-            : entry,
-        ),
+        ranked: INPUT.finalStandings.ranked.slice(0, count).map((entry) => ({
+          ...entry,
+          status: { kind: 'finisher', lastLoop: 5 },
+        })),
       },
     };
     const caption = describeReplayInstant(
-      twoFinishers,
+      manyFinishers,
       BOUNDS,
-      projectReplayMarks(twoFinishers, BOUNDS),
+      projectReplayMarks(manyFinishers, BOUNDS),
       BOUNDS.endMs,
     ).caption;
-    expect(caption).toEqual({
-      key: 'archived-race.caption.finish',
-      names: 'Alice, Bob',
-      count: 2,
-      loop: 5,
-    });
+    expect(caption).toEqual({ key: 'archived-race.caption.finish-many', count, loop: 5 });
   });
 
   it('falls back to the latest elimination at the end when nobody finished', () => {
@@ -348,5 +343,14 @@ describe('describeReplayInstant', () => {
       name: 'Bob',
       loop: 4,
     });
+  });
+});
+
+describe('selectCaptionNameSize', () => {
+  it('writes a caption smaller only for a name of more than 40 characters', () => {
+    const key = 'archived-race.caption.did-not-start';
+    expect(selectCaptionNameSize({ key, name: 'a'.repeat(40) })).toBe('regular');
+    expect(selectCaptionNameSize({ key, name: 'a'.repeat(41) })).toBe('long');
+    expect(selectCaptionNameSize({ key: 'archived-race.caption.start' })).toBe('regular');
   });
 });

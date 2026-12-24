@@ -1,5 +1,7 @@
 /** @Feature songs */
 
+import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+
 export interface SetlistOfSong {
   readonly id: string;
   readonly name: string;
@@ -14,18 +16,31 @@ export function selectSetlistsOfSong<Setlist extends SetlistOfSong>(
   return setlists.filter((setlist) => setlist.songIds.includes(songId));
 }
 
-export interface SetlistsLine {
-  readonly messageKey: 'catalog.inNoSetlist' | 'catalog.inSetlists';
-  readonly names: string;
-}
+export type SetlistsLine =
+  | {
+      readonly kind: 'written';
+      readonly messageKey: 'catalog.inNoSetlist' | 'catalog.inSetlists';
+      readonly names: string;
+    }
+  | { readonly kind: 'counted'; readonly setlists: readonly SetlistOfSong[] };
 
 const SETLIST_NAME_SEPARATOR = ', ';
+const LONGEST_NAMES_WRITTEN_ON_THE_PAGE = 60;
 
 export function describeSetlistsOfSong(
   setlists: readonly SetlistOfSong[],
   songId: string,
+  untitledName: string,
 ): SetlistsLine {
-  const names = selectSetlistsOfSong(setlists, songId).map((setlist) => setlist.name);
-  if (names.length === 0) return { messageKey: 'catalog.inNoSetlist', names: '' };
-  return { messageKey: 'catalog.inSetlists', names: names.join(SETLIST_NAME_SEPARATOR) };
+  const holding = selectSetlistsOfSong(setlists, songId).map((setlist) => ({
+    ...setlist,
+    name: selectSetlistDisplayName(setlist.name, untitledName),
+  }));
+  if (holding.length === 0) {
+    return { kind: 'written', messageKey: 'catalog.inNoSetlist', names: '' };
+  }
+  const names = holding.map((setlist) => setlist.name).join(SETLIST_NAME_SEPARATOR);
+  return names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
+    ? { kind: 'counted', setlists: holding }
+    : { kind: 'written', messageKey: 'catalog.inSetlists', names };
 }

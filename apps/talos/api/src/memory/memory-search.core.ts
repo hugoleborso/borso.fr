@@ -49,6 +49,8 @@ export interface SearchCorpus {
   readonly documents: readonly { readonly slug: string; readonly content: string }[];
 }
 
+export type ExcerptCutter = (text: string, query: string) => string;
+
 const MATCH_PRIORITY: readonly MatchedIn[] = [
   'title',
   'alias',
@@ -58,7 +60,11 @@ const MATCH_PRIORITY: readonly MatchedIn[] = [
   'content',
 ];
 
-function selectEntityMatch(entity: SearchableEntity, query: string): SearchHit | null {
+function selectEntityMatch(
+  entity: SearchableEntity,
+  query: string,
+  cutExcerpt: ExcerptCutter,
+): SearchHit | null {
   const candidates: readonly [MatchedIn, string | null][] = [
     ['title', entity.title],
     ['summary', entity.summary],
@@ -76,7 +82,7 @@ function selectEntityMatch(entity: SearchableEntity, query: string): SearchHit |
     slug: entity.slug,
     type: 'entity',
     title: entity.title,
-    excerpt: buildExcerpt(text, query),
+    excerpt: cutExcerpt(text, query),
     matchedIn,
   };
 }
@@ -86,23 +92,29 @@ function contentHit(
   type: MemoryObjectType,
   content: string,
   query: string,
+  cutExcerpt: ExcerptCutter,
   title?: string | null,
 ): SearchHit {
   return {
     slug,
     type,
     title: title ?? readPageTitle(content, readSlugTail(slug)),
-    excerpt: buildExcerpt(content, query),
+    excerpt: cutExcerpt(content, query),
     matchedIn: 'content',
   };
 }
 
 // @FollowsBlueprint core-projection
-export function rankSearchHits(corpus: SearchCorpus, query: string, limit: number): SearchHit[] {
+export function rankSearchHits(
+  corpus: SearchCorpus,
+  query: string,
+  limit: number,
+  cutExcerpt: ExcerptCutter = buildExcerpt,
+): SearchHit[] {
   const titleOf = (slug: string) => corpus.entityTitles.get(slug) ?? readSlugTail(slug);
   const hits: SearchHit[] = [
     ...corpus.entities
-      .map((entity) => selectEntityMatch(entity, query))
+      .map((entity) => selectEntityMatch(entity, query, cutExcerpt))
       .filter((hit) => hit !== null),
     ...corpus.aliases.map((alias) => ({
       slug: alias.entitySlug,
@@ -115,20 +127,27 @@ export function rankSearchHits(corpus: SearchCorpus, query: string, limit: numbe
       slug: fact.entitySlug,
       type: 'entity' as const,
       title: titleOf(fact.entitySlug),
-      excerpt: buildExcerpt(fact.raw ?? fact.value, query),
+      excerpt: cutExcerpt(fact.raw ?? fact.value, query),
       matchedIn: 'fact' as const,
     })),
     ...corpus.commitments.map((commitment) =>
-      contentHit(commitment.slug, 'commitment', commitment.body, query, commitment.action),
+      contentHit(
+        commitment.slug,
+        'commitment',
+        commitment.body,
+        query,
+        cutExcerpt,
+        commitment.action,
+      ),
     ),
     ...corpus.sources.map((source) =>
-      contentHit(source.slug, 'source', source.content, query, source.title),
+      contentHit(source.slug, 'source', source.content, query, cutExcerpt, source.title),
     ),
     ...corpus.journalEntries.map((entry) =>
-      contentHit(entry.slug, 'journal', entry.content, query),
+      contentHit(entry.slug, 'journal', entry.content, query, cutExcerpt),
     ),
     ...corpus.documents.map((document) =>
-      contentHit(document.slug, 'document', document.content, query),
+      contentHit(document.slug, 'document', document.content, query, cutExcerpt),
     ),
   ];
   const seen = new Set<string>();

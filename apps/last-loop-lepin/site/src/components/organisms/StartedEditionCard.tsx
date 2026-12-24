@@ -17,10 +17,10 @@ import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import { type EditionStatusTransition, selectNextTransition } from './edition-form.core';
 
-const TITLE_KEY_BY_STATUS = {
-  setup: 'admin.setup.current-edition-title',
-  live: 'admin.setup.current-edition-title',
-  finished: 'admin.setup.previous-edition-title',
+const STATUS_KEY_BY_STATUS = {
+  setup: 'admin.setup.status.setup',
+  live: 'admin.setup.status.live',
+  finished: 'admin.setup.status.finished',
 } as const;
 
 const CONFIRM_KEY_BY_TRANSITION = {
@@ -63,14 +63,13 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
   }
 
   return (
-    <Card>
+    <Card label={t('admin.setup.current-edition-title')}>
       <CardHeader
-        title={t(TITLE_KEY_BY_STATUS[edition.status])}
         hint={
           <span className="font-mono tabular-nums text-ink-3">
             {t('admin.setup.edition-summary', {
               name: edition.displayName,
-              status: edition.status,
+              status: t(STATUS_KEY_BY_STATUS[edition.status]),
             })}
           </span>
         }

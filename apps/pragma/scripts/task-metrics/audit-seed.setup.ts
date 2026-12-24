@@ -602,8 +602,9 @@ async function main(): Promise<void> {
     },
     actorOf(lea),
   );
+  if (practice.kind !== 'ok' || pastPractice.kind !== 'ok') throw new Error('practice refused');
   const rehearsal = await createSetlist(
-    { name: 'Répétition du jeudi — on cale les enchaînements', sessionId: practice.id },
+    { name: 'Répétition du jeudi — on cale les enchaînements', sessionId: practice.session.id },
     actorOf(lea),
   );
   if (rehearsal.kind !== 'ok') throw new Error('rehearsal setlist refused');
@@ -690,7 +691,7 @@ async function main(): Promise<void> {
         {
           id: takeId,
           songId: id(title),
-          sessionId: pastPractice.id,
+          sessionId: pastPractice.session.id,
           contentType,
           objectKey: buildTakeObjectKey({ songId: id(title), takeId, contentType }),
           recordedAt: new Date(

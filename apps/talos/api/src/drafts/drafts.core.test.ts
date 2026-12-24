@@ -5,6 +5,8 @@ import {
   changeDraftStatusFile,
   countReadyDrafts,
   isDraftFile,
+  listRecipientPages,
+  nameRecipients,
   parseDraft,
   parseRecipients,
   planStoredDraftStatus,
@@ -237,5 +239,26 @@ describe('planStoredDraftStatus', () => {
 
   it('gives no day to the other statuses', () => {
     expect(planStoredDraftStatus('pret', '2026-10-08')).toEqual({ status: 'pret' });
+  });
+});
+
+describe('nameRecipients', () => {
+  it('names a recipient by the title of its page, unless a name was written', () => {
+    const draft = parseDraft(
+      'd',
+      '---\ntype: brouillon\ndestinataire: "[[p/berenice]], Elle [[p/alice]], [[p/absent]], Bruno"\n---\n',
+    );
+    if (draft === null) throw new Error('no draft');
+    expect(listRecipientPages(draft)).toEqual(['p/berenice', 'p/alice', 'p/absent']);
+    const named = nameRecipients(draft, { 'p/berenice': 'Bérénice', 'p/alice': 'Alice' });
+    expect(named).toEqual({
+      ...draft,
+      recipients: [
+        { name: 'Bérénice', page: 'p/berenice' },
+        { name: 'Elle', page: 'p/alice' },
+        { name: 'absent', page: 'p/absent' },
+        { name: 'Bruno' },
+      ],
+    });
   });
 });

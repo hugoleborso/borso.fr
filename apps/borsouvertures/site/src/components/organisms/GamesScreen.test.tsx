@@ -91,13 +91,15 @@ describe('the first visit', () => {
   it('welcomes, keeps the name once typed, and starts the import of that site', async () => {
     await showGames();
     screen.getByText(/^Show me your games/);
-    const [chesscomButton, lichessButton] = screen.getAllByRole('button', {
-      name: 'Import my games',
-    });
-    expect(chesscomButton?.hasAttribute('disabled')).toBe(true);
+    const readImport = () => screen.getByRole('button', { name: 'Import my games' });
+    expect(readImport()).toHaveProperty('disabled', true);
     await userEvent.type(screen.getByLabelText('Your name on Chess.com'), 'invented-reader');
-    expect(chesscomButton?.hasAttribute('disabled')).toBe(false);
-    expect(lichessButton?.hasAttribute('disabled')).toBe(true);
+    expect(readImport()).toHaveProperty('disabled', false);
+    await userEvent.click(screen.getByRole('button', { name: 'Site to import from' }));
+    expect(screen.queryByLabelText('Your name on Chess.com')).toBeNull();
+    screen.getByLabelText('Your name on Lichess');
+    expect(readImport()).toHaveProperty('disabled', true);
+    await userEvent.click(screen.getByRole('button', { name: 'Site to import from' }));
     const form = screen.getByLabelText('Your name on Chess.com');
     await userEvent.type(form, '{Enter}');
     expect(startGameImport).toHaveBeenCalledExactlyOnceWith('chesscom');
@@ -124,11 +126,11 @@ describe('the first visit', () => {
     ],
     [
       { status: 'unreadable' },
-      'I could not read the answer from Chess.com. What was read is kept. Try again later.',
+      'Chess.com sent an answer I cannot read. What was read is kept. Try later.',
     ],
     [
       { status: 'imported' },
-      'No game to read under this name. Variants and games against the computer do not count.',
+      'No game under this name. Variants and games against the computer do not count.',
     ],
   ] as const)('says what happened for %o', async (change, sentence) => {
     setPlayerName('chesscom', 'invented-reader');
@@ -143,6 +145,19 @@ describe('the first visit', () => {
     showProgress({ status: 'running' });
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(stopGameImport).toHaveBeenCalledExactlyOnceWith('chesscom');
+  });
+
+  it('goes on importing while the other site is shown', async () => {
+    setPlayerName('chesscom', 'invented-reader');
+    await showGames();
+    showProgress({ status: 'running', readSteps: 2, totalSteps: 9 });
+    const site = screen.getByRole('button', { name: 'Site to import from' });
+    await userEvent.click(site);
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    showProgress({ status: 'running', readSteps: 3, totalSteps: 9 });
+    await userEvent.click(site);
+    expect(stopGameImport).not.toHaveBeenCalled();
+    screen.getByText('Month 3 of 9. You can keep training in the meantime.');
   });
 });
 
@@ -175,6 +190,12 @@ describe('a reader with 5,000 games', () => {
     expect(rows[1]?.textContent).toContain('Not analysed');
     expect(rows[0]?.getAttribute('aria-setsize')).toBe('5000');
     expect(refreshRecentGames).toHaveBeenCalledOnce();
+  });
+
+  it('cuts a long name before the rating, never the rating', async () => {
+    await showGames();
+    expect(screen.getByText('opponent-0').className).toBe('truncate');
+    expect(screen.getAllByText('(1290)')[0]?.className).toContain('shrink-0');
   });
 
   it('opens a game, and finds the filter again on the way back', async () => {

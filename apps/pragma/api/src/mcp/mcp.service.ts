@@ -22,6 +22,7 @@ import {
   ToolRefusedError,
   type UnresolvedReference,
 } from './tool-refusal.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export type { ToolActor, ToolAnswer, ToolDefinition, ToolDeletion } from './mcp.types';
 export type { ReferenceCandidate } from '../helpers/reference/reference.core';
@@ -85,7 +86,12 @@ export async function resolveReference(
 ): Promise<string> {
   const isIdentifier = isIdentifierReference(reference);
   if (isIdentifier) return reference;
-  return pickReference(noun, await listCandidates(), reference);
+  const candidates = await listCandidates();
+  addWideEventFields({
+    'mcp.resolved_nouns': [noun],
+    'mcp.candidate_counts': [String(candidates.length)],
+  });
+  return pickReference(noun, candidates, reference);
 }
 
 export function rememberToolWrittenRoots(context: Context, tool: ToolDefinition): void {

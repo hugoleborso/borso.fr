@@ -101,7 +101,8 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
       '/revoke',
       zValidator('form', revocationRequestSchema, answerInvalidWith('invalid_request')),
       async (context) => {
-        await revokeToken(context.req.raw, context.req.valid('form'));
+        const outcome = await revokeToken(context.req.raw, context.req.valid('form'));
+        if (outcome.kind === 'failed') return outcome.response;
         return context.json({}, 200, NO_STORE_HEADERS);
       },
     );

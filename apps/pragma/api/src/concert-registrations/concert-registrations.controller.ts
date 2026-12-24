@@ -8,6 +8,7 @@ import {
   concertRegistrationParamSchema,
   posterUploadSchema,
   registrationCreateSchema,
+  registrationDrawSchema,
   registrationParamSchema,
   registrationPatchSchema,
 } from './concert-registrations.schema';
@@ -25,6 +26,7 @@ import {
 } from './concert-registrations.service';
 import { readConcertCalendar } from './concert-calendar.service';
 import { checkRegistration } from './concert-registration-check.service';
+import { drawWinners } from './concert-registration-draw.service';
 import { removeRegistration } from './concert-registration-removal.service';
 import {
   CONCERT_REGISTRATION_READ_BUDGET,
@@ -43,6 +45,7 @@ const STATUS_BY_REFUSAL = {
   'unknown-track': 422,
   'foreign-poster-key': 422,
   'external-search-unavailable': 503,
+  'already-drawn': 409,
 } as const satisfies Record<ConcertRegistrationRefusal, number>;
 
 const ABSENT_TOKEN = '';
@@ -190,6 +193,26 @@ export function buildConcertRegistrationsRouter() {
         const { sessionId } = context.req.valid('param');
         const registrations = await listRegistrations(sessionId);
         return context.json({ registrations });
+      },
+    )
+    .post(
+      '/concerts/:sessionId/registrations/draw',
+      requireMemberSession,
+      zValidator('param', concertParamSchema),
+      zValidator('json', registrationDrawSchema),
+      async (context) => {
+        const { sessionId } = context.req.valid('param');
+        const { replacesWinners } = context.req.valid('json');
+        const outcome = await drawWinners({
+          sessionId,
+          replacesWinners,
+          random: Math.random,
+          now: new Date(),
+        });
+        if (outcome.kind === 'refused') {
+          return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);
+        }
+        return context.json({ registrations: outcome.registrations });
       },
     )
     .delete(

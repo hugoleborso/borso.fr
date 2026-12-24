@@ -15,6 +15,7 @@ import { findTokenSeat, getGameOrRefuse, retryGameWrite } from './games.service'
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
 import { copySeatTokens } from './seat-token.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const SERIALIZATION_FAILURE = '40001';
 
@@ -77,6 +78,10 @@ export async function startRematch(code: string, token: string, now: Date): Prom
         };
       }),
   );
+  addWideEventFields({
+    'rematch.is_new': claim.isNew,
+    'rematch.map_seed': claim.isNew ? claim.settings.mapSeed : null,
+  });
   if (claim.isNew) {
     recordProductEvent(describeGameEvent('game_created', claim.settings));
     await broadcastRematch(claim.finishedCode, claim.rematchCode);

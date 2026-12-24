@@ -14,6 +14,11 @@ import {
   presignPutObject,
   UploadsConfigError,
 } from './uploads.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+
+vi.mock('../helpers/observability/error-reporting.adapter', () => ({
+  recordAttributesOnActiveSpan: vi.fn(),
+}));
 
 const PRESERVED_ENV = {
   UPLOADS_BUCKET: process.env.UPLOADS_BUCKET,
@@ -196,7 +201,24 @@ function stubHeadAnswer(answer: () => Promise<unknown>) {
   return vi.spyOn(S3Client.prototype, 'send').mockImplementationOnce(answer);
 }
 
+async function readEventOf(work: () => Promise<unknown>): Promise<unknown> {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runInWideEvent({}, work);
+  const line = String(write.mock.calls[0]?.[0]);
+  write.mockRestore();
+  const writtenEvent: unknown = JSON.parse(line);
+  return writtenEvent;
+}
+
 describe('isStoredInOwnBucket', () => {
+  it('records the call on the wide event', async () => {
+    stubHeadAnswer(() => Promise.resolve({}));
+    expect(await readEventOf(() => isStoredInOwnBucket('take/a.webm'))).toMatchObject({
+      'object_store.calls': 1,
+      'object_store.failures': 0,
+    });
+  });
+
   it('asks the own bucket for the key and answers true when it holds it', async () => {
     const send = stubHeadAnswer(() => Promise.resolve({}));
     expect(await isStoredInOwnBucket('take/song-1/take-1.webm')).toBe(true);
@@ -270,6 +292,14 @@ describe('deleteObjects', () => {
     expect(readDeletedKeys(send, 0)).toEqual({
       Bucket: BUCKET,
       Delete: { Objects: [{ Key: 'take/a.webm' }], Quiet: true },
+    });
+  });
+
+  it('records the call on the wide event', async () => {
+    stubDeleteAnswers({});
+    expect(await readEventOf(() => deleteObjects(['take/a.webm']))).toMatchObject({
+      'object_store.calls': 1,
+      'object_store.failures': 0,
     });
   });
 

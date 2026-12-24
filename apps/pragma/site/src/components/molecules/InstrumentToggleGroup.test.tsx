@@ -23,6 +23,9 @@ function getChip(name: string): HTMLButtonElement {
   return chip;
 }
 
+const readEveryoneChip = (): HTMLButtonElement | undefined =>
+  [...document.querySelectorAll('button')].find((button) => button.textContent === 'All');
+
 // @FollowsBlueprint test-component-render
 describe('InstrumentToggleGroup', () => {
   let container: HTMLDivElement;
@@ -87,5 +90,32 @@ describe('InstrumentToggleGroup', () => {
     expect(getChip('Guitare').textContent).toBe('');
     expect(getChip('Guitare').querySelector('[title="Guitare"] svg')).not.toBeNull();
     expect(getChip('Kazoo').textContent).toBe('Kazoo');
+  });
+
+  it('presses the chip for everyone while no instrument is picked, and clears the picks from it', () => {
+    const onChange = vi.fn();
+    const renderWith = (selectedIds: readonly string[]): void => {
+      act(() => {
+        root.render(
+          <InstrumentToggleGroup
+            label="For"
+            everyoneLabel="All"
+            instruments={INSTRUMENTS}
+            selectedIds={selectedIds}
+            onChange={onChange}
+          />,
+        );
+      });
+    };
+
+    renderWith([]);
+    expect(readEveryoneChip()?.getAttribute('aria-pressed')).toBe('true');
+    act(() => getChip('Basse').click());
+    expect(onChange).toHaveBeenLastCalledWith(['bass']);
+
+    renderWith(['bass']);
+    expect(readEveryoneChip()?.getAttribute('aria-pressed')).toBe('false');
+    act(() => readEveryoneChip()?.click());
+    expect(onChange).toHaveBeenLastCalledWith([]);
   });
 });

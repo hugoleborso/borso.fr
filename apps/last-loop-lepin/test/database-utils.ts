@@ -5,6 +5,8 @@ import { getDatabase } from '../api/src/database/client';
 import {
   createLockHelpers,
   holdWritesToTable,
+  type LockHold,
+  type StatementRunner,
 } from '@borso/shared/persistence/database/lock-waiters';
 
 const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' RESTART IDENTITY CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
@@ -42,8 +44,14 @@ export async function openConnectionsForConcurrentRequests(): Promise<void> {
   );
 }
 
-export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold } =
+export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold, runWhileWaitingOnHold } =
   createLockHelpers(getDatabase);
+
+// @FollowsBlueprint test-database-isolation
+export function holdReadsOfTable(tableName: string): LockHold<StatementRunner> {
+  return async (transaction) =>
+    await transaction.execute(`LOCK TABLE "${tableName}" IN ACCESS EXCLUSIVE MODE`);
+}
 
 export { holdWritesToTable };
 

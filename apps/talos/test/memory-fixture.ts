@@ -21,10 +21,22 @@ export async function seedMemoryInDatabase(): Promise<void> {
   await writeMemory(MEMORY_SEED, 'seed');
 }
 
-export async function readMemoryEvents(): Promise<{ actor: string; operation: string }[]> {
+interface ExportedTables {
+  readonly memory_event: { actor: string; operation: string }[];
+  readonly memory_state: { key: string }[];
+}
+
+async function exportTables(): Promise<ExportedTables> {
   const { app } = buildTestContext();
   const response = await requestJson(app, '/api/agent/export', { headers: AGENT_HEADERS });
-  const exported: { tables: { memory_event: { actor: string; operation: string }[] } } =
-    await response.json();
-  return exported.tables.memory_event;
+  const exported: { tables: ExportedTables } = await response.json();
+  return exported.tables;
+}
+
+export async function readMemoryEvents(): Promise<ExportedTables['memory_event']> {
+  return (await exportTables()).memory_event;
+}
+
+export async function readStateKeys(): Promise<string[]> {
+  return (await exportTables()).memory_state.map((state) => state.key);
 }

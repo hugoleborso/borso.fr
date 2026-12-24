@@ -33,7 +33,7 @@ the probe needs a commit of its own, make it on a throwaway branch and delete
 the branch — never `reset --hard` the branch you are working on.
 
 A cheaper variant for a single file: copy it to `/tmp`, break it, run, copy
-back. Used for `.husky/pre-commit` and `eslint-rules/impurity.js` in the same
+back. Used for `.husky/pre-commit` and `lint-rules/impurity.js` in the same
 session, with no loss.
 
 The symmetric hazard, already recorded:

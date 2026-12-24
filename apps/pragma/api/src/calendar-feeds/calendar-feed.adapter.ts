@@ -5,6 +5,7 @@
 import type { FeedFailure } from './calendar-feeds.types';
 import { judgeFeedAddress } from './feed-address.core';
 import { classifyFeedStatus, isOverSizeLimit } from './feed-response.core';
+import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
 
 export const FEED_TIMEOUT_MS = 4_000;
 const FEED_MAX_MEGABYTES = 5;
@@ -89,7 +90,10 @@ async function followToTheFeed(
   request: FeedRequest,
   hopsLeft: number,
 ): Promise<FeedReadOutcome> {
-  const response = await request.fetcher(address, { redirect: 'manual', signal: request.signal });
+  const response = await measureOutboundCall(
+    'calendar_host',
+    async () => await request.fetcher(address, { redirect: 'manual', signal: request.signal }),
+  );
   const statusClass = classifyFeedStatus(response.status);
   if (statusClass === 'gone') return needsReconnecting(response.status);
   if (statusClass === 'failed') return unavailable(response.status);

@@ -206,6 +206,24 @@ describe('GameDock', () => {
     expect(draft.onDropGiven).toHaveBeenCalledWith('wood');
   });
 
+  it('writes the own offer on one line once a counter-offer needs the room', () => {
+    const answer = { kind: 'counter', give: { ore: 1 }, receive: { wool: 1 } } as const;
+    mount(
+      <GameDock
+        {...dockProps({ mode: 'own-offer', offer: { ...OFFER, answers: [{ seat: 0, answer }] } })}
+      />,
+    );
+    expect(document.querySelector('[data-testid=trade-tray]')).toBeNull();
+    expect(
+      document.querySelector('[data-testid=own-terms] [role=img]')?.getAttribute('aria-label'),
+    ).toBe(
+      translate('trade.ownOffer', {
+        given: translate('trade.cards', { count: 1, card: translate('resource.wool') }),
+        received: translate('trade.cards', { count: 1, card: translate('resource.wood') }),
+      }),
+    );
+  });
+
   it('shows the commodities of an own offer on both lines', () => {
     mount(<GameDock {...dockProps({ mode: 'own-offer', offer: CITIES_OFFER })} />);
     expect(listLine('trade.give')).toEqual(['wood', 'paper']);

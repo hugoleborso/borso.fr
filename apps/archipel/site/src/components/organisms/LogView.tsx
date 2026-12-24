@@ -89,6 +89,7 @@ export function LogView({
       {pinned === null ? null : renderEntry(pinned)}
       <ol
         className={clsx(
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the log, its lines
           'relative flex flex-col gap-1.5 overflow-y-auto',
           onDismiss === null ? 'min-h-0 flex-1' : 'max-h-[60dvh]',
         )}

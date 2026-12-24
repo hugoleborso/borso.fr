@@ -34,13 +34,14 @@ export function SceneTransport({
         onClick={onPrevious}
         disabled={!hasPrevious}
       />
-      <nav
-        aria-label={t('scene.rail')}
-        className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden transform-gpu py-0.5 [scrollbar-width:none]"
-      >
-        {pills.map((pill, index) => (
-          <SceneSongPill key={pill.entryId} pill={pill} onSelect={() => onSelect(index)} />
-        ))}
+      <nav aria-label={t('scene.rail')} className="min-w-0 flex-1">
+        <ul className="m-0 flex list-none items-center gap-1.5 overflow-x-auto overflow-y-hidden transform-gpu p-0 py-0.5 [scrollbar-width:none]">
+          {pills.map((pill, index) => (
+            <li key={pill.entryId} className="shrink-0">
+              <SceneSongPill pill={pill} onSelect={() => onSelect(index)} />
+            </li>
+          ))}
+        </ul>
       </nav>
       <IconButton
         variant={hasNext ? 'primary' : 'stage'}

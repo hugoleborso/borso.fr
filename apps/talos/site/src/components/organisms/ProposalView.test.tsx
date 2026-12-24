@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import { App } from '../../App';
@@ -13,6 +13,16 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 const DONE_SLUG = '2026-11-11-faits';
 const LEARNED_SLUG = '2026-11-11-appris-relances-le-lundi';
@@ -90,6 +100,7 @@ describe('the direct link to a proposal card', () => {
       dismissToast();
     });
     fetchStub?.restore();
+    vi.restoreAllMocks();
     window.history.replaceState(null, '', '/');
   });
 
@@ -117,7 +128,11 @@ describe('the direct link to a proposal card', () => {
   it('opens a card that offers choices with one button per option, and no Accept', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${CHOICE_SLUG}`);
-    await flushUntil(() => findButton(tree, 'mardi') !== undefined);
+    await flushUntil(() => findButton(tree, 'Choix') !== undefined);
+    act(() => {
+      findButton(tree, 'Choix')?.click();
+    });
+    expect(findButton(tree, 'mardi')).toBeDefined();
     expect(findButton(tree, 'jeudi')).toBeDefined();
     expect(findButton(tree, 'pas cette semaine')).toBeDefined();
     expect(findButton(tree, 'Refuser')).toBeDefined();
@@ -128,18 +143,50 @@ describe('the direct link to a proposal card', () => {
   it('shows the commitments of a grouped proposal one per line, and its reason as a list', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${DONE_SLUG}`);
-    await flushUntil(() => tree.container.querySelector('pre') !== null);
-    expect(tree.container.querySelector('pre')?.textContent).toBe(DONE_DRAFT);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
     expect(
       [...tree.container.querySelectorAll('li')].map((item) => item.textContent.trim()),
     ).toEqual(expect.arrayContaining(['le devis est parti', 'le plombier a rappelé']));
+    expect(tree.container.querySelector('pre')).toBeNull();
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
+    expect(tree.container.querySelector('pre')?.textContent).toBe(DONE_DRAFT);
+    tree.unmount();
+  });
+
+  it('opens a reason and a draft longer than the screen in the viewer on a tap', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    fetchStub = serveApp();
+    const tree = openLink(`/proposals/${DONE_SLUG}`);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
+    const readViewer = (): string | undefined =>
+      tree.container.querySelector('dialog[open]')?.textContent;
+    act(() => {
+      tree.container.querySelector('li')?.click();
+    });
+    expect(readViewer()).toContain('le plombier a rappelé');
+    act(() => {
+      tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
+    });
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
+    act(() => {
+      tree.container.querySelector('pre')?.click();
+    });
+    expect(readViewer()).toContain(DONE_DRAFT);
     tree.unmount();
   });
 
   it('shows the diff of a lesson to validate in a preformatted block, line by line', async () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${LEARNED_SLUG}`);
-    await flushUntil(() => tree.container.querySelector('pre') !== null);
+    await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
+    act(() => {
+      findButton(tree, 'Brouillon')?.click();
+    });
     expect(tree.container.querySelector('pre')?.textContent.split('\n')).toEqual(
       expect.arrayContaining(['- Relancer le vendredi', '+ Relancer le lundi matin']),
     );

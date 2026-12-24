@@ -26,18 +26,22 @@ import {
   setInstrumentPositionWithin,
   updateInstrument,
 } from './instruments.repository';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { didClaimInstrumentsWithin } from './instruments.repository';
 
 export async function getInstrumentsSorted(): Promise<InstrumentWithPlayersRow[]> {
   const [instruments, links] = await Promise.all([listInstruments(), listInstrumentPlayerLinks()]);
+  addWideEventFields({ 'instrument.listed': instruments.length });
   return foldPlayersIntoInstruments(instruments, links).toSorted(comparePositionThenName);
 }
 
 export async function createInstrument(
   input: InstrumentCreateInput,
 ): Promise<InstrumentWithPlayersRow> {
-  return { ...(await insertInstrument(input)), players: [] };
+  const instrument = await insertInstrument(input);
+  addWideEventFields({ 'instrument.id': instrument.id });
+  return { ...instrument, players: [] };
 }
 
 export type PatchInstrumentResult =
@@ -55,6 +59,7 @@ export async function patchInstrument(
   if (input.family !== undefined) updates.family = input.family;
   if (input.icon !== undefined) updates.icon = input.icon;
   if (input.position !== undefined) updates.position = input.position;
+  addWideEventFields({ 'instrument.id': id, 'instrument.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const instrument = await updateInstrument(id, updates);
   if (instrument === null) return { kind: 'not-found' };
@@ -70,6 +75,7 @@ type InstrumentReorder = { kind: 'ok' } | { kind: 'stale' };
 export async function reorderInstruments(
   instrumentIds: readonly string[],
 ): Promise<ReorderInstrumentsResult> {
+  addWideEventFields({ 'instrument.reordered': instrumentIds.length });
   const reorder = await runInOneInstrumentTransaction(
     async (executor): Promise<InstrumentReorder> => {
       const areInstrumentsClaimed = await didClaimInstrumentsWithin(executor, instrumentIds);
@@ -88,6 +94,7 @@ export async function reorderInstruments(
 }
 
 export async function removeInstrument(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'instrument.id': id });
   return await deleteInstrumentWithLinks(id);
 }
 

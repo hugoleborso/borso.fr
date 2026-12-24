@@ -7,9 +7,9 @@ interface StubTicketProps {
 // @FollowsBlueprint atom-plain
 export function StubTicket({ title, stub, testId }: StubTicketProps) {
   return (
-    <div className="flex border-2 border-ink bg-card text-ink" data-testid={testId}>
-      <div className="flex min-w-0 flex-1 items-center px-[18px] py-[22px]">
-        <span className="font-display text-[40px] font-black uppercase leading-[0.92] sm:text-[52px]">
+    <div className="flex shrink-0 border-2 border-ink bg-card text-ink" data-testid={testId}>
+      <div className="flex min-w-0 flex-1 items-center px-4 py-2.5">
+        <span className="font-display text-[32px] font-black uppercase leading-[0.92]">
           {title}
         </span>
       </div>

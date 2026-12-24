@@ -2,27 +2,20 @@ import { PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { initialsAvatar } from '../../lib/initials.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { formatBibLabel } from '../../lib/formatters.utils';
 import { useCreateRunner, useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
-import { Card, CardBody } from '../atoms/Card';
+import { Card } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
 import { FileInput } from '../atoms/FileInput';
-import { InitialsAvatar } from '../atoms/InitialsAvatar';
 import { Label } from '../atoms/Label';
 import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
+import { SegmentedChoice } from '../atoms/SegmentedChoice';
+import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import { FormField } from '../molecules/FormField';
 import { type AdminErrorMessage, selectRunnerCreateError } from './admin-errors.core';
-import {
-  RUNNER_ROW_CLASS,
-  RUNNER_ROW_DETAIL_CLASS,
-  RUNNER_ROW_NAME_CLASS,
-  RUNNER_ROW_RANK_CLASS,
-} from './runner-row-styles';
 import {
   readBibNumber,
   RUNNER_FORM_DEFAULTS,
@@ -48,8 +41,15 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
   const roster = useRunnerRoster(edition.slug);
   const createRunner = useCreateRunner();
   const photoUpload = useRunnerPhotoUpload(edition.slug);
+  const [view, setView] = useState<'list' | 'add'>('list');
+  const [photoFieldKey, setPhotoFieldKey] = useState(0);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+
+  function emptyPhotoField(): void {
+    setPhotoFile(null);
+    setPhotoFieldKey((key) => key + 1);
+  }
 
   const form = useForm({
     defaultValues: RUNNER_FORM_DEFAULTS,
@@ -66,7 +66,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
           bib: readBibNumber(value.bib),
           photoKey,
         });
-        setPhotoFile(null);
+        emptyPhotoField();
         formApi.reset();
       } catch (error: unknown) {
         setFailure(selectRunnerCreateError(error));
@@ -77,93 +77,105 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
   const runners = roster.data?.runners ?? [];
   const isSending = createRunner.isPending || photoUpload.isPending;
 
+  const isListShown = view === 'list';
+  const isEmptyListShown = isListShown ? runners.length === 0 : false;
+
   return (
-    <Card>
-      <CardHeader
-        title={t('admin.runners.title')}
-        hint={<span className="font-mono tabular-nums text-ink-3">{runners.length}</span>}
-      />
-      <form
-        className="flex shrink-0 flex-col gap-3 px-5 py-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
+    <>
+      <SegmentedChoice
+        label={t('admin.tab.runners')}
+        options={[
+          { value: 'list', label: t('admin.runners.segment-list', { total: runners.length }) },
+          { value: 'add', label: t('admin.runners.add') },
+        ]}
+        selected={view}
+        onSelect={(next) => {
+          setView(next);
+          emptyPhotoField();
         }}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <form.Field name="displayName">
-            {(field) => (
-              <FormField
-                id={NAME_FIELD_ID}
-                label={t('admin.runners.name')}
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-                required
-                minimumLength={2}
-                style={NAME_FIELD_STYLE}
-              />
-            )}
-          </form.Field>
-          <form.Field name="bib">
-            {(field) => (
-              <FormField
-                id={BIB_FIELD_ID}
-                label={t('admin.runners.bib')}
-                type="number"
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-                required
-                minimum={1}
-                maximum={9999}
-                style={BIB_FIELD_STYLE}
-              />
-            )}
-          </form.Field>
-          <div className="flex flex-col gap-1.5" style={NAME_FIELD_STYLE}>
-            <Label htmlFor={PHOTO_FIELD_ID}>{t('admin.runners.photo')}</Label>
-            <FileInput
-              id={PHOTO_FIELD_ID}
-              accept={ACCEPTED_PHOTO_TYPES}
-              capture="user"
-              onFileChange={setPhotoFile}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 self-end">
-            <Button type="submit" variant="primary" size="small" disabled={isSending}>
-              {t(selectLabel(isSending, 'admin.runners.sending', 'admin.runners.add'))}
-            </Button>
-          </div>
-        </div>
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
-      </form>
-      <CardBody padding="none">
-        <Show when={runners.length === 0}>
-          <div className="px-5 py-4 text-ink-3">{t('admin.runners.empty')}</div>
-        </Show>
-        <ul>
-          {runners.map((runner) => {
-            const avatar = initialsAvatar(runner.displayName);
-            return (
-              <li key={runner.slug} className={RUNNER_ROW_CLASS}>
-                <span className={RUNNER_ROW_RANK_CLASS}>{formatBibLabel(runner.bib)}</span>
-                <div className="flex items-center gap-3 min-w-0">
-                  <InitialsAvatar
-                    initials={avatar.initials}
-                    backgroundColor={avatar.backgroundColor}
+      />
+      <Show when={view === 'add'}>
+        <Card>
+          <form
+            className="flex shrink-0 flex-col gap-3 p-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <form.Field name="displayName">
+                {(field) => (
+                  <FormField
+                    id={NAME_FIELD_ID}
+                    label={t('admin.runners.name')}
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
+                    onBlur={field.handleBlur}
+                    required
+                    minimumLength={2}
+                    style={NAME_FIELD_STYLE}
                   />
-                  <span className={RUNNER_ROW_NAME_CLASS}>{runner.displayName}</span>
-                </div>
-                <span className={RUNNER_ROW_DETAIL_CLASS}>{runner.slug}</span>
-                <span />
-              </li>
-            );
-          })}
+                )}
+              </form.Field>
+              <form.Field name="bib">
+                {(field) => (
+                  <FormField
+                    id={BIB_FIELD_ID}
+                    label={t('admin.runners.bib')}
+                    type="number"
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
+                    onBlur={field.handleBlur}
+                    required
+                    minimum={1}
+                    maximum={9999}
+                    style={BIB_FIELD_STYLE}
+                  />
+                )}
+              </form.Field>
+              <div className="flex flex-col gap-1.5" style={NAME_FIELD_STYLE}>
+                <Label htmlFor={PHOTO_FIELD_ID}>{t('admin.runners.photo')}</Label>
+                <FileInput
+                  key={photoFieldKey}
+                  id={PHOTO_FIELD_ID}
+                  accept={ACCEPTED_PHOTO_TYPES}
+                  capture="user"
+                  chooseLabel={t('common.choose-file')}
+                  chosenFile={photoFile?.name ?? null}
+                  onFileChange={setPhotoFile}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 self-end">
+                <Button type="submit" variant="primary" size="small" disabled={isSending}>
+                  {t(selectLabel(isSending, 'admin.runners.sending', 'admin.runners.add'))}
+                </Button>
+              </div>
+            </div>
+            <Show when={failure !== null}>
+              <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+            </Show>
+          </form>
+        </Card>
+      </Show>
+      <Show when={isEmptyListShown}>
+        <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
+      </Show>
+      <Show when={isListShown && runners.length > 0}>
+        <ul
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
+          className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-bg-elev p-0"
+        >
+          {runners.map((runner) => (
+            <AdminRunnerRow
+              key={runner.slug}
+              mark={formatBibLabel(runner.bib)}
+              displayName={runner.displayName}
+              detail={runner.slug}
+            />
+          ))}
         </ul>
-      </CardBody>
-    </Card>
+      </Show>
+    </>
   );
 }

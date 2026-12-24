@@ -100,10 +100,19 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
     gridTemplateColumns: `1.25rem repeat(${String(players.length)}, minmax(2.75rem, 1fr))`,
   };
   return (
-    <section aria-label={t('scores.detail')} className="overflow-x-auto panel sm:rounded-tile">
+    <section
+      aria-label={t('scores.detail')}
+      // eslint-disable-next-line borso/no-vertical-scroll-container -- holds the one list of the rounds tab, the rounds, under the row of players that stays in view
+      className="min-h-0 overflow-auto panel sm:rounded-tile"
+    >
       <div className="min-w-fit">
         {table.getHeaderGroups().map((headerGroup) => (
-          <div key={headerGroup.id} className="grid py-2" style={layout} aria-hidden="true">
+          <div
+            key={headerGroup.id}
+            className="sticky top-0 z-10 grid bg-panel py-2"
+            style={layout}
+            aria-hidden="true"
+          >
             {headerGroup.headers.map((header) => (
               <Fragment key={header.id}>
                 {flexRender(header.column.columnDef.header, header.getContext())}
@@ -111,15 +120,17 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
             ))}
           </div>
         ))}
-        {table.getRowModel().rows.map((row) => (
-          <div key={row.id} className="grid border-t border-surface-2" style={layout}>
-            {row.getVisibleCells().map((cell) => (
-              <Fragment key={cell.id}>
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </Fragment>
-            ))}
-          </div>
-        ))}
+        <ol className="m-0 list-none p-0">
+          {table.getRowModel().rows.map((row) => (
+            <li key={row.id} className="grid border-t border-surface-2" style={layout}>
+              {row.getVisibleCells().map((cell) => (
+                <Fragment key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </Fragment>
+              ))}
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

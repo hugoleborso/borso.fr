@@ -6,7 +6,7 @@ severity: high
 related-pr: none (introduced by commits e2693a3e in pragma and 5353b6de in last-loop-lepin)
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-client-supplied-address-header.js, apps/pragma/api/src/helpers/client-address/client-address.core.ts, infra/cdk/src/internal/cf-api-viewer-address.code.js]
+eradication-paths: [lint-rules/no-client-supplied-address-header.js, apps/pragma/api/src/helpers/client-address/client-address.core.ts, infra/cdk/src/internal/cf-api-viewer-address.code.js]
 time-to-detect: months
 tags: [security, rate-limit, cloudfront, api-gateway, dsql, lambda]
 blueprints: [repository-idempotent-upsert, middleware-public-rate-limit]

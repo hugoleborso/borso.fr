@@ -59,6 +59,17 @@ function nameOf(seat: number): string {
 
 // @FollowsBlueprint test-component-render
 describe('StealSheet', () => {
+  it.each([
+    [3, 'text-xs'],
+    [2, 'text-sm'],
+  ])('with %i cards in a row, writes every name in %s', (count, size) => {
+    const victims = PANELS.filter((panel) => panel.seat !== 0).slice(0, count);
+    mount(<StealSheet victims={victims} nameOf={nameOf} onSteal={vi.fn()} />);
+    const names = [...document.querySelectorAll('section button span.wrap-anywhere')];
+    expect(names).toHaveLength(count);
+    for (const name of names) expect(name.className.split(' ')).toContain(size);
+  });
+
   it('offers one button per victim and steals from the tapped one', () => {
     const onSteal = vi.fn();
     const victims = PANELS.filter((panel) => panel.seat === 1 || panel.seat === 3);

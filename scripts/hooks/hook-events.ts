@@ -30,6 +30,7 @@ import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
 import { npxRunsPnpmExec } from './checks/npx-runs-pnpm-exec.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
+import { screenFits } from './checks/screen-fits.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
 import { screenshotPageHealth } from './checks/screenshot-page-health.core.ts';
 import { sessionEnv } from './checks/session-env.core.ts';
@@ -77,6 +78,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     knowledgeTriggersAfterTool,
     notificationGetsNoReply,
     screenshotPageHealth,
+    screenFits,
   ],
   PostToolUseFailure: [knowledgeTriggersOnFailure],
   Stop: [screensShown],

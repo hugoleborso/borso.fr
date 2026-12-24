@@ -1,6 +1,4 @@
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Bell,
   BellOff,
   BookOpen,
@@ -98,8 +96,6 @@ const ICONS = {
   scan: RefreshCw,
   owed: Circle,
   awaited: Hourglass,
-  incoming: ArrowDownLeft,
-  outgoing: ArrowUpRight,
   commitment: Handshake,
   activity: History,
   laptop: Laptop,

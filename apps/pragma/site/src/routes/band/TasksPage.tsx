@@ -1,7 +1,7 @@
 /** @Feature band */
 
 import type { JSX } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
@@ -9,7 +9,7 @@ import { Button } from '../../components/atoms/Button';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
-import { MemberTaskColumn } from '../../components/organisms/MemberTaskColumn';
+import { MemberTaskPicker } from '../../components/molecules/MemberTaskPicker';
 import { TaskList } from '../../components/organisms/TaskList';
 import { TaskSheetHost } from '../../components/organisms/TaskSheetHost';
 import { useTaskRowLabels, useTaskSheet } from '../../components/organisms/task-sheet.hook';
@@ -20,6 +20,7 @@ import { useTasksList } from '../../lib/queries/tasks.queries';
 import {
   BAND_VIEW_PARAM,
   type BandView,
+  findTaskGroup,
   groupTasksByMember,
   isOwnTasksView,
   isTaskListEmpty,
@@ -30,7 +31,6 @@ import {
 } from './band-tasks.core';
 
 const NO_ROWS: readonly never[] = [];
-const UNASSIGNED_GROUP_KEY = 'unassigned';
 
 // @FollowsBlueprint route-list-page
 export function TasksPage(): JSX.Element {
@@ -60,6 +60,8 @@ export function TasksPage(): JSX.Element {
     () => groupTasksByMember(tasks, members, t('tasks.unassigned')),
     [tasks, members, t],
   );
+  const [pickedMemberId, setPickedMemberId] = useState<string | null | undefined>(undefined);
+  const pickedGroup = findTaskGroup(groups, pickedMemberId);
   const rowLabels = useTaskRowLabels(songs);
   const isOwnTasksShown = isOwnTasksView(view);
   const isMyListEmpty = isTaskListEmpty(memberTasks.length, tasksQuery.isLoading);
@@ -68,8 +70,7 @@ export function TasksPage(): JSX.Element {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
   };
 
-  const errorMessage =
-    tasksQuery.error === null ? taskSheet.errorMessage : tasksQuery.error.message;
+  const errorMessage = tasksQuery.error === null ? taskSheet.pageFailure : t('common.loadFailed');
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
@@ -83,6 +84,13 @@ export function TasksPage(): JSX.Element {
           value={view}
           onChange={selectView}
         />
+        {isOwnTasksShown || pickedGroup === null ? null : (
+          <MemberTaskPicker
+            groups={groups}
+            pickedMemberId={pickedGroup.memberId}
+            onPick={setPickedMemberId}
+          />
+        )}
       </PageHeader>
       {errorMessage === null ? null : (
         <p className="text-danger text-meta mb-3" role="alert">
@@ -105,21 +113,17 @@ export function TasksPage(): JSX.Element {
             onDelete={taskSheet.requestDeletion}
           />
         )
+      ) : pickedGroup === null ? null : pickedGroup.tasks.length === 0 ? (
+        <EmptyState icon="tasks">{t('tasks.emptyColumn')}</EmptyState>
       ) : (
-        <div className="@container min-w-0">
-          <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-3">
-            {groups.map((group) => (
-              <MemberTaskColumn
-                key={group.memberId ?? UNASSIGNED_GROUP_KEY}
-                group={group}
-                {...rowLabels}
-                onToggleDone={taskSheet.toggleDone}
-                onOpen={taskSheet.openTask}
-                onDelete={taskSheet.requestDeletion}
-              />
-            ))}
-          </div>
-        </div>
+        <TaskList
+          label={pickedGroup.memberName}
+          tasks={pickedGroup.tasks}
+          {...rowLabels}
+          onToggleDone={taskSheet.toggleDone}
+          onOpen={taskSheet.openTask}
+          onDelete={taskSheet.requestDeletion}
+        />
       )}
 
       <TaskSheetHost controller={taskSheet} members={members} songs={songs} />

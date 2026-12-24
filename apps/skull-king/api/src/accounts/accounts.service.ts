@@ -1,7 +1,8 @@
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
 import { isCopiedPasskey } from '@borso/shared/account-handling/copied-credential';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
-import { listMyGames, type Visit } from '../games/games.service';
+import type { Visit } from '../games/games.service';
+import { listMyGames } from '../games/my-games.service';
 import { GameError } from '../helpers/errors/game-error.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
@@ -76,6 +77,7 @@ export async function finishRegistration(
   const answer = await answeringRefusals(
     finishPasskeyRegistration(mark, input.response, requestHeaders),
   );
+  addWideEventFields({ 'account.id': answer.body.memberId, 'account.is_new': true });
   return { account: { id: answer.body.memberId, ...mark }, cookies: answer.cookies };
 }
 
@@ -92,6 +94,7 @@ export async function finishSignIn(response: unknown, requestHeaders: Headers): 
       throw error;
     }),
   );
+  addWideEventFields({ 'account.id': answer.body.memberId });
   const account = await findAccount(answer.body.memberId);
   if (account === null) throw new GameError('passkey-not-verified');
   return { account: describeAccount(account), cookies: answer.cookies };

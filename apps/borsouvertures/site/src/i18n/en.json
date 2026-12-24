@@ -37,13 +37,19 @@
       "label": "Move sound",
       "off": "Off",
       "on": "On"
+    },
+    "settings-sections": {
+      "aria-label": "Settings sections",
+      "look": "Look",
+      "pieces": "Pieces",
+      "general": "General"
     }
   },
   "account": {
     "sign-in": "Sign in",
     "sign-out": "Sign out",
     "dialog-title": "Sign in to sync",
-    "dialog-hint": "Only the owner's account syncs. Everyone else keeps their progress in this browser.",
+    "dialog-hint": "Only the owner's account syncs. Everyone else keeps progress in this browser.",
     "close": "Close",
     "password": "Password",
     "submit": "Sign in",
@@ -65,11 +71,11 @@
     "progress": "Progress"
   },
   "today": {
-    "title": "Today",
     "due": "due",
-    "new": "new",
+    "new_one": "new",
+    "new_other": "new",
     "start": "Start",
-    "nothing-left": "Nothing is due and no new card is left today. Open a deck to review it ahead."
+    "nothing-left": "Nothing left for today. Open a deck to review it ahead."
   },
   "stats": {
     "streak": {
@@ -84,7 +90,6 @@
     },
     "retention": {
       "title": "Retention by week",
-      "caption": "The share of due cards recalled on the first try, over the last 12 weeks.",
       "oldest-week_one": "{{count}} week ago",
       "oldest-week_other": "{{count}} weeks ago",
       "latest-week": "This week",
@@ -95,10 +100,10 @@
     },
     "accuracy": {
       "title": "Accuracy per deck",
-      "caption": "The share of all reviews recalled, due or not.",
       "measured": "{{percent}}% · reviews recalled: {{recalled}}/{{reviews}}",
       "empty": "No review yet"
-    }
+    },
+    "measure": "Measure"
   },
   "review": {
     "progress": "{{deck}} · {{position}}/{{total}}",
@@ -168,15 +173,20 @@
       "white": "You play White",
       "black": "You play Black"
     },
-    "counts": "{{cards}} cards · {{due}} due · {{new}} new",
-    "row-counts": "{{side}} · {{cards}} cards · {{due}} due · {{new}} new",
+    "card-count_one": "{{count}} card",
+    "card-count_other": "{{count}} cards",
+    "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
+    "counts_one": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "counts_other": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "row-counts_zero": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
+    "row-counts_one": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
+    "row-counts_other": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due · {{count}} new",
     "retention": {
       "measured": "Retention {{percent}}%"
     },
     "review": "Review this deck",
     "nothing-to-review": "No card of this deck is due, and today's new cards are used up.",
     "back": "All opening decks",
-    "lines": "Lines",
     "new-cards-per-day": {
       "label": "New cards per day"
     },
@@ -208,7 +218,12 @@
       },
       "remove": "Remove"
     },
-    "my-lines": "My lines"
+    "my-lines": "My lines",
+    "screen-sections": {
+      "aria-label": "Opening deck sections",
+      "today": "Today",
+      "decks": "Decks"
+    }
   },
   "opponent": {
     "title": "Play it against Stockfish",
@@ -304,7 +319,8 @@
       "description": "The Stockfish chess engine checks every move of the decks. Its files are distributed with this application unmodified, as a separate program.",
       "source-link": "Source code at tag {{tag}}",
       "licence-link": "Licence text",
-      "digests": "SHA-256 of the distributed files"
+      "digests": "SHA-256 of the distributed files",
+      "close-digests": "Close the digests"
     },
     "sections": {
       "aria-label": "Credit sections",
@@ -369,57 +385,57 @@
     "reflex": {
       "checks": {
         "prompt": "Your checks?",
-        "found": "Your checks: {{found}}. Look at them first, because they leave the fewest replies.",
+        "found": "Your checks: {{found}}. Look at them first: they leave the fewest replies.",
         "none": "You have no check here. Now you know, and you can look elsewhere.",
         "spoken-prompt": "How many checks can you give?"
       },
       "captures": {
         "prompt": "Your captures?",
-        "found": "Your captures: {{found}}. Every move that takes something counts, even a bad one.",
+        "found": "Your captures: {{found}}. Every capture counts, even a bad one.",
         "none": "You can take nothing here.",
         "spoken-prompt": "How many captures can you make?"
       },
       "danger": {
         "prompt": "Your pieces in danger?",
-        "found": "In danger: {{found}}. They can be taken and nothing defends them, or a cheaper piece can take them.",
-        "none": "Nothing is in danger: whatever can be taken is defended, and no cheaper piece attacks you.",
+        "found": "In danger: {{found}}. Undefended, or a cheaper piece can take them.",
+        "none": "Nothing is in danger: all is defended, and no cheaper piece attacks.",
         "spoken-prompt": "How many of your pieces and pawns are in danger?"
       },
       "play": "And now?"
     },
     "theme": {
-      "mateIn1": "Mate in one. Before any other plan, try every check and see if the king has a square left.",
-      "mateIn2": "Mate in two. Look for the check that leaves one reply only, then look for the mate after it.",
-      "mateIn3": "Mate in three. Give checks that take squares away from the king, one after the other, until none is left.",
-      "backRankMate": "Mate on the back rank. A king locked behind its own pawns falls to a rook or a queen on the last row.",
-      "smotheredMate": "Smothered mate. When a king is surrounded by its own pieces, a single knight check can end the game.",
-      "fork": "A fork. Look for a square from which one piece attacks two targets, because only one can be saved.",
-      "pin": "A pin. A piece that shields its king or its queen cannot move freely, so attack it again or take what it no longer guards.",
-      "skewer": "A skewer. Attack the big piece on a line: when it moves away, you take the one behind it.",
-      "discoveredAttack": "A discovered attack. Move the piece in front, with a threat if you can, and the one behind it attacks too.",
-      "discoveredCheck": "A discovered check. The piece that steps aside can go almost anywhere, because the king must answer the check first.",
-      "doubleCheck": "A double check. Two pieces give check at once, so nothing can block or take both and the king has to move.",
-      "hangingPiece": "A piece left undefended. After each move of your opponent, look at what he no longer protects, then take it.",
-      "trappedPiece": "A trapped piece. When an enemy piece has no safe square left, do not hurry: attack it and it is yours.",
-      "deflection": "A deflection. Find the piece that guards something important and force it to leave.",
-      "attraction": "An attraction. Give something up to pull the king or a piece onto a square where it can be hit.",
-      "capturingDefender": "Taking the defender. If a piece you want is defended once, remove its defender first.",
-      "interference": "An interference. Put a piece between two enemy pieces so that one stops defending the other.",
-      "intermezzo": "An in-between move. Before you take back, look for a check or a bigger threat to play first.",
-      "xRayAttack": "An attack through a piece. Your rook, bishop or queen still counts on the squares behind the piece in its way.",
-      "clearance": "A clearance. Your own piece is in the way, so move it with a threat and use the square or the line it frees.",
-      "sacrifice": "A sacrifice. Giving up a piece is worth it when every reply is forced, so count to the end before you play it.",
-      "quietMove": "A quiet move. No check and no capture: look for the calm move that creates a threat nobody can stop.",
-      "defensiveMove": "A defensive move. Ask what your opponent threatens, then find the one move that answers all of it.",
-      "advancedPawn": "A far advanced pawn. Close to the last row it ties enemy pieces down, so look for the move that pushes it or clears its way.",
-      "zugzwang": "Every move loses. Find the waiting move that leaves your opponent only moves that spoil his own position.",
-      "promotion": "A pawn that becomes a queen. Count the moves to the last row, then remove whatever stops it.",
-      "pawnEndgame": "A pawn ending. Bring your king forward first and count exactly who queens, because one move decides everything.",
-      "rookEndgame": "A rook ending. Keep your rook active: behind the pawns, or cutting the enemy king off, rather than stuck in defence.",
-      "bishopEndgame": "A bishop ending. A bishop sees one colour only, so put your pawns and your king where the enemy bishop cannot attack them.",
-      "knightEndgame": "A knight ending. A knight is slow against a pawn near the edge, so look for forks and for the pawn it cannot catch.",
-      "queenEndgame": "A queen ending. Look at every check first, for you and for him, and at the checks that also attack a piece or a pawn.",
-      "queenRookEndgame": "Queens and rooks together. Both kings are in the open, so the side that gives the first strong check often wins."
+      "mateIn1": "Mate in one. Try every check and see if the king has a square left.",
+      "mateIn2": "Mate in two. Find the check that leaves one reply, then the mate after it.",
+      "mateIn3": "Mate in three. Check after check, take squares away until none is left.",
+      "backRankMate": "Mate on the back rank. Its own pawns lock the king in: check on the last row.",
+      "smotheredMate": "Smothered mate. Its own pieces surround the king: one knight check ends it.",
+      "fork": "A fork. Find the square from which one piece attacks two targets.",
+      "pin": "A pin. A piece that shields its king or queen is stuck: attack it again.",
+      "skewer": "A skewer. Attack the big piece: when it moves, take the one behind it.",
+      "discoveredAttack": "A discovered attack. Move the front piece with a threat: the one behind attacks.",
+      "discoveredCheck": "A discovered check. The king must reply, so the moving piece goes anywhere.",
+      "doubleCheck": "A double check. Nothing can stop two checks at once: the king has to move.",
+      "hangingPiece": "A piece left undefended. See what the last move stopped protecting, take it.",
+      "trappedPiece": "A trapped piece. It has no safe square left: attack it and it is yours.",
+      "deflection": "A deflection. Find the piece that guards something and force it to leave.",
+      "attraction": "An attraction. Give something up to pull a piece onto a square you can hit.",
+      "capturingDefender": "Taking the defender. If only one piece defends your target, remove it first.",
+      "interference": "An interference. Put a piece between two others: one stops defending the other.",
+      "intermezzo": "An in-between move. Before taking back, look for a check or a bigger threat.",
+      "xRayAttack": "An attack through a piece. Your line still counts behind the piece in its way.",
+      "clearance": "A clearance. Your own piece is in the way: move it with a threat.",
+      "sacrifice": "A sacrifice. It works when every reply is forced: count to the end first.",
+      "quietMove": "A quiet move. No check, no capture: find the threat nobody can stop.",
+      "defensiveMove": "A defensive move. See what he threatens, then find the move that answers it all.",
+      "advancedPawn": "A far advanced pawn. It ties pieces down: push it or clear its way.",
+      "zugzwang": "Every move loses. Find the waiting move that leaves him only bad ones.",
+      "promotion": "A pawn that becomes a queen. Count its moves, then remove what stops it.",
+      "pawnEndgame": "A pawn ending. King forward first, then count exactly who queens.",
+      "rookEndgame": "A rook ending. Keep it active: behind the pawns, or cutting the king off.",
+      "bishopEndgame": "A bishop ending. Put your king and pawns on the colour his bishop cannot see.",
+      "knightEndgame": "A knight ending. It is slow against an edge pawn: look for that, and for forks.",
+      "queenEndgame": "A queen ending. See every check first, his too, above all those that attack.",
+      "queenRookEndgame": "Queens and rooks. Both kings are exposed: the first strong check often wins."
     }
   },
   "train": {
@@ -487,7 +503,11 @@
       "combo-value": "×{{combo}}",
       "missed": "To see again",
       "again": "Again",
-      "done": "Done"
+      "done": "Done",
+      "sections": {
+        "aria-label": "Session sections",
+        "result": "Result"
+      }
     },
     "turn": {
       "white": "White to move",
@@ -546,8 +566,8 @@
     },
     "advice": {
       "flame-at-risk": {
-        "first_one": "Your flame is at {{days}} and it needs {{count}} more point tonight. Shall we save it?",
-        "first_other": "Your flame is at {{days}} and it needs {{count}} more points tonight. Shall we save it?",
+        "first_one": "Your flame is at {{days}}. It needs {{count}} more point tonight. Shall we?",
+        "first_other": "Your flame is at {{days}}. It needs {{count}} more points tonight. Shall we?",
         "second_one": "{{count}} point before bed and the flame lives on. You have done harder.",
         "second_other": "{{count}} points before bed and the flame lives on. You have done harder.",
         "third_one": "I can smell smoke. {{count}} more point and your flame burns again.",
@@ -559,7 +579,7 @@
         "second_one": "You played that move once. Not twice. One position to replay.",
         "second_other": "You played those moves once. Not twice. {{count}} positions to replay.",
         "third_one": "Nothing teaches like your own mistakes. I kept one warm for you.",
-        "third_other": "Nothing teaches like your own mistakes. I kept {{count}} warm for you."
+        "third_other": "Nothing teaches like your own mistakes. I kept {{count}} warm."
       },
       "goal-reached": {
         "first": "{{points}} points today, the job is done. The rest is dessert.",
@@ -568,40 +588,40 @@
         "third_other": "{{count}} days in a row. I am starting to brag about you."
       },
       "training-ahead": {
-        "first": "{{opening}}: you know it here, but it does worse in your games. Look at where they turn.",
-        "second": "You are {{gap}} points better at {{opening}} here than in your games. Let us find out why."
+        "first": "{{opening}}: you know it here, but your games lag. See where they turn.",
+        "second": "{{opening}}: {{gap}} points better here than in your games. Let us see why."
       },
       "games-ahead": {
         "first": "{{opening}} wins you games by instinct. Learn the lines and it gets nasty.",
-        "second": "You play {{opening}} {{gap}} points better than you know it. Let us fix the theory."
+        "second": "{{opening}}: you play it {{gap}} points better than you know it. Theory time."
       },
       "both-high": {
         "first": "{{opening}} is solid here and in your games. That one is yours.",
         "second": "Your {{opening}} is strong everywhere. I have nothing to add, and that is rare."
       },
       "gap-closed": {
-        "first": "{{opening}}: your games caught up with your training. That is what work looks like.",
+        "first": "{{opening}}: your games caught up with your training. That is work.",
         "second": "A month ago {{opening}} was lopsided. Not any more. Well done."
       },
       "timeouts-in-good-positions": {
-        "first": "{{figure}} games lost on time with no decisive blunder. The clock beat you, not the opponent.",
-        "second": "You lost {{figure}} games on time without a decisive blunder. Play the good move, not the perfect one."
+        "first": "{{figure}} games lost on time, no decisive blunder. The clock beat you.",
+        "second": "{{figure}} games lost on time, no decisive blunder. Play good, not perfect."
       },
       "many-timeouts": {
-        "first": "{{figure}} of your last {{total}} rapid and blitz games were lost on time. Keep a minute for the end.",
-        "second": "The clock took {{figure}} of your last {{total}} rapid and blitz games. Quick problems will speed you up."
+        "first": "{{figure}} of your last {{total}} rapid and blitz games lost on time. Keep a minute.",
+        "second": "The clock took {{figure}} of your last {{total}} rapid and blitz games. Do quick problems."
       },
       "hasty-blunders": {
-        "first": "{{figure}}% of your blunders come in under five seconds with plenty of time left. Look first, then play.",
-        "second": "You had time, and {{figure}}% of your blunders still left in five seconds. Sit on your hands."
+        "first": "{{figure}}% of your blunders come in under five seconds, with time left. Look first.",
+        "second": "You had time, yet {{figure}}% of your blunders left in five seconds. Sit on your hands."
       },
       "slow-start": {
-        "first": "You spend {{figure}}% of your time on the first fifteen moves. Knowing the opening gives it back.",
-        "second": "After fifteen moves, {{figure}}% of your clock is gone. Let us make the start automatic."
+        "first": "{{figure}}% of your time goes on the first fifteen moves. Learn the opening.",
+        "second": "After fifteen moves, {{figure}}% of your clock is gone. Let us fix the start."
       },
       "weak-skill": {
-        "first": "Today we work on $t(coach.skill.{{skill}}). It is {{gap}} points behind the rest.",
-        "second": "I would put ten minutes into $t(coach.skill.{{skill}}). That is where the easy points are.",
+        "first": "Today: $t(coach.skill.{{skill}}). It is {{gap}} points behind the rest.",
+        "second": "Ten minutes on $t(coach.skill.{{skill}}). The easy points are there.",
         "third": "What holds you back is $t(coach.skill.{{skill}}). Good news, it can be learned."
       },
       "welcome": {
@@ -662,13 +682,14 @@
       "aria-label": "Progress sections",
       "openings": "Openings",
       "skills": "Skills",
-      "memory": "Memory"
+      "memory": "Memory",
+      "level": "Level"
     },
     "openings": {
       "training": "In training",
       "games": "In games",
       "recent": "Last 20 games",
-      "edge-caption": "In games, the figure compares your results with your own rating: +50 means you play 50 points better than it.",
+      "edge-caption": "In games: gap to your own rating.",
       "answers_one": "{{count}} answer",
       "answers_other": "{{count}} answers",
       "no-answer": "no answer yet",
@@ -694,26 +715,24 @@
       "nothing-found": "No opening with that name.",
       "other": "Other openings",
       "show-all": "Show all {{count}}",
-      "empty": "Add your games to see how each opening does for you."
-    },
-    "skills": {
-      "caption": "Each rating moves with your answers. The first five are only a first guess."
+      "empty": "Add your games to see how each opening does for you.",
+      "all": "All openings"
     }
   },
   "games": {
     "blunder": {
       "prompt": "Find better",
       "cost": {
-        "win-to-smaller-win": "In the game you played {{played}}. {{better}} was better. You stayed ahead, but your chances of winning fell from {{before}}% to {{after}}%.",
-        "win-to-even": "In the game you played {{played}}. {{better}} kept you ahead. Your move gave the lead back: your chances of winning fell from {{before}}% to {{after}}%.",
-        "win-to-loss": "In the game you played {{played}}. {{better}} kept you ahead. After your move, your opponent took the lead: your chances of winning fell from {{before}}% to {{after}}%.",
-        "even-to-worse": "In the game you played {{played}}. {{better}} kept the game even. After your move the game got harder: your chances of winning fell from {{before}}% to {{after}}%.",
-        "even-to-loss": "In the game you played {{played}}. {{better}} kept the game even. Your move almost lost the game: your chances of winning fell from {{before}}% to {{after}}%.",
-        "worse-to-loss": "In the game you played {{played}}. {{better}} kept you in the game. After your move there was little left to hope for: your chances of winning fell from {{before}}% to {{after}}%."
+        "win-to-smaller-win": "You played {{played}}, {{better}} was better. Still ahead, but {{before}}% became {{after}}%.",
+        "win-to-even": "You played {{played}}, {{better}} kept you ahead. Lead gone: {{before}}% to {{after}}%.",
+        "win-to-loss": "You played {{played}}, {{better}} kept you ahead. Now he leads: {{before}}% to {{after}}%.",
+        "even-to-worse": "You played {{played}}, {{better}} kept it even. It got harder: {{before}}% to {{after}}%.",
+        "even-to-loss": "You played {{played}}, {{better}} kept it even. Almost lost: {{before}}% to {{after}}%.",
+        "worse-to-loss": "You played {{played}}, {{better}} kept you in it. Little hope left: {{before}}% to {{after}}%."
       }
     },
     "title": "Your games",
-    "welcome": "Show me your games: I find the moves that cost you the most and you replay them here until you find better, while your games stay on this device.",
+    "welcome": "Show me your games: replay your costliest moves. They stay on this device.",
     "opening-ratings": "My opening ratings",
     "loading": "Sorting your games...",
     "sections": {
@@ -738,17 +757,18 @@
       "running": {
         "start": "Opening the list of your games...",
         "months": "Month {{read}} of {{total}}. You can keep training in the meantime.",
-        "pages": "Reading from the newest to the oldest. You can keep training in the meantime."
+        "pages": "From the newest to the oldest. You can keep training."
       },
       "outcome": {
         "imported": "You are up to date.",
-        "nothing": "No game to read under this name. Variants and games against the computer do not count.",
+        "nothing": "No game under this name. Variants and games against the computer do not count.",
         "stopped": "Import stopped. What was read is kept.",
         "unknown-player": "{{site}} does not know this name. Check the spelling, then try again.",
         "refused": "{{site}} asks for a break. What was read is kept. Try again in an hour.",
         "offline": "No connection. The import needs the network: reconnect, then try again.",
-        "unreadable": "I could not read the answer from {{site}}. What was read is kept. Try again later."
-      }
+        "unreadable": "{{site}} sent an answer I cannot read. What was read is kept. Try later."
+      },
+      "site": "Site to import from"
     },
     "analysis": {
       "offer": {
@@ -851,18 +871,18 @@
         "light": "Light",
         "dark": "Dark",
         "explanation": {
-          "dark": "{{square}} is dark. Column {{letter}} is number {{file}}, and {{file}} + {{rank}} = {{total}}. An even total is a dark square.",
-          "light": "{{square}} is light. Column {{letter}} is number {{file}}, and {{file}} + {{rank}} = {{total}}. An odd total is a light square."
+          "dark": "{{square}} is dark. {{letter}} is column {{file}}, {{file}} + {{rank}} = {{total}}. Even is dark.",
+          "light": "{{square}} is light. {{letter}} is column {{file}}, {{file}} + {{rank}} = {{total}}. Odd is light."
         }
       },
       "knight-move": {
         "prompt": "Knight {{departure}} → {{arrival}}?",
-        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A knight needs 2 of one and 1 of the other.",
+        "explanation": "Columns: {{files}}. Rows: {{ranks}}. A knight needs 2 of one and 1 of the other.",
         "spoken-prompt": "Can a knight go from {{departure}} to {{arrival}} in one move?"
       },
       "bishop-move": {
         "prompt": "Bishop {{departure}} → {{arrival}}?",
-        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A bishop needs the same number of both.",
+        "explanation": "Columns: {{files}}. Rows: {{ranks}}. A bishop needs the same number of both.",
         "spoken-prompt": "Empty board. Can a bishop go from {{departure}} to {{arrival}} in one move?"
       },
       "knight-route": {
@@ -909,7 +929,7 @@
       "tournament": {
         "name": "MPchess chess pieces",
         "licence": "GPL 3.0 or later",
-        "description": "The Tournament and Campfire pieces are drawn by Maxime Chupin. The colours of the second ones were changed.",
+        "description": "Tournament and Campfire pieces by Maxime Chupin. Campfire colours changed.",
         "link": "github.com/chupinmaxime"
       },
       "classic": {
@@ -940,7 +960,6 @@
     "coach": "Your coach",
     "board-veillee": "Campfire",
     "board-lake": "Lake",
-    "pieces": "Pieces",
     "piece-set": {
       "veillee": "Campfire",
       "tournament": "Tournament",

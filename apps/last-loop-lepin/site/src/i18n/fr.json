@@ -2,6 +2,7 @@
   "common": {
     "loading": "Chargement…",
     "empty-value": "—",
+    "choose-file": "Choisir un fichier",
     "ex-aequo": "ex æquo",
     "distance": "{{kilometres}} km",
     "elevation-gain": "{{metres}} m D+",
@@ -9,9 +10,11 @@
     "action": {
       "cancel": "Annuler",
       "close": "Fermer",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "back": "Retour"
     },
-    "error-detail": "{{detail}}"
+    "error-detail": "{{detail}}",
+    "to-complete": "À compléter"
   },
   "nav": {
     "brand": "Last Loop Lépin",
@@ -22,7 +25,8 @@
     "home": "Accueil",
     "main": "Navigation principale",
     "language-switch": "Passer le site en anglais",
-    "language-code": "FR"
+    "language-code": "FR",
+    "privacy": "Confidentialité"
   },
   "spectator": {
     "server-unreachable": "Le serveur ne répond pas pour l'instant. Réessayez dans un instant.",
@@ -45,6 +49,10 @@
       "max": "max",
       "climb": "+{{metres}}",
       "limit": "{{minutes}}′"
+    },
+    "tabs": {
+      "label": "Vue de l'édition",
+      "course": "Tracé"
     }
   },
   "archives": {
@@ -58,7 +66,6 @@
     "laps-csv": "Stats par boucle (CSV)",
     "still-running": "survivant",
     "out": "dnf",
-    "eyebrow": "Archives",
     "loops-and-starters": "{{loops}} boucles · {{starters}} partants",
     "podium-label": "Top 5 de {{edition}}",
     "standing": "Debout",
@@ -83,8 +90,8 @@
       "start": "Départ de la course",
       "out": "{{name}} out à la fin de la boucle {{loop}}",
       "did-not-start": "{{name}} n'a pas pris le départ",
-      "finish_one": "{{names}}, seul debout après {{loop}} boucles",
-      "finish_other": "{{names}}, debout après {{loop}} boucles"
+      "finish": "{{name}}, seul debout après {{loop}} boucles",
+      "finish-many": "{{count}} coureurs debout après {{loop}} boucles"
     }
   },
   "runner-profile": {
@@ -101,7 +108,6 @@
     "finished-at": "Finie à {{time}}",
     "loop-duration": "Δ {{duration}}",
     "loop-valid": "valide",
-    "eyebrow": "Fiche coureur",
     "header": "Dossard {{bib}} · rang {{rank}}",
     "header-no-bib": "Rang {{rank}}",
     "standing": {
@@ -121,7 +127,6 @@
     },
     "final-rank": "Rang final",
     "position": "Position",
-    "last-seen": "{{place}} · {{time}}",
     "best": "Meilleure {{duration}}",
     "average": "Moyenne {{duration}}",
     "splits-label": "Temps par boucle",
@@ -133,7 +138,9 @@
   "course-card": {
     "label": "Vue du parcours",
     "map": "Carte",
-    "elevation": "Dénivelé"
+    "elevation": "Dénivelé",
+    "runner": "Coureur",
+    "no-runner": "Aucun coureur ici."
   },
   "course-map": {
     "track-pending": "Tracé à venir.",
@@ -147,6 +154,7 @@
     "basemap-photo": "Photo",
     "basemap-plan": "Plan",
     "attribution-ign": "Fond © IGN",
+    "credit": "Crédits de la carte",
     "attribution-topo": "Relief : Mapzen Terrain Tiles"
   },
   "elevation": {
@@ -166,8 +174,8 @@
     "sending": "Envoi en cours…",
     "success": "Boucle {{loop}} validée",
     "my-sheet": "Ma fiche",
-    "already-punched": "Boucle {{loop}} déjà pointée pour ce dossard. La suivante se pointe après le prochain top.",
-    "already-out": "Ce coureur est déjà éliminé — adresse-toi à l'organisation si tu veux être réintégré.",
+    "already-punched": "Boucle {{loop}} déjà pointée. La suivante se pointe après le prochain top.",
+    "already-out": "Coureur éliminé. Vois avec l'organisation pour être réintégré.",
     "interrupted": "Pointage interrompu. Réessaie.",
     "no-connection": "Pas de connexion. Réessaie.",
     "rejected": {
@@ -175,7 +183,7 @@
       "race-finished": "La course est terminée.",
       "already-punched-this-loop": "Tu as déjà été pointé pour cette boucle.",
       "runner-not-in-race": "Tu n'es pas inscrit comme coureur dans cette édition.",
-      "not-your-bib": "Seuls ce coureur, son équipe de relais ou l'organisation peuvent pointer ce dossard.",
+      "not-your-bib": "Réservé à ce coureur, à son équipe de relais ou à l'organisation.",
       "ran-by-required": "Choisis le membre de l'équipe qui a couru cette boucle.",
       "ran-by-not-in-team": "Ce membre ne fait pas partie de l'équipe de relais.",
       "sign-in-required": "Connecte-toi pour pointer ta boucle."
@@ -198,13 +206,12 @@
     "finish": {
       "title": "Plus personne en course.",
       "out-count": "{{runners}} DNF",
-      "confirm": "Terminer la course ? Les {{runners}} dossards sont tous en DNF — le classement final sera figé.",
+      "confirm": "Les {{runners}} dossards sont DNF. Terminer la course et figer le classement ?",
       "action": "Terminer la course",
       "pending": "Mise à jour…"
     },
     "punch": {
       "ticket": {
-        "eyebrow": "Pointage",
         "loop": "Boucle {{loop}}",
         "top-label": "Top",
         "top-minutes": "{{minutes}}′",
@@ -220,7 +227,6 @@
       "mode-grid": "Grille",
       "mode-keypad": "Clavier",
       "tile-label": "Pointer {{runner}}",
-      "last-mark": "{{runner}} · B{{loop}}",
       "undo-action": "Annuler",
       "keypad": {
         "already-punched": "DÉJÀ POINTÉ",
@@ -235,7 +241,6 @@
       "filter-punched": "Pointés · {{total}}"
     },
     "runners": {
-      "title": "Coureurs inscrits",
       "name": "Nom",
       "bib": "Dossard",
       "photo": "Photo (selfie ou upload)",
@@ -246,7 +251,8 @@
       "bib-taken": "Un autre coureur de cette édition a déjà ce dossard.",
       "photo-type-rejected": "Format {{contentType}} non supporté (JPEG, PNG, WebP).",
       "photo-too-large": "Photo supérieure à 5 Mo — refusée côté client.",
-      "upload-failed": "L'envoi vers S3 a échoué ({{status}})."
+      "upload-failed": "L'envoi vers S3 a échoué ({{status}}).",
+      "segment-list": "Coureurs · {{total}}"
     },
     "setup": {
       "edit-title": "Modifier l'édition",
@@ -258,19 +264,18 @@
       "ends-at": "Fin",
       "interval": "Boucle (min)",
       "gpx": "GPX (fichier .gpx)",
-      "gpx-replacement": "GPX (nouveau tracé)",
-      "gpx-current": "GPX actuel : {{distance}} · {{elevation}}",
+      "gpx-current": "GPX · {{distance}} · {{elevation}}",
       "gpx-file-summary": "{{name}} ({{kilobytes}} kB)",
       "gpx-missing": "Choisis un fichier GPX avant de créer l'édition.",
       "gpx-empty": "Le fichier choisi est vide.",
       "gpx-unreadable": "Lecture du fichier impossible.",
       "create-action": "Créer l'édition",
       "creating": "Création…",
-      "update-action": "Remplacer le GPX et mettre à jour",
+      "update-action": "Mettre à jour",
       "updating": "Mise à jour…",
       "start-race": "Démarrer la course",
       "starting": "Démarrage…",
-      "delete": "Supprimer l'édition",
+      "delete": "Supprimer",
       "deleting": "Suppression…",
       "delete-confirm": "Supprimer l'édition « {{name}} » ? Cette action est irréversible.",
       "delete-locked": "L'édition a démarré : suppression verrouillée.",
@@ -278,38 +283,43 @@
       "invalid-input": "Données invalides (vérifier le GPX et les horaires).",
       "invalid-input-detail": "Données invalides → {{summary}}",
       "ends-before-start": "La fin doit venir après le départ. Vérifie la date de fin.",
-      "confirm-live": "Démarrer la course maintenant ? Le classement live devient visible côté spectateur.",
+      "confirm-live": "Démarrer la course ? Le classement live devient public.",
       "confirm-finished": "Terminer la course ? Plus aucun pointage ne sera accepté.",
-      "confirm-setup": "Réouvrir l'édition en setup ? Tu pourras modifier le GPX et les horaires de nouveau.",
+      "confirm-setup": "Réouvrir l'édition ? Le GPX et les horaires redeviennent modifiables.",
       "current-edition-title": "Édition en cours",
-      "previous-edition-title": "Édition précédente",
       "edition-summary": "{{name}} · {{status}}",
       "distance-line": "Distance : {{distance}} · {{elevation}}",
       "sun-line": "Lever : {{sunrise}} · Coucher : {{sunset}}",
       "finish-race": "Terminer la course",
-      "reopen": "Réouvrir cette édition"
+      "reopen": "Réouvrir cette édition",
+      "new-edition-title": "Nouvelle édition",
+      "start-action": "Démarrer",
+      "status": {
+        "setup": "en préparation",
+        "live": "en course",
+        "finished": "terminée"
+      }
     },
     "did-not-finish": {
-      "pending-title": "DNF à valider",
-      "pending-count": "{{runners}} en attente",
       "pending-empty": "Aucun DNF en attente",
       "missed-top": "Manqué le top après B{{loop}}",
       "catch-up": "Faire passer (1 h)",
-      "catch-up-confirm": "Rattraper {{name}} sur la boucle {{loop}} ? Temps par défaut une heure ; le coureur revient en course avec ce pointage.",
+      "catch-up-confirm": "Rattraper {{name}} sur la boucle {{loop}} ? Retour en course avec un temps d'une heure.",
       "confirm-action": "Valider DNF",
-      "reinstate-title": "Réintégrer un DNF",
-      "reinstate-count": "{{runners}} DNF",
       "reinstate-empty": "Aucun DNF pour l'instant.",
       "reason-manual": "abandon manuel",
       "reason-late": "auto-DNF système",
       "reason-line": "{{reason}} · B{{loop}}",
-      "withdrawal-title": "Abandon volontaire",
-      "in-race-count": "{{runners}} en course",
       "withdrawal-empty": "Personne en course.",
       "last-loop": "dernière B{{loop}}",
       "withdraw-action": "Marquer abandon",
       "withdraw-confirm": "Marquer {{name}} en abandon (boucle {{loop}}) ? Le coureur disparaît du classement live.",
-      "reason-did-not-start": "non partant"
+      "reason-did-not-start": "non partant",
+      "segment": {
+        "pending": "À valider · {{total}}",
+        "out": "DNF · {{total}}",
+        "in-race": "En course · {{total}}"
+      }
     },
     "corrections": {
       "title": "Corrections",
@@ -335,7 +345,7 @@
       "decrease": "Diminuer {{label}}",
       "increase": "Augmenter {{label}}",
       "price": "Prix du dossard (€)",
-      "relay-price": "Prix par équipe relais (€)",
+      "relay-price": "Prix relais (€)",
       "invalid-price": "Saisis un montant en euros.",
       "iban": "IBAN pour les virements",
       "invalid-iban": "Cet IBAN n'est pas valide.",
@@ -354,16 +364,16 @@
       "organiser-email": "E-mail de l'organisateur",
       "organiser-invalid": "Saisis un e-mail valide et nouveau.",
       "add-organiser": "Ajouter un organisateur",
-      "requires-licence": "Exiger un numéro de licence ou de PPS",
+      "requires-licence": "Licence ou PPS exigé",
       "whatsapp": "Lien du groupe WhatsApp",
       "invalid-whatsapp": "Saisis un lien complet qui commence par https://.",
       "saved": "Enregistré",
       "save-failed": "L'enregistrement a échoué. Réessaie.",
       "save": "Enregistrer",
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "organisers-tab": "Orgas"
     },
     "registrations": {
-      "title": "Inscrits",
       "counts": "{{confirmed}} confirmés · {{holding}} à payer ({{declared}} déclarés) · {{waitlisted}} en attente",
       "empty": "Aucun inscrit pour le moment.",
       "unclaimed": "Sans compte",
@@ -379,12 +389,12 @@
         "paid": "Payé",
         "refunded": "Marquer remboursé",
         "withdrawn": "Retirer"
-      }
+      },
+      "segment-password": "Mot de passe"
     },
-    "organiser-bar": {
-      "title": "Espace orga",
-      "lock": "Verrouiller",
-      "locking": "Verrouillage…"
+    "lock": {
+      "submit": "Verrouiller",
+      "submitting": "Verrouillage…"
     },
     "password-reset": {
       "title": "Mot de passe oublié",
@@ -399,8 +409,6 @@
     }
   },
   "account": {
-    "eyebrow": "Compte",
-    "title": "Ton compte coureur",
     "signing-in": "Connexion…",
     "google-unavailable": "Le bouton Google n'a pas pu se charger. Recharge la page.",
     "google-not-configured": "La connexion Google n'est pas encore ouverte sur ce site.",
@@ -427,7 +435,6 @@
       "submit": "Se connecter"
     },
     "registration": {
-      "title": "Mon inscription",
       "none": "Tu n'as pas d'inscription pour cette édition.",
       "shotgun": "Aller au shotgun",
       "status": "Statut",
@@ -445,7 +452,8 @@
       "paid-edition": "3L {{year}}",
       "paid-amount": "{{amount}} · payé",
       "whatsapp": "Groupe WhatsApp",
-      "receipt": "Reçu"
+      "receipt": "Reçu",
+      "tab": "Inscription"
     },
     "or": "ou",
     "password": {
@@ -463,7 +471,7 @@
     "forgotten-password": {
       "link": "Mot de passe oublié ?",
       "send": "Envoyer le lien",
-      "sent": "Si un compte avec mot de passe existe pour cette adresse, le lien est parti. Il marche pendant une heure. Regarde aussi dans tes indésirables.",
+      "sent": "Si ce compte existe, un lien valable une heure est parti. Vois tes indésirables.",
       "back": "Retour à la connexion",
       "title": "Nouveau mot de passe",
       "save": "Enregistrer",
@@ -484,8 +492,8 @@
   },
   "waiver": {
     "consent": "Je signe la décharge",
+    "to-sign": "Signe la décharge",
     "read-link": "Lire le règlement",
-    "eyebrow": "Règlement",
     "title": "Règlement et décharge",
     "unavailable": "Le règlement n'a pas pu se charger. Recharge la page.",
     "version": "Version {{version}} · {{hash}}",
@@ -502,7 +510,6 @@
   },
   "shotgun": {
     "title": "Shotgun",
-    "page-title": "Prends ton dossard",
     "no-edition": "Aucune édition n'est ouverte aux inscriptions.",
     "seats": {
       "solo_one": "{{left}}/{{count}} dossard solo",
@@ -517,7 +524,6 @@
     "kind-label": "Format de course",
     "unscheduled": "Date à venir",
     "opens-at": "Ouverture le {{date}} à {{time}}",
-    "opened-at": "Ouvert le {{date}} à {{time}}",
     "countdown-label": "Temps restant avant l'ouverture du shotgun",
     "unit": {
       "days": "J",
@@ -549,13 +555,20 @@
       "waitlist-position": "Liste d'attente",
       "time-left": "Temps pour réclamer",
       "submit": "Réclamer mon dossard",
-      "submitting": "Réclamation…"
+      "submitting": "Réclamation…",
+      "list": "Mes clics au shotgun"
     },
     "profile": {
       "title": "Profil coureur",
       "save": "Enregistrer",
       "saving": "Enregistrement…"
-    }
+    },
+    "tabs": {
+      "label": "Inscription",
+      "bib": "Dossard",
+      "details": "Mes infos"
+    },
+    "complete-details": "Compléter mes infos · {{total}}"
   },
   "payment": {
     "eyebrow": "Paiement",
@@ -572,10 +585,9 @@
     "declaring": "Envoi…",
     "runner-details": "Mes infos coureur",
     "details-pending": "Coordonnées à venir",
-    "waitlist-rank": "Rang sur liste d'attente",
+    "waitlist-rank": "Rang",
     "see-confirmation": "Voir ma confirmation",
     "closed": "Cette inscription est close.",
-    "waiver-title": "Signer le règlement",
     "sign": "Signer",
     "signing": "Signature…",
     "waiver-signed": "Règlement signé",
@@ -585,7 +597,8 @@
     "kind-title": {
       "solo": "Dossard solo",
       "relay": "Équipe relais"
-    }
+    },
+    "waiver-tab": "Règlement"
   },
   "confirmation": {
     "eyebrow": "Confirmé",
@@ -614,8 +627,6 @@
     "free-slot": "Place libre",
     "bib": "Dossard {{bib}}",
     "join-link": "Lien d'équipe",
-    "complete": "Règlement signé par tous",
-    "incomplete": "Signatures manquantes",
     "no-team": "Pas d'équipe",
     "see-my-registration": "Voir mon inscription",
     "join-eyebrow": "Rejoindre une équipe",
@@ -627,7 +638,8 @@
     "completeness_one": "{{signed}}/{{size}} signés · {{count}} membre",
     "completeness_other": "{{signed}}/{{size}} signés · {{count}} membres",
     "eyebrow-year": "Relais {{year}}",
-    "free-slot-link": "Lien"
+    "free-slot-link": "Lien",
+    "tab": "Équipe"
   },
   "registration": {
     "status": {
@@ -653,12 +665,12 @@
       "seat-expired": "Le délai de paiement est passé et le dossard est reparti.",
       "request-withdrawn": "Cette inscription a été retirée.",
       "request-refunded": "Cette inscription a été remboursée.",
-      "runner-has-raced": "Ce dossard a déjà un pointage ou un passage. Un organisateur doit d'abord corriger la course dans l'onglet Corrections.",
+      "runner-has-raced": "Dossard déjà pointé ou passé à un poste. Corrige d'abord dans Corrections.",
       "request-not-found": "Cette inscription n'existe plus.",
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
       "edition-not-found": "Cette édition n'existe pas.",
       "generic": "Une erreur est survenue. Réessaie.",
-      "price-unset": "Le prix de ce dossard n'est pas encore fixé. Renseigne-le dans l'onglet Inscriptions avant de marquer le paiement.",
+      "price-unset": "Prix non fixé. Renseigne-le dans Inscriptions avant de marquer payé.",
       "claim-token-invalid": "Ce clic a été fait depuis un autre navigateur.",
       "click-already-claimed": "Ce clic appartient déjà à un autre compte.",
       "claim-expired": "Le délai pour réclamer ce clic est passé et le dossard est reparti.",
@@ -695,7 +707,8 @@
       "loop": "Boucle",
       "top-in": "Top dans",
       "in-race": "En course",
-      "finishers": "Finishers"
+      "finishers_one": "Finisher",
+      "finishers_other": "Finishers"
     },
     "followed": "Suivis",
     "followed-pick": "Voir {{name}} sur la carte",
@@ -744,9 +757,10 @@
       "rank-tied": "ex æquo",
       "bib": "{{bib}}",
       "distance": "{{kilometres}} KM",
-      "next": "Prochain",
       "arrival": "Arrivée",
+      "arrival-spoken": "Heure prévue à l'arrivée de la boucle {{loop}}",
       "margin": "Marge",
+      "margin-spoken": "Marge à l'arrivée de la boucle {{loop}}",
       "margin-value": "{{minutes}} min",
       "punch": "Pointer ma boucle"
     }
@@ -775,7 +789,6 @@
   },
   "receipt": {
     "eyebrow": "Reçu",
-    "edition": "Édition",
     "holder": "Au nom de",
     "bib": "Dossard",
     "amount": "Montant",
@@ -795,7 +808,6 @@
     "failed": "Partage impossible"
   },
   "privacy": {
-    "eyebrow": "Confidentialité",
     "title": "Politique de confidentialité",
     "intro": "Ce site est tenu par les organisateurs de Last Loop Lépin, des particuliers sans association. Cette politique liste ce qu'il garde sur toi.",
     "stored": {
@@ -842,18 +854,14 @@
       "request": "Pour voir, corriger ou supprimer tes données, écris à hugo.borsoni@gmail.com."
     }
   },
-  "footer": {
-    "privacy": "Confidentialité"
-  },
   "form-gap": {
     "missing": "Il manque : {{fields}}.",
     "invalid": "À corriger : {{fields}}.",
-    "team-name": "le nom de l'équipe",
-    "birth-date": "ta date de naissance",
-    "emergency-name": "le nom du contact d'urgence",
-    "emergency-phone": "le téléphone du contact d'urgence",
-    "phone": "ton téléphone",
-    "licence-or-pps": "ton numéro de licence ou de PPS",
-    "waiver": "la décharge signée"
+    "team-name": "équipe",
+    "birth-date": "naissance",
+    "emergency-name": "contact d'urgence",
+    "emergency-phone": "tél. d'urgence",
+    "phone": "téléphone",
+    "licence-or-pps": "licence ou PPS"
   }
 }

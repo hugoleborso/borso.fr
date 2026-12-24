@@ -223,6 +223,7 @@ One markdown file of the private repository's notes.
 Lives in: `api/src/pages/`
 
 - Code: `Page` (`path`, `title`, `type`, `frontMatter`, `markdown`, `outgoingLinks`, `incomingLinks`, `summarizedOn` for the summary day of an entity, null otherwise).
+- Code: `PageTitles`, the title of each page a text names by its path, keyed by that path. The API sends it as `pageTitles` beside the text. A path it leaves out has no page, or the read of the titles failed.
 
 ## Talk to Talos
 

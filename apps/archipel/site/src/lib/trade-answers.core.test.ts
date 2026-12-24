@@ -1,6 +1,12 @@
 import type { TradeOffer } from '@domain/game-state.types';
 import { describe, expect, it } from 'vitest';
-import { readAnswer, readCounterForProposer, readSentAnswer } from './trade-answers.core';
+import {
+  hasCounter,
+  isLongCounter,
+  readAnswer,
+  readCounterForProposer,
+  readSentAnswer,
+} from './trade-answers.core';
 
 const COUNTER = { kind: 'counter', give: { brick: 1 }, receive: { wool: 2 } } as const;
 const OFFER: TradeOffer = {
@@ -30,6 +36,23 @@ describe('the answers to an offer', () => {
     expect(readCounterForProposer(OFFER, 1)).toEqual({ give: { wool: 2 }, receive: { brick: 1 } });
     expect(readCounterForProposer(OFFER, 2)).toBeNull();
     expect(readCounterForProposer(OFFER, 3)).toBeNull();
+  });
+
+  it('says whether a counter-offer came back', () => {
+    expect(hasCounter(OFFER)).toBe(true);
+    expect(hasCounter({ ...OFFER, answers: [{ seat: 2, answer: { kind: 'accept' } }] })).toBe(
+      false,
+    );
+    expect(hasCounter({ ...OFFER, answers: [] })).toBe(false);
+  });
+
+  it('says whether one side of a counter-offer holds more kinds than a column', () => {
+    const four = { wood: 1, brick: 2, wheat: 1, wool: 1 };
+    const five = { ...four, ore: 1 };
+    expect(isLongCounter({ give: four, receive: four })).toBe(false);
+    expect(isLongCounter({ give: five, receive: { coin: 1 } })).toBe(true);
+    expect(isLongCounter({ give: { coin: 1 }, receive: five })).toBe(true);
+    expect(isLongCounter({ give: { ...four, ore: 0 }, receive: {} })).toBe(false);
   });
 
   it('says which of the three answers was sent', () => {

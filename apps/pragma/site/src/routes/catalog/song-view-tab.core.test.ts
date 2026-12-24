@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { readSongPageTab, readTakeCountOfTab } from './song-view-tab.core';
+import {
+  isTabFillingScreen,
+  isTakesTab,
+  readSongPageTab,
+  readTakeCountOfTab,
+} from './song-view-tab.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readSongPageTab', () => {
   it('reads a tab named in the address, even when a take is selected', () => {
     expect(readSongPageTab('chords', true)).toBe('chords');
     expect(readSongPageTab('info', true)).toBe('info');
+    expect(readSongPageTab('takes', false)).toBe('takes');
+    expect(readSongPageTab('notes', false)).toBe('notes');
+    expect(readSongPageTab('links', false)).toBe('links');
   });
 
   it('lands an old address naming the retired lineup tab on the info of the song', () => {
@@ -19,7 +27,21 @@ describe('readSongPageTab', () => {
 
   it('opens on the info of the song for a missing or unknown tab', () => {
     expect(readSongPageTab(null, false)).toBe('info');
-    expect(readSongPageTab('notes', false)).toBe('info');
+    expect(readSongPageTab('comments', false)).toBe('info');
+  });
+});
+
+describe('isTabFillingScreen', () => {
+  it('gives the room left to every tab but the takes, whose list the page scrolls', () => {
+    expect((['info', 'notes', 'chords', 'links'] as const).every(isTabFillingScreen)).toBe(true);
+    expect(isTabFillingScreen('takes')).toBe(false);
+  });
+});
+
+describe('isTakesTab', () => {
+  it('names the takes tab only', () => {
+    expect(isTakesTab('takes')).toBe(true);
+    expect(isTakesTab('info')).toBe(false);
   });
 });
 

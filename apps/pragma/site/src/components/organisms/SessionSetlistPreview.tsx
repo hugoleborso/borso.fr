@@ -62,7 +62,7 @@ export function SessionSetlistPreview({
           to={`/setlists/${setlistId}`}
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 text-ink no-underline"
         >
-          <span className="truncate font-display text-title">{setlistName}</span>
+          <span className="break-words font-display text-title">{setlistName}</span>
           <span className="text-meta text-ink-soft">{summary}</span>
         </Link>
         <Menu label={t('sessions.setlistActions', { name: setlistName })} items={menuItems} />
@@ -73,7 +73,7 @@ export function SessionSetlistPreview({
             <li key={row.entryId} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <AlbumCover title={row.title} deezerAlbumId={row.deezerAlbumId} size="sm" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-display text-body text-ink">{row.title}</span>
+                <span className="break-words font-display text-body text-ink">{row.title}</span>
                 <LineupSlots
                   column={buildLineupColumn({ instruments, lineup: row.lineup, members })}
                 />

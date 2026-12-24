@@ -31,3 +31,19 @@ export function readSourceList(raw: string | undefined): string[] {
     .map(([item]) => item.trim().replace(QUOTES_PATTERN, SECOND_CAPTURE).trim())
     .filter((item) => item !== '');
 }
+
+function identifySource(source: string): string {
+  const reference = classifySource(source);
+  return reference.kind === 'page' ? reference.path : source.trim();
+}
+
+export function mergeSources(own: string | undefined, others: readonly string[]): string[] {
+  const sources = own === undefined ? others : [own, ...others];
+  const seenIdentities = new Set<string>();
+  return sources.filter((source) => {
+    const identity = identifySource(source);
+    const isFirst = !seenIdentities.has(identity);
+    seenIdentities.add(identity);
+    return isFirst;
+  });
+}

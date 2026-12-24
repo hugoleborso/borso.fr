@@ -56,8 +56,8 @@ function PaidTicket({ editionYear, amount }: PaidTicketProps) {
   const { t } = useTranslation();
   return (
     <div className="flex border-2 border-ink bg-card" data-testid="paid-ticket">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
-        <span className="font-display text-[32px] font-black uppercase leading-[0.92]">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
+        <span className="font-display text-[28px] font-black uppercase leading-[0.92]">
           {t('account.registration.paid-edition', { year: editionYear })}
         </span>
         <span className="font-mono text-[12px] uppercase tabular-nums">
@@ -95,10 +95,7 @@ export function RegistrationSummary({
 }: RegistrationSummaryProps) {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-3 border-2 border-ink bg-card p-4">
-      <h2 className="m-0 font-display text-[22px] font-black uppercase">
-        {t('account.registration.title')}
-      </h2>
+    <section className="flex flex-col gap-2 border-2 border-ink bg-card p-3">
       <Show when={registration === null}>
         <p className="m-0 text-[15px] text-ink-3">{t('account.registration.none')}</p>
         <ActionLink href={selectRegistrationPath(null)}>
@@ -106,7 +103,7 @@ export function RegistrationSummary({
         </ActionLink>
       </Show>
       {listPresent(registration).map((current) => (
-        <div key={current.requestId} className="flex flex-col gap-3">
+        <div key={current.requestId} className="flex flex-col gap-2">
           {listPresent(selectPaidAmountCents(current)).map((paidCents) => (
             <PaidTicket
               key="paid"
@@ -154,31 +151,27 @@ export function RegistrationSummary({
           <ActionLink href={selectRegistrationPath(current)}>
             {t('account.registration.continue')}
           </ActionLink>
-          <Show when={current.team !== null}>
-            <ActionLink href={TEAM_PATH} variant="secondary">
-              {t('account.registration.team')}
-            </ActionLink>
-          </Show>
-          {listPresent(current.runnerSlug).map((runnerSlug) => (
-            <ActionLink
-              key="runner-sheet"
-              href={composeEditionRunnerPath(current.editionSlug, runnerSlug)}
-              variant="secondary"
-            >
-              {t('account.registration.runner-sheet')}
-            </ActionLink>
-          ))}
-          {listPresent(current.whatsappUrl).map((whatsappUrl) => (
-            <a
-              key="whatsapp"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[12px] uppercase tracking-[0.1em] text-ink underline"
-            >
-              {t('account.registration.whatsapp')}
-            </a>
-          ))}
+          <div className="grid auto-cols-fr grid-flow-col gap-2 empty:hidden">
+            <Show when={current.team !== null}>
+              <ActionLink href={TEAM_PATH} variant="compact">
+                {t('account.registration.team')}
+              </ActionLink>
+            </Show>
+            {listPresent(current.runnerSlug).map((runnerSlug) => (
+              <ActionLink
+                key="runner-sheet"
+                href={composeEditionRunnerPath(current.editionSlug, runnerSlug)}
+                variant="compact"
+              >
+                {t('account.registration.runner-sheet')}
+              </ActionLink>
+            ))}
+            {listPresent(current.whatsappUrl).map((whatsappUrl) => (
+              <ActionLink key="whatsapp" href={whatsappUrl} variant="compact" isExternal>
+                {t('account.registration.whatsapp')}
+              </ActionLink>
+            ))}
+          </div>
         </div>
       ))}
     </section>

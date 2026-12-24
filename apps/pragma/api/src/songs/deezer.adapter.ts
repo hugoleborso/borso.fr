@@ -13,6 +13,10 @@ import {
   readDeezerPreviewUrl,
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+} from '../helpers/observability/wide-event.adapter';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';
 const DEEZER_TRACK_URL = 'https://api.deezer.com/track/';
@@ -73,7 +77,11 @@ async function readDeezer(
   options: SearchExternalOptions,
 ): Promise<DeezerRead | typeof REFUSED> {
   const fetcher = options.fetcher ?? fetch;
-  const response = await fetcher(url, { headers: { Accept: 'application/json' } });
+  const response = await measureOutboundCall(
+    'deezer',
+    async () => await fetcher(url, { headers: { Accept: 'application/json' } }),
+  );
+  addWideEventFields({ 'deezer.status_code': response.status });
   if (!response.ok) return REFUSED;
   const body: unknown = await response.json();
   if (readDeezerErrorCode(body) === DEEZER_QUOTA_ERROR_CODE) return REFUSED;
@@ -98,6 +106,7 @@ export async function searchExternal(
   const cacheKey = trimmed.toLowerCase();
   evictExpired(state, now());
   const cached = state.cache.get(cacheKey);
+  addWideEventFields({ 'deezer.is_cached': cached !== undefined });
   if (cached !== undefined) return { kind: 'ok', hits: [...cached.value] };
   await waitForRateSlot(state, now);
   state.lastCallAt = now();

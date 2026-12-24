@@ -10,9 +10,8 @@ import {
 } from '../../lib/queries/registration.queries';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
-import { Card, CardBody } from '../atoms/Card';
-import { CardHeader } from '../atoms/CardHeader';
 import { ErrorText } from '../atoms/ErrorText';
+import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import {
   type RegistrationErrorKey,
@@ -29,6 +28,7 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
+import { PasswordResetCard } from './PasswordResetCard';
 import { PasswordResetForm } from './PasswordResetForm';
 import { selectKindLabelKey } from './shotgun-card.core';
 
@@ -46,6 +46,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
   const markPaid = useAdminRegistrationAction(edition.slug, 'paid');
   const markRefunded = useAdminRegistrationAction(edition.slug, 'refunded');
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
+  const [view, setView] = useState<'list' | 'password'>('list');
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
@@ -75,137 +76,147 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
   }
 
   return (
-    <Card>
-      <CardHeader
-        title={t('admin.registrations.title')}
-        hint={
-          <span className="font-mono text-[11px] uppercase tabular-nums text-ink-3">
-            {t('admin.registrations.counts', { ...counts })}
-          </span>
-        }
+    <>
+      <SegmentedChoice
+        label={t('admin.tab.registrations')}
+        options={[
+          { value: 'list', label: t('admin.tab.registrations') },
+          { value: 'password', label: t('admin.registrations.segment-password') },
+        ]}
+        selected={view}
+        onSelect={setView}
       />
-      <CardBody padding="none">
+      <Show when={view === 'password'}>
+        <PasswordResetCard place="tab" />
+      </Show>
+      <Show when={view === 'list'}>
+        <p className="m-0 shrink-0 font-mono text-[11px] uppercase tabular-nums text-ink-3">
+          {t('admin.registrations.counts', { ...counts })}
+        </p>
         <Show when={registrations.isSuccess && rows.length === 0}>
-          <p className="m-0 px-5 py-4 text-ink-3">{t('admin.registrations.empty')}</p>
+          <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
         {listPresent(failure).map((key) => (
-          <ErrorText key={key} className="px-5 pt-3">
-            {t(key)}
-          </ErrorText>
+          <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
-        <ul className="m-0 flex list-none flex-col p-0">
-          {rows.map((row) => (
-            <li
-              key={row.requestId}
-              className="flex flex-col gap-2 border-b border-line-soft px-5 py-3 last:border-b-0"
-            >
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-mono text-[13px] font-semibold tabular-nums">
-                  {formatRankLabel(row.rank)}
-                </span>
-                <strong className="min-w-0 flex-1 truncate">
-                  {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
-                </strong>
-                <span className="font-mono text-[11px] uppercase text-ink-3">
-                  {t(selectKindLabelKey(row.kind))}
-                </span>
-                <span className="font-mono text-[11px] font-semibold uppercase">
-                  {t(selectSeatStatusLabelKey(row.status))}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-2">
-                <span>{row.paymentReference}</span>
-                <span className="truncate">{row.email}</span>
-                {listPresent(row.teamName).map((teamName) => (
-                  <span key="team">{teamName}</span>
-                ))}
-                {listPresent(row.teamCompleteness).map((completeness) => (
-                  <span key="completeness">
-                    {t('admin.registrations.team-signed', {
-                      signed: completeness.signedCount,
-                      size: completeness.size,
-                    })}
+        <Show when={rows.length > 0}>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- The entries are the one list of this screen.
+            className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink bg-bg-elev p-0"
+          >
+            {rows.map((row) => (
+              <li
+                key={row.requestId}
+                className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 last:border-b-0"
+              >
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-mono text-[13px] font-semibold tabular-nums">
+                    {formatRankLabel(row.rank)}
                   </span>
-                ))}
-                <Show when={row.teamCompleteness === null}>
-                  <span>
-                    {t(
-                      selectLabel(
-                        row.hasSignedWaiver,
-                        'admin.registrations.waiver-signed',
-                        'admin.registrations.waiver-missing',
-                      ),
-                    )}
+                  <strong className="min-w-0 flex-[1_1_136px] break-words">
+                    {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
+                  </strong>
+                  <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
+                    {t(selectKindLabelKey(row.kind))}
                   </span>
-                </Show>
-                {listPresent(row.transferDeclaredAt).map((declaredAt) => (
-                  <span key="declared" className="text-forest">
-                    {t('admin.registrations.transfer-declared', {
-                      date: formatRaceDate(new Date(declaredAt), locale),
-                      time: formatTimeOfDay(new Date(declaredAt), locale),
-                    })}
+                  <span className="shrink-0 font-mono text-[11px] font-semibold uppercase">
+                    {t(selectSeatStatusLabelKey(row.status))}
                   </span>
-                ))}
-                {listPresent(row.deadline).map((deadline) => (
-                  <span key="deadline">
-                    {t('admin.registrations.deadline', {
-                      date: formatRaceDate(new Date(deadline), locale),
-                      time: formatTimeOfDay(new Date(deadline), locale),
-                    })}
-                  </span>
-                ))}
-                {listPresent(row.bibLabel).map((bibLabel) => (
-                  <span key="bib">{t('admin.registrations.bib', { bib: bibLabel })}</span>
-                ))}
-              </div>
-              <Show when={row.usesPassword}>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setResettingRequestId(
-                        resettingRequestId === row.requestId ? null : row.requestId,
-                      );
-                    }}
-                  >
-                    {t(
-                      selectLabel(
-                        resettingRequestId === row.requestId,
-                        'admin.password-reset.cancel',
-                        'admin.password-reset.row-action',
-                      ),
-                    )}
-                  </Button>
                 </div>
-                <Show when={resettingRequestId === row.requestId}>
-                  <PasswordResetForm
-                    idPrefix={`password-reset-${row.requestId}`}
-                    email={row.email}
-                    asksEmail={false}
-                  />
-                </Show>
-              </Show>
-              <Show when={listRowActions(row).length > 0}>
-                <div className="flex flex-wrap gap-2">
-                  {listRowActions(row).map((action) => (
-                    <Button
-                      key={action}
-                      size="small"
-                      variant={selectActionVariant(action)}
-                      disabled={mutationByAction[action].isPending}
-                      onClick={() => {
-                        runAction(action, row);
-                      }}
-                    >
-                      {t(selectActionLabelKey(action))}
-                    </Button>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-2">
+                  <span>{row.paymentReference}</span>
+                  <span className="min-w-0 break-words">{row.email}</span>
+                  {listPresent(row.teamName).map((teamName) => (
+                    <span key="team">{teamName}</span>
+                  ))}
+                  {listPresent(row.teamCompleteness).map((completeness) => (
+                    <span key="completeness">
+                      {t('admin.registrations.team-signed', {
+                        signed: completeness.signedCount,
+                        size: completeness.size,
+                      })}
+                    </span>
+                  ))}
+                  <Show when={row.teamCompleteness === null}>
+                    <span>
+                      {t(
+                        selectLabel(
+                          row.hasSignedWaiver,
+                          'admin.registrations.waiver-signed',
+                          'admin.registrations.waiver-missing',
+                        ),
+                      )}
+                    </span>
+                  </Show>
+                  {listPresent(row.transferDeclaredAt).map((declaredAt) => (
+                    <span key="declared" className="text-forest">
+                      {t('admin.registrations.transfer-declared', {
+                        date: formatRaceDate(new Date(declaredAt), locale),
+                        time: formatTimeOfDay(new Date(declaredAt), locale),
+                      })}
+                    </span>
+                  ))}
+                  {listPresent(row.deadline).map((deadline) => (
+                    <span key="deadline">
+                      {t('admin.registrations.deadline', {
+                        date: formatRaceDate(new Date(deadline), locale),
+                        time: formatTimeOfDay(new Date(deadline), locale),
+                      })}
+                    </span>
+                  ))}
+                  {listPresent(row.bibLabel).map((bibLabel) => (
+                    <span key="bib">{t('admin.registrations.bib', { bib: bibLabel })}</span>
                   ))}
                 </div>
-              </Show>
-            </li>
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
+                <Show when={row.usesPassword}>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setResettingRequestId(
+                          resettingRequestId === row.requestId ? null : row.requestId,
+                        );
+                      }}
+                    >
+                      {t(
+                        selectLabel(
+                          resettingRequestId === row.requestId,
+                          'admin.password-reset.cancel',
+                          'admin.password-reset.row-action',
+                        ),
+                      )}
+                    </Button>
+                  </div>
+                  <Show when={resettingRequestId === row.requestId}>
+                    <PasswordResetForm
+                      idPrefix={`password-reset-${row.requestId}`}
+                      email={row.email}
+                      asksEmail={false}
+                    />
+                  </Show>
+                </Show>
+                <Show when={listRowActions(row).length > 0}>
+                  <div className="flex flex-wrap gap-2">
+                    {listRowActions(row).map((action) => (
+                      <Button
+                        key={action}
+                        size="small"
+                        variant={selectActionVariant(action)}
+                        disabled={mutationByAction[action].isPending}
+                        onClick={() => {
+                          runAction(action, row);
+                        }}
+                      >
+                        {t(selectActionLabelKey(action))}
+                      </Button>
+                    ))}
+                  </div>
+                </Show>
+              </li>
+            ))}
+          </ul>
+        </Show>
+      </Show>
+    </>
   );
 }

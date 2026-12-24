@@ -123,7 +123,7 @@ export function rankRunners(runners: readonly Runner[], now: Date): Ranking {
   **Connect yours** on `/sessions` shipped with no icon.
 - `gate:typecheck` runs `tsc --noEmit` in every workspace, and again over the
   tooling that belongs to none. `scripts/`, `.claude/skills/` and
-  `eslint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
+  `lint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
   and the root `tsconfig.json` is what does: every generator and every gate this
   repository runs on itself is checked by the same compiler as the applications.
   `tsx` strips types without reading them, so before this a name that no longer

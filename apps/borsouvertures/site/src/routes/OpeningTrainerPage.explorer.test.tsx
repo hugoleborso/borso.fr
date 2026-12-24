@@ -137,6 +137,7 @@ describe('the open explorer and the personal deck', () => {
     });
 
     await selectDecksRow();
+    await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     const myLines = screen.getByRole('button', { name: /^My lines/ });
     expect(myLines.textContent).toContain('3 cards');
     const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
@@ -151,6 +152,7 @@ describe('the open explorer and the personal deck', () => {
     expect(readReviewLog().events).toEqual([]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     expect(screen.getByRole('heading', { name: 'Opening decks' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^My lines/ })).toBeNull();
     await vi.waitFor(async () => {

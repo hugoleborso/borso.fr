@@ -24,11 +24,15 @@ export function OrganiserListEditor({
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
-        {t('admin.config.organisers')}
-      </legend>
-      <ul className="m-0 flex list-none flex-col border-2 border-ink p-0">
+    <div
+      role="group"
+      aria-label={t('admin.config.organisers')}
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+    >
+      <ul
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The organisers are the one list of this tab.
+        className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink p-0"
+      >
         <Show when={emails.length === 0}>
           <li className="px-3 py-3 font-mono text-[12px] text-ink-3">
             {t('admin.config.no-organiser')}
@@ -39,7 +43,7 @@ export function OrganiserListEditor({
             key={email}
             className="flex min-h-12 items-center gap-3 border-b border-line px-3 last:border-b-0"
           >
-            <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{email}</span>
+            <span className="min-w-0 flex-1 break-words font-mono text-[13px]">{email}</span>
             <Show when={email !== signedInEmail}>
               <button
                 type="button"
@@ -67,7 +71,7 @@ export function OrganiserListEditor({
       </Show>
       <button
         type="button"
-        className="flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
         onClick={() => {
           const next = addOrganiserEmail(emails, draft);
           setIsDraftRefused(next === null);
@@ -79,6 +83,6 @@ export function OrganiserListEditor({
       >
         {t('admin.config.add-organiser')}
       </button>
-    </fieldset>
+    </div>
   );
 }

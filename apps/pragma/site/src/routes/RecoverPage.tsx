@@ -21,10 +21,9 @@ export function RecoverPage(): JSX.Element {
   return (
     <main className="min-h-dvh flex items-center justify-center bg-paper px-4 py-8">
       <Card className="w-full max-w-[420px] p-6 sm:p-8">
-        <h1 className="font-display text-display sm:text-display leading-none text-ink m-0 mb-2">
+        <h1 className="font-display text-display sm:text-display leading-none text-ink m-0 mb-6">
           {t('auth.recoverTitle')}
         </h1>
-        <p className="text-meta text-ink-soft mb-6">{t('auth.recoverIntro')}</p>
         <RecoverPasswordForm
           serverError={serverError}
           onSubmit={async (values) => {

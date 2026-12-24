@@ -119,6 +119,12 @@ describe('SongScenePage', () => {
     expect(container.querySelector('[role=tablist]')).toBeNull();
   });
 
+  it('marks the part of the scene that scrolls as the viewer of its chart', () => {
+    const scrollBody = container.querySelector('dialog [style*="font-size"]');
+    expect(scrollBody?.textContent).toContain('Take five');
+    expect(scrollBody?.matches('[data-text-viewer]')).toBe(true);
+  });
+
   it('says the song has no ChordPro chart when every chart is a file', () => {
     fixture.hasChordPro = false;
     renderScene();

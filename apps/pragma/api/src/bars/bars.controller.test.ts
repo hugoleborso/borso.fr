@@ -1,7 +1,14 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  type LockHold,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { barTable } from './bars.schema';
 
 const barSchema = z.object({
   id: z.guid(),
@@ -19,6 +26,18 @@ const barSchema = z.object({
 });
 const singleEnvelope = z.object({ bar: barSchema });
 const listEnvelope = z.object({ bars: z.array(barSchema) });
+
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+function holdBarRow(barId: string): LockHold {
+  return async (transaction) => {
+    await transaction
+      .select({ id: barTable.id })
+      .from(barTable)
+      .where(eq(barTable.id, barId))
+      .for('update');
+  };
+}
 
 // @FollowsBlueprint test-back-e2e
 describe('bars controller (back-e2e)', () => {
@@ -134,6 +153,82 @@ describe('bars controller (back-e2e)', () => {
     );
     expect(reread.bar.ownerMemberId).toBeNull();
     expect(reread.bar.name).toBe('Le Zinc');
+  });
+
+  it('refuses to put in charge a member who does not exist', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/bars', {
+        method: 'POST',
+        body: { name: 'Le Zinc', status: 'lead' },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+
+    const refusals = [
+      await jsonRequest(app, '/api/bars', {
+        method: 'POST',
+        body: { name: 'Chez Max', status: 'lead', ownerMemberId: UNKNOWN_ID },
+        cookieHeader,
+      }),
+      await jsonRequest(app, `/api/bars/${created.bar.id}`, {
+        method: 'PUT',
+        body: { name: 'Le Zinc bis', ownerMemberId: UNKNOWN_ID },
+        cookieHeader,
+      }),
+    ];
+
+    for (const response of refusals) {
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'assignee-not-found' });
+    }
+    const listed = await readJson(
+      await jsonRequest(app, '/api/bars', { cookieHeader }),
+      listEnvelope,
+    );
+    expect(listed.bars).toEqual([created.bar]);
+  });
+
+  it('never leaves in charge a member deleted while the bar was written', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const added = await readJson(
+      await jsonRequest(app, '/api/members', {
+        method: 'POST',
+        body: { firstName: 'Alma' },
+        cookieHeader,
+      }),
+      z.object({ member: z.object({ id: z.string() }) }),
+    );
+    const created = await readJson(
+      await jsonRequest(app, '/api/bars', {
+        method: 'POST',
+        body: { name: 'Le Zinc', status: 'lead' },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+
+    const [, removal] = await runSecondWhileFirstWaitsOnHold(
+      holdBarRow(created.bar.id),
+      async () =>
+        await jsonRequest(app, `/api/bars/${created.bar.id}`, {
+          method: 'PUT',
+          body: { ownerMemberId: added.member.id },
+          cookieHeader,
+        }),
+      async () =>
+        await jsonRequest(app, `/api/members/${added.member.id}`, {
+          method: 'DELETE',
+          cookieHeader,
+        }),
+    );
+
+    expect(removal.status).toBe(200);
+    const stored = await testDatabase()
+      .select({ ownerMemberId: barTable.ownerMemberId })
+      .from(barTable);
+    expect(stored).toEqual([{ ownerMemberId: null }]);
   });
 
   it('keeps the mood and the support a bar was qualified with', async () => {

@@ -58,6 +58,10 @@ export async function saveCalendarFeed(
   if (verdict.kind === 'rejected') return { kind: 'invalid-address' };
   const name = await readName(verdict.address);
   const outcome = await upsertCalendarFeed({ memberId, address: verdict.address, name, now });
+  addWideEventFields({
+    'calendar_feed.save_outcome': outcome,
+    'calendar_feed.has_name': name !== null,
+  });
   if (outcome !== 'saved') return { kind: outcome };
   return { kind: 'saved', calendarFeeds: await listCalendarFeedsOfMember(memberId) };
 }
@@ -66,6 +70,7 @@ export async function removeCalendarFeed(
   memberId: string,
   feedId: string,
 ): Promise<CalendarFeedSummary[]> {
+  addWideEventFields({ 'calendar_feed.id': feedId });
   await deleteCalendarFeed(memberId, feedId);
   return await listCalendarFeedsOfMember(memberId);
 }

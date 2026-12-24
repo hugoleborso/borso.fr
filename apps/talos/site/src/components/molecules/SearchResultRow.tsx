@@ -8,7 +8,7 @@ export interface SearchResultRowProps {
   readonly href: string;
   readonly title: string;
   readonly path: string;
-  readonly excerpt: string;
+  readonly excerpt: string | null;
   readonly onLongPress: () => void;
 }
 
@@ -34,7 +34,9 @@ export function SearchResultRow({
         <div className="min-w-0 flex-1">
           <p className="m-0 text-body-sm font-bold">{title}</p>
           <p className="m-0 mt-0.5 font-mono text-mono-sm text-ink-muted truncate">{path}</p>
-          <p className="m-0 mt-1 text-caption text-ink-soft line-clamp-2">{excerpt}</p>
+          {excerpt === null ? null : (
+            <p className="m-0 mt-1 text-caption text-ink-soft line-clamp-2">{excerpt}</p>
+          )}
         </div>
         <Icon name="chevron" size={16} className="text-ink-faint" />
       </Link>

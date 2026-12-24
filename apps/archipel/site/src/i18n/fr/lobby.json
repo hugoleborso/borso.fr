@@ -87,7 +87,7 @@
   "spectating": "La table est complète. Tu regardes la partie en spectateur.",
   "join": {
     "title": "Invitation",
-    "invitedBy": "{{name}} t’invite",
+    "invites": "t’invite",
     "seats": "{{seated}} / {{total}} joueurs",
     "friendly": "amical",
     "colour": "Ta couleur",

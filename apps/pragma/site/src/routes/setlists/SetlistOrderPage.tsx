@@ -55,6 +55,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const updateEntry = useUpdateSetlistEntry();
   const [hasReorderFailed, setHasReorderFailed] = useState(false);
   const [hasEnergyFailed, setHasEnergyFailed] = useState(false);
+  const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
   const songsById = useMemo(
     () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
@@ -105,7 +106,9 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
         back={{ to: exitPath, label: displayedName }}
         title={t('setlist.orderTitle')}
         className="mb-2 sm:mb-4 lg:mb-4"
-      />
+      >
+        <div ref={setPinnedArea} />
+      </PageHeader>
       {hasReorderFailed ? (
         <p
           className="m-0 mb-2 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger"
@@ -137,6 +140,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
       ) : (
         <SetlistOrderList
           rows={rows}
+          pinnedArea={pinnedArea}
           onReorder={(orderedIds) => {
             setHasReorderFailed(false);
             const failReorder = breaksFollowing.followReorder(setlistId, orderedIds, () =>

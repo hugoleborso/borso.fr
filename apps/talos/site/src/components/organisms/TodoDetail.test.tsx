@@ -34,7 +34,7 @@ const restorationSchema = z.object({ line: z.string(), position: z.number() });
 function page(path: string, markdown: string, frontMatter: Record<string, string> = {}) {
   return {
     path,
-    title: path,
+    title: 'Le devis Acme',
     type: 'page',
     frontMatter,
     markdown,
@@ -54,13 +54,11 @@ function serveTodo(restorations: unknown[], prefix = '/api/todos'): FetchStub {
       restorations.push(restorationSchema.parse(await request.json()));
       return jsonResponse(TODO, 201);
     }
-    if (path === '/api/pages/sources/2026/10/02/appel-acme') {
-      return jsonResponse(page('sources/2026/10/02/appel-acme', 'Acme attend le devis.'));
-    }
     if (path === '/api/pages/engagements/devis-acme') {
       return jsonResponse(
         page('engagements/devis-acme', '# Le devis Acme', {
-          sources: '["gmail 1a0f81ddd8619d54", "https://exemple.fr/fil"]',
+          sources:
+            '["gmail 1a0f81ddd8619d54", "https://exemple.fr/fil", "sources/2026/10/02/appel-acme"]',
         }),
       );
     }
@@ -104,15 +102,76 @@ describe('the detail of a todo', () => {
     dismissToast();
   });
 
-  it('shows the source it came from, its commitment and the commitment sources', async () => {
+  it('shows its commitment, then its source and the commitment sources in one tab, each once', async () => {
     stub = serveTodo([]);
     tree = mountDetail();
     const mounted = tree;
-    await flushUntil(() => mounted.container.textContent.includes('Acme attend le devis.'));
     await flushUntil(() => mounted.container.textContent.includes('Le devis Acme'));
+    expect(mounted.container.textContent.split('Le devis Acme')).toHaveLength(2);
     expect(mounted.container.querySelector('h1')?.textContent).toBe('Envoyer le devis');
-    expect(mounted.container.textContent).toContain('gmail 1a0f81ddd8619d54');
+    expect(mounted.container.textContent).not.toContain('gmail 1a0f81ddd8619d54');
+    act(() => {
+      findButton(mounted, 'Sources')?.click();
+    });
+    expect([...mounted.container.querySelectorAll('li')].map((row) => row.textContent)).toEqual([
+      'sources/2026/10/02/appel-acme',
+      'gmail 1a0f81ddd8619d54',
+      'https://exemple.fr/fil',
+    ]);
+    expect(
+      mounted.container.querySelector('a[href="/brain/page/sources/2026/10/02/appel-acme"]'),
+    ).not.toBeNull();
+    expect(mounted.container.textContent).not.toContain('Le devis Acme');
     expect(mounted.container.querySelector('a[href="https://exemple.fr/fil"]')).not.toBeNull();
+  });
+
+  it('caps a long title by the height of the screen, so the commitment stays in view', async () => {
+    stub = serveTodo([]);
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => mounted.container.textContent.includes('Le devis Acme'));
+    const title = mounted.container.querySelector('h1')?.closest('[data-long-text]');
+    expect(title?.textContent).toBe('Envoyer le devis');
+    expect(title?.parentElement?.className).toContain('var(--screen-frame-height)');
+    expect(title?.parentElement?.className).toContain(',9rem)');
+  });
+
+  it('gives a long title the free room of the screen when no commitment is under it', async () => {
+    const { commitment: _commitment, source: _source, ...alone } = TODO;
+    stub = stubFetch(async () => await Promise.resolve(jsonResponse({ items: [alone] })));
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => mounted.container.querySelector('h1') !== null);
+    const room = mounted.container.querySelector('h1')?.closest('[data-long-text]')?.parentElement;
+    expect(room?.className).toContain('max-h-[max(3rem,calc(var(--screen-frame-height)-');
+  });
+
+  it('draws no tab when the todo has a source and no commitment', async () => {
+    const { commitment: _commitment, ...unnamed } = TODO;
+    const todo = { ...unnamed, pageTitles: { 'sources/2026/10/02/appel-acme': 'Appel avec Acme' } };
+    stub = stubFetch(async () => await Promise.resolve(jsonResponse({ items: [todo] })));
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(
+      () => mounted.container.querySelector('section[aria-label="Sources"] li') !== null,
+    );
+    expect(mounted.container.querySelector('[role="group"]')).toBeNull();
+    expect(mounted.container.querySelector('li')?.textContent).toBe('Appel avec Acme');
+  });
+
+  it('puts the date of the edit form on its own line, above the two buttons', async () => {
+    stub = serveTodo([]);
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => findButton(mounted, 'Modifier') !== undefined);
+    act(() => {
+      findButton(mounted, 'Modifier')?.click();
+    });
+    const date = mounted.container.querySelector('input[type="date"]');
+    const buttons = findButton(mounted, 'Enregistrer')?.parentElement;
+    expect(date?.className).toContain('w-full');
+    expect(buttons?.contains(date)).toBe(false);
+    expect(buttons?.textContent).toBe('AnnulerEnregistrer');
   });
 
   it('deletes the todo, goes back, and restores it in place from the toast', async () => {

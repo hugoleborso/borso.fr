@@ -94,6 +94,13 @@ export async function selectDecksRow(): Promise<void> {
   await pressButton('Opening decks');
 }
 
+export async function openDeckList(): Promise<void> {
+  await selectDecksRow();
+  act(() => {
+    screen.getByRole('tab', { name: 'Decks' }).click();
+  });
+}
+
 export async function startDailyReview(): Promise<void> {
   await selectDecksRow();
   await pressButton('Start');

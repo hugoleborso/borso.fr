@@ -56,7 +56,7 @@ function AwardLine({
       {holder === null || seat === undefined ? (
         <span className="text-ink-soft">{t('stats.award.none')}</span>
       ) : (
-        <span className="font-display flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5">
           <SeatDisc
             nickname={seat.nickname}
             colour={seat.colour}
@@ -155,7 +155,7 @@ function StatisticsBody({
   return (
     <>
       <TableCard>
-        <p className="font-display flex justify-between text-base">
+        <p className="flex justify-between text-base">
           <span>{t('stats.turns', { count: statistics.turnCount })}</span>
           <span>{t('stats.minutes', { count: countMinutes(statistics.durationSeconds) })}</span>
         </p>

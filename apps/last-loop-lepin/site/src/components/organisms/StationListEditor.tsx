@@ -29,11 +29,15 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
-        {t('admin.config.stations')}
-      </legend>
-      <ul className="m-0 flex list-none flex-col border-2 border-ink p-0">
+    <div
+      role="group"
+      aria-label={t('admin.config.stations')}
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+    >
+      <ul
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The stations are the one list of this tab.
+        className="m-0 min-h-0 list-none overflow-y-auto border-2 border-ink p-0"
+      >
         <Show when={stations.length === 0}>
           <li className="px-3 py-3 font-mono text-[12px] text-ink-3">
             {t('admin.config.no-station')}
@@ -47,7 +51,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
             <span className="w-8 font-mono text-[12px] font-semibold">
               {buildStationCode(index)}
             </span>
-            <span className="min-w-0 flex-1 truncate">{station.name}</span>
+            <span className="min-w-0 flex-1 break-words leading-tight">{station.name}</span>
             <span className="font-mono text-[12px] tabular-nums">
               {t('admin.config.station-km', {
                 kilometres: formatStationKilometres(station.distanceMeters, locale),
@@ -89,7 +93,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
       </Show>
       <button
         type="button"
-        className="flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
         onClick={() => {
           const next = addStation(stations, draft);
           setIsDraftRefused(next === null);
@@ -101,6 +105,6 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
       >
         {t('admin.config.add-station')}
       </button>
-    </fieldset>
+    </div>
   );
 }

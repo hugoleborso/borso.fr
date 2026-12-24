@@ -1,6 +1,9 @@
+import { buildFailureFields } from '@borso/shared/observability/thrown-value';
+
 export type WideEventValue = string | number | boolean | readonly string[];
 export type WideEventFields = Readonly<Record<string, WideEventValue>>;
-export type OptionalWideEventFields = Readonly<Record<string, WideEventValue | undefined>>;
+type OptionalWideEventValue = WideEventValue | null | undefined;
+export type OptionalWideEventFields = Readonly<Record<string, OptionalWideEventValue>>;
 
 export type RequestOutcome = 'success' | 'refused' | 'failed';
 
@@ -19,27 +22,29 @@ export interface HttpRequestEnding {
   readonly status: number;
   readonly durationMilliseconds: number;
   readonly failure: unknown;
+  readonly refusalBody: unknown;
 }
 
-export interface ThrownValueDescription {
-  readonly type: string;
-  readonly message: string;
-  readonly stack: string | undefined;
+export interface OutboundCall {
+  readonly dependency: string;
+  readonly durationMilliseconds: number;
+  readonly hasFailed: boolean;
 }
 
 const SERVICE_NAME = 'mois-des-darons-api';
 const FIRST_REFUSED_STATUS = 400;
 const FIRST_FAILED_STATUS = 500;
-const NON_ERROR_TYPE = 'NonErrorThrown';
 const OUTCOME_FIELD = 'outcome';
+const REFUSAL_REASON_FIELD = 'refusal.reason';
+const UNEXPLAINED_REFUSAL = 'unexplained';
 
 function isPresent(
-  entry: readonly [string, WideEventValue | undefined],
+  entry: readonly [string, OptionalWideEventValue],
 ): entry is [string, WideEventValue] {
-  return entry[1] !== undefined;
+  return entry[1] !== undefined && entry[1] !== null;
 }
 
-function dropAbsentValues(fields: OptionalWideEventFields): WideEventFields {
+export function dropAbsentValues(fields: OptionalWideEventFields): WideEventFields {
   return Object.fromEntries(Object.entries(fields).filter(isPresent));
 }
 
@@ -47,28 +52,24 @@ function isStringList(value: WideEventValue | undefined): value is readonly stri
   return Array.isArray(value);
 }
 
+function hasProperty<Key extends string>(
+  value: unknown,
+  key: Key,
+): value is Readonly<Record<Key, unknown>> {
+  return typeof value === 'object' && value !== null && key in value;
+}
+
+function selectText(value: unknown, key: string): string | undefined {
+  if (!hasProperty(value, key)) return undefined;
+  const text = value[key];
+  return typeof text === 'string' ? text : undefined;
+}
+
 // @FollowsBlueprint core-decision
 export function selectRequestOutcome(status: number): RequestOutcome {
   if (status >= FIRST_FAILED_STATUS) return 'failed';
   if (status >= FIRST_REFUSED_STATUS) return 'refused';
   return 'success';
-}
-
-export function describeThrownValue(thrown: unknown): ThrownValueDescription {
-  if (thrown instanceof Error) {
-    return { type: thrown.name, message: thrown.message, stack: thrown.stack };
-  }
-  return { type: NON_ERROR_TYPE, message: String(thrown), stack: undefined };
-}
-
-export function buildFailureFields(thrown: unknown): WideEventFields {
-  const description = describeThrownValue(thrown);
-  return dropAbsentValues({
-    [OUTCOME_FIELD]: 'failed',
-    'error.type': description.type,
-    'error.message': description.message,
-    'error.stack': description.stack,
-  });
 }
 
 export function buildServiceFields(service: ServiceIdentity): WideEventFields {
@@ -90,6 +91,28 @@ export function buildOpeningFields(
   });
 }
 
+function isInputRefusal(refusal: unknown): boolean {
+  if (selectText(refusal, 'name') === 'ZodError') return true;
+  return hasProperty(refusal, 'issues') && Array.isArray(refusal.issues);
+}
+
+export function selectRefusalReason(failure: unknown, refusalBody: unknown): string | undefined {
+  const refusal = hasProperty(refusalBody, 'error') ? refusalBody.error : undefined;
+  if (isInputRefusal(refusal)) return 'invalid-input';
+  const enumeratedWord = /^[a-z]+(?:[-_][a-z]+)*$/u;
+  return [
+    selectText(failure, 'code'),
+    selectText(refusalBody, 'reason'),
+    selectText(refusalBody, 'error'),
+  ].find((reason) => reason !== undefined && enumeratedWord.test(reason));
+}
+
+function buildRefusalFields(ending: HttpRequestEnding): WideEventFields {
+  return dropAbsentValues({
+    [REFUSAL_REASON_FIELD]: selectRefusalReason(ending.failure, ending.refusalBody),
+  });
+}
+
 export function buildHttpEndingFields(ending: HttpRequestEnding): WideEventFields {
   const outcome = selectRequestOutcome(ending.status);
   const failureFields =
@@ -99,13 +122,16 @@ export function buildHttpEndingFields(ending: HttpRequestEnding): WideEventField
     'http.response.status_code': ending.status,
     duration_ms: ending.durationMilliseconds,
     ...failureFields,
+    ...(outcome === 'refused' ? buildRefusalFields(ending) : {}),
     [OUTCOME_FIELD]: outcome,
   };
 }
 
 export function buildReturnedFields(fields: WideEventFields): WideEventFields {
-  if (fields[OUTCOME_FIELD] !== undefined) return {};
-  return { [OUTCOME_FIELD]: 'success' };
+  const outcome = fields[OUTCOME_FIELD];
+  if (outcome === undefined) return { [OUTCOME_FIELD]: 'success' };
+  const isUnexplained = outcome === 'refused' && fields[REFUSAL_REASON_FIELD] === undefined;
+  return isUnexplained ? { [REFUSAL_REASON_FIELD]: UNEXPLAINED_REFUSAL } : {};
 }
 
 export function mergeWideEventFields(
@@ -129,15 +155,19 @@ export function addToWideEventCount(
   return { ...current, [key]: (typeof held === 'number' ? held : 0) + amount };
 }
 
-export function serializeWideEvent(fields: WideEventFields): string {
-  return `${JSON.stringify(fields)}\n`;
+export function addOutboundCall(current: WideEventFields, call: OutboundCall): WideEventFields {
+  const { dependency } = call;
+  const counted = addToWideEventCount(current, `${dependency}.calls`, 1);
+  const timed = addToWideEventCount(
+    counted,
+    `${dependency}.duration_ms`,
+    call.durationMilliseconds,
+  );
+  return addToWideEventCount(timed, `${dependency}.failures`, call.hasFailed ? 1 : 0);
 }
 
-function hasProperty<Key extends string>(
-  value: unknown,
-  key: Key,
-): value is Readonly<Record<Key, unknown>> {
-  return typeof value === 'object' && value !== null && key in value;
+export function serializeWideEvent(fields: WideEventFields): string {
+  return `${JSON.stringify(fields)}\n`;
 }
 
 export function selectLambdaRequestId(environment: unknown): string | undefined {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { FormGapKey, FormGaps } from './form-gaps.core';
 import { Show } from '../atoms/Show';
 
-const NOTE_CLASS = 'm-0 font-mono text-[12px] text-ink-2';
+const NOTE_CLASS = 'm-0 font-mono text-[11px] text-ink-2';
 
 interface FormGapsNoteProps {
   readonly gaps: FormGaps;

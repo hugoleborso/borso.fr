@@ -68,14 +68,42 @@ describe('ConcertFriendsCard', () => {
     );
     expect(await screen.findByText('3% · 5/150')).toBeTruthy();
     expect(screen.getByText('5', { selector: 'b' }).parentElement?.textContent).toBe(
-      '5 registered · 9 expected',
+      '5 registered',
     );
-    expect(screen.getByText('Arn').closest('div')?.textContent).toBe('Arn2 / 5');
-    expect(screen.getByText('Gui').closest('div')?.textContent).toBe('Gui1 / 4');
-    expect(screen.getByText('No pref.').closest('div')?.textContent).toBe('No pref.2');
-    expect(screen.getByText('registered')).toBeTruthy();
-    expect(screen.getByText('expected')).toBeTruthy();
+    expect(screen.getByText('Arn').closest('li')?.textContent).toBe('Arn2 / 5');
+    expect(screen.getByText('Gui').closest('li')?.textContent).toBe('Gui1 / 4');
+    expect(screen.getByText('No pref.').closest('li')?.textContent).toBe('No pref.2');
+    expect(screen.getByText('9 expected')).toBeTruthy();
     expect(screen.getByText('Venue fill')).toBeTruthy();
+  });
+
+  it('lays the members out on two columns, so the card and the gear fit one screen', async () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertFriendsCard
+          session={{ id: SESSION_ID, capacity: null, friendsCountPerMember: {} }}
+          members={[ARN, GUI]}
+        />
+      </QueryClientProvider>,
+    );
+    const grid = (await screen.findByText('Gui')).closest('.grid-cols-2');
+    expect(grid?.contains(screen.getByText('Arn'))).toBe(true);
+    expect(screen.getByText('Gui').classList.contains('truncate')).toBe(false);
+  });
+
+  it('scrolls the members alone when the band outgrows the screen', async () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <ConcertFriendsCard
+          session={{ id: SESSION_ID, capacity: 150, friendsCountPerMember: {} }}
+          members={[ARN, GUI]}
+        />
+      </QueryClientProvider>,
+    );
+    const list = await screen.findByRole('list', { name: 'Friends per member' });
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.contains(screen.getByText('Gui'))).toBe(true);
+    expect(list.contains(screen.getByText('Venue fill'))).toBe(false);
   });
 
   it('draws no expected outline for a member the band expects nobody for', async () => {
@@ -88,7 +116,7 @@ describe('ConcertFriendsCard', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText('Gui')).toBeTruthy();
-    const tracks = container.querySelectorAll('.flex-1[aria-hidden="true"]');
+    const tracks = container.querySelectorAll('div[aria-hidden="true"]');
     expect(tracks[0]?.querySelectorAll('.border-dashed')).toHaveLength(1);
     expect(tracks[1]?.querySelectorAll('.border-dashed')).toHaveLength(0);
   });

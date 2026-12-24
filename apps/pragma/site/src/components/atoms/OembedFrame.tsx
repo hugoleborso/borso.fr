@@ -26,11 +26,10 @@ export function OembedFrame({
       width={width}
       height={height}
       loading="lazy"
-      style={{ aspectRatio: `${width} / ${height}` }}
       referrerPolicy="no-referrer"
       allow={EMBED_PERMISSIONS}
       allowFullScreen
-      className={composeClassName('w-full max-w-full h-auto', className)}
+      className={composeClassName('h-full w-full max-w-full', className)}
     />
   );
 }

@@ -1,7 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
+import { Button } from '../components/atoms/Button';
 import { Card, CardBody } from '../components/atoms/Card';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
 import { CourseSummary } from '../components/molecules/CourseSummary';
@@ -23,6 +25,7 @@ import {
   buildRunnerFocus,
   listFollowedRunners,
   selectFocusedRunner,
+  selectRunnerToPunch,
 } from '../components/organisms/runner-focus.core';
 import { RunnerFocusCard } from '../components/organisms/RunnerFocusCard';
 import { RunnerList } from '../components/organisms/RunnerList';
@@ -37,7 +40,6 @@ import {
   selectRacingEdition,
 } from '../components/organisms/spectator.core';
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
-import { canSelfPunch } from '@domain/self-punch-authority.core';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
@@ -138,6 +140,9 @@ export function SpectatorPage() {
           chosenSlug,
           ownRunnerSlug,
         );
+        const punchableRunner = listPresent(
+          selectRunnerToPunch(everyEntry, focusedRunner, { isOrganiser, ownKey: ownRunnerSlug }),
+        ).filter(() => !isOver);
         const feed = buildLiveFeed({
           timing: raceEdition,
           nowMs: raceClockMs,
@@ -148,7 +153,7 @@ export function SpectatorPage() {
           fastestLap: standings.data?.standings.fastestLap ?? EMPTY_FASTEST_LAP,
         });
         return (
-          <div className="flex flex-col gap-4 p-4 sm:p-6" key={raceEdition.slug}>
+          <Screen width="full" key={raceEdition.slug}>
             <Show when={isOver}>
               <RaceOverBanner editionSlug={raceEdition.slug} />
             </Show>
@@ -156,6 +161,7 @@ export function SpectatorPage() {
               correctedAt={readCorrectionInstant(standings.data?.mostRecentCorrectionAt ?? null)}
             />
             <LiveTicker
+              size="tall"
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
               runnersInRace={countStandingRunners(ranked)}
@@ -177,46 +183,46 @@ export function SpectatorPage() {
                       stations={stations}
                       observedFractions={observedFractions}
                       onPickRunner={setChosenSlug}
-                      layout="ratio"
                       footer={<CourseSummary edition={raceEdition} />}
+                      runner={listPresent(focusedRunner).map((entry) => {
+                        const isFollowing = followedSlugs.has(entry.runner.slug);
+                        return (
+                          <RunnerFocusCard
+                            key={entry.runner.slug}
+                            editionSlug={raceEdition.slug}
+                            focus={buildRunnerFocus({
+                              edition: raceEdition,
+                              entry,
+                              stations,
+                              passages: passageRows,
+                              loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
+                              nowMs: raceClockMs,
+                            })}
+                            loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                            loopFraction={progress.get(entry.runner.slug) ?? null}
+                            isRaceOver={isOver}
+                            follow={{
+                              isFollowing,
+                              isPending: toggleFollow.isPending,
+                              onToggle: () => {
+                                toggle(entry.runner.slug, isFollowing);
+                              },
+                            }}
+                          />
+                        );
+                      })}
                     />
-                    {listPresent(focusedRunner).map((entry) => {
-                      const isFollowing = followedSlugs.has(entry.runner.slug);
-                      const canPunchRunner =
-                        !isOver &&
-                        canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [entry.runner.slug]);
-                      return (
-                        <RunnerFocusCard
-                          key={entry.runner.slug}
-                          editionSlug={raceEdition.slug}
-                          focus={buildRunnerFocus({
-                            edition: raceEdition,
-                            entry,
-                            stations,
-                            passages: passageRows,
-                            loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
-                            nowMs: raceClockMs,
-                          })}
-                          loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                          loopFraction={progress.get(entry.runner.slug) ?? null}
-                          isRaceOver={isOver}
-                          follow={{
-                            isFollowing,
-                            isPending: toggleFollow.isPending,
-                            onToggle: () => {
-                              toggle(entry.runner.slug, isFollowing);
-                            },
-                          }}
-                          onPunch={
-                            canPunchRunner
-                              ? () => {
-                                  setPunchingRunner(entry);
-                                }
-                              : null
-                          }
-                        />
-                      );
-                    })}
+                    {punchableRunner.map((entry) => (
+                      <Button
+                        key="punch"
+                        variant="primary"
+                        onClick={() => {
+                          setPunchingRunner(entry);
+                        }}
+                      >
+                        {t('live.focus.punch')}
+                      </Button>
+                    ))}
                   </>
                 ),
                 list: (
@@ -246,7 +252,7 @@ export function SpectatorPage() {
                 ),
                 feed: (
                   <>
-                    <div className="border-2 border-ink bg-forest p-3 text-paper">
+                    <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
                       <PushAlertToggle scope="my-registration" />
                     </div>
                     <LiveFeed entries={feed} followedSlugs={followedSlugs} />
@@ -283,7 +289,7 @@ export function SpectatorPage() {
                 }}
               />
             ))}
-          </div>
+          </Screen>
         );
       })}
     </>

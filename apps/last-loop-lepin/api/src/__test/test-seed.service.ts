@@ -21,6 +21,7 @@ import {
   type SeedEditionWindow,
   type SeedFixtureName,
 } from './test-seed.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { signInWithoutGoogle } from '../auth/auth.service';
@@ -184,5 +185,7 @@ const SEEDER_BY_FIXTURE: Readonly<Record<SeedFixtureName, (now: Date) => Promise
 
 // @FollowsBlueprint core-lookup-table
 export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Promise<SeedResult> {
-  return SEEDER_BY_FIXTURE[fixture](now);
+  const seeded = await SEEDER_BY_FIXTURE[fixture](now);
+  addWideEventFields({ 'test_seed.fixture': fixture, 'test_seed.runners': seeded.runnerCount });
+  return seeded;
 }

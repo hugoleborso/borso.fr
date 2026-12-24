@@ -18,6 +18,7 @@ import {
   upsertVote,
 } from './improvements.repository';
 import type { improvementCreateSchema, improvementUpdateSchema } from './improvements.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type ImprovementCreateInput = z.infer<typeof improvementCreateSchema>;
 type ImprovementUpdateInput = z.infer<typeof improvementUpdateSchema>;
@@ -39,6 +40,7 @@ function valuesFromUpdate(input: ImprovementUpdateInput): ImprovementPersistedSh
 export async function getImprovementsRanked(viewerMemberId: string): Promise<ImprovementView[]> {
   const [rows, votes] = await Promise.all([listImprovements(), listVotes()]);
   const tallies = summariseVotes(votes, viewerMemberId);
+  addWideEventFields({ 'improvement.listed': rows.length, 'improvement.votes': votes.length });
   return rankImprovements(rows.map((row) => ({ ...row, ...readTally(tallies, row.id) })));
 }
 
@@ -55,6 +57,7 @@ export async function createImprovement(
     authorMemberId,
     createdAt: now,
   });
+  addWideEventFields({ 'improvement.id': row.id, 'improvement.kind': row.kind });
   return { ...row, voteCount: 0, votedByViewer: false };
 }
 
@@ -67,6 +70,7 @@ export async function patchImprovement(
   { kind: 'ok'; improvement: ImprovementView } | { kind: 'empty' } | { kind: 'not-found' }
 > {
   const updates = valuesFromUpdate(input);
+  addWideEventFields({ 'improvement.id': id, 'improvement.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
   const row = await updateImprovement(id, updates);
   if (row === null) return { kind: 'not-found' };
@@ -74,11 +78,13 @@ export async function patchImprovement(
 }
 
 export async function removeImprovement(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'improvement.id': id });
   return await deleteImprovement(id);
 }
 
 async function withTally(row: ImprovementRow, viewerMemberId: string): Promise<ImprovementView> {
   const votes = await listVotesForImprovement(row.id);
+  addWideEventFields({ 'improvement.id': row.id, 'improvement.votes': votes.length });
   return { ...row, ...readTally(summariseVotes(votes, viewerMemberId), row.id) };
 }
 

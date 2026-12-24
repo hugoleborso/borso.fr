@@ -3,7 +3,9 @@ import {
   readContentFile,
   readContentFiles,
 } from '../content/content.service';
+import type { NamedPages } from '@domain/markdown-page.core';
 import { TalosError } from '../helpers/errors/talos-error.types';
+import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
 import { type Brief, buildJournalPath, readBrief } from '../today/today.core';
 import {
   buildReviewPath,
@@ -13,24 +15,28 @@ import {
   readReview,
   selectHistoryIndex,
 } from './history.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const JOURNAL_DIRECTORY = 'journal';
 
 // @FollowsBlueprint service-read-model
-export async function readHistoryIndex(): Promise<HistoryIndex> {
+export async function readHistoryIndex(): Promise<HistoryIndex & NamedPages> {
   const files = (await listContentDirectory(JOURNAL_DIRECTORY)).filter(isHistoryFile);
-  return selectHistoryIndex(await readContentFiles(files));
+  addWideEventFields({ 'history.files': files.length });
+  return await attachPageTitlesToOne(selectHistoryIndex(await readContentFiles(files)));
 }
 
-export async function readPastBrief(date: string): Promise<Brief> {
+export async function readPastBrief(date: string): Promise<Brief & NamedPages> {
+  addWideEventFields({ 'history.brief_date': date });
   const journal = await readContentFile(buildJournalPath(date));
   const brief = journal === null ? null : readBrief(date, journal);
   if (brief === null) throw new TalosError('brief-not-found');
-  return brief;
+  return await attachPageTitlesToOne(brief);
 }
 
-export async function readWeeklyReview(week: string): Promise<Review> {
+export async function readWeeklyReview(week: string): Promise<Review & NamedPages> {
+  addWideEventFields({ 'history.review_week': week });
   const markdown = await readContentFile(buildReviewPath(week));
   if (markdown === null) throw new TalosError('review-not-found');
-  return readReview(week, markdown);
+  return await attachPageTitlesToOne(readReview(week, markdown));
 }

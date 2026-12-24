@@ -19,6 +19,7 @@ import { truncateAllTables } from '../../../test/database-utils';
 import { ISSUER, readGrants, refusal, ToolCaller } from '../../../test/mcp-utils';
 import { createAppWithLocalPhotos, uploadPhoto } from '../../../test/photo-utils';
 import { readSentNotifications, stubPushService, subscribeDevice } from '../../../test/push-utils';
+import { readWideEvents } from '../../../test/wide-event-utils';
 import { createApp } from '../app';
 
 const DECEMBER = '2026-12-28T10:00:00+01:00';
@@ -268,6 +269,27 @@ describe('a vote still open', () => {
     });
     const changed = await third.assistant.call('set_task_limit', { task: TITLE, limit: 'daily' });
     expect(changed.text).not.toMatch(/"ownVote"|"votes"|refusal/u);
+  });
+});
+
+describe('a vote refused', () => {
+  it('logs the same event whether the assistant gave points or a refusal', async () => {
+    const admin = await connectAdmin('Mamie Gâteau', DECEMBER);
+    await proposeTask(admin.browser, { title: TITLE });
+    await proposeTask(admin.browser, { title: TITLE });
+    const events = [];
+    for (const [name, input] of [
+      ['vote_on_task', { task: TITLE, points: 73 }],
+      ['refuse_task', { task: TITLE }],
+    ] as const) {
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      expect(await admin.assistant.call(name, input)).toEqual(refusal('task-title-ambiguous'));
+      events.push(readWideEvents(write).at(-1));
+      write.mockRestore();
+    }
+    const [points, refused] = events.map((event) => event?.['mcp.thrown_stacks']);
+    expect(points).toEqual([expect.stringContaining('task-tool.service')]);
+    expect(refused).toEqual(points);
   });
 });
 

@@ -3,6 +3,10 @@ import english from './en.json';
 import french from './fr.json';
 import { areCataloguesInParity, diffCatalogues, listIdenticalValueKeys } from './i18n-parity.core';
 
+interface CatalogueTree {
+  readonly [key: string]: string | CatalogueTree;
+}
+
 /**
  * @Blueprint test-i18n-parity
  * @BlueprintName Catalogue Parity Test
@@ -20,6 +24,7 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'credits.stockfish.licence': 'GPL-3.0, the name of a licence',
   'credits.stockfish.name': 'the Stockfish name and its version number',
   'credits.wikipedia.licence': 'CC BY-SA 4.0, the name of a licence',
+  'decks.screen-sections.decks': 'deck, the word French players use',
   'drills.vision.tap.prompt': 'the name of a square',
   'games.cadence.blitz': 'blitz, the same word in French',
   'games.cadence.bullet': 'bullet, the word French players use',
@@ -64,6 +69,31 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
 const KEYS_IDENTICAL_IN_BOTH_LANGUAGES: readonly string[] = Object.keys(
   IDENTICAL_VALUE_REASON_BY_KEY,
 );
+
+const LONGEST_TEXT = 80;
+const PLACEHOLDER = /\{\{[^}]*\}\}|\$t\([^)]*\)/gu;
+const LICENCE_TEXTS = 'credits.';
+
+function listTexts(tree: CatalogueTree, prefix = ''): readonly (readonly [string, string])[] {
+  return Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === 'string'
+      ? [[prefix + key, value] as const]
+      : listTexts(value, `${prefix}${key}.`),
+  );
+}
+
+describe('the shipped texts', () => {
+  it.each([
+    ['English', english],
+    ['French', french],
+  ])('hold 80 characters at most in %s, the licence texts aside', (_language, catalogue) => {
+    const longKeys = listTexts(catalogue)
+      .filter(([key]) => !key.startsWith(LICENCE_TEXTS))
+      .filter(([, text]) => text.replaceAll(PLACEHOLDER, '').trim().length > LONGEST_TEXT)
+      .map(([key]) => key);
+    expect(longKeys).toEqual([]);
+  });
+});
 
 describe('diffCatalogues', () => {
   it('reports the shipped catalogues as being in parity', () => {

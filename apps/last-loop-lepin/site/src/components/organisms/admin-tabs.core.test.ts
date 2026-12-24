@@ -8,6 +8,7 @@ import {
   isRaceOverInPractice,
   isTabBlockedByMissingEdition,
   selectTabState,
+  isPasswordResetAlone,
 } from './admin-tabs.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -122,5 +123,13 @@ describe('selectEditionNeedingFinish', () => {
 
   it('returns the edition once every registered runner is out', () => {
     expect(selectEditionNeedingFinish(buildEdition(), 5, 0)?.slug).toBe('lepin-2026');
+  });
+});
+
+describe('isPasswordResetAlone', () => {
+  it('shows the temporary password alone on the entries tab without an edition', () => {
+    expect(isPasswordResetAlone('registrations', false)).toBe(true);
+    expect(isPasswordResetAlone('registrations', true)).toBe(false);
+    expect(isPasswordResetAlone('punch', false)).toBe(false);
   });
 });

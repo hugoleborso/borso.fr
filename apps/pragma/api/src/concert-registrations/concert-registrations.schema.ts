@@ -22,6 +22,7 @@ export const concertRegistrationTable = pgTable(
     comingForMemberId: uuid('coming_for_member_id'),
     wishedSongId: uuid('wished_song_id'),
     registeredAt: timestamp('registered_at', { withTimezone: true, mode: 'date' }).notNull(),
+    drawnAt: timestamp('drawn_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
     unique('concert_registration_session_canonical_email_unique').on(
@@ -59,6 +60,8 @@ export const registrationPatchSchema = z
     (answers) => answers.comingForMemberId !== undefined || answers.wishedTrackId !== undefined,
     { message: 'nothing to update' },
   );
+
+export const registrationDrawSchema = z.object({ replacesWinners: z.boolean() }).strict();
 
 export const announcementPatchSchema = z
   .object({

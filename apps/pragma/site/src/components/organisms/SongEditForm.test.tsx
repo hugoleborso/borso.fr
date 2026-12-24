@@ -59,6 +59,12 @@ const INSTRUMENTS = [
   { id: 'voice', name: 'Voice', icon: 'mic-vocal' },
 ] as const;
 
+const LINKS: SongDraftState['links'] = [
+  { url: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I', provider: 'youtube', comment: '' },
+];
+
+const DEEZER_TRACK_ID = '67238735';
+
 interface RenderOptions {
   readonly section?: SongEditSection;
   readonly onSubmit?: (value: SongDraftState) => Promise<void>;
@@ -78,7 +84,13 @@ function songEditForm(
         <SongEditForm
           isNew
           songId={undefined}
-          defaultValues={{ ...BLANK_SONG_DRAFT, title: 'Slow Burn', charts }}
+          defaultValues={{
+            ...BLANK_SONG_DRAFT,
+            title: 'Slow Burn',
+            charts,
+            links: LINKS,
+            deezerTrackId: DEEZER_TRACK_ID,
+          }}
           section={section}
           members={MEMBERS}
           instruments={INSTRUMENTS}
@@ -149,10 +161,38 @@ describe('SongEditForm', () => {
     expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Identity',
+      'Links',
       'Music',
-      'Comments',
+      'Chords',
+      'Notes',
       'Lineup',
     ]);
+  });
+
+  it('lists each link on one row in its own tab, with a delete button and no player', () => {
+    const showSection = renderForm(NO_SAVE_REFUSAL);
+    expect(screen.queryByRole('listitem')).toBeNull();
+
+    showSection('links');
+
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByText('YouTube')).toBeDefined();
+    expect(within(row).getByRole('button', { name: 'Delete' })).toBeDefined();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('shows the Deezer track in the Links tab and in no other', () => {
+    const showSection = renderForm(NO_SAVE_REFUSAL);
+    for (const section of ['identity', 'music', 'chords', 'notes', 'lineup'] as const) {
+      showSection(section);
+      expect(screen.queryByText(DEEZER_TRACK_ID)).toBeNull();
+    }
+
+    showSection('links');
+
+    expect(screen.getByText('Deezer track ID').parentElement?.textContent).toContain(
+      DEEZER_TRACK_ID,
+    );
   });
 
   it('keeps an unsaved value across tabs and saves the lineup with the rest of the song', async () => {
@@ -180,33 +220,30 @@ describe('SongEditForm', () => {
     });
   });
 
-  it('turns pasted chords above lyrics into a preview under the text box, with no ChordPro typed', async () => {
+  it('turns pasted chords above lyrics into a preview in the viewer, with no ChordPro typed', async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('Am     G\nHello there');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music' });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords' });
 
     await user.click(screen.getByRole('button', { name: 'Paste text' }));
 
-    const textBox = await screen.findByLabelText(
-      'Chords above the lyrics, as chord sites show them',
-    );
+    const textBox = await screen.findByLabelText('Chords and lyrics');
     expect(textBox).toHaveProperty('value', 'Am     G\nHello there');
     expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith('chord_chart_added', {
       source: 'paste',
       converted: true,
     });
-    const preview = await waitFor(() => screen.getByText('Chord chart', { selector: 'span' }));
-    expect(
-      textBox.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    const viewer = await screen.findByRole('dialog', { name: 'Chord chart' });
+    expect(viewer.querySelector('[data-text-viewer]')?.textContent).toContain('Hello there');
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('offers paste in words, photo and PDF as named icons, and no Deezer track field', () => {
-    renderForm(NO_SAVE_REFUSAL, { section: 'music' });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords' });
 
     expect(screen.getByRole('button', { name: 'Paste text' }).textContent).toBe('Paste text');
-    for (const name of ['Photo', 'PDF']) {
+    for (const name of ['Photo', 'PDF', 'Add a chart']) {
       const action = screen.getByRole('button', { name });
       expect(action.textContent).toBe('');
       expect(action.getAttribute('title')).toBe(name);
@@ -219,7 +256,7 @@ describe('SongEditForm', () => {
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     const readText = vi.spyOn(navigator.clipboard, 'readText');
     readText.mockResolvedValue('{title: Grid}\n[C]Hello');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords', onSubmit });
 
     await user.click(screen.getByRole('button', { name: 'Paste text' }));
     await user.click(screen.getByRole('button', { name: 'Add a chart' }));
@@ -230,6 +267,7 @@ describe('SongEditForm', () => {
     await user.click(within(second).getByRole('button', { name: 'Voice' }));
     await user.type(within(second).getByLabelText('Label (optional)'), 'Solo');
     await user.click(within(second).getByRole('button', { name: 'Move up' }));
+    expect(screen.getAllByRole('region')).toHaveLength(1);
     expect(
       within(screen.getByRole('region', { name: 'Chart 1' })).getByRole('button', {
         name: 'Move up',
@@ -254,7 +292,7 @@ describe('SongEditForm', () => {
   it('keeps a label typed while the photo of its card uploads', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords', onSubmit });
 
     const card = screen.getByRole('region', { name: 'Chart 1' });
     await user.upload(within(card).getByLabelText('Photo', { selector: 'input' }), PHOTO);
@@ -273,8 +311,9 @@ describe('SongEditForm', () => {
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     const kept = { ...BLANK_CHART_CARD, kind: 'chordpro', chordproText: '[C]Hello' } as const;
     const removed = { ...BLANK_CHART_CARD, cardId: 'chart-1' };
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit, charts: [kept, removed] });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords', onSubmit, charts: [kept, removed] });
 
+    await user.click(screen.getByRole('tab', { name: 'Chords 2' }));
     const second = screen.getByRole('region', { name: 'Chart 2' });
     await user.upload(within(second).getByLabelText('Photo', { selector: 'input' }), PHOTO);
     await user.click(within(second).getByRole('button', { name: 'Remove the chart' }));
@@ -289,7 +328,7 @@ describe('SongEditForm', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
     vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('[Am]Hello [G]there');
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', onSubmit });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords', onSubmit });
 
     await user.click(screen.getByRole('button', { name: 'Add a chart' }));
     const second = screen.getByRole('region', { name: 'Chart 2' });
@@ -305,7 +344,7 @@ describe('SongEditForm', () => {
       ...BLANK_CHART_CARD,
       cardId: String(index),
     }));
-    renderForm(NO_SAVE_REFUSAL, { section: 'music', charts: full });
+    renderForm(NO_SAVE_REFUSAL, { section: 'chords', charts: full });
 
     expect(screen.getByRole('button', { name: 'Add a chart' })).toHaveProperty('disabled', true);
     expect(screen.getByText('Up to 6 charts per song.')).toBeDefined();

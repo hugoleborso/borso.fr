@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nameFailedStatement, QUOTED_STATEMENT_MAX_LENGTH } from './failed-statement.utils.js';
+import {
+  attachMigration,
+  nameFailedStatement,
+  QUOTED_STATEMENT_MAX_LENGTH,
+  readFailedMigration,
+} from './failed-statement.utils.js';
 
 // @FollowsBlueprint test-pure-unit
 describe('nameFailedStatement', () => {
@@ -30,4 +35,23 @@ describe('nameFailedStatement', () => {
   it('hands back a thrown value that is not an Error as it came', () => {
     expect(nameFailedStatement('boom', '0001.sql', 'SELECT 1')).toBe('boom');
   });
+});
+
+describe('readFailedMigration', () => {
+  it('reads the migration a failed statement belongs to', () => {
+    const named = nameFailedStatement(new Error('boom'), '0001_song.sql', 'SELECT 1');
+    expect(readFailedMigration(named)).toBe('0001_song.sql');
+  });
+
+  it('reads the migration attached to an error, and leaves another thrown value as it came', () => {
+    expect(readFailedMigration(attachMigration(new Error('boom'), '0002.sql'))).toBe('0002.sql');
+    expect(attachMigration('boom', '0002.sql')).toBe('boom');
+  });
+
+  it.each([new Error('boom'), Object.assign(new Error('boom'), { migration: 7 }), 'boom'])(
+    'reads none from a failure outside a migration',
+    (error) => {
+      expect(readFailedMigration(error)).toBeUndefined();
+    },
+  );
 });

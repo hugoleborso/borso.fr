@@ -31,18 +31,23 @@
       "twelve-labours": "Les 12 travaux de Borso"
     },
     "date-request": {
-      "message": "La demande de date n’est plus disponible sur borso.fr - bisous quand même",
+      "message": "Plus de demande de date ici. Bisous quand même.",
       "close": "Fermer"
     }
   },
   "twelve-labours": {
     "project": {
       "label": "Le projet",
-      "description": "Douze défis par an, un par mois. Liste fixée en janvier, consignée au fil de l'année."
+      "description": "Douze défis par an, un par mois, fixés en janvier, consignés au fil de l'année."
     },
     "title": {
       "first-line": "Les douze",
       "second-line": "travaux"
+    },
+    "tabs": {
+      "label": "Mois ou année",
+      "month": "Le mois",
+      "year": "L'année"
     },
     "hero": {
       "edition-label": "Édition",
@@ -53,19 +58,11 @@
       "one-shot": "Ponctuels",
       "remaining": "Restants"
     },
-    "filmstrip": {
-      "heading": "L'année en douze chapitres",
-      "hint": "cliquer pour mettre en focus"
-    },
     "featured": {
-      "label": "Mois en focus · {{month}}/{{year}}",
       "score_one": "{{completed}} sur {{total}} abouti",
       "score_other": "{{completed}} sur {{total}} aboutis",
       "cover-alt": "Couverture {{month}}",
       "note": "« {{note}} »"
-    },
-    "footer": {
-      "credit": "borso.fr · les 12 travaux"
     },
     "status": {
       "done": "Réussi",
@@ -106,7 +103,7 @@
         "january": {
           "daily-sport": {
             "title": "Sport tous les jours",
-            "note": "Un blocage de dos au milieu du mois m'a coupé la série ; j'ai rattrapé des jours en février."
+            "note": "Dos bloqué au milieu du mois, série coupée ; j'ai rattrapé des jours en février."
           },
           "volleyball-spike": {
             "title": "Smasher correctement au volley"
@@ -141,7 +138,7 @@
         "june": {
           "monte-cristo": {
             "title": "Le Monte-Cristo (5 km nage)",
-            "note": "Course en mer annulée — 5 km en piscine à la place, puis vues sur les calanques."
+            "note": "Course en mer annulée : 5 km en piscine à la place, puis vues sur les calanques."
           }
         },
         "july": {
@@ -174,7 +171,7 @@
         "october": {
           "free-diving": {
             "title": "20 m en apnée",
-            "note": "10 m en fosse (max autorisé) ; 50 m en dynamique à côté. Génial — et plus facile que prévu."
+            "note": "10 m en fosse (max autorisé), 50 m en dynamique. Génial, plus facile que prévu."
           }
         },
         "november": {
@@ -206,7 +203,7 @@
         "february": {
           "early-nights": {
             "title": "Au lit à 23h, extinction 23h30 (6j/7)",
-            "note": "3 semaines sur 4. Sacrés changements de vie ; sympa de se lever sans réveil."
+            "note": "3 semaines sur 4. Sacrés changements de vie ; sympa de se lever sans réveil."
           },
           "pragma-dates": {
             "title": "Trouver et organiser 2 dates pour Pragma",
@@ -246,13 +243,13 @@
           },
           "montecristo": {
             "title": "Finir la Montecristo",
-            "note": "5 km de nage en eau libre à Marseille, avec Salomé. Le cou complètement KO en sortant."
+            "note": "5 km en eau libre à Marseille, avec Salomé. Le cou complètement KO en sortant."
           }
         },
         "july": {
           "half-marathon": {
             "title": "Sub-1h35 au semi",
-            "note": "Premier essai début juillet : explosé, coup de chaud. Objectif révisé de 1h30 à 1h35 pour la deuxième tentative fin juillet."
+            "note": "Début juillet : coup de chaud. De 1h30 à 1h35 pour l'essai de fin juillet."
           },
           "catan-championship": {
             "title": "Participer aux championnats de France de Catan"
@@ -294,15 +291,13 @@
     "brandmark": "Atelier Borso · Depuis 1999",
     "title": "Mondrian",
     "generator-tag": "— Générateur —",
-    "subtitle-before-de-stijl": "Un atelier pour composer à la manière de",
-    "subtitle-de-stijl": "De Stijl",
-    "subtitle-after-de-stijl": " : des rectangles, des couleurs primaires, et le silence bien choisi qui les sépare.",
     "rail": {
       "label": "Commandes de l'atelier",
       "open": "Atelier",
       "close": "Fermer"
     },
     "section": {
+      "legend": "Rubriques de l'atelier",
       "composition": "Composition",
       "palette": "Palette",
       "animation": "Animation"
@@ -420,15 +415,6 @@
     "action": {
       "compose": "Composer",
       "download": "Télécharger"
-    },
-    "credit": {
-      "heading": "Note d'atelier",
-      "body": "Chaque composition naît d'une seule graine.",
-      "hint-fine": "Appuyez sur espace pour en composer une autre",
-      "hint-coarse": "Touchez le tableau pour en composer un autre",
-      "tail-before-cascade": ". Restez sur une palette pour l'habiter ; passez en",
-      "tail-cascade": "Cascade",
-      "tail-after-cascade": "pour laisser la pièce se réorganiser toute seule."
     },
     "stage": {
       "work-number": "Composition · {{number}}",

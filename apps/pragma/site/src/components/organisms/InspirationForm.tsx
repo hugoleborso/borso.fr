@@ -15,24 +15,27 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
-import { HintText } from '../atoms/HintText';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { PassageSecondField } from '../molecules/PassageSecondField';
 import { SongActionRow } from '../molecules/PickableSongRow';
+import { SectionTabs } from '../molecules/SectionTabs';
 import { Sheet } from '../molecules/Sheet';
-import { formatDuration } from '../molecules/song-duration.utils';
 import {
   applyPickedHit,
   changeTitle,
   INSPIRATION_FORM_REFUSAL_KEY,
   INSPIRATION_SAVE_FAILURE_KEY,
+  INSPIRATION_FORM_STEPS,
   type InspirationFormRefusal,
+  type InspirationFormStep,
   type InspirationFormValues,
   type PickedDeezerHit,
   buildInspirationFields,
   readWholeSeconds,
   selectInspirationFormRefusal,
   shouldSearchDeezerFor,
+  STEP_BY_REFUSAL,
 } from './inspiration-form.core';
 import { YoutubePassagePlayer } from './YoutubePassagePlayer';
 
@@ -55,6 +58,7 @@ export function InspirationForm({
   onClose,
 }: InspirationFormProps): JSX.Element {
   const { t } = useTranslation();
+  const [step, setStep] = useState<InspirationFormStep>(isNew ? 'song' : 'passage');
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
   const [saveFailureKey, setSaveFailureKey] = useState<ParseKeys | null>(null);
   const [searchedTitle, setSearchedTitle] = useState('');
@@ -72,6 +76,7 @@ export function InspirationForm({
     onSubmit: async ({ value }) => {
       const valueRefusal = selectInspirationFormRefusal(value);
       setRefusal(valueRefusal);
+      if (valueRefusal !== null) setStep(STEP_BY_REFUSAL[valueRefusal]);
       setSaveFailureKey(null);
       const videoId = parseYoutubeVideoId(value.youtubeLink);
       if (valueRefusal !== null || videoId === null) return;
@@ -109,6 +114,7 @@ export function InspirationForm({
     form.setFieldValue(field, second);
   };
 
+  const failureKey = refusal === null ? saveFailureKey : INSPIRATION_FORM_REFUSAL_KEY[refusal];
   const sheetTitle = isNew ? t('inspirations.new') : t('inspirations.edit');
 
   return (
@@ -116,6 +122,20 @@ export function InspirationForm({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
+      failure={failureKey === null ? null : t(failureKey)}
+      subheader={
+        <SectionTabs
+          label={sheetTitle}
+          layout="stacked"
+          tabs={INSPIRATION_FORM_STEPS.map(({ value, labelKey, icon }) => ({
+            value,
+            label: t(labelKey),
+            icon,
+          }))}
+          value={step}
+          onChange={setStep}
+        />
+      }
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -131,7 +151,11 @@ export function InspirationForm({
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div
+        className="flex flex-col gap-3"
+        hidden={step !== 'song'}
+        onInvalidCapture={() => setStep('song')}
+      >
         <form.Subscribe
           selector={(state) => [state.values.title, state.values.deezerAlbumId] as const}
         >
@@ -209,6 +233,12 @@ export function InspirationForm({
             </label>
           )}
         </form.Field>
+      </div>
+      <div
+        className="flex flex-col gap-2"
+        hidden={step !== 'passage'}
+        onInvalidCapture={() => setStep('passage')}
+      >
         <form.Subscribe
           selector={(state) => [state.values.youtubeLink, state.values.title] as const}
         >
@@ -222,6 +252,7 @@ export function InspirationForm({
                 startSeconds={initialValues.startSeconds}
                 endSeconds={null}
                 isAutoplayed={false}
+                isCompact
                 onControl={rememberPlayerControl}
               />
             );
@@ -230,56 +261,26 @@ export function InspirationForm({
         <div className="grid grid-cols-2 gap-3">
           <form.Field name="startSeconds">
             {(field) => (
-              <div className="flex flex-col gap-1">
-                <label className={FIELD_CLASS}>
-                  <span>
-                    {t('inspirations.fields.start')}{' '}
-                    <span className="font-mono text-ink">{formatDuration(field.state.value)}</span>
-                  </span>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={String(field.state.value)}
-                    onChange={(event) => field.handleChange(readWholeSeconds(event.target.value))}
-                  />
-                </label>
-                <Button
-                  icon="play"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setSecondHere('startSeconds')}
-                >
-                  {t('inspirations.setStartHere')}
-                </Button>
-              </div>
+              <PassageSecondField
+                label={t('inspirations.fields.start')}
+                icon="play"
+                setHereLabel={t('inspirations.setStartHere')}
+                second={field.state.value}
+                onType={(typed) => field.handleChange(readWholeSeconds(typed))}
+                onSetHere={() => setSecondHere('startSeconds')}
+              />
             )}
           </form.Field>
           <form.Field name="endSeconds">
             {(field) => (
-              <div className="flex flex-col gap-1">
-                <label className={FIELD_CLASS}>
-                  <span>
-                    {t('inspirations.fields.end')}{' '}
-                    <span className="font-mono text-ink">{formatDuration(field.state.value)}</span>
-                  </span>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={String(field.state.value)}
-                    onChange={(event) => field.handleChange(readWholeSeconds(event.target.value))}
-                  />
-                </label>
-                <Button
-                  icon="pause"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setSecondHere('endSeconds')}
-                >
-                  {t('inspirations.setEndHere')}
-                </Button>
-              </div>
+              <PassageSecondField
+                label={t('inspirations.fields.end')}
+                icon="pause"
+                setHereLabel={t('inspirations.setEndHere')}
+                second={field.state.value}
+                onType={(typed) => field.handleChange(readWholeSeconds(typed))}
+                onSetHere={() => setSecondHere('endSeconds')}
+              />
             )}
           </form.Field>
         </div>
@@ -295,16 +296,6 @@ export function InspirationForm({
             </label>
           )}
         </form.Field>
-        {refusal === null ? null : (
-          <HintText tone="danger" role="alert">
-            {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
-          </HintText>
-        )}
-        {saveFailureKey === null ? null : (
-          <HintText tone="danger" role="alert">
-            {t(saveFailureKey)}
-          </HintText>
-        )}
       </div>
     </Sheet>
   );

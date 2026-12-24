@@ -17,10 +17,10 @@ export function GroupGameItem({ game, moment, replayName, onOpen, onReplay }: Gr
   const { t } = useTranslation('groups');
   const nameSeat = useSeatName();
   return (
-    <li className="bg-well rounded-panel flex h-12 items-center gap-2 pr-1 pl-2.5">
+    <li className="bg-well rounded-panel flex h-12 shrink-0 items-center gap-2 pr-1 pl-2.5">
       <button
         type="button"
-        className="font-display min-h-11 min-w-0 flex-1 truncate text-left text-sm"
+        className="focus-ring rounded-full min-h-11 min-w-0 flex-1 truncate text-left text-sm font-medium"
         onClick={onOpen}
       >
         {moment}
@@ -37,7 +37,7 @@ export function GroupGameItem({ game, moment, replayName, onOpen, onReplay }: Gr
       <button
         type="button"
         aria-label={replayName}
-        className="flex size-11 shrink-0 items-center justify-center"
+        className="focus-ring rounded-full flex size-11 shrink-0 items-center justify-center"
         onClick={onReplay}
       >
         <Play aria-hidden="true" className="size-5" />

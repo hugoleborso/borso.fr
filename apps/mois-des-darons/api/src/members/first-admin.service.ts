@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildPseudoKey } from '@domain/pseudo.core';
 import { findParameter } from '../helpers/secrets/parameter-store.adapter';
 import { readFirstAdminSetting } from './first-admin.environment';
@@ -23,6 +24,7 @@ async function findPseudoInParameter(parameterName: string): Promise<string | nu
 
 async function findFirstAdminPseudo(): Promise<string | null> {
   const setting = readFirstAdminSetting();
+  addWideEventFields({ 'first_admin.setting': setting.kind });
   if (setting.kind === 'none') return null;
   if (setting.kind === 'pseudo') return setting.pseudo;
   return await findPseudoInParameter(setting.parameterName);

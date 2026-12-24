@@ -312,7 +312,7 @@ if echo "$changed" | grep -qE '^infra/(cdk|shared)/'; then
   start_gate infra-shared pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base"
 fi
 
-if echo "$changed" | grep -qE '^(scripts|eslint-rules)/'; then
+if echo "$changed" | grep -qE '^(scripts|lint-rules)/'; then
   start_gate tooling pnpm exec vitest run --changed "$push_base"
 fi
 

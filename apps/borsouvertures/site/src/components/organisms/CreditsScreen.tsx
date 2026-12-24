@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/atoms/Button';
 import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { ExternalLink } from '@/components/atoms/ExternalLink';
+import { Modal } from '@/components/atoms/Modal';
 import { Panel } from '@/components/atoms/Panel';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { StatusItem } from '@/components/atoms/StatusItem';
@@ -74,12 +76,37 @@ const LICHESS_DATASET_URL = 'https://github.com/lichess-org/chess-openings';
 const WIKIPEDIA_ARTICLE_URL = 'https://en.wikipedia.org/wiki/Albin_Countergambit';
 const STOCKFISH_LICENCE_URL = `/${STOCKFISH_DISTRIBUTION.publicFolder}/${STOCKFISH_DISTRIBUTION.files.licence.fileName}`;
 
+function StockfishDigests() {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const title = t('credits.stockfish.digests');
+  return (
+    <>
+      <Button label={title} onActivate={() => setIsOpen(true)} />
+      {isOpen ? (
+        <Modal
+          title={title}
+          closeLabel={t('credits.stockfish.close-digests')}
+          isTextViewer
+          onClose={() => setIsOpen(false)}
+        >
+          <div className="flex flex-col font-mono text-xs break-all">
+            {listStockfishFiles().map((file) => (
+              <StatusItem key={file.fileName} label={file.fileName} value={file.sha256} />
+            ))}
+          </div>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
 // @FollowsBlueprint organism-table-dispatch
 export function CreditsScreen() {
   const { t } = useTranslation();
   const [shownSection, setShownSection] = useState<CreditsSection>('lichess');
   return (
-    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-4 short:gap-2 short:[&_section]:gap-2 w-full max-w-xl mx-auto">
       <DisplayTitle text={t('credits.title')} size="screen" />
       <SectionTabs
         tabs={CREDITS_SECTIONS.map((section) => ({
@@ -115,13 +142,17 @@ export function CreditsScreen() {
         </Panel>
       </TabPanel>
       <TabPanel idPrefix={CREDITS_TABS_ID} tabId="art" isSelected={shownSection === 'art'}>
-        {ART_CREDITS.map((credit) => (
-          <Panel key={credit.id} title={t(credit.nameKey)}>
-            <p className="font-bold">{t(credit.licenceKey)}</p>
-            <p className="max-w-[65ch]">{t(credit.descriptionKey)}</p>
-            <ExternalLink href={credit.url} label={t(credit.linkKey)} />
-          </Panel>
-        ))}
+        <ul aria-label={t('looks.credits.section')} className="flex flex-col gap-5">
+          {ART_CREDITS.map((credit) => (
+            <li key={credit.id}>
+              <Panel title={t(credit.nameKey)}>
+                <p className="font-bold">{t(credit.licenceKey)}</p>
+                <p className="max-w-[65ch]">{t(credit.descriptionKey)}</p>
+                <ExternalLink href={credit.url} label={t(credit.linkKey)} />
+              </Panel>
+            </li>
+          ))}
+        </ul>
       </TabPanel>
       <TabPanel
         idPrefix={CREDITS_TABS_ID}
@@ -136,14 +167,7 @@ export function CreditsScreen() {
             label={t('credits.stockfish.source-link', { tag: STOCKFISH_DISTRIBUTION.upstreamTag })}
           />
           <ExternalLink href={STOCKFISH_LICENCE_URL} label={t('credits.stockfish.licence-link')} />
-          <h3 className="text-sm font-bold uppercase tracking-[0.06em] text-ink-muted">
-            {t('credits.stockfish.digests')}
-          </h3>
-          <div className="flex flex-col font-mono text-xs break-all">
-            {listStockfishFiles().map((file) => (
-              <StatusItem key={file.fileName} label={file.fileName} value={file.sha256} />
-            ))}
-          </div>
+          <StockfishDigests />
         </Panel>
       </TabPanel>
     </div>

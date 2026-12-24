@@ -9,7 +9,7 @@ interface ChallengeBarStripProps {
 // @FollowsBlueprint atom-plain
 export function ChallengeBarStrip({ challenges, isActive }: ChallengeBarStripProps) {
   return (
-    <div className="mb-2 flex gap-[3px]">
+    <div className="flex gap-[3px]">
       {challenges.map((challenge) => (
         <div
           key={challenge.titleKey}

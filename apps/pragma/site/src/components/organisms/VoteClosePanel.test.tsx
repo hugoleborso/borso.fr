@@ -1,0 +1,70 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../i18n/i18n.setup';
+import { VoteClosePanel } from './VoteClosePanel';
+
+const SONGS = ['One', 'Two', 'Three'].map((title) => ({ id: title, title, artist: 'Band' }));
+const SONGS_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+
+// @FollowsBlueprint test-component-render
+describe('VoteClosePanel', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('splits kept and left-out songs in two counted tabs, with confirm and the warning on both', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <VoteClosePanel
+        proposal={[
+          { songId: 'One', points: 3, voterCount: 1, pointsByMember: {} },
+          { songId: 'Two', points: 3, voterCount: 1, pointsByMember: {} },
+        ]}
+        songsById={SONGS_BY_ID}
+        addableSongs={SONGS}
+        targetSongCount={1}
+        isClosing={false}
+        onClose={onClose}
+        onCancel={vi.fn()}
+      />,
+    );
+    const tooMany = 'Too many songs, because of ties. Remove the extra ones.';
+    expect(screen.getAllByRole('list')).toHaveLength(1);
+    expect(screen.queryByText('Three')).toBeNull();
+    expect(screen.getByText(tooMany)).toBeTruthy();
+
+    await user.click(screen.getByRole('tab', { name: 'Left out (1)' }));
+    expect(within(screen.getByRole('list')).getByText('Three')).toBeTruthy();
+    expect(screen.queryByText('One')).toBeNull();
+    expect(screen.getByText(tooMany)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Add a song' }));
+    expect(screen.getByRole('tab', { name: 'Kept (3)' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(['One', 'Two', 'Three']);
+  });
+
+  it('wraps a long title in both tabs, gives the buttons a line of their own, and lets nothing slide under the tabs', async () => {
+    const user = userEvent.setup();
+    render(
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={SONGS_BY_ID}
+        addableSongs={SONGS}
+        targetSongCount={1}
+        isClosing={false}
+        onClose={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const kept = screen.getByText('One');
+    expect(kept.classList.contains('break-words')).toBe(true);
+    expect(kept.closest('li')?.classList.contains('flex-wrap')).toBe(true);
+    expect(screen.getByRole('tablist').closest('.-mt-4')).toBeNull();
+    expect(screen.getByRole('list').closest('.sm\\:px-9')).not.toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
+    expect(screen.getByText('Two').classList.contains('break-words')).toBe(true);
+  });
+});

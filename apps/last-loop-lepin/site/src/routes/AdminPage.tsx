@@ -3,11 +3,13 @@ import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import {
   ADMIN_TABS,
   type AdminTabName,
   type EditionPanelTab,
+  isPasswordResetAlone,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
   selectEditionPanelTab,
@@ -24,7 +26,7 @@ import {
 } from '../components/organisms/navigation-styles';
 import { PasswordResetCard } from '../components/organisms/PasswordResetCard';
 import { PunchPanel } from '../components/organisms/PunchPanel';
-import { OrganiserBar } from '../components/organisms/OrganiserBar';
+import { OrganiserSignOutButton } from '../components/organisms/OrganiserSignOutButton';
 import { RegistrationConfigPanel } from '../components/organisms/RegistrationConfigPanel';
 import { RegistrationsPanel } from '../components/organisms/RegistrationsPanel';
 import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
@@ -35,7 +37,6 @@ import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
-import { revealOpenTab } from '../lib/open-tab.adapter';
 import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
@@ -46,6 +47,7 @@ interface EditionTabProps {
   readonly locale: string;
   readonly now: Date;
   readonly signedInEmail: string;
+  readonly isFinishPrompted: boolean;
 }
 
 // @FollowsBlueprint component-lookup-table
@@ -55,13 +57,13 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now }) => (
+  punch: ({ edition, ranked, now, isFinishPrompted }) => (
     <div className="contents" data-hides-bottom-navigation>
-      <PunchPanel edition={edition} ranked={ranked} now={now} />
+      <PunchPanel edition={edition} ranked={ranked} now={now} isFinishPrompted={isFinishPrompted} />
     </div>
   ),
-  'did-not-finish': ({ edition, ranked }) => (
-    <DidNotFinishPanel edition={edition} ranked={ranked} />
+  'did-not-finish': ({ edition, ranked, isFinishPrompted }) => (
+    <DidNotFinishPanel edition={edition} ranked={ranked} isFinishPrompted={isFinishPrompted} />
   ),
   corrections: ({ edition }) => <CorrectionPanel edition={edition} />,
 };
@@ -80,40 +82,36 @@ export function AdminPage() {
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
   const rankedWithRelays = [...ranked, ...relayRanked];
+  const editionNeedingFinish = selectEditionNeedingFinish(
+    edition,
+    rankedWithRelays.length,
+    countStandingRunners(rankedWithRelays),
+  );
+  const isPasswordResetOnly = isPasswordResetAlone(tab, edition !== null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
 
   return (
     <>
       <Show when={signedIn.isSuccess && account === null}>
-        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+        <Screen>
           <SignInPanel place="admin" />
-        </div>
+        </Screen>
       </Show>
       <Show when={account !== null && !isOrganiser}>
-        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+        <Screen>
           <Card>
             <CardBody className="text-ink-3">{t('admin.not-organiser')}</CardBody>
           </Card>
-        </div>
+        </Screen>
       </Show>
       <Show when={isOrganiser}>
-        <div className="flex flex-col gap-3 p-6 min-h-0">
-          <OrganiserBar />
-          {listPresent(
-            selectEditionNeedingFinish(edition, ranked.length, countStandingRunners(ranked)),
-          ).map((closingEdition) => (
-            <FinishRacePrompt
-              key={closingEdition.slug}
-              edition={closingEdition}
-              totalRunners={ranked.length}
-            />
-          ))}
+        <Screen width="full">
           <nav className={NAVIGATION_LIST_CLASS}>
             {ADMIN_TABS.map((entry) => (
               <button
                 key={entry.name}
-                ref={entry.name === tab ? revealOpenTab : undefined}
+                aria-pressed={entry.name === tab}
                 type="button"
                 className={clsx(
                   NAVIGATION_ITEM_CLASS,
@@ -126,7 +124,15 @@ export function AdminPage() {
                 {t(entry.labelKey)}
               </button>
             ))}
+            <OrganiserSignOutButton />
           </nav>
+          {listPresent(editionNeedingFinish).map((closingEdition) => (
+            <FinishRacePrompt
+              key={closingEdition.slug}
+              edition={closingEdition}
+              totalRunners={rankedWithRelays.length}
+            />
+          ))}
 
           <Show when={tab === 'setup'}>
             <SetupPanel currentEdition={edition} locale={i18n.language} now={now} />
@@ -149,15 +155,16 @@ export function AdminPage() {
                   locale={i18n.language}
                   now={now}
                   signedInEmail={account?.email ?? ''}
+                  isFinishPrompted={editionNeedingFinish !== null}
                 />
               );
             }),
           )}
 
-          <Show when={tab === 'registrations'}>
-            <PasswordResetCard />
+          <Show when={isPasswordResetOnly}>
+            <PasswordResetCard place="page" />
           </Show>
-        </div>
+        </Screen>
       </Show>
     </>
   );

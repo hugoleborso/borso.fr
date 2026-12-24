@@ -102,7 +102,7 @@ async function readText(): Promise<string | null> {
 **Proposed:** two changes would make the race impossible rather than
 discouraged. Read the file at submit through `FormData` from the form element,
 so no component state holds it, and show the byte count from `File.size`,
-which is synchronous. Then a lint rule under `eslint-rules/` refuses a call to
+which is synchronous. Then a lint rule under `lint-rules/` refuses a call to
 `.text()` or `.arrayBuffer()` inside an `onChange` handler of a form field.
 Together they leave no place where content read at pick time can reach a
 submit.

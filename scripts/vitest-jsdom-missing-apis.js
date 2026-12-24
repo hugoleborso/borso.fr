@@ -11,6 +11,16 @@ if (typeof globalThis.AnimationEvent === 'undefined') {
   globalThis.AnimationEvent = JsdomAnimationEvent;
 }
 
+if (globalThis.Range !== undefined && globalThis.Range.prototype.getClientRects === undefined) {
+  globalThis.Range.prototype.getClientRects = () => [];
+}
+
+if (globalThis.Document !== undefined && !('fonts' in globalThis.Document.prototype)) {
+  globalThis.Document.prototype.fonts = Object.assign(new EventTarget(), {
+    ready: Promise.resolve(),
+  });
+}
+
 class StillResizeObserver {
   observe() {}
   unobserve() {}

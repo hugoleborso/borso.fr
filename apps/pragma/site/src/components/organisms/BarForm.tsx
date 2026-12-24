@@ -2,11 +2,10 @@ import { BAR_NAME_MAX_LENGTH, BAR_NOTES_MAX_LENGTH } from '@domain/bar-profile.c
 /** @Feature bars */
 
 import { useForm } from '@tanstack/react-form';
-import type { JSX, ReactNode } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
-import { Input } from '../atoms/Input';
 import {
   AvailableSupportField,
   type BarOwnerOption,
@@ -14,9 +13,15 @@ import {
   BarStatusField,
   ConcertMoodField,
 } from '../molecules/BarQualificationFields';
+import { LabelledTextInput } from '../molecules/LabelledTextInput';
+import { SectionTabs } from '../molecules/SectionTabs';
+import { BarPlaceSheet } from '../molecules/BarPlaceSheet';
 import { Sheet } from '../molecules/Sheet';
+import { WrappingEmailField } from '../molecules/WrappingEmailField';
 import {
+  BAR_FORM_PARTS,
   type BarFormInitial,
+  type BarFormPart,
   type BarFormSubmitPayload,
   type BarFormValues,
   barFormValuesSchema,
@@ -33,30 +38,14 @@ interface BarFormProps {
   readonly onCopyMessage: (barName: string) => void;
   readonly onSubmit: (id: string | null, payload: BarFormSubmitPayload) => void;
   readonly onCancel: () => void;
-  readonly leading?: ReactNode;
+  readonly placeSearch?: ReactNode;
+  readonly failure: string | null;
 }
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
 const NOTES_ROWS = 3;
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
 const PAIR_CLASS = 'grid grid-cols-2 gap-3';
-const QUALIFICATION_CLASS = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
-const GROUP_CLASS = 'flex flex-col gap-4 border-t border-rule pt-4';
-
-function LabelledField(props: {
-  readonly id: string;
-  readonly label: string;
-  readonly children: ReactNode;
-}): JSX.Element {
-  return (
-    <div className={FIELD_CLASS}>
-      <label className={FIELD_LABEL_CLASS} htmlFor={props.id}>
-        {props.label}
-      </label>
-      {props.children}
-    </div>
-  );
-}
 
 /**
  * @Blueprint route-form
@@ -71,9 +60,12 @@ export function BarForm({
   onCopyMessage,
   onSubmit,
   onCancel,
-  leading,
+  placeSearch = null,
+  failure,
 }: BarFormProps): JSX.Element {
   const { t } = useTranslation();
+  const [part, setPart] = useState<BarFormPart>('bar');
+  const [isSearchingPlace, setIsSearchingPlace] = useState(placeSearch !== null);
   const defaultValues: BarFormValues = {
     name: initial.name,
     status: initial.status,
@@ -93,9 +85,18 @@ export function BarForm({
     onSubmit: ({ value }) => {
       onSubmit(initial.id, buildBarPayloadFromFormValues(value));
     },
+    onSubmitInvalid: () => setPart('bar'),
   });
   const titleKind = selectBarFormTitleKind(initial);
   const title = { new: t('bars.newBar'), existing: initial.name }[titleKind];
+
+  if (isSearchingPlace) {
+    return (
+      <BarPlaceSheet title={title} onTypeName={() => setIsSearchingPlace(false)} onClose={onCancel}>
+        {placeSearch}
+      </BarPlaceSheet>
+    );
+  }
 
   return (
     <Sheet
@@ -103,6 +104,20 @@ export function BarForm({
       label={title}
       isTitleARecordName={titleKind === 'existing'}
       onClose={onCancel}
+      failure={failure}
+      subheader={
+        <SectionTabs
+          label={title}
+          layout="stacked"
+          tabs={BAR_FORM_PARTS.map(({ value, labelKey, icon }) => ({
+            value,
+            label: t(labelKey),
+            icon,
+          }))}
+          value={part}
+          onChange={setPart}
+        />
+      }
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -138,155 +153,143 @@ export function BarForm({
         </>
       }
     >
-      <div className="flex flex-col gap-4">
-        {leading}
-        <LabelledField id="bar-name" label={t('bars.name')}>
+      <div
+        className="flex flex-col gap-3"
+        hidden={part !== 'bar'}
+        onInvalidCapture={() => setPart('bar')}
+      >
+        <div className="grid grid-cols-[2fr_1fr] gap-3">
           <form.Field name="name">
             {(field) => (
-              <Input
+              <LabelledTextInput
                 id="bar-name"
+                label={t('bars.name')}
                 data-sheet-focus
                 type="text"
-                autoComplete="off"
-                value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
-                onBlur={field.handleBlur}
                 required
                 maxLength={BAR_NAME_MAX_LENGTH}
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
               />
             )}
           </form.Field>
-        </LabelledField>
-        <div className={PAIR_CLASS}>
-          <div className={FIELD_CLASS}>
-            <form.Field name="status">
-              {(field) => (
-                <BarStatusField
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </div>
-          <div className={FIELD_CLASS}>
-            <form.Field name="ownerMemberId">
-              {(field) => (
-                <BarOwnerField
-                  owners={owners}
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </div>
+          <form.Field name="capacity">
+            {(field) => (
+              <LabelledTextInput
+                id="bar-capacity"
+                label={t('bars.capacity')}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
         </div>
         <div className={PAIR_CLASS}>
-          <LabelledField id="bar-city" label={t('bars.city')}>
-            <form.Field name="city">
-              {(field) => (
-                <Input
-                  id="bar-city"
-                  type="text"
-                  autoComplete="off"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </LabelledField>
-          <LabelledField id="bar-capacity" label={t('bars.capacity')}>
-            <form.Field name="capacity">
-              {(field) => (
-                <Input
-                  id="bar-capacity"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </LabelledField>
+          <form.Field name="status">
+            {(field) => (
+              <BarStatusField
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
+          <form.Field name="ownerMemberId">
+            {(field) => (
+              <BarOwnerField
+                owners={owners}
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
         </div>
-        <div className={QUALIFICATION_CLASS}>
-          <div className={FIELD_CLASS}>
-            <form.Field name="concertMood">
-              {(field) => (
-                <ConcertMoodField
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </div>
-          <div className={FIELD_CLASS}>
-            <form.Field name="availableSupport">
-              {(field) => (
-                <AvailableSupportField
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </div>
+        <div className={PAIR_CLASS}>
+          <form.Field name="city">
+            {(field) => (
+              <LabelledTextInput
+                id="bar-city"
+                label={t('bars.city')}
+                type="text"
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
+          <form.Field name="concertMood">
+            {(field) => (
+              <ConcertMoodField
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            )}
+          </form.Field>
         </div>
-        <div className={GROUP_CLASS}>
-          <LabelledField id="bar-contact" label={t('bars.contactName')}>
-            <form.Field name="contactName">
-              {(field) => (
-                <Input
-                  id="bar-contact"
-                  type="text"
-                  autoComplete="off"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-              )}
-            </form.Field>
-          </LabelledField>
-          <div className={PAIR_CLASS}>
-            <LabelledField id="bar-phone" label={t('bars.contactPhone')}>
-              <form.Field name="contactPhone">
-                {(field) => (
-                  <Input
-                    id="bar-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="off"
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onBlur={field.handleBlur}
-                  />
-                )}
-              </form.Field>
-            </LabelledField>
-            <LabelledField id="bar-email" label={t('bars.contactEmail')}>
-              <form.Field name="contactEmail">
-                {(field) => (
-                  <Input
-                    id="bar-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="off"
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onBlur={field.handleBlur}
-                  />
-                )}
-              </form.Field>
-            </LabelledField>
-          </div>
-        </div>
-        <LabelledField id="bar-notes" label={t('bars.notes')}>
+        <form.Field name="availableSupport">
+          {(field) => (
+            <AvailableSupportField
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
+      </div>
+      <div
+        className="flex flex-col gap-3"
+        hidden={part !== 'contact'}
+        onInvalidCapture={() => setPart('contact')}
+      >
+        <form.Field name="contactName">
+          {(field) => (
+            <LabelledTextInput
+              id="bar-contact"
+              label={t('bars.contactName')}
+              type="text"
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
+        <form.Field name="contactPhone">
+          {(field) => (
+            <LabelledTextInput
+              id="bar-phone"
+              label={t('bars.contactPhone')}
+              type="tel"
+              inputMode="tel"
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
+        <form.Field name="contactEmail">
+          {(field) => (
+            <WrappingEmailField
+              id="bar-email"
+              label={t('bars.contactEmail')}
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+            />
+          )}
+        </form.Field>
+      </div>
+      <div hidden={part !== 'notes'}>
+        <div className={FIELD_CLASS}>
+          <label className={FIELD_LABEL_CLASS} htmlFor="bar-notes">
+            {t('bars.notes')}
+          </label>
           <form.Field name="notes">
             {(field) => (
               <AutoGrowTextarea
@@ -300,7 +303,7 @@ export function BarForm({
               />
             )}
           </form.Field>
-        </LabelledField>
+        </div>
       </div>
     </Sheet>
   );

@@ -44,6 +44,7 @@ import {
   updateSong,
 } from './songs.repository';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
 
 type SongMasteryToolView = Awaited<ReturnType<typeof readSongMasteryForTool>>;
@@ -87,7 +88,9 @@ function valuesFromCreate(input: SongCreateInput): SongInsertShape {
 }
 
 export async function getSongs(): Promise<SongRow[]> {
-  return await listSongsNewestFirst();
+  const songs = await listSongsNewestFirst();
+  addWideEventFields({ 'song.listed': songs.length });
+  return songs;
 }
 
 async function withResolvedSpotifyTrack<Input extends SpotifyResolvable>(
@@ -116,6 +119,7 @@ async function refuseTakenDeezerTrack(
   if (!isUniqueViolation(error) || deezerTrackId == null) throw error;
   const holder = await findSongByDeezerTrackId(deezerTrackId);
   if (holder === null || holder.id === writtenSongId) throw error;
+  addWideEventFields({ 'song.track_holder_id': holder.id });
   return { kind: 'deezer-track-taken', holder };
 }
 
@@ -125,7 +129,9 @@ export async function insertSongWithoutNotice(
 ): Promise<SongCreateOutcome> {
   const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
   try {
-    return { kind: 'ok', song: await insertSong(values) };
+    const song = await insertSong(values);
+    addWideEventFields({ 'song.id': song.id, 'song.origin': song.origin });
+    return { kind: 'ok', song };
   } catch (error) {
     return await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
   }
@@ -181,6 +187,7 @@ export async function patchSong(
 ): Promise<
   { kind: 'ok'; song: SongRow } | { kind: 'empty' } | { kind: 'not-found' } | DeezerTrackTaken
 > {
+  addWideEventFields({ 'song.id': id, 'song.changed': Object.keys(input) });
   if (Object.keys(input).length === 0) return { kind: 'empty' };
   const previous = input.defaultLineup === undefined ? null : await findSongById(id);
   let song: SongRow | null;
@@ -228,6 +235,7 @@ export async function readSongForTool(
 }
 
 export async function removeSong(id: string): Promise<DeletionOutcome> {
+  addWideEventFields({ 'song.id': id });
   const deletion = await deleteSongWithCascade(id);
   await deleteAudioOfDeletedSong(deletion.takeObjectKeys);
   return deletion.outcome;

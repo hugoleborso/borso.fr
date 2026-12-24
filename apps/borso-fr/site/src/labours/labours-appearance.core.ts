@@ -4,7 +4,6 @@ import {
   ABANDONED_BAR_ON_LIGHT,
   ACCENT,
   ACTIVE_INNER_RULE,
-  DASH_RULE,
   FAILURE_BAR,
   FAILURE_INK,
   INK,
@@ -132,7 +131,6 @@ export function selectProofIcon(type: ProofType): string {
 export interface FilmstripCardColors {
   background: string;
   color: string;
-  innerRuleColor: string;
   secondaryOpacity: number;
 }
 
@@ -140,28 +138,17 @@ const FILMSTRIP_CARD_COLORS: Readonly<Record<`${boolean}`, FilmstripCardColors>>
   true: {
     background: INK,
     color: PAPER,
-    innerRuleColor: ACTIVE_INNER_RULE,
     secondaryOpacity: 0.7,
   },
   false: {
     background: TRANSPARENT,
     color: INK,
-    innerRuleColor: DASH_RULE,
     secondaryOpacity: 0.55,
   },
 };
 
 export function selectFilmstripCardColors(isActive: boolean): FilmstripCardColors {
   return FILMSTRIP_CARD_COLORS[`${isActive}`];
-}
-
-const FEATURED_ARTICLE_CLASS: Readonly<Record<`${boolean}`, string>> = {
-  true: 'grid-cols-1 labours-stack:grid-cols-[320px_minmax(0,1fr)]',
-  false: 'grid-cols-1 labours-stack:grid-cols-[minmax(0,1fr)]',
-};
-
-export function selectFeaturedArticleClassName(hasCover: boolean): string {
-  return FEATURED_ARTICLE_CLASS[`${hasCover}`];
 }
 
 const FILMSTRIP_CARD_BORDER_CLASS: Readonly<Record<`${boolean}`, string>> = {

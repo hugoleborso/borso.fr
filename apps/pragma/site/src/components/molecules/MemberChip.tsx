@@ -11,7 +11,7 @@ export interface MemberChipProps {
   nameClassName?: string;
 }
 
-const DEFAULT_NAME_CLASS = 'min-w-0 truncate text-meta font-medium text-ink';
+const DEFAULT_NAME_CLASS = 'min-w-0 break-words text-meta font-medium text-ink';
 
 // @FollowsBlueprint molecule-presentational
 export function MemberChip({
@@ -33,7 +33,7 @@ export function MemberChip({
     );
   }
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
       <Avatar
         initials={memberInitial(memberName)}
         color={memberColor}

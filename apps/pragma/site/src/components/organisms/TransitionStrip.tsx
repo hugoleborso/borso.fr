@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../molecules/ListRow';
+import { ReadableText } from '../molecules/ReadableText';
 import type { TransitionView } from './transition-view.core';
 
 export interface TransitionStripProps {
@@ -13,39 +14,42 @@ export interface TransitionStripProps {
   readonly onOpenNote: () => void;
 }
 
-const LINE_CLASS = 'min-h-11 gap-2 px-2 py-1 text-meta';
-
 // @FollowsBlueprint organism-presentational
 export function TransitionStrip({ view, note, onOpenNote }: TransitionStripProps): JSX.Element {
   const { t } = useTranslation();
   const hasNote = note.length > 0;
   const isRisky = view.kind === 'risky';
   return (
-    <ListRow
-      onClick={onOpenNote}
-      aria-label={hasNote ? t('setlist.editTransitionNote') : t('setlist.noteTransition')}
-      isChevronShown={false}
+    <div
       data-transition-line
       data-transition-risky={isRisky ? true : undefined}
-      className={LINE_CLASS}
+      className="relative isolate flex items-center gap-1 px-2 text-meta"
     >
-      <Icon
-        name={isRisky ? 'warn' : hasNote ? 'edit' : 'plus'}
-        className={composeClassName('shrink-0', isRisky ? 'text-warn' : 'text-ink-faint')}
-      />
-      {isRisky ? (
-        <span className="shrink-0 text-label font-semibold tracking-wider text-warn uppercase">
-          {t('setlist.transitionRisky')}
-        </span>
-      ) : null}
-      <span
-        className={composeClassName(
-          'min-w-0 flex-1 text-left',
-          hasNote ? 'font-display text-pencil italic' : 'text-ink-faint',
-        )}
+      <ListRow
+        onClick={onOpenNote}
+        aria-label={hasNote ? t('setlist.editTransitionNote') : t('setlist.noteTransition')}
+        isChevronShown={false}
+        isCoveringItsRow
+        className="w-auto min-w-7 shrink-0 gap-2"
       >
-        {hasNote ? note : t('setlist.noteTransition')}
-      </span>
-    </ListRow>
+        <Icon
+          name={isRisky ? 'warn' : hasNote ? 'edit' : 'plus'}
+          className={composeClassName('shrink-0', isRisky ? 'text-warn' : 'text-ink-faint')}
+        />
+        {isRisky ? (
+          <span className="shrink-0 text-label font-semibold tracking-wider text-warn uppercase">
+            {t('setlist.transitionRisky')}
+          </span>
+        ) : null}
+        {hasNote ? null : <span className="text-ink-faint">{t('setlist.noteTransition')}</span>}
+      </ListRow>
+      {hasNote ? (
+        <ReadableText
+          name={t('setlist.transitionCommentTitle')}
+          text={note}
+          className="flex-1 font-display text-pencil italic"
+        />
+      ) : null}
+    </div>
   );
 }

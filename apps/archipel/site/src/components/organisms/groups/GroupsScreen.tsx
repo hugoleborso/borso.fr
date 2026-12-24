@@ -1,11 +1,12 @@
 import { PageShell } from '@site/components/atoms/PageShell';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { GroupRow } from '@site/components/molecules/groups/GroupRow';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { useMe } from '@site/lib/account/account.queries';
 import { useMyGroups } from '@site/lib/groups/groups.queries';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CreateGroupForm } from './CreateGroupForm';
@@ -32,21 +33,16 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         aside={
           canCreate ? (
             <TableButton
-              tone={isCreating ? 'paper' : 'primary'}
+              tone="primary"
               size="square"
-              label={isCreating ? t('create.close') : t('create.open')}
-              onPress={() => setIsCreating(!isCreating)}
+              label={t('create.open')}
+              onPress={() => setIsCreating(true)}
             >
-              {isCreating ? (
-                <X aria-hidden="true" className="size-[22px]" />
-              ) : (
-                <Plus aria-hidden="true" className="size-[22px]" strokeWidth={3} />
-              )}
+              <Plus aria-hidden="true" className="size-[22px]" strokeWidth={3} />
             </TableButton>
           ) : null
         }
       />
-      {isCreating && canCreate ? <CreateGroupForm onCreated={onOpenGroup} /> : null}
       {groups.isError ? (
         <div
           role="alert"
@@ -58,7 +54,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           </TableButton>
         </div>
       ) : null}
-      {groups.isSuccess && groups.data.length === 0 && !isCreating ? (
+      {groups.isSuccess && groups.data.length === 0 ? (
         <p className="text-ink-soft py-8 text-center text-balance">
           {t(canCreate ? 'list.empty' : 'list.emptyWithoutSession')}
         </p>
@@ -73,6 +69,11 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           />
         ))}
       </ul>
+      {isCreating && canCreate ? (
+        <SheetPanel dim="light" label={t('create.open')} onDismiss={() => setIsCreating(false)}>
+          <CreateGroupForm onCreated={onOpenGroup} />
+        </SheetPanel>
+      ) : null}
     </PageShell>
   );
 }

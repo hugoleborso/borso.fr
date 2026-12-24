@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { SceneStage } from '../../components/atoms/SceneStage';
+import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
 import { Icon } from '../../components/atoms/Icon';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -189,11 +190,9 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
               {' · '}
               {setlistName}
             </p>
-            <h2 className="font-display text-stage-title sm:text-stage-hero text-stage-ink m-0 mt-1 truncate">
-              {headline.title ?? t('scene.unknownSong')}
-            </h2>
+            <SceneTitle title={headline.title ?? t('scene.unknownSong')} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
-              {headline.artist === '' ? null : <span>{headline.artist}</span>}
+              {headline.artist === '' ? null : <span className="min-w-0">{headline.artist}</span>}
               {headline.tonalityLabel === null ? null : (
                 <span className="font-mono text-stage-ink">{headline.tonalityLabel}</span>
               )}
@@ -238,6 +237,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
 
       <div
         ref={attachSceneScrollBody}
+        data-text-viewer
         {...swipeHandlers}
         className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
         style={{ fontSize: `${preferences.fontSizePx}px` }}

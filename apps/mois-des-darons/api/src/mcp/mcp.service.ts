@@ -1,3 +1,4 @@
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { Context } from 'hono';
 import type { z } from 'zod';
 import { readAccountOrigins } from '../accounts/accounts.environment';
@@ -20,6 +21,7 @@ async function runToolAs(
   input: ToolInput,
 ): Promise<object> {
   const isAdminTool = tool.audience === 'admin';
+  addWideEventFields({ 'mcp.tool_audiences': [tool.audience] });
   if (isAdminTool) await assertIsAdmin(actor.viewerId);
   return await tool.run(input, actor);
 }

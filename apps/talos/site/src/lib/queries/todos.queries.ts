@@ -19,6 +19,7 @@ import {
   TODO_DELETED_TOAST,
   TODO_RESTORED_TOAST,
 } from './mutation-toasts.core';
+import { nameTodos } from './named-texts.core';
 
 const TODOS_WRITE_SCOPE = { id: 'todos-writes' } as const;
 
@@ -32,6 +33,9 @@ function selectTodoEndpoint(list: TodoListName) {
 }
 
 type TodosResponse = InferResponseType<typeof api.api.todos.$get, 200>;
+export type NamedTodo = ReturnType<
+  typeof nameTodos<TodosResponse['items'][number]>
+>['items'][number];
 type TodoCreation = Parameters<typeof api.api.todos.$post>[0]['json'];
 type TodoRestoration = Parameters<typeof api.api.todos.restorations.$post>[0]['json'];
 
@@ -39,6 +43,7 @@ type TodoRestoration = Parameters<typeof api.api.todos.restorations.$post>[0]['j
 export function useTodos(list: TodoListName) {
   return useQuery({
     queryKey: todoKeys.list(list),
+    select: nameTodos,
     queryFn: async () => {
       const response = await selectTodoEndpoint(list).$get();
       if (!response.ok) throw new ApiError(response.status, `todos ${response.status}`, null);

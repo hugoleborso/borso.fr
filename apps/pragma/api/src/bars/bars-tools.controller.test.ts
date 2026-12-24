@@ -69,6 +69,16 @@ describe('bars tools (back-e2e)', () => {
     expect(await callTool(band.assistant, 'save_bar', { bar: unknownId, name: 'x' })).toEqual(
       refusal('not-found'),
     );
+    expect(
+      await callTool(band.assistant, 'save_bar', { bar: bar.id, ownerMemberId: unknownId }),
+    ).toEqual(refusal('assignee-not-found'));
+    expect(
+      await callTool(band.assistant, 'save_bar', {
+        name: 'Le Zinc',
+        status: 'lead',
+        ownerMemberId: unknownId,
+      }),
+    ).toEqual(refusal('assignee-not-found'));
     expect(await callTool(band.assistant, 'delete', { kind: 'bar', id: unknownId })).toEqual(
       refusal('not-found'),
     );

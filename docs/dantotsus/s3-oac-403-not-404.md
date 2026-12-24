@@ -109,7 +109,7 @@ OAC origin without the grant and no check sees it.
 `S3BucketOrigin.withOriginAccessControl(bucket, { originAccessLevels: [AccessLevel.READ, AccessLevel.LIST] })`,
 the option CDK documents for this exact case. `StaticSite`, `PhotosCdn` and
 `SharedStack` (which already imports `@borso/infra`) call it and delete their own
-policy code. Then a rule under `eslint-rules/` refuses
+policy code. Then a rule under `lint-rules/` refuses
 `withOriginAccessControl` outside the helper, so no distribution can get an OAC
 origin that answers 403 for a missing key. Whether the CDK option scopes the
 grant to the distribution as the current `aws:SourceArn` condition does is

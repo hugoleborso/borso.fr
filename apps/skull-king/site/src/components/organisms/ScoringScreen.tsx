@@ -24,6 +24,7 @@ import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { ScreenHeader } from '../atoms/ScreenHeader';
+import { ScrollList } from '../atoms/ScrollList';
 import { TrickTally } from '../atoms/TrickTally';
 import { DiscardToggles } from '../molecules/DiscardToggles';
 import { ResultCard } from './ResultCard';
@@ -59,8 +60,8 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
   const check = selectRoundCheck({ ...round, entries: roundEntries });
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      <header className="px-4 pt-4 pb-3">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <ScreenHeader title={t('common.round', { number: roundNumber })}>
           <div className="flex gap-2">
             <Button
@@ -79,103 +80,108 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
         </ScreenHeader>
       </header>
 
-      <div className="flex flex-1 flex-col gap-2 px-4 pb-2">
+      <ScrollList className="flex flex-1 flex-col gap-2 px-4 pt-0 pb-2">
         {game.players.map((player, seat) => {
           const entry = roundEntries[seat];
           if (entry === undefined) return null;
           return (
-            <ResultCard
-              key={player.id}
-              player={player}
-              entry={entry}
-              cardCount={round.cardCount}
-              isHarryLocked={isHarryLocked(roundEntries, entry)}
-              isRascalLocked={isRascalLocked(roundEntries, entry)}
-              onToggle={() => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: selectMadeToggleEdit(readLatest(player.id, entry)),
-                });
-              }}
-              onStepTricks={(direction) => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: selectMissedTricksStepEdit(
-                    readLatest(player.id, entry),
-                    direction,
-                    round.cardCount,
-                  ),
-                });
-              }}
-              onAddBonus={(kind) => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: { bonuses: addBonus(readLatest(player.id, entry).bonuses, kind) },
-                });
-              }}
-              onRemoveBonus={(kind) => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: { bonuses: removeBonus(readLatest(player.id, entry).bonuses, kind) },
-                });
-              }}
-              onAdjustBid={(picked) => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: {
-                    bidAdjustment: selectNextBidAdjustment(
-                      readLatest(player.id, entry).bidAdjustment,
-                      picked,
+            <li key={player.id}>
+              <ResultCard
+                player={player}
+                entry={entry}
+                cardCount={round.cardCount}
+                isHarryLocked={isHarryLocked(roundEntries, entry)}
+                isRascalLocked={isRascalLocked(roundEntries, entry)}
+                onToggle={() => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: selectMadeToggleEdit(readLatest(player.id, entry)),
+                  });
+                }}
+                onStepTricks={(direction) => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: selectMissedTricksStepEdit(
+                      readLatest(player.id, entry),
+                      direction,
+                      round.cardCount,
                     ),
-                  },
-                });
-              }}
-              onStepRascalBet={(step) => {
-                writeEntry.mutate({
-                  roundNumber,
-                  playerId: player.id,
-                  edit: { rascalBet: stepRascalBet(readLatest(player.id, entry).rascalBet, step) },
-                });
-              }}
-            />
+                  });
+                }}
+                onAddBonus={(kind) => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: { bonuses: addBonus(readLatest(player.id, entry).bonuses, kind) },
+                  });
+                }}
+                onRemoveBonus={(kind) => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: { bonuses: removeBonus(readLatest(player.id, entry).bonuses, kind) },
+                  });
+                }}
+                onAdjustBid={(picked) => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: {
+                      bidAdjustment: selectNextBidAdjustment(
+                        readLatest(player.id, entry).bidAdjustment,
+                        picked,
+                      ),
+                    },
+                  });
+                }}
+                onStepRascalBet={(step) => {
+                  writeEntry.mutate({
+                    roundNumber,
+                    playerId: player.id,
+                    edit: {
+                      rascalBet: stepRascalBet(readLatest(player.id, entry).rascalBet, step),
+                    },
+                  });
+                }}
+              />
+            </li>
           );
         })}
+      </ScrollList>
+
+      <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
         <ErrorNote
           code={readRejectionCode(writeEntry.error ?? writeRound.error ?? movePhase.error)}
         />
-      </div>
-
-      <footer className="sticky bottom-0 flex items-center gap-2 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
-        <TrickTally
-          counted={check.counted}
-          expected={check.expected}
-          isBalanced={check.isBalanced}
-          label={t('scoring.tally', { counted: check.counted, expected: check.expected })}
-          size="large"
-        />
-        <DiscardToggles
-          round={round}
-          onChange={(edit) => {
-            writeRound.mutate({ roundNumber, edit });
-          }}
-        />
-        <Button
-          variant="primary"
-          aria-label={check.isBalanced ? t('scoring.close') : t('scoring.closeBlocked')}
-          disabled={!check.isBalanced}
-          className="flex-1"
-          onClick={() => {
-            movePhase.mutate(selectClosingMove(roundNumber));
-            onRoundClosed();
-          }}
-        >
-          <Glyph name="check" className="size-6.5" strokeWidth={3} />
-        </Button>
+        <div className="flex items-center gap-2">
+          <TrickTally
+            counted={check.counted}
+            expected={check.expected}
+            isBalanced={check.isBalanced}
+            label={t('scoring.tally', { counted: check.counted, expected: check.expected })}
+            size="large"
+          />
+          <DiscardToggles
+            round={round}
+            onChange={(edit) => {
+              writeRound.mutate({ roundNumber, edit });
+            }}
+          />
+          <Button
+            variant="primary"
+            aria-label={check.isBalanced ? t('scoring.close') : t('scoring.closeBlocked')}
+            disabled={!check.isBalanced}
+            className="flex-1"
+            onClick={() => {
+              movePhase.mutate(selectClosingMove(roundNumber));
+              onRoundClosed();
+            }}
+          >
+            <Glyph name="check" className="size-6.5" strokeWidth={3} />
+          </Button>
+        </div>
       </footer>
     </div>
   );

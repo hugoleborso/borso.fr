@@ -20,9 +20,10 @@ import {
 } from '../../routes/members/members-page.core';
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
 const CHECKBOX_ROW_CLASS =
-  'flex items-center gap-2.5 min-h-11 text-meta text-ink cursor-pointer select-none';
-const CHECKBOX_CLASS = 'w-5 h-5 accent-accent';
+  'flex items-center gap-2.5 min-h-11 text-meta wrap-anywhere text-ink cursor-pointer select-none';
+const CHECKBOX_CLASS = 'w-5 h-5 shrink-0 accent-accent';
 const FIRST_NAME_MIN_LENGTH = 1;
 
 interface MemberEditFormProps {
@@ -30,6 +31,7 @@ interface MemberEditFormProps {
   readonly initialValues: MemberFormValues;
   readonly instruments: readonly InstrumentRow[];
   readonly assignedInstrumentIds: readonly string[];
+  readonly failure: string | null;
   readonly onSave: (values: MemberFormValues) => void;
   readonly onCancel: () => void;
   readonly onInstrumentsChanged: (instrumentIds: readonly string[]) => void;
@@ -114,6 +116,7 @@ export function MemberEditForm({
   initialValues,
   instruments,
   assignedInstrumentIds,
+  failure,
   onSave,
   onCancel,
   onInstrumentsChanged,
@@ -131,6 +134,7 @@ export function MemberEditForm({
       title={title}
       label={title}
       onClose={onCancel}
+      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -153,39 +157,45 @@ export function MemberEditForm({
       }
     >
       <div className="flex flex-col gap-2.5">
-        <label className={FIELD_LABEL_CLASS} htmlFor="member-first-name">
-          {t('members.firstName')}
-        </label>
-        <form.Field name="firstName">
-          {(field) => (
-            <Input
-              id="member-first-name"
-              data-sheet-focus
-              type="text"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              required
-              minLength={FIRST_NAME_MIN_LENGTH}
-              maxLength={MEMBER_FIRST_NAME_MAX_LENGTH}
-            />
-          )}
-        </form.Field>
-        <label className={FIELD_LABEL_CLASS} htmlFor="member-color">
-          {t('members.color')}
-        </label>
-        <form.Field name="color">
-          {(field) => (
-            <input
-              id="member-color"
-              type="color"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              className="w-full min-h-11 rounded-md bg-leaf border border-rule cursor-pointer"
-            />
-          )}
-        </form.Field>
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <div className={FIELD_CLASS}>
+            <label className={FIELD_LABEL_CLASS} htmlFor="member-first-name">
+              {t('members.firstName')}
+            </label>
+            <form.Field name="firstName">
+              {(field) => (
+                <Input
+                  id="member-first-name"
+                  data-sheet-focus
+                  type="text"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  required
+                  minLength={FIRST_NAME_MIN_LENGTH}
+                  maxLength={MEMBER_FIRST_NAME_MAX_LENGTH}
+                />
+              )}
+            </form.Field>
+          </div>
+          <div className={FIELD_CLASS}>
+            <label className={FIELD_LABEL_CLASS} htmlFor="member-color">
+              {t('members.color')}
+            </label>
+            <form.Field name="color">
+              {(field) => (
+                <input
+                  id="member-color"
+                  type="color"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  className="w-full min-h-11 rounded-md bg-leaf border border-rule cursor-pointer"
+                />
+              )}
+            </form.Field>
+          </div>
+        </div>
         <AssignmentPanel
           instruments={instruments}
           assignedInstrumentIds={assignedInstrumentIds}

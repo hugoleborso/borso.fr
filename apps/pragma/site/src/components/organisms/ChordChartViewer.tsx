@@ -28,6 +28,7 @@ interface ChordChartViewerProps {
   readonly semitones?: number;
   readonly compact?: boolean;
   readonly tone?: ChordChartTone;
+  readonly isPreview?: boolean;
 }
 
 const LYRIC_CLASS_BY_TONE = {
@@ -208,14 +209,19 @@ function renderSectionLines(
   section: ChordProSection,
   sectionKey: string,
   tone: ChordChartTone,
+  isPreview: boolean,
 ): JSX.Element | readonly JSX.Element[] {
   const lines = section.lines.map((line, lineIndex) =>
     renderSectionLine(section, line, `${sectionKey}-${lineIndex}`, tone),
   );
   if (section.kind !== 'tab') return lines;
+  const tablature = (
+    <div style={{ fontSize: buildTabFontSize(widestTabLineLength(section.lines)) }}>{lines}</div>
+  );
+  if (isPreview) return <div className="@container overflow-hidden">{tablature}</div>;
   return (
-    <div className="@container overflow-x-auto" data-scrolls-sideways>
-      <div style={{ fontSize: buildTabFontSize(widestTabLineLength(section.lines)) }}>{lines}</div>
+    <div className="@container overflow-x-auto" data-scrolls-sideways data-text-viewer>
+      {tablature}
     </div>
   );
 }
@@ -226,6 +232,7 @@ export function ChordChartViewer({
   semitones = 0,
   compact = false,
   tone = 'light',
+  isPreview = false,
 }: ChordChartViewerProps): JSX.Element {
   const lines = useMemo(() => parseChordPro(source), [source]);
   const transposed = useMemo(() => transposeChordChart(lines, semitones), [lines, semitones]);
@@ -260,7 +267,7 @@ export function ChordChartViewer({
                 />
               </div>
             )}
-            {renderSectionLines(section, sectionKey, tone)}
+            {renderSectionLines(section, sectionKey, tone, isPreview)}
           </section>
         );
       })}

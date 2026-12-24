@@ -15,9 +15,15 @@ Third-party work that Archipel ships, with its author and its licence.
   - Quoting: `card-play`.
   - Skoll: `mounted-knight`.
 
-- Display font [Modern Antiqua](https://fonts.google.com/specimen/Modern+Antiqua) by
-  wmk69, under the [SIL Open Font License 1.1](https://openfontlicense.org/),
-  shipped through `@fontsource/modern-antiqua`.
+- Title font [Fraunces](https://fonts.google.com/specimen/Fraunces), copyright 2020
+  The Fraunces Project Authors, under the
+  [SIL Open Font License 1.1](https://openfontlicense.org/), shipped through
+  `@fontsource/fraunces`.
+
+- Text font [Figtree](https://fonts.google.com/specimen/Figtree), copyright 2022
+  The Figtree Project Authors, under the
+  [SIL Open Font License 1.1](https://openfontlicense.org/), shipped through
+  `@fontsource/figtree`.
 
 - Interface icons from [Lucide](https://lucide.dev/), under the ISC licence,
   shipped through `lucide-react`.

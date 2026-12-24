@@ -100,13 +100,18 @@ describe('selectVoteHeaderAction', () => {
 describe('the vote and results panels', () => {
   it('shows one panel at a time while the vote is open', () => {
     expect(isBallotShown(true, 'ballot')).toBe(true);
-    expect(isTallyShown(true, 'ballot')).toBe(false);
+    expect(isTallyShown('voting', 'ballot')).toBe(false);
     expect(isBallotShown(true, 'results')).toBe(false);
-    expect(isTallyShown(true, 'results')).toBe(true);
+    expect(isTallyShown('voting', 'results')).toBe(true);
   });
 
   it('shows only the results once the vote is not open', () => {
     expect(isBallotShown(false, 'ballot')).toBe(false);
-    expect(isTallyShown(false, 'ballot')).toBe(true);
+    expect(isTallyShown('locked', 'ballot')).toBe(true);
+  });
+
+  it('leaves the screen to the two lists of the proposal while closing', () => {
+    expect(isTallyShown('closing', 'results')).toBe(false);
+    expect(isTallyShown('loading', 'results')).toBe(false);
   });
 });

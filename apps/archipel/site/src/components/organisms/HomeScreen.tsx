@@ -51,12 +51,14 @@ export function HomeScreen() {
     <PageShell>
       <header className="flex h-16 shrink-0 items-center gap-3">
         <GameIcon concept="marker.island-bonus" size={40} className="text-gold" />
-        <h1 className="font-display flex-1 text-[1.875rem] leading-12">{t('title')}</h1>
+        <h1 className="font-display flex-1 text-[1.875rem] leading-12 font-semibold">
+          {t('title')}
+        </h1>
         <button
           type="button"
           aria-label={t('account')}
           onClick={() => navigateTo({ name: 'account', search: '' })}
-          className="pressable flex size-12 shrink-0 items-center justify-center"
+          className="brass-button face-paper flex size-12 shrink-0 items-center justify-center rounded-full"
         >
           <ColourSwatch colour={signedInPlayer.data?.colour ?? 'none'} size="profile">
             <GameIcon concept="ui.account" size={28} />
@@ -71,11 +73,11 @@ export function HomeScreen() {
               size={22}
               className="text-gold-deep"
             />
-            <span className="font-display text-row flex-1">
+            <span className="text-row flex-1">
               {t(resumable.status === 'lobby' ? 'lobbyOpen' : 'gameLive')}
             </span>
             {resumable.isOwnTurn ? (
-              <span className="font-display text-ink-soft text-label flex items-center gap-1">
+              <span className="text-ink-soft text-label flex items-center gap-1">
                 <GameIcon concept="ui.waiting" size={16} />
                 {t('yourTurn')}
               </span>
@@ -88,7 +90,7 @@ export function HomeScreen() {
             })}
             <span className="flex-1" />
             <PointsCoin points={resumable.points} size="score" />
-            <span className="font-display text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
+            <span className="text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
           </div>
           <TableButton
             tone="primary"
@@ -128,12 +130,7 @@ export function HomeScreen() {
       </TableButton>
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       {typedCode === null ? null : (
-        <SheetPanel
-          dim="light"
-          label={t('join')}
-          reach="screen"
-          onDismiss={() => setTypedCode(null)}
-        >
+        <SheetPanel dim="light" label={t('join')} onDismiss={() => setTypedCode(null)}>
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
@@ -141,7 +138,7 @@ export function HomeScreen() {
               joinTypedCode();
             }}
           >
-            <h2 className="text-title">{t('joinTitle')}</h2>
+            <h2 className="font-display text-title">{t('joinTitle')}</h2>
             <TextField
               value={code}
               label={t('code')}

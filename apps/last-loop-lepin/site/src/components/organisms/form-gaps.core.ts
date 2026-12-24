@@ -12,8 +12,7 @@ export type FormGapKey =
   | 'form-gap.emergency-name'
   | 'form-gap.emergency-phone'
   | 'form-gap.phone'
-  | 'form-gap.licence-or-pps'
-  | 'form-gap.waiver';
+  | 'form-gap.licence-or-pps';
 
 export interface FormGaps {
   readonly missing: readonly FormGapKey[];
@@ -72,10 +71,6 @@ function listProfileChecks(
   ];
 }
 
-function checkWaiver(hasAcceptedWaiver: boolean): FieldCheck {
-  return { gap: 'form-gap.waiver', isEmpty: !hasAcceptedWaiver, isValid: true, isRequired: true };
-}
-
 function collectGaps(checks: readonly FieldCheck[]): FormGaps {
   return {
     missing: checks.filter((check) => check.isEmpty && check.isRequired).map((check) => check.gap),
@@ -87,24 +82,23 @@ export function hasNoGap(gaps: FormGaps): boolean {
   return gaps.missing.length === 0 && gaps.invalid.length === 0;
 }
 
+export function countGaps(gaps: FormGaps): number {
+  return gaps.missing.length + gaps.invalid.length;
+}
+
+export type RegistrationFormTab = 'main' | 'details';
+
+// @FollowsBlueprint core-view-intent
+export function selectOpeningTab(gaps: FormGaps): RegistrationFormTab {
+  return hasNoGap(gaps) ? 'main' : 'details';
+}
+
 // @FollowsBlueprint core-view-intent
 export function deriveProfileFormGaps(
   values: RunnerProfileFormValues,
   requiresLicenceOrPps: boolean,
 ): FormGaps {
   return collectGaps(listProfileChecks(values, requiresLicenceOrPps));
-}
-
-// @FollowsBlueprint core-view-intent
-export function deriveTeamJoinFormGaps(
-  values: RunnerProfileFormValues,
-  requiresLicenceOrPps: boolean,
-  hasAcceptedWaiver: boolean,
-): FormGaps {
-  return collectGaps([
-    ...listProfileChecks(values, requiresLicenceOrPps),
-    checkWaiver(hasAcceptedWaiver),
-  ]);
 }
 
 // @FollowsBlueprint core-view-intent
@@ -118,11 +112,7 @@ export function deriveShotgunFormGaps(
       ? [checkText('form-gap.team-name', values.teamName, teamNameSchema, true)]
       : [];
   if (!isSignedIn) return collectGaps(clickChecks);
-  return collectGaps([
-    ...clickChecks,
-    ...listProfileChecks(values, requiresLicenceOrPps),
-    checkWaiver(values.hasAcceptedWaiver),
-  ]);
+  return collectGaps([...clickChecks, ...listProfileChecks(values, requiresLicenceOrPps)]);
 }
 
 export type SubmitIconName = 'arrow-right' | 'lock';

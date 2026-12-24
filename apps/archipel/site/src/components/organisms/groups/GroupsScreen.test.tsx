@@ -82,7 +82,6 @@ describe('GroupsScreen', () => {
     answerAs(null);
     await mountGroups();
     expect(document.body.textContent).toContain(translate('list.emptyWithoutSession'));
-    expect(document.body.textContent).not.toContain(translate('list.empty'));
     expect(document.querySelector('[role=alert]')).toBeNull();
     expect(hasCreateButton()).toBe(false);
   });
@@ -93,5 +92,24 @@ describe('GroupsScreen', () => {
     expect(document.body.textContent).toContain(translate('list.empty'));
     expect(document.body.textContent).not.toContain(translate('list.emptyWithoutSession'));
     expect(hasCreateButton()).toBe(true);
+  });
+
+  it('asks for the name of a new group in a sheet over the list, which stays as it was and comes back when the sheet closes', async () => {
+    answerAs({ id: 'p1', nickname: 'Ada' });
+    await mountGroups();
+    expect(document.querySelector('form')).toBeNull();
+    act(() => {
+      document
+        .querySelector<HTMLButtonElement>(`button[aria-label="${translate('create.open')}"]`)
+        ?.click();
+    });
+    const sheet = document.querySelector('[role=dialog]');
+    expect(sheet?.getAttribute('aria-label')).toBe(translate('create.open'));
+    expect(sheet?.querySelector('form')).not.toBeNull();
+    expect(document.body.textContent).toContain(translate('list.empty'));
+    act(() => {
+      sheet?.parentElement?.querySelector<HTMLButtonElement>(':scope > button')?.click();
+    });
+    expect(document.querySelector('form')).toBeNull();
   });
 });

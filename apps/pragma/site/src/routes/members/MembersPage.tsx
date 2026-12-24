@@ -58,12 +58,14 @@ export function MembersPage(): JSX.Element {
   const assignInstruments = useAssignMemberInstruments();
   const [selected, setSelected] = useState<MemberSelection | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [saveFailure, setSaveFailure] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const view = readMembersView(searchParams.get(MEMBERS_VIEW_PARAM));
   const showView = (next: MembersView): void => {
     setSearchParams({ [MEMBERS_VIEW_PARAM]: next }, { replace: true });
   };
   const openMember = (selection: MemberSelection | null): void => {
+    setSaveFailure(null);
     setSelected(selection);
     setIsFormOpen(true);
   };
@@ -94,18 +96,20 @@ export function MembersPage(): JSX.Element {
   );
 
   const firstError =
+    (isFormOpen ? null : saveFailure) ??
     localError ??
     (membersQuery.error instanceof ApiError ? membersQuery.error.message : null) ??
     (instrumentsQuery.error instanceof ApiError ? instrumentsQuery.error.message : null);
 
-  const reportError = (error: unknown): void => {
-    setLocalError(error instanceof ApiError ? error.message : 'unknown-error');
+  const reportRefusedSave = (): void => {
+    setSaveFailure(t('gear.writeFailed'));
   };
 
   const saveMember = (values: MemberFormValues): void => {
+    setSaveFailure(null);
     const mutationOptions = {
       onSuccess: closeForm,
-      onError: reportError,
+      onError: reportRefusedSave,
     };
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
@@ -121,7 +125,11 @@ export function MembersPage(): JSX.Element {
 
   const replaceAssignedInstruments = (instrumentIds: readonly string[]): void => {
     const memberId = selected?.id ?? '';
-    assignInstruments.mutate({ memberId, instrumentIds: [...instrumentIds] });
+    setSaveFailure(null);
+    assignInstruments.mutate(
+      { memberId, instrumentIds: [...instrumentIds] },
+      { onError: reportRefusedSave },
+    );
   };
 
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {
@@ -136,7 +144,7 @@ export function MembersPage(): JSX.Element {
             className="flex items-center gap-3 rounded-md bg-leaf px-3 py-2 shadow-leaf transition-colors hover:bg-hover"
           >
             <ListRow
-              className="flex-1 text-body"
+              className="min-w-0 flex-1 text-body wrap-anywhere"
               leading={
                 <Avatar
                   size="md"
@@ -185,7 +193,7 @@ export function MembersPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[1280px]">
+    <section className="px-4 sm:px-9 py-3 sm:py-7 max-w-[1280px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('members.title')}>
         <SectionTabs
           label={t('members.viewsLabel')}
@@ -213,6 +221,7 @@ export function MembersPage(): JSX.Element {
           )}
           instruments={sortedInstruments}
           assignedInstrumentIds={assignedInstrumentIds}
+          failure={saveFailure}
           onSave={saveMember}
           onCancel={closeForm}
           onInstrumentsChanged={replaceAssignedInstruments}

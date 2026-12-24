@@ -36,15 +36,15 @@ export function CreateRulesScreen() {
   );
 
   return (
-    <PageShell>
+    <PageShell isScrollable>
       <ScreenHeader
         title={t('rules.title')}
         backLabel={t('back')}
         onBack={() => goBack({ name: 'home' })}
         aside={<StepDots count={2} current={0} />}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
-        <h2 className="font-display text-ink-soft text-label">{t('rules.mode')}</h2>
+      <div className="flex flex-1 flex-col gap-[5px]">
+        <h2 className="text-ink-soft text-label">{t('rules.mode')}</h2>
         <SegmentedChoice
           label={t('rules.mode')}
           chosen={settings.mode}
@@ -54,7 +54,7 @@ export function CreateRulesScreen() {
             { value: 'rush', label: t('mode.rush'), concept: 'ui.mode-rush' },
           ]}
         />
-        <h2 className="font-display text-ink-soft text-label">{t('rules.expansions')}</h2>
+        <h2 className="text-ink-soft text-label">{t('rules.expansions')}</h2>
         <TableCard layout="rows">
           <SettingRow concept="ui.expansion-sea" label={t('expansion.sea')}>
             <SwitchTrack
@@ -136,6 +136,7 @@ export function CreateRulesScreen() {
                     ? t('rules.noTimer')
                     : t('seconds', { count: settings.turnTimerSeconds })
                 }
+                isWord={settings.turnTimerSeconds === null}
                 decreaseLabel={t('rules.shorter')}
                 increaseLabel={t('rules.longer')}
                 onDecrease={() => change((current) => stepTurnTimer(current, -1))}

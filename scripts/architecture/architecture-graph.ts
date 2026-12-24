@@ -836,7 +836,7 @@ export interface BlueprintEntry {
 function readRepositoryDeclarations(root: string): Map<string, string> {
   const declaredIn = new Map<string, string>();
   const pattern = /@Blueprint\s+([\w-]+)/g;
-  for (const directory of ['apps', 'infra', 'eslint-rules', 'scripts']) {
+  for (const directory of ['apps', 'infra', 'lint-rules', 'scripts']) {
     const absolute = listSourceFiles(join(root, directory), SOURCE_GLOB);
     for (const path of absolute.sort()) {
       const relativePath = relative(root, path);

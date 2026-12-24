@@ -95,6 +95,6 @@ scripts/zz-probe.ts:2:3: error eslint(no-debugger): `debugger` statement is not 
 ```
 
 **Similar instances:** `cat pnpm-workspace.yaml` lists `apps/*` and `infra/*`
-as the workspaces. `scripts/`, `eslint-rules/` and `.claude/skills/` are in
+as the workspaces. `scripts/`, `lint-rules/` and `.claude/skills/` are in
 none, and the root run covers them. Each workspace still has a `lint` script for
 linting one workspace, and all of them call `scripts/lint-workspace.sh`.

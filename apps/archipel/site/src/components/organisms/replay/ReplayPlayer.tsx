@@ -91,7 +91,7 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
             setIsPickingTurn(false);
           }}
         >
-          <label className="font-display text-label flex flex-1 items-center gap-2">
+          <label className="text-label flex flex-1 items-center gap-2">
             {t('turn.label')}
             <input
               name="turn"
@@ -100,7 +100,7 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
               min={0}
               max={lastTurn}
               defaultValue={turn}
-              className="bg-field border-parchment-edge rounded-panel h-11 w-20 border-[1.5px] px-2 text-base"
+              className="field-well h-11 w-20 px-4 text-base"
             />
           </label>
           <TableButton type="submit" tone="primary" size="inline">
@@ -108,13 +108,13 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
           </TableButton>
         </form>
       ) : null}
-      <div className="bg-table rounded-panel border-parchment-edge min-h-0 flex-1 overflow-hidden border-[3px]">
+      <div className="min-h-0 flex-1">
         <Board view={view} onAction={IGNORE_ACTION} seatColours={seatColours} />
       </div>
       <div className="flex shrink-0 gap-[5px]">
         <RecordLogLine line={line} seat={findSeat(seats, line?.seat ?? null)} />
         <TableButton
-          tone="chip"
+          tone="paper"
           size="square"
           label={t('nextMoment')}
           isDisabled={nextMark === null}

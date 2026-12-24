@@ -5,8 +5,7 @@
   "unreachable": "Le compte ne répond pas. Vérifie la connexion.",
   "retry": "Réessayer",
   "guest": {
-    "label": "Invité sur ce téléphone",
-    "explanation": "Tes parties restent sur ce téléphone. Garde-les en te connectant."
+    "label": "Invité sur ce téléphone"
   },
   "signIn": {
     "google": "Continuer avec Google",
@@ -25,7 +24,6 @@
     "done": "Connexion réussie. Tes parties te suivent."
   },
   "signUp": {
-    "title": "Créer un compte",
     "passwordHint": "10 caractères au moins.",
     "submit": "Créer le compte",
     "done": "Compte créé."

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -54,6 +54,7 @@ function buildProps(overrides: Partial<SetlistEntrySheetProps> = {}): SetlistEnt
       { id: 'guitar', name: 'Guitar', icon: 'guitar', position: 2 },
     ],
     focus: 'info',
+    failure: null,
     signedInMember: { memberId: 'tom' },
     onSave: async () => ({}),
     onUpdate: () => undefined,
@@ -91,6 +92,19 @@ describe('the entry sheet', () => {
     );
   });
 
+  it('writes a title past 40 characters whole and smaller, so the chart fits under it', () => {
+    const title = "Don't Stop Believin' (version acoustique longue)";
+    const props = buildProps();
+    renderSheet({ ...props, song: { ...props.song, title } });
+    const heading = screen.getByRole('heading', { name: new RegExp('version acoustique longue') });
+    expect(within(heading).getByText(title).className).not.toMatch(/truncate|line-clamp/);
+    expect(heading.classList.contains('text-body')).toBe(true);
+    cleanup();
+    renderSheet(props);
+    const shortHeading = screen.getByRole('heading', { name: /Superstition/ });
+    expect(shortHeading.classList.contains('text-title')).toBe(true);
+  });
+
   it('opens on the Info tab without focusing a text field, so no keyboard opens', () => {
     renderSheet(buildProps());
     expect(screen.getByRole('tab', { name: 'Info' }).getAttribute('aria-selected')).toBe('true');
@@ -126,12 +140,23 @@ describe('the entry sheet', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Chords' }));
     expect(screen.getByRole('tab', { name: 'Guitar' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Guitar riff')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read it all: Chord chart' }));
+    const viewer = screen.getByRole('dialog', { name: 'Chord chart' });
+    expect(within(viewer).getByText('Guitar riff').closest('[data-text-viewer]')).not.toBeNull();
   });
 
   it('opens on the Lineup tab, focused on the lineup, when opened from the Lineup grid', () => {
     renderSheet(buildProps({ focus: 'lineup' }));
     expect(screen.getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Bass');
+  });
+
+  it('pins the heading of the lineup, so the members alone scroll', () => {
+    renderSheet(buildProps({ focus: 'lineup' }));
+    const heading = screen.getByRole('heading', { name: 'Lineup tonight' });
+    expect(heading.parentElement?.classList.contains('sticky')).toBe(true);
+    expect(heading.parentElement?.classList.contains('top-0')).toBe(true);
   });
 
   it('saves the note after a pause and says so', async () => {

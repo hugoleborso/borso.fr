@@ -29,6 +29,7 @@ function readWrittenEvents(write: ReturnType<typeof captureWrittenLines>): unkno
 
 beforeEach(() => {
   vi.stubEnv('STAGE', 'preview');
+  vi.stubEnv('SENTRY_RELEASE', '4f2c9d1');
 });
 
 afterEach(() => {
@@ -53,6 +54,7 @@ describe('runInWideEvent', () => {
     const expectedEvent = {
       'service.name': 'last-loop-lepin-api',
       'service.stage': 'preview',
+      'service.version': '4f2c9d1',
       'lambda.cold_start': true,
       'event.kind': 'scheduled',
       'job.failed_steps': ['first', 'second'],
@@ -98,11 +100,16 @@ describe('runInWideEvent', () => {
     ).rejects.toBe(failure);
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { outcome: 'failed', 'error.type': 'RangeError', 'error.message': 'no row' },
+      {
+        outcome: 'failed',
+        'error.type': 'RangeError',
+        'error.stack': expect.stringContaining('wide-event.adapter.test.ts'),
+      },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('no row');
   });
 
-  it('records a failed query with the facts its driver names and no parameter, whatever threw it', async () => {
+  it('records a failed query by the code of its driver and no parameter, whatever threw it', async () => {
     const write = captureWrittenLines();
     const { runInWideEvent } = await importFreshAdapter();
     const refusal = Object.assign(new Error('refused "secret"'), {
@@ -119,18 +126,21 @@ describe('runInWideEvent', () => {
 
     expect(readWrittenEvents(write)).toMatchObject([
       {
-        'error.type': 'FailedQuery',
-        'error.message': 'PostgresError code=23505 table_name=rows, in: select $1',
+        outcome: 'failed',
+        'error.code': '23505',
+        'error.failed_query': 'PostgresError code=23505 table_name=rows, in: select $1',
       },
       {
-        'error.type': 'FailedQuery',
-        'error.message': 'PostgresError code=23505 table_name=rows',
+        outcome: 'failed',
+        'error.type': 'PostgresError',
+        'error.code': '23505',
+        'error.failed_query': 'PostgresError code=23505 table_name=rows',
       },
     ]);
     expect(write.mock.calls.join('')).not.toContain('secret');
   });
 
-  it('records a thrown value that is not an error by its text', async () => {
+  it('records a thrown value that is not an error, never its text', async () => {
     const write = captureWrittenLines();
     const { runInWideEvent } = await importFreshAdapter();
 
@@ -138,8 +148,9 @@ describe('runInWideEvent', () => {
     await expect(runInWideEvent({}, () => Promise.reject('no row'))).rejects.toBe('no row');
 
     expect(readWrittenEvents(write)).toMatchObject([
-      { outcome: 'failed', 'error.type': 'NonErrorThrown', 'error.message': 'no row' },
+      { outcome: 'failed', 'error.type': 'NonErrorThrown' },
     ]);
+    expect(String(write.mock.calls[0]?.[0])).not.toContain('no row');
   });
 
   it('keeps the outcome the work set rather than calling it a success', async () => {
@@ -151,7 +162,9 @@ describe('runInWideEvent', () => {
       return Promise.resolve();
     });
 
-    expect(readWrittenEvents(write)).toMatchObject([{ outcome: 'refused' }]);
+    expect(readWrittenEvents(write)).toMatchObject([
+      { outcome: 'refused', 'refusal.reason': 'unexplained' },
+    ]);
   });
 });
 
@@ -185,5 +198,52 @@ describe('addWideEventFields', () => {
     expect(writtenEvents).toMatchObject([{ 'request.id': 'answered', outcome: 'success' }]);
     expect(writtenEvents[0]).not.toHaveProperty('late.failure');
     expect(spanRecorder.recordAttributesOnActiveSpan).toHaveBeenCalledOnce();
+  });
+});
+
+describe('measureOutboundCall', () => {
+  it('adds the count, the time and the failures of each call to the event', async () => {
+    const write = captureWrittenLines();
+    vi.spyOn(performance, 'now').mockReturnValue(5_000);
+    const { measureOutboundCall, runInWideEvent } = await importFreshAdapter();
+
+    const answer = await runInWideEvent({}, async () => {
+      const read = await measureOutboundCall('database', async () => await Promise.resolve('rows'));
+      await measureOutboundCall('database', async () => {
+        await Promise.reject(new Error('lost'));
+      }).catch(() => undefined);
+      return read;
+    });
+
+    expect(answer).toBe('rows');
+    expect(readWrittenEvents(write)).toMatchObject([
+      { 'database.calls': 2, 'database.duration_ms': 0, 'database.failures': 1 },
+    ]);
+  });
+
+  it('passes the answer and the failure through outside any event', async () => {
+    const { measureOutboundCall } = await importFreshAdapter();
+    const lost = new Error('lost');
+
+    await expect(measureOutboundCall('database', () => Promise.resolve('rows'))).resolves.toBe(
+      'rows',
+    );
+    await expect(measureOutboundCall('database', () => Promise.reject(lost))).rejects.toBe(lost);
+  });
+});
+
+describe('countInWideEvent', () => {
+  it('adds each amount to the count the event holds, and nothing outside any event', async () => {
+    const write = captureWrittenLines();
+    const { countInWideEvent, runInWideEvent } = await importFreshAdapter();
+
+    countInWideEvent('rows.retries', 5);
+    await runInWideEvent({}, () => {
+      countInWideEvent('rows.retries', 1);
+      countInWideEvent('rows.retries', 2);
+      return Promise.resolve();
+    });
+
+    expect(readWrittenEvents(write)).toMatchObject([{ 'rows.retries': 3 }]);
   });
 });

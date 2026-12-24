@@ -36,10 +36,7 @@ export function FilterPillGroup<TValue extends string>({
       disallowEmptySelection
       selectedKeys={[value]}
       onSelectionChange={choose}
-      className={composeClassName(
-        'flex flex-nowrap sm:flex-wrap w-full sm:w-auto max-w-full overflow-x-auto overflow-y-hidden transform-gpu sm:overflow-visible [scrollbar-width:none] gap-2',
-        className,
-      )}
+      className={composeClassName('flex max-w-full flex-wrap gap-2', className)}
     >
       {options.map((option) => (
         <ToggleButton key={option.value} id={option.value} className={PILL_CLASS}>

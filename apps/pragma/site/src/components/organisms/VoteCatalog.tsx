@@ -46,11 +46,11 @@ export function VoteCatalog({
   };
 
   if (songs.length === 0) {
-    return <p className="px-4 text-ink-soft">{t('voting.deckDone')}</p>;
+    return <p className="px-4 text-ink-soft sm:px-9">{t('voting.deckDone')}</p>;
   }
 
   return (
-    <ul className="m-0 flex list-none flex-col px-4 py-0">
+    <ul className="m-0 flex list-none flex-col px-4 py-0 sm:px-9">
       {songs.map((song) => {
         const points = readGivenPoints(pointsBySongId, song.id);
         return (

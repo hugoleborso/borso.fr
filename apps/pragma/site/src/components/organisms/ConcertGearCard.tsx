@@ -24,9 +24,9 @@ export function ConcertGearCard({ sessionId }: ConcertGearCardProps): JSX.Elemen
   return (
     <Link
       to={`/sessions/${sessionId}/gear`}
-      className="block rounded-lg text-ink no-underline focus-visible:outline-3 focus-visible:outline-focus"
+      className="block shrink-0 rounded-lg text-ink no-underline focus-visible:outline-3 focus-visible:outline-focus"
     >
-      <Card className="flex flex-col gap-3 hover:bg-hover">
+      <Card className="flex flex-col gap-2 p-3 hover:bg-hover sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <span className={LABEL_CLASS}>{t('sessions.gear')}</span>
           <span className="font-mono text-meta">

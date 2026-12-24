@@ -26,7 +26,7 @@ function isOriginRejected(context: Context): boolean {
 }
 
 export const rejectForeignOrigin = createMiddleware(async (context, next) => {
-  if (isOriginRejected(context)) return context.json({ error: 'origin rejected' }, 403);
+  if (isOriginRejected(context)) return context.json({ error: 'origin-rejected' }, 403);
   await next();
 });
 
@@ -39,12 +39,12 @@ export async function readSessionAccount(context: Context): Promise<SignedInAcco
 
 function guardAccount(access: AccountAccess) {
   return createMiddleware<AccountEnvironment>(async (context, next: Next) => {
-    if (isOriginRejected(context)) return context.json({ error: 'origin rejected' }, 403);
+    if (isOriginRejected(context)) return context.json({ error: 'origin-rejected' }, 403);
     const account = await readSessionAccount(context);
-    if (account === null) return context.json({ error: 'sign-in required' }, 401);
-    addWideEventFields({ 'account.id': account.id });
+    if (account === null) return context.json({ error: 'sign-in-required' }, 401);
+    addWideEventFields({ 'auth.is_organiser': account.isOrganiser });
     if (access === 'organiser' && !account.isOrganiser) {
-      return context.json({ error: 'organiser required' }, 403);
+      return context.json({ error: 'organiser-required' }, 403);
     }
     context.set('account', account);
     context.set('accountId', account.id);

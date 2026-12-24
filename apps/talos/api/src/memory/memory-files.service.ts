@@ -17,6 +17,7 @@ import {
 import { readMemoryPage } from './memory-page.service';
 import { listCommitments, listStates } from './memory.repository';
 import { type ProposalRecord, renderProposalPage, renderRecordPage } from './page-rendering.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 interface RecordRow {
   readonly slug: string;
@@ -106,6 +107,7 @@ export async function readMemoryFiles(paths: readonly string[]): Promise<Rendere
   });
   const addresses = located.map((entry) => entry.address);
   const kinds = [...new Set(addresses.map((address) => address.kind))];
+  addWideEventFields({ 'memory.file_kinds': kinds });
   const rendered = new Map(
     await Promise.all(
       kinds.map(async (kind) => [kind, await renderKind(kind, addresses)] as const),

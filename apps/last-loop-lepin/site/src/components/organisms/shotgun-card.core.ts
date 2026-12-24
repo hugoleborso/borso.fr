@@ -33,17 +33,22 @@ export function selectScheduleRefetchIntervalMs(
   return SHOTGUN_SCHEDULE_POLL_INTERVAL_MS;
 }
 
-export type OpeningLabelKey = 'shotgun.opens-at' | 'shotgun.opened-at';
-
-export function selectOpeningLabelKey(phase: ShotgunPhase): OpeningLabelKey {
-  return phase === 'open' ? 'shotgun.opened-at' : 'shotgun.opens-at';
-}
-
 export function listOfferedKinds(
   settings: PublicRegistrationSettingsDto,
 ): readonly RegistrationKindDto[] {
   if (settings.relaySeats === 0) return ['solo'];
   return ['solo', 'relay'];
+}
+
+export type ShotgunCardPlace = 'home' | 'shotgun';
+
+export function listKindsPricedOnCard(
+  place: ShotgunCardPlace,
+  settings: PublicRegistrationSettingsDto,
+): readonly RegistrationKindDto[] {
+  const kinds = listOfferedKinds(settings);
+  const isPricedOnKindChoice = place === 'shotgun' && kinds.length > 1;
+  return isPricedOnKindChoice ? [] : kinds;
 }
 
 export interface SeatTally {
@@ -105,11 +110,14 @@ export interface RunnerProfileFormValues {
   readonly licenceOrPpsNumber: string;
 }
 
-export interface ShotgunFormValues extends RunnerProfileFormValues {
+export interface ShotgunChoice {
   readonly kind: RegistrationKindDto;
   readonly teamName: string;
-  readonly hasAcceptedWaiver: boolean;
 }
+
+export const OPENING_SHOTGUN_CHOICE: ShotgunChoice = { kind: 'solo', teamName: '' };
+
+export type ShotgunFormValues = RunnerProfileFormValues & ShotgunChoice;
 
 const phoneSchema = z.string().trim().regex(PHONE_PATTERN);
 
@@ -133,15 +141,6 @@ export function buildProfileFormDefaults(
     emergencyContactPhone: profile?.emergencyContactPhone ?? '',
     phone: profile?.phone ?? '',
     licenceOrPpsNumber: profile?.licenceOrPpsNumber ?? '',
-  };
-}
-
-export function buildShotgunFormDefaults(profile: RunnerProfileDto | null): ShotgunFormValues {
-  return {
-    ...buildProfileFormDefaults(profile),
-    kind: 'solo',
-    teamName: '',
-    hasAcceptedWaiver: false,
   };
 }
 
@@ -182,9 +181,9 @@ const REQUEST_BY_KIND: Readonly<
 
 export function buildShotgunRequestPayload(
   editionSlug: string,
-  values: ShotgunFormValues,
+  choice: ShotgunChoice,
 ): ShotgunRequestPayload {
-  return REQUEST_BY_KIND[values.kind](editionSlug, values.teamName);
+  return REQUEST_BY_KIND[choice.kind](editionSlug, choice.teamName);
 }
 
 export interface ShotgunPageState {

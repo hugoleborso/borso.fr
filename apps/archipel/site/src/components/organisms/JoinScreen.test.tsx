@@ -122,7 +122,13 @@ describe('JoinScreen', () => {
       view: SPECTATOR,
     });
     mount(withQueries(<JoinScreen cache={cache} onJoined={vi.fn()} />));
-    expect(document.body.textContent).toContain(translate('join.invitedBy', { name: 'Camille' }));
+    const invitation = document.querySelector('p.flex-wrap');
+    const [host, verb] = invitation?.children ?? [];
+    expect(host?.textContent).toBe('Camille');
+    expect(host?.className.split(' ')).toContain('wrap-anywhere');
+    expect(host?.className).not.toMatch(/truncate|line-clamp/);
+    expect(verb?.textContent).toBe(translate('join.invites'));
+    expect(verb?.className).not.toMatch(/truncate|line-clamp/);
     expect(getButton(translate('colour.red')).disabled).toBe(true);
     expect(getButton(translate('join.submit')).disabled).toBe(true);
     expect(getButton(translate('join.submit')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);

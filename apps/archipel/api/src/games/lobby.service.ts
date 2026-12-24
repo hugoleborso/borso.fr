@@ -6,6 +6,7 @@ import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
 import { broadcastRematch } from '../realtime/realtime.service';
 import {
+  describeGameFacts,
   type GameAnswer,
   listHumanSeats,
   refuseBotSeats,
@@ -46,6 +47,7 @@ import { hashPlayerToken } from './player-token.utils';
 import { describeGameEvent } from '../play/game-event.core';
 import { drawFractionAtRandom } from '../play/random-outcome.adapter';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const JOIN_CODE_ATTEMPTS = 8;
 const HOST_SEAT = 0;
@@ -135,6 +137,7 @@ export async function createGame(
       }),
   );
   recordProductEvent(describeGameEvent('game_created', game.settings));
+  addWideEventFields({ ...describeGameFacts(game), 'lobby.bots': input.bots.length });
   const loaded = await runInOneTransaction(async (executor) => await loadGame(executor, game));
   return { ...(await describeGame(loaded, { kind: 'seat', seat: HOST_SEAT })), seatToken };
 }
@@ -190,6 +193,7 @@ export async function changeLobby(
         return { seat, loaded: await loadGame(executor, updated) };
       }),
   );
+  addWideEventFields({ 'lobby.changed': Object.keys(input) });
   await publishLobby(changed.loaded);
   return await describeGame(changed.loaded, selectViewer(changed.seat));
 }
@@ -227,6 +231,10 @@ export async function leaveLobby(code: string, token: string, now: Date): Promis
         };
       }),
   );
+  addWideEventFields({
+    'lobby.is_closed': left.loaded === null,
+    'lobby.reopened_games': left.reopened.length,
+  });
   if (left.loaded !== null) await publishLobby(left.loaded);
   for (const finishedCode of left.reopened) await broadcastRematch(finishedCode, null);
 }

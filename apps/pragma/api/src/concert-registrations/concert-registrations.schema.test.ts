@@ -5,6 +5,7 @@ import {
   concertRegistrationTable,
   posterUploadSchema,
   registrationCreateSchema,
+  registrationDrawSchema,
   registrationPatchSchema,
 } from './concert-registrations.schema';
 import { MAX_POSTER_BYTES } from './concert-registrations.types';
@@ -75,6 +76,17 @@ describe('registrationPatchSchema', () => {
 
   it('refuses an answer that names nothing to change', () => {
     expect(registrationPatchSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('registrationDrawSchema', () => {
+  it('takes a draw that says whether it replaces the winners, and nothing vaguer', () => {
+    expect(registrationDrawSchema.safeParse({ replacesWinners: true }).success).toBe(true);
+    expect(registrationDrawSchema.safeParse({ replacesWinners: false }).success).toBe(true);
+    expect(registrationDrawSchema.safeParse({}).success).toBe(false);
+    expect(registrationDrawSchema.safeParse({ replacesWinners: true, count: 5 }).success).toBe(
+      false,
+    );
   });
 });
 

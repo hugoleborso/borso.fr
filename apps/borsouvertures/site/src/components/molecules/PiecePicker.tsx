@@ -11,25 +11,22 @@ export function PiecePicker() {
   const { boardStyle, pieceSet } = useAppState();
   const theme = getBoardTheme(boardStyle);
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 font-bold">{t('looks.pieces')}</legend>
-      <div className="grid grid-cols-3 gap-1">
-        {PIECE_SETS.map((offered) => (
-          <PictureOption
-            key={offered.id}
-            label={t(offered.nameKey)}
-            groupName="pieces"
-            isChosen={offered.id === pieceSet}
-            onChoose={() => setPieceSet(offered.id)}
-          >
-            <BoardSample
-              theme={theme}
-              whitePieceUrl={buildPieceUrl(offered.id, 'wQ')}
-              blackPieceUrl={buildPieceUrl(offered.id, 'bN')}
-            />
-          </PictureOption>
-        ))}
-      </div>
-    </fieldset>
+    <div className="grid grid-cols-3 gap-1">
+      {PIECE_SETS.map((offered) => (
+        <PictureOption
+          key={offered.id}
+          label={t(offered.nameKey)}
+          groupName="pieces"
+          isChosen={offered.id === pieceSet}
+          onChoose={() => setPieceSet(offered.id)}
+        >
+          <BoardSample
+            theme={theme}
+            whitePieceUrl={buildPieceUrl(offered.id, 'wQ')}
+            blackPieceUrl={buildPieceUrl(offered.id, 'bN')}
+          />
+        </PictureOption>
+      ))}
+    </div>
   );
 }

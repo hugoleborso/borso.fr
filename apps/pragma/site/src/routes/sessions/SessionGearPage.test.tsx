@@ -3,11 +3,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BREAKPOINT_STAGE_ALONE } from '../../components/molecules/media-query-matching.hook';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -113,9 +115,9 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
   return writes;
 }
 
-function renderGearPage(): void {
+function renderGearPage(queryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[`/sessions/${CONCERT_ID}/gear`]}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
@@ -123,6 +125,13 @@ function renderGearPage(): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+async function renderSettledGearPage(): Promise<void> {
+  const queryClient = createIsolatedQueryClient();
+  renderGearPage(queryClient);
+  while (queryClient.isFetching() > 0) await flushTasks();
+  await flushTasks();
 }
 
 function sectionTitled(title: string): HTMLElement {
@@ -157,6 +166,15 @@ function listChannelOptions(sheet: HTMLElement): (string | null)[] {
   return within(readChannelField(sheet))
     .getAllByRole('option')
     .map((option) => option.textContent);
+}
+
+function stubPhoneScreen(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === BREAKPOINT_STAGE_ALONE,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
 // @FollowsBlueprint test-component-render
@@ -290,6 +308,25 @@ describe('the gear page of a concert', () => {
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'Multiprise');
   });
 
+  it('keeps the sheet, its text and its message when the first item on a channel is refused', async () => {
+    const answer = deferred<Response>();
+    stubGearApi({ items: [], copySource: null, writeAnswers: [answer.promise] });
+    renderGearPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
+    fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'SM58' } });
+    fireEvent.change(readChannelField(sheet), { target: { value: 'lead-voice-mic' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(document.querySelector('[data-gear-stage]')).not.toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
+    answer.resolve(jsonResponse({ error: 'boom' }, 500));
+    expect(await within(sheet).findByText('The item could not be saved. Try again.')).toBeTruthy();
+    expect(document.querySelector('[data-gear-stage]')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
+    expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'SM58');
+    expect(readChannelField(sheet).value).toBe('lead-voice-mic');
+  });
+
   it('edits and deletes an item from a tap on its label', async () => {
     const writes = stubGearApi({ items: [AMPLI], copySource: null });
     renderGearPage();
@@ -308,8 +345,8 @@ describe('the gear page of a concert', () => {
 
   it('shows the missing session notice for a practice, which holds no gear', async () => {
     stubGearApi({ items: [], copySource: null, gearStatus: 404 });
-    renderGearPage();
-    expect(await screen.findByText('This session is no longer in the schedule.')).toBeTruthy();
+    await renderSettledGearPage();
+    expect(screen.getByText('This session is no longer in the schedule.')).toBeTruthy();
   });
 
   describe('with gear placed on the stage', () => {
@@ -338,6 +375,7 @@ describe('the gear page of a concert', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     });
     afterEach(() => {
+      vi.unstubAllGlobals();
       vi.restoreAllMocks();
     });
 
@@ -350,6 +388,23 @@ describe('the gear page of a concert', () => {
         screen.getByRole('button', { name: 'Punk Paradise: 1 installed out of 1' }),
       ).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Nobody: 0 installed out of 1' })).toBeTruthy();
+      expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
+    });
+
+    it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
+      stubPhoneScreen();
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const stageTab = await screen.findByRole('tab', { name: 'Stage' });
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Stage',
+        'Gear',
+        'Channels',
+      ]);
+      expect(stageTab.getAttribute('aria-selected')).toBe('true');
+      expect(screen.queryAllByRole('button', { name: /^Show / })).toEqual([]);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Gear' }));
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
     });
 
@@ -399,6 +454,17 @@ describe('the gear page of a concert', () => {
       expect(readShownRows()).toHaveLength(3);
     });
 
+    it('keeps the card beside the stage on a wide page, its links the one list that scrolls', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Show Console' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const card = screen.getByRole('article', { name: 'Console' });
+      const scrolling = card.parentElement?.querySelectorAll('[class*="overflow-y-auto"]');
+      expect([...(scrolling ?? [])].map((list) => list.tagName)).toEqual(['UL']);
+      expect(card.parentElement?.className).toContain('max-h-');
+    });
+
     it('writes from the card, and opens the edit sheet', async () => {
       const writes = stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();
@@ -444,6 +510,27 @@ describe('the gear page of a concert', () => {
       });
     });
 
+    it('leaves a sheet opened since alone when the save of a closed one ends', async () => {
+      const answer = deferred<Response>();
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: [answer.promise],
+      });
+      renderGearPage();
+      const saved = await openEditSheet('Console');
+      fireEvent.click(within(saved).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      fireEvent.click(within(saved).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      const typing = await screen.findByRole('dialog', { name: 'Edit the item' });
+      answer.resolve(jsonResponse({ item: STAGED[0] }, 201));
+      await flushTasks();
+      await flushTasks();
+      expect(typing.isConnected).toBe(true);
+    });
+
     it('clears the place of an item taken off its channel', async () => {
       const writes = stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();
@@ -452,6 +539,20 @@ describe('the gear page of a concert', () => {
       fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes).toHaveLength(1));
       expect(writes[0]?.body).toMatchObject({ stageObject: null });
+    });
+
+    it('says in the sheet that the only item on a channel could not be deleted', async () => {
+      const answer = deferred<Response>();
+      stubGearApi({ items: [MIC], copySource: null, writeAnswers: [answer.promise] });
+      renderGearPage();
+      const sheet = await openEditSheet('Micro voix');
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(document.querySelector('[data-gear-stage]')).toBeNull());
+      answer.resolve(jsonResponse({ error: 'boom' }, 500));
+      expect(
+        await within(sheet).findByText('The item could not be saved. Try again.'),
+      ).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
     });
 
     it('lists the channels without the stage, each opening its item on the stage', async () => {
@@ -547,6 +648,7 @@ describe('the gear page of a concert', () => {
         'false',
       );
       expect(readShownRows()).toHaveLength(3);
+      expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
     });
   });
 });

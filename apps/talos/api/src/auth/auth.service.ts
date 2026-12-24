@@ -86,6 +86,7 @@ async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
     now,
     windowFloorFor(now, AUTHENTICATION_BUDGET),
   );
+  addWideEventFields({ 'auth.attempts': attempt.attempts });
   const bucket = { attempts: attempt.attempts, windowStartedAt: attempt.windowStartedAt.getTime() };
   if (isRateLimited(bucket, AUTHENTICATION_BUDGET)) throw new TalosError('rate-limited');
 }
@@ -121,11 +122,13 @@ async function readRegistrationAccess(headers: Headers): Promise<RegistrationAcc
 // @FollowsBlueprint service-orchestration
 export async function readSessionStatus(headers: Headers): Promise<SessionStatus> {
   const [signedIn, passkeyCount] = await Promise.all([isSignedIn(headers), countPasskeys()]);
+  addWideEventFields({ 'auth.is_signed_in': signedIn, 'auth.passkeys': passkeyCount });
   return { signedIn, registered: passkeyCount > 0 };
 }
 
 export async function startRegistration(request: RegistrationRequest) {
   const access = await readRegistrationAccess(request.headers);
+  addWideEventFields({ 'auth.registration_access': access });
   await REGISTRATION_GATES[access](request);
   const accountHandling = await getAccountHandling();
   const { headers, response } = await accountHandling.api.generatePasskeyRegistrationOptions({
@@ -206,6 +209,7 @@ export async function endSession(requestHeaders: Headers): Promise<AccountHandli
 
 export async function listRegisteredPasskeys(): Promise<RegisteredPasskey[]> {
   const passkeys = await listPasskeys();
+  addWideEventFields({ 'auth.passkeys': passkeys.length });
   return passkeys.map((passkey) => ({
     id: passkey.id,
     createdAt: passkey.createdAt?.toISOString() ?? '',
@@ -224,6 +228,7 @@ export async function removePasskey(id: string): Promise<void> {
       passkeyCount: passkeyIds.length,
       isKnown: passkeyIds.includes(id),
     });
+    addWideEventFields({ 'auth.passkey_removal': removal, 'auth.passkeys': passkeyIds.length });
     if (removal !== 'removable') throw new TalosError(PASSKEY_REMOVAL_FAILURES[removal]);
     await deletePasskey(executor, id);
   });

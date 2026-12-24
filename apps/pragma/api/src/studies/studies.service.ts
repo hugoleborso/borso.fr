@@ -14,6 +14,7 @@ import {
 import { parisCalendarDay } from '@domain/paris-day.core';
 import type { ConcertReadiness, StudiesOverview } from './studies.types';
 import { buildStudyQueue, type StudyCandidateSong } from './study-queue.core';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 interface ConcertScope {
   readonly readiness: ConcertReadiness | null;
@@ -79,6 +80,10 @@ export async function readStudiesOverview(memberId: string, now: Date): Promise<
   const scope = await readConcertScope(songs, now, (song) =>
     isSongReady(defaults, overrides, song),
   );
+  addWideEventFields({
+    'study.concert_id': scope.readiness?.concertId,
+    'study.candidate_songs': scope.candidates.length,
+  });
   return {
     today: parisCalendarDay(now),
     queue: buildStudyQueue({
