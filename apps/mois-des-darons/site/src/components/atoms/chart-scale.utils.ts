@@ -18,8 +18,12 @@ export interface ChartScale {
 }
 
 // @FollowsBlueprint utils-geometry
-export function selectRoundScale(highest: number, height: number): ChartScale {
-  const tickCount = Math.min(MOST_TICKS, Math.max(1, Math.floor(height / TICK_GAP)));
+export function selectRoundScale(
+  highest: number,
+  room: number,
+  tickGap: number = TICK_GAP,
+): ChartScale {
+  const tickCount = Math.min(MOST_TICKS, Math.max(1, Math.floor(room / tickGap)));
   const smallestStep = Math.max(1, highest / tickCount);
   const magnitude = DECIMAL_BASE ** Math.floor(Math.log10(smallestStep));
   const step = Math.min(

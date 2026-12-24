@@ -16,8 +16,10 @@ import '../../i18n/i18n.setup';
 import {
   composeComponentTitle,
   describeAbsence,
+  describeBubbleSize,
   describeFigure,
   describeLight,
+  describeMeasure,
   describeShare,
   describeValueGroup,
   listValueNames,
@@ -164,5 +166,12 @@ describe('describeAbsence', () => {
   it('says why there is no chart', () => {
     expect(describeAbsence('no-success', i18next.t)).toBe('Aucune réussite');
     expect(describeAbsence('no-goal', i18next.t)).toBe('Sans objectif');
+  });
+});
+
+describe('describeMeasure', () => {
+  it('names the axes and the size of the bubbles', () => {
+    expect(describeMeasure('active-days', i18next.t)).toBe('Jours actifs');
+    expect(describeBubbleSize('active-days', i18next.t)).toBe('taille : jours actifs');
   });
 });

@@ -1,11 +1,12 @@
 import { expect } from 'vitest';
 import type { ElementSize } from '../../lib/element-size.core';
-import type { ChartCategory, ChartSeries, PlacedText } from './chart-drawing.types';
+import type { ChartCategory, ChartSeries, CrossingPlot, PlacedText } from './chart-drawing.types';
 import { measureText } from './chart-labels.utils';
 
 const HALF = 0.5;
 const ROUNDING = 0.01;
 const DESCENT_SHARE = 0.2;
+const TENTHS = 10;
 
 export const CHART_SIZES: readonly ElementSize[] = [
   { width: 155, height: 90 },
@@ -46,6 +47,50 @@ export function buildSeries(
   color: ChartSeries['color'] = '1',
 ): ChartSeries {
   return { key: color, color, values };
+}
+
+export const MEMBERS: readonly ChartCategory[] = [
+  'Moustache',
+  'Grand Daron',
+  'Perceuse',
+  'Pantoufle',
+  'Barbecue',
+  'Tondeuse',
+  'Claquette',
+  'Bricole',
+].map((name) => ({ key: name, names: [name] }));
+
+export function buildCrossingPlot(overrides: Partial<CrossingPlot> = {}): CrossingPlot {
+  const { rows = { categories: MEMBERS.slice(0, 2), isOrdered: false } } = overrides;
+  const { columns = { categories: WEEKDAYS, isOrdered: true } } = overrides;
+  return {
+    size: { width: 340, height: 210 },
+    labelSize: 12,
+    columns,
+    rows,
+    values: rows.categories.map((_row, row) =>
+      columns.categories.map((_column, column) => (row + 1) * column),
+    ),
+    top: rows.categories.length * (columns.categories.length - 1),
+    writeValue: String,
+    writeRest: (count) => `et ${count} autres`,
+    ...overrides,
+  };
+}
+
+const round = (value: number): number => Math.round(value * TENTHS) / TENTHS;
+
+export function describeTexts(texts: readonly PlacedText[]): readonly string[] {
+  return texts.map(
+    ({ key, text, x, y, anchor, tone }) =>
+      `${key} | ${text} | ${round(x)},${round(y)} ${anchor} ${tone}`,
+  );
+}
+
+export function describeNumbers(numbers: Readonly<Record<string, unknown>>): string {
+  return Object.values(numbers)
+    .map((value) => (typeof value === 'number' ? round(value) : String(value)))
+    .join(' ');
 }
 
 function measureLeft({ text, x, anchor }: PlacedText, labelSize: number): number {

@@ -178,6 +178,8 @@
     "no-goal": "Sans objectif",
     "no-success": "Aucune réussite",
     "others": "Autres",
+    "bubble-size": "taille : {{measure}}",
+    "view-angle": "Angle de vue",
     "rest_one": "et {{count}} autre",
     "rest_other": "et {{count}} autres"
   },

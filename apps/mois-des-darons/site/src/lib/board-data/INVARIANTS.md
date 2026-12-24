@@ -47,3 +47,21 @@ Held by: `board-series.core.test.ts` › counts a member active before once, bec
 Held by: `board-series.core.test.ts` › leaves out a member without a goal
 - A component with a slider reads its last position until somebody moves it.
 Held by: `board-reading.core.test.ts` › reads one position of its slider, the last one unless told
+
+## Crossing
+
+- Time keeps its own order on an axis, and named values go largest first over the
+  whole slider, so a row never changes place while it moves.
+Held by: `board-crossing.core.test.ts` › keeps time in its order, and puts the largest names first
+- A pair its own slider has not reached is empty, never 0.
+Held by: `board-crossing.core.test.ts` › leaves empty what its own slider has not reached, on either axis
+- The scale is that of the highest position of the slider.
+Held by: `board-crossing.core.test.ts` › keeps the scale of the highest position of the slider
+
+## Bubble
+
+- A value with no success at a position has no bubble there.
+Held by: `board-bubbles.core.test.ts` › has no bubble for a value the slider has not reached
+- A member without a goal has no bubble once any of the three measures is a share
+  of the goal.
+Held by: `board-bubbles.core.test.ts` › leaves out who has no goal when %s is a share of it

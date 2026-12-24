@@ -1,10 +1,12 @@
 /** @Feature boards */
 
 import { createElement } from 'react';
-import { EmptyPlot } from '../atoms/EmptyPlot';
 import type { ComponentKind, DrawingByKind, DrawingProps } from './board-drawing.types';
 import { BoardBars } from './BoardBars';
+import { BoardBars3d } from './BoardBars3d';
+import { BoardBubbles } from './BoardBubbles';
 import { BoardFigure } from './BoardFigure';
+import { BoardHeat } from './BoardHeat';
 import { BoardLight } from './BoardLight';
 import { BoardLines } from './BoardLines';
 import { BoardShares } from './BoardShares';
@@ -17,9 +19,9 @@ const DRAWING_BY_KIND: DrawingByKind = {
   shares: BoardShares,
   bars: BoardBars,
   line: BoardLines,
-  bubbles: EmptyPlot,
-  heat: EmptyPlot,
-  'bars-3d': EmptyPlot,
+  bubbles: BoardBubbles,
+  heat: BoardHeat,
+  'bars-3d': BoardBars3d,
 };
 
 interface BoardDrawingProps<Kind extends ComponentKind> extends DrawingProps<Kind> {

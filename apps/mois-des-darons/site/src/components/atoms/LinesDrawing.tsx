@@ -1,5 +1,6 @@
 import type { SeriesPlot } from './chart-drawing.types';
 import { layoutLines } from './lines-drawing.utils';
+import { ChartTexts } from './ChartTexts';
 import { selectSeriesClass } from './series-color.core';
 
 const END_RADIUS = 4;
@@ -31,17 +32,7 @@ export function LinesDrawing({ label, ...plot }: SeriesPlot & { readonly label: 
           />
         </g>
       ))}
-      {texts.map(({ key, text, x, y, anchor, tone }) => (
-        <text
-          key={key}
-          x={x}
-          y={y}
-          textAnchor={anchor}
-          className={tone === 'value' ? 'fill-ink font-bold' : 'fill-ink-soft'}
-        >
-          {text}
-        </text>
-      ))}
+      <ChartTexts texts={texts} />
     </svg>
   );
 }

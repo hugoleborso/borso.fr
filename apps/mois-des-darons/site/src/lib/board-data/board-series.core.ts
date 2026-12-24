@@ -113,14 +113,14 @@ function listSeriesGroups(component: SeriesComponent, data: BoardData): readonly
   return weight === null ? [] : [{ color: '1', values: [], weight }];
 }
 
-function listCategories(component: SeriesComponent, data: BoardData): readonly string[] {
-  const weighed = weighValues({ ...component, dimension: component.x, measure: component.y }, data);
-  return (ORDERED_DIMENSIONS.has(component.x) ? weighed : sortHeaviestFirst(weighed)).map(
+export function listAxisValues(weighing: Weighing, data: BoardData): readonly string[] {
+  const weighed = weighValues(weighing, data);
+  return (ORDERED_DIMENSIONS.has(weighing.dimension) ? weighed : sortHeaviestFirst(weighed)).map(
     ({ value }) => value,
   );
 }
 
-function indexFactsBy(
+export function indexFactsBy(
   dimension: Dimension,
   facts: readonly BoardFact[],
 ): ReadonlyMap<string, readonly BoardFact[]> {
@@ -188,7 +188,8 @@ function selectHighest(component: SeriesComponent, series: readonly BoardSeries[
 
 export function composeSeriesFrame(component: SeriesComponent, data: BoardData): SeriesFrame {
   const groups = listSeriesGroups(component, data);
-  const categories = listCategories(component, data);
+  const { x: dimension, y: measure } = component;
+  const categories = listAxisValues({ ...component, dimension, measure }, data);
   const positions = [0, ...listSliderPositions(component, data).keys()];
   const top = Math.max(
     ...positions.map((position) =>
@@ -223,9 +224,9 @@ export function readShares(
 
 export function selectChartAbsence(
   component: BoardSlice,
-  { groups }: Pick<SeriesFrame, 'groups'>,
+  drawn: readonly unknown[],
   data: BoardData,
 ): ChartAbsence | null {
   if (selectFactGroup(data, component.filters).facts.length === 0) return 'no-success';
-  return groups.length === 0 ? 'no-goal' : null;
+  return drawn.length === 0 ? 'no-goal' : null;
 }

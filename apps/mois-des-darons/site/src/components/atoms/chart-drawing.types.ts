@@ -25,6 +25,8 @@ export interface SeriesPlot extends Omit<ChartWriting, 'writeRest'> {
   readonly top: number;
 }
 
+export type TextTone = 'name' | 'value' | 'on-dark' | 'floating';
+
 // @FollowsBlueprint domain-types-module
 export interface PlacedText {
   readonly key: string;
@@ -32,7 +34,7 @@ export interface PlacedText {
   readonly x: number;
   readonly y: number;
   readonly anchor: 'start' | 'middle' | 'end';
-  readonly tone: 'name' | 'value';
+  readonly tone: TextTone;
 }
 
 export interface PlacedBar {
@@ -42,4 +44,17 @@ export interface PlacedBar {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+export interface CrossingAxis {
+  readonly categories: readonly ChartCategory[];
+  readonly isOrdered: boolean;
+}
+
+export interface CrossingPlot extends ChartWriting {
+  readonly size: ElementSize;
+  readonly columns: CrossingAxis;
+  readonly rows: CrossingAxis;
+  readonly values: readonly (readonly (number | null)[])[];
+  readonly top: number;
 }

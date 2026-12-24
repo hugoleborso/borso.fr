@@ -17,7 +17,7 @@ import type { DrawingProps } from './board-drawing.types';
 export function BoardBars({ component, data, position }: DrawingProps<'bars'>) {
   const wording = useBoardWording(data);
   const frame = composeSeriesFrame(component, data);
-  const absence = selectChartAbsence(component, frame, data);
+  const absence = selectChartAbsence(component, frame.groups, data);
   if (absence !== null) return <PlotNote>{wording.writeAbsence(absence)}</PlotNote>;
 
   const { x, y } = component;

@@ -186,10 +186,10 @@ A drawing atom takes categories, series and a size, and knows neither a member n
 | New file | Blueprint |
 |---|---|
 | `site/src/lib/board-data/board-crossing.core.ts` (two dimensions), `board-bubbles.core.ts` | `core-view-projection` |
-| `site/src/components/atoms/BubblesDrawing.tsx`, `HeatDrawing.tsx`, `Bars3dDrawing.tsx` | `atom-plain` |
-| `site/src/components/atoms/bubbles-drawing.utils.ts`, `heat-drawing.utils.ts`, `bars-3d-drawing.utils.ts` | `utils-geometry` |
-| `site/src/lib/sideways-drag.hook.ts` | `hook-stateful-helper` |
-| `site/src/components/organisms/BoardBubbles.tsx`, `BoardHeat.tsx`, `BoardBars3d.tsx` | `organism-presentational` |
+| `site/src/components/atoms/BubblesDrawing.tsx`, `HeatDrawing.tsx`, `Bars3dDrawing.tsx`, `HeatKey.tsx` | `atom-plain` |
+| `site/src/components/atoms/bubbles-drawing.utils.ts`, `heat-drawing.utils.ts`, `bars-3d-drawing.utils.ts`, and what they share, `bubble-names.utils.ts`, `axis-names.utils.ts`, `heat-key.utils.ts` | `utils-geometry` |
+| `site/src/lib/sideways-drag.hook.ts`, over `sideways-drag.core.ts` | `hook-stateful-helper`, `core-decision` |
+| `site/src/components/organisms/BoardBubbles.tsx`, `BoardHeat.tsx`, `BoardBars3d.tsx`, and `BoardCrossing.tsx` which the last two share | `organism-presentational` |
 
 Bubbles have one colour and carry their name. The 3D bars are drawn back to front, and turn from the keyboard through a hidden range input, as `RaceChart.tsx` does for its days.
 

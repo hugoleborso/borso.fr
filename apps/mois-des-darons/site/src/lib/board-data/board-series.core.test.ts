@@ -33,7 +33,7 @@ function readValuesAt(component: SeriesComponent, position: number, data = MONTH
 }
 
 function explain(component: SeriesComponent) {
-  return selectChartAbsence(component, composeSeriesFrame(component, MONTH), MONTH);
+  return selectChartAbsence(component, composeSeriesFrame(component, MONTH).groups, MONTH);
 }
 
 // @FollowsBlueprint test-pure-unit

@@ -301,6 +301,29 @@ Invariants: `site/src/lib/board-data/INVARIANTS.md`
 Often confused with a **share**, `BoardShare`, one part of a whole and a single
 number.
 
+## Crossing
+
+What each pair of two dimensions counts, such as the points of each member on each
+day of the week. A heat map and 3D bars draw the same one. A pair its slider has not
+reached has no value, which is not 0.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `CrossingFrame`, `composeCrossingFrame`, `readCrossing`
+
+## Bubble
+
+One value of a dimension, such as a member, placed by two measures and sized by a
+third.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `composeBubblesFrame`, `readBubbles`
+
 ## Fact
 
 One valid success as a board reads it: its points and its value in each

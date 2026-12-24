@@ -6,8 +6,10 @@ import type { ChartAbsence, ValueGroup } from './board-series.core';
 import {
   composeComponentTitle,
   describeAbsence,
+  describeBubbleSize,
   describeFigure,
   describeLight,
+  describeMeasure,
   describeValueGroup,
   listValueNames,
 } from './board-wording.core';
@@ -18,6 +20,8 @@ export function useBoardWording(data: BoardData) {
   return {
     nameComponent: (component: BoardComponent) => composeComponentTitle(component, data, t),
     writeFigure: (measure: Measure, value: number | null) => describeFigure(measure, value, t),
+    nameMeasure: (measure: Measure) => describeMeasure(measure, t),
+    nameBubbleSize: (measure: Measure) => describeBubbleSize(measure, t),
     writeLight: (light: LightComponent, reading: LightReading) => describeLight(light, reading, t),
     nameGroup: (dimension: Dimension, group: ValueGroup) =>
       describeValueGroup(dimension, group, data, t),

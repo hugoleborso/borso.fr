@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -8,6 +8,8 @@ import { openInPlace, replaceWith } from '../lib/navigation.store';
 import type { Competition } from '../lib/queries/account.queries';
 import {
   buildBars,
+  buildBubbles,
+  buildCrossing,
   buildLight,
   buildLine,
   buildNumber,
@@ -102,6 +104,23 @@ const CHARTS = {
       buildLine({ filters: ONLY_NOBODY }),
       buildBars({ y: 'goal-share', x: 'member' }),
     ].map((component, index) => ({ ...component, id: `chart-${index}` })),
+  },
+};
+const CROSSED = {
+  ...NOTHING,
+  id: 'crossed',
+  author: MOUSTACHE,
+  published: {
+    name: 'Les reliefs',
+    components: [
+      buildBubbles(),
+      buildCrossing(),
+      buildCrossing({ kind: 'bars-3d', x: 'weekday' }),
+      buildBubbles({ filters: ONLY_NOBODY }),
+      buildCrossing({ filters: ONLY_NOBODY }),
+      buildBubbles({ y: 'goal-share' }),
+      buildCrossing({ measure: 'goal-share' }),
+    ].map((component, index) => ({ ...component, id: `crossed-${index}` })),
   },
 };
 const FULL = {
@@ -291,6 +310,40 @@ describe('BoardsPage', () => {
     expect(screen.getAllByText('Aucune réussite')).toHaveLength(2);
     expect(screen.getAllByText('Sans objectif')).toHaveLength(1);
     expect(screen.getAllByText('100 %')).toHaveLength(1);
+  });
+
+  it('draws the bubbles, the heat maps and the 3D bars of a board, or says why it cannot', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(210);
+    replaceWith({ ...openScreen('boards'), boardId: 'crossed' });
+    visitBoards({ boards: [CROSSED], now: '2027-01-05T11:00:00.000Z', goalPoints: null });
+    const drawings = await screen.findAllByRole('img');
+    expect(drawings.map((drawing) => drawing.getAttribute('aria-label'))).toEqual([
+      'Jours actifs et points par daron',
+      'Réussites par heure et par daron',
+      'Réussites par jour de la semaine et par daron',
+    ]);
+    const [bubbles, heat] = drawings;
+    expect(bubbles?.textContent).toContain('Points, taille : réussites');
+    expect(bubbles?.textContent).toContain('Moustache');
+    expect(heat?.textContent).toContain('Moustache');
+    expect(screen.getAllByText('Aucune réussite')).toHaveLength(2);
+    expect(screen.getAllByText('Sans objectif')).toHaveLength(2);
+  });
+
+  it('turns the 3D bars from the keyboard and under a finger', async () => {
+    HTMLElement.prototype.setPointerCapture = () => undefined;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(210);
+    replaceWith({ ...openScreen('boards'), boardId: 'crossed' });
+    visitBoards({ boards: [CROSSED], now: '2027-01-05T11:00:00.000Z' });
+    const angle = await screen.findByRole<HTMLInputElement>('slider', { name: 'Angle de vue' });
+    expect(angle.getAttribute('aria-valuetext')).toBe('35°');
+    fireEvent.change(angle, { target: { value: '40' } });
+    expect(angle.getAttribute('aria-valuetext')).toBe('40°');
+    fireEvent.pointerDown(angle, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(angle, { clientX: 200, clientY: 100 });
+    expect(angle.getAttribute('aria-valuetext')).toBe('340°');
   });
 
   it('switches between the published board and the version of its author', async () => {

@@ -138,7 +138,7 @@ function composeAutomaticTitle(
   data: BoardData,
   translate: TFunction,
 ): string {
-  const labels = listMeasures(component).map((measure) => translate(LABEL_KEY_BY_MEASURE[measure]));
+  const labels = listMeasures(component).map((measure) => describeMeasure(measure, translate));
   const subject = namesFormat.format(
     labels.map((label, position) => (position === 0 ? label : startInLowerCase(label))),
   );
@@ -166,6 +166,16 @@ export function composeComponentTitle(
 ): string {
   if (component.title !== '' || component.kind === 'text') return component.title;
   return composeAutomaticTitle(component, data, translate);
+}
+
+export function describeMeasure(measure: Measure, translate: TFunction): string {
+  return translate(LABEL_KEY_BY_MEASURE[measure]);
+}
+
+export function describeBubbleSize(measure: Measure, translate: TFunction): string {
+  return translate('boards.bubble-size', {
+    measure: startInLowerCase(describeMeasure(measure, translate)),
+  });
 }
 
 export function describeFigure(
