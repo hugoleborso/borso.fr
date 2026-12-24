@@ -35,7 +35,7 @@ export function ProposeTaskForm({ onProposed }: ProposeTaskFormProps) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-(--form-gap)"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

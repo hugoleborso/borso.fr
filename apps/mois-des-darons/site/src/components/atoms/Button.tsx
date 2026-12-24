@@ -9,7 +9,7 @@ const CLASS_BY_VARIANT = {
 } as const;
 
 const CLASS_BY_SIZE = {
-  lg: 'min-h-15 gap-3 px-6 font-display text-2xl uppercase lg:min-h-16.5 lg:text-[1.6875rem]',
+  lg: 'min-h-[calc(3.75rem-var(--window-shortage)*0.1)] gap-3 px-6 font-display text-2xl uppercase lg:min-h-16.5 lg:text-[1.6875rem]',
   md: 'min-h-12 gap-2.5 px-5 text-base font-bold lg:min-h-13 lg:text-[1.0625rem]',
   icon: 'size-12',
 } as const;
