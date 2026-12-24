@@ -219,6 +219,9 @@ wrote that he does not want to be asked. The label is what starts the merge, whi
 may be why it was refused (inferred). Other sweeps labelled theirs with no refusal
 found in the logs, so it is not refused every time.
 
+On the operator's order, `kaizen-merge.yml` now sets the label itself on a pull
+request titled `docs: lessons from PR #<N>`. The session sets nothing.
+
 ## It refuses a session writing its own skip-review rule
 
 On 2026-12-20, adding `Bash(scripts/pr/merge-kaizen.sh *)` to
