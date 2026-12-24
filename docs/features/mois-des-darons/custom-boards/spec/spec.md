@@ -131,6 +131,8 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | Where a colour is offered | Everywhere / where it reads | Never on a day or an hour, which have too many values, and on bars only for measures that add up, because stacked parts must make the total (delegated, 2026-12-24) |
 | A stranger's write | 403 / 404 | 404 for everyone, admins included, so the answer never reveals that a draft exists (delegated, 2026-12-24) |
 | Two devices of one author | Refuse the older / keep the last | Keep the last save. Refusing would lose what the author just typed, for a case one person controls (delegated, 2026-12-24) |
+| What an admin gets back after refusing a board never published | An empty board / none | None. The board leaves their list, by the one rule that decides who sees what. An empty board would be a row with no name to hide on the screen (delegated, 2026-12-24) |
+| What a filter may hold | Any text / the values of its dimension | The values of its dimension, each once: a January day, an hour, a limit. A wrong one would draw an empty chart nobody could explain. A member or a task keeps its identifier as given (delegated, 2026-12-24) |
 | Accepting on a phone | Icons / named buttons | Named buttons under the board, because a published board cannot be removed (delegated, 2026-12-24) |
 | Deleting a component | At once / with a confirmation | With a confirmation, as for a board (delegated, 2026-12-24) |
 | Assistants | Tools / none | None at first. The routes go in `TOOL_EXCLUSIONS` with the reason that a board is composed by eye (approved, 2026-12-24) |
@@ -173,7 +175,7 @@ type VersionOutcome = 'accepted' | 'refused' | 'replaced';
 // PUT    /api/boards/:id                   BoardContent -> { board: BoardView }, author only
 // DELETE /api/boards/:id                   -> 204, author only, nothing published
 // POST   /api/boards/:id/versions          BoardContent -> { board: BoardView }, author only, saves the draft and freezes it
-// POST   /api/board-versions/:id/decision  { isAccepted: boolean } -> { board: BoardView }, admin only
+// POST   /api/board-versions/:id/decision  { isAccepted: boolean } -> { board: BoardView | null }, admin only, null once the admin sees nothing of it
 interface BoardMember { id: string; pseudo: string; goalPoints: number | null } // oldest account first
 interface BoardView {
   id: string;

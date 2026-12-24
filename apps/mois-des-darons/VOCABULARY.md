@@ -226,6 +226,64 @@ Invariants: `api/src/standings/INVARIANTS.md`
 
 - Code: `StandingsRecord`, `selectRecords`
 
+## Board
+
+A page of charts, numbers, lights and texts a member composes about the month.
+« Tableau » on screen. Its draft, « Ma version », belongs to its author alone.
+
+Lives in: `api/src/boards/`
+
+Invariants: `api/src/boards/INVARIANTS.md`
+
+- Code: `BoardContent`, `BoardView`, `createBoard`
+
+## Version of a board
+
+A frozen copy of a board its author proposed. It waits, « En attente », until an
+admin accepts or refuses it. The accepted one is the published one, « Publié »,
+and a later copy replaces it.
+
+Lives in: `api/src/boards/`
+
+Invariants: `api/src/boards/INVARIANTS.md`
+
+- Code: `boardVersionTable`, `VersionOutcome`, `proposeBoard`, `decideVersion`
+
+Often confused with the **draft**, which changes at each save.
+
+## Component
+
+One piece of a board: a text, a number, a light, shares, bars, a line, bubbles,
+a heat map or 3D bars. It takes one, two or four of the 8 cells of a board.
+
+Lives in: `domain/`
+
+Invariants: `domain/INVARIANTS.md`
+
+- Code: `BoardComponent`, `isBoardComponentAllowed`, `countCells`
+
+## Dimension
+
+What a component groups, filters or slides successes by, such as the day, the
+member or the task.
+
+Lives in: `domain/`
+
+Invariants: `domain/INVARIANTS.md`
+
+- Code: `Dimension`, `BoardFilter`, `BoardSlider`
+
+Often confused with a **measure**, the number computed for each group.
+
+## Measure
+
+What a component counts over a group of successes, such as the points or the
+distinct members.
+
+Lives in: `domain/`
+
+- Code: `Measure`
+
 ## Photo
 
 A JPEG a member uploads, as a proof or as a portrait. The browser sends it

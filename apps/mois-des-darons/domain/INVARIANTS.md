@@ -26,3 +26,19 @@ Held by: `task-status.core.test.ts` › keeps the vote open until 24 hours after
 - A week is a Paris calendar one that starts on Monday, not the seven days
   after a success.
 Held by: `task-limit.core.test.ts` › opens a new weekly period on Monday at the Paris midnight
+
+## Component
+
+- Any set of components that takes 8 cells or fewer fits the grid of a phone and
+  the grid of a desktop, so counting the cells is the whole rule.
+Held by: `board-layout.core.test.ts` › is enough to know that a board fits both grids, the largest components first on a desktop
+- A colour is never a day, an hour or the dimension in X, and bars take one only
+  for a measure that adds up, because stacked parts must make the total.
+Held by: `board-rules.core.test.ts` › colours bars only for the measures that add up
+
+## Dimension
+
+- A filter keeps values of the closed list of its dimension, and identifiers
+  where the dimension is a member, a task or a proposer. Never a pseudo or a
+  title.
+Held by: `board-rules.core.test.ts` › keeps the days of January, the hours of a day and the days of a week
