@@ -49,7 +49,7 @@ describe('agentWorkFolder', () => {
     expect(agentWorkFolder.tools?.test('TaskList')).toBe(false);
   });
 
-  it('creates every folder the brief names in one mkdir and never refuses', () => {
+  it('creates every folder the brief names in one mkdir', () => {
     const calls: RecordedCall[] = [];
 
     expect(
@@ -61,6 +61,33 @@ describe('agentWorkFolder', () => {
     expect(calls).toEqual([
       { command: 'mkdir', args: ['-p', `${SCRATCHPAD}/a.`, `${SCRATCHPAD}/b`] },
     ]);
+  });
+
+  it('refuses a validator brief with no folder of its own, since validators run side by side', () => {
+    const calls: RecordedCall[] = [];
+    const brief = { prompt: 'Review the branch.', subagent_type: 'technical-validator' };
+
+    expect(agentWorkFolder.run(agentCall(brief), recordingWorld(calls))).toEqual({
+      kind: 'refuse',
+      rule: 'agent-work-folder',
+      summary: 'a validator brief names no work folder of its own',
+      lines: [
+        '[agent-work-folder] Validators share the scratchpad. On PR #558 seven reports of theirs read a core.log another validator had written.',
+        '[agent-work-folder] Add the work_dir line of the skill template: your scratchpad, then a label no other agent has, such as technical-pragma-<stamp>.',
+      ],
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['a validator with its own folder', `work_dir: ${SCRATCHPAD}/visual-pragma-1200`],
+    [
+      'a workflow brief, which writes the scratchpad as a placeholder',
+      'in <scratchpad>/visual-01/',
+    ],
+  ])('passes %s', (_shape, prompt) => {
+    const brief = { prompt, subagent_type: 'visual-validator' };
+    expect(agentWorkFolder.run(agentCall(brief), recordingWorld([]))).toBe(PASS);
   });
 
   it('runs nothing when the brief names no folder or carries no prompt text', () => {

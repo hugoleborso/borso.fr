@@ -14,7 +14,7 @@ const SHARED_MACHINE_LINES = [
   '[no-broad-kill] Main session, started it with run_in_background? Stop it with TaskStop and its task id.',
   '[no-broad-kill] A dev server: scripts/dev-server.sh start <app>, then scripts/dev-server.sh stop <app>.',
   '[no-broad-kill] It owns its process group, so stop takes pnpm, concurrently and every server they started, and nothing else.',
-  '[no-broad-kill] Any other process: kill the pid you started, never a name.',
+  '[no-broad-kill] Any other process: kill the pid you started, never a name, and `pkill -P <pid>` its children.',
 ];
 
 function buildInput(command: unknown): HookInput {
@@ -45,6 +45,12 @@ describe('noBroadKill', () => {
     ['after a chain', 'ls; killall5 -9', 'killall5 -9'],
     ['on a later line', 'echo start\npkill vitest', 'pkill vitest'],
     ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f "vite"'],
+    [
+      'on the children of a named process',
+      'pkill -P $(pgrep -f vitest); ls',
+      'pkill -P $(pgrep -f vitest)',
+    ],
+    ['on a name among the children of a pid', 'pkill -P 14401 node', 'pkill -P 14401 node'],
     ['with a separator inside its quotes', 'pkill -f "vite;x"', 'pkill -f ""'],
     [
       'after an echo that names it',
@@ -123,6 +129,12 @@ describe('noBroadKill', () => {
     ['a quoted label naming pkill', 'echo "never run pkill here"'],
     ['a heredoc body naming killall', "cat > notes.md <<'EOF'\nkillall is banned\nEOF"],
     ['a binary given by path', '/usr/bin/pkill -f vite'],
+    ['the children of a pid', 'pkill -P 14401; kill 14401'],
+    ['the children of this shell', 'pkill -P $$ 2>/dev/null; ls'],
+    ['the children of a signalled pid', 'pkill -TERM -P 14401'],
+    ['the children of a pid in a variable', 'pkill -P $P'],
+    ['the children of a pid in braces', 'pkill -9 -P ${SERVER_PID} && ls'],
+    ['the children of a pid kept in a file', 'kill $(cat $S/pid); pkill -P $(cat $S/pid); ls'],
     ['pgrep on one line and xargs kill on the next', 'pgrep -f vite |\nxargs kill'],
     ['closing your own browser session', 'agent-browser --session a close'],
     ['--all after the chain ends', 'agent-browser close; ls --all'],

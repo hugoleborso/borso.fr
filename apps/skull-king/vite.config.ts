@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -26,7 +27,7 @@ export default defineConfig({
   server: {
     port: LOCAL_SITE_PORT,
     proxy: {
-      '/api': `http://localhost:${LOCAL_API_PORT}`,
+      '/api': proxyToLocalApi(LOCAL_API_PORT, LOCAL_SITE_PORT),
     },
   },
 });

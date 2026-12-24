@@ -298,7 +298,9 @@ done
 
 # CI lints every commit of the branch, and the scopes are the folders of apps/,
 # so renaming an app refuses its earlier commits.
-start_gate commitlint pnpm exec commitlint --from origin/main --to HEAD
+# Which session wrote a commit is commit-msg's to judge: the branch may hold a
+# commit another session pushed, such as the seed of a sweep.
+start_gate commitlint env -u CLAUDE_CODE_REMOTE_SESSION_ID pnpm exec commitlint --from origin/main --to HEAD
 
 # The tests of infra/cdk, infra/shared and the tooling this push affects. Their
 # coverage gate runs in CI.

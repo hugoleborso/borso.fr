@@ -85,4 +85,4 @@ The sibling list is still kept by hand. `ALL_TABLES` in `apps/pragma/test/databa
 
 **Proof it can fail:** the back-e2e test "clears on a re-seed a table it never seeds, so no row outlives the member it names", in `apps/pragma/api/src/__test/test-seed.controller.test.ts`, writes an improvement, re-seeds and expects none. It failed on the old list and passed on the derived one (recorded by the first version of this entry).
 
-**Similar instances:** `grep -rn "Object.values(schema)" apps/*/api/src` finds the derived wipe. `ALL_TABLES`, above, is the other list of pragma's tables. [`../knowledge/pnpm-dev-serves-a-schema-it-never-migrated.md`](../knowledge/pnpm-dev-serves-a-schema-it-never-migrated.md) is the other way the local database disagrees with the code.
+**Similar instances:** `grep -rn "Object.values(schema)" apps/*/api/src` finds the derived wipe. `ALL_TABLES`, above, is the other list of pragma's tables. A schema `pnpm dev` never migrated was the other way the local database disagreed with the code, until `dev:db` applied the migrations.

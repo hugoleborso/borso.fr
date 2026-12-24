@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
+import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type PluginOption } from 'vite';
@@ -8,7 +9,8 @@ import { defineConfig, type PluginOption } from 'vite';
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const LOCAL_API_PORT = 3008;
-const LOCAL_API_ORIGIN = `http://localhost:${LOCAL_API_PORT}`;
+const LOCAL_SITE_PORT = 5174;
+const LOCAL_API = proxyToLocalApi(LOCAL_API_PORT, LOCAL_SITE_PORT);
 const API_PATH_PREFIXES = [
   '/api',
   '/mcp',
@@ -68,7 +70,7 @@ export default defineConfig({
     ...(sentryAuthToken === undefined ? [] : [buildSourceMapUpload(sentryAuthToken)]),
   ],
   server: {
-    port: 5174,
-    proxy: Object.fromEntries(API_PATH_PREFIXES.map((prefix) => [prefix, LOCAL_API_ORIGIN])),
+    port: LOCAL_SITE_PORT,
+    proxy: Object.fromEntries(API_PATH_PREFIXES.map((prefix) => [prefix, LOCAL_API])),
   },
 });

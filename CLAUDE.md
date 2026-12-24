@@ -13,7 +13,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - **Verify before asserting.** Read the file, run the command or call `aws ... get-...` this session before you describe it. Your branch may be behind `main`, so fetch.
 - **No invented numbers.** State an unknown price, latency or limit as unknown, or look it up.
 - **Never estimate durations.** Size work by what it touches and what needs deciding (`/route`).
-- **Fix the failures you find**, whoever caused them. "Preexisting" is not a reason to walk past.
+- **Only perfect parts reach production.** Quality is built in at each station (jidoka), never inspected in at the end. A defect you see stops the line: fix it and remove its cause before the part moves on, whoever caused it and however rare it looks. "Preexisting" is not a reason to walk past. Never offer to ship a known defect, to list it, or to trade it for cost or time. A check that costs too much finds its defects too late, so move them to the station that makes them.
 - **Lower the water, do not raise the boat.** A limit that trips (throttling, a timeout, memory, a quota) is an andon showing a rock. Adding capacity is adding inventory: it raises the water and hides the rock until it sinks the next change. Go and see the real requests and logs, ask why until you reach the cause (a retry loop, a burst, a slow query, a missing cache), and remove it. Raising a limit is a last resort, and the operator decides it.
 - **No follow-up issues.** Do the work in this PR, or ask one question. Only product and architecture decisions go to the operator. Decide the rest.
 - **A repeated correction is a missing hook, skill or doc.** Propose it.
