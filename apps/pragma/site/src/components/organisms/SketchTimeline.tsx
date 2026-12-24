@@ -77,13 +77,11 @@ export function SketchTimeline({
   const { t } = useTranslation();
   const lastDragEndedAt = useRef(NEVER_DRAGGED_AT_MS);
   const sensors = useLongPressDragSensors({ keyboardCodes: KEYBOARD_DRAG_CODES });
-  const clipById = new Map(
-    timeline.lanes.flatMap((lane) => lane.clips).map((clip) => [clip.id, clip]),
-  );
 
   const dropClip = (event: DragEndEvent): void => {
     lastDragEndedAt.current = Date.now();
-    const clip = clipById.get(String(event.active.id));
+    const clips = timeline.lanes.flatMap((lane) => lane.clips);
+    const clip = clips.find((candidate) => candidate.id === event.active.id);
     if (clip === undefined) return;
     const overLaneId = event.over === null ? null : String(event.over.id);
     const position = selectDroppedClip(clip, event.delta.x, overLaneId);
@@ -139,7 +137,7 @@ export function SketchTimeline({
         )}
       >
         <div
-          className={composeClassName('min-w-full', LANE_ROWS_CLASS)}
+          className={composeClassName('min-w-full overflow-x-clip', LANE_ROWS_CLASS)}
           style={{ width: timeline.widthPixels }}
         >
           <div className="relative h-6" aria-hidden="true">
@@ -155,6 +153,7 @@ export function SketchTimeline({
           </div>
           <DndContext
             sensors={sensors}
+            autoScroll={{ threshold: { x: 0.2, y: 0 } }}
             accessibility={{
               announcements: buildClipDragAnnouncements(timeline, (key, { clip, lane }) =>
                 t(key, { clip, lane }),

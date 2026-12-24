@@ -1,7 +1,7 @@
 import type { DragEndEvent } from '@dnd-kit/core';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useDroppedOrder } from './dropped-order.hook';
+import { useDroppedOrder, useShownDrop } from './shown-drop.hook';
 
 function buildDrop(liftedId: string, targetId: string | null): DragEndEvent {
   const rect = { current: { initial: null, translated: null } };
@@ -51,5 +51,22 @@ describe('useDroppedOrder', () => {
     act(() => result.current.drop(buildDrop('a', targetId)));
 
     expect(onReorder).not.toHaveBeenCalled();
+  });
+});
+
+describe('useShownDrop', () => {
+  it('shows a drop until the state it was made from is replaced, then forgets it', () => {
+    const start = { place: 'start' };
+    const { result, rerender } = renderHook(({ given }) => useShownDrop(given, Object.is), {
+      initialProps: { given: start },
+    });
+
+    act(() => result.current.show({ place: 'dropped' }));
+    expect(result.current.shown.place).toBe('dropped');
+    rerender({ given: { place: 'cached' } });
+    expect(result.current.shown.place).toBe('cached');
+    rerender({ given: start });
+
+    expect(result.current.shown).toBe(start);
   });
 });

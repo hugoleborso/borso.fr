@@ -15,7 +15,7 @@ import { IconButton } from '../atoms/IconButton';
 import { Icon } from '../atoms/Icon';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
-import { useDroppedOrder } from '../molecules/dropped-order.hook';
+import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { arrangeByIds } from '../molecules/energy-curve.utils';
 import { ListRow } from '../molecules/ListRow';
 import { restrictToVerticalAxis } from './setlist-editor.utils';

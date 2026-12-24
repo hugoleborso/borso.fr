@@ -3,9 +3,6 @@
 import {
   closestCenter,
   DndContext,
-  type DragEndEvent,
-  type DragOverEvent,
-  type DragStartEvent,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -26,7 +23,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
-import { useDroppedOrder } from '../molecules/dropped-order.hook';
+import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -107,11 +104,6 @@ export function SetlistOrderList({
       : t(TOTAL_DURATION_KEY[total.kind], { hours: total.hours, minutes: total.minutes }),
   ]);
 
-  const dropLiftedRow = (event: DragEndEvent): void => {
-    setLift(null);
-    drop(event);
-  };
-
   return (
     <div className="flex flex-col gap-2">
       <PinnedControls area={pinnedArea}>
@@ -128,16 +120,17 @@ export function SetlistOrderList({
         sensors={sensors}
         modifiers={DRAG_MODIFIERS}
         collisionDetection={closestCenter}
-        onDragStart={(event: DragStartEvent) =>
-          setLift({ liftedId: String(event.active.id), targetId: null })
-        }
-        onDragOver={(event: DragOverEvent) =>
+        onDragStart={(event) => setLift({ liftedId: String(event.active.id), targetId: null })}
+        onDragOver={(event) =>
           setLift({
             liftedId: String(event.active.id),
             targetId: event.over === null ? null : String(event.over.id),
           })
         }
-        onDragEnd={dropLiftedRow}
+        onDragEnd={(event) => {
+          setLift(null);
+          drop(event);
+        }}
         onDragCancel={() => setLift(null)}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>

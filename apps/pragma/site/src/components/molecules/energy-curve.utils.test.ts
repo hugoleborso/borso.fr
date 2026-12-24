@@ -5,7 +5,6 @@ import {
   buildEnergyBars,
   projectOrder,
   selectEnergyBarClass,
-  selectShownOrder,
 } from './energy-curve.utils';
 
 // @FollowsBlueprint test-pure-unit
@@ -60,20 +59,6 @@ describe('arrangeByIds', () => {
       'a',
       'b',
     ]);
-  });
-});
-
-describe('selectShownOrder', () => {
-  const dropped = { from: ['a', 'b'], ids: ['b', 'a'] };
-
-  it.each([
-    ['the given order when nothing was dropped', null, ['a', 'b'], ['a', 'b']],
-    ['the drop until the given order changes', dropped, ['a', 'b'], ['b', 'a']],
-    ['the given order once it changed', dropped, ['a', 'c'], ['a', 'c']],
-    ['the given order once it lost a row', dropped, ['a'], ['a']],
-    ['the given order once it gained a row', dropped, ['a', 'b', 'c'], ['a', 'b', 'c']],
-  ])('shows %s', (_name, drop, givenIds, shown) => {
-    expect(selectShownOrder(drop, givenIds)).toEqual(shown);
   });
 });
 

@@ -20,6 +20,7 @@ import {
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
+import { moveClipInSketch } from '../../lib/queries/sketch-cache.core';
 import { readSketchRefusal } from '../../lib/queries/sketch-refusal.core';
 import {
   type SketchRecord,
@@ -34,6 +35,7 @@ import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { HintText } from '../atoms/HintText';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { useShownDrop } from '../molecules/shown-drop.hook';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { startInspirationForm } from './inspiration-form.core';
 import { InspirationForm } from './InspirationForm';
@@ -77,7 +79,8 @@ export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.E
   const [playingClipId, setPlayingClipId] = useState<string | null>(null);
   const [pendingLaneDeletionId, setPendingLaneDeletionId] = useState<string | null>(null);
 
-  const timeline = projectSketchTimeline(sketch, inspirations);
+  const { shown: shownSketch, show: showDrop } = useShownDrop(sketch, Object.is);
+  const timeline = projectSketchTimeline(shownSketch, inspirations);
   const playedPassage = selectPlayedPassage(sketch, inspirations, playingClipId);
   const sheetLaneName = findLaneName(sketch, laneSheet?.laneId ?? null);
   const refusal = readSketchRefusal(
@@ -143,7 +146,9 @@ export function SketchEditor({ sketch, inspirations }: SketchEditorProps): JSX.E
   };
 
   const moveClipTo = (clipId: string, position: ClipPosition): void => {
-    moveClip.mutate({ compositionId, clipId, ...position });
+    const move = { compositionId, clipId, ...position };
+    showDrop(moveClipInSketch(shownSketch, move));
+    moveClip.mutate(move);
   };
 
   const removePlayingClip = (): void => {

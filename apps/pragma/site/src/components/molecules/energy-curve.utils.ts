@@ -50,23 +50,6 @@ export function projectOrder(
   return arrayMove([...orderedIds], fromIndex, toIndex);
 }
 
-export function isSameOrder(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
-}
-
-export interface DroppedOrder {
-  readonly from: readonly string[];
-  readonly ids: readonly string[];
-}
-
-export function selectShownOrder(
-  dropped: DroppedOrder | null,
-  givenIds: readonly string[],
-): readonly string[] {
-  if (dropped === null) return givenIds;
-  return isSameOrder(dropped.from, givenIds) ? dropped.ids : givenIds;
-}
-
 export function arrangeByIds<Row extends { readonly id: string }>(
   rows: readonly Row[],
   orderedIds: readonly string[],
