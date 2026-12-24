@@ -179,8 +179,14 @@ function stubPhoneScreen(): void {
 
 // @FollowsBlueprint test-component-render
 describe('the gear page of a concert', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+  });
+
   afterEach(() => {
     cleanup();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
