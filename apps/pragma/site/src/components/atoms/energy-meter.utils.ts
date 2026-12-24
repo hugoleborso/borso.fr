@@ -20,6 +20,11 @@ export function levelFromTravel(
 }
 
 // @FollowsBlueprint utils-pure-module
+export function isSlideAlongBars(horizontalTravel: number, verticalTravel: number): boolean {
+  return Math.abs(horizontalTravel) > Math.abs(verticalTravel);
+}
+
+// @FollowsBlueprint utils-pure-module
 export function barHeightRatio(level: number, minimum: number, maximum: number): number {
   if (maximum <= minimum) return 1;
   const position = (level - minimum) / (maximum - minimum);

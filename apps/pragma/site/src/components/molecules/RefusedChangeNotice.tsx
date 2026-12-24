@@ -24,7 +24,7 @@ export function RefusedChangeNotice({
   const firstLine = [...named, firstTyped].filter((part) => part !== undefined).join(' · ');
   return (
     <div className="flex items-start gap-2 pr-1 pl-4">
-      <div className="min-w-0 flex-1 py-2">
+      <div className="min-w-0 flex-1 py-3">
         {isToldAbove ? null : (
           <p className="m-0">
             {t(change.canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused')}

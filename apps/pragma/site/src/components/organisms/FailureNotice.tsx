@@ -59,6 +59,7 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
     >
       {hasSomethingToTell ? (
         <div
+          data-top-strip
           ref={look.keepRoom}
           className="flex flex-col border-b border-rule bg-danger-soft pt-[env(safe-area-inset-top)] text-meta text-danger"
         >

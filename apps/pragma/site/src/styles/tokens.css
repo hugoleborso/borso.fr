@@ -32,7 +32,7 @@
     @slot;
   }
   @media (height < 44rem) {
-    html:has([data-install-banner]) & {
+    html:has([data-top-strip]) & {
       @slot;
     }
   }

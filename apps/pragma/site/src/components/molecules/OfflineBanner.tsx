@@ -13,6 +13,7 @@ export function OfflineBanner({ isOnline, waitingCount }: OfflineBannerProps): J
   if (isOnline && !hasChangesWaiting) return null;
   return (
     <div
+      data-top-strip
       role="status"
       aria-live="polite"
       className="flex items-center gap-2.5 border-b border-rule bg-warn-soft px-4 py-2 text-meta text-ink"

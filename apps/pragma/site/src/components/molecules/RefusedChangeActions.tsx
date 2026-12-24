@@ -15,7 +15,7 @@ export function RefusedChangeActions(props: RefusedChangeActionsProps): JSX.Elem
   const { t } = useTranslation();
   const { change } = props;
   return (
-    <>
+    <div className="flex shrink-0 items-center gap-2">
       {change.canSendAgain ? (
         <Button
           variant="quiet"
@@ -31,6 +31,6 @@ export function RefusedChangeActions(props: RefusedChangeActionsProps): JSX.Elem
         label={t('common.dropChange')}
         onClick={() => props.onDismiss(change.key)}
       />
-    </>
+    </div>
   );
 }

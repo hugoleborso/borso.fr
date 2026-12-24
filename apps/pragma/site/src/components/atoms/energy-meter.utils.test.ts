@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barHeightRatio, levelFromTravel } from './energy-meter.utils';
+import { barHeightRatio, isSlideAlongBars, levelFromTravel } from './energy-meter.utils';
 
 const MINIMUM = 1;
 const MAXIMUM = 10;
@@ -25,6 +25,20 @@ describe('levelFromTravel', () => {
   it('answers nothing for a travel that is not a number', () => {
     expect(levelFromTravel(5, Number.NaN, MINIMUM, MAXIMUM)).toBeNull();
     expect(levelFromTravel(5, Number.POSITIVE_INFINITY, MINIMUM, MAXIMUM)).toBeNull();
+  });
+});
+
+describe('isSlideAlongBars', () => {
+  it.each([
+    [18, 5, true],
+    [-18, 5, true],
+    [18, -17, true],
+    [18, 18, false],
+    [18, 50, false],
+    [18, -50, false],
+    [-18, -50, false],
+  ])('reads a travel of %i across and %i down as a slide: %s', (across, down, isSlide) => {
+    expect(isSlideAlongBars(across, down)).toBe(isSlide);
   });
 });
 

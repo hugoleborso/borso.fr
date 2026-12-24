@@ -145,7 +145,7 @@ export function VoteDeck({
           role="group"
           aria-label={t('voting.cardLabel')}
           className={clsx(
-            'absolute inset-0 touch-none short-screen:touch-pan-y rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
+            'absolute inset-0 touch-pan-y rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
             cardTransition,
           )}
           style={{

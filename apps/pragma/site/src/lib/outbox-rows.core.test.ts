@@ -339,6 +339,109 @@ describe('the refusal of a creation', () => {
   });
 });
 
+describe('the refusal of a change made another way since', () => {
+  const TASK = `/api/tasks/${ONE}`;
+  const CELL = `/api/mastery/defaults/${ONE}/${TWO}`;
+  const VOTE = `/api/improvements/${ONE}/vote`;
+  const SCORES = '/api/mastery/defaults';
+  const LINKS = `/api/setlists/${ONE}/sessions`;
+  const MUTED = '/api/notifications/preferences';
+  const score = JSON.stringify({ instrumentId: TWO, memberId: ONE, score: 5 });
+  const link = JSON.stringify({ sessionId: TWO });
+  const muted = (category: string, over: object) => JSON.stringify({ category, ...over });
+  type Sending = readonly [method: string, path: string, body: string | null];
+  const isForgotten = (refused: Sending, accepted: Sending): boolean => {
+    const [change, later] = [refused, accepted].map(([method, path, body], index) =>
+      buildKeptChange({
+        key: String(index),
+        sequence: index + 1,
+        state: index === 0 ? 'refused' : 'waiting',
+        method,
+        path,
+        body,
+      }),
+    );
+    if (change === undefined || later === undefined) throw new Error('two changes expected');
+    return selectReplacedRefusals([change], later).length === 1;
+  };
+
+  it.each<[string, Sending, Sending]>([
+    [
+      'its row is saved from the sheet, with the same field among others',
+      ['PUT', TASK, '{"status":"done"}'],
+      ['PUT', TASK, '{"title":"Buy strings","status":"done"}'],
+    ],
+    [
+      'the list a row holds is saved with other rows in it',
+      ['PUT', `/api/members/${ONE}/instruments`, JSON.stringify({ instrumentIds: [ONE] })],
+      ['PUT', `/api/members/${ONE}/instruments`, JSON.stringify({ instrumentIds: [TWO] })],
+    ],
+    ['its row is deleted', ['PUT', TASK, '{"title":"New"}'], ['DELETE', TASK, null]],
+    [
+      'the row that holds its own is deleted',
+      ['PUT', `/api/setlists/${ONE}/entries/${TWO}`, '{"energy":3}'],
+      ['DELETE', `/api/setlists/${ONE}`, null],
+    ],
+    ['a score is typed over a refused clearing', ['DELETE', CELL, null], ['PUT', SCORES, score]],
+    ['a refused score is cleared', ['PUT', SCORES, score], ['DELETE', CELL, null]],
+    ['a vote is cast after a refused withdrawal', ['DELETE', VOTE, null], ['PUT', VOTE, null]],
+    ['a refused vote is withdrawn', ['PUT', VOTE, null], ['DELETE', VOTE, null]],
+    ['a refused link is removed', ['POST', LINKS, link], ['DELETE', `${LINKS}/${TWO}`, null]],
+    [
+      'a refused creation is deleted',
+      ['POST', '/api/tasks', JSON.stringify({ id: TWO, assigneeId: ONE })],
+      ['DELETE', TASK.replace(ONE, TWO), null],
+    ],
+    [
+      'the same named choice is saved with more fields',
+      ['PUT', MUTED, muted('takes', { enabled: true })],
+      ['PUT', MUTED, muted('takes', { enabled: true, isLoud: true })],
+    ],
+  ])('goes once %s', (_case, refused, accepted) => {
+    expect(isForgotten(refused, accepted)).toBe(true);
+  });
+
+  it.each<[string, Sending, Sending]>([
+    [
+      'the accepted change leaves one of its fields out',
+      ['PUT', TASK, '{"title":"New","status":"done"}'],
+      ['PUT', TASK, '{"status":"done"}'],
+    ],
+    [
+      'the row it wanted to delete is edited instead',
+      ['DELETE', TASK, null],
+      ['PUT', TASK, '{"title":"New"}'],
+    ],
+    [
+      'another row is saved with the same field and more',
+      ['PUT', TASK, '{"status":"done"}'],
+      ['PUT', `/api/tasks/${TWO}`, '{"title":"Buy strings","status":"done"}'],
+    ],
+    [
+      'another row is deleted',
+      ['PUT', TASK, '{"title":"New"}'],
+      ['DELETE', TASK.replace(ONE, TWO), null],
+    ],
+    [
+      'only its vote is withdrawn',
+      ['PUT', VOTE.replace('/vote', ''), '{"title":"N"}'],
+      ['DELETE', VOTE, null],
+    ],
+    [
+      'another comment without an identifier is posted',
+      ['POST', `/api/takes/${ONE}/comments`, '{"text":"One"}'],
+      ['POST', `/api/takes/${ONE}/comments`, '{"text":"Two","atSeconds":3}'],
+    ],
+    [
+      'another named choice is saved with more fields',
+      ['PUT', MUTED, muted('takes', { enabled: true })],
+      ['PUT', MUTED, muted('songs', { enabled: true, isLoud: true })],
+    ],
+  ])('stays when %s', (_case, refused, accepted) => {
+    expect(isForgotten(refused, accepted)).toBe(false);
+  });
+});
+
 describe('selectSentAgain', () => {
   const refused = buildKeptChange({ state: 'refused' });
   const sent = buildKeptChange({ key: 'again', sequence: 2 });
@@ -414,7 +517,7 @@ describe('selectReplacedRefusals', () => {
 
   it.each([
     ['another row', { path: '/api/tasks/task-2' }],
-    ['another method', { method: 'DELETE' }],
+    ['another method', { method: 'POST' }],
     ['other fields', { body: '{"notes":"Better"}' }],
     ['another member', { memberId: 'member-2' }],
     ['an older change', { sequence: 0 }],

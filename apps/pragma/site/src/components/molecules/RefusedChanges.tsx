@@ -5,7 +5,7 @@ import { RefusedChangeActions } from './RefusedChangeActions';
 import { RefusedChangeNotice, type RefusedChangeNoticeProps } from './RefusedChangeNotice';
 import { RefusedChangePlace } from './RefusedChangePlace';
 import { RefusalReason } from './RefusalReason';
-import { hasRefusalReason, hasTypedWords, selectRefusalSentenceKey } from './refused-change.core';
+import { hasMoreToShow, hasRefusalReason, selectRefusalSentenceKey } from './refused-change.core';
 
 export interface RefusedChangesProps extends Omit<
   RefusedChangeNoticeProps,
@@ -24,7 +24,7 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
   const [first, ...others] = refused;
   if (first === undefined) return null;
   const isAlone = others.length === 0;
-  const isWholeAbove = isAlone && !hasTypedWords(first);
+  const isWholeAbove = isAlone && !hasMoreToShow(first);
   const lines = refused.map((change) => (
     <RefusedChangeNotice key={change.key} change={change} isToldAbove={isAlone} {...controls} />
   ));

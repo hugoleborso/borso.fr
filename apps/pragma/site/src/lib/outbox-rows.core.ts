@@ -131,6 +131,27 @@ function identifySending(change: KeptChange): string {
   ]);
 }
 
+function identifyThing(change: KeptChange): string {
+  const pathname = readPathname(change.path);
+  const createdId = readCreatedId(change);
+  const inPath = readEndingIdentifiers(pathname);
+  const inBody = createdId === null ? readIdentifiers(String(change.body)) : [createdId];
+  const named = inPath.length > 0 ? inPath : inBody;
+  const names = named.length > 0 ? named.toSorted() : Object.values(readRowFields(change));
+  return [pathname.replace(IDENTIFIERS_AT_THE_END, ''), ...names, ''].join('/');
+}
+
+function isChangingSameThing(refused: KeptChange, accepted: KeptChange): boolean {
+  const [refusedThing, acceptedThing] = [identifyThing(refused), identifyThing(accepted)];
+  if (accepted.method === 'DELETE') return refusedThing.startsWith(acceptedThing);
+  const isCreating = [refused, accepted].some(({ method }) => method === 'POST');
+  if (refusedThing !== acceptedThing || isCreating) return false;
+  if (refused.method === 'DELETE') {
+    return readEndingIdentifiers(readPathname(accepted.path)).length === 0;
+  }
+  return isWithin(readFieldNames(refused), readFieldNames(accepted));
+}
+
 // @FollowsBlueprint core-decision
 export function selectReplacedRefusals(
   changes: readonly KeptChange[],
@@ -141,7 +162,8 @@ export function selectReplacedRefusals(
       change.state === 'refused' &&
       change.memberId === accepted.memberId &&
       compareChanges(change, accepted) < 0 &&
-      identifySending(change) === identifySending(accepted),
+      (identifySending(change) === identifySending(accepted) ||
+        isChangingSameThing(change, accepted)),
   );
 }
 

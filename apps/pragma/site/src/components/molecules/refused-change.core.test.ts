@@ -1,8 +1,8 @@
 import { SKETCH_REFUSALS } from '@domain/sketch.core';
 import { describe, expect, it } from 'vitest';
 import {
+  hasMoreToShow,
   hasRefusalReason,
-  hasTypedWords,
   selectNumberLabelKey,
   selectRefusalSentenceKey,
   selectSectionLabelKey,
@@ -53,12 +53,13 @@ describe('hasRefusalReason', () => {
   });
 });
 
-describe('hasTypedWords', () => {
+describe('hasMoreToShow', () => {
   it.each([
-    ['nothing', [], [], false],
-    ['a text', ['Strings'], [], true],
-    ['a number', [], [{ name: 'capo', values: [2] }], true],
-  ] as const)('judges %s', (_typed, typedTexts, typedNumbers, expected) => {
-    expect(hasTypedWords({ typedTexts, typedNumbers })).toBe(expected);
+    ['a refusal with nothing typed', [], [], false, false],
+    ['a refused text', ['Strings'], [], false, true],
+    ['a refused number', [], [{ name: 'capo', values: [2] }], false, true],
+    ['a change to send again', [], [], true, true],
+  ] as const)('judges %s', (_change, typedTexts, typedNumbers, canSendAgain, expected) => {
+    expect(hasMoreToShow({ typedTexts, typedNumbers, canSendAgain })).toBe(expected);
   });
 });

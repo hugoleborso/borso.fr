@@ -88,6 +88,21 @@ describe('the notice of a refused change', () => {
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith('key-1');
   });
 
+  it('keeps the buttons of a deletion set aside behind Show, so the sentence stays short', () => {
+    const onSendAgain = vi.fn();
+    render(
+      <RefusedChanges
+        refused={[{ ...REFUSAL, isDeletion: true, typedTexts: [], canSendAgain: true }]}
+        onDismiss={() => undefined}
+        onSendAgain={onSendAgain}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(onSendAgain).toHaveBeenCalledExactlyOnceWith('key-1');
+  });
+
   it.each([
     [
       'a Deezer track another song holds',

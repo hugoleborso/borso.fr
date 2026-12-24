@@ -86,9 +86,10 @@ export function hasRefusalReason(answer: unknown): boolean {
 }
 
 // @FollowsBlueprint core-decision
-export function hasTypedWords({
+export function hasMoreToShow({
   typedTexts,
   typedNumbers,
-}: Pick<RefusedChange, 'typedTexts' | 'typedNumbers'>): boolean {
-  return typedTexts.length + typedNumbers.length > 0;
+  canSendAgain,
+}: Pick<RefusedChange, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
+  return canSendAgain || typedTexts.length + typedNumbers.length > 0;
 }
