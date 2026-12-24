@@ -122,7 +122,8 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 28. A road, a settlement, a city, a ship, a city wall and a defender are shown by
     the game's own rendered pieces, not by a drawn icon: on the build tiles, in
     the bubble of the board, on the main round button, in the setup steps, in the
-    log and in the seat panels. They take the colour of the player concerned,
+    log and in the seat panels. The longest road and the length of a road are
+    shown by the same rendered road. They take the colour of the player concerned,
     the viewer's own where the choice is theirs. A piece that cannot be built now
     is quieter but still recognisable.
 
@@ -131,9 +132,9 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 18. Refusing an offer takes one press: the offer leaves the viewer's screen at
     once and does not come back, even while other seats have yet to answer. An
     offer the viewer accepted or countered stays, marked as such, as today.
-19. A bot remembers a refusal. For the two rounds that follow, it does not
-    address to a player the same card asked for the same card given that the
-    player refused. It may address it to the others. Two rounds is a guess to
+19. A bot remembers a refusal made by a person. For the two rounds that follow,
+    it does not address to them the same card asked for the same card given that
+    they refused. A bot's refusal costs nobody a press, so it is not remembered. It may address it to the others. Two rounds is a guess to
     tune, kept as a named constant.
 20. A player edits their open offer by pressing a card of their hand or of the
     offer itself. The offer opens again as a draft holding its terms with that
