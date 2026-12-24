@@ -26,7 +26,7 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 16. A song whose removal is refused is no longer announced as removed.
 17. The menu and the rename field of a setlist keep their place and width after a refusal, at every width.
 18. A row dropped on the order of a setlist, or in the list of instruments, stays where it was dropped, with no jump.
-19. A clip dropped on the timeline of a sketch stays where it was dropped, and the ruler and the lanes stay in view while it is held.
+19. A clip dropped on the timeline of a sketch stays where it was dropped, and the clip, the ruler and the lanes stay in view while it is held.
 
 ## Out of scope
 
@@ -38,4 +38,5 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 - Where a setlist's refusal is written. It sits above the first song, so it is out of sight on a phone when the member acts low in a long list. It is older, and its place is the operator's call.
 - The setlist dialog of a session opened for the first time while a detach waits. It reads the state before the detach, as before.
 - A song removed a second time while its `Undo` is still being stored. The server does not know it under that name yet, so it refuses, the song stays and the message says so, as before.
+- A clip of a sketch refused by an error that is not a conflict. It goes back and the screen says nothing, as before. It needs new wording, which is the operator's call.
 - The sizes a screen must fit, asked of the operator.
