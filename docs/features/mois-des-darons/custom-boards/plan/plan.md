@@ -211,18 +211,24 @@ A slider starts on its last position, and play from there starts over. The timer
 
 | New file | Blueprint |
 |---|---|
-| `site/src/components/organisms/board-draft.core.ts` (add, change, move, remove, settle) | `core-client-state-machine` |
+| `site/src/components/organisms/board-draft.core.ts` (rename, add, change, move, remove) | `core-client-state-machine` |
+| `site/src/components/organisms/component-wishes.core.ts` (settle a component from what its author wished) | `core-decision` |
+| `site/src/components/organisms/board-moves.core.ts` (the next order that moves a component on this screen) | `core-decision` |
+| `site/src/lib/wide-screen.hook.ts` | `hook-external-store` |
 | `site/src/components/organisms/draft-saving.hook.ts`, `draft-saving.core.ts` | `hook-timer-owned-by-handlers`, `core-decision` |
 | `site/src/components/organisms/BoardComposer.tsx` | `organism-screen-that-cannot-scroll` |
 | `site/src/components/organisms/ComponentEditor.tsx` | `organism-table-dispatch` |
 | `site/src/components/organisms/ComponentTypePanel.tsx`, `ComponentDataPanel.tsx`, `ComponentFiltersPanel.tsx`, `ComponentSliderPanel.tsx` | `organism-presentational` |
-| `site/src/components/organisms/component-editor.core.ts` (what each list offers) | `core-view-projection` |
-| `site/src/components/atoms/SelectField.tsx` | `atom-plain` |
+| `site/src/components/organisms/component-editor.core.ts`, `component-filters.core.ts` (what each list offers) | `core-view-projection` |
+| `site/src/components/atoms/SelectBox.tsx` | `atom-plain` |
+| `site/src/components/molecules/SelectField.tsx` | `molecule-presentational` |
 | `site/src/components/molecules/ConfirmSheet.tsx` | `molecule-presentational` |
 
 - `settleComponent` keeps every setting the new kind still allows, and `isBoardComponentAllowed` accepts each of its answers. A test walks every change of kind.
 - The draft lives in `BoardComposer`, above the grid and the editor, so moving between them loses nothing and a refetch never overwrites what is typed.
 - A tap saves at once, typing 600 ms after the last key, and closing or proposing saves what is pending. Saves of one board share a mutation `scope`, so they leave one after the other in order. A failed save shows its sentence and `Réessayer`, and the draft stays on screen.
+- What the network refused stays in the query cache under its own key, apart from the list, so it survives leaving the board and never passes for a saved draft.
+- `findMove` counts only the top row of a large component. A search over the 127 orders eight cells allow, on both screens, found no move its second row changes.
 - `SelectField` is a native `<select>`. `SegmentedChoice` stays the rule up to four options, and a dimension has eight.
 - At 375 x 667 the editor keeps 200 px of preview and gives the panel about 290: at most four rows of 44, or nine types and three sizes. Only the list of filter values scrolls.
 

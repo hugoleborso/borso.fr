@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildBoard, buildBoardContent } from '../../../../test/board-content-utils';
-import { findOpenedBoard, getVersionAddressName, selectVersionLabelKey } from './board-faces.core';
+import {
+  canCompose,
+  findOpenedBoard,
+  getVersionAddressName,
+  selectVersionLabelKey,
+} from './board-faces.core';
 
 const PUBLISHED = buildBoardContent({ name: 'Publié' });
 const WAITING = { versionId: 'v1', content: buildBoardContent({ name: 'Proposé' }) };
@@ -38,6 +43,7 @@ describe('findOpenedBoard', () => {
 
   it('opens the version the address names, with its content', () => {
     expect(findOpenedBoard([AS_AUTHOR], 'b', 'publie')).toEqual({
+      id: 'b',
       authorPseudo: 'Pantoufle',
       version: 'published',
       content: PUBLISHED,
@@ -67,5 +73,14 @@ describe('the words of a version', () => {
   ] as const)('names "%s" in the address and on the switch', (version, addressName) => {
     expect(getVersionAddressName(version)).toBe(addressName);
     expect(selectVersionLabelKey(version)).toBe(`boards.version.${version}`);
+  });
+});
+
+describe('canCompose', () => {
+  it('opens the draft of a board until the month is over', () => {
+    const draft = findOpenedBoard([AS_AUTHOR], 'b', 'brouillon')!;
+    const waiting = findOpenedBoard([AS_AUTHOR], 'b', 'attente')!;
+    expect([canCompose(draft, 'before'), canCompose(draft, 'running')]).toEqual([true, true]);
+    expect([canCompose(draft, 'over'), canCompose(waiting, 'running')]).toEqual([false, false]);
   });
 });

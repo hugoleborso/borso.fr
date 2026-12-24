@@ -47,7 +47,7 @@ const GROUPING_KEY_BY_DIMENSION = {
   proposer: 'boards.grouping.proposer',
 } as const satisfies Readonly<Record<Dimension, string>>;
 
-const SYMBOL_BY_COMPARISON = { '>=': '≥', '<=': '≤', '=': '=' } as const;
+export const SYMBOL_BY_COMPARISON = { '>=': '≥', '<=': '≤', '=': '=' } as const;
 
 const LABEL_KEY_BY_ABSENCE = {
   'no-success': 'boards.no-success',

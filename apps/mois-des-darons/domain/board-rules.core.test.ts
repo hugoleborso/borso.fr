@@ -9,7 +9,12 @@ import {
   buildShares,
   buildText,
 } from '../test/board-content-utils';
-import { isBoardComponentAllowed } from './board-rules.core';
+import {
+  canSliderAccumulate,
+  canTakeCells,
+  isBoardComponentAllowed,
+  isColorAllowed,
+} from './board-rules.core';
 import type { BoardComponent, Dimension } from './board.types';
 
 const SMALL_KINDS = [buildText(), buildNumber(), buildLight(), buildShares()];
@@ -140,5 +145,27 @@ describe('the filters of a component', () => {
       { dimension: 'hour', values: ['24'] },
     ] as const;
     expect(isBoardComponentAllowed(buildNumber({ filters }))).toBe(false);
+  });
+});
+
+describe('the rules a composer asks before it offers a choice', () => {
+  it('knows the sizes of a kind', () => {
+    expect([canTakeCells('bars', 1), canTakeCells('bars', 2)]).toEqual([false, true]);
+    expect(canTakeCells('text', 1)).toBe(true);
+  });
+
+  it('accumulates a slider along the days and the hours only', () => {
+    expect(EVERY_DIMENSION.filter(canSliderAccumulate)).toEqual(['day', 'hour']);
+  });
+
+  it('colours by anything but the axis, the days and the hours', () => {
+    expect(EVERY_DIMENSION.filter((color) => isColorAllowed(color, 'task'))).toEqual([
+      'weekday',
+      'member',
+      'limit',
+      'proof',
+      'proposer',
+    ]);
+    expect(isColorAllowed(null, 'task')).toBe(true);
   });
 });

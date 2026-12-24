@@ -262,6 +262,16 @@ Invariants: `domain/INVARIANTS.md`
 
 - Code: `BoardComponent`, `isBoardComponentAllowed`, `countCells`
 
+## Wishes
+
+Every setting an author gave a component while composing, those its present kind
+cannot show included. They are settled into a component the rules allow, so
+trying another kind loses nothing.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `ComponentWishes`, `settleComponent`, `BoardDraft`
+
 ## Dimension
 
 What a component groups, filters or slides successes by, such as the day, the

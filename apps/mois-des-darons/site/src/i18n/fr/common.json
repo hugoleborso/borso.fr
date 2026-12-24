@@ -184,7 +184,15 @@
     "rest_other": "et {{count}} autres",
     "enlarge": "Agrandir {{title}}",
     "kind": {
-      "text": "Texte"
+      "text": "Texte",
+      "number": "Nombre",
+      "light": "Voyant",
+      "shares": "Parts",
+      "bars": "Barres",
+      "line": "Courbe",
+      "bubbles": "Bulles",
+      "heat": "Chaleur",
+      "bars-3d": "Barres 3D"
     },
     "play": "Lecture",
     "pause": "Pause",
@@ -192,7 +200,56 @@
       "day": "Jusqu'au {{name}}",
       "hour": "Jusqu'à {{name}}"
     },
-    "share": "Part"
+    "share": "Part",
+    "add": "Ajouter un composant",
+    "edit": "Modifier {{title}}",
+    "move-earlier": "Avancer {{title}}",
+    "move-later": "Reculer {{title}}",
+    "component-title": "Titre",
+    "remove-component": "Supprimer ce composant",
+    "remove-question": "Supprimer ce composant ?",
+    "remove": "Supprimer",
+    "settings": "Réglages",
+    "tab": {
+      "kind": "Type",
+      "data": "Données",
+      "filters": "Filtres",
+      "filters-count": "Filtres ({{count}})",
+      "slider": "Curseur"
+    },
+    "size": {
+      "legend": "Taille",
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "field": {
+      "shares-by": "Une part par",
+      "bubbles-by": "Une bulle par",
+      "x": "En X",
+      "y": "En Y",
+      "size": "Taille",
+      "color": "Couleur",
+      "height": "Hauteur",
+      "shown": "Montrer",
+      "tested": "Si",
+      "condition": "Est",
+      "threshold": "Seuil",
+      "on-text": "Allumé",
+      "off-text": "Éteint",
+      "cumulative": "Cumuler",
+      "poster": "En affiche",
+      "filtered": "Garder par",
+      "slid": "Faire défiler"
+    },
+    "no-color": "Aucune",
+    "no-slider": "Rien",
+    "keep-all": "Tout",
+    "slider-mode": {
+      "legend": "Position",
+      "until": "Jusqu'à",
+      "only": "Seulement"
+    }
   },
   "tasks": {
     "views": "Listes",

@@ -168,6 +168,22 @@ The diagram follows a copy. The draft belongs to its author and stays editable w
 | What a filter may hold | Any text / the values of its dimension | The values of its dimension, each once: a January day, an hour, a limit. A wrong one would draw an empty chart nobody could explain. A member or a task keeps its identifier as given (delegated, 2026-12-24) |
 | Accepting on a phone | Icons / named buttons | Named buttons under the board, because a published board cannot be removed (delegated, 2026-12-24) |
 | Deleting a component | At once / with a confirmation | With a confirmation, as for a board (delegated, 2026-12-24) |
+| Adding a component | A `+` in each free cell, then its settings / a list of types first | A `+` in each free cell opens the nine types, and the component exists only once one is picked. Its settings then open on `Données`. Closing the list leaves nothing behind, as for the name of a board (delegated, 2026-12-24) |
+| A type too wide for the cells left | Hidden / greyed | Greyed, as is a size that does not fit. The nine types stay in the same place, and the author sees that a bigger one needs room (delegated, 2026-12-24) |
+| Settings kept when the type changes | Lost / remembered | Remembered until the next setting is touched. The author can try bubbles and come back to the same bars, which is how people pick a chart (delegated, 2026-12-24) |
+| What a new type does with the dimension already chosen | Start over / place it | It is placed. A line, a heat map and 3D bars put time in X and keep the dimension in colour or in Y, so the chart still speaks of the same thing (delegated, 2026-12-24) |
+| Picking in X the dimension already in Y or in colour | Refused / swapped | Swapped. The author most likely wants to turn the chart, and a refusal would need a sentence to explain it (delegated, 2026-12-24) |
+| Title of a component while composing | Asked / proposed | The automatic title shows in grey in its place, and typing replaces it. A text has a title too, so none is lost when its type changes (delegated, 2026-12-24) |
+| Band under a component of `Ma version` | The slider / the arrows | The two arrows that move it, and a pencil. The author tries the slider in the preview of the settings, where it is chosen. Both bands would leave no room for the drawing on a phone (delegated, 2026-12-24) |
+| Touching a component of `Ma version` | Enlarge / edit | Edit. The preview is already the enlarged drawing, and one touch must do one thing (delegated, 2026-12-24) |
+| What an arrow does | Swap in the list / move on the screen | It moves the component on the screen in use, and is absent when nothing would move. The order is shared by phones and computers, so a swap in the list can change nothing in sight (delegated, 2026-12-24) |
+| Letting every value back in a filter | Untick each / `Tout` | `Tout` comes first in the list of values. It also clears a filter on a task that has left the month, which no longer has a name to untick (delegated, 2026-12-24) |
+| Seeing that a component is filtered | Open the list / a count | A count on the tab and beside each dimension filtered. A forgotten filter would otherwise make a number look wrong (delegated, 2026-12-24) |
+| Saving | A button / by itself | By itself, silent when it works. A failure shows its sentence and `Réessayer`, even offline, and what was typed is still there after leaving the board and coming back (delegated, 2026-12-24) |
+| Cumulative at first | Off / on | On for a line and off for bars. A line over the month tells a race, and bars compare one day with another (delegated, 2026-12-24) |
+| Condition of a new light | None / one ready | At least 100 points, with no text. It shows a lit or unlit bulb at once, and the author corrects a number instead of facing an empty form (delegated, 2026-12-24) |
+| Typing the threshold of a light | Whole numbers / one decimal | One decimal, with a comma or a dot. What cannot be read yet stays in the field and the light keeps its last number (delegated, 2026-12-24) |
+| `Ma version` once the month is over | Still composed / read only | Read only, because the API refuses every write from then on (delegated, 2026-12-24) |
 | Assistants | Tools / none | None at first. The routes go in `TOOL_EXCLUSIONS` with the reason that a board is composed by eye (approved, 2026-12-24) |
 
 **Out of scope:** copying a board, featuring one, comments and reactions, sharing outside the application, free queries, photos in a board, votes and refusal reasons as data, removing a published board.

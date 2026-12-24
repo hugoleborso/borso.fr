@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useBoards } from '../queries/boards.queries';
 import { useSuccesses } from '../queries/successes.queries';
 import { useTasks } from '../queries/tasks.queries';
@@ -15,17 +16,18 @@ export function useBoardData(now: string): BoardDataReading {
   const successes = useSuccesses();
   const tasks = useTasks();
   const reads = [boards, successes, tasks];
-  const isRead =
-    boards.data !== undefined && successes.data !== undefined && tasks.data !== undefined;
+  const members = boards.data?.members;
+  const declared = successes.data?.successes;
+  const proposed = tasks.data?.tasks;
+  const boardData = useMemo(
+    () =>
+      members === undefined || declared === undefined || proposed === undefined
+        ? undefined
+        : buildBoardData({ successes: declared, tasks: proposed, members, now }),
+    [members, declared, proposed, now],
+  );
   return {
-    data: isRead
-      ? buildBoardData({
-          successes: successes.data.successes,
-          tasks: tasks.data.tasks,
-          members: boards.data.members,
-          now,
-        })
-      : undefined,
+    data: boardData,
     isError: reads.some((read) => read.data === undefined && read.isError),
     refetch: () => {
       for (const read of reads) void read.refetch();

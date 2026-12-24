@@ -1,4 +1,5 @@
 import type { BoardContent } from '@domain/board.types';
+import type { CompetitionPhase } from '@domain/competition.types';
 import type { Board } from '../../lib/queries/boards.queries';
 import { selectListedFace } from './board-list.core';
 
@@ -26,10 +27,15 @@ const VERSION_BY_LISTED_STATE = {
 } as const satisfies Readonly<Record<ReturnType<typeof selectListedFace>['state'], BoardVersion>>;
 
 export interface OpenedBoard {
+  readonly id: string;
   readonly authorPseudo: string;
   readonly version: BoardVersion;
   readonly content: BoardContent;
   readonly versions: readonly BoardVersion[];
+}
+
+export function canCompose({ version }: OpenedBoard, phase: CompetitionPhase): boolean {
+  return version === 'draft' && phase !== 'over';
 }
 
 export function getVersionAddressName(version: BoardVersion): string {
@@ -59,5 +65,5 @@ export function findOpenedBoard(
     VERSION_BY_LISTED_STATE[selectListedFace(board).state];
   const content = contentByVersion[version];
   if (content === null) return null;
-  return { authorPseudo: board.author.pseudo, version, content, versions };
+  return { id: board.id, authorPseudo: board.author.pseudo, version, content, versions };
 }

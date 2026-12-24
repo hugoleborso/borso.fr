@@ -49,20 +49,23 @@ const frame = {
 };
 
 const slice = {
-  filters: z.array(
-    z.strictObject({
-      dimension: dimensionSchema,
-      values: z
-        .array(
-          z
-            .string()
-            .min(INPUT_BOUNDS.filterValueLength.minimum)
-            .max(INPUT_BOUNDS.filterValueLength.maximum),
-        )
-        .min(INPUT_BOUNDS.filterValues.minimum)
-        .max(INPUT_BOUNDS.filterValues.maximum),
-    }),
-  ),
+  filters: z
+    .array(
+      z.strictObject({
+        dimension: dimensionSchema,
+        values: z
+          .array(
+            z
+              .string()
+              .min(INPUT_BOUNDS.filterValueLength.minimum)
+              .max(INPUT_BOUNDS.filterValueLength.maximum),
+          )
+          .min(INPUT_BOUNDS.filterValues.minimum)
+          .max(INPUT_BOUNDS.filterValues.maximum)
+          .readonly(),
+      }),
+    )
+    .readonly(),
   slider: z.strictObject({ dimension: dimensionSchema, mode: z.enum(SLIDER_MODES) }).nullable(),
 };
 
@@ -141,7 +144,8 @@ export const boardContentSchema = z.strictObject({
   components: z
     .array(componentSchema)
     .refine((components) => countCells(components) <= INPUT_BOUNDS.boardCells.maximum)
-    .refine((components) => new Set(components.map(({ id }) => id)).size === components.length),
+    .refine((components) => new Set(components.map(({ id }) => id)).size === components.length)
+    .readonly(),
 }) satisfies z.ZodType<BoardContent>;
 
 export const boardProposalSchema = boardContentSchema.refine(

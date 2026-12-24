@@ -3,11 +3,11 @@
 import { useTranslation } from 'react-i18next';
 import { useBoardData } from '../../lib/board-data/board-data.hook';
 import { BoardGrid } from '../atoms/BoardGrid';
-import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { PageHeader } from '../molecules/PageHeader';
-import { type BoardVersion, type OpenedBoard, selectVersionLabelKey } from './board-faces.core';
+import type { BoardVersion, OpenedBoard } from './board-faces.core';
 import { BoardTile } from './BoardTile';
 import { LoadFailure } from './LoadFailure';
+import { VersionSwitch } from './VersionSwitch';
 
 interface BoardViewProps {
   readonly board: OpenedBoard;
@@ -32,7 +32,6 @@ export function BoardView({
   const { t } = useTranslation();
   const { data, isError, refetch } = useBoardData(now);
   const { content, version, versions, authorPseudo } = board;
-  const hasSeveralVersions = versions.length > 1;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -41,17 +40,7 @@ export function BoardView({
         author={authorPseudo}
         onBack={onBack}
       />
-      {hasSeveralVersions ? (
-        <div className="mb-1.5 shrink-0 lg:mb-2.5 lg:w-md">
-          <SegmentedChoice
-            variant="tabs"
-            legend={t('boards.versions')}
-            options={versions.map((value) => ({ value, label: t(selectVersionLabelKey(value)) }))}
-            value={version}
-            onChange={onVersionChange}
-          />
-        </div>
-      ) : null}
+      <VersionSwitch version={version} versions={versions} onChange={onVersionChange} />
       {isError ? <LoadFailure onRetry={refetch} /> : null}
       {data === undefined ? null : (
         <BoardGrid

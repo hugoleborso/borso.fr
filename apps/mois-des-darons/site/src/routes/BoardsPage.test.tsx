@@ -218,6 +218,11 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   replaceWith(openScreen('boards'));
 });
 
@@ -265,7 +270,8 @@ describe('BoardsPage', () => {
 
     await userEvent.type(screen.getByLabelText('Nom'), 'Lève-tôt');
     await userEvent.click(screen.getAllByRole('button', { name: 'Créer' }).at(-1)!);
-    expect(await screen.findByRole('heading', { name: 'Lève-tôt' })).toBeTruthy();
+    expect((await screen.findByLabelText<HTMLInputElement>('Nom')).value).toBe('Lève-tôt');
+    expect(screen.getAllByRole('button', { name: 'Ajouter un composant' })).toHaveLength(8);
     expect(listSentBodies()).toEqual(['{"name":"Lève-tôt","components":[]}']);
     expect(window.location.search).toBe('?ecran=tableaux&tableau=created');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -492,10 +498,29 @@ describe('BoardsPage', () => {
     visitBoards({ boards: [FULL] });
     await userEvent.click(await screen.findByRole('radio', { name: 'Ma version' }));
     expect(window.location.search).toBe('?ecran=tableaux&tableau=full&version=brouillon');
-    expect(screen.getByRole('heading', { name: 'Sans nom' })).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Nom').value).toBe('');
     expect(screen.getByText('Pas encore')).toBeTruthy();
     await userEvent.click(screen.getByRole('radio', { name: 'Publié' }));
     expect(screen.getByRole('heading', { name: 'Le point du matin' })).toBeTruthy();
+  });
+
+  it('opens the editor of a component of the draft, and the board on the way back', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'full', boardVersion: 'brouillon' });
+    visitBoards({ boards: [FULL] });
+    await userEvent.click(await screen.findByRole('button', { name: /^Modifier/u }));
+    expect(window.location.search).toContain('&composant=');
+    expect(screen.getByRole('radio', { name: 'Données' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(await screen.findByRole('button', { name: /^Modifier/u })).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=full&version=brouillon');
+  });
+
+  it('only shows the version of its author once the month is over', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'full', boardVersion: 'brouillon' });
+    visitBoards({ boards: [FULL], phase: 'over' });
+    expect(await screen.findByRole('heading', { name: 'Sans nom' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Agrandir/u })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ajouter un composant' })).toBeNull();
   });
 
   it('shows no switch over one version', async () => {

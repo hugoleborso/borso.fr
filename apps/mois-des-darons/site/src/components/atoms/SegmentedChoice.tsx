@@ -28,6 +28,7 @@ const CLASS_BY_VARIANT = {
 interface SegmentedChoiceOption<TValue extends string> {
   readonly value: TValue;
   readonly label: string;
+  readonly isDisabled?: boolean;
 }
 
 interface SegmentedChoiceProps<TValue extends string> {
@@ -61,6 +62,7 @@ export function SegmentedChoice<TValue extends string>({
                 'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center text-center transition-colors has-[:focus-visible]:outline-3',
                 look.segment,
                 isSelected ? look.selected : look.other,
+                'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40',
               )}
             >
               <input
@@ -68,6 +70,7 @@ export function SegmentedChoice<TValue extends string>({
                 name={groupName}
                 className="sr-only"
                 checked={isSelected}
+                disabled={option.isDisabled}
                 onChange={() => {
                   onChange(option.value);
                 }}

@@ -64,8 +64,7 @@ function isFilterAllowed({ dimension, values }: BoardFilter): boolean {
 }
 
 function isSliceAllowed({ filters, slider }: BoardSlice): boolean {
-  const isSliderAllowed =
-    slider?.mode !== 'until' || DIMENSIONS_A_SLIDER_ACCUMULATES.has(slider.dimension);
+  const isSliderAllowed = slider?.mode !== 'until' || canSliderAccumulate(slider.dimension);
   return (
     isSliderAllowed &&
     hasNoDuplicate(filters.map((filter) => filter.dimension)) &&
@@ -73,7 +72,15 @@ function isSliceAllowed({ filters, slider }: BoardSlice): boolean {
   );
 }
 
-function isColorAllowed(color: Dimension | null, axis: Dimension): boolean {
+export function canTakeCells(kind: BoardComponent['kind'], cells: ComponentCells): boolean {
+  return SIZES_BY_KIND[kind].includes(cells);
+}
+
+export function canSliderAccumulate(dimension: Dimension): boolean {
+  return DIMENSIONS_A_SLIDER_ACCUMULATES.has(dimension);
+}
+
+export function isColorAllowed(color: Dimension | null, axis: Dimension): boolean {
   return color !== axis && !DIMENSIONS_WITH_TOO_MANY_VALUES_TO_COLOR.has(color);
 }
 
@@ -93,7 +100,7 @@ function areAxesAllowed(component: BoardComponent): boolean {
 // @FollowsBlueprint core-decision
 export function isBoardComponentAllowed(component: BoardComponent): boolean {
   return (
-    SIZES_BY_KIND[component.kind].includes(component.cells) &&
+    canTakeCells(component.kind, component.cells) &&
     areAxesAllowed(component) &&
     (component.kind === 'text' || isSliceAllowed(component))
   );

@@ -1,8 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { PageBody } from '../components/atoms/PageBody';
 import { PageHeader } from '../components/molecules/PageHeader';
-import { findOpenedBoard, getVersionAddressName } from '../components/organisms/board-faces.core';
+import {
+  type BoardVersion,
+  canCompose,
+  findOpenedBoard,
+  getVersionAddressName,
+} from '../components/organisms/board-faces.core';
 import { BoardList } from '../components/organisms/BoardList';
+import { BoardComposer } from '../components/organisms/BoardComposer';
 import { BoardView } from '../components/organisms/BoardView';
 import { LoadFailure } from '../components/organisms/LoadFailure';
 import { openScreen } from '../lib/navigation.core';
@@ -22,25 +28,41 @@ export function BoardsPage({ competition }: ScreenPageProps) {
     return boards.isError ? <LoadFailure onRetry={() => void boards.refetch()} /> : null;
   }
   if (opened !== null) {
+    const isComposing = canCompose(opened, competition.phase);
+    const shown = {
+      board: opened,
+      now: competition.now,
+      onVersionChange: (version: BoardVersion) => {
+        replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
+      },
+      onBack: () => {
+        closeInPlace(openScreen('boards'));
+      },
+    };
+    const openComponent = (openedId: string) => {
+      openInPlace({ ...place, componentId: openedId });
+    };
+    const closeComponent = () => {
+      closeInPlace({ ...place, componentId: null });
+    };
     return (
       <PageBody>
-        <BoardView
-          board={opened}
-          now={competition.now}
-          onVersionChange={(version) => {
-            replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
-          }}
-          enlargedId={componentId}
-          onEnlarge={(enlargedId) => {
-            openInPlace({ ...place, componentId: enlargedId });
-          }}
-          onReduce={() => {
-            closeInPlace({ ...place, componentId: null });
-          }}
-          onBack={() => {
-            closeInPlace(openScreen('boards'));
-          }}
-        />
+        {isComposing ? (
+          <BoardComposer
+            key={opened.id}
+            {...shown}
+            editedId={componentId}
+            onEdit={openComponent}
+            onEdited={closeComponent}
+          />
+        ) : (
+          <BoardView
+            {...shown}
+            enlargedId={componentId}
+            onEnlarge={openComponent}
+            onReduce={closeComponent}
+          />
+        )}
       </PageBody>
     );
   }
