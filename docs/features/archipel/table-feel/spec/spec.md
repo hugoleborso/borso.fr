@@ -75,6 +75,9 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 10. The build tiles still work, and narrow the marks to one kind. Every placement
     goes through the same bubble, in the setup too, so the confirm bar no longer
     shows for a placement. It stays for what has no spot, such as buying a card.
+    Moving the robber or the pirate goes through the bubble too: pressing a tile
+    opens it beside the tile with the rendered piece on its one button, and only
+    that button moves it (operator, 2026-12-24).
 11. The bubble stays whole inside the board, at 375 px too.
 
 ### Nothing resizes
@@ -144,7 +147,8 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 ### Stealing
 
 21. When the robber or the pirate lands where only one player can be robbed, the
-    card is stolen at once, with no sheet and no press. The sheet still opens
+    card is stolen at once, with no sheet and no press
+    after the one that confirmed the move. The sheet still opens
     when two players or more can be robbed. The log and the replay show the steal
     as before, and a game already waiting on such a choice when this ships goes
     on by itself.
