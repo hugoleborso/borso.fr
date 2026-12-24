@@ -32,6 +32,8 @@ export interface OpenedBoard {
   readonly version: BoardVersion;
   readonly content: BoardContent;
   readonly versions: readonly BoardVersion[];
+  readonly published: BoardContent | null;
+  readonly waiting: Board['waiting'];
 }
 
 export function canCompose({ version }: OpenedBoard, phase: CompetitionPhase): boolean {
@@ -65,5 +67,13 @@ export function findOpenedBoard(
     VERSION_BY_LISTED_STATE[selectListedFace(board).state];
   const content = contentByVersion[version];
   if (content === null) return null;
-  return { id: board.id, authorPseudo: board.author.pseudo, version, content, versions };
+  return {
+    id: board.id,
+    authorPseudo: board.author.pseudo,
+    version,
+    content,
+    versions,
+    published: board.published,
+    waiting: board.waiting,
+  };
 }

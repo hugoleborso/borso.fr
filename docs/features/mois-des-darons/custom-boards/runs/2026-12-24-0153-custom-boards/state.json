@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/mois-des-darons/custom-boards/spec/spec.md",
-  "stage": "implement",
+  "stage": "technical",
   "slices": [
     "Store, propose and decide boards behind the API",
     "List the boards, create one and open them before January",
@@ -12,9 +12,9 @@
     "Compose a board and save it",
     "Propose, accept, refuse and delete a board"
   ],
-  "slicesDone": 7,
+  "slicesDone": 8,
   "counts": {
     "technical-conception": 1,
-    "implementation": 7
+    "implementation": 8
   }
 }

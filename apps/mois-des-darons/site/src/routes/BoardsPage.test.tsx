@@ -60,6 +60,16 @@ interface Visit {
   readonly successesStatus?: number;
   readonly now?: string;
   readonly goalPoints?: number | null;
+  readonly isAdmin?: boolean;
+  readonly decision?: Exchange;
+  readonly proposal?: Exchange;
+  readonly deletion?: Exchange;
+}
+
+interface Exchange {
+  readonly status: number;
+  readonly body?: unknown;
+  readonly boardsAfter?: readonly unknown[];
 }
 
 const MOUSTACHE = { memberId: 'm2', pseudo: 'Moustache' };
@@ -153,6 +163,21 @@ const MOVING = {
     ],
   },
 };
+const SENT = { name: 'Qui dort ?', components: [buildNumber()] };
+const PROPOSED = {
+  ...NOTHING,
+  id: 'proposed',
+  author: MOUSTACHE,
+  waiting: { versionId: 'v1', content: SENT },
+};
+const OWN_DRAFT = {
+  ...NOTHING,
+  id: 'own',
+  author: { memberId: 'me', pseudo: 'Pantoufle' },
+  draft: SENT,
+};
+const DECIDED = { status: 409, body: { error: 'board-version-decided' } };
+
 const ON_5_JANUARY = '2027-01-05T11:00:00.000Z';
 
 function giveRoomToDraw() {
@@ -173,21 +198,44 @@ function visitBoards({
   successesStatus = 200,
   now = BEFORE.now,
   goalPoints = 60,
+  isAdmin = false,
+  decision,
+  proposal,
+  deletion,
 }: Visit = {}) {
+  let listed = boards;
+  const requests: { method: string; path: string; body: unknown }[] = [];
   const answers = [
     ['/api/successes', { successes: SUCCESSES }, successesStatus],
     ['/api/tasks', { tasks: TASKS }, 200],
-    [
-      '/api/boards',
-      { boards, members: MEMBERS.map((one) => ({ ...one, goalPoints })) },
-      listStatus,
-    ],
   ] as const;
   const send = vi.fn<typeof fetch>((input, init) => {
-    if (init?.method === 'POST') {
+    const address = input instanceof Request ? input.url : String(input);
+    const method = init?.method ?? 'GET';
+    if (method !== 'GET') {
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+      requests.push({ method, path: new URL(address, 'http://site').pathname, body });
+    }
+    if (method === 'PUT') return Promise.reject(new TypeError('Failed to fetch'));
+    const exchange =
+      (address.endsWith('/decision') ? decision : undefined) ??
+      (address.endsWith('/versions') ? proposal : undefined) ??
+      (method === 'DELETE' ? deletion : undefined);
+    if (exchange !== undefined) {
+      listed = exchange.boardsAfter ?? listed;
+      const { status, body } = exchange;
+      const isEmpty = body === undefined;
+      return Promise.resolve(
+        isEmpty ? new Response(null, { status }) : Response.json(body, { status }),
+      );
+    }
+    if (method === 'POST') {
       return Promise.resolve(Response.json(creation[1], { status: creation[0] }));
     }
-    const address = input instanceof Request ? input.url : String(input);
+    if (address.endsWith('/api/boards')) {
+      const members = MEMBERS.map((one) => ({ ...one, goalPoints }));
+      return Promise.resolve(Response.json({ boards: listed, members }, { status: listStatus }));
+    }
     const [, body, status] = answers.find(([path]) => address.endsWith(path))!;
     return Promise.resolve(Response.json(body, { status }));
   });
@@ -198,10 +246,11 @@ function visitBoards({
         new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
       }
     >
-      <BoardsPage member={MEMBER} competition={{ ...BEFORE, phase, now }} />
+      <BoardsPage member={{ ...MEMBER, isAdmin }} competition={{ ...BEFORE, phase, now }} />
     </QueryClientProvider>,
   );
   return {
+    requests,
     listSentBodies: () =>
       send.mock.calls.flatMap(([, init]) => (init?.method === 'POST' ? [init.body] : [])),
   };
@@ -535,5 +584,151 @@ describe('BoardsPage', () => {
     visitBoards({ boards: [FULL], successesStatus: 500 });
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
     expect(screen.queryByRole('listitem')).toBeNull();
+  });
+
+  it('publishes what an admin accepts, and shows it published', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'proposed', boardVersion: 'attente' });
+    const accepted = { ...PROPOSED, waiting: null, published: SENT };
+    const { requests } = visitBoards({
+      boards: [PROPOSED],
+      isAdmin: true,
+      decision: { status: 200, body: { board: accepted } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Accepter' })).toBeNull();
+    });
+    expect(screen.getByRole('heading', { name: 'Qui dort ?' })).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=proposed');
+    expect(requests).toEqual([
+      { method: 'POST', path: '/api/board-versions/v1/decision', body: { isAccepted: true } },
+    ]);
+  });
+
+  it('goes back to the list once the board an admin refused has nothing left to show', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'proposed' });
+    const { requests } = visitBoards({
+      boards: [PROPOSED],
+      isAdmin: true,
+      decision: { status: 200, body: { board: null } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    await waitFor(() => {
+      expect(window.location.search).toBe('?ecran=tableaux');
+    });
+    expect(requests[0]?.body).toEqual({ isAccepted: false });
+  });
+
+  it('shows the copy that replaced the one an admin was deciding on', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
+    const replaced = {
+      ...PROPOSED,
+      waiting: { versionId: 'v2', content: { ...SENT, name: 'Qui dort encore ?' } },
+    };
+    const { requests } = visitBoards({
+      boards: [PROPOSED],
+      isAdmin: true,
+      decision: { ...DECIDED, boardsAfter: [replaced] },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+    expect(await screen.findByRole('heading', { name: 'Qui dort encore ?' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
+    await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
+    expect(requests.at(-1)?.path).toBe('/api/board-versions/v2/decision');
+  });
+
+  it('says why the board an admin was deciding on is gone, until another one opens', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
+    visitBoards({
+      boards: [PROPOSED, PUBLISHED],
+      isAdmin: true,
+      decision: { ...DECIDED, boardsAfter: [PUBLISHED] },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+    const row = await screen.findByRole('button', { name: /Le point du matin/u });
+    expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
+    await userEvent.click(row);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('gives a member nothing to decide', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
+    visitBoards({ boards: [PROPOSED] });
+    expect(await screen.findByRole('heading', { name: 'Qui dort ?' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accepter' })).toBeNull();
+  });
+
+  it('proposes what is on screen, then shows the copy that waits', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'own' });
+    const waiting = { versionId: 'v1', content: SENT };
+    const { requests } = visitBoards({
+      boards: [OWN_DRAFT],
+      proposal: { status: 201, body: { board: { ...OWN_DRAFT, waiting } } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer' }));
+    expect(await screen.findByRole('radio', { name: 'En attente', checked: true })).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=own&version=attente');
+    expect(requests).toEqual([{ method: 'POST', path: '/api/boards/own/versions', body: SENT }]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Ma version' }));
+    expect(screen.getByLabelText('Nom')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Proposer' })).toBeNull();
+  });
+
+  it('proposes again, and not only saves, once a proposal failed', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { requests } = visitBoards({
+      boards: [OWN_DRAFT],
+      proposal: { status: 500, body: { error: 'unexpected-failure' } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => {
+      expect(requests.map(({ path }) => path)).toEqual([
+        '/api/boards/own/versions',
+        '/api/boards/own/versions',
+      ]);
+    });
+  });
+
+  it('proposes no board without a name or a component', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    visitBoards({ boards: [{ ...OWN_DRAFT, draft: { ...SENT, components: [] } }] });
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Proposer' });
+    expect(button.disabled).toBe(true);
+  });
+
+  it('deletes a board once it is confirmed, and goes back to the list', async () => {
+    openInPlace({ ...openScreen('boards'), boardId: 'own' });
+    const { requests } = visitBoards({ boards: [OWN_DRAFT], deletion: { status: 204 } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(requests).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    await waitFor(() => {
+      expect(window.location.search).toBe('?ecran=tableaux');
+    });
+    expect(requests).toEqual([{ method: 'DELETE', path: '/api/boards/own', body: null }]);
+  });
+
+  it('keeps a board an admin published in the meantime', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion: 'brouillon' });
+    visitBoards({
+      boards: [OWN_DRAFT],
+      deletion: {
+        status: 409,
+        body: { error: 'board-published' },
+        boardsAfter: [{ ...OWN_DRAFT, published: SENT }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Un tableau publié ne se supprime pas.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
   });
 });

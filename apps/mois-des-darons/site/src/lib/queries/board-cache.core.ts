@@ -17,6 +17,14 @@ export function writeBoard(known: KnownBoards | undefined, board: Board): KnownB
   };
 }
 
+export function removeBoard(
+  known: KnownBoards | undefined,
+  boardId: string,
+): KnownBoards | undefined {
+  if (known === undefined) return undefined;
+  return { ...known, boards: known.boards.filter(({ id }) => id !== boardId) };
+}
+
 export function findDraft(known: KnownBoards | undefined, boardId: string): BoardContent | null {
   return known?.boards.find(({ id }) => id === boardId)?.draft ?? null;
 }
@@ -33,9 +41,12 @@ export function writeDraft(
   };
 }
 
+export type DraftRequest = 'save' | 'propose';
+
 export interface UnsavedDraft {
   readonly attemptId: string;
   readonly content: BoardContent;
+  readonly request: DraftRequest;
   readonly failure: unknown;
 }
 

@@ -11,6 +11,7 @@ const CLASS_BY_VARIANT = {
 const CLASS_BY_SIZE = {
   lg: 'min-h-15 gap-3 px-6 font-display text-2xl uppercase lg:min-h-16.5 lg:text-[1.6875rem]',
   md: 'min-h-12 gap-2.5 px-5 text-base font-bold lg:min-h-13 lg:text-[1.0625rem]',
+  sm: 'min-h-12 px-3.5 text-base font-bold lg:px-5 lg:text-[1.0625rem]',
   icon: 'size-12',
 } as const;
 

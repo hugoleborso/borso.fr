@@ -186,6 +186,18 @@ describe('layoutHeat', () => {
     `);
   });
 
+  it('gives the one row it can show the place of the count, in a tile too short for both', () => {
+    const size = { width: 335, height: 35 };
+    const plot = buildCrossingPlot({ size, labelSize: 12, columns: DAY_AXIS, rows: MEMBER_AXIS });
+    const { cells, texts, heatKey } = layoutHeat(plot);
+    expectReadableTexts([...texts, ...(heatKey?.texts ?? [])], size, 12);
+    expect(cells[0]!.height).toBeGreaterThan(12);
+    const listKeys = (height: number) =>
+      layoutHeat({ ...plot, size: { ...size, height } }).texts.map(({ key }) => key);
+    expect(listKeys(46)).not.toContain('rest of rows');
+    expect(listKeys(47)).toContain('rest of rows');
+  });
+
   it('starts the first name where the cells start, beside the colour key', () => {
     const plot = buildCrossingPlot({
       size: { width: 420, height: 150 },

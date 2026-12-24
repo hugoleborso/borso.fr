@@ -49,6 +49,8 @@ function Harness({ components, editedId = null }: Composing) {
         authorPseudo: 'Pantoufle',
         version: 'draft',
         versions: ['draft'],
+        published: null,
+        waiting: null,
         content: buildBoardContent({ components }),
       }}
       now={NOW}

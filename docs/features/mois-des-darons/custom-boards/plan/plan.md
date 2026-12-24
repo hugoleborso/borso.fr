@@ -25,7 +25,7 @@ Goal: a friend asks their own question of the month with charts and puts it in f
 | Reaching the boards before January | A row of the countdown opens a screen `boards` | `CountdownPanel.tsx`, `navigation.core.ts`, `routes/BoardsPage.tsx` | At the real clock: from the countdown to a proposed board in the browser |
 | Naming a board | A sheet with one field at `Créer` | `CreateBoardForm.tsx` | Closing the sheet sends no request |
 | Switching between versions | `Publié`, `En attente`, `Ma version`, from two faces up | `board-faces.core.ts`, `SegmentedChoice` | Unit test per reader: author, admin, member |
-| Accepting on a phone | `Refuser` and `Accepter`, named, under the board | `BoardDecision.tsx` | Component test |
+| Accepting on a phone | `Refuser` and `Accepter`, named, under the board | `BoardDecision.tsx` | `BoardsPage.test.tsx`, publishes what an admin accepts |
 | Chart and values, enlarged | One sheet, the table is the one list | `BoardComponentSheet.tsx`, `Sheet` with a `board` width | No `[page-health]` line at 375 x 667 |
 | Telling eight lines apart | A touch fades the others, in the sheet only | `ChartLegend.tsx`, `LinesDrawing.tsx` | Component test |
 | Rows, dimensions, measures | See *Rules of the data* | `site/src/lib/board-data/` | One unit test per measure and per dimension |
@@ -237,10 +237,14 @@ A slider starts on its last position, and play from there starts over. The timer
 | New file | Blueprint |
 |---|---|
 | `site/src/components/organisms/BoardDecision.tsx` | `organism-mutation-panel` |
-| `site/src/components/organisms/ProposeBoardButton.tsx` | `organism-mutation-panel` |
+| `site/src/components/organisms/DeleteBoardButton.tsx` | `organism-mutation-panel` |
+| `site/src/components/organisms/ProposeBoardButton.tsx` | `organism-presentational` |
 | `site/src/components/organisms/board-actions.core.ts` (who sees which action) | `core-view-intent` |
+| `site/src/components/atoms/ActionBar.tsx` | `atom-plain` |
 
-Changed: `boards.queries.ts` (propose, decide, delete), `BoardView.tsx`, `BoardComposer.tsx`. A refused decision invalidates the list, so the screen loads the current copy. Then walk the whole journey as three members in the browser, at 375 x 667 and 1280 x 720: compose, propose, refuse, propose again, accept, change, and look as somebody else.
+Changed: `boards.queries.ts` (propose, decide, delete), `BoardView.tsx`, `BoardComposer.tsx`, `BoardsPage.tsx`, `ConfirmSheet.tsx` (a failure, and the action disabled). A refused decision invalidates the list, so the screen loads the current copy. `BoardsPage` holds the failure, because the board it was about may be gone.
+
+A proposal and a save are the same request on two routes, `useSendDraft`: both keep what was typed until the server has it, and share the write queue of their board with the deletion. `BoardComposer` proposes and leaves `ProposeBoardButton` to draw, because `Réessayer` proposes too. Then walk the whole journey as three members in the browser, at 375 x 667 and 1280 x 720: compose, propose, refuse, propose again, accept, change, and look as somebody else.
 
 ## Risk register
 

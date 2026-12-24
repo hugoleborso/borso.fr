@@ -5,9 +5,11 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import {
+  type DraftRequest,
   failUnsaved,
   findDraft,
   forgetUnsaved,
+  removeBoard,
   type UnsavedDraft,
   writeBoard,
   writeDraft,
@@ -16,11 +18,16 @@ import {
 const boardsRoute = api.api.boards.$get;
 const creationRoute = api.api.boards.$post;
 const savingRoute = api.api.boards[':id'].$put;
+const deletionRoute = api.api.boards[':id'].$delete;
+const proposalRoute = api.api.boards[':id'].versions.$post;
+const decisionRoute = api.api['board-versions'][':id'].decision.$post;
 
 type BoardsAnswer = InferResponseType<typeof boardsRoute>;
 type BoardBody = InferRequestType<typeof creationRoute>['json'];
 export type Board = BoardsAnswer['boards'][number];
 export type BoardMember = BoardsAnswer['members'][number];
+
+const ROUTE_BY_REQUEST = { save: savingRoute, propose: proposalRoute } as const;
 
 const boardsKeys = {
   all: ['boards'] as const,
@@ -64,21 +71,31 @@ export function useUnsavedDraft(boardId: string): UnsavedDraft | null {
   return data ?? null;
 }
 
+function nameWriteQueue(boardId: string) {
+  return { id: `board ${boardId}` };
+}
+
 // @FollowsBlueprint query-optimistic-mutation
-export function useSaveDraft(boardId: string) {
+function useSendDraft(boardId: string, request: DraftRequest) {
   const queryClient = useQueryClient();
   const unsavedKey = boardsKeys.unsaved(boardId);
   return useMutation({
-    scope: { id: `board ${boardId}` },
+    scope: nameWriteQueue(boardId),
     networkMode: 'always',
     mutationFn: async (content: BoardContent) => {
-      const response = await savingRoute({ param: { id: boardId }, json: content });
+      const route = ROUTE_BY_REQUEST[request];
+      const response = await route({ param: { id: boardId }, json: content });
       await refuseUnlessAccepted(response);
       return (await response.json()).board;
     },
     onMutate: async (content) => {
       const attemptId = crypto.randomUUID();
-      queryClient.setQueryData<UnsavedDraft>(unsavedKey, { attemptId, content, failure: null });
+      queryClient.setQueryData<UnsavedDraft>(unsavedKey, {
+        attemptId,
+        content,
+        request,
+        failure: null,
+      });
       await queryClient.cancelQueries({ queryKey: boardsKeys.all });
       const stored = findDraft(queryClient.getQueryData<BoardsAnswer>(boardsKeys.all), boardId);
       queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
@@ -100,6 +117,64 @@ export function useSaveDraft(boardId: string) {
       queryClient.setQueryData<UnsavedDraft | null>(unsavedKey, (unsaved) =>
         failUnsaved(unsaved, context.attemptId, failure),
       );
+    },
+  });
+}
+
+export function useSaveDraft(boardId: string) {
+  return useSendDraft(boardId, 'save');
+}
+
+export function useProposeBoard(boardId: string) {
+  return useSendDraft(boardId, 'propose');
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useDeleteBoard(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: nameWriteQueue(boardId),
+    networkMode: 'always',
+    mutationFn: async () => {
+      await refuseUnlessAccepted(await deletionRoute({ param: { id: boardId } }));
+    },
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: boardsKeys.all });
+      queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
+        removeBoard(known, boardId),
+      );
+      queryClient.setQueryData<UnsavedDraft | null>(boardsKeys.unsaved(boardId), null);
+    },
+    onError: async () => {
+      await queryClient.invalidateQueries({ queryKey: boardsKeys.all });
+    },
+  });
+}
+
+interface DecisionRequest {
+  readonly versionId: string;
+  readonly isAccepted: boolean;
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useDecideVersion(boardId: string, onFailure: (failure: unknown) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async ({ versionId, isAccepted }: DecisionRequest) => {
+      const response = await decisionRoute({ param: { id: versionId }, json: { isAccepted } });
+      await refuseUnlessAccepted(response);
+      return (await response.json()).board;
+    },
+    onSuccess: async (board) => {
+      await queryClient.cancelQueries({ queryKey: boardsKeys.all });
+      queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) =>
+        board === null ? removeBoard(known, boardId) : writeBoard(known, board),
+      );
+    },
+    onError: async (failure) => {
+      onFailure(failure);
+      await queryClient.invalidateQueries({ queryKey: boardsKeys.all });
     },
   });
 }

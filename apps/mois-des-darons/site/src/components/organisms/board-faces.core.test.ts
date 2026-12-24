@@ -48,6 +48,8 @@ describe('findOpenedBoard', () => {
       version: 'published',
       content: PUBLISHED,
       versions: ['published', 'waiting', 'draft'],
+      published: PUBLISHED,
+      waiting: WAITING,
     });
     expect(findOpenedBoard([AS_AUTHOR], 'b', 'attente')?.content).toEqual(WAITING.content);
     expect(findOpenedBoard([AS_AUTHOR], 'b', 'brouillon')?.content).toEqual(DRAFT);

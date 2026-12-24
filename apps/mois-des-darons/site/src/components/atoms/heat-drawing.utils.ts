@@ -55,6 +55,7 @@ interface HeatPlan {
   readonly namesBaseline: number;
   readonly lastBaseline: number;
   readonly isValued: boolean;
+  readonly isRestWritten: boolean;
 }
 
 function planHeat(plot: CrossingPlot, left: number): HeatPlan {
@@ -72,7 +73,9 @@ function planHeat(plot: CrossingPlot, left: number): HeatPlan {
     room: left - TEXT_GAP,
     labelSize,
   });
-  const restHeight = rows.hidden === 0 ? 0 : line;
+  const canWriteRest = room >= line + labelSize;
+  const isRestWritten = rows.hidden > 0 && canWriteRest;
+  const restHeight = isRestWritten ? line : 0;
   const rowHeight = Math.min(TALLEST_ROW, (room - restHeight) / rows.shown);
   const band = (size.width - left) / columns.shown;
   const valueWidth = measureText(writeValue(top), labelSize) + TEXT_GAP;
@@ -87,6 +90,7 @@ function planHeat(plot: CrossingPlot, left: number): HeatPlan {
     namesBaseline: floor + restHeight + labelSize + DESCENT,
     lastBaseline: floor + restHeight + labelSize + DESCENT + line * (textLines - 1),
     isValued: valueWidth <= band && rowHeight >= line + CELL_GAP,
+    isRestWritten,
   };
 }
 
@@ -133,7 +137,7 @@ function placeCells(
 
 function placeRowNames(
   { labelSize, writeRest }: CrossingPlot,
-  { left, rows, rowHeight, floor }: HeatPlan,
+  { left, rows, rowHeight, floor, isRestWritten }: HeatPlan,
 ): readonly PlacedText[] {
   const ceiling = floor - rowHeight * rows.shown;
   const names = rows.names.map(({ key, index, text }): PlacedText => ({
@@ -147,7 +151,7 @@ function placeRowNames(
     anchor: 'end',
     tone: 'name',
   }));
-  if (rows.hidden === 0) return names;
+  if (!isRestWritten) return names;
   const rest: PlacedText = {
     key: 'rest of rows',
     text: writeRest(rows.hidden),

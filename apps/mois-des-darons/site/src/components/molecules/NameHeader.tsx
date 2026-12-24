@@ -26,7 +26,7 @@ export function NameHeader({
 }: NameHeaderProps) {
   const { t } = useTranslation();
   return (
-    <header className="flex min-h-14 shrink-0 items-center gap-1 pr-2.5 pl-2 lg:-ml-3 lg:px-0 lg:pt-4 lg:pb-3">
+    <header className="flex min-h-14 shrink-0 items-center gap-1.5 pr-2.5 pl-2 lg:gap-3 lg:-ml-3 lg:px-0 lg:pt-4 lg:pb-3">
       <Button
         variant="bare"
         size="icon"

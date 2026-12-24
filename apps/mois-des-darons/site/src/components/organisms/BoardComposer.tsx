@@ -4,13 +4,14 @@ import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBoardData } from '../../lib/board-data/board-data.hook';
-import { useUnsavedDraft } from '../../lib/queries/boards.queries';
+import { useProposeBoard, useUnsavedDraft } from '../../lib/queries/boards.queries';
 import { useIsWideScreen } from '../../lib/wide-screen.hook';
 import { BoardGrid } from '../atoms/BoardGrid';
 import { FreeCell } from '../molecules/FreeCell';
 import { NameHeader } from '../molecules/NameHeader';
 import { SaveFailure } from '../molecules/SaveFailure';
 import { Sheet } from '../molecules/Sheet';
+import { canDeleteBoard, selectProposalStep } from './board-actions.core';
 import {
   changeDraft,
   countFreeCells,
@@ -22,10 +23,12 @@ import type { BoardVersion, OpenedBoard } from './board-faces.core';
 import { findMove, type MoveStep, selectColumnCount } from './board-moves.core';
 import { ComponentEditor } from './ComponentEditor';
 import { ComposedTile } from './ComposedTile';
+import { DeleteBoardButton } from './DeleteBoardButton';
 import { selectSaveDelay } from './draft-saving.core';
 import { useDraftSaving } from './draft-saving.hook';
 import { KindChoice } from './KindChoice';
 import { LoadFailure } from './LoadFailure';
+import { ProposeBoardButton } from './ProposeBoardButton';
 import { VersionSwitch } from './VersionSwitch';
 
 interface BoardComposerProps {
@@ -40,7 +43,7 @@ interface BoardComposerProps {
 
 // @FollowsBlueprint organism-screen-that-cannot-scroll
 export function BoardComposer({
-  board: { id: boardId, content: storedContent, version, versions },
+  board,
   now,
   editedId,
   onVersionChange,
@@ -49,9 +52,11 @@ export function BoardComposer({
   onBack,
 }: BoardComposerProps) {
   const { t } = useTranslation();
+  const { id: boardId, content: storedContent, version, versions } = board;
   const { data, isError, refetch } = useBoardData(now);
   const unsaved = useUnsavedDraft(boardId);
-  const { save, saveOnceGone } = useDraftSaving(boardId);
+  const { save, saveWaiting, saveOnceGone } = useDraftSaving(boardId);
+  const proposal = useProposeBoard(boardId);
   const [draft, setDraft] = useState(() => openDraft(unsaved?.content ?? storedContent));
   const [isAdding, setIsAdding] = useState(false);
   const columns = selectColumnCount(useIsWideScreen());
@@ -70,11 +75,21 @@ export function BoardComposer({
       change({ type: 'move', id, step, columns });
     };
   };
+  const isProposalUnsent = unsaved?.request === 'propose';
+  const propose = (): void => {
+    saveWaiting();
+    proposal.mutate(content, {
+      onSuccess: () => {
+        onVersionChange('waiting');
+      },
+    });
+  };
   const saveFailure = (
     <SaveFailure
       failure={unsaved?.failure ?? null}
       onRetry={() => {
-        save(content, null);
+        if (isProposalUnsent) propose();
+        else save(content, null);
       }}
     />
   );
@@ -92,42 +107,56 @@ export function BoardComposer({
               change({ type: 'rename', name });
             }}
             onBack={onBack}
-          />
+          >
+            <DeleteBoardButton
+              boardId={boardId}
+              canDelete={canDeleteBoard(board)}
+              onConfirm={saveWaiting}
+              onDeleted={onBack}
+            />
+            <ProposeBoardButton
+              step={selectProposalStep(content, board)}
+              isPending={proposal.isPending}
+              onPropose={propose}
+            />
+          </NameHeader>
           <VersionSwitch version={version} versions={versions} onChange={onVersionChange} />
           {saveFailure}
           {isError ? <LoadFailure onRetry={refetch} /> : null}
           {data === undefined ? null : (
-            <BoardGrid
-              tiles={[
-                ...content.components.map((component) => ({
-                  id: component.id,
-                  cells: component.cells,
-                  content: (
-                    <ComposedTile
-                      component={component}
-                      data={data}
-                      onEdit={() => {
-                        onEdit(component.id);
-                      }}
-                      onMoveEarlier={prepareMove(component.id, -1)}
-                      onMoveLater={prepareMove(component.id, 1)}
-                    />
-                  ),
-                })),
-                ...listFreeCellIds(content).map((id) => ({
-                  id,
-                  cells: 1 as const,
-                  content: (
-                    <FreeCell
-                      label={t('boards.add')}
-                      onAdd={() => {
-                        setIsAdding(true);
-                      }}
-                    />
-                  ),
-                })),
-              ]}
-            />
+            <div inert={proposal.isPending} className="flex min-h-0 flex-1 flex-col">
+              <BoardGrid
+                tiles={[
+                  ...content.components.map((component) => ({
+                    id: component.id,
+                    cells: component.cells,
+                    content: (
+                      <ComposedTile
+                        component={component}
+                        data={data}
+                        onEdit={() => {
+                          onEdit(component.id);
+                        }}
+                        onMoveEarlier={prepareMove(component.id, -1)}
+                        onMoveLater={prepareMove(component.id, 1)}
+                      />
+                    ),
+                  })),
+                  ...listFreeCellIds(content).map((id) => ({
+                    id,
+                    cells: 1 as const,
+                    content: (
+                      <FreeCell
+                        label={t('boards.add')}
+                        onAdd={() => {
+                          setIsAdding(true);
+                        }}
+                      />
+                    ),
+                  })),
+                ]}
+              />
+            </div>
           )}
         </>
       ) : (

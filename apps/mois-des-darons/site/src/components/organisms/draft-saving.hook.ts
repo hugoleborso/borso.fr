@@ -9,6 +9,7 @@ interface WaitingSave {
 
 export interface DraftSaving {
   readonly save: (content: BoardContent, delayMilliseconds: number | null) => void;
+  readonly saveWaiting: () => void;
   readonly saveOnceGone: (element: HTMLElement | null) => () => void;
 }
 
@@ -17,23 +18,24 @@ export function useDraftSaving(boardId: string): DraftSaving {
   const { mutate } = useSaveDraft(boardId);
   const waiting = useRef<WaitingSave | null>(null);
 
-  const sendWaiting = useCallback((): void => {
+  const saveWaiting = useCallback((): void => {
     if (waiting.current === null) return;
     const { content, timer } = waiting.current;
     clearTimeout(timer);
     waiting.current = null;
     mutate(content);
   }, [mutate]);
-  const saveOnceGone = useCallback(() => sendWaiting, [sendWaiting]);
+  const saveOnceGone = useCallback(() => saveWaiting, [saveWaiting]);
 
   return {
     save: (content, delayMilliseconds) => {
       clearTimeout(waiting.current?.timer);
       const isImmediate = delayMilliseconds === null;
-      const timer = isImmediate ? undefined : setTimeout(sendWaiting, delayMilliseconds);
+      const timer = isImmediate ? undefined : setTimeout(saveWaiting, delayMilliseconds);
       waiting.current = { content, timer };
-      if (isImmediate) sendWaiting();
+      if (isImmediate) saveWaiting();
     },
+    saveWaiting,
     saveOnceGone,
   };
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { failUnsaved, findDraft, forgetUnsaved, writeBoard, writeDraft } from './board-cache.core';
+import {
+  failUnsaved,
+  findDraft,
+  forgetUnsaved,
+  removeBoard,
+  writeBoard,
+  writeDraft,
+} from './board-cache.core';
 import type { Board } from './boards.queries';
 
 const MEMBERS = [{ id: 'm1', pseudo: 'Pantoufle', goalPoints: null }];
@@ -35,6 +42,16 @@ describe('writeBoard', () => {
   });
 });
 
+describe('removeBoard', () => {
+  it('takes out that board alone', () => {
+    expect(removeBoard({ boards: [OTHER, DRAFT], members: MEMBERS }, 'draft')).toEqual({
+      boards: [OTHER],
+      members: MEMBERS,
+    });
+    expect(removeBoard(undefined, 'draft')).toBeUndefined();
+  });
+});
+
 describe('the draft of a board', () => {
   const known = { boards: [OTHER, DRAFT], members: MEMBERS };
   const renamed = { name: 'Il dort', components: [] };
@@ -58,6 +75,7 @@ describe('a draft that is not saved yet', () => {
   const unsaved = {
     attemptId: 'last',
     content: { name: 'Il dort', components: [] },
+    request: 'save' as const,
     failure: null,
   };
 
