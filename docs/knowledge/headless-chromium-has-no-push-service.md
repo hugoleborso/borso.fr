@@ -1,31 +1,31 @@
 ---
-summary: 'Headless Chromium here cannot create a push subscription: `pushManager.subscribe` fails with `push service not available` even with notifications granted, so a claim about a real subscription is held by a unit test of the worker, not a browser pass.'
+summary: 'A push subscription can work here: on PR #568 headless Chromium subscribed after about 27 s, and a headed one with a notification daemon received a push whose tap opened the page. `push service not available` was seen on 2026-12-03, so try before writing a row off as a tool gap.'
 triggers:
   output:
     - 'push service not available'
     - 'Blocked by this browser'
 ---
 
-# Headless Chromium has no push service
+# Headless Chromium and the push service
 
-On 2026-12-03 the image's Chromium, launched by Playwright with
-`grantPermissions(['notifications'])` on the page's origin, answered
-`pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
-with `AbortError: Registration failed - push service not available`, and
-`Notification.permission` still read `denied` (measured). Through
-agent-browser the same tap answered `Blocked by this browser`.
+This entry said until PR #568 that no browser pass here can hold a push. Two
+validation reports copied it and left two rows UNVERIFIABLE. A later round of the
+same day tried, and it worked.
 
-A subscription needs the browser vendor's push service, which a headless
-build in this sandbox does not reach. So no browser pass here can create a
-subscription, receive a push, or watch one get dropped.
+| When | What | Result |
+| --- | --- | --- |
+| 2026-12-03 | Playwright, `grantPermissions(['notifications'])` | `AbortError: Registration failed - push service not available` |
+| 2026-12-23 | headless Chromium, `Alertes de vote` switched on | subscribed to `fcm.googleapis.com` after about 27 s, and received the push |
+| 2026-12-23 | headed `agent-browser` under `dbus-run-session`, with a small Python daemon owning `org.freedesktop.Notifications` | received a real push, and a tap on it opened the vote |
 
-## What to do instead
+All three are observations. What differs between the two dates is unknown.
 
-- Hold what the worker does with a subscription in a unit test that loads
-  the worker with stand-in globals, as
-  `apps/pragma/site/src/sw/service-worker.test.ts` and
-  `infra/cdk/test/unit/retired-service-worker.test.ts` do.
-- Hold what the API does with a dead endpoint (404 or 410 prunes it) in the
-  API's own tests.
-- In a validation report, a row that needs a live subscription is a tool gap
-  and cites this entry.
+## What to do
+
+- Wait at least 30 s for the subscription before calling it impossible.
+- For the tap on a notification, use the headed form with a daemon.
+- A device subscribed seconds earlier was answered as expired and removed at the
+  first push, in 1 of 3 runs (cause unknown). Repeat the run before reporting it.
+- Keep holding the worker in a unit test with stand-in globals, as
+  `apps/pragma/site/src/sw/service-worker.test.ts` does, and the pruning on a 404
+  or 410 in the API's own tests.

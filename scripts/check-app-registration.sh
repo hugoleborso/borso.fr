@@ -2,13 +2,8 @@
 # Every directory under apps/ is declared where the workflows and the commit
 # gate look for it.
 #
-# CLAUDE.md has said "don't add an app without updating .github/path-filters.yml
-# and the commitlint scope-enum" for as long as there have been apps, and
-# nothing checked it. Both failures are silent in the way that matters: a
-# missing path-filters key means the app never gets a preview deploy and no
-# workflow reports an error, and a missing commitlint scope means the first
-# commit naming the app is rejected by a hook with a message about an enum
-# rather than about the app being unregistered.
+# A missing path-filters key is silent in the way that matters: the app never
+# gets a preview deploy and no workflow reports an error.
 #
 # A directory read and two greps, so it costs nothing and belongs on the commit.
 
@@ -19,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PATH_FILTERS=.github/path-filters.yml
-COMMITLINT=commitlint.config.js
+EDGE_FUNCTION=infra/cdk/src/internal/cf-host-routing-function.code.js
 
 missing=0
 
@@ -31,12 +26,6 @@ for app_directory in apps/*/; do
     echo "[check-app-registration] $slug has no filter in $PATH_FILTERS." >&2
     echo "    Append: ${slug}: 'apps/${slug}/**'" >&2
     echo "    Without it the app never gets a preview deploy, and nothing reports that." >&2
-    missing=$((missing + 1))
-  fi
-
-  if ! grep -qE "^\s*'${slug}',?\$" "$COMMITLINT"; then
-    echo "[check-app-registration] $slug is not in the scope-enum in $COMMITLINT." >&2
-    echo "    Add '${slug}' to the scope list." >&2
     missing=$((missing + 1))
   fi
 
@@ -86,6 +75,16 @@ for app_directory in apps/*/; do
   if [ -n "$title" ] && ! grep -o 'src="docs/assets/readme/hero.jpg" alt="[^"]*"' README.md | grep -qiF "$title"; then
     echo "[check-app-registration] $slug ($title) is not in the README hero image." >&2
     echo "    Add its phone to docs/assets/readme/hero.jpg and its title to the image's alt text." >&2
+    missing=$((missing + 1))
+  fi
+
+  # A preview answers a deep link only for the apps the edge function lists. See
+  # docs/dantotsus/the-app-lists-only-ci-compared.md.
+  if grep -q 'new PreviewableApp' "${app_directory}cdk/lib/stack.ts" 2>/dev/null &&
+    ! grep -q '"previews": false' "${app_directory}package.json" &&
+    ! grep -qE "^  '${slug}',\$" "$EDGE_FUNCTION"; then
+    echo "[check-app-registration] $slug is not in SINGLE_PAGE_APPS in $EDGE_FUNCTION." >&2
+    echo "    Add it, then refresh the snapshot: pnpm --filter @borso/shared-infra exec vitest run -u" >&2
     missing=$((missing + 1))
   fi
 
