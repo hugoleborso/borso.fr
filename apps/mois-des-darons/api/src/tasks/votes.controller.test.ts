@@ -222,6 +222,23 @@ describe('two admins voting at the same instant', () => {
     });
   });
 
+  it('starts the 24 hours at the points that came first', async () => {
+    const { first, second, task } = await setUpVote();
+    await second.browser.moveClock(HOURS_LATER);
+    const answers = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(task.id),
+      async () => await askVote(first.browser, task.id, { kind: 'points', points: 30 }),
+      async () => await askVote(second.browser, task.id, { kind: 'points', points: 40 }),
+    );
+    for (const answer of answers) {
+      expect((await readTask(answer)).status).toEqual({ kind: 'voting', closesAt: CLOSES_AT });
+    }
+    expect((await readTasks(first.browser))[0]?.status).toEqual({
+      kind: 'voting',
+      closesAt: CLOSES_AT,
+    });
+  });
+
   it('casts the vote once when the first commit loses a conflict', async () => {
     const { first, task } = await setUpVote();
     const removeSimulatedConflict = await abortCommitsWritingTable('task_vote', 1);

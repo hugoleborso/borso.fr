@@ -67,8 +67,8 @@ export function TaskDetailSheet({
     if (isDiscarded) {
       return <span className={WORD_CLASS}>{t(selectDiscardLabelKey(status.reason))}</span>;
     }
-    if (status.closesAt === null) return null;
     const timeLeft = selectTimeLeft(status.closesAt, reader.now);
+    if (timeLeft === null) return null;
     return (
       <span className="flex items-center gap-2 text-brick">
         <Icon name="time" className="size-7.5" strokeWidth={2.5} />

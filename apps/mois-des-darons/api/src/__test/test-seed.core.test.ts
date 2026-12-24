@@ -64,6 +64,14 @@ describe('the tasks of the seeded month', () => {
     }
   });
 
+  it('have a first points instant only when an admin gave points', () => {
+    const withoutPoints = planAt(RUNNING).tasks.filter((task) => task.firstPointsAt === null);
+    expect(withoutPoints.map(({ title }) => title)).toEqual([
+      'Repasser ses chaussettes',
+      'Faire vérifier sa vue',
+    ]);
+  });
+
   it('are proposals the application accepts, none written after the instant', () => {
     for (const now of [DECEMBER, RUNNING, FEBRUARY]) {
       const { tasks, votes } = planAt(now);

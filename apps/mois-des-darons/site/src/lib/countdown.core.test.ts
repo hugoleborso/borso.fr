@@ -18,6 +18,12 @@ describe('selectTimeLeft', () => {
   });
 });
 
+describe('selectTimeLeft of a vote without a closing time', () => {
+  it('counts nothing down', () => {
+    expect(selectTimeLeft(null, new Date(CLOSES_AT))).toBeNull();
+  });
+});
+
 describe('selectTimeLeftKey', () => {
   it('names each unit', () => {
     expect(selectTimeLeftKey({ unit: 'hours', amount: 3 })).toBe('tasks.time-left.hours');

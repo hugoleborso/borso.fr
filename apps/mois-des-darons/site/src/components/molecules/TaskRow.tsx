@@ -25,8 +25,8 @@ export function TaskRow({ task, isDone, now, onOpen }: TaskRowProps) {
   const isDiscarded = status.kind === 'discarded';
 
   if (isVoting) {
-    if (status.closesAt === null) return <ListRow {...row} />;
     const timeLeft = selectTimeLeft(status.closesAt, now);
+    if (timeLeft === null) return <ListRow {...row} />;
     return (
       <ListRow
         {...row}

@@ -10,7 +10,8 @@ export function computeServerNow(serverNow: string, readAt: number, clientNow: n
 }
 
 // @FollowsBlueprint core-countdown-from-two-instants
-export function selectTimeLeft(closesAt: string, now: Date): TimeLeft {
+export function selectTimeLeft(closesAt: string | null, now: Date): TimeLeft | null {
+  if (closesAt === null) return null;
   const milliseconds = Date.parse(closesAt) - now.getTime();
   if (milliseconds <= 0) return { unit: 'none' };
   const minutes = Math.floor(milliseconds / MILLISECONDS_PER_MINUTE);

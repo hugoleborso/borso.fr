@@ -46,6 +46,10 @@ describe('selectRefreshDelay', () => {
     expect(selectRefreshDelay([ADOPTED, VOTING], new Date(CLOSES_AT))).toBe(5_000);
   });
 
+  it('reads them again for an overdue vote beside one without points', () => {
+    expect(selectRefreshDelay([WAITING, VOTING], new Date(CLOSES_AT))).toBe(5_000);
+  });
+
   it.each([
     ['an open vote', [VOTING], new Date('2027-01-18T11:59:59.999Z')],
     ['a vote without points', [WAITING], new Date(CLOSES_AT)],
