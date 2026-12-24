@@ -26,7 +26,7 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 16. A song whose removal is refused is no longer announced as removed.
 17. The menu and the rename field of a setlist keep their place and width after a refusal, at every width.
 18. A row dropped on the order of a setlist, or in the list of instruments, stays where it was dropped, with no jump.
-19. A clip dropped on the timeline of a sketch stays where it was dropped, and the clip stays in view while it is held. The timeline itself scrolls along the time only, and the page scrolls when a lane is off the screen.
+19. A clip dropped on the timeline of a sketch goes to the lane that is lit, at the time where it was held, and is in view. It stays in view while it is held. The timeline itself scrolls along the time only, and the page scrolls when a lane is off the screen.
 
 ## Out of scope
 
