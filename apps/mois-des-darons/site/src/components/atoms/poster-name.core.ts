@@ -16,8 +16,9 @@ const LONGEST_BY_FIT = [
 export type PosterNameFit = (typeof LONGEST_BY_FIT)[number][0] | 'longest';
 
 // @FollowsBlueprint core-decision
-export function selectPosterNameFit(name: string): PosterNameFit {
+export function selectPosterNameFit(name: string, lettersBeside = 0): PosterNameFit {
   const wordLengths = name.split(SPACES).map((word) => word.length);
-  const widestLine = Math.max(...wordLengths, Math.ceil(name.length / LINES_OF_A_POSTER_NAME));
+  const widestLine =
+    Math.max(...wordLengths, Math.ceil(name.length / LINES_OF_A_POSTER_NAME)) + lettersBeside;
   return LONGEST_BY_FIT.find(([, longest]) => widestLine <= longest)?.[0] ?? 'longest';
 }

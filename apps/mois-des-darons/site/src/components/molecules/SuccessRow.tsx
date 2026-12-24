@@ -7,6 +7,7 @@ import type { Success } from '../../lib/queries/successes.queries';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Portrait } from '../atoms/Portrait';
+import { LongText } from './LongText';
 import { selectCardHeight } from './success-row.core';
 import { FittedName } from '../atoms/FittedName';
 
@@ -18,7 +19,6 @@ const ROW_CLASS_BY_HEIGHT = [
   'lg:row-span-4',
   'lg:row-span-5',
   'lg:row-span-6',
-  'lg:row-span-7',
 ] as const;
 
 interface SuccessRowProps {
@@ -106,10 +106,12 @@ export function SuccessRow({
             isProofShown ? null : 'lg:flex-auto',
           )}
         >
-          <p className="text-[0.9375rem] leading-snug wrap-anywhere">
-            <span className="font-bold text-brick">{t('feed.refused')}</span>
-            {refusalReason === undefined ? null : <span className="block">{refusalReason}</span>}
-          </p>
+          <div className="w-full text-[0.9375rem] leading-snug">
+            <p className="font-bold text-brick">{t('feed.refused')}</p>
+            {refusalReason === undefined ? null : (
+              <LongText title={t('feed.reason')} text={refusalReason} fit="two-lines" />
+            )}
+          </div>
           {onDeclareAgain === undefined ? null : (
             <Button
               variant="strong"

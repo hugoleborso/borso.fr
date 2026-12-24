@@ -14,6 +14,7 @@ import {
   EMPTY_ENTRANCE_VALUES,
   type EntranceMode,
   type EntranceErrorKey,
+  isAttemptOf,
   readEntranceSubmission,
   selectEntranceErrorKeys,
   selectInvalidFields,
@@ -57,7 +58,8 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   const errorKeys = selectEntranceErrorKeys(values, submittedMode);
   const isSignUp = values.mode === 'sign-up';
   const isPending = signUp.isPending || signIn.isPending;
-  const failure = signUp.error ?? signIn.error;
+  const attempt = isSignUp ? signUp : signIn;
+  const failure = isAttemptOf(attempt.variables, values) ? attempt.error : null;
 
   const sayError = (key: EntranceErrorKey | undefined) =>
     key === undefined ? undefined : t(key, ENTRANCE_BOUNDS);
@@ -71,7 +73,7 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   return (
     <form
       noValidate
-      className="flex flex-auto flex-col gap-3.5 lg:flex-none lg:gap-5"
+      className="flex flex-auto flex-col gap-[calc(var(--form-gap)-0.125rem)] lg:flex-none lg:gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         setSubmittedMode(values.mode);

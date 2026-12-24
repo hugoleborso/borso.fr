@@ -6,8 +6,10 @@ import { Icon } from '../atoms/Icon';
 
 const LOOK_BY_TITLE = {
   screen: {
-    header: 'pt-6 pb-6.25 lg:pb-5',
-    title: 'text-[3.125rem] leading-[1.1] uppercase lg:text-6xl lg:leading-[1.1]',
+    header:
+      'pt-[calc(1.5rem-var(--shell-shortage)*0.1)] pb-[calc(1.5625rem-var(--shell-shortage)*0.11)] lg:pb-5',
+    title:
+      'text-[length:calc(3.125rem-var(--shell-shortage)*0.1)] leading-[1.1] uppercase lg:text-6xl lg:leading-[1.1]',
   },
   record: {
     header: 'min-h-14 py-1 lg:pt-4 lg:pb-3',

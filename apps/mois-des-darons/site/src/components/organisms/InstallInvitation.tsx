@@ -15,12 +15,13 @@ export function InstallInvitation() {
   if (isDismissed || !isInstallMissing(readDeviceDisplay())) return null;
   return (
     <aside
+      data-install-invitation
       aria-label={t('install.title')}
-      className="sticky bottom-[calc(env(safe-area-inset-bottom)+72px)] z-10 flex items-center gap-2 bg-ink py-2.5 pr-2 pl-5 text-butter lg:bottom-0"
+      className="sticky bottom-[calc(env(safe-area-inset-bottom)+var(--bar-height))] z-10 flex h-(--install-height) items-center gap-2 border-b-4 border-butter bg-ink pr-2 pl-5 text-butter lg:bottom-0 [&>button]:size-11"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="font-display text-lg leading-tight uppercase">{t('install.title')}</span>
-        <InstallSteps />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-display text-base leading-none uppercase">{t('install.title')}</span>
+        <InstallSteps size="bar" />
       </span>
       <Button
         variant="strong"
