@@ -7,7 +7,7 @@ import {
   listItemIds,
   type PlacedBreak,
   recountSongsBefore,
-  restoreBreakPlacement,
+  returnSongToBreaks,
   selectBreakTitle,
   selectChangedLabel,
   toOrderRows,
@@ -161,27 +161,20 @@ describe('listItemIds', () => {
   });
 });
 
-describe('restoreBreakPlacement', () => {
-  const RESTORED_SONG_INDEX = 1;
-
-  it('puts a break the removal moved back where it stood before the removal', () => {
-    const afterRemoval = { ...INTERMISSION, songsBefore: 1 };
-
-    expect(restoreBreakPlacement([afterRemoval], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([
-      INTERMISSION,
-    ]);
-  });
-
-  it('moves a break added after the removed song one song later, and keeps one added before it', () => {
-    const addedAfter = { ...TUNING, songsBefore: 2 };
-    const addedBefore = { ...OPENING, songsBefore: 1 };
-
+describe('returnSongToBreaks', () => {
+  it('moves the breaks after the returned song one song later, and leaves the ones before it', () => {
+    const sameSlotBefore = { ...TUNING, id: 'before' };
     expect(
-      restoreBreakPlacement([addedBefore, addedAfter], [INTERMISSION], RESTORED_SONG_INDEX),
-    ).toEqual([addedBefore, { ...addedAfter, songsBefore: 3 }]);
-  });
-
-  it('drops a remembered break deleted before the undo', () => {
-    expect(restoreBreakPlacement([], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([]);
+      returnSongToBreaks(
+        [OPENING, sameSlotBefore, TUNING, { ...INTERMISSION, songsBefore: 3 }],
+        2,
+        ['p0', 'before'],
+      ),
+    ).toEqual([
+      OPENING,
+      sameSlotBefore,
+      { ...TUNING, songsBefore: 3 },
+      { ...INTERMISSION, songsBefore: 4 },
+    ]);
   });
 });

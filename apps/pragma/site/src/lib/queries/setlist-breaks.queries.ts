@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   recountSongsBefore,
+  returnSongToBreaks,
   withdrawSongFromBreaks,
 } from '../../components/organisms/setlist-breaks.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -15,7 +16,7 @@ import {
 
 const BREAK_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
 
-async function fetchSetlistBreaks(setlistId: string) {
+export async function fetchSetlistBreaks(setlistId: string) {
   const response = await api.api.setlists[':id'].breaks.$get({ param: { id: setlistId } });
   if (!response.ok) throw new ApiError(response.status, `breaks ${response.status}`, null);
   return response.json();
@@ -106,6 +107,12 @@ export interface BreaksFollowingEntries {
     songIndex: number,
     onFailure: FailureHandler,
   ) => FailureHandler;
+  readonly returnSong: (
+    setlistId: string,
+    songIndex: number,
+    precedingIds: readonly string[],
+    onFailure: FailureHandler,
+  ) => FailureHandler;
 }
 
 export function useBreaksFollowingEntries(): BreaksFollowingEntries {
@@ -137,5 +144,11 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
       rewrite(setlistId, (breaks) => recountSongsBefore(breaks, orderedIds), onFailure),
     withdrawSong: (setlistId, songIndex, onFailure) =>
       rewrite(setlistId, (breaks) => withdrawSongFromBreaks(breaks, songIndex), onFailure),
+    returnSong: (setlistId, songIndex, precedingIds, onFailure) =>
+      rewrite(
+        setlistId,
+        (breaks) => returnSongToBreaks(breaks, songIndex, precedingIds),
+        onFailure,
+      ),
   };
 }

@@ -6,13 +6,13 @@ import {
   applyEntryPatch,
   applySessionLinkInCache,
   type EntriesCache,
-  insertEntryAt,
+  insertEntryAfter,
   type MinimalSetlistEntry,
   type MinimalSetlistSummary,
-  placeEntryIdAt,
+  placeIdAfter,
+  settleRestoredEntry,
   removeEntryById,
   removeSetlistFromCache,
-  settleRestoredEntry,
   toWritableLineup,
   renameSetlistInCache,
   reorderEntriesByIds,
@@ -357,13 +357,14 @@ describe('settleAppendedEntries', () => {
   });
 });
 
-describe('insertEntryAt', () => {
-  it('puts the entry back at its index and renumbers every position', () => {
-    const cache: EntriesCache = {
-      entries: [makeEntry({ id: 'a', position: 0 }), makeEntry({ id: 'c', position: 1 })],
-    };
+describe('insertEntryAfter', () => {
+  const cache: EntriesCache = {
+    entries: [makeEntry({ id: 'a', position: 0 }), makeEntry({ id: 'c', position: 1 })],
+  };
+
+  it('puts the entry back after the ones it followed and renumbers every position', () => {
     const restored = makeEntry({ id: 'b', position: 7, notes: 'slow down' });
-    const restoredCache = insertEntryAt(cache, restored, 1);
+    const restoredCache = insertEntryAfter(cache, restored, ['a']);
     expect(restoredCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
       ['a', 0],
       ['b', 1],
@@ -373,39 +374,34 @@ describe('insertEntryAt', () => {
   });
 
   it('does not duplicate an entry the cache already holds', () => {
-    const cache: EntriesCache = { entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'b' })] };
-    const restoredCache = insertEntryAt(cache, makeEntry({ id: 'b' }), 0);
-    expect(restoredCache.entries.map((entry) => entry.id)).toEqual(['b', 'a']);
+    const restoredCache = insertEntryAfter(cache, makeEntry({ id: 'c' }), []);
+    expect(restoredCache.entries.map((entry) => entry.id)).toEqual(['c', 'a']);
   });
 });
 
-describe('placeEntryIdAt', () => {
-  it('places the id at the index among the others', () => {
-    expect(placeEntryIdAt(['a', 'c', 'n'], 'n', 1)).toEqual(['a', 'n', 'c']);
-  });
-
-  it('appends when the index is past the end', () => {
-    expect(placeEntryIdAt(['a'], 'n', 5)).toEqual(['a', 'n']);
+describe('placeIdAfter', () => {
+  it.each([
+    ['after the last item it followed', ['a', 'b', 'c', 'n'], ['a', 'b'], ['a', 'b', 'n', 'c']],
+    ['after an item it followed that came back', ['z', 'a', 'c', 'n'], ['a'], ['z', 'a', 'n', 'c']],
+    ['after the ones left when one is gone', ['a', 'c'], ['a', 'gone'], ['a', 'n', 'c']],
+    ['first when it followed nothing', ['a', 'n'], [], ['n', 'a']],
+  ])('places the id %s', (_name, ids, precedingIds, placed) => {
+    expect(placeIdAfter(ids, 'n', precedingIds)).toEqual(placed);
   });
 });
 
 describe('settleRestoredEntry', () => {
-  it('swaps the placeholder for the stored entry at its index', () => {
+  it.each([
+    ['swaps the placeholder for the stored entry where it stands', true, ['a', 'new', 'c']],
+    ['shows the stored entry last when its place was refused', false, ['a', 'c', 'new']],
+  ])('%s', (_name, isPlaced, order) => {
     const cache: EntriesCache = {
       entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'old' }), makeEntry({ id: 'c' })],
     };
-    const settledCache = settleRestoredEntry(
-      cache,
-      'old',
-      makeEntry({ id: 'new', notes: 'kept' }),
-      1,
-    );
-    expect(settledCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
-      ['a', 0],
-      ['new', 1],
-      ['c', 2],
-    ]);
-    expect(settledCache.entries[1]?.notes).toBe('kept');
+    const stored = makeEntry({ id: 'new', notes: 'kept' });
+    const settled = settleRestoredEntry(cache, 'old', stored, isPlaced).entries;
+    expect(settled.map((entry) => entry.id)).toEqual(order);
+    expect(settled).toContain(stored);
   });
 });
 

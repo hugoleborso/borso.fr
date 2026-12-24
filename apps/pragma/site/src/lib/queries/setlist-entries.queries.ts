@@ -13,10 +13,10 @@ import {
   appendOptimisticSongs,
   applyEntryPatch,
   type EntriesCache,
-  insertEntryAt,
+  insertEntryAfter,
   type MinimalSetlistEntry,
   type OptimisticSongAppend,
-  placeEntryIdAt,
+  placeIdAfter,
   removeEntryById,
   reorderEntriesByIds,
   settleAppendedEntries,
@@ -24,7 +24,13 @@ import {
   toEntryPatch,
   toWritableLineup,
 } from './setlists.utils';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { listItemIds } from '../../components/organisms/setlist-breaks.core';
+import {
+  refetchOnceWritesSettle,
+  writeKeepingStaleness,
+  writeOptimistically,
+} from './cache-write.queries';
+import { fetchSetlistBreaks } from './setlist-breaks.queries';
 
 type QueryClient = ReturnType<typeof useQueryClient>;
 
@@ -175,25 +181,31 @@ export function useDeleteSetlistEntry() {
   });
 }
 
+async function isPlacedOnServer(
+  setlistId: string,
+  restoredId: string,
+  precedingIds: readonly string[],
+): Promise<boolean> {
+  const [{ entries }, { breaks }] = await Promise.all([
+    fetchSetlistEntries(setlistId),
+    fetchSetlistBreaks(setlistId),
+  ]);
+  const itemIds = listItemIds(
+    entries.map((entry) => entry.id),
+    breaks,
+  );
+  const response = await api.api.setlists[':id'].reorder.$put({
+    param: { id: setlistId },
+    json: { entryIds: placeIdAfter(itemIds, restoredId, precedingIds) },
+  });
+  return response.ok;
+}
+
 export interface RestoreSetlistEntryVariables {
   readonly setlistId: string;
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
-}
-
-async function placeRestoredEntry(
-  setlistId: string,
-  entryIds: readonly string[],
-  restoredId: string,
-  index: number,
-): Promise<number> {
-  const placedIds = placeEntryIdAt(entryIds, restoredId, index);
-  if (placedIds.at(-1) === restoredId) return placedIds.length - 1;
-  const response = await api.api.setlists[':id'].reorder.$put({
-    param: { id: setlistId },
-    json: { entryIds: placedIds },
-  });
-  return response.ok ? placedIds.indexOf(restoredId) : placedIds.length - 1;
+  readonly precedingIds: readonly string[];
+  readonly wasRemoved: Promise<boolean>;
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -203,9 +215,11 @@ export function useRestoreSetlistEntry() {
     mutationKey: ENTRY_MUTATION_KEY,
     scope: ENTRY_WRITE_SCOPE,
     mutationFn: async (variables: RestoreSetlistEntryVariables) => {
-      const { entry } = variables;
+      const wasRemoved = await variables.wasRemoved;
+      const { entry, setlistId } = variables;
+      if (!wasRemoved) throw new Error('the removal to undo was refused');
       const response = await api.api.setlists[':id'].entries.$post({
-        param: { id: variables.setlistId },
+        param: { id: setlistId },
         json: {
           songId: entry.songId,
           energy: entry.energy,
@@ -217,36 +231,24 @@ export function useRestoreSetlistEntry() {
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
-      const { entry: restored } = await response.json();
-      const otherIds = (
-        queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(variables.setlistId))
-          ?.entries ?? []
-      )
-        .map((cached) => cached.id)
-        .filter((cachedId) => cachedId !== entry.id);
-      const index = await placeRestoredEntry(
-        variables.setlistId,
-        otherIds,
-        restored.id,
-        variables.index,
+      const { entry: stored } = await response.json();
+      const isPlaced = await isPlacedOnServer(setlistId, stored.id, variables.precedingIds).catch(
+        () => false,
       );
-      return { restored, index };
+      return { stored, isPlaced };
     },
     onMutate: async (variables) =>
       await writeEntries(queryClient, variables.setlistId, (cache) =>
-        insertEntryAt(cache, variables.entry, variables.index),
+        insertEntryAfter(cache, variables.entry, variables.precedingIds),
       ),
     onError: (_error, _variables, context) => context?.undo(),
-    onSuccess: (data, variables) => {
-      writeKeepingStaleness<EntriesCache>(
-        queryClient,
-        setlistKeys.entriesOf(variables.setlistId),
-        (cache) =>
-          cache === undefined
-            ? cache
-            : settleRestoredEntry(cache, variables.entry.id, data.restored, data.index),
+    onSuccess: ({ stored, isPlaced }, { setlistId, entry }) => {
+      writeKeepingStaleness<EntriesCache>(queryClient, setlistKeys.entriesOf(setlistId), (cache) =>
+        cache === undefined ? cache : settleRestoredEntry(cache, entry.id, stored, isPlaced),
       );
     },
+    onSettled: (_data, _error, { setlistId }) =>
+      refetchOnceWritesSettle(queryClient, ENTRY_MUTATION_KEY, setlistKeys.breaksOf(setlistId)),
   });
 }
 

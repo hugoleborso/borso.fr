@@ -51,6 +51,10 @@ const SONGS = [
 ];
 const ENTRIES = [entry(0, TAKE_FIVE_ID, null), entry(1, SO_WHAT_ID, 'Dm')];
 
+const BREAKS = [
+  { id: 'pause', setlistId: SETLIST_ID, label: 'Pause', position: 1, songsBefore: 1 },
+];
+
 const activeStubs: FetchStub[] = [];
 
 function stubSetlistApi(deletion?: Promise<Response>): FetchStub {
@@ -59,6 +63,7 @@ function stubSetlistApi(deletion?: Promise<Response>): FetchStub {
     const path = new URL(request.url).pathname;
     if (path === `/api/setlists/${SETLIST_ID}`) return jsonResponse({ setlist: SETLIST });
     if (path === `/api/setlists/${SETLIST_ID}/entries`) return jsonResponse({ entries: ENTRIES });
+    if (path === `/api/setlists/${SETLIST_ID}/breaks`) return jsonResponse({ breaks: BREAKS });
     if (path === '/api/songs') return jsonResponse({ songs: SONGS });
     return jsonResponse({ error: 'not-stubbed' }, 404);
   });
@@ -157,6 +162,26 @@ describe('the setlist editor page', () => {
 
     expect(await screen.findByText(/The song was not removed/u)).toBeTruthy();
     expect(screen.queryByText(/removed from the setlist/u)).toBeNull();
+  });
+
+  it('adds no second song when Undo comes before the removal is refused', async () => {
+    const answer = deferred<Response>();
+    const stub = stubSetlistApi(answer.promise);
+    renderEditorPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Take Five' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    answer.resolve(jsonResponse({}, 500));
+
+    expect(await screen.findByText(/The song was not removed/u)).toBeTruthy();
+    await flushTasks();
+    expect(screen.queryByText(/not put back/u)).toBeNull();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^More for/u })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['More for Take Five', 'More for this break', 'More for So What']);
+    expect(stub.calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
   it('copies the running order with each key, and says so', async () => {

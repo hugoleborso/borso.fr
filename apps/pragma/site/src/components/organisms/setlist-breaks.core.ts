@@ -72,21 +72,16 @@ export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
   );
 }
 
-export function restoreBreakPlacement<TBreak extends PlacedBreak>(
-  current: readonly TBreak[],
-  remembered: readonly PlacedBreak[],
-  restoredSongIndex: number,
+export function returnSongToBreaks<TBreak extends PlacedBreak>(
+  breaks: readonly TBreak[],
+  songIndex: number,
+  precedingIds: readonly string[],
 ): TBreak[] {
-  const rememberedSongsBefore = new Map(
-    remembered.map((setlistBreak) => [setlistBreak.id, setlistBreak.songsBefore]),
+  return breaks.map((setlistBreak) =>
+    setlistBreak.songsBefore < songIndex || precedingIds.includes(setlistBreak.id)
+      ? setlistBreak
+      : { ...setlistBreak, songsBefore: setlistBreak.songsBefore + 1 },
   );
-  return current.map((setlistBreak) => {
-    const songsBefore = rememberedSongsBefore.get(setlistBreak.id);
-    if (songsBefore !== undefined) return { ...setlistBreak, songsBefore };
-    return setlistBreak.songsBefore > restoredSongIndex
-      ? { ...setlistBreak, songsBefore: setlistBreak.songsBefore + 1 }
-      : setlistBreak;
-  });
 }
 
 export function selectBreakTitle(label: string, unnamedTitle: string): string {

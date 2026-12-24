@@ -8,18 +8,14 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import {
   type SetlistEntryPatch,
-  useDeleteSetlistEntry,
-  useRestoreSetlistEntry,
   useSetlistEntries,
   useUpdateSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
-import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
 import { useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useTransitionCommentsList } from '../../lib/queries/transitions.queries';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
-import { useTimedOffer } from '../molecules/timed-offer.hook';
 import { UndoSnackbar } from '../molecules/UndoSnackbar';
 import { indexLineupChangesTonight } from './entry-lineup-change.core';
 import { buildLineupGrid } from './lineup-grid.core';
@@ -32,6 +28,7 @@ import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
 import { indexById, toEntrySheetSong } from './setlist-editor.utils';
 import { describeHeldInstrumentsByEntryId, filterEntriesForMember } from './setlist-filter.core';
+import { type SetlistRemovalFailureKey, useSetlistRemoval } from './setlist-removal.hook';
 import { TransitionCommentModal } from './TransitionCommentModal';
 import { buildTransitionViews, indexTransitionComments } from './transition-view.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
@@ -56,20 +53,11 @@ interface OpenEntry {
   readonly focus: EntrySheetFocus;
 }
 
-interface RemovedEntry {
-  readonly entry: MinimalSetlistEntry;
-  readonly index: number;
-  readonly title: string;
-  readonly putBreaksBack: () => void;
-}
-
 const NO_ROWS: readonly never[] = [];
-const UNDO_WINDOW_MS = 6_000;
 
 type SetlistFailureKey =
+  | SetlistRemovalFailureKey
   | 'setlist.failure.load'
-  | 'setlist.failure.remove'
-  | 'setlist.failure.restore'
   | 'setlist.failure.update'
   | 'setlist.failure.songDefaults'
   | 'setlist.failure.break';
@@ -89,9 +77,6 @@ export function SetlistEditor({
   const membersQuery = useMembersList();
   const commentsQuery = useTransitionCommentsList();
   const updateEntry = useUpdateSetlistEntry();
-  const removeEntry = useDeleteSetlistEntry();
-  const restoreEntry = useRestoreSetlistEntry();
-  const removal = useTimedOffer<RemovedEntry>(UNDO_WINDOW_MS);
   const updateSong = useUpdateSong();
   const recording = useRecordingSheet();
   const signedInMember = useSignedInMember();
@@ -153,6 +138,7 @@ export function SetlistEditor({
 
   const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
   const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
+  const removal = useSetlistRemoval(setlistId, setlistEntries, breakActions, setFailureKey);
 
   const showEntry = (next: OpenEntry): void => {
     setFailureKey(null);
@@ -171,27 +157,6 @@ export function SetlistEditor({
     updateEntry
       .mutateAsync({ setlistId, entryId, ...patch })
       .catch(failWith('setlist.failure.update'));
-  };
-
-  const removeSetlistEntry = (entryId: string): void => {
-    const index = setlistEntries.findIndex((entry) => entry.id === entryId);
-    const entry = setlistEntries[index];
-    if (entry === undefined) return;
-    const failRemoval = breakActions.withdrawSong(index, failWith('setlist.failure.remove'));
-    const putBreaksBack = breakActions.rememberPlacement(index);
-    const removed = { entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack };
-    removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
-      failRemoval();
-      removal.withdrawOnly(removed);
-    });
-    removal.present(removed);
-  };
-
-  const undoRemoval = (removed: RemovedEntry): void => {
-    removal.withdraw();
-    restoreEntry
-      .mutateAsync({ setlistId, entry: removed.entry, index: removed.index })
-      .then(removed.putBreaksBack, failWith('setlist.failure.restore'));
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<unknown> =>
@@ -224,7 +189,7 @@ export function SetlistEditor({
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
       onOpen={(entryId) => showEntry({ entryId, focus: 'info' })}
-      onRemove={removeSetlistEntry}
+      onRemove={removal.remove}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
     />
@@ -314,9 +279,11 @@ export function SetlistEditor({
       <RecordingSheetDialogs controller={recording} />
       {offeredRemoval === null ? null : (
         <UndoSnackbar
-          message={t('setlist.removed', { title: offeredRemoval.title })}
+          message={t('setlist.removed', {
+            title: songsById[offeredRemoval.entry.songId]?.title ?? '',
+          })}
           undoLabel={t('setlist.undoRemove')}
-          onUndo={() => undoRemoval(offeredRemoval)}
+          onUndo={() => removal.undo(offeredRemoval)}
         />
       )}
     </div>

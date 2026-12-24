@@ -206,34 +206,42 @@ export function settleAppendedEntries<TEntry extends MinimalSetlistEntry>(
 }
 
 // @FollowsBlueprint utils-pure-module
-export function insertEntryAt<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  entry: TEntry,
-  index: number,
-): EntriesCache<TEntry> {
-  const others = cache.entries.filter((existing) => existing.id !== entry.id);
-  const placed = [...others.slice(0, index), entry, ...others.slice(index)];
-  return { entries: placed.map((current, position) => ({ ...current, position })) };
+export function placeIdAfter(
+  ids: readonly string[],
+  placedId: string,
+  precedingIds: readonly string[],
+): string[] {
+  const others = ids.filter((id) => id !== placedId);
+  const index = others.findLastIndex((id) => precedingIds.includes(id)) + 1;
+  return others.toSpliced(index, 0, placedId);
 }
 
 // @FollowsBlueprint utils-pure-module
-export function placeEntryIdAt(
-  entryIds: readonly string[],
-  placedId: string,
-  index: number,
-): string[] {
-  const others = entryIds.filter((entryId) => entryId !== placedId);
-  return [...others.slice(0, index), placedId, ...others.slice(index)];
+export function insertEntryAfter<TEntry extends MinimalSetlistEntry>(
+  cache: EntriesCache<TEntry>,
+  entry: TEntry,
+  precedingIds: readonly string[],
+): EntriesCache<TEntry> {
+  const others = removeEntryById(cache, entry.id).entries;
+  const orderedIds = placeIdAfter(
+    others.map((other) => other.id),
+    entry.id,
+    precedingIds,
+  );
+  return reorderEntriesByIds({ entries: [...others, entry] }, orderedIds);
 }
 
 // @FollowsBlueprint utils-pure-module
 export function settleRestoredEntry<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   placeholderId: string,
-  restored: TEntry,
-  index: number,
+  stored: TEntry,
+  isPlaced: boolean,
 ): EntriesCache<TEntry> {
-  return insertEntryAt(removeEntryById(cache, placeholderId), restored, index);
+  if (!isPlaced) return { entries: [...removeEntryById(cache, placeholderId).entries, stored] };
+  return {
+    entries: cache.entries.map((entry) => (entry.id === placeholderId ? stored : entry)),
+  };
 }
 
 // @FollowsBlueprint utils-pure-module
