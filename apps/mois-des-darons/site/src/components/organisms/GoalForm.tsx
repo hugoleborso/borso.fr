@@ -37,7 +37,7 @@ export function GoalForm({ goalPoints, isLockedAtOnce, onSaved, children }: Goal
   return (
     <form
       noValidate
-      className="flex flex-auto flex-col gap-4"
+      className="flex flex-auto flex-col gap-(--form-gap)"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

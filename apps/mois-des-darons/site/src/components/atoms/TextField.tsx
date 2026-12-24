@@ -3,7 +3,8 @@ import { type ComponentProps, type ReactNode, useId } from 'react';
 
 const CLASS_BY_LOOK = {
   text: 'py-2.5 text-[1.0625rem]',
-  figure: 'py-1 text-center font-display text-6xl leading-tight text-brick',
+  figure:
+    'py-1 text-center font-display text-[length:calc(3.75rem-var(--window-shortage)*0.15)] leading-tight text-brick',
 } as const;
 
 type SharedInputProps = Pick<

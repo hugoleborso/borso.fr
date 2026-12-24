@@ -58,7 +58,12 @@ export function PortraitPicker({ member, isFrozen }: PortraitPickerProps) {
           </span>
         )}
       </div>
-      <FailureNote failure={uploadPhoto.error ?? changePortrait.error} />
+      <span
+        data-portrait-failure=""
+        className="block w-0 *:w-[calc(100vw-2.5rem)] empty:hidden lg:w-auto lg:*:w-auto"
+      >
+        <FailureNote failure={uploadPhoto.error ?? changePortrait.error} />
+      </span>
     </div>
   );
 }

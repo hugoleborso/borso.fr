@@ -49,7 +49,7 @@ export function ConsentPoster({ clientName, returnHost }: ConsentPosterProps) {
             className="size-[4.4em] shrink-0 lg:size-[6em]"
             strokeWidth={OUTLINE_WIDTH}
           />
-          <span className="min-w-0 truncate text-[1.7em] font-bold lg:text-[2.4em]">
+          <span className="min-w-0 truncate text-[max(1.7em,0.6875rem)] font-bold lg:text-[2.4em]">
             {returnHost}
           </span>
         </p>

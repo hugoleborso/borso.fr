@@ -107,12 +107,15 @@ export function DayCalendar({ days }: DayCalendarProps) {
         {layOutCalendarCells(days).map(renderCell)}
       </div>
       {shownDay === null ? null : (
-        <div aria-live="polite" className="flex min-h-19 flex-auto gap-5 lg:min-h-24 lg:gap-7">
+        <div
+          aria-live="polite"
+          className="flex min-h-(--shown-day-height) flex-auto gap-5 lg:min-h-24 lg:gap-7"
+        >
           <div className="shrink-0">
             <p className="text-[0.9375rem] leading-tight font-bold">
               {formatWeekday(shownDay.dayKey)}
             </p>
-            <p className="font-display text-[3.125rem] leading-[1.15] text-brick lg:text-[3.5rem] lg:leading-[1.15]">
+            <p className="font-display text-[length:calc(3.125rem-var(--shell-shortage)*0.2)] leading-[1.15] text-brick lg:text-[3.5rem] lg:leading-[1.15]">
               {shownDay.points}
             </p>
           </div>

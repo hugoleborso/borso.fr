@@ -13,11 +13,11 @@ const WIDTH_CLASS = {
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
   short: 'text-2xl leading-tight',
-  long: 'text-xl leading-tight',
+  long: 'text-[length:var(--long-title-size)] leading-tight',
 };
 
 const SPACING_CLASS = {
-  regular: 'gap-4 pt-5',
+  regular: 'gap-(--form-gap) pt-(--sheet-top)',
   tight:
     'gap-4 pt-5 max-lg:[@media(height<48rem)]:gap-1.5 max-lg:[@media(height<48rem)]:pt-2 max-lg:[@media(height<48rem)]:[&_form]:gap-2',
 } as const;
@@ -64,7 +64,7 @@ export function Sheet({
       />
       <div
         className={clsx(
-          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit',
+          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(92dvh+var(--window-shortage)*0.2)] w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto lg:h-fit',
           WIDTH_CLASS[width],
         )}
       >

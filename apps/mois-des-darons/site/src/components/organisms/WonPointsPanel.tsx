@@ -13,7 +13,7 @@ import { findOwnTotal } from './won-points-panel.core';
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
   short: 'text-[2.5rem] leading-[1.15] lg:text-6xl lg:leading-[1.15]',
-  long: 'text-3xl leading-[1.15] lg:text-5xl lg:leading-[1.15]',
+  long: 'text-[length:calc(1.875rem-var(--shell-shortage)*0.09)] leading-[1.15] lg:text-5xl lg:leading-[1.15]',
 };
 
 interface WonPointsPanelProps {
@@ -27,7 +27,7 @@ export function WonPointsPanel({ success, onOpenFeed }: WonPointsPanelProps) {
   const { data, isFetching } = useStandings();
   const total = isFetching ? null : findOwnTotal(data?.ranking, success.declaredBy.memberId);
   return (
-    <div className="flex min-h-120 flex-[1_1_0] flex-col">
+    <div className="flex min-h-[calc(30rem-var(--shell-shortage)*0.55)] flex-[1_1_0] flex-col">
       <h1
         className={clsx(
           'mx-auto w-full max-w-360 shrink-0 px-5 pt-6 font-display text-balance wrap-break-word lg:px-10',
@@ -36,7 +36,7 @@ export function WonPointsPanel({ success, onOpenFeed }: WonPointsPanelProps) {
       >
         {success.task.title}
       </h1>
-      <div className="relative my-auto flex min-h-36 flex-col">
+      <div className="relative my-auto flex min-h-[calc(9rem-var(--shell-shortage)*0.3)] flex-col">
         <PosterBand size="poster" isStruck>
           <span role="status">{t('declare.won', { points: success.points })}</span>
         </PosterBand>

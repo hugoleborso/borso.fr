@@ -6,11 +6,15 @@ const POINTS =
 
 const CLASS_BY_SIZE = {
   poster: {
-    shape: 'size-[11.6em] lg:size-[19.6em]',
-    label: 'text-[max(1.2em,0.5625rem)] lg:text-[1.9em]',
+    shape: 'size-(--poster-burst-size) lg:size-[19.6em]',
+    label: 'text-[max(1.2em,0.6875rem)] lg:text-[1.9em]',
     value: 'text-[2.8em] lg:text-[4.8em]',
   },
-  score: { shape: 'size-31', label: 'text-[0.8125rem]', value: 'text-[2.5rem]' },
+  score: {
+    shape: 'size-(--burst-size)',
+    label: 'text-[max(0.6875rem,min(0.8125rem,var(--burst-size)*0.105))]',
+    value: 'text-[length:min(2.5rem,var(--burst-size)*0.323)]',
+  },
 } as const;
 
 interface StarburstProps {

@@ -73,7 +73,7 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   return (
     <form
       noValidate
-      className="flex flex-auto flex-col gap-3.5 lg:flex-none lg:gap-5"
+      className="flex flex-auto flex-col gap-[calc(var(--form-gap)-0.125rem)] lg:flex-none lg:gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         setSubmittedMode(values.mode);

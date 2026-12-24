@@ -29,9 +29,9 @@ export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalS
         {isLocked ? (
           <span
             title={t('goal.locked')}
-            className="absolute -right-2 -bottom-2 grid size-9 place-items-center bg-paper"
+            className="absolute -right-2 -bottom-2 grid size-[min(2.25rem,var(--burst-size)*0.291)] place-items-center bg-paper"
           >
-            <Icon name="private" className="size-4.5" />
+            <Icon name="private" className="size-1/2" />
             <span className="sr-only">{t('goal.locked')}</span>
           </span>
         ) : null}
@@ -54,8 +54,8 @@ export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalS
           {goalPoints ?? <Icon name="add" className="size-11" strokeWidth={3} />}
         </Starburst>
         {isMissing ? null : (
-          <span className="absolute -right-2 -bottom-2 grid size-9 place-items-center bg-paper">
-            <Icon name="edit" className="size-4.5" />
+          <span className="absolute -right-2 -bottom-2 grid size-[min(2.25rem,var(--burst-size)*0.291)] place-items-center bg-paper">
+            <Icon name="edit" className="size-1/2" />
           </span>
         )}
       </button>

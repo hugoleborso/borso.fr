@@ -3,17 +3,17 @@ import type { ReactNode } from 'react';
 
 const CLASS_BY_SIZE = {
   panel: {
-    box: 'h-54 min-h-20 lg:h-60',
+    box: 'h-54 min-h-[calc(5rem-var(--shell-shortage)*0.3)] lg:h-60',
     band: 'h-[78%] lg:h-[80%]',
     value: 'text-[66.7cqh] lg:text-[73.4cqh]',
   },
   words: {
-    box: 'h-80 min-h-60 lg:h-96',
+    box: 'h-80 min-h-[calc(15rem-var(--shell-shortage)*0.5)] lg:h-96',
     band: 'h-[80%] lg:h-[75%]',
     value: 'text-[31.25cqh] lg:text-[50cqh]',
   },
   poster: {
-    box: 'h-80 min-h-36 lg:h-104',
+    box: 'h-80 min-h-[calc(9rem-var(--shell-shortage)*0.3)] lg:h-104',
     band: 'h-[75%] lg:h-[81%]',
     value: 'text-[57.5cqh] lg:text-[69.2cqh]',
   },

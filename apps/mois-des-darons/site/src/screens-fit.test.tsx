@@ -87,7 +87,7 @@ describe('every screen fits', () => {
     const { classList } = screen.getByRole('img', { name: /MAMMOUTH/u });
     expect(classList.contains('shrink')).toBe(true);
     expect(screen.getByLabelText('Motif').closest('form')?.className).toContain('shrink-0');
-    expect(screen.getByRole('heading').className).toContain('text-xl');
+    expect(screen.getByRole('heading').className).toContain('--long-title-size');
   });
 
   it('lets the poster give its room to the photo and the button of a declaration', async () => {
@@ -107,14 +107,14 @@ describe('every screen fits', () => {
     const section = button.closest('section');
     expect(section?.className).toContain('flex-[1_1_0]');
     expect(section?.querySelector('[class*="container-type"]')?.classList).toContain('shrink');
-    expect(screen.getByRole('heading', { level: 2 }).className).toContain('text-xl');
+    expect(screen.getByRole('heading', { level: 2 }).className).toContain('--long-title-size');
   });
 
   it('lets the poster of the points won give its room to the title and the button', () => {
     renderScreen(<WonPointsPanel success={SUCCESS} onOpenFeed={vi.fn()} />);
     expect(findShrinkingBand('+100')?.classList).toContain('shrink');
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title.className).toContain('text-3xl');
+    expect(title.className).toContain('text-[length:calc(1.875rem');
     expect(title.parentElement?.className).toContain('flex-[1_1_0]');
   });
 

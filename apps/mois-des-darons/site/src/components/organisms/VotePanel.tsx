@@ -54,7 +54,7 @@ export function VotePanel({ taskId, ownVote, canVote }: VotePanelProps) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-(--form-gap)"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

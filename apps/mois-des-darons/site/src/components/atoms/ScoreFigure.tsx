@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 
 const CLASS_BY_SIZE = {
-  huge: 'text-[length:min(var(--score-height)*0.667,var(--score-height)-3.4rem,50vw-3.2rem)]',
+  huge: 'text-[length:min(var(--score-height)*0.667,var(--score-height)-3.4rem+var(--shell-shortage)*0.2,50vw-3.2rem)]',
   large: 'text-[length:min(var(--score-height)*0.49,40vw-3.125rem)]',
   medium: 'text-[length:calc(var(--score-height)*0.353)]',
   small: 'text-[length:calc(var(--score-height)*0.265)]',

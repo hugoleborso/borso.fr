@@ -26,7 +26,7 @@ const CHECK_WIDTH = 3;
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
   short: 'text-3xl leading-tight lg:text-4xl lg:leading-tight',
-  long: 'text-xl leading-tight lg:text-3xl lg:leading-tight',
+  long: 'text-[length:var(--long-title-size)] leading-tight lg:text-3xl lg:leading-tight',
 };
 
 const SUBMIT_LOOKS = {
@@ -95,7 +95,9 @@ export function DeclareSuccessForm({
           className={clsx(
             'min-w-0 flex-[1_1_0] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-8.5rem)] lg:max-h-180 lg:pt-6',
             picked === null ? 'hidden' : 'flex',
-            values.photo === null ? 'min-h-120' : 'min-h-126',
+            values.photo === null
+              ? 'min-h-[calc(30rem-var(--shell-shortage)*0.55)]'
+              : 'min-h-[calc(31.5rem-var(--shell-shortage)*0.55)]',
           )}
         >
           <div className="flex shrink-0 items-start pt-3 pr-5 pl-2 lg:min-h-14 lg:px-0 lg:pt-0">

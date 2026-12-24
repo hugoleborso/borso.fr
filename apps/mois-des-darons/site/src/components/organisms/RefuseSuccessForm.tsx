@@ -36,7 +36,7 @@ export function RefuseSuccessForm({ successId, onRefused }: RefuseSuccessFormPro
   return (
     <form
       noValidate
-      className="flex shrink-0 flex-col gap-4"
+      className="flex shrink-0 flex-col gap-(--form-gap)"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

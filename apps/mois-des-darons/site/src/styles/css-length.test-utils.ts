@@ -4,14 +4,23 @@ const TOKENS_FILE = 'site/src/styles/tokens.css';
 const PIXELS_PER_REM = 16;
 const DESKTOP_PIXELS = 1_024;
 const PERCENT = 100;
+const REMS_PER_STEP = 0.25;
+const REMS_BY_TEXT_SIZE: ReadonlyMap<string, string> = new Map([
+  ['xl', '1.25rem'],
+  ['2xl', '1.5rem'],
+  ['3xl', '1.875rem'],
+  ['4xl', '2.25rem'],
+  ['6xl', '3.75rem'],
+]);
 const TOKEN_PATTERN = /--[\w-]+|[a-z]+(?:-[a-z]+)*\(|\d*\.?\d+[a-z]*|[-+*/(),]/gu;
 const SAFE_AREA_PATTERN = /env\([^)]*\)/gu;
 const LENGTH_PATTERN = /^(?<amount>[\d.]+)(?<unit>[a-z]*)$/u;
 
-interface Screen {
+export interface Screen {
   readonly width: number;
   readonly height: number;
   readonly hasInstallInvitation?: boolean;
+  readonly fontPixels?: number;
 }
 
 function readBlock(css: string, opening: string): string {
@@ -37,7 +46,7 @@ function combine(name: string, values: readonly number[]): number {
 
 export function measureCssLength(length: string, screen: Screen): number {
   const css = readFileSync(TOKENS_FILE, 'utf8');
-  const { width, height, hasInstallInvitation = false } = screen;
+  const { width, height, hasInstallInvitation = false, fontPixels = PIXELS_PER_REM } = screen;
   const isDesktop = width >= DESKTOP_PIXELS;
   const variables = new Map([
     ...readVariables(readBlock(css, '\n  :root {')),
@@ -52,6 +61,8 @@ export function measureCssLength(length: string, screen: Screen): number {
     ['rem', PIXELS_PER_REM],
     ['vw', width / PERCENT],
     ['svh', height / PERCENT],
+    ['dvh', height / PERCENT],
+    ['em', fontPixels],
   ]);
 
   const evaluate = (expression: string): number => {
@@ -102,4 +113,19 @@ export function readUtilityValue(utility: string, property: string): string {
   const value = new RegExp(`${property}:([^;]+);`, 'u').exec(block)?.[1];
   if (value === undefined) throw new Error(`${utility} sets no ${property}`);
   return value;
+}
+
+function readClassValue(value: string): string | null {
+  if (value.startsWith('(--')) return `var${value}`;
+  if (value.startsWith('[')) return value.slice(1, -1).replace('length:', '');
+  if (/^[\d.]+$/u.test(value)) return `${value} * ${REMS_PER_STEP}rem`;
+  return REMS_BY_TEXT_SIZE.get(value) ?? null;
+}
+
+export function measureClassLength(element: Element, prefix: string, screen: Screen): number {
+  const [length] = [...element.classList]
+    .filter((name) => name.startsWith(`${prefix}-`))
+    .flatMap((name) => readClassValue(name.slice(prefix.length + 1)) ?? []);
+  if (length === undefined) throw new Error(`no ${prefix} length in "${element.className}"`);
+  return measureCssLength(length, screen);
 }

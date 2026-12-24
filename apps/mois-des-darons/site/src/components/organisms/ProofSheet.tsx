@@ -32,7 +32,7 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
           src={getProofAddress(id)}
           alt={t('feed.photo', { pseudo })}
           className={clsx(
-            '-mx-5 -mt-5 min-h-28 w-[calc(100%+2.5rem)] max-w-none shrink bg-ink object-contain',
+            '-mx-5 mt-[calc(var(--sheet-top)*-1)] min-h-[calc(6.5rem-var(--window-shortage)*0.3)] w-[calc(100%+2.5rem)] max-w-none shrink bg-ink object-contain',
             isRefusing ? 'max-h-[26dvh] lg:max-h-[40dvh]' : 'max-h-[54dvh] lg:max-h-[62dvh]',
           )}
         />

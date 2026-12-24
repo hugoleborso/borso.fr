@@ -44,7 +44,7 @@ export function LongText({ title, text, fit }: LongTextProps) {
           onClick={() => {
             setIsOpen(true);
           }}
-          className="absolute inset-0 flex items-center justify-end transition-colors hover:text-brick"
+          className="absolute inset-x-0 -top-1.5 -bottom-4 flex items-center justify-end pb-2.5 transition-colors hover:text-brick"
         >
           <Icon name="open" className="size-6" strokeWidth={3} />
         </button>
