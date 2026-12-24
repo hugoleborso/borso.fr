@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSameOrder, selectShown } from './shown-drop.core';
+import { isSameOrder, selectShown } from './shown-drop.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectShown', () => {

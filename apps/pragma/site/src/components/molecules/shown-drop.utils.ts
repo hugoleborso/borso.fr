@@ -7,7 +7,7 @@ export function isSameOrder(left: readonly string[], right: readonly string[]): 
   return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
-// @FollowsBlueprint core-decision
+// @FollowsBlueprint utils-pure-module
 export function selectShown<TShown>(
   drop: Drop<TShown> | null,
   given: TShown,

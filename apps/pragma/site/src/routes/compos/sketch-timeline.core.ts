@@ -84,8 +84,10 @@ export function projectSketchTimeline(
     const passage = passageById.get(clip.inspirationId);
     return passage === undefined ? [] : [projectClip(clip, passage)];
   });
-  const lengthSeconds = selectTimelineLengthSeconds(
-    clips.map((clip) => clip.offsetSeconds + clip.widthPixels / PIXELS_PER_SECOND),
+  const ticks = listTicks(
+    selectTimelineLengthSeconds(
+      clips.map((clip) => clip.offsetSeconds + clip.widthPixels / PIXELS_PER_SECOND),
+    ),
   );
   return {
     lanes: sketch.lanes.map((lane) => ({
@@ -93,8 +95,8 @@ export function projectSketchTimeline(
       name: lane.name,
       clips: clips.filter((clip) => clip.laneId === lane.id),
     })),
-    ticks: listTicks(lengthSeconds),
-    widthPixels: toPixels(lengthSeconds),
+    ticks,
+    widthPixels: toPixels(ticks.length * RULER_TICK_SECONDS),
   };
 }
 

@@ -1,4 +1,3 @@
-import { SKETCH_TAIL_SECONDS } from '@domain/sketch.core';
 import { describe, expect, it } from 'vitest';
 import {
   buildClipDragAnnouncements,
@@ -65,7 +64,8 @@ describe('projectSketchTimeline', () => {
         ],
       },
     ]);
-    expect(timeline.widthPixels).toBe((22 + SKETCH_TAIL_SECONDS) * PIXELS_PER_SECOND);
+    expect(timeline.ticks.at(-1)?.seconds).toBe(50);
+    expect(timeline.widthPixels).toBe(60 * PIXELS_PER_SECOND);
   });
 
   it('marks the ruler every ten seconds from 0:00 to the end of the tail', () => {

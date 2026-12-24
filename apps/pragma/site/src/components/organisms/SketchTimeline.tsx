@@ -49,7 +49,7 @@ function SketchLaneTrack({ lane, clipLabelOf, onClipTapped }: SketchLaneTrackPro
       ref={setNodeRef}
       data-lane-id={lane.id}
       className={composeClassName(
-        'grid grid-cols-[minmax(0,1fr)] overflow-x-clip',
+        'grid grid-cols-[minmax(0,1fr)]',
         ROW_CLASS,
         isOver && 'bg-hover',
       )}
@@ -139,7 +139,7 @@ export function SketchTimeline({
         )}
       >
         <div
-          className={composeClassName('min-w-full', LANE_ROWS_CLASS)}
+          className={composeClassName('min-w-full overflow-x-clip', LANE_ROWS_CLASS)}
           style={{ width: timeline.widthPixels }}
         >
           <div className="relative h-6" aria-hidden="true">
@@ -156,7 +156,6 @@ export function SketchTimeline({
           <DndContext
             sensors={sensors}
             modifiers={DRAG_MODIFIERS}
-            autoScroll={{ threshold: { x: 0.2, y: 0 } }}
             accessibility={{
               announcements: buildClipDragAnnouncements(timeline, (key, { clip, lane }) =>
                 t(key, { clip, lane }),
