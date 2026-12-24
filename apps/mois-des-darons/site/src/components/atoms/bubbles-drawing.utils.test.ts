@@ -173,9 +173,15 @@ describe('layoutBubbles', () => {
   });
 
   it('keeps bubbles between their smallest and their largest size', () => {
+    expect(readRadii(340, 14)).toEqual([7, 4, 4]);
     expect(readRadii(340, 60)).toEqual([7, 4, 4]);
     expect(readRadii(340, 200)).toEqual([16, 8, 4]);
     expect(readRadii(960, 400)).toEqual([26, 13, 4]);
+  });
+
+  it('makes bubbles smaller in a plot lower than the largest one', () => {
+    expect(readRadii(340, 10)).toEqual([5, 4, 4]);
+    expect(readRadii(340, 6)).toEqual([3, 3, 3]);
   });
 
   it('survives a highest value under 1, and none at all', () => {
@@ -219,9 +225,37 @@ describe('layoutBubbles', () => {
       'name moustache',
     ]);
     expect(grid.map(({ key }) => key)).toEqual(['upward 0', 'across 0']);
-    const lowest = layoutBubbles(buildPlot({ size: { width: 340, height: 10 } }));
-    expect(lowest.texts[0]?.text).toBe('↑ Points');
-    expect(lowest.texts.filter(({ key }) => key.endsWith('title'))).toHaveLength(1);
+  });
+
+  it.each([4, 7, 8, 11, 12, 14, 20, 25, 26, 32, 43])(
+    'draws every bubble and every title whole at %d px high',
+    (height) => {
+      const { bubbles, texts, grid } = layoutBubbles(buildPlot({ size: { width: 340, height } }));
+      for (const { y, radius } of bubbles) {
+        expect(radius).toBeGreaterThan(0);
+        expect(y - radius).toBeGreaterThanOrEqual(0);
+        expect(y + radius).toBeLessThanOrEqual(height);
+      }
+      for (const { y1, y2 } of grid) expect(Math.max(y1, y2)).toBeLessThanOrEqual(height);
+      const titles = texts.filter(({ key }) => key.endsWith('title'));
+      for (const { y } of titles) expect(y + 3).toBeLessThanOrEqual(height);
+    },
+  );
+
+  it.each([
+    [11, []],
+    [12, ['↑ Points']],
+    [25, ['↑ Points']],
+    [26, ['↑ Points', '→ Jours actifs']],
+  ])('at %d px high, writes the titles %j', (height, written) => {
+    const { texts } = layoutBubbles(buildPlot({ size: { width: 340, height } }));
+    const titles = texts.filter(({ key }) => key.endsWith('title'));
+    expect(titles.map(({ text }) => text)).toEqual(written);
+  });
+
+  it('gives the bubbles the whole width once no title fits beside them', () => {
+    const { bubbles } = layoutBubbles(buildPlot({ size: { width: 340, height: 11 } }));
+    expect(Math.max(...bubbles.map(({ x, radius }) => x + radius))).toBeGreaterThan(330);
   });
 
   it.each([

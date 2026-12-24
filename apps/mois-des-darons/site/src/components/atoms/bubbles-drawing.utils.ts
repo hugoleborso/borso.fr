@@ -5,6 +5,7 @@ import { centerBaseline, cutText, measureText, measureWidest } from './chart-lab
 import { selectRoundScale } from './chart-scale.utils';
 
 const DOUBLE = 2;
+const HALF = 0.5;
 const LINE_GAP = 5;
 const TEXT_GAP = 6;
 const TICK_AIR = 16;
@@ -74,10 +75,10 @@ function writeBesidePlot(plot: BubblesPlot): PlotRoom {
   );
   const left = size.width - width;
   const line = labelSize + SIDE.lineGap;
-  const lineCount = Math.max(1, Math.floor((size.height + SIDE.lineGap) / line));
+  const lineCount = Math.floor((size.height + SIDE.lineGap) / line);
   const hasNumbers = size.height >= NUMBERS_FROM;
   return {
-    right: left - SIDE.gap,
+    right: lineCount === 0 ? size.width : left - SIDE.gap,
     ceiling: 0,
     floor: size.height - (hasNumbers ? labelSize + LINE_GAP : 0),
     hasNumbers,
@@ -150,8 +151,10 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
     : writeAroundPlot(plot);
   const largest = Math.min(
     LARGEST_RADIUS.most,
+    (floor - ceiling) * HALF,
     Math.max(LARGEST_RADIUS.least, Math.min(size.width, size.height) * LARGEST_SHARE),
   );
+  const smallest = Math.min(SMALLEST_RADIUS, largest);
   const rows = placeAxis(upward.top, floor - largest, ceiling + largest);
   const numbersWidth = measureWidest(rows.ticks.map(upward.writeValue), labelSize) + TEXT_GAP;
   const left = hasNumbers ? numbersWidth : 0;
@@ -170,7 +173,7 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
       names,
       x: columns.place(bubble.x),
       y: rows.place(bubble.y),
-      radius: Math.max(SMALLEST_RADIUS, largest * Math.sqrt(bubble.size / Math.max(1, topSize))),
+      radius: Math.max(smallest, largest * Math.sqrt(bubble.size / Math.max(1, topSize))),
     }))
     .toSorted((one, other) => other.radius - one.radius);
   const names = placeEveryName(
