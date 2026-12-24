@@ -112,10 +112,9 @@ describe('dictating ideas to an assistant', () => {
     const { browser, member, assistant } = await connectAs('Papa Poule', DECEMBER);
     const titles = ['Prendre rendez-vous chez le dentiste', 'Faire les courses', 'Trier le garage'];
     for (const title of titles) {
-      expect(await assistant.read('propose_task', { title, limit: 'weekly' })).toMatchObject({
-        title,
-        status: { kind: 'voting', closesAt: '2026-12-29T09:00:00.000Z' },
-      });
+      const proposed = await assistant.read('propose_task', { title, limit: 'weekly' });
+      expect(proposed).toHaveProperty('title', title);
+      expect(proposed).toHaveProperty('status', { kind: 'voting' });
     }
     await browser.moveClock(DECEMBER);
     const tasks = await readTasks(browser);

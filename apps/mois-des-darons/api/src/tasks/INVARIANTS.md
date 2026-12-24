@@ -10,6 +10,9 @@ is relative to `apps/mois-des-darons/`.
   voter, and no log line an amount or a refusal. An admin reads their own vote
   only.
 Held by: `votes.controller.test.ts` › shows no amount, refusal, count or voter in any answer but the own vote, and no log says how one voted
+- The first points of a task fix its closing time. A changed vote, a refusal in
+  their place or a later vote never moves it.
+Held by: `votes.controller.test.ts` › keeps the closing time of the first points when the vote changes, turns into a refusal or gets company
 - Once the vote is closed, everyone reads who voted what.
 Held by: `votes.controller.test.ts` › adopts the task on the mean of the points votes and names each vote to everyone
 - A closed vote never opens again, even for a vote sent at the instant of the

@@ -165,6 +165,27 @@ describe('TasksPage', () => {
     expect(sheet.queryByText(/vote$|Votes|Refus/u)).toBeNull();
   });
 
+  it('shows no time on a vote nobody gave points to, then the time left once an admin does', async () => {
+    const waiting = { ...VOTING, status: { kind: 'voting', closesAt: null } };
+    openTask('voting');
+    visitTasks({
+      member: ADMIN,
+      answers: {
+        'GET /api/tasks': [200, { tasks: [waiting] }],
+        'PUT /api/tasks/voting/vote': [
+          200,
+          { task: { ...VOTING, ownVote: { kind: 'points', points: 30 } } },
+        ],
+      },
+    });
+    const sheet = within(await screen.findByRole('dialog', { name: 'Changer les draps' }));
+    expect(screen.queryByText('Fin du vote dans')).toBeNull();
+    expect(screen.queryByText(/\d (h|min)$|Clos/u)).toBeNull();
+    await userEvent.type(sheet.getByLabelText('Points'), '30');
+    await userEvent.click(sheet.getByRole('button', { name: 'Voter' }));
+    expect(await sheet.findByText('Fin du vote dans')).toBeTruthy();
+  });
+
   it('takes the vote of an admin from the alert, then lets them change it', async () => {
     openTask('voting');
     const { readSentBody } = visitTasks({

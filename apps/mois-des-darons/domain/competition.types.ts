@@ -6,7 +6,7 @@ export type Vote =
 
 // @FollowsBlueprint domain-types-module
 export type TaskStatus =
-  | { readonly kind: 'voting'; readonly closesAt: Date }
+  | { readonly kind: 'voting'; readonly closesAt: Date | null }
   | { readonly kind: 'adopted'; readonly points: number }
   | { readonly kind: 'discarded'; readonly reason: 'refused' | 'no-points-vote' };
 

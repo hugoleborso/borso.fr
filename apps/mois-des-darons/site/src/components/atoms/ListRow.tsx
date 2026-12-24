@@ -31,7 +31,12 @@ export function ListRow({
   const content = (
     <>
       {leading}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
+      <span
+        className={clsx(
+          'flex min-w-0 flex-1 flex-col gap-0.5 py-2',
+          end === undefined ? 'pr-5' : null,
+        )}
+      >
         <span className="text-[1.0625rem] leading-tight font-bold wrap-break-word">{title}</span>
         {detail === undefined ? null : (
           <span className="text-[0.8125rem] leading-tight font-medium text-ink-mute">{detail}</span>
