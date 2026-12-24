@@ -46,7 +46,7 @@ export function BoardView({
   const { content, version, versions, authorPseudo } = board;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-open-board className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         title={content.name === '' ? t('boards.unnamed') : content.name}
         author={authorPseudo}

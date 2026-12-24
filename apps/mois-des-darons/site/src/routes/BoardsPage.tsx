@@ -52,7 +52,7 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
       closeInPlace({ ...place, componentId: null });
     };
     return (
-      <PageBody>
+      <PageBody ground="cream">
         {isComposing ? (
           <BoardComposer
             key={opened.id}
@@ -83,7 +83,7 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
     );
   }
   return (
-    <PageBody>
+    <PageBody ground="cream">
       <PageHeader
         title={t('screen.boards')}
         onBack={() => {

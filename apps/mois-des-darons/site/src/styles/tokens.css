@@ -90,6 +90,20 @@
   }
 }
 
+@custom-variant sideways {
+  @media (35rem <= width < 64rem) and (height < 30rem) {
+    @slot;
+  }
+}
+
+@custom-variant beside-sideways-board {
+  @media (35rem <= width < 64rem) and (height < 30rem) {
+    :root:has([data-open-board]) & {
+      @slot;
+    }
+  }
+}
+
 @custom-variant low-tile {
   @media (width < 64rem) {
     @container tile (height < 5.5rem) {
@@ -122,6 +136,10 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+
+@utility px-safe {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 @utility pb-safe {
@@ -201,6 +219,14 @@
 
   :root:has([data-install-invitation]) {
     --install-height: 3rem;
+  }
+
+  @media (35rem <= width < 64rem) and (height < 30rem) {
+    :root:has([data-open-board]) {
+      --bar-height: 0rem;
+      --install-height: 0rem;
+      --kind-height: 2.75rem;
+    }
   }
 
   body {

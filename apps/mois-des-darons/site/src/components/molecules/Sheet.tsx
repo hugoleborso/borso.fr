@@ -14,7 +14,7 @@ const LOOK_BY_WIDTH = {
   form: { panel: `${FITTED_PANEL} max-w-lg`, body: SCROLLING_BODY },
   photo: { panel: `${FITTED_PANEL} max-w-lg lg:max-w-5xl`, body: SCROLLING_BODY },
   board: {
-    panel: 'surface-cream h-[94dvh] max-w-7xl lg:h-[88dvh]',
+    panel: 'h-[94dvh] max-w-7xl lg:h-[88dvh]',
     body: 'flex-1 basis-0 pb-[env(safe-area-inset-bottom)]',
   },
 } as const;
@@ -73,7 +73,7 @@ export function Sheet({
       />
       <div
         className={clsx(
-          'absolute inset-x-0 bottom-0 mx-auto flex w-full flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto',
+          'absolute right-[env(safe-area-inset-right)] bottom-0 left-[env(safe-area-inset-left)] mx-auto flex flex-col bg-paper motion-safe:animate-sheet-up lg:inset-y-0 lg:my-auto',
           panel,
         )}
       >

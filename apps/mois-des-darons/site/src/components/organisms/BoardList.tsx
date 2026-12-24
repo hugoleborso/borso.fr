@@ -48,7 +48,7 @@ export function BoardList({ phase, onOpen }: BoardListProps) {
           ) : null}
         </EmptyState>
       ) : (
-        <ul className="surface-cream bg-paper">
+        <ul className="bg-paper">
           {canCreate ? (
             <ListRow
               leading={

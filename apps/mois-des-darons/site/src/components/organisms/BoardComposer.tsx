@@ -95,7 +95,7 @@ export function BoardComposer({
   );
 
   return (
-    <div ref={saveOnceGone} className="flex min-h-0 flex-1 flex-col">
+    <div data-open-board ref={saveOnceGone} className="flex min-h-0 flex-1 flex-col">
       {edited === undefined || data === undefined ? (
         <>
           <NameHeader

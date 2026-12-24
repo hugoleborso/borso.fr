@@ -14,7 +14,7 @@ interface BoardValuesProps {
 // @FollowsBlueprint organism-presentational
 export function BoardValues({ values: { opened, pickedKey, table }, onOpen }: BoardValuesProps) {
   return (
-    <div className="flex min-h-0 flex-1 basis-0 flex-col lg:max-w-88">
+    <div className="flex min-h-0 flex-1 basis-0 flex-col sideways:max-w-72 lg:max-w-88">
       {opened === null ? null : (
         <button
           key={`opened ${opened.key}`}
