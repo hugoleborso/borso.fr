@@ -16,7 +16,8 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 9,
-    "technical-validation": 2
+    "technical-validation": 2,
+    "visual-validation": 1
   },
   "technical": {
     "runs": 2,
@@ -32,6 +33,13 @@
     "B07 — two failed saves in a row leave the first one in the list cache as if it were stored. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
     "B08 — a list read in flight can take a board just created off the screen. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
     "E04 — two proposals of one board at the same instant have no test. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
-    "D03 — no test fails when an opened board loses the key that takes a slider back to its end. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md)"
-  ]
+    "D03 — no test fails when an opened board loses the key that takes a slider back to its end. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md)",
+    "Note without a row number — an enlarged light keeps its bulb at the left with a small text beside it, and more than half of the sheet is empty at 1280 px; the validator asks whether it should be centred and larger, as an enlarged number is. (docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md)"
+  ],
+  "visual": {
+    "runs": 1,
+    "verdict": "FAIL",
+    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md",
+    "fixed": false
+  }
 }

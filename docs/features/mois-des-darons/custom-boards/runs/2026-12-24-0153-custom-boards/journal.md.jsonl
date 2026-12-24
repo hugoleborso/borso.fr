@@ -25,3 +25,5 @@
 {"event":"dispatch","agent":"technical-validation-02","at":"2026-12-24T06:20:56Z"}
 {"event":"verdict","agent":"technical-validation-02","status":"done","at":"2026-12-24T06:21:07Z"}
 {"event":"transition","to":"visual"}
+{"event":"dispatch","agent":"visual-validation-01","at":"2026-12-24T06:42:37Z"}
+{"event":"verdict","agent":"visual-validation-01","status":"failed","at":"2026-12-24T06:43:14Z"}
