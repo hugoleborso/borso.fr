@@ -60,4 +60,22 @@ describe('useTimedOffer', () => {
     expect(result.current.offered).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('withdraws the offer it is given, and leaves a later one', () => {
+    const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
+    act(() => {
+      result.current.present('first');
+    });
+    act(() => {
+      result.current.withdrawOnly('first');
+    });
+    expect(result.current.offered).toBeNull();
+    act(() => {
+      result.current.present('second');
+    });
+    act(() => {
+      result.current.withdrawOnly('first');
+    });
+    expect(result.current.offered).toBe('second');
+  });
 });

@@ -178,9 +178,13 @@ export function SetlistEditor({
     const entry = setlistEntries[index];
     if (entry === undefined) return;
     const failRemoval = breakActions.withdrawSong(index, failWith('setlist.failure.remove'));
-    removeEntry.mutateAsync({ setlistId, entryId }).catch(failRemoval);
     const putBreaksBack = breakActions.rememberPlacement(index);
-    removal.present({ entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack });
+    const removed = { entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack };
+    removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
+      failRemoval();
+      removal.withdrawOnly(removed);
+    });
+    removal.present(removed);
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {

@@ -146,6 +146,19 @@ describe('the setlist editor page', () => {
     expect(await screen.findByText(shown)).toBeTruthy();
   });
 
+  it('stops saying a song was removed once its removal is refused', async () => {
+    const answer = deferred<Response>();
+    stubSetlistApi(answer.promise);
+    renderEditorPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Take Five' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
+    expect(await screen.findByText(/removed from the setlist/u)).toBeTruthy();
+    answer.resolve(jsonResponse({}, 500));
+
+    expect(await screen.findByText(/The song was not removed/u)).toBeTruthy();
+    expect(screen.queryByText(/removed from the setlist/u)).toBeNull();
+  });
+
   it('copies the running order with each key, and says so', async () => {
     const writeText = stubClipboard(vi.fn().mockResolvedValue(undefined));
     stubSetlistApi();
