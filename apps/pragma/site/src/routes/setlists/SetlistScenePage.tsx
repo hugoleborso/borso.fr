@@ -284,7 +284,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         )}
       </div>
 
-      <div className="sticky bottom-0 z-10 shrink-0">
+      <div className="sticky bottom-0 z-10 shrink-0 bg-stage-bg">
         {transitionPreview === null || transitionCard.isCardInView ? null : (
           <SceneTransitionStrip key={entry?.id} {...transitionPreview} />
         )}

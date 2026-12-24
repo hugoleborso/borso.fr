@@ -1,21 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import type { RefusedChange } from '../../lib/outbox.core';
-import { Button } from '../atoms/Button';
-import { IconButton } from '../atoms/IconButton';
+import { RefusedChangeActions, type RefusedChangeActionsProps } from './RefusedChangeActions';
 import { RefusalReason } from './RefusalReason';
 import { selectNumberLabelKey, selectSectionLabelKey } from './refused-change.core';
 
-export interface RefusedChangeNoticeProps {
-  readonly change: RefusedChange;
+export interface RefusedChangeNoticeProps extends RefusedChangeActionsProps {
   readonly isToldAbove?: boolean;
-  readonly onSendAgain: (key: string) => void;
-  readonly onDismiss: (key: string) => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Element {
+export function RefusedChangeNotice({
+  isToldAbove = false,
+  ...actions
+}: RefusedChangeNoticeProps): JSX.Element {
   const { t } = useTranslation();
-  const { change, isToldAbove = false } = props;
+  const { change } = actions;
   const section = t(selectSectionLabelKey(change.root));
   const place = change.isDeletion ? [section, t('common.delete')] : [section];
   const named = isToldAbove ? [] : place;
@@ -37,21 +35,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
           {[firstLine, ...otherLines].join('\n')}
         </p>
       </div>
-      {change.canSendAgain ? (
-        <Button
-          variant="quiet"
-          size="sm"
-          icon="arrowR"
-          onClick={() => props.onSendAgain(change.key)}
-        >
-          {t('common.sendAgain')}
-        </Button>
-      ) : null}
-      <IconButton
-        icon="close"
-        label={t('common.dropChange')}
-        onClick={() => props.onDismiss(change.key)}
-      />
+      <RefusedChangeActions {...actions} />
     </div>
   );
 }

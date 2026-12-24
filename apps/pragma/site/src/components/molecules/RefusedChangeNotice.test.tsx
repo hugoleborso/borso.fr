@@ -73,6 +73,21 @@ describe('the notice of a refused change', () => {
     expect(container.textContent).toContain('Two sets\nCapacity 321\nFriends per member 2, 5');
   });
 
+  it('offers to drop a lone refusal with nothing typed, never to show an empty line', () => {
+    const onDismiss = vi.fn();
+    render(
+      <RefusedChanges
+        refused={[{ ...REFUSAL, isDeletion: true, typedTexts: [] }]}
+        onDismiss={onDismiss}
+        onSendAgain={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('Tasks · Delete');
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith('key-1');
+  });
+
   it.each([
     [
       'a Deezer track another song holds',
@@ -82,7 +97,7 @@ describe('the notice of a refused change', () => {
     [
       'an inspiration another member deleted',
       { error: 'inspiration-not-found' },
-      'Another member deleted this inspiration.',
+      'This inspiration cannot be found.',
     ],
     [
       'a composition another member deleted',

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
+import { RefusedChangeActions } from './RefusedChangeActions';
 import { RefusedChangeNotice, type RefusedChangeNoticeProps } from './RefusedChangeNotice';
 import { RefusedChangePlace } from './RefusedChangePlace';
 import { RefusalReason } from './RefusalReason';
-import { hasRefusalReason, selectRefusalSentenceKey } from './refused-change.core';
+import { hasRefusalReason, hasTypedWords, selectRefusalSentenceKey } from './refused-change.core';
 
 export interface RefusedChangesProps extends Omit<
   RefusedChangeNoticeProps,
@@ -23,6 +24,7 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
   const [first, ...others] = refused;
   if (first === undefined) return null;
   const isAlone = others.length === 0;
+  const isWholeAbove = isAlone && !hasTypedWords(first);
   const lines = refused.map((change) => (
     <RefusedChangeNotice key={change.key} change={change} isToldAbove={isAlone} {...controls} />
   ));
@@ -42,17 +44,21 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
             </>
           )}
         </p>
-        <Button
-          variant="quiet"
-          size="sm"
-          icon={isUnfolded ? 'chevU' : 'chevD'}
-          aria-expanded={isUnfolded}
-          onClick={() => setIsUnfolded(!isUnfolded)}
-        >
-          {t(isUnfolded ? 'common.hideRefused' : 'common.showRefused')}
-        </Button>
+        {isWholeAbove ? (
+          <RefusedChangeActions change={first} {...controls} />
+        ) : (
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={isUnfolded ? 'chevU' : 'chevD'}
+            aria-expanded={isUnfolded}
+            onClick={() => setIsUnfolded(!isUnfolded)}
+          >
+            {t('common.showRefused')}
+          </Button>
+        )}
       </div>
-      {isUnfolded ? <div className={LIST_CLASS}>{lines}</div> : null}
+      {isUnfolded && !isWholeAbove ? <div className={LIST_CLASS}>{lines}</div> : null}
     </div>
   );
 }

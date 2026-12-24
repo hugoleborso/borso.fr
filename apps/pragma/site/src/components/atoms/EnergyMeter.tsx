@@ -108,7 +108,7 @@ export function EnergyMeter({
       aria-valuetext={valueText}
       data-adjusting={isAdjusting}
       className={composeClassName(
-        'flex cursor-ew-resize touch-none select-none items-center',
+        'flex cursor-ew-resize touch-pan-y select-none items-center',
         layout.rootClassName,
         'outline-hidden focus-visible:outline-solid focus-visible:outline-3',
         'focus-visible:outline-offset-2 focus-visible:outline-focus',

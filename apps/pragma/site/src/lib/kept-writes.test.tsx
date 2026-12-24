@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createFakeRecordDatabase,
@@ -410,6 +411,32 @@ describe('a change made on the tasks screen', () => {
     }
     expect(previews.length).toBeGreaterThan(0);
     expect([...said]).toEqual([null]);
+  });
+
+  it('opens the page of a refused new song without saying that the song was deleted', async () => {
+    const { queryClient } = await openApp(database, server);
+    await import('../i18n/i18n.setup');
+    const { useCreateSong } = await import('./queries/songs.queries');
+    const { SongDetailPage } = await import('../routes/catalog/SongDetailPage');
+    server.handle = (request) =>
+      Promise.resolve(new Response(null, { status: request.method === 'GET' ? 404 : 400 }));
+    const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const form = renderHook(() => useCreateSong(), { wrapper });
+    act(() => form.result.current.mutate({ id: SONG_ID, title: 'New', status: 'idea' }));
+    await settle();
+
+    const page = render(
+      <MemoryRouter initialEntries={[`/catalog/${SONG_ID}`]}>
+        <Routes>
+          <Route path="/catalog/:songId" element={<SongDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper },
+    );
+    await settle(3_000);
+    expect(page.container.textContent).toContain('This song cannot be found.');
   });
 
   it('is on the first answer of its list, which opens after one read', async () => {

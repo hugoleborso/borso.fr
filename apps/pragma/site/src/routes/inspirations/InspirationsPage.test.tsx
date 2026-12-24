@@ -160,7 +160,7 @@ describe('the inspirations page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     answer.resolve(jsonResponse({ error: 'inspiration-not-found' }, 404));
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Another member deleted this inspiration.',
+      'This inspiration cannot be found.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Call Me Maybe');

@@ -206,7 +206,7 @@
     "searchNoResults": "No results.",
     "searchPlaceholder": "Search",
     "searchSong": "Search a song",
-    "songNotFound": "This song is no longer in the catalog.",
+    "songNotFound": "This song cannot be found.",
     "songTitle": "Title",
     "status": "Status",
     "statusConcertReady": "Concert ready",
@@ -265,7 +265,6 @@
     "closeFailure": "Close this message",
     "delete": "Delete",
     "edit": "Edit",
-    "hideRefused": "Hide",
     "keptOnPhone": "Kept on this phone, not sent yet",
     "loading": "Loading…",
     "changeNotSaved": "A change was not saved.",
@@ -366,7 +365,7 @@
     },
     "refusal": {
       "inUse": "Used by {{sketches}}. Remove its clips there first.",
-      "notFound": "Another member deleted this inspiration."
+      "notFound": "This inspiration cannot be found."
     },
     "player": {
       "title": "YouTube player: {{title}}",

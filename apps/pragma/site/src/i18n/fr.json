@@ -206,7 +206,7 @@
     "searchNoResults": "Aucun résultat.",
     "searchPlaceholder": "Chercher",
     "searchSong": "Chercher un morceau",
-    "songNotFound": "Ce morceau n'est plus au catalogue.",
+    "songNotFound": "Ce morceau est introuvable.",
     "songTitle": "Titre",
     "status": "Statut",
     "statusConcertReady": "Prêt scène",
@@ -265,7 +265,6 @@
     "closeFailure": "Fermer ce message",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "hideRefused": "Masquer",
     "keptOnPhone": "Gardé sur ce téléphone, pas encore envoyé",
     "loading": "Chargement…",
     "changeNotSaved": "Une modification n’a pas été enregistrée.",
@@ -366,7 +365,7 @@
     },
     "refusal": {
       "inUse": "Utilisée dans {{sketches}}. Retire d’abord ses extraits.",
-      "notFound": "Un autre membre a supprimé cette inspiration."
+      "notFound": "Cette inspiration est introuvable."
     },
     "player": {
       "title": "Lecteur YouTube : {{title}}",

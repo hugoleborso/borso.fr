@@ -84,3 +84,11 @@ export function hasRefusalReason(answer: unknown): boolean {
     (read) => read(answer) !== null,
   );
 }
+
+// @FollowsBlueprint core-decision
+export function hasTypedWords({
+  typedTexts,
+  typedNumbers,
+}: Pick<RefusedChange, 'typedTexts' | 'typedNumbers'>): boolean {
+  return typedTexts.length + typedNumbers.length > 0;
+}

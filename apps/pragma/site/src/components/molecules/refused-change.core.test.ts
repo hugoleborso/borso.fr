@@ -2,6 +2,7 @@ import { SKETCH_REFUSALS } from '@domain/sketch.core';
 import { describe, expect, it } from 'vitest';
 import {
   hasRefusalReason,
+  hasTypedWords,
   selectNumberLabelKey,
   selectRefusalSentenceKey,
   selectSectionLabelKey,
@@ -49,5 +50,15 @@ describe('hasRefusalReason', () => {
 
   it.each([undefined, null, { error: 'no' }])('does not hold for %o', (answer) => {
     expect(hasRefusalReason(answer)).toBe(false);
+  });
+});
+
+describe('hasTypedWords', () => {
+  it.each([
+    ['nothing', [], [], false],
+    ['a text', ['Strings'], [], true],
+    ['a number', [], [{ name: 'capo', values: [2] }], true],
+  ] as const)('judges %s', (_typed, typedTexts, typedNumbers, expected) => {
+    expect(hasTypedWords({ typedTexts, typedNumbers })).toBe(expected);
   });
 });

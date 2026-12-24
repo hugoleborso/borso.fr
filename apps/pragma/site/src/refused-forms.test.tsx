@@ -108,7 +108,7 @@ function kindOf({ type, inputMode }: HTMLInputElement | HTMLTextAreaElement): st
 
 function readNotice(): string {
   const unfold = [...document.querySelectorAll('[data-failure-notice] button')].find(
-    ({ textContent }) => textContent === 'Show',
+    (button) => button.textContent === 'Show' && button.getAttribute('aria-expanded') === 'false',
   );
   if (unfold !== undefined) fireEvent.click(unfold);
   return document.querySelector('[data-failure-notice]')?.textContent ?? '';

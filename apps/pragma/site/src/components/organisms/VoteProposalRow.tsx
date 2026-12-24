@@ -31,7 +31,7 @@ export function VoteProposalRow(props: VoteProposalRowProps): JSX.Element {
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-dragging={isDragging}
-      className="flex flex-wrap items-center justify-end gap-x-2 rounded-lg border border-rule bg-leaf px-3 py-2"
+      className="flex flex-wrap items-center justify-end gap-x-2 rounded-lg border border-rule bg-leaf px-3 py-2 data-[dragging=true]:relative data-[dragging=true]:z-10 data-[dragging=true]:shadow-raised"
     >
       <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
         <IconButton

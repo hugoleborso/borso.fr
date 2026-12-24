@@ -31,6 +31,17 @@
   @media (height < 38rem) {
     @slot;
   }
+  @media (height < 44rem) {
+    html:has([data-install-banner]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant several-children {
+  &:has(> :nth-child(2)) {
+    @slot;
+  }
 }
 
 @custom-variant phone-landscape {
