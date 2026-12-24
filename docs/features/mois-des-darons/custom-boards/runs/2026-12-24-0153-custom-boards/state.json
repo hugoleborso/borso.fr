@@ -41,5 +41,7 @@
     "verdict": "PASS",
     "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-1240.md",
     "fixed": true
-  }
+  },
+  "outcome": "pr-opened",
+  "url": "https://github.com/hugoleborso/borso.fr/pull/579"
 }
