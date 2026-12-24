@@ -43,7 +43,7 @@ export function SketchClipBlock({ clip, label, onTap }: SketchClipBlockProps): J
         width: clip.widthPixels,
         transform: CSS.Translate.toString(transform),
       }}
-      className={composeClassName(BLOCK_CLASS, isDragging && 'z-10 cursor-grabbing shadow-cover')}
+      className={composeClassName(BLOCK_CLASS, isDragging && 'z-50 cursor-grabbing shadow-cover')}
     >
       <span className="min-w-min">{clip.title}</span>
     </div>
