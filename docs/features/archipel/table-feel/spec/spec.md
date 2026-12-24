@@ -1,0 +1,97 @@
+# Archipel feels like a table: one perspective, a pace you can follow, and a board you act on
+
+## Goal
+
+A friend who plays Archipel on a computer understands what the bots just did,
+builds by pressing the board itself, and never sees the board change size under
+their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
+
+## What was seen
+
+- The board is drawn from straight above. The pieces are rendered by a camera
+  tilted 38 degrees (`TILT` in `apps/archipel/art/figures/lib.py`). Both share
+  one picture, so the houses look laid on their side.
+- A bot waits 2 s after the last record, then every bot move that follows is
+  applied in the same request with no wait, up to 12
+  (`isChainingBots` in `api/src/play/due-work.core.ts`). A whole bot turn, and
+  the next bots' turns, reach the screen at once.
+- On the wide table an offer adds a line between the board and the hand, so the
+  board shrinks, then grows back (behaviour 8 of the desktop-table spec, which
+  this spec replaces).
+
+## Behaviours
+
+### One perspective
+
+1. The board is seen from the camera of the pieces, tilted 38 degrees, at every
+   width. Everything lying on the ground is foreshortened by the same factor:
+   tiles, coast, number tokens, marks, roads. Roads follow the edges of the
+   tiles and join at the corners.
+2. Tiles and number tokens have a visible thickness, lit from the upper left as
+   the pieces are.
+3. The robber stands on the number token of its tile, at the back of it, so that
+   the number stays readable. On a tile with no number it stands in the middle.
+   The pirate is unchanged.
+4. A port is one object in the same style as the pieces, not a coin with a label
+   under it: a moored merchant ship whose sail carries the resource and the rate.
+   A 3:1 port carries only its rate. Wooden piers lead from the ship to the two
+   corners it serves. The rate stays readable at 375 px wide.
+
+### A pace you can follow
+
+5. Each bot move reaches the screen on its own. A bot waits 1.5 s after the last
+   move, 2.5 s after a roll, and 2.5 s after the end of a turn before the next
+   one starts. These are guesses to tune, kept as named constants.
+6. Bots that owe an answer to the same question (an offer, a discard) still
+   answer together, so an offer to three bots is not slower than today.
+7. Every roll, by anyone, tumbles large over the middle of the board for about a
+   second, stops on the faces drawn, then rests in the corner. With reduced
+   motion asked by the device, the faces show at once.
+8. The table makes a short distinct sound for: dice, road, ship, settlement,
+   city, a card bought or played, cards received by the viewer, a trade closed,
+   the robber moved, a refused action, plus today's offer, turn and win. They
+   follow the sound setting. Sounds are synthesised, so no audio file is
+   downloaded and no licence is owed.
+
+### Acting on the board
+
+9. On the viewer's turn, with nothing chosen, every spot where they can build
+   something they can pay shows a discreet mark. Pressing one opens, next to the
+   spot, a bubble with one button per thing that can be built there (road, ship,
+   settlement, city, wall, defender). Pressing a button builds it.
+   Pressing elsewhere, or Escape, closes the bubble.
+10. The build tiles still work, and narrow the marks to one kind. Every placement
+    goes through the same bubble, in the setup too, so the confirm bar no longer
+    shows for a placement. It stays for what has no spot, such as buying a card.
+11. The bubble stays whole inside the board, at 375 px too.
+
+### Nothing resizes
+
+12. Invariant: in a running game, no action, offer, decision or move of anyone
+    changes the size or the position of the board, nor its zoom. Only the window
+    and the player's own pinch or wheel do. The trade tray, the confirm bar and a
+    rush offer float over the edge of the board instead of pushing it.
+13. The hand, the build tiles, the opponents' panels and the log keep their place
+    and size too, whatever the state of the game shows in them. A panel or sheet
+    the player opens on purpose may cover them.
+14. A test in a real browser measures the board before, during and after an
+    incoming offer, an own draft, the end of the setup and a pending purchase, on
+    the wide table and at 375 px, and fails when it moves by a pixel.
+
+### Reading the table
+
+15. The bank is visible: how many cards of each resource are left, of each
+    commodity in a cities game, and of the development deck. On the wide table it
+    is a row of the right column, always there. On a phone, where that room does
+    not exist, it is in the player's own seat sheet.
+16. A price shows each resource as its coloured icon on a white card, the
+    reverse of the cards in hand, whose look does not change.
+17. From 1024 px wide the last roll, the main round button, the build tiles, the
+    hand and the round buttons are larger: dice at least 52 px, main button at
+    least 88 px, build icons at least 32 px. Below 1024 px their size is unchanged.
+
+## Out of scope
+
+- The rules, the bots' choices and the look of the hand's cards.
+- The replay's controls. Its board follows behaviours 1 to 4, being the same one.
+- Recorded or downloaded sounds, and music.
