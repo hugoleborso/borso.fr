@@ -103,6 +103,21 @@ describe('EntranceForm', () => {
     });
   });
 
+  it('drops the last refusal once the next attempt is refused on its fields', async () => {
+    renderEntrance(401, { error: 'sign-in-refused' });
+    await userEvent.click(screen.getByText('Se connecter'));
+    await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'faux');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrer' }));
+    await screen.findByRole('alert');
+    await userEvent.clear(screen.getByLabelText('Mot de passe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Entrer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByText('Pseudo ou mot de passe incorrect.')).toBeNull();
+    });
+  });
+
   it('shows the password on demand', async () => {
     renderEntrance(201, { member: MEMBER });
     const password = screen.getByLabelText<HTMLInputElement>('Mot de passe');

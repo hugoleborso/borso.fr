@@ -42,7 +42,11 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
     defaultValues: EMPTY_ENTRANCE_VALUES,
     onSubmit: ({ value }) => {
       const submission = readEntranceSubmission(value);
-      if (submission === null) return;
+      if (submission === null) {
+        signUp.reset();
+        signIn.reset();
+        return;
+      }
       const { mode, pseudo, password } = submission;
       const isReturning = mode === 'sign-in';
       if (isReturning) {

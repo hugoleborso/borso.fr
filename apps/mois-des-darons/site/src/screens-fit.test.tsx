@@ -138,6 +138,22 @@ describe('every screen fits', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('keeps the description of a task in the sheet while its limit is chosen', async () => {
+    renderScreen(
+      <TaskDetailSheet
+        task={VOTING}
+        isDone={false}
+        reader={ADMIN}
+        onDeclare={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Changer la limite' }));
+    const description = screen.getByText(/Garder le reçu/u);
+    expect(description.className).toContain('line-clamp-1');
+    expect(description.closest('[class*=":hidden"]')).toBeNull();
+  });
+
   it('opens a long refusal reason whole from its first two lines', async () => {
     stubTextBoxes({ boxHeight: 46, textHeight: 230 });
     renderScreen(

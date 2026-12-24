@@ -6,8 +6,10 @@ import { Icon } from '../atoms/Icon';
 import { Sheet } from './Sheet';
 
 const LINES_CLASS = {
-  'two-lines': 'line-clamp-2',
-  'by-height': 'line-clamp-2 [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
+  'two-lines': 'line-clamp-2 leading-normal',
+  'by-height': 'line-clamp-2 leading-normal [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
+  'beside-a-choice':
+    'line-clamp-1 leading-snug [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
 } as const;
 
 interface LongTextProps {
@@ -27,7 +29,7 @@ export function LongText({ title, text, fit }: LongTextProps) {
       <p
         ref={setFirstLines}
         className={clsx(
-          'leading-normal wrap-anywhere whitespace-pre-line',
+          'wrap-anywhere whitespace-pre-line',
           LINES_CLASS[fit],
           isCut ? 'pr-9' : null,
         )}

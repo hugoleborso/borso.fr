@@ -1,6 +1,5 @@
 /** @Feature tasks */
 
-import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectTimeLeft, selectTimeLeftKey } from '../../lib/countdown.core';
@@ -111,9 +110,11 @@ export function TaskDetailSheet({
         <TaskLimitPanel taskId={task.id} limit={task.limit} />
       ) : null}
       {task.detail === null ? null : (
-        <div className={clsx(isChangingLimit ? 'max-lg:[@media(height<48rem)]:hidden' : null)}>
-          <LongText title={task.title} text={task.detail} fit="by-height" />
-        </div>
+        <LongText
+          title={task.title}
+          text={task.detail}
+          fit={isChangingLimit ? 'beside-a-choice' : 'by-height'}
+        />
       )}
       {isOwnVote ? (
         <VotePanel taskId={task.id} ownVote={voteSection.ownVote} canVote={voteSection.canVote} />

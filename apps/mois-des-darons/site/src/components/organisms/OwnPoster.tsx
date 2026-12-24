@@ -34,7 +34,7 @@ export function OwnPoster({ member, phase }: OwnPosterProps) {
   const points = ranking === null ? null : composeOwnScore(member.id, ranking, phase).points;
 
   return (
-    <header className="relative flex flex-col gap-4 overflow-x-clip px-5 pt-6 pb-5 lg:px-0">
+    <header className="relative flex flex-col gap-[calc(1rem-var(--install-height)/4)] overflow-x-clip px-5 pt-[calc(1.5rem-var(--install-height)/8)] pb-5 lg:px-0">
       <span
         aria-hidden="true"
         className="absolute inset-x-[-10%] top-17.5 h-25 origin-left -rotate-4 bg-brick lg:top-20 lg:h-34"
