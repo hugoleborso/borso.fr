@@ -31,6 +31,7 @@ interface RemovedEntry {
   readonly wasRemoved: Promise<boolean>;
 }
 
+// @FollowsBlueprint hook-stateful-helper
 export function useSetlistRemoval(
   setlistId: string,
   entries: readonly MinimalSetlistEntry[],
