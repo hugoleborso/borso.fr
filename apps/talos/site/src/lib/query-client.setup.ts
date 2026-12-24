@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import {
   hashKey,
   QueryCache,
@@ -15,7 +16,7 @@ const DEFAULT_STALE_TIME_MS = 30_000;
 
 function endSessionOn(failure: unknown): void {
   if (!isEndedSessionFailure(failure)) return;
-  queryClient.setQueryData(sessionKeys.current(), SIGNED_OUT);
+  writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_OUT);
 }
 
 export const queryClient: QueryClient = new QueryClient({

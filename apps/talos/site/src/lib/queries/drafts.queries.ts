@@ -9,7 +9,10 @@ import {
   selectReadyDraftCountDelta,
   setStatusBySlug,
 } from './cache-updates.core';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import {
   DRAFT_DELETED_TOAST,
   selectDraftReversal,
@@ -100,7 +103,7 @@ export function useChangeDraftStatus() {
               onAction: () => changeDraftStatus.mutate({ slug: variables.slug, status: reversal }),
             },
       );
-      queryClient.setQueryData<DraftsResponse>(draftKeys.list(), (old) => {
+      writeKeepingStaleness<DraftsResponse>(queryClient, draftKeys.list(), (old) => {
         if (old === undefined) return old;
         return { items: replaceBySlug(old.items, savedDraft) };
       });

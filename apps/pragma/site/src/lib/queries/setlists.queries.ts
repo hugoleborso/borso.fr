@@ -128,16 +128,15 @@ async function writeSessionLinkOptimistically(
   const sessionKey = setlistKeys.bySessionId(link.sessionId);
   await queryClient.cancelQueries({ queryKey: setlistKeys.list() });
   await queryClient.cancelQueries({ queryKey: sessionKey });
-  const writeLink = (isLinked: boolean) => {
-    updateListCache(queryClient, (cache) =>
-      applySessionLinkInCache(cache, link.setlistId, link.sessionId, isLinked),
-    );
-  };
-  writeLink(link.isLinked);
+  const undoLink = writeOptimistically<SetlistsCache>(queryClient, setlistKeys.list(), (cache) =>
+    cache === undefined
+      ? cache
+      : applySessionLinkInCache(cache, link.setlistId, link.sessionId, link.isLinked),
+  );
   const undoSession = writeOptimistically<SetlistsCache>(queryClient, sessionKey, (cache) =>
     cache === undefined ? cache : transformSession(cache),
   );
-  return { undos: [undoSession, () => writeLink(!link.isLinked)] };
+  return { undos: [undoLink, undoSession] };
 }
 
 /**

@@ -142,7 +142,7 @@ describe('bars mutations — optimistic updates', () => {
     tree.unmount();
   });
 
-  it('useUpdateBar keeps a saved rename when an earlier rename failed and put its snapshot back', async () => {
+  it('useUpdateBar keeps a saved rename when an earlier rename is refused after it', async () => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(barKeys.list(), SEED);
     const firstAnswer = deferred<Response>();
@@ -170,7 +170,7 @@ describe('bars mutations — optimistic updates', () => {
     tree.unmount();
   });
 
-  it('useDeleteBar keeps a deleted bar out when an earlier deletion failed and put its snapshot back', async () => {
+  it('useDeleteBar keeps a deleted bar out when an earlier deletion is refused after it', async () => {
     const queryClient = createIsolatedQueryClient();
     const secondBar = { ...SEED.bars[0], id: 'bar-b', name: 'Beta Bar' };
     queryClient.setQueryData(barKeys.list(), { bars: [...SEED.bars, secondBar] });

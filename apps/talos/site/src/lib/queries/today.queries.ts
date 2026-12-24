@@ -1,3 +1,4 @@
+import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
@@ -18,16 +19,9 @@ export async function shiftTodayCount(
 ): Promise<() => void> {
   const overviewKey = todayKeys.overview();
   await queryClient.cancelQueries({ queryKey: overviewKey });
-  const shiftBy = (difference: number) => {
-    queryClient.setQueryData<TodayResponse>(overviewKey, (old) =>
-      old === undefined ? old : { ...old, [countKey]: Math.max(0, old[countKey] + difference) },
-    );
-  };
-  const readCount = () => queryClient.getQueryData<TodayResponse>(overviewKey)?.[countKey] ?? 0;
-  const countBefore = readCount();
-  shiftBy(delta);
-  const difference = readCount() - countBefore;
-  return () => shiftBy(-difference);
+  return writeOptimistically<TodayResponse>(queryClient, overviewKey, (old) =>
+    old === undefined ? old : { ...old, [countKey]: Math.max(0, old[countKey] + delta) },
+  );
 }
 
 // @FollowsBlueprint query-module

@@ -11,7 +11,10 @@ import {
   replaceTodo,
   type TodoPatch,
 } from './cache-updates.core';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
 import {
   selectTodoReversal,
@@ -85,7 +88,7 @@ export function useCreateTodo(list: TodoListName) {
     },
     onSuccess: (savedTodo, _variables, context) => {
       toasts.confirm(TODO_ADDED_TOAST);
-      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
+      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: replaceTodo(old.items, context.temporaryId, savedTodo) };
       });
@@ -134,7 +137,7 @@ export function useUpdateTodo(list: TodoListName) {
           ? undefined
           : { labelKey: 'toast.undo', onAction: () => updateTodo.mutate(reversal) },
       );
-      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
+      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: replaceTodo(old.items, variables.id, savedTodo) };
       });
@@ -163,7 +166,7 @@ export function useRestoreTodo(list: TodoListName) {
     },
     onSuccess: (restoredTodo, variables) => {
       toasts.confirm(TODO_RESTORED_TOAST);
-      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
+      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: insertAt(old.items, variables.position, restoredTodo) };
       });

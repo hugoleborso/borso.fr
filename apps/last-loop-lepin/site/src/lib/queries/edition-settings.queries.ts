@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentTime } from '../../clock-store';
 import { selectScheduleRefetchIntervalMs } from '../../components/organisms/shotgun-card.core';
@@ -70,7 +71,7 @@ export function useReplaceEditionSettings(editionSlug: string) {
       return response.json();
     },
     onSuccess: (answer) => {
-      queryClient.setQueryData(editionSettingsKeys.admin(editionSlug), answer);
+      writeKeepingStaleness(queryClient, editionSettingsKeys.admin(editionSlug), answer);
       void queryClient.invalidateQueries({ queryKey: editionSettingsKeys.public(editionSlug) });
     },
   });

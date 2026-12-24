@@ -1,6 +1,5 @@
 /** @Feature members */
 
-import { undoWholeValue } from '@borso/shared/query-cache/optimistic-write';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -198,7 +197,7 @@ export function useAssignMemberInstruments() {
           instruments: predictMemberRoster(old.instruments, known, variables.instrumentIds),
         };
       };
-      const undo = writeOptimistically(queryClient, rosterKey, predictRoster, undoWholeValue);
+      const undo = writeOptimistically(queryClient, rosterKey, predictRoster);
       return { undo };
     },
     onError: (_err, _vars, context) => context?.undo(),

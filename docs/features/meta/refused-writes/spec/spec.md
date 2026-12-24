@@ -21,5 +21,5 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 
 ## Out of scope
 
-- An overview of Talos read again while a write is pending can show a count off by one until the next read, as before.
+- An overview of Talos read again while a write is pending misses that write until the next read, as before.
 - The sizes a screen must fit, asked of the operator.

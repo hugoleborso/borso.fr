@@ -4,7 +4,10 @@ import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
 import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-updates.core';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
 import { shiftTodayCount } from './today.queries';
@@ -52,7 +55,7 @@ async function overlayProposalStatus(
 }
 
 function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[number]): void {
-  queryClient.setQueryData<ProposalsResponse>(proposalKeys.list(), (old) => {
+  writeKeepingStaleness<ProposalsResponse>(queryClient, proposalKeys.list(), (old) => {
     if (old === undefined) return old;
     return replaceBySlug(old, saved);
   });

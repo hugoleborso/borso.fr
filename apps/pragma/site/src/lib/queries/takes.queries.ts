@@ -15,6 +15,7 @@ import {
 import { useSignedChartUrl } from './uploads.queries';
 import {
   writeEachKeepingStaleness,
+  writeEachOptimistically,
   writeKeepingStaleness,
   writeOptimistically,
 } from './cache-write.queries';
@@ -175,15 +176,24 @@ function shiftCommentCountInCache(
   songId: string,
   takeId: string,
   delta: number,
-): void {
-  writeKeepingStaleness<TakesOfSongResponse>(queryClient, takeKeys.ofSong(songId), (cache) => {
-    if (cache === undefined) return cache;
-    return { takes: shiftCommentCount(cache.takes, takeId, delta) };
-  });
-  writeEachKeepingStaleness<TakesOfSongResponse>(queryClient, takeKeys.ofSessions(), (cache) => {
-    if (cache === undefined) return cache;
-    return { takes: shiftCommentCount(cache.takes, takeId, delta) };
-  });
+): (() => void)[] {
+  const undoOnSong = writeOptimistically<TakesOfSongResponse>(
+    queryClient,
+    takeKeys.ofSong(songId),
+    (cache) => {
+      if (cache === undefined) return cache;
+      return { takes: shiftCommentCount(cache.takes, takeId, delta) };
+    },
+  );
+  const undoOnSessions = writeEachOptimistically<TakesOfSongResponse>(
+    queryClient,
+    takeKeys.ofSessions(),
+    (cache) => {
+      if (cache === undefined) return cache;
+      return { takes: shiftCommentCount(cache.takes, takeId, delta) };
+    },
+  );
+  return [undoOnSong, undoOnSessions];
 }
 
 interface TakeCommentTarget {
@@ -241,13 +251,16 @@ export function useDeleteTakeComment() {
           return { comments: removeCommentById(cache.comments, variables.commentId) };
         },
       );
-      shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, -1);
-      const undo = () => {
-        undoRemoval();
-        shiftCommentCountInCache(queryClient, variables.songId, variables.takeId, 1);
-      };
-      return { undo };
+      const undoCounts = shiftCommentCountInCache(
+        queryClient,
+        variables.songId,
+        variables.takeId,
+        -1,
+      );
+      return { undos: [undoRemoval, ...undoCounts] };
     },
-    onError: (_error, _variables, context) => context?.undo(),
+    onError: (_error, _variables, context) => {
+      for (const undo of context?.undos ?? []) undo();
+    },
   });
 }

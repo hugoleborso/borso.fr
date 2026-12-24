@@ -573,12 +573,19 @@
       }
     },
     {
+      "files": ["apps/{pragma,talos,last-loop-lepin}/site/src/**/*.{ts,tsx}"],
+      "rules": { "borso/no-direct-query-cache-write": "error" }
+    },
+    {
       "files": ["apps/pragma/site/src/**/*.{ts,tsx}"],
       "rules": {
         "borso/no-arbitrary-tailwind-value": "error",
-        "borso/no-direct-query-cache-write": "error",
         "borso/no-raw-interactive-element": "error"
       }
+    },
+    {
+      "files": ["apps/*/site/src/**/*.{test,test-utils}.{ts,tsx}"],
+      "rules": { "borso/no-direct-query-cache-write": "off" }
     },
     {
       "files": [
@@ -588,7 +595,6 @@
       ],
       "rules": {
         "borso/no-arbitrary-tailwind-value": "off",
-        "borso/no-direct-query-cache-write": "off",
         "borso/no-raw-interactive-element": "off"
       }
     },

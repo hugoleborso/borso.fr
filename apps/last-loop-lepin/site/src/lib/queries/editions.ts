@@ -40,9 +40,6 @@ export async function writeTheEditionsOptimistically(
   return () => {
     undoList();
     undoCurrent();
-    queryClient.setQueryData<CachedCurrentEdition>(currentKey, (cached) =>
-      cached === undefined ? cached : deriveTheCurrentEdition(queryClient, cached),
-    );
   };
 }
 

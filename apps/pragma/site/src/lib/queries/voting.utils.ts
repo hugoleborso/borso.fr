@@ -18,12 +18,10 @@ function withoutMember(
   return kept;
 }
 
-type ScoredSong = Pick<SongTally, 'songId' | 'pointsByMember'>;
-
-function countScores({ songId, pointsByMember }: ScoredSong): SongTally {
+function rebuildTally(tally: SongTally, pointsByMember: Record<string, number>): SongTally {
   const values = Object.values(pointsByMember);
   return {
-    songId,
+    songId: tally.songId,
     points: values.reduce((running, points) => running + points, 0),
     voterCount: values.length,
     pointsByMember,
@@ -35,23 +33,6 @@ export function readMemberPoints(board: VoteBoard, memberId: string, songId: str
   return tally?.pointsByMember[memberId] ?? 0;
 }
 
-export function rankBoard(
-  board: VoteBoard,
-  memberId: string,
-  scored: readonly ScoredSong[],
-): VoteBoard {
-  const tallies = scored.map(countScores).filter((tally) => tally.voterCount > 0);
-  const spent = tallies.reduce(
-    (running, tally) => running + (tally.pointsByMember[memberId] ?? 0),
-    0,
-  );
-  return {
-    ...board,
-    budget: { total: board.budget.total, spent, remaining: board.budget.total - spent },
-    tallies: tallies.toSorted(compareSongTallies),
-  };
-}
-
 // @FollowsBlueprint utils-pure-module
 export function applyScoreToBoard(
   board: VoteBoard,
@@ -59,9 +40,20 @@ export function applyScoreToBoard(
   songId: string,
   points: number,
 ): VoteBoard {
+  const previousPoints = readMemberPoints(board, memberId, songId);
   const existing = board.tallies.find((candidate) => candidate.songId === songId);
   const kept = withoutMember(existing?.pointsByMember ?? {}, memberId);
   const pointsByMember = points > 0 ? { ...kept, [memberId]: points } : kept;
+  const rebuilt = rebuildTally(
+    existing ?? { songId, points: 0, voterCount: 0, pointsByMember: {} },
+    pointsByMember,
+  );
   const others = board.tallies.filter((candidate) => candidate.songId !== songId);
-  return rankBoard(board, memberId, [...others, { songId, pointsByMember }]);
+  const tallies = rebuilt.voterCount === 0 ? others : [...others, rebuilt];
+  const spent = board.budget.spent - previousPoints + points;
+  return {
+    ...board,
+    budget: { total: board.budget.total, spent, remaining: board.budget.total - spent },
+    tallies: tallies.toSorted(compareSongTallies),
+  };
 }

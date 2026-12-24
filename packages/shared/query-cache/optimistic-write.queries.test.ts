@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { type QueryCacheAccess, writeOptimistically } from './optimistic-write.queries';
-import { undoWholeValue } from './undo-own-change.core';
 
 const KEY = ['status'] as const;
 
@@ -27,6 +26,15 @@ function createCache(initial: unknown) {
 }
 
 const addOne = (count: unknown) => Number(count) + 1;
+
+const setAmp = (change: object) => (rows: unknown) =>
+  Array.isArray(rows)
+    ? rows.map((row: object) => ('status' in row ? { ...row, ...change } : row))
+    : rows;
+
+const add = (added: number) => (list: unknown) => (Array.isArray(list) ? [...list, added] : list);
+
+const shift = (difference: number) => (count: unknown) => Math.max(0, Number(count) + difference);
 
 // @FollowsBlueprint test-query-hook
 describe('writeOptimistically', () => {
@@ -71,17 +79,6 @@ describe('writeOptimistically', () => {
     expect(entry.data).toBe(4);
   });
 
-  it('keeps what else was stored since the refused write', () => {
-    const { entry, write } = createCache([{ id: 'amp' }]);
-    const undos = [write([]), write([{ id: 'van' }])];
-    entry.data = [{ id: 'van', name: 'Saved' }];
-
-    undos[0]?.();
-    expect(entry.data).toEqual([{ id: 'amp' }, { id: 'van', name: 'Saved' }]);
-    undos[1]?.();
-    expect(entry.data).toEqual([{ id: 'amp' }]);
-  });
-
   it('keeps the first value when the second alone is refused', () => {
     const { entry, write } = createCache('T0');
     write('T1');
@@ -110,6 +107,41 @@ describe('writeOptimistically', () => {
     expect(entry.data).toBeUndefined();
   });
 
+  it('keeps an answer stored between the refused write and a later one', () => {
+    const { entry, write } = createCache([{ id: 'amp', status: 'todo' }, { id: 'temporary' }]);
+    const undo = write(setAmp({ status: 'doing' }));
+    write((rows: unknown) =>
+      Array.isArray(rows)
+        ? rows.map((row: object) => ('status' in row ? row : { id: 'van' }))
+        : rows,
+    );
+    write(setAmp({ title: 'Sell' }));
+
+    undo();
+
+    expect(entry.data).toEqual([{ id: 'amp', status: 'todo', title: 'Sell' }, { id: 'van' }]);
+  });
+
+  it('keeps a list read between the refused write and a later one', () => {
+    const { entry, write } = createCache([1]);
+    const undo = write(add(2));
+    entry.data = [1, 9];
+    write(add(3));
+
+    undo();
+
+    expect(entry.data).toEqual([1, 9, 3]);
+  });
+
+  it('never lets a floor add what no write added', () => {
+    const { entry, write } = createCache(0);
+    const undos = [write(shift(1)), write(shift(-1))];
+
+    for (const undo of undos) undo();
+
+    expect(entry.data).toBe(0);
+  });
+
   it('keeps the staleness of the entry', () => {
     const { entry, write } = createCache('T0');
     entry.invalidate();
@@ -117,12 +149,5 @@ describe('writeOptimistically', () => {
     write('T1')();
 
     expect(entry).toMatchObject({ data: 'T0', state: { isInvalidated: true } });
-  });
-});
-
-describe('undoWholeValue', () => {
-  it('keeps the whole list a later write sent', () => {
-    expect(undoWholeValue(['a'], ['a', 'b'], ['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
-    expect(undoWholeValue(['a'], ['a', 'b'], ['a', 'b'])).toEqual(['a']);
   });
 });

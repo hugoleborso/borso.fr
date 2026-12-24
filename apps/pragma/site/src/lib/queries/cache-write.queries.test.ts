@@ -118,7 +118,9 @@ describe('writeEachOptimistically', () => {
     const queryClient = seed();
 
     const undo = writeEachOptimistically<ListShape>(queryClient, ['compositions'], addTitle);
-    writeKeepingStaleness<ListShape>(queryClient, OTHER_KEY, { titles: ['Repro Y', 'Later'] });
+    writeKeepingStaleness<ListShape>(queryClient, OTHER_KEY, (old) => ({
+      titles: [...(old?.titles ?? []), 'Later'],
+    }));
     undo();
 
     expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7'] });

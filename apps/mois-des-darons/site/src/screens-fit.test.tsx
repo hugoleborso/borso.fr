@@ -169,6 +169,7 @@ describe('every screen fits', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Voter' }));
     await screen.findByText(/Pas de réseau/u);
     await userEvent.clear(screen.getByLabelText('Points'));
+    expect(screen.queryByText(/Pas de réseau/u)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Voter' }));
     expect(screen.queryByText(/Pas de réseau/u)).toBeNull();
     expect(screen.getByLabelText('Points').getAttribute('aria-invalid')).toBe('true');

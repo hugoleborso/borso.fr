@@ -6,7 +6,7 @@ import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
 import { replaceEntityById } from './optimistic.utils';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeOptimistically } from './cache-write.queries';
 
 const IMPROVEMENTS_WRITE_SCOPE = { id: 'improvements-writes' } as const;
 
@@ -39,7 +39,7 @@ function writeList(
   queryClient: ReturnType<typeof useQueryClient>,
   rewrite: (improvements: readonly ImprovementRow[]) => ImprovementRow[],
 ): () => void {
-  const undo = writeOptimistically<ImprovementsListResponse>(
+  return writeOptimistically<ImprovementsListResponse>(
     queryClient,
     improvementKeys.list(),
     (old) => {
@@ -47,12 +47,6 @@ function writeList(
       return { improvements: rankImprovements(rewrite(old.improvements)) };
     },
   );
-  return () => {
-    undo();
-    writeKeepingStaleness<ImprovementsListResponse>(queryClient, improvementKeys.list(), (now) =>
-      now === undefined ? now : { improvements: rankImprovements(now.improvements) },
-    );
-  };
 }
 
 export function useCreateImprovement() {

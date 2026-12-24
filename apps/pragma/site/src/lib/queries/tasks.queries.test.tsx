@@ -58,6 +58,54 @@ describe('tasks mutations — a refusal beside a later write', () => {
     tree.unmount();
   });
 
+  it('keeps the identifier of an accepted task when a change sent after it is refused', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(taskKeys.list(), { tasks: [AMP] });
+    const statuses = [REFUSED_STATUS, 200].values();
+    const created = deferred<Response>();
+    const refused = deferred<Response>();
+    stub = stubFetch((request) => {
+      if (request.method === 'POST') return created.promise;
+      return statuses.next().value === REFUSED_STATUS
+        ? refused.promise
+        : Promise.resolve(jsonResponse({ task: AMP }));
+    });
+    const createSlot = createMutateSlot<CreateTask>();
+    const updateSlot = createMutateSlot<UpdateTask>();
+    const tree = mountWithClient(
+      queryClient,
+      <>
+        <ProbeCreate sink={createSlot.sink} />
+        <ProbeUpdate sink={updateSlot.sink} />
+      </>,
+    );
+    const update = (change: Parameters<UpdateTask>[0]) => {
+      updateSlot
+        .read()(change)
+        .catch(() => undefined);
+    };
+
+    createSlot
+      .read()({ title: 'Book the van' })
+      .catch(() => undefined);
+    update({ id: 'amp', status: 'doing' });
+    await flushMicrotasks();
+    created.resolve(jsonResponse({ task: { id: 'van', title: 'Book the van' } }, 201));
+    await flushMicrotasks();
+    update({ id: 'amp', status: 'doing', title: 'Sell the amp' });
+    await flushMicrotasks();
+    refused.resolve(jsonResponse({ error: 'refused' }, REFUSED_STATUS));
+    await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+    expect(queryClient.getQueryData(taskKeys.list())).toEqual({
+      tasks: [
+        { ...AMP, status: 'doing', title: 'Sell the amp' },
+        { id: 'van', title: 'Book the van' },
+      ],
+    });
+    tree.unmount();
+  });
+
   it.each([
     ['both are refused', [REFUSED_STATUS, REFUSED_STATUS], 'todo'],
     ['the second alone is refused', [200, REFUSED_STATUS], 'doing'],

@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
@@ -109,7 +110,7 @@ export function useReplaceProfile() {
       return response.json();
     },
     onSuccess: (answer) => {
-      queryClient.setQueryData(registrationKeys.profile(), answer);
+      writeKeepingStaleness(queryClient, registrationKeys.profile(), answer);
     },
   });
 }
@@ -132,7 +133,8 @@ export function useRequestSeat() {
       });
       if ('unclaimedRequest' in answer) {
         keepUnclaimedRequest(deviceStorage, answer.unclaimedRequest);
-        queryClient.setQueryData(
+        writeKeepingStaleness(
+          queryClient,
           registrationKeys.unclaimed(variables.editionSlug),
           (current: readonly UnclaimedRequestDto[] | undefined) => [
             ...(current ?? []).filter(
@@ -143,7 +145,7 @@ export function useRequestSeat() {
         );
         return;
       }
-      queryClient.setQueryData(registrationKeys.mine(variables.editionSlug), answer);
+      writeKeepingStaleness(queryClient, registrationKeys.mine(variables.editionSlug), answer);
     },
   });
 }
@@ -177,7 +179,7 @@ export function useDeclareTransferSent() {
       return response.json();
     },
     onSuccess: (answer, editionSlug) => {
-      queryClient.setQueryData(registrationKeys.mine(editionSlug), answer);
+      writeKeepingStaleness(queryClient, registrationKeys.mine(editionSlug), answer);
     },
   });
 }
@@ -193,7 +195,7 @@ export function useWithdrawMyRegistration() {
       return response.json();
     },
     onSuccess: (answer, editionSlug) => {
-      queryClient.setQueryData(registrationKeys.mine(editionSlug), answer);
+      writeKeepingStaleness(queryClient, registrationKeys.mine(editionSlug), answer);
     },
   });
 }

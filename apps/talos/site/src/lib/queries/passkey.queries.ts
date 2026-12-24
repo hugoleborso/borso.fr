@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { startPasskeyLogin, startPasskeyRegistration } from '../passkey.adapter';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
+import {
+  writeKeepingStaleness,
+  writeOptimistically,
+} from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
 import { removeById } from './cache-updates.core';
 import { PASSKEY_ADDED_TOAST, PASSKEY_REMOVED_TOAST } from './mutation-toasts.core';
@@ -72,7 +75,7 @@ export function useRegisterPasskey() {
   return useMutation({
     mutationFn: async (code: string) => await registerPasskey({ code }),
     onSuccess: () => {
-      queryClient.setQueryData(sessionKeys.current(), SIGNED_IN);
+      writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_IN);
     },
   });
 }
@@ -83,7 +86,7 @@ export function usePasskeySignIn() {
   return useMutation({
     mutationFn: signInWithPasskey,
     onSuccess: () => {
-      queryClient.setQueryData(sessionKeys.current(), SIGNED_IN);
+      writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_IN);
     },
   });
 }

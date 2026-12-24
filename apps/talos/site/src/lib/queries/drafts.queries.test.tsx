@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { draftKeys, useDeleteDraft } from './drafts.queries';
+import { draftKeys, useChangeDraftStatus, useDeleteDraft } from './drafts.queries';
 import {
   createIsolatedQueryClient,
   flushUntil,
@@ -63,5 +63,34 @@ describe('useDeleteDraft — a refusal beside a later write', () => {
     restore = sent.restore;
 
     expect(sent.queryClient.getQueryData(todayKeys.overview())).toEqual({ readyDraftCount: 1 });
+  });
+});
+
+type ChangeStatus = ReturnType<typeof useChangeDraftStatus>['mutate'];
+
+function ProbeChange({ sink }: { readonly sink: (mutate: ChangeStatus) => void }): null {
+  sink(useChangeDraftStatus().mutate);
+  return null;
+}
+
+// @FollowsBlueprint test-query-hook
+describe('useChangeDraftStatus — two refusals in a row', () => {
+  it('leaves the count at zero when it started there', async () => {
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(todayKeys.overview(), { readyDraftCount: 0 });
+    const stub = stubFetch(async () => jsonResponse({ error: 'refused' }, REFUSED_STATUS));
+    const published: ChangeStatus[] = [];
+    const tree = mountWithClient(
+      queryClient,
+      <ProbeChange sink={(mutate) => published.push(mutate)} />,
+    );
+
+    published[0]?.({ slug: 'first', status: 'pret' });
+    published[0]?.({ slug: 'first', status: 'envoye' });
+    await flushUntil(() => stub.calls.length === 2 && queryClient.isMutating() === 0);
+
+    expect(queryClient.getQueryData(todayKeys.overview())).toEqual({ readyDraftCount: 0 });
+    tree.unmount();
+    stub.restore();
   });
 });

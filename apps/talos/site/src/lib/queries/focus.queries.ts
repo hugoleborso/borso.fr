@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import type { FocusItem } from '@domain/focus.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, readFailureBody } from '../api.client';
@@ -59,7 +60,7 @@ export function useReplaceFocus() {
       return await response.json();
     },
     onSuccess: (savedFocus) => {
-      queryClient.setQueryData(focusKeys.current(), savedFocus);
+      writeKeepingStaleness(queryClient, focusKeys.current(), savedFocus);
       toasts.confirm(FOCUS_SAVED_TOAST);
     },
     onError: (failure) => {

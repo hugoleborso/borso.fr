@@ -7,7 +7,7 @@ import {
 } from '../../components/organisms/setlist-breaks.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { setlistKeys } from './setlists.queries';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
 
 const BREAK_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
 
@@ -109,11 +109,11 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     onFailure: FailureHandler,
   ): FailureHandler => {
     const key = setlistKeys.breaksOf(setlistId);
-    const previous = queryClient.getQueryData<BreaksCache>(key);
-    if (previous === undefined) return onFailure;
-    writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });
+    const undo = writeOptimistically<BreaksCache>(queryClient, key, (old) =>
+      old === undefined ? old : { breaks: move(old.breaks) },
+    );
     return () => {
-      writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
+      undo();
       onFailure();
     };
   };

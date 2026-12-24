@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, readFailureBody } from '../api.client';
 import {
@@ -58,7 +59,7 @@ export function useEnablePush() {
   return useMutation({
     mutationFn: enablePush,
     onSuccess: (subscription) => {
-      queryClient.setQueryData(pushKeys.subscription(), subscription);
+      writeKeepingStaleness(queryClient, pushKeys.subscription(), subscription);
       toasts.confirm(PUSH_ENABLED_TOAST);
     },
     onError: (failure) => {
@@ -74,7 +75,7 @@ export function useDisablePush() {
   return useMutation({
     mutationFn: disablePush,
     onSuccess: (subscription) => {
-      queryClient.setQueryData(pushKeys.subscription(), subscription);
+      writeKeepingStaleness(queryClient, pushKeys.subscription(), subscription);
       toasts.confirm(PUSH_DISABLED_TOAST);
     },
     onError: (failure) => {

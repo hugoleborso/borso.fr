@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { ApiError, api, testSeedApi } from '../api';
@@ -25,7 +26,9 @@ export async function writeTheSignedInAccount(
   await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
   queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
   queryClient.removeQueries({ queryKey: registrationKeys.profile() });
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
+  writeKeepingStaleness<CachedSignedInAccount>(queryClient, authKeys.signedInAccount(), {
+    account,
+  });
 }
 
 export function useSignInConfiguration() {

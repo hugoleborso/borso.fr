@@ -1,3 +1,4 @@
+import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { MAXIMUM_CLICKS_PER_LOOKUP } from '@domain/registration-limits.core';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -95,8 +96,8 @@ export function useClaimShotgunRequests() {
     onSuccess: async (answer, { editionSlug }) => {
       const mine = registrationKeys.mine(editionSlug);
       await queryClient.cancelQueries({ queryKey: mine });
-      queryClient.setQueryData(mine, answer);
-      queryClient.setQueryData(registrationKeys.unclaimed(editionSlug), []);
+      writeKeepingStaleness(queryClient, mine, answer);
+      writeKeepingStaleness(queryClient, registrationKeys.unclaimed(editionSlug), []);
     },
     onError: (error, { editionSlug }) => {
       const isRefusedForGood = isClaimRefusedForGood(error);

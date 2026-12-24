@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#509'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [packages/shared/query-cache/optimistic-write.core.ts, packages/shared/query-cache/undo-own-change.core.ts, lint-rules/no-snapshot-restored-on-refusal.js]
+eradication-paths: [packages/shared/query-cache/optimistic-write.core.ts, lint-rules/no-snapshot-restored-on-refusal.js]
 time-to-detect: months
 tags: [react, tanstack-query, optimistic-updates, pragma, talos, last-loop-lepin, blueprints]
 zone: apps/pragma/site/src/lib/queries
@@ -61,6 +61,8 @@ The pattern is the one TanStack Query's documentation shows for a single write. 
 
 Each refusal undoes only its own change. Pragma, Talos and Last Loop Lepin write in `onMutate` through `writeOptimistically`, which returns the undo that `onError` calls. Skull King already drops its own pending edit and did not change.
 
+The undo plays the later writes again from the state before the refused one. A first version compared the values before, after and now instead. The technical review of 2026-12-24 found it could not tell a later change to the same value from the refused one, so it was removed.
+
 Two refusals in a row end on the first value, and a read that follows a refusal waits until no write is pending, because it would hold none of them.
 
 ## Eradication
@@ -75,7 +77,7 @@ Two refusals in a row end on the first value, and a read that follows a refusal 
 +      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
 ```
 
-No library was kept. `immer` patches and `jsondiffpatch` deltas name a list row by its position, which a later write moves (from memory of both formats, neither was run).
+`@tanstack/react-query` holds no such log. `immer` patches and `jsondiffpatch` deltas name a list row by its position, which a later write moves (from memory of both formats, neither was run).
 
 **Proof it can fail:** `lint-rules/no-snapshot-restored-on-refusal.test.js` holds the refused shapes, and `tasks.queries.test.tsx` was red before the change:
 

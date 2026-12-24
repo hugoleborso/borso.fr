@@ -216,9 +216,11 @@ study log and undo, which both answered the member's flames.
 Several predictions therefore sit in the cache together while their requests
 wait. A refused write takes back only its own change, by calling the function
 `writeOptimistically` returned in `onMutate`. Restoring the state read before it
-would erase each write sent since. An undo compares three states, so a change
-relative to the current value, such as a counter, is undone by the opposite
-change instead. Two refusals in a row end on the first value.
+would erase each write sent since. The undo plays the later writes again from
+the state before the refused one, stored answers included, so two refusals in a
+row end on the first value and a counter needs no opposite write. That asks two
+things. Every cache write goes through `writeOptimistically` or
+`writeKeepingStaleness`, and its update reads nothing but its argument.
 
 A read that answers while a write waits would take that write's prediction off
 the screen. A refusal that shows the cache is out of date reads again through
@@ -226,8 +228,9 @@ the screen. A refusal that shows the cache is out of date reads again through
 
 ## A write keeps another member's staleness
 
-In pragma, a cache write goes through `writeKeepingStaleness` or
-`writeEachKeepingStaleness` in `lib/queries/cache-write.queries.ts`, never
+In pragma, talos and last-loop-lepin, a cache write goes through
+`writeKeepingStaleness` or `writeOptimistically` of
+`packages/shared/query-cache/optimistic-write.queries.ts`, never
 through `setQueryData` or `setQueriesData` directly. `writeOptimistically` and
 `writeEachOptimistically` keep the staleness too.
 
