@@ -120,7 +120,9 @@ export function BoardComposer({
               onPropose={propose}
             />
           </NameHeader>
-          <VersionSwitch version={version} versions={versions} onChange={onVersionChange} />
+          <div className={unsaved === null ? undefined : 'sideways:hidden'}>
+            <VersionSwitch version={version} versions={versions} onChange={onVersionChange} />
+          </div>
           {saveFailure}
           {isError ? <LoadFailure onRetry={refetch} /> : null}
           {data === undefined ? null : (

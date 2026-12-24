@@ -172,7 +172,8 @@ export function planHeat(plot: CrossingPlot): PlannedHeat {
   const namesWidth =
     measureAxis(plot.rows, size.width * MOST_ROW_NAMES_SHARE, labelSize) + TEXT_GAP;
   const roomy = fitRoomyHeat(plot, namesWidth);
-  if (size.height >= LOW_UNDER || size.width < LOW_FROM_WIDTH) return roomy;
+  const isNarrow = size.width < LOW_FROM_WIDTH && roomy.plan.rowHeight >= labelSize;
+  if (size.height >= LOW_UNDER || isNarrow) return roomy;
   const { rows, columns } = roomy.plan;
   const isWhole = rows.names.length === plot.rows.categories.length && columns.hidden === 0;
   return isWhole && hasRoomForNames(size) ? roomy : fitLowHeat(plot, namesWidth);

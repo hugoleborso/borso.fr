@@ -204,6 +204,25 @@ describe('layoutHeat', () => {
     },
   );
 
+  it.each([
+    { width: 237, height: 22 },
+    { width: 237, height: 34 },
+    { width: 215, height: 46 },
+    { width: 237, height: 58 },
+  ])('draws every cell of a tile narrow and low at once, $width x $height', (size) => {
+    for (const columns of AXES) {
+      for (const rows of AXES.filter((axis) => axis !== columns)) {
+        const { cells, texts, heatKey } = layoutHeat(
+          buildCrossingPlot({ size, labelSize: 12, columns, rows }),
+        );
+        expect(Math.min(...cells.flatMap(({ width, height }) => [width, height]))).toBeGreaterThan(
+          0,
+        );
+        expectReadableTexts([...texts, ...(heatKey?.texts ?? [])], size, 12);
+      }
+    }
+  });
+
   it('packs the rows of a low tile, with the count under their names and an upright key', () => {
     const size = { width: 335, height: 54 };
     const plot = buildCrossingPlot({ size, rows: MEMBER_AXIS });
