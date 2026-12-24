@@ -85,7 +85,7 @@ export function TasksPage(): JSX.Element {
           value={view}
           onChange={selectView}
         />
-        {isOwnTasksShown || pickedGroup === null ? null : (
+        {isOwnTasksShown || !isListRead || pickedGroup === null ? null : (
           <MemberTaskPicker
             groups={groups}
             pickedMemberId={pickedGroup.memberId}

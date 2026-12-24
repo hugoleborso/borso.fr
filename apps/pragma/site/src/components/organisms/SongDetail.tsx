@@ -120,7 +120,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
         role="tabpanel"
         className={composeClassName(
           'flex flex-col gap-1.5 sm:gap-3',
-          isFillingScreen ? FILLING_CLASS : null,
+          isFillingScreen ? 'grow' : null,
         )}
       >
         {
@@ -170,7 +170,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 instruments={instruments}
                 heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
                 surface="song"
-                previewClassName="min-h-24 flex-1"
+                previewClassName="min-h-24 grow basis-0"
                 action={
                   <ButtonLink
                     to={`/catalog/${song.id}/scene`}

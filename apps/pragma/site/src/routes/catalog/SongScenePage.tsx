@@ -94,7 +94,7 @@ export function SongScenePage(): JSX.Element {
   return (
     <SceneStage label={song.title} onClose={leaveScene}>
       <FailureNotice place="in-scene" />
-      <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line">
+      <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+var(--top-inset))] pb-3 border-b border-stage-line">
         <SceneTitle title={song.title} />
         <ChordChartSwitcher
           charts={chordProCharts}

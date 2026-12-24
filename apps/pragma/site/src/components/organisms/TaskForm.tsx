@@ -44,7 +44,7 @@ export interface TaskFormProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const PLAIN_LABEL_CLASS = `${LABEL_CLASS} [@media(height<38rem)]:sr-only`;
+const PLAIN_LABEL_CLASS = `${LABEL_CLASS} [@media(height<41rem)]:sr-only`;
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
@@ -109,7 +109,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 [@media(height<38rem)]:gap-1">
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 [@media(height<41rem)]:gap-1">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -131,7 +131,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         <div
           className={composeClassName(
             FIELD_CLASS,
-            'min-h-20 shrink! [@media(height<38rem)]:min-h-14',
+            'min-h-20 shrink! [@media(height<41rem)]:min-h-14',
           )}
         >
           <span className={PLAIN_LABEL_CLASS}>{t('tasks.assignee')}</span>
@@ -194,7 +194,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         <div className="grid grid-cols-2 gap-3">
           {songs === undefined ? null : (
             <div className={FIELD_CLASS}>
-              <label className={LABEL_CLASS} htmlFor="task-song">
+              <label className={PLAIN_LABEL_CLASS} htmlFor="task-song">
                 {t('tasks.linkedSong')}
               </label>
               <form.Field name="songId">
@@ -214,7 +214,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           )}
           {sessions === undefined ? null : (
             <div className={FIELD_CLASS}>
-              <label className={LABEL_CLASS} htmlFor="task-session">
+              <label className={PLAIN_LABEL_CLASS} htmlFor="task-session">
                 {t('tasks.linkedSession')}
               </label>
               <form.Field name="sessionId">
@@ -236,7 +236,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             </div>
           )}
         </div>
-        <div className="grid shrink-999 grid-cols-[auto_1fr] gap-3">
+        <div className="grid shrink-999 grid-cols-[auto_1fr] gap-3 [@media(height<41rem)]:min-h-16">
           <div className={FIELD_CLASS}>
             <label className={LABEL_CLASS} htmlFor="task-due">
               {t('tasks.dueDate')}
@@ -252,7 +252,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
               )}
             </form.Field>
           </div>
-          <div className={FIELD_CLASS}>
+          <div className={composeClassName(FIELD_CLASS, '[@media(height<41rem)]:min-h-16')}>
             <label className={LABEL_CLASS} htmlFor="task-notes">
               {t('tasks.notes')}
             </label>
@@ -264,7 +264,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                   onChange={(event) => field.handleChange(event.target.value)}
                   maxLength={TASK_NOTES_MAX_LENGTH}
                   rows={NOTES_ROWS}
-                  className="font-display italic"
+                  className="font-display italic [@media(height<41rem)]:min-h-11"
                 />
               )}
             </form.Field>

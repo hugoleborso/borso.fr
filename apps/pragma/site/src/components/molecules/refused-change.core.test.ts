@@ -37,15 +37,17 @@ describe('isShortEnoughToShow', () => {
   const capacity = { name: 'capacity', values: [80] } as const;
   it.each([
     ['nothing', [], true],
-    ['a short one', [{ ...refusal, typedTexts: ['Strings', 'b'.repeat(73)] }], true],
-    ['a long text', [{ ...refusal, typedTexts: ['a'.repeat(81)] }], false],
-    ['three texts', [{ ...refusal, typedTexts: ['a', 'b', 'c'] }], false],
+    ['a short one', [{ ...refusal, typedTexts: ['b'.repeat(24)] }], true],
+    ['a long text', [{ ...refusal, typedTexts: ['a'.repeat(25)] }], false],
+    ['two texts', [{ ...refusal, typedTexts: ['a', 'b'] }], false],
+    ['a number', [{ ...refusal, typedTexts: [], typedNumbers: [capacity] }], true],
+    ['two short lines', [{ ...refusal, typedTexts: ['a\nb'] }], false],
     [
       'two texts and a number',
       [{ ...refusal, typedTexts: ['a', 'b'], typedNumbers: [capacity] }],
       false,
     ],
-    ['a text and a number', [{ ...refusal, typedTexts: ['a'], typedNumbers: [capacity] }], true],
+    ['a text and a number', [{ ...refusal, typedTexts: ['a'], typedNumbers: [capacity] }], false],
     ['two refusals', [refusal, refusal].map((one) => ({ ...one, typedTexts: [] })), false],
   ])('for %s', (_case, refused, isShort) => {
     expect(isShortEnoughToShow(refused)).toBe(isShort);

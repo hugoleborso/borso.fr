@@ -35,7 +35,10 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
     props.capo === null ? null : t('setlist.capoValue', { capo: props.capo }),
   ].filter((part) => part !== null);
   return (
-    <section className="flex shrink-0 flex-col gap-2 sm:gap-3" aria-label={props.title}>
+    <section
+      className="flex shrink-0 flex-col gap-2 sm:gap-3 [@media(height<38rem)]:gap-1"
+      aria-label={props.title}
+    >
       <div className="flex items-center gap-3">
         <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sheet" />
         <div className="flex min-w-0 flex-col gap-0.5">

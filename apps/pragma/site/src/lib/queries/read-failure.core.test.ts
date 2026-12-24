@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectReadFailure } from './read-failure.core';
+import { isLeftUnread, selectReadFailure } from './read-failure.core';
 
 const CUT = new Error('cut');
 
@@ -18,5 +18,17 @@ describe('selectReadFailure', () => {
     { status: 'pending', error: null },
   ] as const)('gives nothing for %o', (state) => {
     expect(selectReadFailure(state)).toBeNull();
+  });
+});
+
+describe('isLeftUnread', () => {
+  it.each([
+    { status: 'pending', fetchStatus: 'idle', isUnread: true },
+    { status: 'pending', fetchStatus: 'fetching', isUnread: false },
+    { status: 'pending', fetchStatus: 'paused', isUnread: false },
+    { status: 'success', fetchStatus: 'idle', isUnread: false },
+    { status: 'error', fetchStatus: 'idle', isUnread: false },
+  ] as const)('is $isUnread for a read $status and $fetchStatus', ({ isUnread, ...state }) => {
+    expect(isLeftUnread(state)).toBe(isUnread);
   });
 });

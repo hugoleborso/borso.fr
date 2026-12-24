@@ -13,7 +13,7 @@ import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.
 import { readMemberPresence } from './member-presence.setup';
 import { limitRollback } from './rollback-limits.setup';
 import { MutationCacheInFiringOrder } from './mutation-order.setup';
-import { waitForKeptChanges } from './outbox-reads.setup';
+import { readAgainWhenLeftUnread, waitForKeptChanges } from './outbox-reads.setup';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
 import { meKeys } from './queries/me.queries';
@@ -115,6 +115,8 @@ queryClient.getQueryCache().subscribe((event) => {
   rememberSessionMember(memberId);
   outbox.resume();
 });
+
+readAgainWhenLeftUnread(queryClient);
 
 outbox.onRootOutdated((root) => {
   for (const filter of selectInvalidationFilters([readWrittenRoot(root)])) {

@@ -302,7 +302,7 @@ describe('SetlistScenePage', () => {
 
   it('keeps its header below the status bar of a phone with a notch', () => {
     expect(container.querySelector('dialog header')?.className).toContain(
-      'pt-[calc(1rem+env(safe-area-inset-top))]',
+      'pt-[calc(1rem+var(--top-inset))]',
     );
   });
 

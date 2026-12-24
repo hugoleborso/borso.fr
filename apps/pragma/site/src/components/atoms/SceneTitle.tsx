@@ -7,9 +7,9 @@ interface SceneTitleProps {
 }
 
 const CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
-  regular: 'text-stage-title sm:text-stage-hero phone-landscape:text-title',
-  long: 'text-title sm:text-stage-hero phone-landscape:text-title',
-  longest: 'text-meta sm:text-title phone-landscape:text-meta',
+  regular: 'text-stage-title sm:text-stage-hero sm:phone-landscape:text-title',
+  long: 'text-title sm:text-stage-hero sm:phone-landscape:text-title',
+  longest: 'text-meta sm:text-title sm:phone-landscape:text-meta',
 };
 
 // @FollowsBlueprint atom-plain

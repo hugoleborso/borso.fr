@@ -26,7 +26,7 @@ export function SceneTransport({
 }: SceneTransportProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="shrink-0 flex items-center gap-2 px-3 sm:px-6 py-1.5 border-t border-stage-line bg-stage-bg pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-0 z-10 shrink-0 flex items-center gap-2 px-3 sm:px-6 py-1.5 border-t border-stage-line bg-stage-bg pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
       <IconButton
         variant="stage"
         icon="chevL"

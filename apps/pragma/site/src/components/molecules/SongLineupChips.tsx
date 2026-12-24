@@ -21,7 +21,7 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
   return (
     <section
       aria-label={t('catalog.defaultLineup')}
-      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-start gap-1 sm:min-h-19 sm:items-center sm:gap-2"
+      className="grid max-h-fit min-h-14 grow basis-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-start gap-1 sm:min-h-19 sm:items-center sm:gap-2"
     >
       <h2 className="m-0 text-label tracking-wider uppercase text-ink-soft font-medium">
         {t('catalog.defaultLineup')}

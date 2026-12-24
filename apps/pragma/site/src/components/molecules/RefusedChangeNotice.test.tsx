@@ -25,7 +25,7 @@ describe('the notice of a refused change', () => {
       <RefusedChangeNotice change={REFUSAL} onDismiss={onDismiss} onSendAgain={() => undefined} />,
     );
     expect(container.textContent).toContain('The server refused a change.');
-    expect(container.textContent).toContain('Tasks\nStrings\nTwo sets');
+    expect(container.textContent).toContain('Tasks · Strings\nTwo sets');
     expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith('key-1');

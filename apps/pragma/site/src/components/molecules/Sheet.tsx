@@ -30,7 +30,7 @@ const FOOTER_CLASS =
   'pb-[max(16px,env(safe-area-inset-bottom))]';
 const SCRIM_CLASS =
   'fixed inset-0 z-50 flex flex-col bg-scrim ' +
-  'pt-[calc(env(safe-area-inset-top)+var(--failure-notice-height,0px))]';
+  'pt-[calc(var(--top-inset)+var(--failure-notice-height,0px))]';
 const TOOL_TITLE_CLASS = 'font-sans text-heading text-ink';
 const RECORD_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
   regular: 'font-display text-title text-ink',

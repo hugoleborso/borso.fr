@@ -222,6 +222,12 @@ export function judgeServerError(change: KeptChange, status: number, now: number
   };
 }
 
+export interface SettledChange {
+  readonly change: KeptChange;
+  readonly response: Response;
+  readonly isSetAside: boolean;
+}
+
 export type Settlement = 'forget' | 'forget-restored' | 'keep-refusal' | 'refuse-restored';
 
 export interface SettledAnswer {

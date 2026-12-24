@@ -212,6 +212,11 @@
     --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
   }
 
+  :root,
+  dialog {
+    --top-inset: max(0px, calc(env(safe-area-inset-top) - var(--failure-notice-height, 0px)));
+  }
+
   html,
   body,
   #root {

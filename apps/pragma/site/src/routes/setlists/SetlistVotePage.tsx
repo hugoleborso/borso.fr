@@ -165,7 +165,10 @@ export function SetlistVotePage(): JSX.Element {
   return (
     <section
       data-fits-screen={isCardAlone ? true : undefined}
-      className={composeClassName('flex flex-col gap-4', isCardAlone ? 'min-h-0 flex-1' : 'pb-8')}
+      className={composeClassName(
+        'flex flex-col gap-4',
+        isCardAlone ? 'min-h-0 flex-1 [@media(height<38rem)]:gap-2' : 'pb-8',
+      )}
     >
       <PageHeader
         className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mb-0"
@@ -235,7 +238,7 @@ export function SetlistVotePage(): JSX.Element {
       {isBallotVisible && isDeck && songs.data !== undefined ? (
         <>
           <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
-          <div className="min-h-0 flex-1 px-4 sm:px-9">
+          <div className="grow px-4 sm:px-9">
             <VoteDeck
               songs={deckSongs}
               cardIndex={cardIndex}

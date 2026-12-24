@@ -15,6 +15,7 @@ import {
   selectNewlyOverdue,
   selectSettlement,
   selectWaitingChanges,
+  type SettledChange,
   type Settlement,
 } from './outbox.core';
 import { noteKeptRefusal } from './kept-refusal.store';
@@ -51,6 +52,7 @@ export interface OutboxSettings extends AttemptSettings {
 export interface Outbox {
   readonly subscribe: (listener: () => void) => () => void;
   readonly read: () => OutboxSnapshot;
+  readonly listWaiting: () => readonly KeptChange[];
   readonly readOnServer: () => OutboxSnapshot;
   readonly load: () => Promise<void>;
   readonly leave: (request: ChangeRequest) => Promise<Response> | null;
@@ -65,12 +67,6 @@ export interface Outbox {
   readonly whenAnsweredOrKept: (saving: Promise<unknown>) => Promise<void>;
   readonly onAlert: (listener: (alert: OutboxAlert) => void) => () => void;
   readonly onRootOutdated: (listener: (root: string) => void) => () => void;
-}
-
-interface SettledChange {
-  readonly change: KeptChange;
-  readonly response: Response;
-  readonly isSetAside: boolean;
 }
 
 // @FollowsBlueprint external-store-module
@@ -266,6 +262,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
   return {
     subscribe: queue.changed.add,
     read: queue.snapshot,
+    listWaiting: () => selectWaitingChanges(queue.changes(), settings.readMemberId()),
     readOnServer: () => EMPTY_OUTBOX,
     load: opening.whenDecided,
     leave: (request) => {

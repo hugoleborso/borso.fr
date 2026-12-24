@@ -61,16 +61,17 @@ export function selectNumberLabelKey(
   return isBarCapacity ? 'bars.capacity' : TYPED_NUMBER_LABEL_KEYS[name];
 }
 
-const LONGEST_TEXT_SHOWN_WHOLE = 80;
-const MOST_TEXTS_SHOWN_WHOLE = 2;
+const LONGEST_TEXT_SHOWN_WHOLE = 24;
+const MOST_LINES_SHOWN_WHOLE = 1;
 
 // @FollowsBlueprint core-decision
 export function isShortEnoughToShow(refused: readonly RefusedChange[]): boolean {
   const texts = refused.flatMap((change) => change.typedTexts);
+  const lines = texts.flatMap((text) => text.split('\n'));
   const numbers = refused.flatMap((change) => change.typedNumbers);
   return (
     refused.length <= 1 &&
-    texts.length + numbers.length <= MOST_TEXTS_SHOWN_WHOLE &&
+    lines.length + numbers.length <= MOST_LINES_SHOWN_WHOLE &&
     texts.join('').length <= LONGEST_TEXT_SHOWN_WHOLE
   );
 }

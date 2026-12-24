@@ -7,3 +7,7 @@ export function selectReadFailure(state: ReadFailure | undefined): ReadFailure |
   if (state?.status !== 'error') return null;
   return { status: state.status, error: state.error };
 }
+
+export function isLeftUnread(state: Pick<QueryState, 'status' | 'fetchStatus'>): boolean {
+  return state.status === 'pending' && state.fetchStatus === 'idle';
+}

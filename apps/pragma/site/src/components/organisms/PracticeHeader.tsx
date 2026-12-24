@@ -30,7 +30,7 @@ export function PracticeHeader(props: PracticeHeaderProps): JSX.Element {
     .filter((part) => part !== null)
     .join(LINE_SEPARATOR);
   return (
-    <PinnedHeader className="mb-0 flex flex-col">
+    <PinnedHeader className="mb-0 flex flex-col phone-landscape:absolute phone-landscape:top-[calc(-1*var(--page-header-height,0px))]">
       <div className="flex items-center justify-between gap-2">
         <BackLink to={props.sessionPath} label={props.sessionLabel} />
         <Menu

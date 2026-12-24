@@ -20,6 +20,8 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
   const numbers = change.typedNumbers.map(
     ({ name, values }) => `${t(selectNumberLabelKey(change.root, name))} ${values.join(', ')}`,
   );
+  const [firstTyped, ...otherLines] = [...change.typedTexts, ...numbers];
+  const firstLine = [...named, firstTyped].filter((part) => part !== undefined).join(' · ');
   return (
     <div className="flex items-start gap-2 pr-1 pl-4">
       <div className="min-w-0 flex-1 py-2">
@@ -28,7 +30,7 @@ export function RefusedChangeNotice(props: RefusedChangeNoticeProps): JSX.Elemen
           <RefusalReason answer={change.refusedWith} />
         </p>
         <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">
-          {[named.join(' · '), ...change.typedTexts, ...numbers].join('\n')}
+          {[firstLine, ...otherLines].join('\n')}
         </p>
       </div>
       {change.canSendAgain ? (

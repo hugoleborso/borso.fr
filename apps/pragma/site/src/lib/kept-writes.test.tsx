@@ -321,6 +321,71 @@ describe('a change made on the tasks screen', () => {
     },
   );
 
+  it('is on a list opened for the first time while it still waits on the disk', async () => {
+    const closed = await openApp(database, server);
+    setOnline(false);
+    server.isReachable = false;
+    act(() => closed.screen().remove.mutate({ id: 'task-1' }));
+    await settle();
+    closed.close();
+    localStorage.clear();
+
+    setOnline(true);
+    server.isReachable = true;
+    const handle = server.handle;
+    server.handle = async (request) => {
+      const isRead = request.method === 'GET';
+      const answer = isRead ? await handle(request) : null;
+      await new Promise((resolve) => setTimeout(resolve, isRead ? 300 : 100));
+      return answer ?? (await handle(request));
+    };
+    database.goSilent();
+    const reopened = await openApp(database, server);
+    await settle(20);
+    database.answerAgain();
+    await settle(10_000);
+    expect(server.tasks.size).toBe(0);
+    expect(reopened.titles()).toEqual([]);
+  });
+
+  it('is on the first answer of its list, which opens after one read', async () => {
+    const app = await openApp(database, server);
+    server.tasks.set('task-2', { id: 'task-2', title: 'Strings' });
+    const handle = server.handle;
+    server.handle = async (request) => {
+      if (request.method !== 'GET') await new Promise((resolve) => setTimeout(resolve, 60_000));
+      return await handle(request);
+    };
+    const { taskKeys } = await import('./queries/tasks.queries');
+    act(() => app.screen().remove.mutate({ id: 'task-1' }));
+    act(() => app.screen().update.mutate({ id: 'task-2', title: 'New strings' }));
+    await settle();
+    act(() => void app.queryClient.resetQueries({ queryKey: taskKeys.list() }));
+    await settle();
+
+    expect(server.tasks.size).toBe(2);
+    expect(app.titles()).toEqual(['New strings']);
+    await settle(200_000);
+    expect(app.titles()).toEqual(['New strings']);
+    expect(server.tasks.size).toBe(1);
+  });
+
+  it('lets the list it is made on open, when the first read of that list was on its way', async () => {
+    const handle = server.handle;
+    server.handle = async (request) => {
+      const answer = await handle(request);
+      const isRead = request.method === 'GET';
+      await new Promise((resolve) => setTimeout(resolve, isRead ? 2_000 : 100));
+      return answer;
+    };
+    const app = await openApp(database, server);
+    expect(app.titles()).toBeUndefined();
+    act(() => app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Strings' }));
+    await settle(10_000);
+
+    expect(app.titles()).toEqual(['Old title', 'Strings']);
+  });
+
   it('shows the saved copy while a read fails on the network, and reads again by itself', async () => {
     const app = await openApp(database, server);
     server.isReachable = false;

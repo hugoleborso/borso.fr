@@ -10,7 +10,7 @@ const STRIP_CLASS =
   '*:pointer-events-auto lg:right-9 lg:bottom-6 lg:left-auto lg:bg-none lg:px-0 lg:pt-0 while-typing:hidden';
 
 const ROOM_CLASS =
-  'h-16 shrink-0 in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))] lg:h-16 lg:in-data-fits-screen:h-16';
+  'h-16 shrink-0 in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))] lg:h-20 lg:in-data-fits-screen:h-20';
 
 // @FollowsBlueprint atom-plain
 export function BottomActions({ children }: BottomActionsProps): JSX.Element {
