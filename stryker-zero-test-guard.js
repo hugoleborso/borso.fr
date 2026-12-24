@@ -1,4 +1,8 @@
+import { strykerPlugins as vitestRunnerPlugins } from '@stryker-mutator/vitest-runner';
+
 export const ZERO_TEST_GUARD_REPORTER = 'zero-test-guard';
+
+export const EVERY_SUITE_LOADS_RUNNER = 'vitest-every-suite-loads';
 
 const SURVIVED = 'Survived';
 
@@ -50,6 +54,28 @@ class ZeroTestGuardReporter {
   }
 }
 
+function listSuitesThatFailedToLoad(files) {
+  return files
+    .filter((file) => file.result?.state === 'fail' && file.tasks.length === 0)
+    .map((file) => `${file.name}: ${file.result.errors?.[0]?.message}`);
+}
+
+function createEverySuiteLoadsRunner(injector) {
+  const [vitestRunner] = vitestRunnerPlugins;
+  const runner = injector.injectFunction(vitestRunner.factory);
+  const dryRun = runner.dryRun.bind(runner);
+  runner.dryRun = async (options) => {
+    const result = await dryRun(options);
+    const unloaded = listSuitesThatFailedToLoad(runner.ctx.state.getFiles());
+    if (unloaded.length === 0) return result;
+    const errorMessage = `${unloaded.length} suite(s) failed to load, and Stryker drops them without a word. See docs/dantotsus/the-dry-run-that-passed-on-41-tests-of-1374.md. First: ${unloaded[0]}`;
+    return { status: 'error', errorMessage };
+  };
+  return runner;
+}
+createEverySuiteLoadsRunner.inject = ['$injector'];
+
 export const strykerPlugins = [
+  { kind: 'TestRunner', name: EVERY_SUITE_LOADS_RUNNER, factory: createEverySuiteLoadsRunner },
   { kind: 'Reporter', name: ZERO_TEST_GUARD_REPORTER, injectableClass: ZeroTestGuardReporter },
 ];

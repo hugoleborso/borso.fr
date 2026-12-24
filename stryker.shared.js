@@ -2,7 +2,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ZERO_TEST_GUARD_REPORTER } from './stryker-zero-test-guard.js';
+import { EVERY_SUITE_LOADS_RUNNER, ZERO_TEST_GUARD_REPORTER } from './stryker-zero-test-guard.js';
 
 const MUTANT_TIMEOUT_MILLISECONDS = 8000;
 
@@ -39,7 +39,7 @@ function sandboxOutsideTheWorkspace() {
 export function defineStrykerConfig({ mutate, vitest }) {
   return {
     packageManager: 'pnpm',
-    testRunner: 'vitest',
+    testRunner: EVERY_SUITE_LOADS_RUNNER,
     plugins: ['@stryker-mutator/vitest-runner', ZERO_TEST_GUARD_PLUGIN],
     reporters: ['progress-append-only', 'clear-text', ZERO_TEST_GUARD_REPORTER],
     clearTextReporter: { reportTests: false },

@@ -7,7 +7,7 @@ related-pr: https://github.com/hugoleborso/borso.fr/pull/76
 fix-commit: n/a (two settings that must stay as they are)
 time-to-detect: hours (both failures name something other than Stryker)
 tags: [stryker, pnpm, mutation-testing, cdk, vendor-quirk]
-summary: 'Stryker under pnpm must name its runner plugin and keep its sandbox outside the workspace; a `globalSetup` outside the workspace is absent from the sandbox.'
+summary: 'Stryker under pnpm must name its runner plugin and keep its sandbox outside the workspace; a `globalSetup` outside the workspace is absent from the sandbox, and a `setupFiles` entry outside it needs `server.fs.strict: false`.'
 triggers:
   paths:
     - 'stryker.shared.js'
@@ -15,6 +15,7 @@ triggers:
   output:
     - 'ERR_LOAD_URL'
     - 'No TestRunner plugin'
+    - 'suite\(s\) failed to load, and Stryker drops them'
     - '\.stryker-tmp/sandbox'
     - "Cannot find package 'vitest' imported from .*sandbox-"
 ---
@@ -126,6 +127,22 @@ sends you looking for a missing file rather than a moved root.
 `globalSetup`, via `vitest: { configFile: 'vitest.mutation.config.ts' }` — the
 shape `apps/pragma` already uses for a different reason. The mutation run needs
 only the pure suites, and those need no global setup.
+
+### A `setupFiles` entry outside the workspace is refused by Vite
+
+_Added 2026-12-24, from the sweep of PR #573._ Pragma and Talos load
+`@borso/shared/build/jsdom-missing-apis` as a setup file. It resolves to
+`packages/shared`, outside the sandbox under `/tmp`, and Vite's file server
+refuses a file outside its root:
+
+```
+Error: Cannot find module '/@fs/home/user/borso.fr/packages/shared/build/jsdom-missing-apis.setup.js'
+```
+
+The same config passes when Vitest runs in the workspace itself. Set
+`server: { fs: { strict: false } }` beside `test` in the project of
+`vitest.mutation.config.ts` (measured on both apps). See
+[the dantotsu](../dantotsus/the-dry-run-that-passed-on-41-tests-of-1374.md).
 
 Two other things in the same area, both real:
 
