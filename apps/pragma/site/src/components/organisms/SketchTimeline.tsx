@@ -32,6 +32,7 @@ export interface SketchTimelineProps {
 }
 
 const ROW_CLASS = 'border-t border-rule';
+const LANE_LABEL_CLASS = `flex scroll-mt-(--page-header-height,0px) scroll-mb-36 items-center gap-0.5 ${ROW_CLASS}`;
 const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
 const DRAG_MODIFIERS = [keepOnTimeline];
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
@@ -85,8 +86,9 @@ export function SketchTimeline({
     const clips = timeline.lanes.flatMap((lane) => lane.clips);
     const clip = clips.find((candidate) => candidate.id === event.active.id);
     if (clip === undefined) return;
-    const overLaneId = event.over === null ? null : String(event.over.id);
-    const position = selectDroppedClip(clip, event.delta.x, overLaneId);
+    const laneId = String(event.over?.id ?? clip.laneId);
+    document.getElementById(laneId)?.scrollIntoView({ block: 'nearest' });
+    const position = selectDroppedClip(clip, event.delta.x, laneId);
     if (position === null) return;
     onClipMoved(clip.id, position);
   };
@@ -108,7 +110,7 @@ export function SketchTimeline({
       >
         <li aria-hidden="true" />
         {timeline.lanes.map((lane) => (
-          <li key={lane.id} className={composeClassName('flex items-center gap-0.5', ROW_CLASS)}>
+          <li key={lane.id} id={lane.id} className={LANE_LABEL_CLASS}>
             <Button
               icon="edit"
               variant="quiet"

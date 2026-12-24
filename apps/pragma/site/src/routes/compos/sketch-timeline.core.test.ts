@@ -89,8 +89,8 @@ describe('selectDroppedClip', () => {
     });
   });
 
-  it('keeps the lane when dropped outside every lane, and stops at 0:00', () => {
-    expect(selectDroppedClip(clip, -40 * PIXELS_PER_SECOND, null)).toEqual({
+  it('stops at 0:00', () => {
+    expect(selectDroppedClip(clip, -40 * PIXELS_PER_SECOND, 'lane-a')).toEqual({
       laneId: 'lane-a',
       offsetSeconds: 0,
     });

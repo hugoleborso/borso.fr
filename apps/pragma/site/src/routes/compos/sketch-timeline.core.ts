@@ -105,9 +105,8 @@ export function projectSketchTimeline(
 export function selectDroppedClip(
   clip: ClipPosition,
   deltaXPixels: number,
-  overLaneId: string | null,
+  laneId: string,
 ): ClipPosition | null {
-  const laneId = overLaneId ?? clip.laneId;
   const offsetSeconds = snapOffsetSeconds(clip.offsetSeconds + deltaXPixels / PIXELS_PER_SECOND);
   if (laneId === clip.laneId && offsetSeconds === clip.offsetSeconds) return null;
   return { laneId, offsetSeconds };

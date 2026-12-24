@@ -47,6 +47,8 @@ export function VoteClosePanel({
     proposal.map((tally) => tally.songId),
   );
   const [shownPart, setShownPart] = useState<ProposalPart>('kept');
+  const move = (from: number, target: number): void =>
+    setKeptSongIds(arrayMove([...keptSongIds], from, target));
   const { drop } = useDroppedOrder(keptSongIds, setKeptSongIds);
   const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
@@ -100,12 +102,8 @@ export function VoteClosePanel({
                       position={position}
                       isFirst={position === 0}
                       isLast={position === keptSongIds.length - 1}
-                      onMoveUp={() =>
-                        setKeptSongIds(arrayMove([...keptSongIds], position, position - 1))
-                      }
-                      onMoveDown={() =>
-                        setKeptSongIds(arrayMove([...keptSongIds], position, position + 1))
-                      }
+                      onMoveUp={() => move(position, position - 1)}
+                      onMoveDown={() => move(position, position + 1)}
                       onRemove={() =>
                         setKeptSongIds(keptSongIds.filter((candidate) => candidate !== songId))
                       }
