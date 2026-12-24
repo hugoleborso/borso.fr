@@ -59,7 +59,7 @@ export function SetlistHeaderActions({
 
   const confirmDeletion = (): void => {
     setIsConfirmingDeletion(false);
-    deleteSetlist.mutateAsync({ setlistId }).then(onDeleted, () => undefined);
+    deleteSetlist.mutate({ setlistId }, { onSuccess: onDeleted });
   };
 
   return (
@@ -132,17 +132,17 @@ export function SetlistHeaderActions({
       )}
 
       {renameSetlist.isError ? (
-        <p className="text-danger text-meta" role="alert">
+        <p className="order-last basis-full text-danger text-meta" role="alert">
           {t('setlist.failure.rename')}
         </p>
       ) : null}
       {setVoteStatus.isError ? (
-        <p className="text-danger text-meta" role="alert">
+        <p className="order-last basis-full text-danger text-meta" role="alert">
           {t('setlist.failure.openVote')}
         </p>
       ) : null}
       {deleteSetlist.isError ? (
-        <p className="text-danger text-meta" role="alert">
+        <p className="order-last basis-full text-danger text-meta" role="alert">
           {t('setlist.failure.delete')}
         </p>
       ) : null}

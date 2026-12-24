@@ -71,7 +71,9 @@ export function PageHeader({
           )}
         </div>
         {actions !== undefined && actions !== null && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 has-[[role=alert]]:contents">
+            {actions}
+          </div>
         )}
       </div>
       {children === undefined ? null : (

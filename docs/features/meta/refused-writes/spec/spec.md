@@ -28,6 +28,7 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 - An overview of Talos read again while a write is pending misses that write until the next read, as before.
 - The time axis of a sketch, which scrolls sideways. The branch `claude/screens-as-component-tests-179808611916425` rewrites that rule for every screen of Pragma.
 - The « API 500 » of the admin corrections of Last Loop Lepin, and the identifiers a screen reader hears when a row of Pragma is dropped. Both are older and need new wording, which is the operator's call.
+- What is typed in the same sheet after Save, before the server answers. The sheet closes on the saved text, as before.
 - Where a setlist's refusal is written. It sits above the first song, so it is out of sight on a phone when the member acts low in a long list. It is older, and its place is the operator's call.
 - The setlist dialog of a session opened for the first time while a detach waits. It reads the state before the detach, as before.
 - The sizes a screen must fit, asked of the operator.

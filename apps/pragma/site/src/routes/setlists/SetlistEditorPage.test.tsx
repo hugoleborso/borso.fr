@@ -1,11 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -51,8 +53,9 @@ const ENTRIES = [entry(0, TAKE_FIVE_ID, null), entry(1, SO_WHAT_ID, 'Dm')];
 
 const activeStubs: FetchStub[] = [];
 
-function stubSetlistApi(): void {
+function stubSetlistApi(deletion?: Promise<Response>): FetchStub {
   const stub = stubFetch(async (request) => {
+    if (request.method === 'DELETE' && deletion !== undefined) return await deletion;
     const path = new URL(request.url).pathname;
     if (path === `/api/setlists/${SETLIST_ID}`) return jsonResponse({ setlist: SETLIST });
     if (path === `/api/setlists/${SETLIST_ID}/entries`) return jsonResponse({ entries: ENTRIES });
@@ -60,6 +63,14 @@ function stubSetlistApi(): void {
     return jsonResponse({ error: 'not-stubbed' }, 404);
   });
   activeStubs.push(stub);
+  return stub;
+}
+
+async function deleteFromTheMenu(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Delete/u }));
+  const dialog = within(screen.getByRole('alertdialog'));
+  fireEvent.click(dialog.getByRole('button', { name: /Delete/u }));
 }
 
 function renderEditorPage(): void {
@@ -67,7 +78,17 @@ function renderEditorPage(): void {
     <QueryClientProvider client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
-          <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
+          <Route
+            path="/setlists/:setlistId"
+            element={
+              <>
+                <Link to="/tasks">Leave</Link>
+                <SetlistEditorPage />
+              </>
+            }
+          />
+          <Route path="/setlists" element={<p>All setlists</p>} />
+          <Route path="/tasks" element={<p>All tasks</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -106,6 +127,23 @@ describe('the setlist editor page', () => {
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it.each([
+    ['opens the setlists once the deletion is accepted', false, 200, 'All setlists'],
+    ['leaves a member where they went before the answer', true, 200, 'All tasks'],
+    ['says a refused deletion', false, 500, /was not deleted/u],
+  ])('%s', async (_name, isLeaving, status, shown) => {
+    const answer = deferred<Response>();
+    const stub = stubSetlistApi(answer.promise);
+    renderEditorPage();
+    await deleteFromTheMenu();
+    await waitFor(() => expect(stub.calls.some((call) => call.method === 'DELETE')).toBe(true));
+    if (isLeaving) fireEvent.click(screen.getByText('Leave'));
+    answer.resolve(jsonResponse({}, status));
+    await flushTasks();
+
+    expect(await screen.findByText(shown)).toBeTruthy();
   });
 
   it('copies the running order with each key, and says so', async () => {
