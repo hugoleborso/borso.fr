@@ -229,11 +229,9 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         >
           {t('practice.takesTitle')}
         </h2>
-        <div
-          // eslint-disable-next-line borso/no-vertical-scroll-container -- the takes, the one list of a page that does not scroll
-          className="min-h-15 overflow-y-auto overscroll-contain"
-        >
+        <div className="flex min-h-15 flex-col">
           <TakeList
+            isMovedByPage={false}
             page="session"
             rows={takeRows}
             sessions={sessionsQuery.data?.sessions ?? NO_ROWS}

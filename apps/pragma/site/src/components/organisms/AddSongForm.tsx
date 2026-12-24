@@ -26,6 +26,7 @@ import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Input } from '../atoms/Input';
+import { ScrollList } from '../atoms/ScrollList';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
@@ -91,7 +92,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       {hits.length === 0 ? null : (
         <section className="flex flex-col gap-1">
           <h2 className={LABEL_CLASS}>{t('setlist.addSongsFromService')}</h2>
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ScrollList isMovedByPage className="flex flex-col">
             {hits.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
@@ -103,7 +104,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
                 />
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </section>
       )}
       <label className={LABEL_CLASS} htmlFor="add-song-artist">

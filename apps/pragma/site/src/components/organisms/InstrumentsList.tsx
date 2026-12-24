@@ -22,6 +22,7 @@ import type { JSX } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 import { ListRow } from '../molecules/ListRow';
 import { restrictToVerticalAxis } from './setlist-editor.utils';
@@ -135,11 +136,11 @@ export function InstrumentsList({
       onDragEnd={commitDragReorder}
     >
       <SortableContext items={rows.map((row) => row.id)} strategy={verticalListSortingStrategy}>
-        <ul className="flex flex-col gap-1.5" aria-label={listLabel}>
+        <ScrollList isMovedByPage className="flex flex-col gap-1.5" label={listLabel}>
           {rows.map((row) => (
             <InstrumentRow key={row.id} row={row} {...rowProps} />
           ))}
-        </ul>
+        </ScrollList>
       </SortableContext>
     </DndContext>
   );

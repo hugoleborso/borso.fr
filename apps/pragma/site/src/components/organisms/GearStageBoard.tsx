@@ -39,6 +39,7 @@ import {
 import type { PageHeaderBack } from '../molecules/PageHeader';
 import { PinnedControls } from '../atoms/PinnedControls';
 import { SceneStage } from '../atoms/SceneStage';
+import { ScrollList } from '../atoms/ScrollList';
 import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StageChannelList } from '../molecules/StageChannelList';
 import { StageGearRow } from '../molecules/StageGearRow';
@@ -163,7 +164,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     rows.length === 0 ? (
       <EmptyState icon="clipboard">{t('gear.stage.nothing')}</EmptyState>
     ) : (
-      <ul className="m-0 list-none p-0">
+      <ScrollList isMovedByPage>
         {rows.map((item) => (
           <StageGearRow
             key={item.id}
@@ -175,7 +176,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
             onInstalledChange={(isInstalled) => onChange({ id: item.id, isInstalled })}
           />
         ))}
-      </ul>
+      </ScrollList>
     );
   const channelRows = listChannelRows(items);
   const consoleNote = findConsoleNote(items);

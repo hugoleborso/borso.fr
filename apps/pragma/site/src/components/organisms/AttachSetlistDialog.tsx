@@ -13,6 +13,7 @@ import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { isPracticeSetlist } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
 
@@ -86,7 +87,7 @@ export function AttachSetlistDialog({
       {!setlistsQuery.isLoading && candidates.length === 0 ? (
         <p className="text-meta text-ink-soft">{t('setlist.attach.empty')}</p>
       ) : null}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ScrollList className="flex flex-col gap-2">
         {candidates.map((setlist) => (
           <li key={setlist.id}>
             <ListRow
@@ -104,7 +105,7 @@ export function AttachSetlistDialog({
             </ListRow>
           </li>
         ))}
-      </ul>
+      </ScrollList>
     </Sheet>
   );
 }

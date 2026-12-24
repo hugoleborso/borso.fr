@@ -1,6 +1,7 @@
 /** @Feature audience-voting */
 
 import type { JSX } from 'react';
+import { ScrollList } from '../atoms/ScrollList';
 import { PoolSongRow } from '../molecules/PoolSongRow';
 import { useCastVote, useRetractVote } from '../../lib/queries/audience.queries';
 
@@ -47,7 +48,7 @@ export function AudienceVoteList({
   };
 
   return (
-    <ul className="list-none p-0 m-0 flex flex-col gap-2">
+    <ScrollList isMovedByPage className="flex flex-col gap-2">
       {pool.map((entry) => {
         const isChosen = ownVotes.includes(entry.songId);
         return (
@@ -64,6 +65,6 @@ export function AudienceVoteList({
           </li>
         );
       })}
-    </ul>
+    </ScrollList>
   );
 }

@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
 
@@ -28,7 +29,7 @@ export function PracticeSongListSheet(props: PracticeSongListSheetProps): JSX.El
   const title = t('practice.songListTitle');
   return (
     <Sheet title={title} label={title} onClose={props.onClose}>
-      <ol className="m-0 flex list-none flex-col divide-y divide-rule p-0">
+      <ScrollList isOrdered className="flex flex-col divide-y divide-rule">
         {props.songs.map((song, index) => {
           const isCurrent = index === props.currentIndex;
           return (
@@ -63,7 +64,7 @@ export function PracticeSongListSheet(props: PracticeSongListSheetProps): JSX.El
             </li>
           );
         })}
-      </ol>
+      </ScrollList>
     </Sheet>
   );
 }

@@ -24,6 +24,9 @@
     "./observability/thrown-value": "./observability/thrown-value.core.ts",
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
+    "./interface/design-system": "./interface/design-system.types.ts",
+    "./interface/marked-scrolling.css": "./interface/marked-scrolling.css",
+    "./interface/screen-walk": "./interface/screen-walk.types.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {
@@ -32,7 +35,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:full-suite": "vitest run",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:screens": "vitest run --config vitest.browser.config.ts"
   },
   "dependencies": {
     "@aws-sdk/client-sesv2": "catalog:",
@@ -48,10 +52,17 @@
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@types/web-push": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

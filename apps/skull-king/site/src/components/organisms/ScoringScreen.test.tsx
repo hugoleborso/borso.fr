@@ -12,7 +12,7 @@ beforeEach(() => {
 describe('ScoringScreen', () => {
   it('makes the result cards the items of one list', () => {
     const list = getNamed('section', 'Hugo').closest('ul');
-    expect(list?.className).toContain('overflow-y-auto');
+    expect(list?.getAttribute('data-scrolls')).toBe('list');
     expect(
       [...(list?.children ?? [])].map((item) => item.firstElementChild?.getAttribute('aria-label')),
     ).toEqual(['Anne', 'Bart', 'Cleo', 'Dora', 'Elie', 'Fred', 'Gina', 'Hugo']);

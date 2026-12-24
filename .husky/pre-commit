@@ -246,8 +246,7 @@ if is_in_scope '^. (packages/shared/package\.json|scripts/quality/(check-)?share
   queue_node_check shared-package-admission '.' scripts/quality/check-shared-package-admission.ts
 fi
 
-# No new or edited interface text is longer than the limit. Reads the staged
-# edits only.
+# No interface text is longer than the limit. Reads every staged catalogue.
 # Earning the run: it would have run on 26 of the last 100 commits (measured
 # 2026-12-23), and the operator corrected long text on more than one feature.
 queue_node_check copy-length '^[AM] apps/[^/]+/site/src/i18n/(.+/)?[^/]+\.json$' \

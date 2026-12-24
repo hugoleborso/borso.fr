@@ -27,7 +27,7 @@ export function SongChordPreview({ chordText }: SongChordPreviewProps): JSX.Elem
         onClick={() => setIsViewerOpen(true)}
       />
       {isViewerOpen ? (
-        <TextViewerSheet name={t('catalog.previewTitle')} onClose={() => setIsViewerOpen(false)}>
+        <TextViewerSheet title={t('catalog.previewTitle')} onClose={() => setIsViewerOpen(false)}>
           {conversion.hasChords ? null : (
             <p className="m-0 pb-3 text-meta text-ink-soft">{t('catalog.chordsNoChords')}</p>
           )}

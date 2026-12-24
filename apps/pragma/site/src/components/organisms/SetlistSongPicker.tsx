@@ -14,6 +14,7 @@ import {
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
+import { ScrollList } from '../atoms/ScrollList';
 import { AddSongsSearchBar } from './AddSongsSearchBar';
 import { PickableSongRow } from '../molecules/PickableSongRow';
 import { SectionTabs } from '../molecules/SectionTabs';
@@ -206,7 +207,7 @@ function SetlistSongPickerContent({
       ),
       body: (
         <>
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ScrollList className="flex flex-col">
             {rows.map((row) => (
               <li key={row.song.id}>
                 <PickableSongRow
@@ -226,7 +227,7 @@ function SetlistSongPickerContent({
             {emptyMessageKey === null ? null : (
               <li className="px-1 py-4 text-meta text-ink-soft">{t(emptyMessageKey)}</li>
             )}
-          </ul>
+          </ScrollList>
           {isSearchingService ? (
             <SongSearchHits
               typedTitle={query.trim()}

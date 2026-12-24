@@ -36,8 +36,8 @@ otherwise.
 
 1. **No unnecessary text, and never a long one.** A text stays only when the
    screen loses information or an action without it. No interface text passes 80
-   characters, about two lines on a phone. Legal texts and messages no screen
-   draws are the exceptions, listed with their reason in `LONG_BY_DESIGN` of
+   characters, about two lines on a phone. Legal texts, the rules of a game
+   opened in a viewer and messages no screen draws are the exceptions, listed with their reason in `LONG_BY_DESIGN` of
    `scripts/pr/copy-length.core.ts`.
 2. **No scroll, except through one list of the same elements.** The page, a
    sheet, a dialog and a form all fit, down and sideways, at 375 by 667 pixels
@@ -46,9 +46,19 @@ otherwise.
 
    One other thing may scroll: a long text the reader opens on purpose, in a
    viewer dedicated to that text (operator, 2026-12-23). The viewer holds the
-   text, the controls that act on it and the way out, nothing else, and carries `data-text-viewer` so the
-   measure knows it. A long text among other content shows its first lines and
-   opens the viewer on a tap.
+   text, the controls that act on it and the way out, nothing else. A long text
+   among other content shows its first lines and opens the viewer on a tap.
+
+   Only a component marked `data-scrolls` scrolls
+   ([ADR-2026-12-24T0108](../adr/2026-12-24T0108-scrolling-is-a-marked-component-property.md)).
+   An atom or a molecule carries the mark, and an organism or a route composes
+   `ScrollList`, `TextViewer` or `Sheet`. The kinds are `list`, `text`, `field`
+   for a text field, and `short-phone` for a frame that scrolls only under 667
+   pixels high. `packages/shared/interface/marked-scrolling.css` gives the
+   scroll. On a screen whose bars stay pinned the page may carry the one list,
+   marked `data-scrolls-with-page`, and everything but that list still fits.
+   Copy `atom-scroll-list`, `molecule-text-viewer`, `atom-marked-sheet`,
+   `design-system-file` and `test-screen-walk`.
 
 One screen is exempt from the second rule: the concert ticket of pragma's public
 landing, which scrolls under its large poster. The operator designed it that way
@@ -280,10 +290,17 @@ browser then shows a keyboard ring after a tap.
 - `reviewer` checks that every screen holds together at 375 pixels, using
   `agent-browser` for anything measurable and `scripts/phone.sh` for anything
   touched, because a synthetic click is not a tap.
-- `script:scripts/pr/check-copy-length.ts` fails a change that adds or edits an
-  interface text longer than 80 characters. It reads the staged catalogues on
-  commit and the branch's in CI, so an older long text passes until someone
-  edits it.
+- `script:scripts/pr/check-copy-length.ts` fails while any catalogue holds an
+  interface text longer than 80 characters.
+- `script:scripts/quality/walk-screens.ts` opens every screen and sheet
+  `apps/<app>/test/screen-walk.ts` names, at both sizes, with the seeded data
+  and again with long texts, and fails when anything unmarked scrolls or a
+  declared route is not named. It starts the whole application, so it runs by
+  hand and never in CI.
+- `oxlint:borso/scroll-marks-in-shared-pieces` rejects `data-scrolls` outside an
+  atom or a molecule, a kind the style sheet does not know, and a line-level
+  exception to the scroll rules. `unconvertedApps` in `.oxlintrc.json` names the
+  applications that still follow the rule before the mark.
 - `script:scripts/hooks/checks/screen-fits.core.ts` measures the page after
   every `agent-browser screenshot` and tells the agent when it scrolls for
   anything but one list.

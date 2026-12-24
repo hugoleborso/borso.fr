@@ -218,7 +218,7 @@ function swipeChart(
   toX: number,
   startTarget?: Element,
 ): void {
-  const body = container.querySelector('dialog > div.overflow-y-auto');
+  const body = container.querySelector('dialog > [data-scrolls=text]');
   if (body === null) throw new TypeError('no scene body');
   act(() => {
     (startTarget ?? body).dispatchEvent(touchAt('touchstart', fromX, 300));
@@ -299,7 +299,7 @@ describe('SetlistScenePage', () => {
   it('marks the part of the scene that scrolls as the viewer of its chart', () => {
     const scrollBody = container.querySelector('dialog [style*="font-size"]');
     expect(scrollBody?.textContent).toContain('Take five');
-    expect(scrollBody?.matches('[data-text-viewer]')).toBe(true);
+    expect(scrollBody?.matches('[data-scrolls=text]')).toBe(true);
   });
 
   it('renders the chart of the song being played', () => {
@@ -378,7 +378,7 @@ describe('SetlistScenePage', () => {
   });
 
   it('forgets a swipe the browser cancelled', () => {
-    const body = container.querySelector('dialog > div.overflow-y-auto');
+    const body = container.querySelector('dialog > [data-scrolls=text]');
     act(() => {
       body?.dispatchEvent(touchAt('touchstart', 300, 300));
       body?.dispatchEvent(touchAt('touchcancel', 300, 300));

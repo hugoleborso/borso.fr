@@ -1,0 +1,21 @@
+[data-scrolls='list']:not([data-scrolls-with-page]),
+[data-scrolls='text'],
+[data-scrolls='field'] {
+  overflow-y: auto;
+}
+
+[data-scrolls='list'][data-scrolls-sideways],
+[data-scrolls='text'][data-scrolls-sideways] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+@media (height < 667px) {
+  [data-scrolls='short-phone'] {
+    overflow-y: auto;
+  }
+}
+
+:root[data-short-screen] [data-scrolls='short-phone'] {
+  overflow-y: auto;
+}

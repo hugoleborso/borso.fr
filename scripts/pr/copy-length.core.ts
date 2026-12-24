@@ -11,10 +11,9 @@ export interface Catalogue {
   readonly [key: string]: string | Catalogue;
 }
 
-export interface CatalogueChange {
+export interface CatalogueFile {
   readonly path: string;
-  readonly before: Catalogue;
-  readonly after: Catalogue;
+  readonly texts: Catalogue;
 }
 
 export interface LongCopy {
@@ -37,6 +36,17 @@ export const LONG_BY_DESIGN: readonly LongByDesign[] = [
     keyPrefix: 'sketch.drag.instructions',
     because: 'read by a screen reader, never drawn',
   },
+  {
+    app: 'pragma',
+    keyPrefix: 'common.offlineHint',
+    because: 'the rework of how pragma saves rewrites this sentence',
+  },
+  {
+    app: 'archipel',
+    keyPrefix: 'settings.rules.',
+    because: 'the rules of the game, opened on purpose',
+  },
+  { app: 'banana-rush', keyPrefix: 'rules.', because: 'the rules of the game, opened on purpose' },
   { app: 'talos', keyPrefix: 'scan.prompt', because: 'a prompt pasted to an agent' },
 ];
 
@@ -56,23 +66,21 @@ export function measureCopy(text: string): number {
 }
 
 export function selectLongCopy(
-  change: CatalogueChange,
+  { path, texts }: CatalogueFile,
   longByDesign: readonly LongByDesign[],
 ): LongCopy[] {
-  const prefixes = longByDesign.filter(({ app }) => change.path.startsWith(`apps/${app}/`));
-  const before = new Map(listTexts(change.before));
-  return listTexts(change.after)
-    .filter(([key, text]) => before.get(key) !== text)
+  const prefixes = longByDesign.filter(({ app }) => path.startsWith(`apps/${app}/`));
+  return listTexts(texts)
     .filter(([key]) => !prefixes.some(({ keyPrefix }) => key.startsWith(keyPrefix)))
-    .map(([key, text]) => ({ path: change.path, key, length: measureCopy(text) }))
+    .map(([key, text]) => ({ path, key, length: measureCopy(text) }))
     .filter(({ length }) => length > LONGEST_COPY);
 }
 
 export function describeLongCopy(long: readonly LongCopy[]): string {
   const lines = long.map(({ path, key, length }) => `  ${path} › ${key}: ${length} characters`);
-  return `[copy-length] This change writes text longer than ${LONGEST_COPY} characters:
+  return `[copy-length] The catalogues hold text longer than ${LONGEST_COPY} characters:
 ${lines.join('\n')}
 No screen carries long or unnecessary text (docs/standards/05-frontend-architecture.md, *Product invariants*).
-Delete the sentence if the screen works without it, else say it shorter. A legal text or a message
-that no screen draws goes in LONG_BY_DESIGN in scripts/pr/copy-length.core.ts, with its reason.`;
+Delete the sentence if the screen works without it, else say it shorter. A legal text, the rules of a
+game opened in a viewer or a message that no screen draws goes in LONG_BY_DESIGN in scripts/pr/copy-length.core.ts, with its reason.`;
 }

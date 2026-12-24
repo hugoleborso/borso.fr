@@ -460,7 +460,7 @@ describe('the gear page of a concert', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Show Console' }));
       expect(screen.queryByRole('dialog')).toBeNull();
       const card = screen.getByRole('article', { name: 'Console' });
-      const scrolling = card.parentElement?.querySelectorAll('[class*="overflow-y-auto"]');
+      const scrolling = card.parentElement?.querySelectorAll('[data-scrolls]');
       expect([...(scrolling ?? [])].map((list) => list.tagName)).toEqual(['UL']);
       expect(card.parentElement?.className).toContain('max-h-');
     });

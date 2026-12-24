@@ -60,8 +60,7 @@ export function EntryCorrectionSheet({
 
   return (
     <Sheet
-      label={t('scores.correction', { name: player.name, round: round.number })}
-      closeLabel={t('common.close')}
+      title={t('scores.correction', { name: player.name, round: round.number })}
       onClose={onClose}
     >
       <div className="flex items-center gap-2.5">

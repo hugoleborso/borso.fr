@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollList } from '../atoms/ScrollList';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import type { IndexSession, SetlistIndexRow } from '../../lib/setlist-index.core';
 import { SetlistSummaryRow } from '../molecules/SetlistSummaryRow';
@@ -19,7 +20,7 @@ export function SetlistCatalogList({ rows }: SetlistCatalogListProps): JSX.Eleme
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ScrollList isMovedByPage className="flex flex-col gap-2">
       {rows.map((row) => (
         <li key={row.id}>
           <SetlistSummaryRow
@@ -31,7 +32,7 @@ export function SetlistCatalogList({ rows }: SetlistCatalogListProps): JSX.Eleme
           />
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }
 

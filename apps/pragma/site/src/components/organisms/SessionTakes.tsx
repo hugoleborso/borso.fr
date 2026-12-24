@@ -2,6 +2,7 @@
 
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollList } from '../atoms/ScrollList';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTakesOfSession } from '../../lib/queries/takes.queries';
@@ -67,7 +68,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
         <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
       ) : null}
       {groups.length === 0 ? null : (
-        <ul aria-label={t('sessions.takesTitle')} className="m-0 flex list-none flex-col gap-3 p-0">
+        <ScrollList isMovedByPage label={t('sessions.takesTitle')} className="flex flex-col gap-3">
           {groups.map((group) => {
             const song = songsById.get(group.songId);
             return (
@@ -90,7 +91,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
               </li>
             );
           })}
-        </ul>
+        </ScrollList>
       )}
       {selectedTake === null ? null : (
         <TakeSheet

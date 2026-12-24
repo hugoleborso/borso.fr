@@ -95,6 +95,7 @@
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
         "test/**/*.ts",
+        "site/src/components/design-system.setup.ts",
         "vitest.mutation.config.ts"
       ],
       "project": [

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LONG_BY_DESIGN, selectLongCopy } from '../../../../../scripts/pr/copy-length.core';
 import en from './en.json';
 import fr from './fr.json';
 
-const LONG_UNTIL_THE_SAVE_REWORK = {
-  app: 'pragma',
-  keyPrefix: 'common.offlineHint',
-  because: 'the rework of how pragma saves rewrites this sentence',
-} as const;
 const REMOVED_KEYS = {
   auth: ['recoverIntro'],
   catalog: ['chartInstrumentsHint', 'commentsTitle'],
@@ -27,14 +21,6 @@ const LONGEST_SHORT_TEXT = [
 
 // @FollowsBlueprint test-pure-unit
 describe('the texts pragma ships', () => {
-  it.each([
-    ['fr', fr],
-    ['en', en],
-  ])('holds no text over 80 characters in %s', (locale, catalogue) => {
-    const change = { path: `apps/pragma/${locale}.json`, before: {}, after: catalogue };
-    expect(selectLongCopy(change, [...LONG_BY_DESIGN, LONG_UNTIL_THE_SAVE_REWORK])).toEqual([]);
-  });
-
   it.each([
     ['fr', fr],
     ['en', en],

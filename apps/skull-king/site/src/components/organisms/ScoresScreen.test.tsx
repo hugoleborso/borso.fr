@@ -35,7 +35,7 @@ describe('ScoresScreen', () => {
 
     const grid = getNamed('section', 'Détail par manche');
     const rounds = grid.querySelector('ol');
-    expect(grid.className).toContain('overflow-auto');
+    expect(grid.getAttribute('data-scrolls')).toBe('list');
     expect(rounds?.children).toHaveLength(10);
     const players = rounds?.previousElementSibling;
     expect(players?.textContent).toContain('Hugo');

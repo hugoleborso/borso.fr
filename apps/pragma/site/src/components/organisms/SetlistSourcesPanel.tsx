@@ -7,6 +7,7 @@ import { useSetlistsList } from '../../lib/queries/setlists.queries';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { CheckableRow } from '../molecules/CheckableRow';
 import { PickableSongRow } from '../molecules/PickableSongRow';
 import {
@@ -54,11 +55,8 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
   });
 
   return (
-    <div className="flex flex-col gap-3">
-      <ul
-        aria-label={t('setlist.addSongsFromSetlists')}
-        className="m-0 flex list-none flex-col p-0"
-      >
+    <div className="flex min-h-0 flex-col gap-3">
+      <ScrollList label={t('setlist.addSongsFromSetlists')} className="flex flex-col">
         {sourceSetlists.map((setlist) => (
           <li key={setlist.id}>
             <CheckableRow
@@ -86,13 +84,13 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
             {t('setlist.addSongsNoSourceSetlist')}
           </li>
         ) : null}
-      </ul>
+      </ScrollList>
       {songRows.length === 0 ? null : (
-        <section className="flex flex-col gap-1">
+        <section className="flex min-h-24 flex-col gap-1">
           <h3 className="m-0 px-1 text-label font-semibold text-ink-soft uppercase">
             {t('setlist.addSongsSetlistSongs')}
           </h3>
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ScrollList className="flex flex-col">
             {songRows.map((row) => (
               <li key={row.song.id}>
                 <PickableSongRow
@@ -106,7 +104,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
                 />
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </section>
       )}
     </div>

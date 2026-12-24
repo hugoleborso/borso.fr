@@ -11,6 +11,7 @@ import type { PoolEntryView } from '../../lib/queries/audience.utils';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { ScrollList } from '../atoms/ScrollList';
 import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StandingSongRow } from '../molecules/StandingSongRow';
 import { VoteCountdown } from '../molecules/VoteCountdown';
@@ -31,7 +32,7 @@ export interface VotingRoundPanelProps {
 
 type VotePart = 'vote' | 'standing' | 'rounds';
 
-const LIST_CLASS = 'm-0 flex list-none flex-col gap-1.5 p-0';
+const LIST_CLASS = 'flex flex-col gap-1.5';
 
 // @FollowsBlueprint organism-query-owning
 export function VotingRoundPanel({
@@ -114,7 +115,7 @@ export function VotingRoundPanel({
     ),
     standing: <Standing entries={standing} />,
     rounds: (
-      <ul aria-label={t('audience.parts.rounds')} className={LIST_CLASS}>
+      <ScrollList isMovedByPage label={t('audience.parts.rounds')} className={LIST_CLASS}>
         {historyLines.map((line) => (
           <li
             key={line.roundId}
@@ -126,7 +127,7 @@ export function VotingRoundPanel({
             </span>
           </li>
         ))}
-      </ul>
+      </ScrollList>
     ),
   };
 
@@ -158,7 +159,7 @@ function Standing({ entries }: StandingProps): JSX.Element {
     return <p className="text-meta text-ink-soft m-0">{t('audience.standingEmpty')}</p>;
   }
   return (
-    <ul aria-label={t('audience.standingTitle')} className={LIST_CLASS}>
+    <ScrollList isMovedByPage label={t('audience.standingTitle')} className={LIST_CLASS}>
       {entries.map((entry) => (
         <li key={entry.songId}>
           <StandingSongRow
@@ -169,6 +170,6 @@ function Standing({ entries }: StandingProps): JSX.Element {
           />
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }

@@ -255,19 +255,21 @@ describe('song page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read it all: Notes' }));
 
     const viewer = await screen.findByRole('dialog', { name: 'Notes' });
-    expect(within(viewer).getByText('Count in four.').closest('[data-text-viewer]')).not.toBeNull();
+    expect(
+      within(viewer).getByText('Count in four.').closest('[data-scrolls=text]'),
+    ).not.toBeNull();
   });
 
   it('opens the whole chart at the chosen transposition, and only there lets it slide', async () => {
     renderSongPage('?tab=chords');
     const transpose = await screen.findByRole('group', { name: 'Transpose' });
     fireEvent.click(within(transpose).getByRole('button', { name: 'Transpose up' }));
-    expect(document.querySelector('[data-text-viewer]')).toBeNull();
+    expect(document.querySelector('[data-scrolls=text]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Read it all: Chord chart' }));
 
     const viewer = await screen.findByRole('dialog', { name: 'Chord chart' });
-    expect(viewer.querySelector('[data-text-viewer]')).not.toBeNull();
+    expect(viewer.querySelector('[data-scrolls=text]')).not.toBeNull();
     expect(viewer.querySelector('[data-chord="A#"]')).not.toBeNull();
   });
 

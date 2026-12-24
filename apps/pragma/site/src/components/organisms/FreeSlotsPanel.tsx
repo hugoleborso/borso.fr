@@ -15,6 +15,7 @@ import { useMembersList } from '../../lib/queries/members.queries';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { ScrollList } from '../atoms/ScrollList';
 import { FreeSlotRow } from '../molecules/FreeSlotRow';
 import { Sheet } from '../molecules/Sheet';
 import { CALENDAR_SECTION_PATH } from './calendar-feed-form.utils';
@@ -57,7 +58,7 @@ function MissingCalendars({
       </Button>
       {isListOpen ? (
         <Sheet title={title} label={title} onClose={() => setIsListOpen(false)}>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-body text-ink">
+          <ScrollList className="flex flex-col gap-2 text-body text-ink">
             {exclusions.map((exclusion, index) => (
               <li key={index} className="wrap-anywhere">
                 {t(selectExclusionMessageKey(exclusion), {
@@ -67,7 +68,7 @@ function MissingCalendars({
                 })}
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </Sheet>
       ) : null}
     </>
@@ -104,7 +105,7 @@ function NoSlotView(): JSX.Element {
 function SlotsView({ slots, onBook }: ViewProps): JSX.Element {
   const { t, i18n } = useTranslation();
   return (
-    <ul className="flex flex-col gap-1.5 p-0 m-0 list-none" aria-label={t('freeSlots.title')}>
+    <ScrollList isMovedByPage className="flex flex-col gap-1.5" label={t('freeSlots.title')}>
       {slots.map((slot) => {
         const formatted = formatFreeSlot(slot.start, slot.end, i18n.language);
         return (
@@ -116,7 +117,7 @@ function SlotsView({ slots, onBook }: ViewProps): JSX.Element {
           />
         );
       })}
-    </ul>
+    </ScrollList>
   );
 }
 

@@ -16,6 +16,7 @@ import {
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
+import { ScrollList } from '../atoms/ScrollList';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
@@ -239,7 +240,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
       {comments.length === 0 ? (
         <p className="text-meta text-ink-soft italic m-0">{t('takes.player.noComments')}</p>
       ) : (
-        <ul className="flex flex-col gap-2 m-0 p-0 list-none">
+        <ScrollList className="flex flex-col gap-2">
           {comments.map((comment) => {
             return (
               <li key={comment.id} className="flex items-start gap-2 text-meta">
@@ -271,7 +272,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
               </li>
             );
           })}
-        </ul>
+        </ScrollList>
       )}
 
       {isConfirmingDelete ? (

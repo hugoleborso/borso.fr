@@ -10,6 +10,7 @@ export default defineConfig({
       'http/**/*.test.ts',
       'notifications/**/*.test.ts',
       'observability/**/*.test.ts',
+      'interface/**/*.test.ts',
       'random/**/*.test.ts',
     ],
     environment: 'jsdom',

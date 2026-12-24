@@ -7,6 +7,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { SceneStage } from '../../components/atoms/SceneStage';
 import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
+import { ReadingText } from '../../components/atoms/ReadingText';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
@@ -100,10 +101,9 @@ export function SongScenePage(): JSX.Element {
           className="mt-2"
         />
       </header>
-      <div
+      <ReadingText
         ref={attachSceneScrollBody}
-        data-text-viewer
-        className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
+        className="flex-1 px-4 sm:px-10 py-5"
         style={{ fontSize: `${preferences.fontSizePx}px` }}
       >
         <SongNotes song={song} tone="dark" className="mb-5" />
@@ -114,7 +114,7 @@ export function SongScenePage(): JSX.Element {
         ) : (
           <ChordChartViewer source={chordproText} semitones={preferences.semitones} tone="dark" />
         )}
-      </div>
+      </ReadingText>
       <div className="shrink-0 flex flex-wrap items-center gap-2 px-4 sm:px-10 py-3 border-t border-stage-line bg-stage-bg pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <Button variant="stage" size="sm" onClick={leaveScene} icon="chevL">
           {t('common.back')}

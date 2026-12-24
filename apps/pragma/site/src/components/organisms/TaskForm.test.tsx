@@ -69,10 +69,9 @@ describe('the task sheet links', () => {
   it('scrolls the members alone when a large band does not fit, never the fields', () => {
     renderTaskForm('task-band', BLANK, MEMBERS);
     const list = screen.getByRole('list', { name: 'Assignee' });
-    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.dataset.scrolls).toBe('list');
     expect(list.contains(screen.getByRole('button', { name: /Bo/ }))).toBe(true);
     expect(list.contains(screen.getByLabelText('Song'))).toBe(false);
-    expect(list.closest('[data-fits-sheet]')).not.toBeNull();
   });
 
   it('offers every song, not only the compositions', () => {

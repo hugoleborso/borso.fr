@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollList } from '../atoms/ScrollList';
 import type { InspirationRecord } from '../../lib/queries/inspirations.queries';
 import { projectInspirationCard } from '../../routes/inspirations/inspirations-page.core';
 import { InspirationCard } from '../molecules/InspirationCard';
@@ -20,7 +21,7 @@ export function InspirationList({
 }: InspirationListProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t('inspirations.title')}>
+    <ScrollList isMovedByPage className="flex flex-col gap-2" label={t('inspirations.title')}>
       {inspirations.map((inspiration) => (
         <li key={inspiration.id}>
           <InspirationCard
@@ -30,6 +31,6 @@ export function InspirationList({
           />
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }

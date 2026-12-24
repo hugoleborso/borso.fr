@@ -135,13 +135,12 @@ and `lg:` for wider screens. See
   ([ADR-2026-10-27T1115](../adr/2026-10-27T1115-pragma-design-system-is-notebook-with-grafts.md)).
 - `oxlint:borso/no-vertical-scroll-container` rejects `overflow-auto`,
   `overflow-y-auto`, `overflow-scroll` and `overflow-y-scroll` in every site,
-  outside `Sheet` and the files `.oxlintrc.json` lists because they are older
-  than the rule. It holds the second of the
-  [product invariants](./05-frontend-architecture.md#product-invariants),
-  mockups included. An element that holds the screen's one list, on a page that
-  does not scroll itself, takes a line-level exception naming the list. A list
-  that scrolls inside a page that also scrolls traps the thumb. Remove a file
-  from the list when its screen fits.
+  because the `data-scrolls` mark alone gives a scroll. It holds the second of
+  the [product invariants](./05-frontend-architecture.md#product-invariants),
+  mockups included, and no line takes an exception. A list that scrolls inside a
+  page that also scrolls traps the thumb. An application named in
+  `unconvertedApps` keeps the older rule: `Sheet` may scroll, and the element
+  that holds the screen's one list takes a line-level exception naming it.
 - `test:design-tokens.utils.test.ts` reads pragma's `tokens.css`, fails on a
   listed text pair under 4.5:1 in either scheme, and compiles every colour,
   text, radius and shadow utility found under `site/src` through Tailwind: a

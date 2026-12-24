@@ -17,6 +17,7 @@ import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { ScrollList } from '../atoms/ScrollList';
 import { PassageSecondField } from '../molecules/PassageSecondField';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SectionTabs } from '../molecules/SectionTabs';
@@ -152,7 +153,7 @@ export function InspirationForm({
       }
     >
       <div
-        className="flex flex-col gap-3"
+        className="flex min-h-0 flex-col gap-3"
         hidden={step !== 'song'}
         onInvalidCapture={() => setStep('song')}
       >
@@ -178,9 +179,9 @@ export function InspirationForm({
           )}
         </form.Subscribe>
         {hits.length === 0 ? null : (
-          <section className="flex flex-col gap-1">
+          <section className="flex min-h-24 shrink! flex-col gap-1">
             <h2 className={SECTION_LABEL_CLASS}>{t('inspirations.searchResults')}</h2>
-            <ul className="m-0 flex list-none flex-col p-0">
+            <ScrollList className="flex flex-col">
               {hits.map((hit) => (
                 <li key={hit.deezerTrackId}>
                   <SongActionRow
@@ -192,7 +193,7 @@ export function InspirationForm({
                   />
                 </li>
               ))}
-            </ul>
+            </ScrollList>
           </section>
         )}
         <form.Field name="artist">

@@ -32,12 +32,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
 
   if (account !== null) {
     return (
-      <Sheet
-        key="signed-in"
-        label={t('account.title')}
-        closeLabel={t('common.close')}
-        onClose={onClose}
-      >
+      <Sheet key="signed-in" title={t('account.title')} onClose={onClose}>
         <NamedMark
           avatar={account.avatar}
           color={account.color}
@@ -64,12 +59,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
 
   if (draft !== null) {
     return (
-      <Sheet
-        key="create"
-        label={t('account.create')}
-        closeLabel={t('common.close')}
-        onClose={onClose}
-      >
+      <Sheet key="create" title={t('account.create')} onClose={onClose}>
         <div className="flex items-center gap-4">
           <PlayerMark avatar={draft.avatar} color={draft.color} size="hero" />
           <label className="flex min-w-0 flex-1">
@@ -109,12 +99,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   }
 
   return (
-    <Sheet
-      key="signed-out"
-      label={t('account.title')}
-      closeLabel={t('common.close')}
-      onClose={onClose}
-    >
+    <Sheet key="signed-out" title={t('account.title')} onClose={onClose}>
       <ErrorNote code={failure} />
       <div className="flex gap-3">
         <Button

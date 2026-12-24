@@ -1,4 +1,5 @@
 const SITE_FILE_PATTERN = /(^|\/)apps\/[^/]+\/site\//;
+const APP_PATTERN = /(?:^|\/)apps\/([^/]+)\//;
 const COMPONENT_BUCKET_PATTERN = /(^|\/)components\/(atoms|molecules|organisms)\//;
 
 export function toPosixPath(filename) {
@@ -18,4 +19,8 @@ export function isSiteFile(filename) {
 export function readComponentBucket(filename) {
   const match = COMPONENT_BUCKET_PATTERN.exec(toPosixPath(filename));
   return match === null ? null : match[2];
+}
+
+export function readAppSlug(filename) {
+  return APP_PATTERN.exec(toPosixPath(filename))?.[1] ?? null;
 }

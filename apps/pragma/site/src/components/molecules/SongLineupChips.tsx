@@ -6,6 +6,7 @@ import type { SongLineupRow } from '../../routes/catalog/song-lineup.core';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { INSTRUMENT_ICON_GLYPH, selectInstrumentIdsNamedInWords } from './lineup-slots.core';
 import { MemberChip } from './MemberChip';
 import { NoLineupNotice } from './NoLineupNotice';
@@ -41,10 +42,7 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
           <NoLineupNotice />
         </div>
       ) : (
-        <ul
-          // eslint-disable-next-line borso/no-vertical-scroll-container -- the lineup, the one list of a tab whose page does not scroll
-          className="m-0 flex max-h-full min-h-0 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain p-0 max-sm:row-start-2 sm:col-span-2 sm:gap-2"
-        >
+        <ScrollList className="flex max-h-full flex-wrap gap-1.5 max-sm:row-start-2 sm:col-span-2 sm:gap-2">
           {rows.map((row) => {
             const namedInWords = selectInstrumentIdsNamedInWords(
               row.instruments.map((instrument) => ({
@@ -72,7 +70,7 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
               </li>
             );
           })}
-        </ul>
+        </ScrollList>
       )}
     </section>
   );

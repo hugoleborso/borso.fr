@@ -61,7 +61,7 @@ export function ReadableText({
         />
       ) : null}
       {isViewerOpen ? (
-        <TextViewerSheet name={name} onClose={() => setIsViewerOpen(false)}>
+        <TextViewerSheet title={name} onClose={() => setIsViewerOpen(false)}>
           <p className="m-0 text-body whitespace-pre-line wrap-anywhere">{text}</p>
         </TextViewerSheet>
       ) : null}

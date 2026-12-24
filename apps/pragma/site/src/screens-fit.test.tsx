@@ -45,8 +45,12 @@ const FREE_TEXTS_CUT_UNTIL_READ = [
   "t('practice.towardsNext', { note: props.transitionNote })",
   'text',
 ];
-const SIDEWAYS_SCROLL_PATTERN = /\boverflow-(x-auto|x-scroll|auto|scroll)\b/;
+const SIDEWAYS_SCROLL_PATTERN =
+  /\b(overflow-(x-auto|x-scroll|auto|scroll)|data-scrolls-sideways|isSideways)\b/;
 const FILES_SLIDING_ONE_LIST = [
+  './components/atoms/ReadingText.tsx',
+  './components/atoms/ScrollFrame.tsx',
+  './components/atoms/ScrollList.tsx',
   './components/molecules/SectionTabs.tsx',
   './components/organisms/ChordChartViewer.tsx',
   './components/organisms/SceneTransport.tsx',
@@ -410,7 +414,7 @@ describe('every free text drawn in a row', () => {
     expect(opener.parentElement?.closest('button')).toBeNull();
     fireEvent.click(opener);
     const viewer = screen.getByRole('dialog', { name });
-    expect(viewer.querySelector('[data-text-viewer]')?.textContent).toBe(LONG_NOTE);
+    expect(viewer.querySelector('[data-scrolls=text]')?.textContent).toBe(LONG_NOTE);
   });
 });
 
@@ -454,7 +458,7 @@ describe('every sheet and page that would outgrow the screen', () => {
     expect(getComputedStyle(screen.getByText('Seven Nation Army')).flexShrink).toBe('0');
     const field = screen.getByRole('textbox');
     expect(getComputedStyle(field).flexShrink).not.toBe('0');
-    expect(field.classList.contains('overflow-y-auto')).toBe(true);
+    expect(field.dataset.scrolls).toBe('field');
   });
 
   it('breaks a word longer than its line on every page, so none is pushed sideways', () => {
@@ -487,7 +491,7 @@ describe('every sheet and page that would outgrow the screen', () => {
     );
     const column = screen.getByRole('region', { name: 'lead' });
     const bars = within(column).getByRole('list');
-    expect(bars.classList.contains('overflow-y-auto')).toBe(true);
+    expect(bars.dataset.scrolls).toBe('list');
     expect(within(bars).getAllByRole('listitem')).toHaveLength(1);
     expect(bars.contains(within(column).getByRole('heading'))).toBe(false);
     expect(column.classList.contains('min-h-0')).toBe(true);

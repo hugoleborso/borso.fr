@@ -143,7 +143,7 @@ describe('the entry sheet', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Read it all: Chord chart' }));
     const viewer = screen.getByRole('dialog', { name: 'Chord chart' });
-    expect(within(viewer).getByText('Guitar riff').closest('[data-text-viewer]')).not.toBeNull();
+    expect(within(viewer).getByText('Guitar riff').closest('[data-scrolls=text]')).not.toBeNull();
   });
 
   it('opens on the Lineup tab, focused on the lineup, when opened from the Lineup grid', () => {
@@ -152,11 +152,12 @@ describe('the entry sheet', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Bass');
   });
 
-  it('pins the heading of the lineup, so the members alone scroll', () => {
+  it('keeps the heading of the lineup out of its list, so the members alone scroll', () => {
     renderSheet(buildProps({ focus: 'lineup' }));
     const heading = screen.getByRole('heading', { name: 'Lineup tonight' });
-    expect(heading.parentElement?.classList.contains('sticky')).toBe(true);
-    expect(heading.parentElement?.classList.contains('top-0')).toBe(true);
+    const members = document.querySelectorAll('[role=tabpanel] [data-scrolls=list]');
+    expect(members).toHaveLength(1);
+    expect(members[0]?.contains(heading)).toBe(false);
   });
 
   it('saves the note after a pause and says so', async () => {

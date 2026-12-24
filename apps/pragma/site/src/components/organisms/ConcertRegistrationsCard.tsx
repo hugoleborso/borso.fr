@@ -19,6 +19,7 @@ import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { ScrollList } from '../atoms/ScrollList';
 import {
   isWinner,
   selectRegistrationsView,
@@ -216,9 +217,10 @@ export function ConcertRegistrationsCard({
       ) : null}
       {shown.length === 0 ? null : (
         <Card className="px-4 py-2">
-          <ul
-            aria-label={t('sessions.registrationsListLabel')}
-            className="m-0 flex list-none flex-col p-0"
+          <ScrollList
+            isMovedByPage
+            label={t('sessions.registrationsListLabel')}
+            className="flex flex-col"
           >
             {shown.map((registration) => (
               <RegistrationRow
@@ -228,7 +230,7 @@ export function ConcertRegistrationsCard({
                 onRemove={setRegistrationToRemove}
               />
             ))}
-          </ul>
+          </ScrollList>
         </Card>
       )}
       {isRedrawAsked ? (

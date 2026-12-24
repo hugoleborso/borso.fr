@@ -98,9 +98,11 @@ export function SectionTabs<Value extends string>({
     >
       <TabList
         ref={setRow}
+        data-scrolls="list"
+        data-scrolls-sideways
         aria-label={label}
         className={composeClassName(
-          'relative flex min-w-0 flex-auto gap-1 overflow-x-auto overflow-y-hidden transform-gpu border-b [scrollbar-width:none]',
+          'relative flex min-w-0 flex-auto gap-1 transform-gpu border-b [scrollbar-width:none]',
           ROW_TONE_CLASS[tone],
         )}
       >

@@ -12,6 +12,7 @@ import {
 import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
 import { MemberMark } from '../atoms/MemberMark';
+import { ScrollList } from '../atoms/ScrollList';
 
 export interface ConcertFriendsCardMember {
   readonly id: string;
@@ -83,10 +84,9 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           </span>
         </span>
       </div>
-      <ul
-        aria-label={t('sessions.friendsCountPerMember')}
-        // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of a tab whose page does not scroll
-        className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto overscroll-contain p-0"
+      <ScrollList
+        label={t('sessions.friendsCountPerMember')}
+        className="grid grid-cols-2 gap-x-3 gap-y-1.5"
       >
         {tally.rows.map(({ member, ...row }) => (
           <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>
@@ -136,7 +136,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
             <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
           </span>
         </li>
-      </ul>
+      </ScrollList>
       {isVenueFillShown ? (
         <div className="flex shrink-0 justify-between border-t border-rule pt-2 text-meta">
           <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>

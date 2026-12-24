@@ -16,6 +16,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 
 const MOBILE_HIDDEN_COLUMN_IDS = new Set(['city', 'capacity', 'owner', 'mood']);
@@ -158,7 +159,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
   });
 
   return (
-    <ul className="flex flex-col gap-1.5" aria-label={t('bars.title')}>
+    <ScrollList isMovedByPage className="flex flex-col gap-1.5" label={t('bars.title')}>
       <li className="flex items-center gap-3 px-3 text-label tracking-wider uppercase text-ink-soft font-medium">
         {table.getHeaderGroups()[0]?.headers.map((header, index) => {
           const sortDirection = header.column.getIsSorted();
@@ -220,7 +221,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
           })}
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { SongTally } from '../../lib/queries/voting.utils';
 import { MEMBER_LOADING_COLOR } from '../atoms/member-palette.utils';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { ScrollList } from '../atoms/ScrollList';
 import { MemberChip } from '../molecules/MemberChip';
 
 export interface TallyMember {
@@ -34,7 +35,7 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
     return <p className="text-meta text-ink-soft px-4 sm:px-9">{t('voting.tallyEmpty')}</p>;
   }
   return (
-    <ol className="list-none p-0 m-0 flex flex-col gap-2 px-4 sm:px-9">
+    <ScrollList isOrdered isMovedByPage className="flex flex-col gap-2 px-4 sm:px-9">
       {tallies.map((tally, rank) => (
         <li
           key={tally.songId}
@@ -64,6 +65,6 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
           <PointsBadge points={tally.points} />
         </li>
       ))}
-    </ol>
+    </ScrollList>
   );
 }

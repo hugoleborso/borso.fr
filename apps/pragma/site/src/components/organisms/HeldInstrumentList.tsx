@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { HeldInstrumentGlyphs } from '../molecules/HeldInstrumentGlyphs';
 import type { HeldInstrumentEntryRow } from '../../routes/home/home.core';
 
@@ -15,9 +16,10 @@ export interface HeldInstrumentListProps {
 // @FollowsBlueprint organism-presentational
 export function HeldInstrumentList({ label, rows, path }: HeldInstrumentListProps): JSX.Element {
   return (
-    <ul
-      aria-label={label}
-      className="m-0 flex list-none flex-col divide-y divide-rule rounded-md bg-leaf p-0 shadow-leaf"
+    <ScrollList
+      isMovedByPage
+      label={label}
+      className="flex flex-col divide-y divide-rule rounded-md bg-leaf shadow-leaf"
     >
       {rows.map((row) => (
         <li key={row.entryId}>
@@ -31,6 +33,6 @@ export function HeldInstrumentList({ label, rows, path }: HeldInstrumentListProp
           </Link>
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }

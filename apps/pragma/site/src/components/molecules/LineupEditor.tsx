@@ -5,6 +5,7 @@ import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import {
   formValuesToLineup,
   type LineupEditorMember,
@@ -111,7 +112,7 @@ function LineupEditorContent({
         </Button>
       }
     >
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <ScrollList className="flex flex-col gap-3">
         {members.map((member) => (
           <form.Field key={member.id} name={member.id}>
             {(field) => (
@@ -126,8 +127,8 @@ function LineupEditorContent({
             )}
           </form.Field>
         ))}
-      </ul>
-      <div className="mt-4 flex flex-wrap gap-2">
+      </ScrollList>
+      <div className="mt-4 flex shrink-0 flex-wrap gap-2">
         {defaultLineup === undefined ? null : (
           <Button variant="quiet" size="sm" icon="swap" onClick={resetToDefaultLineup}>
             {t('lineup.resetToDefault')}

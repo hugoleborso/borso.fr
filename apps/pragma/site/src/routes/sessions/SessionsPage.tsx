@@ -12,6 +12,7 @@ import { Icon } from '../../components/atoms/Icon';
 import { IconButton } from '../../components/atoms/IconButton';
 import { composeClassName } from '../../components/atoms/class-name.utils';
 import { BottomActions } from '../../components/atoms/BottomActions';
+import { ScrollList } from '../../components/atoms/ScrollList';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { CreateSessionDialog } from '../../components/organisms/CreateSessionDialog';
 import { EmptyState } from '../../components/molecules/EmptyState';
@@ -133,7 +134,7 @@ export function SessionsPage(): JSX.Element {
         </EmptyState>
       ) : null}
 
-      <ul className="relative pl-8 flex flex-col gap-1">
+      <ScrollList isMovedByPage className="relative pl-8 flex flex-col gap-1">
         <span
           className="absolute top-1 bottom-1 left-2 w-px bg-rule-strong pointer-events-none"
           aria-hidden="true"
@@ -190,7 +191,7 @@ export function SessionsPage(): JSX.Element {
             </li>
           );
         })}
-      </ul>
+      </ScrollList>
 
       {creating === null ? null : (
         <CreateSessionDialog

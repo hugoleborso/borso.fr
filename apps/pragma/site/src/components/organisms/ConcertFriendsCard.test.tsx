@@ -101,7 +101,7 @@ describe('ConcertFriendsCard', () => {
       </QueryClientProvider>,
     );
     const list = await screen.findByRole('list', { name: 'Friends per member' });
-    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.dataset.scrolls).toBe('list');
     expect(list.contains(screen.getByText('Gui'))).toBe(true);
     expect(list.contains(screen.getByText('Venue fill'))).toBe(false);
   });

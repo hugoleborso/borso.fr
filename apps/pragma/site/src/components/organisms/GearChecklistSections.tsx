@@ -18,6 +18,7 @@ import {
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { EmptyState } from '../molecules/EmptyState';
 import { ListRow } from '../molecules/ListRow';
 import { MemberChip } from '../molecules/MemberChip';
@@ -125,7 +126,10 @@ export function GearChecklistSections({
             <span>{t(GEAR_STATUS_LABEL_KEY[section.status])}</span>
             <span className="ml-auto font-mono">{section.items.length}</span>
           </h2>
-          <ul className="m-0 list-none overflow-hidden rounded-lg border border-rule bg-leaf p-0">
+          <ScrollList
+            isMovedByPage
+            className="overflow-hidden rounded-lg border border-rule bg-leaf"
+          >
             {section.items.map((item) => (
               <li
                 key={item.id}
@@ -156,7 +160,7 @@ export function GearChecklistSections({
                 </ListRow>
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </section>
       ))}
     </>

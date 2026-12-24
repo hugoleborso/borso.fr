@@ -203,7 +203,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         role="tabpanel"
         tabIndex={-1}
         data-sheet-focus={props.focus === 'lineup' ? undefined : true}
-        className="flex flex-col gap-4 outline-hidden"
+        className="flex min-h-0 flex-col gap-4 outline-hidden"
       >
         {
           {
@@ -267,6 +267,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                 songTitle={song.title}
                 selectedTakeId={selectedTakeId}
                 onSelectTake={setSelectedTakeId}
+                isMovedByPage={false}
               />
             ),
           }[tab]

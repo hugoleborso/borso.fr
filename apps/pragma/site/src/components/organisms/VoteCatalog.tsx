@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollList } from '../atoms/ScrollList';
 import {
   isSongNewSinceLastScore,
   judgeStep,
@@ -50,7 +51,7 @@ export function VoteCatalog({
   }
 
   return (
-    <ul className="m-0 flex list-none flex-col px-4 py-0 sm:px-9">
+    <ScrollList isMovedByPage className="flex flex-col px-4 py-0 sm:px-9">
       {songs.map((song) => {
         const points = readGivenPoints(pointsBySongId, song.id);
         return (
@@ -69,6 +70,6 @@ export function VoteCatalog({
           />
         );
       })}
-    </ul>
+    </ScrollList>
   );
 }

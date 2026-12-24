@@ -9,6 +9,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
+import { ScrollList } from '../../components/atoms/ScrollList';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -134,7 +135,11 @@ export function MembersPage(): JSX.Element {
 
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {
     members: (
-      <ul className="flex max-w-[640px] flex-col gap-1.5" aria-label={t('members.title')}>
+      <ScrollList
+        isMovedByPage
+        className="flex max-w-[640px] flex-col gap-1.5"
+        label={t('members.title')}
+      >
         {membersQuery.isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
@@ -171,7 +176,7 @@ export function MembersPage(): JSX.Element {
             />
           </li>
         ))}
-      </ul>
+      </ScrollList>
     ),
     mastery: (
       <MasteryMatrix

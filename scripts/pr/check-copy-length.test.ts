@@ -42,16 +42,16 @@ function commit(checkout: string) {
   );
 }
 
-function checkCopyLength(checkout: string, ...args: string[]) {
+function checkCopyLength(checkout: string) {
   const script = path.join(REPOSITORY_ROOT, 'scripts/pr/check-copy-length.ts');
-  return runIn(checkout, path.join(REPOSITORY_ROOT, 'node_modules/.bin/tsx'), script, ...args);
+  return runIn(checkout, path.join(REPOSITORY_ROOT, 'node_modules/.bin/tsx'), script);
 }
 
 function createCheckout(): string {
   const checkout = mkdtempSync(path.join(tmpdir(), 'copy-length-'));
   createdFolders.push(checkout);
   runIn(checkout, 'git', 'init', '--quiet', '--initial-branch=main');
-  writeCatalogue(checkout, NESTED_CATALOGUE, { old: LONG_TEXT, title: 'Home' });
+  writeCatalogue(checkout, NESTED_CATALOGUE, { title: 'Home' });
   commit(checkout);
   return checkout;
 }
@@ -74,21 +74,19 @@ describe('check-copy-length', () => {
     },
   );
 
-  it('refuses a long text a branch adds to a nested catalogue, as CI reads it', () => {
+  it('refuses a long text the change did not touch, as CI reads it', () => {
     const checkout = createCheckout();
-    runIn(checkout, 'git', 'switch', '--quiet', '--create', 'feature');
     writeCatalogue(checkout, DEEP_CATALOGUE, { added: LONG_TEXT });
     commit(checkout);
 
-    const check = checkCopyLength(checkout, 'main');
+    const check = checkCopyLength(checkout);
 
     expect(check.status).toBe(1);
     expect(check.stderr).toContain(`${DEEP_CATALOGUE} › added`);
   });
 
-  it('leaves a long text the change did not touch alone', () => {
+  it('says nothing when every text is short', () => {
     const checkout = createCheckout();
-    writeCatalogue(checkout, NESTED_CATALOGUE, { old: LONG_TEXT, title: 'Welcome' });
 
     const check = checkCopyLength(checkout);
 

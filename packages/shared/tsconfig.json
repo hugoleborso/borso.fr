@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "lib": ["ES2023", "DOM"],
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
   "include": [
@@ -19,7 +21,10 @@
     "http/**/*.ts",
     "notifications/**/*.ts",
     "observability/**/*.ts",
+    "interface/**/*.ts",
+    "interface/**/*.tsx",
     "random/**/*.ts",
+    "vitest.browser.config.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts"
   ]

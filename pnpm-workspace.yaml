@@ -42,6 +42,7 @@ catalog:
   '@types/web-push': '3.6.4'
   '@types/ws': 8.18.2
   '@vitejs/plugin-react': '^4.3.4'
+  '@vitest/browser-playwright': '^4.1.12'
   '@vitest/coverage-v8': '^4.1.12'
   aws-cdk: '^2.1149.0'
   aws-cdk-lib: '^2.278.0'

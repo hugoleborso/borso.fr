@@ -1,7 +1,9 @@
+import { SHORT_PHONE_HEIGHT_PX } from '@borso/shared/interface/design-system';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   BOTTOM_GAP_PROPERTY,
   pinBottomBarsToVisualViewport,
+  SHORT_SCREEN_ATTRIBUTE,
   type ViewportHost,
   type VisibleArea,
 } from './visual-viewport.adapter';
@@ -33,6 +35,21 @@ function readBottomGap(): string {
 describe('pinBottomBarsToVisualViewport', () => {
   afterEach(() => {
     document.documentElement.style.removeProperty(BOTTOM_GAP_PROPERTY);
+    document.documentElement.removeAttribute(SHORT_SCREEN_ATTRIBUTE);
+  });
+
+  it('marks the screen as short while under 667 px of it is visible', () => {
+    const area = visibleArea(0, SHORT_PHONE_HEIGHT_PX);
+    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    expect(document.documentElement.hasAttribute(SHORT_SCREEN_ATTRIBUTE)).toBe(false);
+
+    area.height = SHORT_PHONE_HEIGHT_PX - 1;
+    area.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.hasAttribute(SHORT_SCREEN_ATTRIBUTE)).toBe(true);
+
+    area.height = SHORT_PHONE_HEIGHT_PX;
+    area.dispatchEvent(new Event('resize'));
+    expect(document.documentElement.hasAttribute(SHORT_SCREEN_ATTRIBUTE)).toBe(false);
   });
 
   it('writes no gap while the visible area fills the layout viewport', () => {

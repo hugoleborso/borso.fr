@@ -6,6 +6,7 @@ import { formatSessionDate } from '../../lib/formatters.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 import { formatDuration } from '../molecules/song-duration.utils';
 import {
@@ -24,6 +25,7 @@ export interface TakeListProps {
   readonly selectedTakeId: string | null;
   readonly onSelect: (takeId: string) => void;
   readonly onRetry: (takeId: string) => void;
+  readonly isMovedByPage?: boolean;
 }
 
 const NO_BREAK_SPACE = ' ';
@@ -39,6 +41,7 @@ export function TakeList({
   selectedTakeId,
   onSelect,
   onRetry,
+  isMovedByPage = true,
 }: TakeListProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const isSessionNamed = isSessionNamedInRow(page);
@@ -48,7 +51,7 @@ export function TakeList({
   }
 
   return (
-    <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
+    <ScrollList isMovedByPage={isMovedByPage} className="flex flex-col gap-1.5">
       {rows.map((row) => {
         const view = describeTakeRow(row, sessions);
         const sessionFacts = [
@@ -102,6 +105,6 @@ export function TakeList({
           </li>
         );
       })}
-    </ul>
+    </ScrollList>
   );
 }

@@ -8,6 +8,7 @@ import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.que
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 
 const DEBOUNCE_MS = 1000;
@@ -63,13 +64,16 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
         </p>
       )}
       {hits.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-1 rounded-md border border-rule bg-leaf p-1">
+        <ScrollList
+          isMovedByPage
+          className="flex flex-col gap-1 rounded-md border border-rule bg-leaf p-1"
+        >
           {hits.map((hit) => (
             <li key={hit.deezerTrackId}>
               <SongSearchHitRow hit={hit} onPick={onPick} />
             </li>
           ))}
-        </ul>
+        </ScrollList>
       ) : null}
       {hasSearched && hits.length === 0 ? (
         <p className="text-meta text-ink-soft italic">{t('catalog.searchNoResults')}</p>

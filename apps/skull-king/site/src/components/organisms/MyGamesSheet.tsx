@@ -14,7 +14,7 @@ export interface MyGamesSheetProps {
 export function MyGamesSheet({ games, onOpen, onClose }: MyGamesSheetProps) {
   const { t } = useTranslation();
   return (
-    <Sheet label={t('account.myGames')} closeLabel={t('common.close')} onClose={onClose}>
+    <Sheet title={t('account.myGames')} onClose={onClose}>
       <ScrollList className="grid grid-cols-2 gap-2 p-1">
         {games.map((game) => (
           <li key={game.joinCode}>

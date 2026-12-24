@@ -14,6 +14,7 @@ export interface SongTakesProps {
   readonly songTitle: string;
   readonly selectedTakeId: string | null;
   readonly onSelectTake: (takeId: string | null) => void;
+  readonly isMovedByPage?: boolean;
 }
 
 const NO_ROWS: readonly never[] = [];
@@ -24,6 +25,7 @@ export function SongTakes({
   songTitle,
   selectedTakeId,
   onSelectTake,
+  isMovedByPage = true,
 }: SongTakesProps): JSX.Element {
   const { t } = useTranslation();
   const takesQuery = useTakesOfSong(songId);
@@ -55,6 +57,7 @@ export function SongTakes({
       ) : (
         <TakeList
           page="song"
+          isMovedByPage={isMovedByPage}
           rows={rows}
           sessions={sessions}
           selectedTakeId={selectedTakeId}

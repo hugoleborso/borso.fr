@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { MemberMark } from '../atoms/MemberMark';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 import { MemberChip } from '../molecules/MemberChip';
 import {
@@ -187,7 +188,7 @@ export function SetlistLineupGrid({
           </ListRow>
         ))}
       </div>
-      <ol className="m-0 flex list-none flex-col p-0">
+      <ScrollList isOrdered isMovedByPage className="flex flex-col">
         {grid.rows.map((row) => (
           <li
             key={row.entryId}
@@ -205,7 +206,7 @@ export function SetlistLineupGrid({
             ))}
           </li>
         ))}
-      </ol>
+      </ScrollList>
     </div>
   );
 }

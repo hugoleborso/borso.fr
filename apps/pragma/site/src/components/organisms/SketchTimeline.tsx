@@ -26,6 +26,7 @@ import {
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
+import { ScrollFrame } from '../atoms/ScrollFrame';
 import { SketchClipBlock } from '../molecules/SketchClipBlock';
 
 export interface SketchTimelineProps {
@@ -56,6 +57,7 @@ function SketchLaneTrack({ lane, clipLabelOf, onClipTapped }: SketchLaneTrackPro
   return (
     <div
       ref={setNodeRef}
+      role="listitem"
       data-lane-id={lane.id}
       className={composeClassName(
         'grid grid-cols-[minmax(0,1fr)]',
@@ -146,16 +148,16 @@ export function SketchTimeline({
           </li>
         ))}
       </ul>
-      <div
+      <ScrollFrame
         ref={scrollerRef}
+        isSideways
         role="region"
         aria-label={t('sketch.timeline')}
-        className={composeClassName(
-          'min-w-0 overflow-x-auto overscroll-x-contain',
-          LANE_ROWS_CLASS,
-        )}
+        className={composeClassName('min-w-0 overscroll-x-contain', LANE_ROWS_CLASS)}
       >
         <div
+          role="list"
+          aria-label={t('sketch.timeline')}
           className={composeClassName('min-w-full', LANE_ROWS_CLASS)}
           style={{ width: timeline.widthPixels }}
         >
@@ -193,7 +195,7 @@ export function SketchTimeline({
             ))}
           </DndContext>
         </div>
-      </div>
+      </ScrollFrame>
     </div>
   );
 }

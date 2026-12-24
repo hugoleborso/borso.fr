@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { ListRow } from '../molecules/ListRow';
 import { warnIfOrphanMemberIds } from './orphan-member-warn.adapter';
 import { type SetlistEntryLineupChange, SetlistEntryRow } from './SetlistEntryRow';
@@ -97,7 +98,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
   };
 
   return (
-    <ul className="m-0 flex list-none flex-col p-0">
+    <ScrollList isMovedByPage className="flex flex-col">
       {props.visibleEntries.map((entry, visibleIndex) => {
         const song = props.songsById[entry.songId];
         const lineupRaw = lineupOf(entry, props.songsById);
@@ -147,6 +148,6 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
           </ListRow>
         </li>
       )}
-    </ul>
+    </ScrollList>
   );
 }

@@ -7,6 +7,7 @@ import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { ScrollList } from '../atoms/ScrollList';
 import {
   type BandLinkRecord,
   useAddBandLink,
@@ -59,7 +60,7 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
           {t('bandLinks.failed')}
         </p>
       ) : null}
-      <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={t('bandLinks.title')}>
+      <ScrollList isMovedByPage className="divide-y divide-rule" label={t('bandLinks.title')}>
         {bandLinks.map((bandLink) => (
           <li key={bandLink.id} className="flex items-center gap-2">
             <a
@@ -85,7 +86,7 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
             />
           </li>
         ))}
-      </ul>
+      </ScrollList>
       {isAdding ? <BandLinkFormSheet onSave={saveLink} onClose={() => setIsAdding(false)} /> : null}
       {linkToDelete === null ? null : (
         <ConfirmDialog

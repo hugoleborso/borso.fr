@@ -17,6 +17,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { ScrollList } from '../atoms/ScrollList';
 import { HolderSelect } from '../molecules/HolderSelect';
 import { InstalledCheckbox } from '../molecules/InstalledCheckbox';
 import { ReadableText } from '../molecules/ReadableText';
@@ -186,10 +187,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
           <h3 className={composeClassName('m-0', FIELD_LABEL_CLASS)}>
             {t('gear.stage.connected')}
           </h3>
-          <ul
-            // eslint-disable-next-line borso/no-vertical-scroll-container -- the objects an item is connected to, the one list of the card
-            className="m-0 min-h-0 list-none overflow-y-auto p-0"
-          >
+          <ScrollList>
             {props.connectedItems.map((connected) => (
               <li key={connected.id} className={CONNECTED_ROW_CLASS}>
                 <ListRow
@@ -216,7 +214,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
                 <Icon name="chevR" className={CONNECTED_CHEVRON_CLASS} />
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </section>
       )}
     </article>

@@ -139,6 +139,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-flex-one-in-auto-height-dialog`              | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-scroll-container-on-main`                    | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-vertical-scroll-container`                   | [05](./05-frontend-architecture.md), [08](./08-styling.md) |
+| `borso/scroll-marks-in-shared-pieces`                  | [05](./05-frontend-architecture.md)                        |
 
 Six of the rules above came across from the Biome grit plugins, which are
 `no-type-assertion-except-unknown`, `no-controller-imports-outside-service`,

@@ -1,6 +1,7 @@
 /** @Feature tasks */
 
 import type { JSX } from 'react';
+import { ScrollList } from '../atoms/ScrollList';
 import { type TaskAssignee, TaskRow } from '../molecules/TaskRow';
 import type { TaskShape } from '../../routes/band/band-tasks.core';
 
@@ -19,7 +20,7 @@ export interface TaskListProps {
 // @FollowsBlueprint organism-presentational
 export function TaskList(props: TaskListProps): JSX.Element {
   return (
-    <ul className="m-0 flex min-w-0 list-none flex-col gap-1.5 p-0" aria-label={props.label}>
+    <ScrollList isMovedByPage className="flex min-w-0 flex-col gap-1.5" label={props.label}>
       {props.tasks.map((task) => (
         <TaskRow
           key={task.id}
@@ -34,6 +35,6 @@ export function TaskList(props: TaskListProps): JSX.Element {
           onDelete={() => props.onDelete(task)}
         />
       ))}
-    </ul>
+    </ScrollList>
   );
 }

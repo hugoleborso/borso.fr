@@ -22,6 +22,7 @@ import { transposeChordChart } from '../../routes/catalog/tab-transpose.core';
 import type { ChordChartTone } from '../atoms/chart-tone';
 import { ChordProSectionHeading } from '../molecules/ChordProSectionHeading';
 import { composeClassName } from '../atoms/class-name.utils';
+import { ReadingText } from '../atoms/ReadingText';
 
 interface ChordChartViewerProps {
   readonly source: string;
@@ -220,9 +221,9 @@ function renderSectionLines(
   );
   if (isPreview) return <div className="@container overflow-hidden">{tablature}</div>;
   return (
-    <div className="@container overflow-x-auto" data-scrolls-sideways data-text-viewer>
+    <ReadingText isSideways className="@container">
       {tablature}
-    </div>
+    </ReadingText>
   );
 }
 

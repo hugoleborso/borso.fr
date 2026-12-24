@@ -8,6 +8,7 @@ import { SceneStage } from '../../components/atoms/SceneStage';
 import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
 import { Icon } from '../../components/atoms/Icon';
+import { ReadingText } from '../../components/atoms/ReadingText';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
@@ -235,11 +236,10 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         />
       </div>
 
-      <div
+      <ReadingText
         ref={attachSceneScrollBody}
-        data-text-viewer
         {...swipeHandlers}
-        className="flex-1 overflow-y-auto px-4 sm:px-10 py-5"
+        className="flex-1 px-4 sm:px-10 py-5"
         style={{ fontSize: `${preferences.fontSizePx}px` }}
       >
         {setlistEntries.length === 0 ? (
@@ -275,7 +275,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             )}
           </>
         )}
-      </div>
+      </ReadingText>
 
       {transitionPreview === null || transitionCard.isCardInView ? null : (
         <SceneTransitionStrip key={entry?.id} {...transitionPreview} />

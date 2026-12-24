@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import type { CompositionRecord } from '../../lib/queries/compositions.queries';
 import { Badge } from '../atoms/Badge';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 
 export interface CompositionListProps {
   readonly compositions: readonly CompositionRecord[];
@@ -19,7 +20,7 @@ const ROW_CLASS =
 export function CompositionList({ compositions }: CompositionListProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label={t('compos.title')}>
+    <ScrollList isMovedByPage className="flex flex-col gap-1.5" label={t('compos.title')}>
       {compositions.map((composition) => (
         <li key={composition.id}>
           <Link to={`/compos/${composition.id}/sketch`} className={ROW_CLASS}>
@@ -31,6 +32,6 @@ export function CompositionList({ compositions }: CompositionListProps): JSX.Ele
           </Link>
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }

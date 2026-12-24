@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { SetlistsLine } from '../../routes/catalog/song-page.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { Sheet } from './Sheet';
 
 export interface SongSetlistsLineProps {
@@ -39,13 +40,13 @@ export function SongSetlistsLine({ line }: SongSetlistsLineProps): JSX.Element {
           label={t('nav.setlists')}
           onClose={() => setIsListOpen(false)}
         >
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ScrollList className="flex flex-col">
             {line.setlists.map((setlist) => (
               <li key={setlist.id} className="border-b border-rule py-3 text-body break-words">
                 {setlist.name}
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </Sheet>
       ) : null}
     </>

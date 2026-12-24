@@ -1,7 +1,14 @@
 import { forEachDescendant } from './ast-walk.js';
 import { buildClassStringVisitors, readFileBaseName } from './class-strings.js';
+import { readAppSlug } from './site-paths.js';
 
 const MESSAGE =
+  '`{{token}}` makes a vertical scroll area, and only the shared style sheet gives one. Render the ' +
+  'list with ScrollList, the long text with TextViewer or the panel with Sheet, which carry the ' +
+  '`data-scrolls` mark, and else cut, tighten or split into tabs until the content fits. No line ' +
+  'takes an exception. See the product invariants in docs/standards/05-frontend-architecture.md.';
+
+const UNCONVERTED_MESSAGE =
   '`{{token}}` makes a vertical scroll area. No screen scrolls except through one list of the ' +
   'same elements, so cut, tighten or split into tabs until the content fits. When this element ' +
   'holds that one list and the page itself does not scroll, disable the rule on the line and ' +
@@ -12,7 +19,7 @@ const ARBITRARY_SCROLL_UTILITY = /^overflow-(?:y-)?\[(?:\w+_)?(?:auto|scroll)\]$
 const ARBITRARY_SCROLL_PROPERTY = /(?:^|:)(\[overflow(?:-y)?:(?:\w+_)?(?:auto|scroll)\])$/u;
 const SCROLL_STYLE_NAMES = new Set(['overflow', 'overflowY']);
 const SCROLL_STYLE_VALUE = /(?:^|\s)(?:auto|scroll)$/u;
-const DEFAULT_SCROLL_FILES = ['Sheet.tsx', 'sheet.variants.ts'];
+const UNCONVERTED_SCROLL_FILES = new Set(['Sheet.tsx', 'sheet.variants.ts']);
 
 function readScrollUtility(token) {
   const unforced = token.replaceAll('!', '');
@@ -72,21 +79,23 @@ function buildInlineStyleVisitors(onScrollStyle) {
 export default {
   meta: {
     type: 'problem',
-    docs: { description: 'Forbid vertical scroll containers outside Sheet and the scene views.' },
+    docs: { description: 'Forbid vertical scroll containers that no shared mark makes.' },
     schema: [
       {
         type: 'object',
-        properties: { scrollFiles: { type: 'array', items: { type: 'string' } } },
+        properties: { unconvertedApps: { type: 'array', items: { type: 'string' } } },
         additionalProperties: false,
       },
     ],
-    messages: { verticalScroll: MESSAGE },
+    messages: { verticalScroll: MESSAGE, unconvertedVerticalScroll: UNCONVERTED_MESSAGE },
   },
   create(context) {
-    const scrollFiles = context.options[0]?.scrollFiles ?? DEFAULT_SCROLL_FILES;
-    if (scrollFiles.includes(readFileBaseName(context.filename))) return {};
-    const report = (node, token) =>
-      context.report({ node, messageId: 'verticalScroll', data: { token } });
+    const unconvertedApps = context.options[0]?.unconvertedApps ?? [];
+    const isUnconverted = unconvertedApps.includes(readAppSlug(context.filename));
+    if (isUnconverted && UNCONVERTED_SCROLL_FILES.has(readFileBaseName(context.filename)))
+      return {};
+    const messageId = isUnconverted ? 'unconvertedVerticalScroll' : 'verticalScroll';
+    const report = (node, token) => context.report({ node, messageId, data: { token } });
     const classVisitors = buildClassStringVisitors(context, (node, value) => {
       const token = findScrollUtility(value);
       if (token !== undefined) report(node, token);

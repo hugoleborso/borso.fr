@@ -20,6 +20,7 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { ScrollList } from '../atoms/ScrollList';
 import { CheckableRow } from '../molecules/CheckableRow';
 import { SectionTabs } from '../molecules/SectionTabs';
 import { Sheet } from '../molecules/Sheet';
@@ -205,12 +206,12 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       </Button>
     ),
     body: (
-      <ul aria-label={shownSource.label} className="m-0 flex list-none flex-col p-0">
+      <ScrollList label={shownSource.label} className="flex flex-col">
         {shownSource.rows}
         {shownSource.rows.length === 0 ? (
           <li className="px-1 py-4 text-meta text-ink-soft">{shownSource.empty}</li>
         ) : null}
-      </ul>
+      </ScrollList>
     ),
   };
 
@@ -233,7 +234,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       </>
     ),
     body: (
-      <ul aria-label={title} className="m-0 flex list-none flex-col p-0">
+      <ScrollList label={title} className="flex flex-col">
         {songIds.map((songId) => {
           const song = songsById[songId];
           return song === undefined ? null : (
@@ -254,7 +255,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
             {t('sessions.practiceSongs.noSong')}
           </li>
         ) : null}
-      </ul>
+      </ScrollList>
     ),
   };
   const shown = step === 'sources' ? sourcesStep : songsStep;

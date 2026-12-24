@@ -551,9 +551,9 @@ jobs:
       # the check reads a range, and `build` checks out at depth 1, where a
       # `--cached` read would be a gate that always passes.
       - run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
-      # No interface text the branch adds or edits is longer than the limit.
-      # Older long texts pass until someone edits them. Mirrors pre-commit.
-      - run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
+      # No interface text of any catalogue is longer than the limit. Mirrors
+      # pre-commit.
+      - run: pnpm exec tsx scripts/pr/check-copy-length.ts
       # Every commit of the range, not the final diff: a merge keeps each branch
       # commit in main's history, so an image added then deleted still lands.
       - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"

@@ -3,7 +3,29 @@ import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import { screenFits } from './screen-fits.core.ts';
 
-const TALL = '"[\\"the page scrolls down: 1200 px in 667 px, 0 px of it one list\\"]"';
+const TALL_PAGE = {
+  element: 'the page',
+  isPage: true,
+  mark: null,
+  isMovedByPage: false,
+  isTextField: false,
+  isTextViewer: false,
+  isScrollable: true,
+  axis: 'down',
+  contentPx: 1200,
+  viewPx: 667,
+  listCount: 0,
+  strangerCount: 0,
+  listedPx: 0,
+  markedPx: 0,
+  screenHeightPx: 667,
+};
+const FAULT = 'the page scrolls down: 1200 px in 667 px, 0 px of it one list';
+const TALL = printScan([TALL_PAGE]);
+
+function printScan(measures: readonly unknown[]): string {
+  return JSON.stringify(JSON.stringify(measures));
+}
 
 function createWorld(scan: string): { world: HookWorld; runs: string[][] } {
   const runs: string[][] = [];
@@ -40,7 +62,7 @@ describe('screenFits', () => {
       text: expect.stringMatching(/^\[screen-fits\][\s\S]*Product invariants/u),
     });
     expect(screenFits.run(buildInput(command), world)).toMatchObject({
-      text: expect.stringContaining(`${TALL}\n${TALL}`),
+      text: expect.stringContaining(`${FAULT}\n${FAULT}`),
     });
     expect(runs.slice(0, 2)).toEqual([
       ['agent-browser', 'eval', '<scan>'],
@@ -49,9 +71,13 @@ describe('screenFits', () => {
   });
 
   it.each([
-    ['a screen that fits', '"[]"'],
+    ['a screen that fits', printScan([{ ...TALL_PAGE, contentPx: 667 }])],
+    ['a list that explains the scroll', printScan([{ ...TALL_PAGE, listedPx: 900 }])],
+    ['a page that measures nothing', '"[]"'],
     ['an answer that is not a scan', '✗ Evaluation error: "[no page]"'],
     ['an answer cut short', '"[half"'],
+    ['an answer without its opening quote', '[]"'],
+    ['an answer followed by a warning', '"[]" slow'],
   ])('says nothing for %s', (_shape, scan) => {
     const { world } = createWorld(scan);
     expect(screenFits.run(buildInput('agent-browser screenshot /tmp/a.png'), world)).toEqual(PASS);
@@ -68,73 +94,40 @@ describe('screenFits', () => {
   });
 });
 
-interface DrawnRow {
-  top: number;
-  bottom: number;
-  setSize?: number;
-}
-
-const VIEW_PX = 667;
-const PAGE_PX = 6141;
-const LIST_PX = 5632;
-
-function scanPageHolding(rows: readonly DrawnRow[]): unknown {
-  const scans: string[] = [];
-  const { world } = createWorld('"[]"');
-  screenFits.run(buildInput('agent-browser screenshot /tmp/a.png'), {
-    ...world,
-    run: (_command, args) => {
-      scans.push(args.at(-1) ?? '');
-      return { status: 0, stdout: '', stderr: '' };
-    },
-  });
-  const root = {
-    scrollHeight: PAGE_PX,
-    clientHeight: VIEW_PX,
-    scrollWidth: 375,
-    clientWidth: 375,
-    parentElement: null,
-    matches: () => false,
-    querySelectorAll: () => [list],
-  };
-  const list = {
-    parentElement: root,
-    getBoundingClientRect: () => ({ width: 343, height: LIST_PX }),
-    children: rows.map(({ top, bottom, setSize }) => ({
-      getAttribute: (name: string) =>
-        name === 'aria-setsize' && setSize !== undefined ? String(setSize) : null,
-      getBoundingClientRect: () => ({ top, bottom, width: 343, height: bottom - top }),
-    })),
-  };
-  const answer: unknown = runInNewContext(scans[0] ?? '', {
-    document: { scrollingElement: root, body: { querySelectorAll: () => [] } },
-    getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
-  });
-  return typeof answer === 'string' ? JSON.parse(answer) : answer;
-}
-
-describe('the scan, on a page that holds one list', () => {
-  const HALF_DRAWN = [
-    { top: 0, bottom: 88 },
-    { top: 2728, bottom: 2816 },
-  ];
-
-  it('counts the full height of a list that draws only its visible rows', () => {
-    expect(scanPageHolding(HALF_DRAWN.map((row) => ({ ...row, setSize: 64 })))).toEqual([]);
-  });
-
-  it.each([
-    ['says nothing of its size', undefined],
-    ['draws all the rows it announces', 2],
-  ])('counts only the rows of a list that %s', (_shape, setSize) => {
-    expect(
-      scanPageHolding(HALF_DRAWN.map((row) => (setSize === undefined ? row : { ...row, setSize }))),
-    ).toEqual(['the page scrolls down: 6141 px in 667 px, 2816 px of it one list']);
-  });
-
-  it('counts nothing for a list of a single row', () => {
-    expect(scanPageHolding([{ top: 0, bottom: 5632 }])).toEqual([
-      'the page scrolls down: 6141 px in 667 px, 0 px of it one list',
+describe('the scan', () => {
+  it('measures the page by itself, without anything of this repository', () => {
+    const { world } = createWorld('');
+    const scans: string[] = [];
+    screenFits.run(buildInput('agent-browser screenshot /tmp/a.png'), {
+      ...world,
+      run: (_command, args) => {
+        scans.push(args.at(-1) ?? '');
+        return { status: 0, stdout: '', stderr: '' };
+      },
+    });
+    const page = {
+      scrollHeight: 1200,
+      clientHeight: 667,
+      scrollWidth: 375,
+      clientWidth: 375,
+      getAttribute: () => null,
+      matches: () => false,
+      querySelectorAll: () => [],
+    };
+    const document = {
+      scrollingElement: page,
+      body: { querySelectorAll: () => [] },
+      querySelectorAll: () => [],
+    };
+    const window = {
+      document,
+      innerHeight: 667,
+      getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
+    };
+    const answer: unknown = runInNewContext(scans[0] ?? '', { window });
+    expect(JSON.parse(String(answer))).toEqual([
+      TALL_PAGE,
+      { ...TALL_PAGE, axis: 'sideways', contentPx: 375, viewPx: 375 },
     ]);
   });
 });

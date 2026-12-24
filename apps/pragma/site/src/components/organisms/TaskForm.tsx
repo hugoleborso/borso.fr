@@ -15,6 +15,7 @@ import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
+import { ScrollList } from '../atoms/ScrollList';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
@@ -105,7 +106,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2">
+      <div className="flex min-h-0 flex-col gap-2">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -128,11 +129,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
           <form.Field name="assigneeId">
             {(field) => (
-              <ul
-                aria-label={t('tasks.assignee')}
-                // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
-                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto overscroll-contain p-0"
-              >
+              <ScrollList label={t('tasks.assignee')} className="flex flex-wrap gap-1">
                 <li>
                   <Chip
                     pressed={field.state.value === null}
@@ -159,7 +156,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                     </Chip>
                   </li>
                 ))}
-              </ul>
+              </ScrollList>
             )}
           </form.Field>
         </div>

@@ -8,6 +8,7 @@ import { RootPage } from './routes/RootPage';
 import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
+import '@borso/shared/interface/marked-scrolling.css';
 import { queryClient } from './lib/query-client.setup';
 import { registerServiceWorker } from './sw/service-worker.setup';
 

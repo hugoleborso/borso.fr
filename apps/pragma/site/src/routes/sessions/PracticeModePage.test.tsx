@@ -18,6 +18,7 @@ vi.mock('../../observability/product-event.adapter', () => ({
 }));
 import { serializePracticePosition } from './practice-mode.core';
 
+const OWN_SCROLL = '[data-scrolls=list]:not([data-scrolls-with-page])';
 const SESSION = {
   id: 'session-today',
   kind: 'practice',
@@ -147,18 +148,21 @@ describe('practice mode', () => {
   });
 
   it('fits the screen, and scrolls its takes alone', async () => {
+    answered.takes = [TAKE];
     renderPracticeMode();
-    await screen.findByRole('heading', { name: 'Superstition' });
+    await screen.findByRole('list');
     expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
-    expect(takes.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
-    expect(document.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+    expect(takes.querySelectorAll(OWN_SCROLL)).toHaveLength(1);
+    expect(document.querySelectorAll(OWN_SCROLL)).toHaveLength(1);
   });
 
   it('gives up a line of each note on a short screen before the takes lose their row', async () => {
     answered.entries = [{ ...ENTRIES[0], notes: 'Capo 2, then no drums' }, ENTRIES[1]];
     answered.comments = [{ songAId: 'song-a', songBId: 'song-b', comment: 'Hold the last chord' }];
+    answered.takes = [TAKE];
     renderPracticeMode();
+    await screen.findByRole('list');
     const notes = [
       await screen.findByText('Capo 2, then no drums'),
       await screen.findByText('Into the next song: Hold the last chord'),
@@ -168,7 +172,7 @@ describe('practice mode', () => {
       expect(classList.contains('[@media(height<48rem)]:line-clamp-1')).toBe(true);
     }
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
-    expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
+    expect(takes.querySelector('.min-h-15')?.contains(takes.querySelector(OWN_SCROLL))).toBe(true);
     expect(takes.classList.contains('min-h-20.5')).toBe(true);
     expect(takes.classList.contains('min-h-0')).toBe(false);
   });

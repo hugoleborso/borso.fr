@@ -2,6 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ScrollList } from '../atoms/ScrollList';
 import { formatCapacity } from '../../lib/formatters.utils';
 import { ListRow } from '../molecules/ListRow';
 
@@ -45,10 +46,7 @@ export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatu
             {props.statusLabel(status)}
             <span className="font-mono text-ink-soft">{props.cardsByStatus[status].length}</span>
           </h3>
-          <ul
-            // eslint-disable-next-line borso/no-vertical-scroll-container -- the bars of one status, the one list of the column, on a page that stays still
-            className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto overscroll-contain p-0"
-          >
+          <ScrollList className="flex flex-1 flex-col gap-2">
             {props.cardsByStatus[status].map((card) => (
               <li key={card.id}>
                 <ListRow
@@ -72,7 +70,7 @@ export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatu
                 </ListRow>
               </li>
             ))}
-          </ul>
+          </ScrollList>
         </section>
       ))}
     </div>

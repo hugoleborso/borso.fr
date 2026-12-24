@@ -10,7 +10,7 @@ The operator set the shape on 2026-12-24: a component is marked scrollable, a co
 
 - `ScrollKind = 'list' | 'text' | 'field' | 'short-phone'`, in `packages/shared/interface/`. `list` is one list of the same elements. `text` is a text opened on purpose. `field` is a text field that scrolls inside itself. `short-phone` is a frame that scrolls only on a screen under 667 px high.
 - The mark is the attribute `data-scrolls="<ScrollKind>"`. A shared style sheet gives the vertical scroll to the marked element. Without the mark nothing scrolls, so the mark cannot be forgotten or lie.
-- `DesignSystem` names the pieces every application has under the same name and the same props: `ScrollList`, `TextViewer` and `Sheet`. An application without a sheet or a viewer declares it absent. Each keeps its own look. `apps/<app>/site/src/components/design-system.ts` exports it.
+- `DesignSystem` names the pieces every application has under the same name and the same props: `ScrollList`, `TextViewer` and `Sheet`. An application without a sheet or a viewer declares it absent. Each keeps its own look. `apps/<app>/site/src/components/design-system.setup.ts` exports it.
 - `ScreenWalk` lists, per application, the screens to open: a path, the state it needs, the sheets to open on it, and the routes left out with their reason. It lives in `apps/<app>/test/`.
 
 ## Behaviour

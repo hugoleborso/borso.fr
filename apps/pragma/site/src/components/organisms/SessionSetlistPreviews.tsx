@@ -7,6 +7,7 @@ import {
   useUnlinkSetlistFromSession,
 } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
+import { ScrollList } from '../atoms/ScrollList';
 import { EmptyState } from '../molecules/EmptyState';
 import { SessionSetlistPreview } from './SessionSetlistPreview';
 
@@ -51,9 +52,10 @@ export function SessionSetlistPreviews({
         </EmptyState>
       ) : null}
       {setlists.length === 0 ? null : (
-        <ul
-          aria-label={t('sessions.view.setlist')}
-          className="m-0 flex list-none flex-col gap-5 p-0"
+        <ScrollList
+          isMovedByPage
+          label={t('sessions.view.setlist')}
+          className="flex flex-col gap-5"
         >
           {setlists.map((setlist) => (
             <li key={setlist.id}>
@@ -71,7 +73,7 @@ export function SessionSetlistPreviews({
               />
             </li>
           ))}
-        </ul>
+        </ScrollList>
       )}
     </>
   );

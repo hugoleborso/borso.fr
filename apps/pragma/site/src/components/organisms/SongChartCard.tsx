@@ -17,7 +17,7 @@ import {
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { Input } from '../atoms/Input';
-import { inputVariants } from '../atoms/input.variants';
+import { Textarea } from '../atoms/Textarea';
 import { composeClassName } from '../atoms/class-name.utils';
 import { FIELD_LABEL_CLASS, LabelledField } from '../atoms/LabelledField';
 import {
@@ -218,12 +218,12 @@ function SongChartEditor(props: SongChartCardProps): JSX.Element | null {
         >
           {t('catalog.chordsTextLabel')}
         </label>
-        <textarea
+        <Textarea
           id={chordTextId}
           value={props.card.chordproText}
           onChange={(event) => props.onChordproChange(event.target.value)}
           placeholder={t('catalog.chordsTextPlaceholder')}
-          className={composeClassName(inputVariants(), 'min-h-12 flex-1 resize-none font-mono')}
+          className="min-h-12 flex-1 font-mono"
           maxLength={CHORDPRO_TEXT_MAX_LENGTH}
         />
       </div>

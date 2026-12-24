@@ -52,18 +52,14 @@ export function AutoGrowTextarea({
   );
   return (
     <textarea
+      data-scrolls="field"
       ref={fitField}
       value={value}
       onChange={(event) => {
         onChange?.(event);
         fitToContent(event.currentTarget);
       }}
-      className={composeClassName(
-        inputVariants({ size }),
-        // eslint-disable-next-line borso/no-vertical-scroll-container -- a text field that grows with its text, then scrolls inside itself once its sheet is full
-        'min-h-16.5 resize-none overflow-y-auto',
-        className,
-      )}
+      className={composeClassName(inputVariants({ size }), 'min-h-16.5 resize-none', className)}
       {...rest}
     />
   );

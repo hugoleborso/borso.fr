@@ -8,9 +8,11 @@ import { IconButton } from '../atoms/IconButton';
 import { useSheetSwipe } from './sheet-swipe.hook';
 import { SHEET_BODY_CLASS, type SheetVariantProps, sheetVariants } from './sheet.variants';
 
-export interface SheetProps extends SheetVariantProps {
-  readonly title: ReactNode;
-  readonly label: string;
+type SheetName =
+  | { readonly title: string; readonly label?: string }
+  | { readonly title: ReactNode; readonly label: string };
+
+interface SheetFrameProps extends SheetVariantProps {
   readonly onClose: () => void;
   readonly children: ReactNode;
   readonly headerExtra?: ReactNode;
@@ -26,6 +28,8 @@ export interface SheetProps extends SheetVariantProps {
   readonly role?: 'dialog' | 'alertdialog';
 }
 
+export type SheetProps = SheetName & SheetFrameProps;
+
 const FOOTER_CLASS =
   'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-rule px-4 pt-3 ' +
   'pb-[max(16px,env(safe-area-inset-bottom))]';
@@ -40,7 +44,7 @@ const RECORD_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
 // @FollowsBlueprint molecule-dialog-form
 export function Sheet({
   title,
-  label,
+  label = typeof title === 'string' ? title : '',
   onClose,
   children,
   headerExtra,
@@ -63,7 +67,7 @@ export function Sheet({
     <>
       <div
         data-sheet-body
-        data-text-viewer={isTextViewer ? true : undefined}
+        data-scrolls={isTextViewer ? 'text' : 'short-phone'}
         className={SHEET_BODY_CLASS}
       >
         {children}

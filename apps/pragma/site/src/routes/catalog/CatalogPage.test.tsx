@@ -49,9 +49,7 @@ describe('the songs page', () => {
     expect(pinned?.classList.contains('top-0')).toBe(true);
     expect(pinned?.contains(screen.getByRole('searchbox'))).toBe(true);
     expect(pinned?.contains(screen.getByRole('group', { name: 'Show' }))).toBe(true);
-    expect(
-      pinned?.querySelector('[class*="overflow-y-auto"], [class*="overflow-y-scroll"]'),
-    ).toBeNull();
+    expect(pinned?.querySelector('[data-scrolls]')).toBeNull();
   });
 
   it('names the current filter on one button and changes it from the menu, with no sliding row', () => {

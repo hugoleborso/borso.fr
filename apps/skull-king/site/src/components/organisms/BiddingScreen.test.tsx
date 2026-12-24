@@ -12,7 +12,7 @@ beforeEach(() => {
 describe('BiddingScreen', () => {
   it('lists one row per player and scrolls nothing else', () => {
     const list = getNamed('[role="group"]', 'Annonce de Anne').closest('ul');
-    expect(list?.className).toContain('overflow-y-auto');
+    expect(list?.getAttribute('data-scrolls')).toBe('list');
     expect(list?.children).toHaveLength(8);
     expect(document.querySelector('footer')?.className).not.toContain('sticky');
   });

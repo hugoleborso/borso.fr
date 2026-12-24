@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PasskeySummary } from '../../lib/queries/me.queries';
 import { Button } from '../atoms/Button';
+import { ScrollList } from '../atoms/ScrollList';
 
 export interface PasskeyListProps {
   readonly passkeys: readonly PasskeySummary[];
@@ -19,7 +20,7 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
   return (
     <>
       {props.passkeys.length === 0 ? null : (
-        <ul className="list-none p-0 m-0 mb-4 flex flex-col gap-2">
+        <ScrollList isMovedByPage className="mb-4 flex flex-col gap-2">
           {props.passkeys.map((passkey) => (
             <li key={passkey.id} className="flex items-center justify-between gap-3">
               <span className="text-ink">{passkey.label}</span>
@@ -33,7 +34,7 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
               </Button>
             </li>
           ))}
-        </ul>
+        </ScrollList>
       )}
       <Button
         icon="fingerprint"

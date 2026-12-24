@@ -10,6 +10,7 @@ import { App } from './App';
 import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
+import '@borso/shared/interface/marked-scrolling.css';
 import { captureInstallPrompt } from './lib/install-prompt.adapter';
 import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
@@ -18,18 +19,14 @@ import {
   startOfflineReading,
 } from './lib/query-client.setup';
 import { startTakeQueue } from './lib/take-queue.setup';
-import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
-import { watchScreenPlacement } from './lib/screen-placement.adapter';
-import { pinBottomBarsToVisualViewport } from './lib/visual-viewport.adapter';
+import { startScreenBehaviour } from './lib/screen-runtime.setup';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
 registerServiceWorker();
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();
-pinBottomBarsToVisualViewport();
-keepFocusedFieldAboveKeyboard();
-watchScreenPlacement();
+startScreenBehaviour();
 
 /**
  * @Blueprint site-entrypoint

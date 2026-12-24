@@ -16,10 +16,23 @@ createRuleTester().run('no-vertical-scroll-container', rule, {
     'const options = { overflowY: "auto" }; const box = <div style={box} />;',
     {
       code: 'const body = <div data-sheet-body className="min-h-0 flex-1 overflow-y-auto">{children}</div>;',
-      filename: 'apps/pragma/site/src/components/molecules/Sheet.tsx',
+      filename: 'apps/talos/site/src/components/molecules/Sheet.tsx',
+      options: [{ unconvertedApps: ['talos'] }],
     },
   ],
   invalid: [
+    {
+      code: 'const body = <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>;',
+      filename: 'apps/pragma/site/src/components/molecules/Sheet.tsx',
+      options: [{ unconvertedApps: ['talos'] }],
+      errors: [{ messageId: 'verticalScroll', data: { token: 'overflow-y-auto' } }],
+    },
+    {
+      code: 'const list = <ul className="max-h-72 overflow-y-auto">{results}</ul>;',
+      filename: 'apps/talos/site/src/components/organisms/WordList.tsx',
+      options: [{ unconvertedApps: ['talos'] }],
+      errors: [{ messageId: 'unconvertedVerticalScroll', data: { token: 'overflow-y-auto' } }],
+    },
     {
       code: 'const list = <ul className="max-h-72 overflow-y-[auto]">{results}</ul>;',
       errors: [{ messageId: 'verticalScroll', data: { token: 'overflow-y-[auto]' } }],
@@ -83,7 +96,6 @@ createRuleTester().run('no-vertical-scroll-container', rule, {
     {
       code: 'const lines = <div className="overflow-y-scroll">{lines}</div>;',
       filename: 'apps/pragma/site/src/components/molecules/Sheet.tsx',
-      options: [{ scrollFiles: ['SetlistScenePage.tsx'] }],
       errors: [{ messageId: 'verticalScroll' }],
     },
   ],
@@ -93,7 +105,13 @@ createRuleTester('apps/pragma/site/src/components/molecules/sheet.variants.ts', 
   'no-vertical-scroll-container (variants file)',
   rule,
   {
-    valid: ['export const sheetBodyVariants = cva("overflow-y-auto");'],
+    valid: [
+      {
+        code: 'export const sheetBodyVariants = cva("overflow-y-auto");',
+        filename: 'apps/talos/site/src/components/molecules/sheet.variants.ts',
+        options: [{ unconvertedApps: ['talos'] }],
+      },
+    ],
     invalid: [
       {
         code: 'export const listVariants = cva("overflow-y-auto");',

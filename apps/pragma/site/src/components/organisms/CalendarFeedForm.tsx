@@ -11,6 +11,7 @@ import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { ScrollList } from '../atoms/ScrollList';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { Sheet } from '../molecules/Sheet';
 import type { CalendarFeedSummary } from '../../lib/queries/me.queries';
@@ -47,7 +48,7 @@ function CalendarFeedList({
 }: CalendarFeedListProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <ul className="list-none p-0 m-0 flex flex-col gap-2" aria-label={t('account.calendarFeeds')}>
+    <ScrollList isMovedByPage className="flex flex-col gap-2" label={t('account.calendarFeeds')}>
       {feeds.map((feed) => (
         <li key={feed.id} className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2 text-ink">
@@ -65,7 +66,7 @@ function CalendarFeedList({
           </Button>
         </li>
       ))}
-    </ul>
+    </ScrollList>
   );
 }
 

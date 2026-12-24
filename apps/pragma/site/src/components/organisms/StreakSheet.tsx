@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { StreaksView } from '../../lib/queries/streaks.queries';
 import { BlazeMark } from '../atoms/BlazeMark';
 import { MemberMark } from '../atoms/MemberMark';
+import { ScrollList } from '../atoms/ScrollList';
 import { FlameHero } from '../molecules/FlameHero';
 import { FlameWeek } from '../molecules/FlameWeek';
 import { buildJokerPips, buildWeekCells } from '../molecules/flame-week.core';
@@ -43,7 +44,7 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
         </div>
       }
     >
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ScrollList className="flex flex-col">
         {sortMembersByFlame(view.members).map((member) => (
           <li key={member.memberId} className="flex min-h-11 items-center gap-3">
             <MemberMark shape="dot" color={member.color} />
@@ -58,7 +59,7 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
             </span>
           </li>
         ))}
-      </ul>
+      </ScrollList>
     </Sheet>
   );
 }

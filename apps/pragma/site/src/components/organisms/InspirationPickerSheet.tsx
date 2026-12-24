@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { HintText } from '../atoms/HintText';
+import { ScrollList } from '../atoms/ScrollList';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { Sheet } from '../molecules/Sheet';
 import type { InspirationCardView } from '../../routes/inspirations/inspirations-page.core';
@@ -38,7 +39,7 @@ export function InspirationPickerSheet({
       {inspirations.length > 0 ? null : (
         <HintText tone="muted">{t('sketch.emptyLibrary')}</HintText>
       )}
-      <ul className="m-0 flex list-none flex-col p-0" aria-label={t('inspirations.title')}>
+      <ScrollList className="flex flex-col" label={t('inspirations.title')}>
         {inspirations.map((inspiration) => (
           <li key={inspiration.id}>
             <SongActionRow
@@ -52,7 +53,7 @@ export function InspirationPickerSheet({
             />
           </li>
         ))}
-      </ul>
+      </ScrollList>
     </Sheet>
   );
 }

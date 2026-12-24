@@ -26,6 +26,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { ScrollList } from '../atoms/ScrollList';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -139,7 +140,7 @@ export function SetlistOrderList({
         onDragCancel={() => setLift(null)}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-          <ol className="m-0 flex list-none flex-col p-0">
+          <ScrollList isOrdered isMovedByPage className="flex flex-col">
             {rows.map((row) => (
               <SortableOrderRow
                 key={row.id}
@@ -149,7 +150,7 @@ export function SetlistOrderList({
                 onEnergyChange={(level) => onEnergyChange(row.id, level)}
               />
             ))}
-          </ol>
+          </ScrollList>
         </SortableContext>
       </DndContext>
     </div>

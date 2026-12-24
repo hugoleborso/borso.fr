@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { SongActionRow } from './PickableSongRow';
 
 export interface SongSearchHit {
@@ -27,7 +28,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
 ): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-1 pt-2">
+    <section className="flex min-h-24 flex-col gap-1 pt-2">
       <ul className="m-0 flex list-none flex-col p-0">
         <li>
           <SongActionRow
@@ -48,7 +49,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
           {t('setlist.addSongsFromService')}
         </h3>
       )}
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ScrollList className="flex flex-col">
         {props.hits.map((hit) => (
           <li key={hit.deezerTrackId}>
             <SongActionRow
@@ -60,7 +61,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
             />
           </li>
         ))}
-      </ul>
+      </ScrollList>
     </section>
   );
 }

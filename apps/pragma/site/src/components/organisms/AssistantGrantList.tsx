@@ -9,6 +9,7 @@ import {
   useRevokeAssistantGrant,
 } from '../../lib/queries/assistant-grants.queries';
 import { Card } from '../atoms/Card';
+import { ScrollList } from '../atoms/ScrollList';
 import { AssistantGrantRow } from '../molecules/AssistantGrantRow';
 
 // @FollowsBlueprint organism-query-owning
@@ -24,9 +25,10 @@ export function AssistantGrantList(): JSX.Element {
       {connectedGrants.length === 0 ? (
         <p className="text-meta text-ink-soft m-0">{t('account.assistants.empty')}</p>
       ) : (
-        <ul
-          aria-label={t('account.assistants.connected')}
-          className="list-none p-0 m-0 flex flex-col divide-y divide-rule"
+        <ScrollList
+          isMovedByPage
+          label={t('account.assistants.connected')}
+          className="flex flex-col divide-y divide-rule"
         >
           {connectedGrants.map((grant) => (
             <AssistantGrantRow
@@ -46,7 +48,7 @@ export function AssistantGrantList(): JSX.Element {
               onRevoke={() => revokeGrant.mutate({ grantId: grant.id })}
             />
           ))}
-        </ul>
+        </ScrollList>
       )}
       {revokeGrant.isError ? (
         <p role="alert" className="mt-3 text-meta text-danger">

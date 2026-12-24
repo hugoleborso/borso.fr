@@ -235,7 +235,7 @@ describe('SongEditForm', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     const viewer = await screen.findByRole('dialog', { name: 'Chord chart' });
-    expect(viewer.querySelector('[data-text-viewer]')?.textContent).toContain('Hello there');
+    expect(viewer.querySelector('[data-scrolls=text]')?.textContent).toContain('Hello there');
     expect(screen.queryByRole('radio')).toBeNull();
   });
 

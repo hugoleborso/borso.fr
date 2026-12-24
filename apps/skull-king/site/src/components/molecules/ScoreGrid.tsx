@@ -102,8 +102,8 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
   return (
     <section
       aria-label={t('scores.detail')}
-      // eslint-disable-next-line borso/no-vertical-scroll-container -- holds the one list of the rounds tab, the rounds, under the row of players that stays in view
-      className="min-h-0 overflow-auto panel sm:rounded-tile"
+      data-scrolls="list"
+      className="min-h-0 panel sm:rounded-tile"
     >
       <div className="min-w-fit">
         {table.getHeaderGroups().map((headerGroup) => (

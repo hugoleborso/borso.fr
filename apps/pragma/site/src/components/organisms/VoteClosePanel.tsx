@@ -23,6 +23,7 @@ import { moveWithin, reorderByDrop } from '../../routes/setlists/vote-proposal.c
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { BottomActions } from '../atoms/BottomActions';
+import { ScrollList } from '../atoms/ScrollList';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
 import { VoteProposalRow } from './VoteProposalRow';
@@ -114,7 +115,7 @@ export function VoteClosePanel({
               }}
             >
               <SortableContext items={keptSongIds} strategy={verticalListSortingStrategy}>
-                <ol className="list-none p-0 m-0 flex flex-col gap-2">
+                <ScrollList isOrdered isMovedByPage className="flex flex-col gap-2">
                   {keptSongIds.map((songId, position) => (
                     <VoteProposalRow
                       key={songId}
@@ -135,12 +136,12 @@ export function VoteClosePanel({
                       }
                     />
                   ))}
-                </ol>
+                </ScrollList>
               </SortableContext>
             </DndContext>
           ),
           'left-out': (
-            <ul className="list-none p-0 m-0 flex flex-col gap-2">
+            <ScrollList isMovedByPage className="flex flex-col gap-2">
               {leftOutSongs.map((song) => (
                 <li
                   key={song.id}
@@ -154,7 +155,7 @@ export function VoteClosePanel({
                   />
                 </li>
               ))}
-            </ul>
+            </ScrollList>
           ),
         }[shownPart]
       }

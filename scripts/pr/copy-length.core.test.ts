@@ -16,8 +16,8 @@ const NOTICE: readonly LongByDesign[] = [
   { app: 'pragma', keyPrefix: 'legal.', because: 'a legal text' },
 ];
 
-function select(before: Catalogue, after: Catalogue, path = PATH) {
-  return selectLongCopy({ path, before, after }, NOTICE);
+function select(texts: Catalogue, path = PATH) {
+  return selectLongCopy({ path, texts }, NOTICE);
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -28,23 +28,18 @@ describe('measureCopy', () => {
 });
 
 describe('selectLongCopy', () => {
-  it('reports a new text over the limit, at its nested key', () => {
-    expect(select({}, { bars: { hint: TOO_LONG }, 'bars.title': AT_LIMIT })).toEqual([
+  it('reports a text over the limit, at its nested key', () => {
+    expect(select({ bars: { hint: TOO_LONG }, 'bars.title': AT_LIMIT })).toEqual([
       { path: PATH, key: 'bars.hint', length: LONGEST_COPY + 1 },
     ]);
   });
 
-  it('leaves a long text the branch did not touch, and reports it once edited', () => {
-    expect(select({ hint: TOO_LONG }, { hint: TOO_LONG })).toEqual([]);
-    expect(select({ hint: TOO_LONG }, { hint: `${TOO_LONG}b` })).toHaveLength(1);
-  });
-
   it('leaves a text that is long by design, in its own app only', () => {
-    expect(select({}, { legal: { terms: TOO_LONG } })).toEqual([]);
-    expect(
-      select({}, { legal: { terms: TOO_LONG } }, 'apps/talos/site/src/i18n/fr.json'),
-    ).toHaveLength(1);
-    expect(select({}, { 'not-legal.terms': TOO_LONG })).toHaveLength(1);
+    expect(select({ legal: { terms: TOO_LONG } })).toEqual([]);
+    expect(select({ legal: { terms: TOO_LONG } }, 'apps/talos/site/src/i18n/fr.json')).toHaveLength(
+      1,
+    );
+    expect(select({ 'not-legal.terms': TOO_LONG })).toHaveLength(1);
   });
 });
 

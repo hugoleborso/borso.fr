@@ -1,6 +1,10 @@
 /** @Feature shell */
 
+import { SHORT_PHONE_HEIGHT_PX } from '@borso/shared/interface/design-system';
+
 export const BOTTOM_GAP_PROPERTY = '--visual-viewport-bottom-gap';
+
+export const SHORT_SCREEN_ATTRIBUTE = 'data-short-screen';
 
 export interface VisibleArea extends EventTarget {
   readonly offsetTop: number;
@@ -22,7 +26,12 @@ export function pinBottomBarsToVisualViewport(host: ViewportHost = window): void
     const keyboardHeight = Math.max(host.innerHeight - visualViewport.height, 0);
     const scrolledOverKeyboard = Math.min(Math.max(visualViewport.offsetTop, 0), keyboardHeight);
     const bottomGap = host.innerHeight - scrolledOverKeyboard - visualViewport.height;
-    host.document.documentElement.style.setProperty(BOTTOM_GAP_PROPERTY, `${bottomGap}px`);
+    const { documentElement } = host.document;
+    documentElement.style.setProperty(BOTTOM_GAP_PROPERTY, `${bottomGap}px`);
+    documentElement.toggleAttribute(
+      SHORT_SCREEN_ATTRIBUTE,
+      visualViewport.height < SHORT_PHONE_HEIGHT_PX,
+    );
   };
   writeBottomGap();
   visualViewport.addEventListener('resize', writeBottomGap);

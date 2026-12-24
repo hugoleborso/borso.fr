@@ -9,6 +9,7 @@ export function Textarea({
 }: TextareaHTMLAttributes<HTMLTextAreaElement>): JSX.Element {
   return (
     <textarea
+      data-scrolls="field"
       className={composeClassName(inputVariants(), 'block resize-none', className)}
       {...rest}
     />

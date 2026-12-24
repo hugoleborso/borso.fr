@@ -8,6 +8,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { Chip } from '../../components/atoms/Chip';
 import { Icon, type IconName } from '../../components/atoms/Icon';
+import { ScrollList } from '../../components/atoms/ScrollList';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterMenu } from '../../components/molecules/FilterMenu';
@@ -171,7 +172,7 @@ export function ImprovementsPage(): JSX.Element {
           {pageFailure}
         </p>
       )}
-      <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
+      <ScrollList isMovedByPage className="flex flex-col gap-1.5" label={t('improvements.title')}>
         {list.isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
@@ -226,7 +227,7 @@ export function ImprovementsPage(): JSX.Element {
             </Button>
           </li>
         ))}
-      </ul>
+      </ScrollList>
       {edited === null ? null : (
         <ImprovementFormSheet
           key={edited.improvementId ?? 'new'}

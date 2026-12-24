@@ -50,7 +50,7 @@ describe('HomeScreen', () => {
     const play = getNamed('button', 'Jouer');
     const nameField = document.querySelector('input[placeholder="Nom"]');
     const codeField = document.querySelector('input[placeholder="CODE"]');
-    expect(players?.className).toContain('overflow-y-auto');
+    expect(players?.getAttribute('data-scrolls')).toBe('list');
     expect(players?.querySelectorAll('li')).toHaveLength(9);
     expect([play, nameField, codeField].map((control) => players?.contains(control))).toEqual([
       false,

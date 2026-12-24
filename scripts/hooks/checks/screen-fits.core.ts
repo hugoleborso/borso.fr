@@ -1,46 +1,21 @@
 // @FollowsBlueprint utils-pure-module
+import {
+  measureScrolling,
+  type ScrollMeasure,
+} from '../../../packages/shared/interface/scroll-measure.core.ts';
+import { listScrollFaults } from '../../../packages/shared/interface/scroll-verdict.core.ts';
 import { type Check, PASS } from '../check.core.ts';
 import { listBrowserFlagsBeforeScreenshots } from './screenshot-page-health.core.ts';
 
 const BROWSER = 'agent-browser';
-const SCROLL_SCAN = `(() => {
-  const LISTS = 'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table]';
-  const ROOT = document.scrollingElement;
-  const scrolls = (value) => value === 'auto' || value === 'scroll';
-  const isScroller = (element) => {
-    const style = getComputedStyle(element);
-    return scrolls(style.overflowY) || scrolls(style.overflowX);
-  };
-  const nearestScroller = (element) => {
-    for (let parent = element.parentElement; parent; parent = parent.parentElement)
-      if (parent === ROOT || (parent !== document.body && isScroller(parent))) return parent;
-    return ROOT;
-  };
-  const isLocked = (axis) => [ROOT, document.body].some((element) => /hidden|clip/.test(getComputedStyle(element)['overflow' + axis]));
-  const AXES = [
-    { name: 'down', key: 'Y', content: 'scrollHeight', view: 'clientHeight', start: 'top', end: 'bottom', length: 'height' },
-    { name: 'sideways', key: 'X', content: 'scrollWidth', view: 'clientWidth', start: 'left', end: 'right', length: 'width' },
-  ];
-  const measureRows = (list, axis) => {
-    const boxes = [...list.children].map((row) => row.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
-    if ([...list.children].some((row) => Number(row.getAttribute('aria-setsize')) > list.children.length)) return list.getBoundingClientRect()[axis.length];
-    return boxes.length < 2 ? 0 : Math.max(...boxes.map((box) => box[axis.end])) - Math.min(...boxes.map((box) => box[axis.start]));
-  };
-  const describe = (element) => element === ROOT ? 'the page' : element.tagName.toLowerCase() + ' "' + (element.getAttribute('aria-label') || element.textContent).trim().slice(0, 40) + '"';
-  const inspect = (element) => AXES.flatMap((axis) => {
-    const content = element[axis.content];
-    const view = element[axis.view];
-    if (view === 0 || content <= view + 1) return [];
-    if (element === ROOT ? isLocked(axis.key) : !scrolls(getComputedStyle(element)['overflow' + axis.key])) return [];
-    const lists = element === ROOT && axis.key === 'X' ? [] : [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
-    const rows = Math.max(0, ...[...(element.matches(LISTS) ? [element] : []), ...lists].map((list) => measureRows(list, axis)));
-    if (content - rows <= view) return [];
-    return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
-  });
-  const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
-  return JSON.stringify([ROOT, ...inner].flatMap(inspect));
-})()`;
-const FINDINGS = /^"\[.+\]"$/su;
+const SCROLL_SCAN = `(() => JSON.stringify((${measureScrolling.toString()})(window)))()`;
+const MEASURES = /^"\[.*\]"$/su;
+
+function listFaults(scan: string): readonly string[] {
+  if (!MEASURES.test(scan)) return [];
+  const measures: readonly ScrollMeasure[] = JSON.parse(JSON.parse(scan));
+  return listScrollFaults(measures, false);
+}
 
 export const screenFits: Check = {
   name: 'screen-fits',
@@ -50,7 +25,7 @@ export const screenFits: Check = {
     if (typeof command !== 'string') return PASS;
     const findings = listBrowserFlagsBeforeScreenshots(command)
       .map((flags) => world.run(BROWSER, [...flags, 'eval', SCROLL_SCAN]).stdout.trim())
-      .filter((scan) => FINDINGS.test(scan));
+      .flatMap(listFaults);
     if (findings.length === 0) return PASS;
     return {
       kind: 'context',
@@ -58,7 +33,7 @@ export const screenFits: Check = {
 
 ${findings.join('\n')}
 
-No app screen scrolls, on a phone or a desktop, except through one list of the same elements or a dedicated text viewer (docs/standards/05-frontend-architecture.md, *Product invariants*). On an app screen this change adds or touches, the slice is not done and a validation row FAILs: cut text, tighten, or split into tabs until it fits. A list drawn without <ul>, <ol> or <tbody> takes role="list". A long text opened on purpose scrolls in a dedicated viewer that holds only that text, marked data-text-viewer. A page that is not an app screen, such as a report, is not concerned.`,
+No app screen scrolls, on a phone or a desktop, except through one list of the same elements or a dedicated text viewer (docs/standards/05-frontend-architecture.md, *Product invariants*). On an app screen this change adds or touches, the slice is not done and a validation row FAILs: cut text, tighten, or split into tabs until it fits. A list drawn without <ul>, <ol> or <tbody> takes role="list". A list scrolls in ScrollList and a long text opened on purpose in TextViewer, the components that carry data-scrolls; an application not converted yet marks its viewer data-text-viewer. A page that is not an app screen, such as a report, is not concerned.`,
     };
   },
 };

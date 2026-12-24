@@ -111,7 +111,7 @@ describe('the improvements page', () => {
     const details = await screen.findByText('The list stays blank after a reload.');
     expect(details.classList.contains('line-clamp-2')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
-    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe(
+    expect(document.querySelector('[data-scrolls=text]')?.textContent).toBe(
       'The list stays blank after a reload.',
     );
     restoreLayout();

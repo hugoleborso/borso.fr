@@ -46,6 +46,7 @@ import noTypeAssertionExceptUnknown from './no-type-assertion-except-unknown.js'
 import noUseEffect from './no-use-effect.js';
 import noVendorSdkOutsideAdapter from './no-vendor-sdk-outside-adapter.js';
 import noVerticalScrollContainer from './no-vertical-scroll-container.js';
+import scrollMarksInSharedPieces from './scroll-marks-in-shared-pieces.js';
 import pureFunctionsLiveInCoreFiles from './pure-functions-live-in-core-files.js';
 import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
@@ -105,6 +106,7 @@ export const borsoPlugin = {
     'no-use-effect': noUseEffect,
     'no-vendor-sdk-outside-adapter': noVendorSdkOutsideAdapter,
     'no-vertical-scroll-container': noVerticalScrollContainer,
+    'scroll-marks-in-shared-pieces': scrollMarksInSharedPieces,
     'pure-functions-live-in-core-files': pureFunctionsLiveInCoreFiles,
     'test-file-has-sibling-source': testFileHasSiblingSource,
     'verb-promises-match-return-type': verbPromisesMatchReturnType,

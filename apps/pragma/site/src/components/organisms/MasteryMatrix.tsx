@@ -28,6 +28,7 @@ import type { InstrumentIcon } from '@domain/instrument.core';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { ScoreInput } from '../atoms/ScoreInput';
+import { ScrollFrame } from '../atoms/ScrollFrame';
 import {
   INSTRUMENT_ICON_GLYPH,
   selectInstrumentIdsNamedInWords,
@@ -203,76 +204,78 @@ export function MasteryMatrix({ members, instruments, onError }: MasteryMatrixPr
       {members.length === 0 || instruments.length === 0 ? (
         <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
       ) : (
-        <table className="w-full table-fixed border-collapse text-meta">
-          <thead>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header, headerIndex) => (
-                  <th
-                    key={header.id}
-                    scope="col"
-                    className={composeClassName(
-                      HEADER_CELL_CLASS,
-                      headerIndex === 0 && INSTRUMENT_COLUMN_CLASS,
-                    )}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-hover">
-                {row.getVisibleCells().map((cell, cellIndex) => {
-                  if (cellIndex === 0) {
+        <ScrollFrame isMovedByPage>
+          <table className="w-full table-fixed border-collapse text-meta">
+            <thead>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header, headerIndex) => (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      className={composeClassName(
+                        HEADER_CELL_CLASS,
+                        headerIndex === 0 && INSTRUMENT_COLUMN_CLASS,
+                      )}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="hover:bg-hover">
+                  {row.getVisibleCells().map((cell, cellIndex) => {
+                    if (cellIndex === 0) {
+                      return (
+                        <th
+                          key={cell.id}
+                          scope="row"
+                          className="border-b border-rule pl-1 text-left font-normal sm:pr-2"
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </th>
+                      );
+                    }
+                    const memberId = cell.column.id.replace('member:', '');
                     return (
-                      <th
+                      <td
                         key={cell.id}
-                        scope="row"
-                        className="border-b border-rule pl-1 text-left font-normal sm:pr-2"
+                        className={SCORE_CELL_CLASS}
+                        onAuxClick={(event) => {
+                          if (event.button !== RIGHT_MOUSE_BUTTON) return;
+                          event.preventDefault();
+                          clearScore(memberId, row.original.instrument.id);
+                        }}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </th>
+                      </td>
                     );
-                  }
-                  const memberId = cell.column.id.replace('member:', '');
-                  return (
-                    <td
-                      key={cell.id}
-                      className={SCORE_CELL_CLASS}
-                      onAuxClick={(event) => {
-                        if (event.button !== RIGHT_MOUSE_BUTTON) return;
-                        event.preventDefault();
-                        clearScore(memberId, row.original.instrument.id);
-                      }}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="bg-sunk">
-              <th
-                scope="row"
-                className="py-1 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
-              >
-                {t('members.rowAverage')}
-              </th>
-              {members.map((member) => (
-                <td key={member.id} className={AVERAGE_CELL_CLASS}>
-                  {formatAverage(rowAverage(member.id, instrumentIds, scores))}
-                </td>
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tfoot>
-        </table>
+            </tbody>
+            <tfoot>
+              <tr className="bg-sunk">
+                <th
+                  scope="row"
+                  className="py-1 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
+                >
+                  {t('members.rowAverage')}
+                </th>
+                {members.map((member) => (
+                  <td key={member.id} className={AVERAGE_CELL_CLASS}>
+                    {formatAverage(rowAverage(member.id, instrumentIds, scores))}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </ScrollFrame>
       )}
     </section>
   );

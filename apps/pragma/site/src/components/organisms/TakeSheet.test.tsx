@@ -141,7 +141,7 @@ describe('TakeSheet', () => {
       true,
     );
     fireEvent.click(screen.getByRole('button', { name: /^Read it all/ }));
-    expect(document.querySelector('[data-text-viewer]')?.textContent).toBe(
+    expect(document.querySelector('[data-scrolls=text]')?.textContent).toBe(
       'the bass comes in late',
     );
     restoreLayout();
@@ -152,7 +152,7 @@ describe('TakeSheet', () => {
 
     const field = screen.getByRole('textbox');
     expect(field.classList.contains('max-h-24')).toBe(true);
-    expect(field.classList.contains('overflow-y-auto')).toBe(true);
+    expect(field.dataset.scrolls).toBe('field');
   });
 
   it('asks before deleting the take', async () => {

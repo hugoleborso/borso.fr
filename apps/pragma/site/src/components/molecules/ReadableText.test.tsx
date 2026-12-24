@@ -57,7 +57,7 @@ describe('ReadableText', () => {
     render(<ReadableText name="Note" text={NOTE} />);
     fireEvent.click(screen.getByRole('button', { name: 'Read it all: Note' }));
     const viewer = screen.getByRole('dialog', { name: 'Note' });
-    expect(within(viewer).getByText(NOTE).closest('[data-text-viewer]')).not.toBeNull();
+    expect(within(viewer).getByText(NOTE).closest('[data-scrolls=text]')).not.toBeNull();
     fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

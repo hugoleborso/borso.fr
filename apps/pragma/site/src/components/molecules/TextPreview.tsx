@@ -38,7 +38,7 @@ export function TextPreview({
         onClick={() => setIsViewerOpen(true)}
       />
       {isViewerOpen ? (
-        <TextViewerSheet name={name} onClose={() => setIsViewerOpen(false)}>
+        <TextViewerSheet title={name} onClose={() => setIsViewerOpen(false)}>
           {wholeText}
         </TextViewerSheet>
       ) : null}

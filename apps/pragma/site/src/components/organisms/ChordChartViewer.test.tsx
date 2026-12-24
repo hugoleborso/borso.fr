@@ -33,7 +33,7 @@ describe('a chord chart holding a tab', () => {
 
   it('lets the tab block scroll sideways instead of wrapping its columns', () => {
     render(<ChordChartViewer source={CHART_WITH_A_RIFF} tone="dark" />);
-    expect(closestElement('e|-----0-----|-----0------|', '.overflow-x-auto')).toBeDefined();
+    expect(closestElement('e|-----0-----|-----0------|', '[data-scrolls-sideways]')).toBeDefined();
   });
 
   it('transposes the frets and the chord line of the tab along with the song', () => {

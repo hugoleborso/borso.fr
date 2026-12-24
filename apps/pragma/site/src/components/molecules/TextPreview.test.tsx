@@ -19,7 +19,7 @@ describe('TextPreview', () => {
 
     const viewer = screen.getByRole('dialog', { name: 'Notes' });
     const text = within(viewer).getByText('Whole text');
-    expect(text.closest('[data-text-viewer]')).not.toBeNull();
+    expect(text.closest('[data-scrolls=text]')).not.toBeNull();
     expect(within(viewer).getAllByRole('button')).toHaveLength(1);
 
     await user.click(within(viewer).getByRole('button', { name: 'Close' }));

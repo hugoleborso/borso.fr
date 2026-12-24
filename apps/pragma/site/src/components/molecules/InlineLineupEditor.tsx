@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
+import { ScrollList } from '../atoms/ScrollList';
 import { INSTRUMENT_ICON_GLYPH, selectInstrumentIdsNamedInWords } from './lineup-slots.core';
 import { MemberChip } from './MemberChip';
 
@@ -46,8 +47,8 @@ export function InlineLineupEditor({
   const { t } = useTranslation();
   const namedInWords = selectInstrumentIdsNamedInWords(instruments);
   return (
-    <section aria-label={t('lineup.tonight')} className="flex flex-col gap-3">
-      <div className="sticky top-0 z-10 flex min-h-11 items-center justify-between gap-2 bg-raised">
+    <section aria-label={t('lineup.tonight')} className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 bg-raised">
         <h3 className="m-0 text-label font-medium tracking-wider text-ink-soft uppercase">
           {t('lineup.tonight')}
         </h3>
@@ -57,7 +58,7 @@ export function InlineLineupEditor({
           </Button>
         ) : null}
       </div>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <ScrollList className="flex flex-col gap-3">
         {rows.map((row, rowIndex) => (
           <li key={row.memberId} className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
@@ -89,7 +90,7 @@ export function InlineLineupEditor({
             </div>
           </li>
         ))}
-      </ul>
+      </ScrollList>
     </section>
   );
 }
