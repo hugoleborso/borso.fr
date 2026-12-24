@@ -70,6 +70,7 @@ describe('placeMarks', () => {
       edges: [],
       discs: [],
       rounds: [],
+      hints: [],
       isDimmed: false,
       chosenKey: null,
     });

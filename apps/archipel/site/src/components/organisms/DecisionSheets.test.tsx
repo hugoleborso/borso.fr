@@ -117,9 +117,17 @@ describe('DecisionSheets', () => {
     expect(findLabelled(translate('discard.title'))).not.toBeNull();
   });
 
-  it('sends the steal from the tapped victim', () => {
+  it('asks nobody, and sends nothing, when a single seat can be robbed', () => {
     const onSend = mountSheets(
       makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] }),
+    );
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('sends the steal from the tapped victim', () => {
+    const onSend = mountSheets(
+      makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1, 2] }] }),
     );
     press(
       translate('steal.from', {
@@ -127,7 +135,7 @@ describe('DecisionSheets', () => {
         cards: translate('panel.cards', { count: PANELS[1]?.handCount }),
       }),
     );
-    expect(onSend).toHaveBeenCalledWith({ type: 'steal', victim: 1 });
+    expect(onSend).toHaveBeenCalledWith({ type: 'steal', victim: 2 });
   });
 
   it('asks for the gold field resources and sends the matching choice', () => {

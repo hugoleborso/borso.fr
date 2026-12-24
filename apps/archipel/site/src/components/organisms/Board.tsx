@@ -1,10 +1,12 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { TurnFrame } from '@site/components/atoms/TurnFrame';
 import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import {
   type BoardTarget,
   decideTapOn,
+  type PressManner,
   routeTap,
   type TapHandlers,
 } from '@site/lib/board/board-targets.core';
@@ -20,8 +22,11 @@ import { useAreFigureImagesReady } from '@site/lib/board/figure-images.store';
 import { useKeptValue } from '@site/lib/kept-value.hook';
 import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
+import { lightTurn } from '@site/lib/turn-light.core';
 import { BoardDrawing, type BoardRefusal } from './BoardDrawing';
 import { BoardFrame } from './BoardFrame';
+import { placeBubble } from './board-bubble.core';
+import { locateAddress } from './board-places.core';
 import { findTargetByKey } from './board-scene.core';
 import { useBoardScene } from './board-scene.hook';
 import { pickTappedTarget } from './board-viewport.core';
@@ -32,11 +37,13 @@ export interface BoardProps {
   readonly onAction: (action: Action) => void;
   readonly seatColours?: readonly PlayerColour[];
   readonly shownTypes?: ReadonlySet<ActionType> | null;
+  readonly manner?: PressManner;
   readonly refusal?: BoardRefusal | null;
   readonly plans?: readonly PlannedBuild[];
   readonly awaited?: Action | null;
 }
 
+const HINT_REACH = 0;
 const NO_COLOURS: readonly PlayerColour[] = [];
 const NO_PLANS: readonly PlannedBuild[] = [];
 
@@ -46,6 +53,7 @@ export function Board({
   onAction,
   seatColours = NO_COLOURS,
   shownTypes = null,
+  manner = 'place',
   refusal = null,
   plans = NO_PLANS,
   awaited = null,
@@ -56,7 +64,7 @@ export function Board({
   const moment = readDecisionMoment(view);
   const measured = useMeasuredViewport();
   const { scene, movingFrom, choice, opened, smallestFont, ports } = useBoardScene(
-    { view, seatColours, shownTypes, plans, awaited },
+    { view, seatColours, shownTypes, plans, awaited, areHints: manner === 'hint' },
     { moment, held, choosing },
     measured.viewport,
   );
@@ -74,49 +82,74 @@ export function Board({
       setHeld({ moment, from });
     },
     cancelMove: () => setHeld(null),
+    letGo: () => setChoosing(null),
   };
   const activate = (key: string) =>
-    routeTap(decideTapOn(findTargetByKey(scene.tappable, key)), handlers);
+    routeTap(decideTapOn(findTargetByKey(scene.tappable, key), manner), handlers);
   const labelOf = useCallback((target: BoardTarget) => t(readTargetLabelKey(target)), [t]);
   const shownRefusal = useKeptValue(refusal);
   const areImagesReady = useAreFigureImagesReady();
   const routeTapAt = (tap: BoardTap) => {
     if (!areImagesReady) return;
-    const picked = pickTappedTarget(tap.client, tap.viewport, tap.visible, scene.tappable);
-    routeTap(decideTapOn(picked?.target ?? null), handlers);
+    const leastReach = manner === 'hint' ? HINT_REACH : undefined;
+    const picked = pickTappedTarget(
+      tap.client,
+      tap.viewport,
+      tap.visible,
+      scene.tappable,
+      leastReach,
+    );
+    routeTap(decideTapOn(picked?.target ?? null, manner), handlers);
   };
   const secondStep = readSecondStep(choice?.actions ?? []);
+  const light = lightTurn(view, seatColours);
   return (
-    <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">
-      <BoardFrame
-        bounds={opened}
-        measured={measured}
-        label={t('board.label')}
-        onTap={routeTapAt}
-        onActivate={activate}
+    <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5">
+      <div
+        className="bg-sea-frame relative h-full w-full overflow-hidden rounded-xl"
+        data-board
+        data-testid="board"
       >
-        {areImagesReady ? (
-          <BoardDrawing
-            scene={scene}
-            ports={ports}
-            smallestFont={smallestFont}
-            refusal={shownRefusal}
-            labelOf={labelOf}
-          />
-        ) : null}
-      </BoardFrame>
-      {choice === null ? null : (
-        <BoardChoice
-          actions={choice.actions}
-          canStartMove={choice.canStartMove}
-          labelOf={(action) => t(readChoiceLabelKey(action))}
-          secondStep={{ concept: secondStep.concept, label: t(secondStep.labelKey) }}
-          cancelLabel={t('cancel')}
-          onPick={handlers.act}
-          onStartMove={() => handlers.startMove(choice.address)}
-          onDismiss={() => setChoosing(null)}
-        />
-      )}
+        <BoardFrame
+          bounds={opened}
+          measured={measured}
+          label={t('board.label')}
+          onTap={routeTapAt}
+          onActivate={activate}
+          renderOver={
+            choice === null
+              ? null
+              : ({ visible, viewport }) => (
+                  <BoardChoice
+                    actions={choice.actions}
+                    place={placeBubble(
+                      locateAddress(scene.layout, choice.address),
+                      choice.actions.length + Number(choice.canStartMove),
+                      visible,
+                      viewport,
+                    )}
+                    canStartMove={choice.canStartMove}
+                    labelOf={(action) => t(readChoiceLabelKey(action))}
+                    secondStep={{ concept: secondStep.concept, label: t(secondStep.labelKey) }}
+                    onPick={handlers.act}
+                    onStartMove={() => handlers.startMove(choice.address)}
+                    onDismiss={handlers.letGo}
+                  />
+                )
+          }
+        >
+          {areImagesReady ? (
+            <BoardDrawing
+              scene={scene}
+              ports={ports}
+              smallestFont={smallestFont}
+              refusal={shownRefusal}
+              labelOf={labelOf}
+            />
+          ) : null}
+        </BoardFrame>
+      </div>
+      {light === null ? null : <TurnFrame key={light.seat} light={light} />}
     </div>
   );
 }

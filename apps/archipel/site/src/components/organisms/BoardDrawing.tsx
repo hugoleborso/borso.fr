@@ -22,6 +22,7 @@ import { PlacedFigureMark } from '@site/components/molecules/PlacedFigureMark';
 import { FigureShadows } from '@site/components/molecules/FigureShadows';
 import { PortCoin } from '@site/components/molecules/PortCoin';
 import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
+import { SpotHint } from '@site/components/atoms/SpotHint';
 import { TileFace } from '@site/components/molecules/TileFace';
 import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
 import type { PortLayout } from '@site/lib/board/port-placing.core';
@@ -162,6 +163,12 @@ export const BoardDrawing = memo(function BoardDrawing({
       {marks.rounds.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassRound at={mark.at} />
+          {mark.isChosen ? <SpotHint at={mark.at} isChosen /> : null}
+        </MarkedSpot>
+      ))}
+      {marks.hints.map((mark) => (
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
+          <SpotHint at={mark.at} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
       {refusedAt === null || refusal === null ? null : (

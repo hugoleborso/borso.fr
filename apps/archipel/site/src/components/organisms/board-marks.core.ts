@@ -13,7 +13,12 @@ import {
 } from '@site/lib/board/board-targets.core';
 import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
 import type { PlacedFigures } from './board-figures.core';
-import { requireEdgeLayout, requireTileLayout, requireVertexPoint } from './board-places.core';
+import {
+  locateAddress,
+  requireEdgeLayout,
+  requireTileLayout,
+  requireVertexPoint,
+} from './board-places.core';
 
 const RADII_A_CHOSEN_TILE_REACHES = 2;
 
@@ -50,6 +55,7 @@ export interface BoardMarks {
   readonly edges: readonly EdgeMark[];
   readonly discs: readonly DiscMark[];
   readonly rounds: readonly CornerMark[];
+  readonly hints: readonly CornerMark[];
   readonly isDimmed: boolean;
   readonly chosenKey: string | null;
 }
@@ -60,6 +66,7 @@ export interface MarksRequest {
   readonly targets: readonly BoardTarget[];
   readonly chosen: BoardAddress | null;
   readonly awaited: Action | null;
+  readonly areHints?: boolean;
 }
 
 interface MarkedSpot {
@@ -97,7 +104,7 @@ export function readEdgeReach(isChosen: boolean, isOccupied: boolean): EdgeGlowR
 }
 
 export function placeMarks(request: MarksRequest): BoardMarks {
-  const { layout, figures, chosen } = request;
+  const { layout, figures, chosen, areHints = false } = request;
   const chosenKey = chosen === null ? null : keyOfAddress(chosen);
   const spriteAt = new Map(
     figures.standing.map((figure) => [keyOfAddress(figure.address), figure.sprite]),
@@ -109,9 +116,14 @@ export function placeMarks(request: MarksRequest): BoardMarks {
   const edges: EdgeMark[] = [];
   const discs: DiscMark[] = [];
   const rounds: CornerMark[] = [];
+  const hints: CornerMark[] = [];
   for (const { address, target, actions } of listMarkedSpots(request, chosenKey)) {
     const key = keyOfAddress(address);
     const mark = { key, target, isChosen: key === chosenKey };
+    if (areHints) {
+      hints.push({ ...mark, at: locateAddress(layout, address) });
+      continue;
+    }
     switch (address.kind) {
       case 'tile':
         tiles.push({
@@ -141,6 +153,7 @@ export function placeMarks(request: MarksRequest): BoardMarks {
     edges,
     discs,
     rounds,
+    hints,
     isDimmed: edges.length > 0 || tiles.some((mark) => mark.treatment === 'lamp'),
     chosenKey,
   };

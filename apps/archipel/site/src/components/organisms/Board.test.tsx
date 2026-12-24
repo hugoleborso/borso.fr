@@ -81,6 +81,8 @@ function press(label: string): void {
   });
 }
 
+const FAR_FROM_LAND = { x: -40, y: -40 };
+
 function promote(...defenders: number[]): Action {
   return { type: 'play-progress-card', card: { kind: 'free-promotions', defenders } };
 }
@@ -165,6 +167,8 @@ describe('Board', () => {
     const spot = scene.marks.rounds[0];
     const client = toClient(view, spot?.at ?? { x: 0, y: 0 });
     tap({ x: client.x + 3, y: client.y - 2 });
+    expect(onAction).not.toHaveBeenCalled();
+    press('Build a settlement here');
     expect(onAction).toHaveBeenCalledWith(spot?.target?.actions[0]);
   });
 
@@ -238,6 +242,8 @@ describe('Board', () => {
     act(() => {
       button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
+    expect(onAction).not.toHaveBeenCalled();
+    press('Build a settlement here');
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 
@@ -310,7 +316,7 @@ describe('Board', () => {
     expect(onAction).not.toHaveBeenCalled();
     press('Build a city wall here');
     expect(onAction).toHaveBeenCalledWith(actions[1]);
-    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(countChoices()).toBe(0);
   });
 
   it('closes the choice by Escape and by a press on the board, as every sheet closes', () => {
@@ -327,20 +333,15 @@ describe('Board', () => {
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(countChoices()).toBe(0);
     tap(spot);
-    const layer = [...document.querySelectorAll('button')].find(
-      (button) => button.getAttribute('aria-label') === 'Close the sheet',
-    );
-    expect(layer?.className).toContain('bg-transparent');
-    act(() => {
-      layer?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(countChoices()).toBe(2);
+    tap(toClient(view, FAR_FROM_LAND));
+    expect(countChoices()).toBe(0);
     expect(onAction).not.toHaveBeenCalled();
   });
 
-  it('starts a move from a spot that also moves, and closes the choice on cancel', () => {
+  it('starts a move from a spot that also moves, and closes the choice on a press elsewhere', () => {
     const base = buildFixtureView('base', 'setup');
     const actions: Action[] = [
       { type: 'promote-defender', vertex: 5 },
@@ -351,8 +352,8 @@ describe('Board', () => {
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
     tap(spot);
-    press('Cancel');
-    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    tap(toClient(view, FAR_FROM_LAND));
+    expect(countChoices()).toBe(0);
     tap(spot);
     press('Move from here');
     tap(toClient(view, scene.layout.vertices.get(6) ?? { x: 0, y: 0 }));

@@ -2,7 +2,8 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
-import { type PanelState, selectPanelsPerRow } from '@site/lib/game-screen.core';
+import type { PanelState } from '@site/lib/game-screen.core';
+import { selectPanelsPerRow } from '@site/lib/panel-layout.core';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
@@ -15,6 +16,7 @@ interface OpponentStripProps {
   readonly onToggle: (seat: SeatIndex) => void;
   readonly isSpectating: boolean;
   readonly isStacked?: boolean;
+  readonly isTurnHeld?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -25,6 +27,7 @@ export function OpponentStrip({
   onToggle,
   isSpectating,
   isStacked = false,
+  isTurnHeld = false,
 }: OpponentStripProps) {
   const { t } = useTranslation('game');
   const withAwards = useSpokenAwards();
@@ -56,6 +59,7 @@ export function OpponentStrip({
             )}
             isOpen={panel.seat === openSeat}
             isNameWhole={isStacked}
+            isQuiet={isTurnHeld && !panel.isActive}
             onPress={() => onToggle(panel.seat)}
           />
         ))}

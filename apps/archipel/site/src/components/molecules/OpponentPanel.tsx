@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
 import { HeldAwardIcons } from '@site/components/molecules/HeldAwardIcons';
+import { TurnMark } from '@site/components/molecules/TurnMark';
 import type { PanelState } from '@site/lib/game-screen.core';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import { selectPanelStatusIcon } from '@site/lib/panel-status.core';
@@ -14,6 +15,7 @@ interface OpponentPanelProps {
   readonly label: string;
   readonly isOpen: boolean;
   readonly isNameWhole: boolean;
+  readonly isQuiet: boolean;
   readonly onPress: () => void;
 }
 
@@ -24,6 +26,7 @@ export function OpponentPanel({
   label,
   isOpen,
   isNameWhole,
+  isQuiet,
   onPress,
 }: OpponentPanelProps) {
   const paint = paintPlayerColour(panel.colour);
@@ -34,10 +37,13 @@ export function OpponentPanel({
       onClick={onPress}
       aria-label={label}
       aria-expanded={isOpen}
+      aria-current={panel.isActive ? 'true' : undefined}
       data-seat={panel.seat}
+      data-quiet={isQuiet}
       className={clsx(
         'pressable rounded-tile shadow-tile bg-parchment flex min-w-0 flex-1 flex-col overflow-hidden text-left',
-        { 'outline-gold outline-2': panel.isActive },
+        { 'outline-gold outline-3': panel.isActive },
+        { 'brightness-90 saturate-60': isQuiet && !isOpen },
         { 'ring-gold ring-2': isOpen },
       )}
     >
@@ -54,19 +60,26 @@ export function OpponentPanel({
         <span className="min-w-0 flex-1 truncate">
           {isNameWhole ? name : shortenNickname(name)}
         </span>
-        {status === null ? null : (
-          <span className="bg-parchment-light text-ink inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full">
-            <GameIcon concept={status} size={11} />
-          </span>
-        )}
+        <span className="flex size-4 shrink-0" data-status-slot>
+          {status === null ? null : (
+            <span className="bg-parchment-light text-ink inline-flex size-4 items-center justify-center rounded-full">
+              <GameIcon concept={status} size={11} />
+            </span>
+          )}
+        </span>
       </span>
-      <span className="flex h-8 items-center justify-between gap-1 px-1.5">
-        <PointsCoin points={panel.points} />
-        <span className="inline-flex items-center gap-0.5 text-base">
+      <span className="flex h-8 min-w-0 items-center gap-1 px-1.5">
+        <span className="relative flex">
+          <PointsCoin points={panel.points} />
+          <span className="absolute -top-1 -right-3">{panel.isActive ? <TurnMark /> : null}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 justify-end gap-px">
+          <HeldAwardIcons awards={listHeldAwards(panel)} size={16} />
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-base">
           <GameIcon concept="marker.hand" size={16} />
           {panel.handCount}
         </span>
-        <HeldAwardIcons awards={listHeldAwards(panel)} size={16} />
       </span>
     </button>
   );

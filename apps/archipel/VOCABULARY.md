@@ -1027,3 +1027,53 @@ Lives in: `site/src/components/organisms/`, `site/src/lib/`
 
 Hameau, Bourg, Chemin, Almanach, La Brume, Vigie, Haute Mer and Remparts et
 Vigies were working names, dropped by the operator on 2026-12-19.
+
+## Build bubble
+
+The small panel that opens next to a pressed spot of the board, with one button
+per thing the player can build there. Its button sends the placement, with no
+confirmation after it. It stays whole inside the board.
+
+Lives in: `site/src/components/organisms/board-bubble.core.ts`, `site/src/components/molecules/BoardChoice.tsx`
+
+- Code: `BoardChoice`, `placeBubble`, `PressManner`
+
+Often confused with the **confirm bar**, which stays for a purchase that has no spot.
+
+## Spot hint
+
+The discreet dot on a spot where the player can build something they can pay,
+while no build tile is chosen. It dims nothing. A chosen tile replaces the hints
+with the full marks of its own kind.
+
+Lives in: `site/src/components/atoms/SpotHint.tsx`
+
+- Code: `SpotHint`, `hints`, `PressManner`
+
+## Bank row
+
+What the bank has left: the cards of each resource, then the commodities of a
+cities game or the development deck of the others.
+
+Lives in: `site/src/lib/bank.core.ts`, `site/src/components/organisms/BankRow.tsx`
+
+- Code: `BankRow`, `BankPile`, `projectBank`
+
+## Turn light
+
+The colour of the seat that plays, on the frame of the board, with a glow on the
+player's own turn. The turn mark is the small arrow on the panel or the own tile
+of that seat. A seat that owes an answer out of its turn has an hourglass.
+
+Lives in: `site/src/lib/turn-light.core.ts`, `site/src/components/atoms/TurnFrame.tsx`
+
+- Code: `TurnLight`, `lightTurn`, `TurnFrame`, `TurnMark`
+
+## Held roll
+
+A new roll whose log line, cards and bank wait for the dice to stop tumbling. The
+buttons and the clock never wait.
+
+Lives in: `site/src/lib/held-roll.core.ts`
+
+- Code: `useHeldRoll`, `holdRoll`, `RollHold`

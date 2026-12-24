@@ -17,6 +17,9 @@ interface TradeTrayProps {
   readonly offered?: readonly HandCard[];
   readonly party?: ReactNode;
   readonly sent?: ReactNode;
+  readonly footer?: ReactNode;
+  readonly label?: string;
+  readonly hasDropSlot?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -30,6 +33,9 @@ export function TradeTray({
   offered,
   party,
   sent,
+  footer,
+  label,
+  hasDropSlot = true,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
   const givenCards = listTrayCards(given);
@@ -38,54 +44,62 @@ export function TradeTray({
   const receivedCards = listTrayCards(received, offered);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex shrink-0 items-center gap-2 border-l-8 p-2"
+      className="bg-parchment-light rounded-panel shadow-tile flex w-full max-w-md shrink-0 flex-col gap-2 border-l-8 p-2 lg:mt-auto"
       style={{ borderLeftColor: accent ?? 'var(--color-parchment-edge)' }}
+      role={label === undefined ? undefined : 'group'}
+      aria-label={label}
       data-testid="trade-tray"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className={clsx('flex items-center gap-1.5', rowWrap)} aria-label={t('trade.receive')}>
-          <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
-          {receivedCards.map(({ card, count, isHeld }) => (
-            <span key={card} className="flex w-9 min-w-0 shrink">
-              <ResourceCard
-                card={card}
-                size="small"
-                label={t('trade.receiveCard', { card: t(selectCardLabelKey(card)) })}
-                count={isHeld ? count : null}
-                isDimmed={!isHeld}
-                onPress={onCycleReceived === undefined ? undefined : () => onCycleReceived(card)}
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div
+            className={clsx('flex items-center gap-1.5', rowWrap)}
+            aria-label={t('trade.receive')}
+          >
+            <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
+            {receivedCards.map(({ card, count, isHeld }) => (
+              <span key={card} className="flex w-9 min-w-0 shrink">
+                <ResourceCard
+                  card={card}
+                  size="small"
+                  label={t('trade.receiveCard', { card: t(selectCardLabelKey(card)) })}
+                  count={isHeld ? count : null}
+                  isDimmed={!isHeld}
+                  onPress={onCycleReceived === undefined ? undefined : () => onCycleReceived(card)}
+                />
+              </span>
+            ))}
+            {party}
+          </div>
+          <div
+            className={clsx('flex min-h-10 items-center gap-1.5', rowWrap)}
+            aria-label={t('trade.give')}
+          >
+            <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
+            {givenCards.map(({ card, count }) => (
+              <span key={card} className="flex w-9 min-w-0 shrink">
+                <ResourceCard
+                  card={card}
+                  size="small"
+                  label={t('trade.giveCard', { card: t(selectCardLabelKey(card)) })}
+                  count={count}
+                  onPress={onDropGiven === undefined ? undefined : () => onDropGiven(card)}
+                />
+              </span>
+            ))}
+            {onDropGiven === undefined || !hasDropSlot ? null : (
+              <span
+                className="border-parchment-edge/50 rounded-card h-10 w-9 shrink-0 border-2 border-dashed"
+                aria-hidden="true"
+                data-testid="drop-slot"
               />
-            </span>
-          ))}
-          {party}
+            )}
+          </div>
+          {sent}
         </div>
-        <div
-          className={clsx('flex min-h-10 items-center gap-1.5', rowWrap)}
-          aria-label={t('trade.give')}
-        >
-          <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
-          {givenCards.map(({ card, count }) => (
-            <span key={card} className="flex w-9 min-w-0 shrink">
-              <ResourceCard
-                card={card}
-                size="small"
-                label={t('trade.giveCard', { card: t(selectCardLabelKey(card)) })}
-                count={count}
-                onPress={onDropGiven === undefined ? undefined : () => onDropGiven(card)}
-              />
-            </span>
-          ))}
-          {onDropGiven === undefined ? null : (
-            <span
-              className="border-parchment-edge/50 rounded-card h-10 w-9 shrink-0 border-2 border-dashed"
-              aria-hidden="true"
-              data-testid="drop-slot"
-            />
-          )}
-        </div>
-        {sent}
+        {aside}
       </div>
-      {aside}
+      {footer}
     </div>
   );
 }

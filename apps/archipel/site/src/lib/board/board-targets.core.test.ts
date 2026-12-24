@@ -247,8 +247,16 @@ function makeTarget(overrides: Partial<BoardTarget> & Pick<BoardTarget, 'actions
 }
 
 describe('decideTap', () => {
+  it('asks before a placement, even the only one of its spot, except to plan it', () => {
+    const target = makeTarget({ actions: [{ type: 'place-road', edge: 3 }] });
+    expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    expect(decideTap(target, 'hint')).toEqual({ kind: 'choose', target });
+    expect(decideTap(target, 'plan')).toEqual({ kind: 'act', action: target.actions[0] });
+    expect(decideTapOn(target, 'plan')).toEqual({ kind: 'act', action: target.actions[0] });
+  });
+
   it('plays the only action on a target', () => {
-    const action: Action = { type: 'place-road', edge: 3 };
+    const action: Action = { type: 'move-blocker', blocker: 'blocker', tile: 3 };
     expect(decideTap(makeTarget({ actions: [action] }))).toEqual({
       kind: 'act',
       action,
@@ -294,17 +302,18 @@ describe('decideTap', () => {
       kind: 'start-move',
       from: VERTEX_ONE,
     });
-    expect(decideTapOn(null)).toBeNull();
+    expect(decideTapOn(null)).toEqual({ kind: 'let-go' });
   });
 });
 
 describe('routeTap', () => {
-  it('hands each outcome to its own handler and ignores a tap on nothing', () => {
+  it('hands each outcome to its own handler a tap on nothing included', () => {
     const handlers = {
       act: vi.fn(),
       choose: vi.fn(),
       startMove: vi.fn(),
       cancelMove: vi.fn(),
+      letGo: vi.fn(),
     };
     const action: Action = { type: 'end-turn' };
     routeTap({ kind: 'act', action }, handlers);
@@ -312,11 +321,12 @@ describe('routeTap', () => {
     routeTap({ kind: 'choose', target }, handlers);
     routeTap({ kind: 'start-move', from: VERTEX_ONE }, handlers);
     routeTap({ kind: 'cancel-move' }, handlers);
-    routeTap(null, handlers);
+    routeTap({ kind: 'let-go' }, handlers);
     expect(handlers.act).toHaveBeenCalledWith(action);
     expect(handlers.choose).toHaveBeenCalledWith(target);
     expect(handlers.startMove).toHaveBeenCalledWith(VERTEX_ONE);
     expect(handlers.cancelMove).toHaveBeenCalledTimes(1);
+    expect(handlers.letGo).toHaveBeenCalledTimes(1);
   });
 });
 

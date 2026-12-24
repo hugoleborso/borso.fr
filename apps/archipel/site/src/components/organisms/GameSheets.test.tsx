@@ -74,6 +74,7 @@ function sheetProps(
   change: Partial<ComponentProps<typeof GameSheets>>,
 ): ComponentProps<typeof GameSheets> {
   return {
+    bank: null,
     sheet: null,
     developmentCards: [],
     progressCards: [],

@@ -1,5 +1,7 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { selectTurnSeat } from '@site/lib/turn-light.core';
+import { BankRow } from '@site/components/organisms/BankRow';
 import { BarbarianTrack } from '@site/components/organisms/cities/BarbarianTrack';
 import { LogView, type LogViewProps } from '@site/components/organisms/LogView';
 import { OpponentStrip } from '@site/components/organisms/OpponentStrip';
@@ -41,8 +43,10 @@ export function TableSideColumn({
         onToggle={(seat) => setOpenSeat(openSeat === seat ? null : seat)}
         isSpectating={isSpectating}
         isStacked={isWide}
+        isTurnHeld={selectTurnSeat(view) !== null}
       />
       {barbarians === null ? null : <BarbarianTrack barbarians={barbarians} />}
+      {isWide ? <BankRow view={view} /> : null}
       {isWide ? (
         <section
           aria-label={t('title')}

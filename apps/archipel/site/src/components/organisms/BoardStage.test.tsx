@@ -80,6 +80,7 @@ function stageProps(
   return {
     view: makeFixtureView(),
     seatColours: ['red', 'blue', 'orange', 'white'],
+    manner: 'place',
     shownTypes: null,
     lastRoll: null,
     eventDie: null,

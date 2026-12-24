@@ -51,7 +51,7 @@ export function RushOfferBar({
   const hasManyOffers = offerCount > 1;
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 shrink-0 items-center gap-1.5 border-l-8 px-2"
+      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 w-full max-w-md shrink-0 items-center gap-1.5 border-l-8 px-2"
       style={{
         borderLeftColor: proposer?.body ?? 'var(--color-parchment-edge)',
       }}

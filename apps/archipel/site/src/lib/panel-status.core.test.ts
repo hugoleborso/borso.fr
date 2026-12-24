@@ -44,7 +44,9 @@ describe('selectPanelStatusIcon', () => {
     expect(
       selectPanelStatusIcon(makePanel({ answer: null, hasVotedDone: true, isActive: true })),
     ).toBe('action.vote-done');
-    expect(selectPanelStatusIcon(makePanel({ answer: null, isActive: true }))).toBe('marker.clock');
+    expect(
+      selectPanelStatusIcon(makePanel({ answer: null, isActive: true, isAwaited: true })),
+    ).toBeNull();
     expect(selectPanelStatusIcon(makePanel({ answer: null, isAwaited: true }))).toBe(
       'marker.clock',
     );

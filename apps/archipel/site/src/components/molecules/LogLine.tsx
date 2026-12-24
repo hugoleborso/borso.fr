@@ -34,7 +34,7 @@ const SEAT_CLASS_BY_PLACE: Readonly<Record<NamePlace, string>> = {
 const NAME_CLASS_BY_PLACE: Readonly<Record<NamePlace, string>> = {
   log: 'wrap-anywhere',
   bar: 'truncate',
-  'bar-gain': '',
+  'bar-gain': 'sr-only',
 };
 
 const NAME_WRITER_BY_PLACE: Readonly<Record<NamePlace, (name: string) => string>> = {
@@ -68,7 +68,8 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf'], isCompact: bo
         className={clsx(
           'inline-flex items-center gap-1',
           isCompact ? 'shrink-0 whitespace-nowrap' : 'min-w-0 flex-wrap',
-          { 'border-parchment-edge ml-1 border-l pl-2': part.seat !== null },
+          { 'border-parchment-edge border-l': part.seat !== null },
+          part.seat !== null && (isCompact ? 'pl-1' : 'ml-1 pl-2'),
         )}
         data-testid="log-gain"
       >
@@ -101,8 +102,10 @@ export function LogLine({
   return (
     <span
       className={clsx(
-        'flex min-w-0 flex-wrap items-center gap-1.5 gap-y-0.5',
-        isCompact ? 'text-sm' : 'rounded-card px-2 py-1.5 text-base',
+        'flex min-w-0 flex-wrap items-center gap-y-0.5',
+        isCompact
+          ? 'max-h-10.5 gap-x-1 overflow-hidden text-sm'
+          : 'gap-x-1.5 rounded-card px-2 py-1.5 text-base',
         { 'bg-no/15': isRefusal && !isCompact },
         { 'bg-paper-row/60': !isRefusal && !isCompact },
       )}

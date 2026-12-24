@@ -15,6 +15,7 @@ import { Board } from '@site/components/organisms/Board';
 import { selectCornerLabelKey, selectEventDieLabelKey } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
+import type { PressManner } from '@site/lib/board/board-targets.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { readCornerTally } from '@site/lib/rush-screen.core';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
@@ -48,6 +49,7 @@ interface BoardStageProps {
   readonly clock: ReactNode;
   readonly isSpectating: boolean;
   readonly spectatorCount: number;
+  readonly manner: PressManner;
   readonly refusal: ShownRefusal | null;
   readonly plans: readonly PlannedBuild[];
   readonly awaited: Action | null;
@@ -100,6 +102,7 @@ export function BoardStage(props: BoardStageProps) {
           onAction={props.onAction}
           seatColours={props.seatColours}
           shownTypes={props.shownTypes}
+          manner={props.manner}
           refusal={refusal}
           plans={props.plans}
           awaited={props.awaited}

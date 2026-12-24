@@ -1,8 +1,8 @@
 import { clsx } from 'clsx';
 import type { HandCardCounts } from '@domain/board/board.types';
 import { RESOURCES } from '@domain/board/board.types';
-import { CARD_FACE_CLASS } from '@site/components/atoms/card-face.variants';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { PriceCard } from '@site/components/atoms/PriceCard';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 
 interface BuildTileProps {
@@ -43,22 +43,15 @@ export function BuildTile({
       )}
     >
       <span className="flex items-center gap-1 text-base leading-5 lg:max-xl:gap-0">
-        <GameIcon concept={concept} size={22} />
+        <GameIcon concept={concept} size={22} className="lg:size-8" />
         {left === null ? null : <span>{left}</span>}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-px">
         {RESOURCES.flatMap((resource) =>
           Array.from({ length: cost[resource] ?? 0 }, (_, index) => (
-            <span
-              key={`${resource}-${index}`}
-              className={clsx(
-                'rounded-chip',
-                CARD_FACE_CLASS[resource],
-                'text-on-dark inline-flex h-4 w-3.5 items-center justify-center',
-              )}
-            >
-              <GameIcon concept={`resource.${resource}`} size={10} />
-            </span>
+            <PriceCard key={`${resource}-${index}`} ink={resource}>
+              <GameIcon concept={`resource.${resource}`} size={12} className="xl:size-3.5" />
+            </PriceCard>
           )),
         )}
       </span>

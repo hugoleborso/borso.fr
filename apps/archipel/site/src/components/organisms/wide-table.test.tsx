@@ -68,6 +68,15 @@ function citiesView(change: Partial<SeatView> = {}): SeatView {
   return { ...view, ownHand, legalActions: [], ...change };
 }
 
+function buyingView(): SeatView {
+  return makeFixtureView({
+    phase: 'main',
+    setup: null,
+    turn: { seat: 0, number: 4, hasRolled: true, buildWindow: null },
+    legalActions: [{ type: 'buy-development-card' }],
+  });
+}
+
 function listLabelled(label: string, within: ParentNode = document): HTMLElement[] {
   return [...within.querySelectorAll<HTMLElement>('[aria-label]')].filter(
     (element) => element.getAttribute('aria-label') === label,
@@ -136,7 +145,7 @@ function stubRefusal(): void {
 
 async function sendRefusedSettlement(): Promise<void> {
   activateTarget(translate('board.target.place-settlement'));
-  press(translate('confirm'));
+  act(() => document.querySelector<HTMLElement>('[data-testid=board-choice] button')?.click());
   await act(async () => {
     await vi.waitFor(() => {
       expect(getOpenLog().textContent).toContain(translateLog('refusal.wrong-phase'));
@@ -290,13 +299,13 @@ describe('GameScreen on a wide window', () => {
     const reactions = getLabelled(translate('reaction.open'));
     const inOrder = [getLabelled(translateCities('improvement.label')), stack, tile, reactions];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
-    const row = reactions.parentElement?.parentElement;
+    const row = reactions.parentElement;
     expect(row?.contains(stack)).toBe(true);
     expect(row?.contains(tile)).toBe(true);
     expect(row?.contains(getLabelled(translateCities('improvement.label')))).toBe(false);
   });
 
-  it('drops the log strip and keeps the skip button in the row of the hand', () => {
+  it('drops the log strip and floats the skip button over the board', () => {
     const skip: Action = { type: 'relocate-defender', to: null };
     show({
       view: citiesView({
@@ -307,10 +316,10 @@ describe('GameScreen on a wide window', () => {
     });
     expect(listLabelled(translate('logStrip'))).toEqual([]);
     const skipButton = getLabelled(translate('board.skip'));
-    expect(skipButton.parentElement).toBe(getLabelled(translate('reaction.open')).parentElement);
+    expect(select('[data-testid=game-floats]').contains(skipButton)).toBe(true);
   });
 
-  it('cancels a card aimed at the board from the row of the hand', () => {
+  it('cancels a card aimed at the board from the board', () => {
     show({ view: citiesView({ legalActions: [SWAP] }) });
     press(translate('progress.title'));
     press(translateCities('progress.swap-number-tokens'));
@@ -331,24 +340,13 @@ describe('GameScreen on a wide window', () => {
     expect(listLabelled(translate('cancel'))).toHaveLength(1);
   });
 
-  it('sets the confirm bar between the board and the hand, with one way to cancel', () => {
-    show({ view: citiesView({ legalActions: [ROAD] }) });
-    press(translate('build.road'));
-    activateTarget(translate('board.target.place-road'));
-    const inOrder = [
-      getLabelled(translate('menu.open')),
-      select('[data-testid=confirm-bar]'),
-      select('[data-testid=progress-stack]'),
-    ];
-    expect(sortByPosition(inOrder)).toEqual(inOrder);
+  it('floats the confirm bar of a purchase over the board, with one way to cancel', () => {
+    show({ view: buyingView() });
+    press(translate('build.development-card'));
+    expect(select('[data-testid=game-floats]').contains(select('[data-testid=confirm-bar]'))).toBe(
+      true,
+    );
     expect(listLabelled(translate('cancel'))).toHaveLength(1);
-  });
-
-  it('keeps the reactions button beside a confirm bar', () => {
-    show({ view: citiesView({ legalActions: [ROAD] }) });
-    press(translate('build.road'));
-    activateTarget(translate('board.target.place-road'));
-    expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
     expect(listLabelled(translate('reaction.open'))).toHaveLength(1);
   });
 
@@ -369,7 +367,7 @@ describe('GameScreen on a wide window', () => {
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });
 
-  it('keeps a rush offer above the board', () => {
+  it('floats a rush offer over the board', () => {
     show({
       view: makeFixtureView({
         phase: 'rush-live',
@@ -383,12 +381,9 @@ describe('GameScreen on a wide window', () => {
         trades: [INCOMING_OFFER],
       }),
     });
-    const inOrder = [
-      getOpenLog(),
-      select('[data-testid=rush-offer]'),
-      getLabelled(translate('menu.open')),
-    ];
-    expect(sortByPosition(inOrder)).toEqual(inOrder);
+    expect(select('[data-testid=game-floats]').contains(select('[data-testid=rush-offer]'))).toBe(
+      true,
+    );
   });
 
   it('opens the same log sheet from the menu', () => {
@@ -423,7 +418,8 @@ describe('GameScreen on a wide window', () => {
       resizeTo(width);
       expect(getLabelled(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
     }
-    activateTarget(translate('board.target.place-road'));
+    show({ view: buyingView() });
+    press(translate('build.development-card'));
     for (const width of [PHONE, WIDE]) {
       resizeTo(width);
       expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();

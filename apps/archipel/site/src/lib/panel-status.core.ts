@@ -18,7 +18,7 @@ export function selectPanelStatusIcon(panel: PanelState): IconConcept | null {
   if (panel.isTakenOver) return `bot-level.${TAKEOVER_BOT_PROFILE.level}`;
   if (!panel.isConnected) return 'ui.disconnected';
   if (panel.hasVotedDone) return 'action.vote-done';
-  if (panel.isActive || panel.isAwaited) return 'marker.clock';
+  if (panel.isAwaited && !panel.isActive) return 'marker.clock';
   return null;
 }
 

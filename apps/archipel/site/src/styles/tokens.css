@@ -188,6 +188,11 @@
   --color-card-cloth: #a85a72;
   --color-card-coin: #b07d18;
   --color-card-progress: #2f5fc4;
+  --color-price-wood: #2f7a2b;
+  --color-price-brick: #c04f22;
+  --color-price-wheat: #a87800;
+  --color-price-wool: #5c8f24;
+  --color-price-ore: #7d695e;
   --color-track-science: #3e8f55;
   --color-track-trade: #c38a12;
   --color-track-politics: #2f5fc4;
@@ -357,6 +362,55 @@
       opacity: 1;
     }
   }
+}
+
+@theme static {
+  --animate-turn-arrive: turn-arrive 700ms ease-out both;
+  --animate-roll-hold: roll-hold 1000ms linear both;
+
+  @keyframes roll-hold {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes turn-arrive {
+    from {
+      opacity: 0;
+      filter: brightness(2.2);
+    }
+    40% {
+      opacity: 1;
+      filter: brightness(1.8);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+}
+
+@utility turn-edge {
+  box-shadow:
+    0 0 0 1.5px currentColor,
+    inset 0 0 0 1.5px currentColor;
+}
+
+@utility turn-glow-inner {
+  box-shadow:
+    0 0 0 1.5px var(--color-piece-outline),
+    0 0 0 4px var(--color-gold),
+    0 0 14px 6px var(--color-brass-shine),
+    inset 0 0 0 1.5px currentColor,
+    inset 0 0 18px 6px var(--color-brass-shine);
+}
+
+@utility turn-glow {
+  box-shadow:
+    0 0 0 1.5px var(--color-piece-outline),
+    0 0 0 4px var(--color-gold),
+    0 0 14px 6px var(--color-brass-shine),
+    inset 0 0 0 1.5px currentColor;
 }
 
 @utility bg-paper {

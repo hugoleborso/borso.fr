@@ -80,29 +80,24 @@ function dockProps(
 ): ComponentProps<typeof GameDock> {
   return {
     mode: 'log',
-    onCancelAim: null,
     pending: null,
     offer: null,
     own: 0,
     proposer: { name: 'Hugo', body: '#2563eb', ink: '#fff' },
     draft: EMPTY_DRAFT,
-    latest: null,
-    shakeKey: 0,
     isSending: false,
     canAccept: true,
-    seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
-    sentenceOf: () => 'line',
+    nameOf: () => 'Hugo',
+    paintOf: () => null,
+    onWithdraw: vi.fn(),
+    onConfirmWith: vi.fn(),
     onCycleReceived: vi.fn(),
     onDropGiven: vi.fn(),
     onCancelPending: vi.fn(),
     onConfirmPending: vi.fn(),
     onAcceptOffer: vi.fn(),
     onRefuseOffer: vi.fn(),
-    onOpenLog: vi.fn(),
-    onOpenReactions: vi.fn(),
     offered: RESOURCES,
-    skip: null,
-    onSkip: vi.fn(),
     ...change,
   };
 }
@@ -122,8 +117,8 @@ function mountProposer(name: string): Element | null {
 
 // @FollowsBlueprint test-component-render
 describe('GameDock', () => {
-  it('confirms or cancels a pending placement', () => {
-    const props = dockProps({ mode: 'confirm', pending: { type: 'place-road', edge: 3 } });
+  it('confirms or cancels a pending purchase', () => {
+    const props = dockProps({ mode: 'confirm', pending: { type: 'buy-development-card' } });
     mount(<GameDock {...props} />);
     expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
     press(translate('confirm'));
@@ -180,19 +175,6 @@ describe('GameDock', () => {
     },
   );
 
-  it.each(['accept', 'refuse'] as const)('marks the button of the sent %s', (kind) => {
-    const other = kind === 'accept' ? 'refuse' : 'accept';
-    const offer = { ...OFFER, answers: [{ seat: 0, answer: { kind } }] };
-    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer })} />);
-    const sent = getButton(translate(`trade.${kind}`));
-    const open = getButton(translate(`trade.${other}`));
-    expect(sent.getAttribute('aria-pressed')).toBe('true');
-    expect(sent.parentElement?.className).toContain('ring-gold');
-    expect(open.getAttribute('aria-pressed')).toBe('false');
-    expect(open.parentElement?.className).not.toContain('ring-gold');
-    expect(document.querySelector('[data-testid=sent-counter]')).toBeNull();
-  });
-
   it('shows a sent offer and the drafts in the trade tray', () => {
     mount(<GameDock {...dockProps({ mode: 'own-offer', offer: OFFER })} />);
     expect(document.querySelector('[data-testid=trade-tray]')).not.toBeNull();
@@ -204,24 +186,6 @@ describe('GameDock', () => {
     mount(<GameDock {...draft} />);
     press(translate('trade.giveCard', { card: translate('resource.wood') }));
     expect(draft.onDropGiven).toHaveBeenCalledWith('wood');
-  });
-
-  it('writes the own offer on one line once a counter-offer needs the room', () => {
-    const answer = { kind: 'counter', give: { ore: 1 }, receive: { wool: 1 } } as const;
-    mount(
-      <GameDock
-        {...dockProps({ mode: 'own-offer', offer: { ...OFFER, answers: [{ seat: 0, answer }] } })}
-      />,
-    );
-    expect(document.querySelector('[data-testid=trade-tray]')).toBeNull();
-    expect(
-      document.querySelector('[data-testid=own-terms] [role=img]')?.getAttribute('aria-label'),
-    ).toBe(
-      translate('trade.ownOffer', {
-        given: translate('trade.cards', { count: 1, card: translate('resource.wool') }),
-        received: translate('trade.cards', { count: 1, card: translate('resource.wood') }),
-      }),
-    );
   });
 
   it('shows the commodities of an own offer on both lines', () => {
@@ -248,93 +212,17 @@ describe('GameDock', () => {
     },
   );
 
-  it('shows the latest log line, shaking on a refusal, and opens the log and reactions', () => {
-    const props = dockProps({
-      latest: {
-        key: 'refused',
-        seat: 1,
-        parts: [],
-        sentence: 'roll',
-        refusal: 'not-your-turn',
-        filter: null,
-      },
-    });
-    mount(<GameDock {...props} />);
-    expect(getButton(translate('logStrip')).className).toContain('animate-shake');
-    press(translate('logStrip'));
-    press(translate('reaction.open'));
-    expect(props.onOpenLog).toHaveBeenCalledOnce();
-    expect(props.onOpenReactions).toHaveBeenCalledOnce();
+  it('marks the button of a sent acceptance', () => {
+    const offer = { ...OFFER, answers: [{ seat: 0, answer: { kind: 'accept' as const } }] };
+    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer })} />);
+    const accept = getButton(translate('trade.accept'));
+    expect(accept.getAttribute('aria-pressed')).toBe('true');
+    expect(accept.parentElement?.className).toContain('ring-gold');
+    expect(document.querySelector('[data-testid=sent-counter]')).toBeNull();
   });
 
-  it("shows after a roll the roller's gain, then each other seat named with its own", () => {
-    const seats = ['Théo', 'Léa'];
-    const props = dockProps({
-      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
-      latest: {
-        key: 'record-4',
-        seat: 0,
-        parts: [
-          { kind: 'dice', dice: [5, 4] },
-          { kind: 'gain', seat: null, cards: [{ card: 'ore', count: 2 }] },
-          { kind: 'gain', seat: 1, cards: [{ card: 'wood', count: 1 }] },
-        ],
-        sentence: 'roll',
-        refusal: null,
-        filter: 'dice',
-      },
-    });
-    mount(<GameDock {...props} />);
-    const gains = [...document.querySelectorAll('[data-testid="log-gain"]')].map(
-      (gain) => gain.textContent,
-    );
-    expect(gains).toEqual(['+2', 'Léa+1']);
-  });
-
-  it('keeps every gain of a roll whole, with three gaining seats of long names, by wrapping the line', () => {
-    const seats = ['Théo', 'Maximiliennne', 'Bérangère-Anne', 'Clémentine'];
-    const props = dockProps({
-      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
-      latest: {
-        key: 'record-9',
-        seat: 0,
-        parts: [
-          { kind: 'dice', dice: [3, 3] },
-          { kind: 'gain', seat: 1, cards: [{ card: 'wood', count: 2 }] },
-          { kind: 'gain', seat: 2, cards: [{ card: 'brick', count: 1 }] },
-          {
-            kind: 'gain',
-            seat: 3,
-            cards: [
-              { card: 'wheat', count: 1 },
-              { card: 'ore', count: 1 },
-            ],
-          },
-        ],
-        sentence: 'roll',
-        refusal: null,
-        filter: 'dice',
-      },
-    });
-    mount(<GameDock {...props} />);
-    const gains = [...document.querySelectorAll('[data-testid="log-gain"]')];
-    expect(gains.map((gain) => gain.textContent)).toEqual([
-      'Maximilien…+2',
-      'Bérangère-…+1',
-      'Clémentine+1+1',
-    ]);
-    for (const gain of gains) {
-      expect(gain.className).toContain('shrink-0');
-      expect(gain.querySelector('.truncate')).toBeNull();
-    }
-    expect(gains[0]?.parentElement?.parentElement?.className).toContain('flex-wrap');
-  });
-
-  it('offers to skip an optional decision from the log strip', () => {
-    const skip = { type: 'relocate-defender', to: null } as const;
-    const props = dockProps({ skip });
-    mount(<GameDock {...props} />);
-    press(translate('board.skip'));
-    expect(props.onSkip).toHaveBeenCalledWith(skip);
+  it('shows nothing at rest', () => {
+    mount(<GameDock {...dockProps({ mode: 'log' })} />);
+    expect(stage.container?.children).toHaveLength(0);
   });
 });

@@ -4,15 +4,13 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import type { TradeOffer } from '@domain/game-state.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
-import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
-import { DockButtons } from '@site/components/organisms/DockButtons';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
-import type { LogEntry } from '@site/lib/log-entries.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
+import type { SeatPaint } from '@site/styles/player-colours.utils';
 import type { TradeDraft } from '@site/lib/trade-draft.core';
 import { readAnswer, readSentAnswer } from '@site/lib/trade-answers.core';
 import { clsx } from 'clsx';
@@ -31,36 +29,31 @@ interface GameDockProps {
   readonly own: SeatIndex | null;
   readonly proposer: OfferParty | null;
   readonly draft: TradeDraft;
-  readonly latest: LogEntry | null;
-  readonly shakeKey: number;
   readonly isSending: boolean;
   readonly canAccept: boolean;
-  readonly seatOf: (seat: SeatIndex) => LogSeat | null;
-  readonly sentenceOf: (entry: LogEntry) => string;
+  readonly nameOf: (seat: SeatIndex) => string;
+  readonly paintOf: (seat: SeatIndex) => SeatPaint | null;
   readonly onCycleReceived: (card: HandCard) => void;
   readonly onDropGiven: (card: HandCard) => void;
   readonly onCancelPending: () => void;
   readonly onConfirmPending: () => void;
   readonly onAcceptOffer: () => void;
   readonly onRefuseOffer: () => void;
-  readonly onOpenLog: () => void;
-  readonly onOpenReactions: () => void;
+  readonly onWithdraw: () => void;
+  readonly onConfirmWith: (seat: SeatIndex) => void;
   readonly offered: readonly HandCard[];
-  readonly skip: Action | null;
-  readonly onSkip: (action: Action) => void;
-  readonly onCancelAim: (() => void) | null;
 }
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameDock(props: GameDockProps) {
   const { t } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
-  const { mode, pending, offer, proposer, draft, latest } = props;
+  const { mode, pending, offer, proposer, draft } = props;
   const sent = readSentAnswer(readAnswer(offer, props.own));
   if (mode === 'confirm' && pending !== null) {
     return (
       <div
-        className="bg-parchment-light shadow-tile flex min-h-16 shrink-0 items-center gap-2 rounded-full pr-2 pl-5"
+        className="bg-parchment-light shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
         data-testid="confirm-bar"
       >
         <GameIcon concept={`action.${pending.type}`} size={30} />
@@ -84,7 +77,18 @@ export function GameDock(props: GameDockProps) {
     );
   }
   if (mode === 'own-offer' && offer !== null) {
-    return <OwnOfferTray offer={offer} />;
+    return (
+      <OwnOfferTray
+        offer={offer}
+        isSending={props.isSending}
+        nameOf={props.nameOf}
+        paintOf={props.paintOf}
+        onCycleReceived={props.onCycleReceived}
+        onDropGiven={props.onDropGiven}
+        onWithdraw={props.onWithdraw}
+        onConfirmWith={props.onConfirmWith}
+      />
+    );
   }
   if (mode === 'counter') {
     return (
@@ -139,17 +143,14 @@ export function GameDock(props: GameDockProps) {
                 onPress={props.onAcceptOffer}
               />
             </span>
-            <span className={clsx('rounded-full', { 'ring-gold ring-4': sent.hasRefused })}>
-              <IconButton
-                concept="marker.refuse"
-                label={t('trade.refuse')}
-                tone="stop"
-                size="round"
-                isPressed={sent.hasRefused}
-                isDisabled={props.isSending}
-                onPress={props.onRefuseOffer}
-              />
-            </span>
+            <IconButton
+              concept="marker.refuse"
+              label={t('trade.refuse')}
+              tone="stop"
+              size="round"
+              isDisabled={props.isSending}
+              onPress={props.onRefuseOffer}
+            />
           </div>
         }
       />
@@ -166,38 +167,5 @@ export function GameDock(props: GameDockProps) {
       />
     );
   }
-  const isRefusal = latest?.refusal != null;
-  return (
-    <div className="flex shrink-0 gap-1">
-      <button
-        type="button"
-        onClick={props.onOpenLog}
-        aria-label={t('logStrip')}
-        className={clsx(
-          'brass-button face-paper rounded-3xl flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3.5',
-          { 'animate-shake': isRefusal },
-        )}
-        key={props.shakeKey}
-      >
-        <GameIcon concept="marker.log" size={20} className="text-ink-soft shrink-0" />
-        {latest === null ? null : (
-          <LogLine
-            actor={latest.seat === null ? null : props.seatOf(latest.seat)}
-            parts={latest.parts}
-            seatOf={props.seatOf}
-            sentence={props.sentenceOf(latest)}
-            isRefusal={isRefusal}
-            isCompact
-          />
-        )}
-      </button>
-      <DockButtons
-        skip={props.skip}
-        isSending={props.isSending}
-        onSkip={props.onSkip}
-        onCancelAim={props.onCancelAim}
-        onOpenReactions={props.onOpenReactions}
-      />
-    </div>
-  );
+  return null;
 }

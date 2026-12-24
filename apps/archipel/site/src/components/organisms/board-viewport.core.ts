@@ -35,8 +35,16 @@ export function clientToBoard(client: Point, bounds: Bounds, viewport: Viewport)
   };
 }
 
-export function measureTapReach(pixelsPerUnit: number): number {
-  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / pixelsPerUnit, HEX_RADIUS);
+export function boardToViewport(spot: Point, bounds: Bounds, viewport: Viewport): Point {
+  const fit = computeFit(bounds, viewport);
+  return {
+    x: fit.offsetX + (spot.x - bounds.left) * fit.pixelsPerUnit,
+    y: fit.offsetY + (spot.y - bounds.top) * fit.pixelsPerUnit,
+  };
+}
+
+export function measureTapReach(pixelsPerUnit: number, leastReach = HEX_RADIUS): number {
+  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / pixelsPerUnit, leastReach);
 }
 
 export function measureCornerSpacingPixels(pixelsPerUnit: number): number {
@@ -66,8 +74,9 @@ export function pickTappedTarget<TTarget extends { readonly at: Point }>(
   viewport: Viewport,
   bounds: Bounds,
   targets: readonly TTarget[],
+  leastReach?: number,
 ): TTarget | null {
-  const reach = measureTapReach(computeFit(bounds, viewport).pixelsPerUnit);
+  const reach = measureTapReach(computeFit(bounds, viewport).pixelsPerUnit, leastReach);
   return pickNearest(
     clientToBoard(client, bounds, viewport),
     targets,

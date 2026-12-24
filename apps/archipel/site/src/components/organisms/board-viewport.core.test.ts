@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import {
+  boardToViewport,
   clientToBoard,
   computeFit,
   MINIMUM_TAP_TARGET_PIXELS,
@@ -38,10 +39,19 @@ describe('clientToBoard', () => {
   });
 });
 
+describe('boardToViewport', () => {
+  it('undoes clientToBoard, measured from the corner of the board', () => {
+    const viewport = { left: 10, top: 20, width: 400, height: 400 };
+    expect(boardToViewport({ x: 1, y: -1 }, BOUNDS, viewport)).toEqual({ x: 200, y: 200 });
+    expect(boardToViewport({ x: -1, y: -2 }, BOUNDS, viewport)).toEqual({ x: 0, y: 100 });
+  });
+});
+
 describe('measureTapReach', () => {
   it('reaches half a minimum tap target on a small board and a corner spacing on a large one', () => {
     expect(measureTapReach(10)).toBe(MINIMUM_TAP_TARGET_PIXELS / 2 / 10);
     expect(measureTapReach(1000)).toBe(HEX_RADIUS);
+    expect(measureTapReach(1000, 0)).toBe(MINIMUM_TAP_TARGET_PIXELS / 2 / 1000);
   });
 
   it('measures the spacing between two corners in pixels', () => {

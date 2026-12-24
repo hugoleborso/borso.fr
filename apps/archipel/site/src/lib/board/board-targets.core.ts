@@ -245,20 +245,33 @@ export type TapOutcome =
   | { readonly kind: 'act'; readonly action: Action }
   | { readonly kind: 'choose'; readonly target: BoardTarget }
   | { readonly kind: 'start-move'; readonly from: BoardAddress }
-  | { readonly kind: 'cancel-move' };
+  | { readonly kind: 'cancel-move' }
+  | { readonly kind: 'let-go' };
 
-export function decideTap(target: BoardTarget): TapOutcome {
+export type PressManner = 'hint' | 'place' | 'plan';
+
+export const PLACEMENT_TYPES: ReadonlySet<ActionType> = new Set<ActionType>([
+  'place-road',
+  'place-ship',
+  'place-settlement',
+  'place-city',
+  'build-city-wall',
+  'build-defender',
+]);
+
+export function decideTap(target: BoardTarget, manner: PressManner = 'place'): TapOutcome {
   if (target.role === 'move-in-progress') return { kind: 'cancel-move' };
   if (target.role === 'move-source') return { kind: 'start-move', from: target.address };
   const [only, ...others] = target.actions;
-  if (only !== undefined && others.length === 0 && !target.canStartMove) {
+  const isAlone = others.length === 0 && !target.canStartMove;
+  if (only !== undefined && isAlone && (manner === 'plan' || !PLACEMENT_TYPES.has(only.type))) {
     return { kind: 'act', action: only };
   }
   return { kind: 'choose', target };
 }
 
-export function decideTapOn(target: BoardTarget | null): TapOutcome | null {
-  return target === null ? null : decideTap(target);
+export function decideTapOn(target: BoardTarget | null, manner?: PressManner): TapOutcome {
+  return target === null ? { kind: 'let-go' } : decideTap(target, manner);
 }
 
 export interface TapHandlers {
@@ -266,10 +279,10 @@ export interface TapHandlers {
   readonly choose: (target: BoardTarget) => void;
   readonly startMove: (from: BoardAddress) => void;
   readonly cancelMove: () => void;
+  readonly letGo: () => void;
 }
 
-export function routeTap(outcome: TapOutcome | null, handlers: TapHandlers): void {
-  if (outcome === null) return;
+export function routeTap(outcome: TapOutcome, handlers: TapHandlers): void {
   switch (outcome.kind) {
     case 'act':
       handlers.act(outcome.action);
@@ -282,6 +295,9 @@ export function routeTap(outcome: TapOutcome | null, handlers: TapHandlers): voi
       return;
     case 'cancel-move':
       handlers.cancelMove();
+      return;
+    case 'let-go':
+      handlers.letGo();
       return;
   }
 }
