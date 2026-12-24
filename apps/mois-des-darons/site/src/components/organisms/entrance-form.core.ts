@@ -45,6 +45,14 @@ export function readEntranceSubmission(values: EntranceValues): EntranceSubmissi
   return entranceSchema.safeParse(values).data ?? null;
 }
 
+type EntranceAttempt = Pick<EntranceSubmission, 'pseudo' | 'password'>;
+
+export function isAttemptOf(attempt: EntranceAttempt | undefined, values: EntranceValues): boolean {
+  const submission = readEntranceSubmission(values);
+  if (submission === null) return false;
+  return attempt?.pseudo === submission.pseudo && attempt.password === submission.password;
+}
+
 const ERROR_KEYS_BY_MODE = {
   'sign-up': {
     pseudo: 'entrance.error.pseudo',

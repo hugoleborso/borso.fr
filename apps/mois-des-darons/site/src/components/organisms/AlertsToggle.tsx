@@ -55,7 +55,7 @@ export function AlertsToggle() {
         >
           <p className="text-[1.0625rem] font-medium">{t('alerts.install')}</p>
           <span className="flex min-h-16 items-center bg-sunk px-4">
-            <InstallSteps />
+            <InstallSteps size="panel" />
           </span>
         </Sheet>
       ) : null}

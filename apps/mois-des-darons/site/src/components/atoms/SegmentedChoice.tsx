@@ -11,7 +11,7 @@ const CLASS_BY_VARIANT = {
   grid: {
     row: 'flex-wrap bg-sunk text-[0.9375rem] lg:text-base',
     segment:
-      'min-h-12 basis-1/2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+      'min-h-[calc(3rem-var(--window-shortage)*0.03)] basis-1/2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },

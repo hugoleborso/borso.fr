@@ -3,19 +3,19 @@ import type { ReactNode } from 'react';
 
 const CLASS_BY_SIZE = {
   panel: {
-    box: 'min-h-54 lg:min-h-60',
-    band: 'h-42 lg:h-48',
-    value: 'text-[9rem] lg:text-[11rem]',
+    box: 'h-54 min-h-[calc(5rem-var(--shell-shortage)*0.3)] lg:h-60',
+    band: 'h-[78%] lg:h-[80%]',
+    value: 'text-[66.7cqh] lg:text-[73.4cqh]',
   },
   words: {
-    box: 'min-h-80 lg:min-h-96',
-    band: 'h-64 lg:h-72',
-    value: 'text-[6.25rem] lg:text-[12rem]',
+    box: 'h-80 min-h-[calc(15rem-var(--shell-shortage)*0.5)] lg:h-96',
+    band: 'h-[80%] lg:h-[75%]',
+    value: 'text-[31.25cqh] lg:text-[50cqh]',
   },
   poster: {
-    box: 'min-h-80 lg:min-h-104',
-    band: 'h-60 lg:h-84',
-    value: 'text-[11.5rem] lg:text-[18rem]',
+    box: 'h-80 min-h-[calc(9rem-var(--shell-shortage)*0.3)] lg:h-104',
+    band: 'h-[75%] lg:h-[81%]',
+    value: 'text-[57.5cqh] lg:text-[69.2cqh]',
   },
 } as const;
 
@@ -29,7 +29,12 @@ interface PosterBandProps {
 export function PosterBand({ children, size, isStruck = false }: PosterBandProps) {
   const look = CLASS_BY_SIZE[size];
   return (
-    <div className={clsx('relative flex w-full items-center overflow-x-clip', look.box)}>
+    <div
+      className={clsx(
+        'relative flex w-full shrink items-center overflow-x-clip [container-type:size]',
+        look.box,
+      )}
+    >
       <span
         aria-hidden="true"
         className={clsx('absolute inset-x-[-10%] top-1/2 -translate-y-1/2 -rotate-4', look.band)}

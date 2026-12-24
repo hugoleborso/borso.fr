@@ -44,7 +44,7 @@ export function AssistantConnections() {
           <ListRow
             key={grant.id}
             leading={<Icon name="assistant" className="size-7 shrink-0 text-brick" />}
-            title={grant.clientName}
+            title={<span className="line-clamp-2 wrap-anywhere">{grant.clientName}</span>}
             detail={
               grant.createdAt === null
                 ? undefined
@@ -72,6 +72,7 @@ export function AssistantConnections() {
       {leaving === null ? null : (
         <Sheet
           title={t('assistant.confirm-title', { name: leaving.clientName })}
+          titleLines="two"
           onClose={closeSheet}
         >
           <FailureNote failure={disconnect.error} />

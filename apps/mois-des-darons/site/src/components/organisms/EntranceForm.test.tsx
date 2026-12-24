@@ -103,6 +103,23 @@ describe('EntranceForm', () => {
     });
   });
 
+  it.each([
+    { mode: 'Créer mon compte', button: 'Rejoindre le défi' },
+    { mode: 'Se connecter', button: 'Entrer' },
+  ])('hides the last refusal while a field is refused: $mode', async ({ mode, button }) => {
+    renderEntrance(401, { error: 'sign-in-refused' });
+    await userEvent.click(screen.getByText(mode));
+    await userEvent.type(screen.getByLabelText('Pseudo'), 'Papa Perceuse');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'marteau-42');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    await screen.findByText('Pseudo ou mot de passe incorrect.');
+    await userEvent.clear(screen.getByLabelText('Mot de passe'));
+
+    expect(screen.queryByText('Pseudo ou mot de passe incorrect.')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'marteau-43');
+    expect(screen.queryByText('Pseudo ou mot de passe incorrect.')).toBeNull();
+  });
+
   it('shows the password on demand', async () => {
     renderEntrance(201, { member: MEMBER });
     const password = screen.getByLabelText<HTMLInputElement>('Mot de passe');

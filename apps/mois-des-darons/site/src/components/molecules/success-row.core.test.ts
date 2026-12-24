@@ -17,20 +17,17 @@ describe('selectCardHeight', () => {
     expect(selectCardHeight(lead, { ...IN_THE_GRID, isLead: true })).toBe(5);
   });
 
-  it('makes room for the reason of a refusal, line after line', () => {
-    const refused = { ...PLAIN, isRefused: true };
-    expect(selectCardHeight(refused, IN_THE_GRID)).toBe(2);
-    expect(selectCardHeight({ ...refused, refusalReason: 'a'.repeat(80) }, IN_THE_GRID)).toBe(2);
-    expect(selectCardHeight({ ...refused, refusalReason: 'a'.repeat(81) }, IN_THE_GRID)).toBe(3);
+  it('makes one more row for a refusal, whose reason never takes more than two lines', () => {
+    expect(selectCardHeight({ ...PLAIN, isRefused: true }, IN_THE_GRID)).toBe(2);
   });
 
   it('makes room for the button of its author', () => {
-    const refused = { ...PLAIN, isRefused: true, refusalReason: 'Photo floue' };
+    const refused = { ...PLAIN, isRefused: true };
     expect(selectCardHeight(refused, { ...IN_THE_GRID, canDeclareAgain: true })).toBe(3);
   });
 
-  it('never grows past seven rows, for the longest reason under a photo', () => {
-    const longest = { proof: 'visible', isRefused: true, refusalReason: 'a'.repeat(280) } as const;
-    expect(selectCardHeight(longest, { isLead: false, canDeclareAgain: true })).toBe(7);
+  it('never grows past six rows, for a refused photo to declare again', () => {
+    const longest = { proof: 'visible', isRefused: true } as const;
+    expect(selectCardHeight(longest, { isLead: false, canDeclareAgain: true })).toBe(6);
   });
 });

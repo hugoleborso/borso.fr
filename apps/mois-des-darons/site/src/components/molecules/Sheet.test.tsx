@@ -55,4 +55,20 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(cancel.defaultPrevented).toBe(true);
   });
+
+  it('leaves the sheet under it open when Escape closes the one on top', () => {
+    const closeUnder = vi.fn();
+    const closeTop = vi.fn();
+    render(
+      <Sheet title="Dessous" onClose={closeUnder}>
+        <Sheet title="Dessus" onClose={closeTop}>
+          <p>Texte</p>
+        </Sheet>
+      </Sheet>,
+    );
+    const top = screen.getByRole('dialog', { name: 'Dessus' });
+    top.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(closeTop).toHaveBeenCalledOnce();
+    expect(closeUnder).not.toHaveBeenCalled();
+  });
 });

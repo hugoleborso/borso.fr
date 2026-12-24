@@ -13,7 +13,9 @@ export function GoalInvitationPage({ isLockedAtOnce, onLeave }: GoalInvitationPa
   const { t } = useTranslation();
   return (
     <EntranceLayout>
-      <h2 className="mb-3 font-display text-4xl leading-tight uppercase">{t('goal.title')}</h2>
+      <h2 className="mb-[calc(0.75rem-var(--window-shortage)*0.05)] font-display text-[length:calc(2.25rem-var(--window-shortage)*0.07)] leading-tight uppercase">
+        {t('goal.title')}
+      </h2>
       <GoalForm goalPoints={null} isLockedAtOnce={isLockedAtOnce} onSaved={onLeave}>
         <Button variant="bare" onClick={onLeave}>
           {t('goal.later')}

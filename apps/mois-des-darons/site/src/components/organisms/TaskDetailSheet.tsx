@@ -9,6 +9,7 @@ import { selectLimitLabelKey } from '../../lib/task-limit-label.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { ScoreFigure } from '../atoms/ScoreFigure';
+import { LongText } from '../molecules/LongText';
 import { Sheet } from '../molecules/Sheet';
 import {
   canChangeLimit,
@@ -79,7 +80,7 @@ export function TaskDetailSheet({
   };
 
   return (
-    <Sheet title={task.title} onClose={onClose}>
+    <Sheet title={task.title} onClose={onClose} spacing={isChangingLimit ? 'tight' : 'regular'}>
       <div className="flex items-center gap-5">
         <div className="shrink-0">{renderOutcome()}</div>
         <div className="min-w-0 flex-1">
@@ -109,9 +110,11 @@ export function TaskDetailSheet({
         <TaskLimitPanel taskId={task.id} limit={task.limit} />
       ) : null}
       {task.detail === null ? null : (
-        <p className="text-base leading-normal wrap-break-word whitespace-pre-line">
-          {task.detail}
-        </p>
+        <LongText
+          title={task.title}
+          text={task.detail}
+          fit={isChangingLimit ? 'beside-a-choice' : 'by-height'}
+        />
       )}
       {isOwnVote ? (
         <VotePanel taskId={task.id} ownVote={voteSection.ownVote} canVote={voteSection.canVote} />
