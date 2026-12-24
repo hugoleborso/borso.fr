@@ -212,6 +212,13 @@ So GitHub merges instead. `.github/workflows/kaizen-merge.yml` runs the script
 from main whenever a pull request workflow finishes, and the session only adds
 the `kaizen` label before CI ends.
 
+On 2026-12-23 it refused the label too, on PR #570, as « Destructive or Unwanted
+Actions » (measured). The session had opened that pull request, and its fan-out
+named no application. The operator allowed the exact command in the app, and
+wrote that he does not want to be asked. The label is what starts the merge, which
+may be why it was refused (inferred). Other sweeps labelled theirs with no refusal
+found in the logs, so it is not refused every time.
+
 ## It refuses a session writing its own skip-review rule
 
 On 2026-12-20, adding `Bash(scripts/pr/merge-kaizen.sh *)` to
