@@ -16,7 +16,7 @@ import { resolveShortAddress } from './live-concert.core';
 
 function VoteShell({ children }: { readonly children: JSX.Element }): JSX.Element {
   return (
-    <main className="min-h-dvh bg-paper px-4 py-8 sm:px-8 sm:py-12">
+    <main className="min-h-(--screen-height) bg-paper px-4 py-8 sm:px-8 sm:py-12">
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">{children}</div>
     </main>
   );

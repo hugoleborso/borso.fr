@@ -230,7 +230,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-[auto_1fr] gap-3">
+        <div className="grid shrink-999 grid-cols-[auto_1fr] gap-3">
           <div className={FIELD_CLASS}>
             <label className={LABEL_CLASS} htmlFor="task-due">
               {t('tasks.dueDate')}

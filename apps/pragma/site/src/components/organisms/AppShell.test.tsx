@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -84,9 +86,11 @@ describe('the application shell', () => {
       </QueryClientProvider>,
     );
     const shell = container.firstElementChild;
-    expect(shell?.classList.contains('min-h-svh')).toBe(true);
-    expect(shell?.classList.contains('has-[[data-fits-screen]]:h-svh')).toBe(true);
+    expect(shell?.classList.contains('min-h-(--screen-height)')).toBe(true);
+    expect(shell?.classList.contains('has-[[data-fits-screen]]:h-(--screen-height)')).toBe(true);
     expect(shell?.className).not.toContain('dvh');
+    const tokens = readFileSync(join(import.meta.dirname, '../../styles/tokens.css'), 'utf8');
+    expect(tokens).toContain('--screen-height: calc(100svh - var(--failure-notice-height, 0px));');
   });
 
   it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {

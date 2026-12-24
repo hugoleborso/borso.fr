@@ -5,12 +5,16 @@ export const NOTICE_HEIGHT_PROPERTY = '--failure-notice-height';
 
 type RoomKeeper = (element: HTMLElement | null) => (() => void) | undefined;
 
-function keepRoomIn(property: string): RoomKeeper {
+const PAGE = 'html';
+const SCENE_OR_PAGE = 'dialog, html';
+
+function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
   return (element) => {
-    if (element === null) return undefined;
-    const rootStyle = element.ownerDocument.documentElement.style;
+    const holder = element?.closest<HTMLElement>(holderSelector);
+    if (element === null || !holder) return undefined;
+    const { style } = holder;
     const writeHeight = (): void => {
-      rootStyle.setProperty(property, `${element.getBoundingClientRect().height}px`);
+      style.setProperty(property, `${element.getBoundingClientRect().height}px`);
     };
     writeHeight();
     const canObserve = typeof window.ResizeObserver === 'function';
@@ -18,12 +22,13 @@ function keepRoomIn(property: string): RoomKeeper {
     observer?.observe(element);
     return () => {
       observer?.disconnect();
-      rootStyle.removeProperty(property);
+      style.removeProperty(property);
     };
   };
 }
 
 /** @DependsOnExternal browser-resize-observer */
 // @FollowsBlueprint ref-callback-browser-api
-export const reserveRoomForPageHeader = keepRoomIn(HEADER_HEIGHT_PROPERTY);
-export const reserveRoomForFailureNotice = keepRoomIn(NOTICE_HEIGHT_PROPERTY);
+export const reserveRoomForPageHeader = keepRoomIn(HEADER_HEIGHT_PROPERTY, PAGE);
+export const reserveRoomForFailureNotice = keepRoomIn(NOTICE_HEIGHT_PROPERTY, PAGE);
+export const reserveRoomForSceneNotice = keepRoomIn(NOTICE_HEIGHT_PROPERTY, SCENE_OR_PAGE);

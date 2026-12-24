@@ -70,7 +70,7 @@ const BOARD_CLASS_BY_LAYOUT = {
 const STAGE_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',
   beside:
-    'sticky z-10 self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-4.25rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-svh',
+    'sticky z-10 self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-4.25rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-(--screen-height)',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const COLUMN_CLASS =
   'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';

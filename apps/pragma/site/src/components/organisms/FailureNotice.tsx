@@ -11,7 +11,10 @@ import {
   standInForPageNotice,
   subscribeFailures,
 } from '../../lib/failure-notice.store';
-import { reserveRoomForFailureNotice } from '../../lib/page-header-room.adapter';
+import {
+  reserveRoomForFailureNotice,
+  reserveRoomForSceneNotice,
+} from '../../lib/page-header-room.adapter';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { RefusedChanges } from '../molecules/RefusedChanges';
@@ -28,7 +31,11 @@ const LOOK_BY_PLACE = {
     keepRoom: reserveRoomForFailureNotice,
     takePlace: null,
   },
-  'in-scene': { className: 'shrink-0', keepRoom: null, takePlace: standInForPageNotice },
+  'in-scene': {
+    className: 'relative z-55 shrink-0',
+    keepRoom: reserveRoomForSceneNotice,
+    takePlace: standInForPageNotice,
+  },
 } as const;
 
 // @FollowsBlueprint organism-query-owning

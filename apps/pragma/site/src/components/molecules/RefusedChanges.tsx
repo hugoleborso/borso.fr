@@ -10,7 +10,7 @@ export interface RefusedChangesProps extends Omit<RefusedChangeNoticeProps, 'cha
 }
 
 const LIST_CLASS =
-  'max-h-[40dvh] divide-y divide-rule overscroll-contain overflow-y-auto border-t border-rule'; // eslint-disable-line borso/no-vertical-scroll-container -- the notice is fixed over the page, so the document scroll never reaches its end
+  'absolute inset-x-0 top-full max-h-[40dvh] divide-y divide-rule overscroll-contain overflow-y-auto border-y border-rule bg-danger-soft'; // eslint-disable-line borso/no-vertical-scroll-container -- the notice is fixed over the page, so the document scroll never reaches its end
 
 // @FollowsBlueprint molecule-local-state
 export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): JSX.Element | null {

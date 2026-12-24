@@ -202,6 +202,7 @@
   :root {
     color-scheme: light dark;
     --visual-viewport-bottom-gap: 0px;
+    --screen-height: calc(100svh - var(--failure-notice-height, 0px));
     --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
   }
 

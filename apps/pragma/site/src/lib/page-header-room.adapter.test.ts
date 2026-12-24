@@ -5,6 +5,7 @@ import {
   NOTICE_HEIGHT_PROPERTY,
   reserveRoomForFailureNotice,
   reserveRoomForPageHeader,
+  reserveRoomForSceneNotice,
 } from './page-header-room.adapter';
 
 const HEADER_HEIGHT = 132;
@@ -69,6 +70,19 @@ describe('reserveRoomForPageHeader', () => {
     expect(readRoom()).toBe('');
     release?.();
     expect(rootStyle.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
+  });
+
+  it('keeps the room of a notice told in a scene inside that scene, so its sheets open under it', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const scene = document.createElement('dialog');
+    document.body.append(scene);
+    const notice = headerOfHeight(HEADER_HEIGHT);
+    scene.append(notice);
+    const release = reserveRoomForSceneNotice(notice);
+    expect(scene.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe(`${HEADER_HEIGHT}px`);
+    expect(document.documentElement.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
+    release?.();
+    expect(scene.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
   });
 
   it('does nothing when React detaches the header', () => {

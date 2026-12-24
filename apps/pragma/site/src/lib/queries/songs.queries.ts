@@ -40,11 +40,12 @@ type SongUpdateVariables = { id: string } & Parameters<
 export function songsListQueryOptions() {
   return queryOptions({
     queryKey: songKeys.list(),
-    queryFn: async ({ client }) => {
+    queryFn: async ({ client, signal }) => {
       const askedAt = Date.now();
       const response = await api.api.songs.$get();
       if (!response.ok) throw new ApiError(response.status, `songs ${response.status}`, null);
       const list = await response.json();
+      signal.throwIfAborted();
       for (const song of list.songs) {
         const isBehindList = isSongDetailBehindList(
           client.getQueryState(songKeys.byId(song.id)),

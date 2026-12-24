@@ -11,16 +11,19 @@ describe('absorbSecondTouch', () => {
   const button = document.createElement('button');
   const heard = vi.fn<(event: Event) => void>();
 
-  function send(eventNames: readonly string[]): readonly boolean[] {
-    return eventNames.map((eventName) =>
-      button.dispatchEvent(
-        new MouseEvent(eventName, {
-          bubbles: true,
-          cancelable: true,
-          detail: eventName === 'click' ? 1 : 0,
-        }),
-      ),
-    );
+  function send(
+    eventNames: readonly string[],
+    begunAt: number = performance.now(),
+  ): readonly boolean[] {
+    return eventNames.map((eventName) => {
+      const event = new MouseEvent(eventName, {
+        bubbles: true,
+        cancelable: true,
+        detail: eventName === 'click' ? 1 : 0,
+      });
+      Object.defineProperty(event, 'timeStamp', { value: begunAt });
+      return button.dispatchEvent(event);
+    });
   }
 
   function readHeard(): readonly string[] {
@@ -34,7 +37,7 @@ describe('absorbSecondTouch', () => {
   });
 
   afterEach(() => {
-    vi.runAllTimers();
+    vi.advanceTimersByTime(500);
     send([PRESS]);
     vi.useRealTimers();
     button.remove();
@@ -94,7 +97,15 @@ describe('absorbSecondTouch', () => {
     expect(readHeard()).toEqual(['click']);
   });
 
-  it('stops listening once half a second and the touch begun in it are over', () => {
+  it('keeps a touch begun in time from a page too busy to read it before two seconds', () => {
+    const leftAt = performance.now();
+    absorbSecondTouch(window);
+    vi.advanceTimersByTime(2_000);
+    expect(send(WHOLE_TOUCH, leftAt + 100)).toEqual(WHOLE_TOUCH.map(() => false));
+    expect(readHeard()).toEqual([]);
+  });
+
+  it('stops listening at the first touch begun after the half second', () => {
     const listening = vi.spyOn(window, 'addEventListener');
     const readStopped = () =>
       listening.mock.calls.map((listener) => {
@@ -106,13 +117,7 @@ describe('absorbSecondTouch', () => {
     send(WHOLE_TOUCH);
     expect(readStopped()).toEqual(allListeners(false));
     vi.advanceTimersByTime(500);
-    expect(readStopped()).toEqual(allListeners(true));
-    listening.mockClear();
-    absorbSecondTouch(window);
     send([PRESS]);
-    vi.advanceTimersByTime(500);
-    expect(readStopped()).toEqual(allListeners(false));
-    send(REST_OF_PRESS);
     expect(readStopped()).toEqual(allListeners(true));
     listening.mockRestore();
   });

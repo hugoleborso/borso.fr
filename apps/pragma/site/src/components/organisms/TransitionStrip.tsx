@@ -30,7 +30,10 @@ export function TransitionStrip({ view, note, onOpenNote }: TransitionStripProps
         aria-label={t(line.labelKey)}
         isChevronShown={false}
         isCoveringItsRow
-        className="w-auto min-w-7 shrink-0 gap-2"
+        className={composeClassName(
+          'w-auto gap-2',
+          line.text === null ? 'min-w-0 flex-1' : 'min-w-7 shrink-0',
+        )}
       >
         <Icon
           name={isRisky ? 'warn' : line.icon}

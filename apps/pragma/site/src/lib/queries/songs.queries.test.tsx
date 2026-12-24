@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { selectInvalidationFilters } from '../live-invalidation.core';
-import { songKeys, useCreateSong, useDeleteSong, useUpdateSong } from './songs.queries';
+import {
+  songKeys,
+  songsListQueryOptions,
+  useCreateSong,
+  useDeleteSong,
+  useUpdateSong,
+} from './songs.queries';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -176,6 +182,26 @@ describe('songs mutations — optimistic updates', () => {
 
     const settled = queryClient.getQueryData<OptimisticListShape>(songKeys.list());
     expect(settled?.songs[0]?.spotifyTrackId).toBe('2Foc5Q5nqNiosCNqttzHof');
+    tree.unmount();
+  });
+
+  it('useDeleteSong leaves no detail of the song when a list read before the deletion answers after it', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const lateList = deferred<Response>();
+    stub = stubFetch((request) =>
+      request.method === 'DELETE' ? Promise.resolve(jsonResponse({ ok: true })) : lateList.promise,
+    );
+    const slot = createMutateSlot<ReturnType<typeof useDeleteSong>['mutateAsync']>();
+    const tree = mountWithClient(queryClient, <ProbeDelete sink={slot.sink} />);
+    const reading = queryClient.query(songsListQueryOptions()).catch(() => undefined);
+    await flushMicrotasks();
+
+    await slot.read()({ id: 'song-a' });
+    lateList.resolve(jsonResponse(SEED_LIST));
+    await reading;
+    await flushMicrotasks();
+
+    expect(queryClient.getQueryData(songKeys.byId('song-a'))).toBeUndefined();
     tree.unmount();
   });
 

@@ -22,8 +22,14 @@ export function PracticeTakes(props: PracticeTakesProps): JSX.Element {
   const sessionsQuery = useSessionsList();
   const { selectedTake, onSelect } = props;
   return (
-    <section className="flex min-h-20.5 flex-col gap-1.5" aria-labelledby="practice-takes-title">
-      <h2 id="practice-takes-title" className="m-0 text-label font-medium text-ink-soft uppercase">
+    <section
+      className="flex min-h-20.5 flex-col gap-1.5 [@media(height<38rem)]:min-h-15"
+      aria-labelledby="practice-takes-title"
+    >
+      <h2
+        id="practice-takes-title"
+        className="m-0 text-label font-medium text-ink-soft uppercase [@media(height<38rem)]:sr-only"
+      >
         {t('practice.takesTitle')}
       </h2>
       <div
