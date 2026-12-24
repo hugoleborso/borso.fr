@@ -163,18 +163,17 @@ describe('listItemIds', () => {
 
 describe('returnSongToBreaks', () => {
   it('moves the breaks after the returned song one song later, and leaves the ones before it', () => {
-    const sameSlotBefore = { ...TUNING, id: 'before' };
+    const addedMeanwhile = { ...TUNING, id: 'added', songsBefore: 1 };
+    const inTheSameGap = { ...TUNING, id: 'before' };
+    const played = { ...INTERMISSION, songsBefore: 3 };
+
     expect(
-      returnSongToBreaks(
-        [OPENING, sameSlotBefore, TUNING, { ...INTERMISSION, songsBefore: 3 }],
-        2,
-        ['p0', 'before'],
-      ),
+      returnSongToBreaks([addedMeanwhile, inTheSameGap, TUNING, played], 2, ['before']),
     ).toEqual([
-      OPENING,
-      sameSlotBefore,
+      addedMeanwhile,
+      inTheSameGap,
       { ...TUNING, songsBefore: 3 },
-      { ...INTERMISSION, songsBefore: 4 },
+      { ...played, songsBefore: 4 },
     ]);
   });
 });
