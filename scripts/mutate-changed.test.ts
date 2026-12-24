@@ -202,6 +202,18 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     expect(repository.readShards()).toHaveLength(8);
   });
 
+  it('gives each dry run a shard of its own when a shared Stryker file changes', () => {
+    const repository = createRepository();
+    repository.writeFiles({ 'stryker.shared.js': 'export const changed = 1;\n' });
+    const shards = ['1/3', '2/3', '3/3'];
+    expect(repository.readShards()).toEqual(shards);
+    expect(shards.flatMap((shard) => repository.mutateChanged(0, shard).calls)).toEqual([
+      '--dir . exec stryker run --dryRunOnly',
+      '--dir apps/game exec stryker run --dryRunOnly',
+      '--dir apps/web exec stryker run --dryRunOnly',
+    ]);
+  });
+
   it('mutates each file in exactly one shard, and the setup in the first', () => {
     const repository = createRepository();
     repository.writeFiles(Object.fromEntries(FILES.map(({ path, content }) => [path, content])));

@@ -118,12 +118,12 @@ case "${1:-}" in
     ;;
   balance)
     # A sweep earns its additions by deleting or simplifying code, so only code
-    # counts: no markdown, lockfile, test snapshot or test, and no line removed
+    # counts: no markdown, hook tally, lockfile, test snapshot or test, and no line removed
     # from a skill or an agent definition. The operator's choices of
     # 2026-11-19, 2026-11-26 and 2026-11-27; the PR #421 sweep had cut a skill
     # to pass. A balance-waiver.md the sweep commits records the operator's
     # waiver in his words and lets the sweep through.
-    not_counted='.*[.]md|pnpm-lock[.]yaml|.*/__snapshots__/.*|.*[.]test[.](ts|tsx|js)'
+    not_counted='.*[.]md|docs/quality/hook-firings/.*|pnpm-lock[.]yaml|.*/__snapshots__/.*|.*[.]test[.](ts|tsx|js)'
     base="${2:-origin/main}"
     merge_base="$(git -C "$REPO_ROOT" merge-base "$base" HEAD)" ||
       { printf 'scripts/kaizen.sh: cannot compare with %s; fetch origin first\n' "$base" >&2; exit 2; }

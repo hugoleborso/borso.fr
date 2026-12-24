@@ -94,8 +94,9 @@ export const FIRST_VISIBLE_SCRIPT = `const firstVisible = (target) => {
           ) &&
           element.checkVisibility(),
       );
-      const innermost = named.find((element) => !named.some((other) => other !== element && element.contains(other)));
-      return innermost?.closest(${JSON.stringify(CONTROL_SELECTOR)}) ?? innermost;
+      const innermost = named.filter((element) => !named.some((other) => other !== element && element.contains(other)));
+      const controls = innermost.map((element) => element.closest(${JSON.stringify(CONTROL_SELECTOR)}));
+      return controls.find((control) => control !== null) ?? innermost[0];
     };`;
 
 export const READ_PAGE_SCRIPT = `({

@@ -4,7 +4,7 @@ import { stripStringBodies } from '../shell-command.core.ts';
 
 const RULE = 'no-broad-kill';
 const NAME_KILL =
-  /(?<=^|[;&|\s])(?:pkill|killall|killall5)(?:[^\S\n][^;&|\n]*)?(?=[;&|\n]|$)|pgrep[^|\n]*\|[^\S\n]*xargs[^\S\n]+(?:-\S+[^\S\n]+)*kill/mu;
+  /(?<=^|[;&|\s])(?:pkill(?!(?:\s+-(?:\d+|[A-Z]+))?\s+-P\s*(?:\d+|\$\$|\$\{?\w+\}?|\$\(cat [^()]*\))\s*(?:2?>|[;&|\n)]|$))|killall|killall5)(?:[^\S\n][^;&|\n]*)?(?=[;&|\n]|$)|pgrep[^|\n]*\|[^\S\n]*xargs[^\S\n]+(?:-\S+[^\S\n]+)*kill/mu;
 const PORT_NAMED = /(?:\bport[=\s]+|http\.server\s+|localhost:|127\.0\.0\.1:)(\d{2,5})(?!\d)/u;
 const BROWSER_CLOSE_ALL =
   /(^|[;&|\s])agent-browser([^\S\n]+[^;&|\n]*)?[^\S\n]close[^\S\n]+([^;&|\n]*[^\S\n])?--all(\s|$)/mu;
@@ -12,7 +12,7 @@ const STOP_BY_OWNER = [
   'Main session, started it with run_in_background? Stop it with TaskStop and its task id.',
   'A dev server: scripts/dev-server.sh start <app>, then scripts/dev-server.sh stop <app>.',
   'It owns its process group, so stop takes pnpm, concurrently and every server they started, and nothing else.',
-  'Any other process: kill the pid you started, never a name.',
+  'Any other process: kill the pid you started, never a name, and `pkill -P <pid>` its children.',
 ];
 
 function refuseNameKill(segment: string, remedy: readonly string[]): Verdict {

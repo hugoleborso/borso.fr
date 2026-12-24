@@ -33,7 +33,7 @@ export interface HookWorld {
 }
 
 export type Verdict =
-  | { readonly kind: 'pass' }
+  | { readonly kind: 'pass'; readonly acted?: true }
   | {
       readonly kind: 'refuse';
       readonly rule: string;
@@ -57,6 +57,8 @@ export interface HookOutcome {
 }
 
 export const PASS: Verdict = { kind: 'pass' };
+
+export const ACTED: Verdict = { kind: 'pass', acted: true };
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

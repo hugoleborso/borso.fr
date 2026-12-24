@@ -6,6 +6,20 @@ set -e
 # Anything slower moves to .husky/pre-push or ci.yml. See
 # docs/standards/14-tool-runtime-budgets.md.
 
+# Moves the hook firings recorded since the last commit into the branch's tally,
+# docs/quality/hook-firings/<branch>.tsv, so they outlive the container. They
+# wait inside the git directory, where they never make a checkout dirty.
+# `git commit -- <paths>` commits from a throwaway index, where staging the tally
+# would leave the real index behind the commit, so those firings wait.
+case "${GIT_INDEX_FILE:-}" in
+  *next-index-*) ;;
+  *)
+    if [ -s "$(git rev-parse --git-common-dir)/hook-firings.tsv" ]; then
+      node scripts/hooks/firings.ts fold || true
+    fi
+    ;;
+esac
+
 # Every path the commit adds, changes or removes, one per line as
 # `<status> <path>`, with a rename split into the removal of its old path and
 # the addition of its new one. A rename or a deletion breaks what names the old
