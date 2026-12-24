@@ -75,6 +75,16 @@ describe('traceGroundDisc', () => {
     expect(disc.top).toBeCloseTo(3 - SEEN_DEPTH, PRECISION);
     expect(disc.bottom).toBeCloseTo(3 + SEEN_DEPTH, PRECISION);
   });
+
+  it('turns the normal of each side away from its centre', () => {
+    const centre = { x: 2, y: 3 };
+    const { points, normals } = traceGroundDisc(centre, 1);
+    expect(normals).toHaveLength(points.length);
+    for (const [index, { x, y }] of normals.entries()) {
+      const start = points[index] ?? centre;
+      expect((start.x - centre.x) * x + (start.y - centre.y) * y).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('moveShape', () => {

@@ -77,11 +77,10 @@ export function formatWalls(corners: readonly Point[], drop: number): SlabWalls 
 }
 
 export function formatLitEdges(corners: readonly Point[]): string {
-  const [top, upperRight] = corners;
-  const [lowerLeft, upperLeft] = corners.slice(LOWER_LEFT_CORNER);
-  return formatPoints(
-    [lowerLeft, upperLeft, top, upperRight].filter((corner) => corner !== undefined),
-  );
+  return formatPoints([
+    ...corners.slice(LOWER_LEFT_CORNER),
+    ...corners.slice(0, LOWER_RIGHT_CORNER),
+  ]);
 }
 
 export function formatDiscSide(centre: Point, radius: number, drop: number): string {

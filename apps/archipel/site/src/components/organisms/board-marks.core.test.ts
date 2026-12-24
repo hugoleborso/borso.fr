@@ -62,6 +62,26 @@ describe('readEdgeReach', () => {
 });
 
 describe('placeMarks', () => {
+  it('hints at every spot of a placement, whatever can be built there, and dims nothing', () => {
+    const builds: readonly Action[] = [
+      { type: 'place-road', edge: FREE_EDGE },
+      { type: 'place-ship', edge: TAKEN_EDGE },
+      { type: 'build-defender', vertex: FREE_VERTEX },
+      { type: 'build-city-wall', vertex: TAKEN_VERTEX },
+    ];
+    const targets = listBoardTargets(builds, null, null);
+    const request = { layout, figures, targets, chosen: null, awaited: null, areHints: true };
+    expect(placeMarks(request)).toEqual({
+      ...mark([]),
+      hints: [
+        [`edge:${FREE_EDGE}`, layout.edges.get(FREE_EDGE)?.middle],
+        [`edge:${TAKEN_EDGE}`, layout.edges.get(TAKEN_EDGE)?.middle],
+        [`vertex:${FREE_VERTEX}`, layout.vertices.get(FREE_VERTEX)],
+        [`vertex:${TAKEN_VERTEX}`, layout.vertices.get(TAKEN_VERTEX)],
+      ].map(([key, at], index) => ({ key, at, target: targets[index], isChosen: false })),
+    });
+  });
+
   it('draws no mark and dims nothing when nothing can be touched', () => {
     expect(mark([])).toEqual({
       tiles: [],

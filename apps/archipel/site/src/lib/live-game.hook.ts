@@ -66,8 +66,9 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         controls: cache.view,
         absences: cache.absences,
       });
-      const wait = plan === null ? null : waitBeforeWake(plan, wakeAttempts, Date.now());
-      if (plan === null || wait === null) return;
+      if (plan === null) return;
+      const wait = waitBeforeWake(plan, wakeAttempts, Date.now());
+      if (wait === null) return;
       wakeTimer = setTimeout(() => {
         wakeAttempts = countWake(plan, wakeAttempts, Date.now());
         void requestAdvance(queryClient, code, token, plan.revision).finally(() => {

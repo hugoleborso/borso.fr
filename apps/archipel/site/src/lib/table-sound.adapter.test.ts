@@ -9,6 +9,7 @@ import {
 const EVERY_SOUND_COUNT = 13;
 const calls: string[] = [];
 const speaker = { state: 'suspended', opened: 0 };
+const decoders = { opened: 0 };
 
 async function resumeAudio(): Promise<void> {
   speaker.state = 'running';
@@ -39,6 +40,10 @@ class FakeAudioContext {
 }
 
 class FakeOfflineAudioContext {
+  constructor() {
+    decoders.opened += 1;
+  }
+
   readonly decodeAudioData = async (encoded: ArrayBuffer) =>
     await Promise.resolve(new TextDecoder().decode(encoded));
 }
@@ -52,7 +57,9 @@ function answerWithName(url: string): Response {
 }
 
 function stubFetch(answer: (url: string) => Response) {
-  const fetchStub = vi.fn(async (url: string) => await Promise.resolve(answer(url)));
+  const fetchStub = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
+    async (url) => await Promise.resolve(answer(url)),
+  );
   vi.stubGlobal('fetch', fetchStub);
   return fetchStub;
 }
@@ -112,7 +119,11 @@ describe('table sounds, in order, because a page opens one audio context', () =>
     await settle();
     expect(failing).toHaveBeenCalledTimes(EVERY_SOUND_COUNT);
     expect(new Set(failing.mock.calls.map(([url]) => url)).size).toBe(EVERY_SOUND_COUNT);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(decoders.opened).toBe(1);
+    expect(failing.mock.calls.every(([, init]) => init?.priority === 'low')).toBe(true);
+    expect(warn.mock.calls).toStrictEqual([
+      ['table sound not loaded', 'win', new Error('the sound answered 503')],
+    ]);
     playTableSounds(['win'], true);
     expect(calls).toStrictEqual([]);
     const retried = stubFetch(answerWithName);

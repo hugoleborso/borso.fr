@@ -121,7 +121,8 @@ function boxPorts(ports: readonly PortAnchor[]) {
   const berths = ports.map(({ corners, outward }) => {
     const coast = averagePoints(corners);
     const { behind, before } = MARK.port.berth;
-    const beyond = projectGround(outward).y * (outward.y > 0 ? before : behind);
+    const { y } = projectGround(outward);
+    const beyond = Math.max(y, 0) * before + Math.min(y, 0) * behind;
     return outlineFigure('port-ship', { x: coast.x, y: coast.y + beyond });
   });
   return {

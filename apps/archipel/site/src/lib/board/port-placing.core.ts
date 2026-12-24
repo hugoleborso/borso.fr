@@ -44,12 +44,6 @@ const SWEPT_BERTHS: readonly Berth[] = Array.from(
     aside: side * SWEEP.aside,
   })),
 );
-const MOVES_AROUND: readonly Berth[] = [0, -1, 1].flatMap((beyond) =>
-  [0, -1, 1].map((aside) => ({
-    beyond: beyond * FINE_STEP.beyond,
-    aside: aside * FINE_STEP.aside,
-  })),
-);
 
 const FURTHEST_BERTH = Math.hypot(
   FIRST_BERTH.beyond + (SWEEP.stepsBeyond - 1) * SWEEP.beyond + FINE_STEP.beyond,
@@ -130,15 +124,9 @@ function placeBerth({ corners, outward }: PortAnchor, { beyond, aside }: Berth):
   return { x: coast.x + away.x, y: coast.y + away.y };
 }
 
-function measureReach(scale: number): number {
-  const { rig, hull } = PROPORTIONS;
-  const height = Math.max(rig.height / HALF - rig.drop, hull.height / HALF - hull.drop);
-  return FURTHEST_BERTH + HEX_RADIUS * scale * Math.hypot(height, hull.width / HALF);
-}
-
 function listShapesNear(port: PortAnchor, scale: number, shapes: readonly Shape[]): Shape[] {
   const coast = averagePoints(port.corners);
-  const reach = measureReach(scale);
+  const reach = FURTHEST_BERTH + HEX_RADIUS * scale;
   return shapes.filter((shape) => isWithin(coast, reach, shape));
 }
 
@@ -158,36 +146,39 @@ function findCalmestBerth(
   scale: number,
   around: Surroundings,
   berths: readonly Berth[],
-) {
+): Berth {
   const sail = traceSail({ ship: ORIGIN, scale });
   const hull = traceHull({ ship: ORIGIN, scale });
-  let calmest = { strain: Infinity, berth: FIRST_BERTH, stand: { ...port, ship: port.sea, scale } };
+  let calmest = { strain: Infinity, berth: FIRST_BERTH };
   for (const berth of berths) {
-    const stand = { ...port, ship: placeBerth(port, berth), scale };
+    const { corners } = port;
+    const ship = placeBerth(port, berth);
     const outline = {
-      sail: moveShape(sail, stand.ship),
-      hull: moveShape(hull, stand.ship),
-      tracePiers: () => tracePiers(stand),
-      traceWholePiers: () => traceWholePiers(stand),
+      sail: moveShape(sail, ship),
+      hull: moveShape(hull, ship),
+      tracePiers: () => tracePiers({ ship, corners }),
+      traceWholePiers: () => traceWholePiers({ ship, corners }),
     };
     const drift = measureDrift(berth);
-    const strain = drift + measureStrain(outline, around, calmest.strain - drift);
-    if (strain < calmest.strain) calmest = { strain, berth, stand };
-    // Stryker disable next-line ConditionalExpression: equivalent mutant, no later berth can strain less than nothing.
+    // Stryker disable next-line ArithmeticOperator: equivalent mutant, a higher limit only counts further a berth already too strained to be the calmest.
+    const most = calmest.strain - drift;
+    const strain = drift + measureStrain(outline, around, most);
+    if (strain < calmest.strain) calmest = { strain, berth };
     if (strain === 0) break;
   }
-  return calmest;
+  return calmest.berth;
+}
+
+function listBerthsAround({ beyond, aside }: Berth): Berth[] {
+  const distances = [beyond, beyond - FINE_STEP.beyond, beyond + FINE_STEP.beyond];
+  const sides = [aside, aside - FINE_STEP.aside, aside + FINE_STEP.aside];
+  return distances.flatMap((distance) => sides.map((side) => ({ beyond: distance, aside: side })));
 }
 
 function moorPort(port: PortAnchor, scale: number, around: Surroundings): PortLayout {
   const swept = findCalmestBerth(port, scale, around, SWEPT_BERTHS);
-  if (swept.strain === 0) return swept.stand;
-  const { beyond, aside } = swept.berth;
-  const berthsAround = MOVES_AROUND.map((move) => ({
-    beyond: beyond + move.beyond,
-    aside: aside + move.aside,
-  }));
-  return findCalmestBerth(port, scale, around, berthsAround).stand;
+  const berth = findCalmestBerth(port, scale, around, listBerthsAround(swept));
+  return { ...port, ship: placeBerth(port, berth), scale };
 }
 
 // @FollowsBlueprint core-view-projection
@@ -196,28 +187,25 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
   const land = room.landCentres.map(traceTile);
   const corners = listLandCorners(room.landCentres).map(traceCornerRoom);
   const forbidden = [
-    ...(pirate === null ? [] : [pirate.outline]),
+    pirate?.outline,
     ...room.controls,
     ...room.landCentres.map((centre) => traceGroundDisc(centre, room.tokenRadius)),
-  ];
-  const taken: Shape[] = [];
-  const takenPiers: Shape[] = [];
+  ].filter((shape) => shape !== undefined);
   const frame = traceFrame(room.frame);
-  return anchors.map((port) => {
+  const moored: PortLayout[] = [];
+  for (const port of anchors) {
     const keepNear = (shapes: readonly Shape[]) => listShapesNear(port, scale, shapes);
     const around = {
       frame,
       shores: room.keepsToItsTile ? [traceTile(port.sea)] : [],
       forbidden: keepNear(forbidden),
-      taken: keepNear(taken),
-      takenPiers: keepNear(takenPiers),
+      taken: keepNear(moored.flatMap((other) => [traceSail(other), traceHull(other)])),
+      takenPiers: keepNear(moored.flatMap(traceWholePiers)),
       land: keepNear(land),
       corners: keepNear(corners),
       pieces: keepNear(room.pieces),
     };
-    const stand = moorPort(port, scale, around);
-    taken.push(traceSail(stand), traceHull(stand));
-    takenPiers.push(...traceWholePiers(stand));
-    return stand;
-  });
+    moored.push(moorPort(port, scale, around));
+  }
+  return moored;
 }

@@ -13,6 +13,7 @@ import {
   frameOpening,
   measureControlKeepOuts,
   openBoard,
+  openLayout,
 } from './board-opening.core';
 import { composeOpening } from './board-opening.test-utils';
 
@@ -129,6 +130,7 @@ describe('openBoard', () => {
     const unmeasured = openBoard(scene, null);
     expect(unmeasured.opened).toEqual(scene.layout.bounds);
     expect(unmeasured.smallestFont).toBe(0);
+    expect(openLayout(scene.layout, null).controls).toEqual([]);
     expect(unmeasured.ports).toHaveLength(scene.layout.ports.length);
     expect(unmeasured.ports.every((port) => port.scale === MARK.port.smallest)).toBe(true);
     expect(openBoard(scene, { ...VIEWPORT, height: 0 })).toEqual(unmeasured);

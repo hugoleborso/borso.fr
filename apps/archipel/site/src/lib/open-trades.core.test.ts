@@ -34,6 +34,7 @@ describe('showOpenTrades', () => {
     expect(listShown(answering('refuse'), EMPTY_DRAFT)).toEqual([1]);
     expect(listShown(answering('refuse', false), EMPTY_DRAFT)).toEqual([1, 2]);
     expect(listShown(answering('accept'), EMPTY_DRAFT)).toEqual([1, 2]);
+    expect(listShown({ isPending: true, variables: undefined }, EMPTY_DRAFT)).toEqual([1, 2]);
     const ending = { action: { type: 'end-turn' }, revisionSeen: 1 } as const;
     expect(listShown({ isPending: true, variables: ending }, EMPTY_DRAFT)).toEqual([1, 2]);
   });
@@ -65,6 +66,8 @@ describe('isDraftOutdated', () => {
     expect(isDraftOutdated(makeFixtureView({ ...elsewhere, trades: [INCOMING] }), DRAFT)).toBe(
       false,
     );
+    const setup = makeFixtureView({ turn: null, trades: [] });
+    expect(isDraftOutdated(setup, DRAFT)).toBe(true);
     const own = { ...elsewhere, turn: { ...elsewhere.turn, seat: 0 as const }, trades: [] };
     expect(isDraftOutdated(makeFixtureView(own), DRAFT)).toBe(false);
     expect(isDraftOutdated(makeFixtureView({ ...own, phase: 'awaiting-decisions' }), DRAFT)).toBe(

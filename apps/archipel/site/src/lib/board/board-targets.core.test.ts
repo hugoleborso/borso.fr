@@ -272,6 +272,13 @@ describe('decideTap', () => {
     ];
     const target = makeTarget({ actions });
     expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    const defended = makeTarget({
+      actions: [
+        { type: 'activate-defender', vertex: 1 },
+        { type: 'promote-defender', vertex: 1 },
+      ],
+    });
+    expect(decideTap(defended)).toEqual({ kind: 'choose', target: defended });
   });
 
   it('asks for a choice on a spot that is also the start of a move', () => {

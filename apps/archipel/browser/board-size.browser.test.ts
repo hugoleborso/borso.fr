@@ -2,6 +2,7 @@ import type { Action } from '@domain/action.types';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
+import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
 import {
   BOARD_FIXTURE_NAMES,
   type BoardFixtureName,
@@ -35,6 +36,7 @@ const ROLLS: readonly DicePair[] = [
   [5, 6],
   [6, 6],
 ];
+const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'log-strip'];
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
@@ -44,6 +46,13 @@ function startMain(name: BoardFixtureName, seat: SeatIndex): GameState {
   const midgame = driveFixtureGame(makeFixtureSettings(name), 'midgame');
   const turn = { seat, number: 40, hasRolled: true, buildWindow: null };
   return dealTo({ ...midgame, phase: 'main', pending: [], turn }, HAND);
+}
+
+function startRush(): GameState {
+  const opening = startMain('base', 0);
+  const settings = { ...opening.settings, mode: 'rush' } as const;
+  const rush = { interval: 9, votedDone: [], nextBlockerMover: 0 } as const;
+  return scheduleRushRoll({ ...opening, settings }, rush, LATER_THAN_THE_TEST);
 }
 
 function offer(from: SeatIndex): Action {
@@ -127,6 +136,22 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
     await table.page.keyboard.press('Escape');
     await table.page.getByRole('button', { name: 'Refuser' }).click();
     await table.page.locator('[data-testid=trade-tray]').waitFor({ state: 'detached' });
+    expect(await measureTable(table.page)).toEqual(before);
+    await table.close();
+  });
+
+  it('stays still through two offers of a rush', async () => {
+    const table = await openStage(startRush(), viewport);
+    const before = await measureTable(table.page);
+    await table.play(1, offer(1));
+    expect(await measureOnce(table, '[data-testid=rush-offer]')).toEqual(before);
+    await table.play(2, offer(2));
+    expect(await measureOnce(table, '[data-testid=rush-offer]')).toEqual(before);
+    for (const left of [1, 0]) {
+      await table.page.getByRole('button', { name: 'Refuser' }).click();
+      await expect.poll(() => table.sent.length).toBe(2 - left);
+    }
+    await table.page.locator('[data-testid=rush-offer]').waitFor({ state: 'detached' });
     expect(await measureTable(table.page)).toEqual(before);
     await table.close();
   });

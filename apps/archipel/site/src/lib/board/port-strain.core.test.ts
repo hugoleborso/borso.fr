@@ -68,5 +68,7 @@ describe('the strain of a stand', () => {
     const around = { ...OPEN, taken: BOTH, pieces: BOTH };
     expect(measureStrain(OUTLINE, around, 36.5)).toBeCloseTo(56.4, PRECISION);
     expect(measureStrain(OUTLINE, around, 30)).toBeCloseTo(36, PRECISION);
+    const best = measureStrain(OUTLINE, { ...OPEN, taken: BOTH });
+    expect(measureStrain(OUTLINE, around, best)).toBe(best);
   });
 });

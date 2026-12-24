@@ -1,16 +1,26 @@
-import type { Action } from '@domain/action.types';
+import type { Action, ActionType } from '@domain/action.types';
 import type { GameState } from '@domain/game-state.types';
 import { act as play, withHand } from '@domain/rules/game-fixture.test-utils';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import '@site/i18n/i18n.setup';
+import {
+  type BoardActionType,
+  keyOfAddress,
+  PLACEMENT_TYPES,
+  readReach,
+} from '@site/lib/board/board-targets.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { driveFixtureGame, makeFixtureSettings } from './board-fixtures.core';
+import {
+  type BoardFixtureName,
+  driveFixtureGame,
+  makeFixtureSettings,
+} from './board-fixtures.core';
 import { GameScreen } from './GameScreen';
 
 const translate = i18next.getFixedT(null, 'game');
@@ -19,11 +29,23 @@ const WIDE = 1440;
 const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
 
-function startMain(seat: 0 | 1): GameState {
-  const midgame = driveFixtureGame(makeFixtureSettings('base'), 'midgame');
+function startMain(seat: 0 | 1, name: BoardFixtureName = 'base'): GameState {
+  const midgame = driveFixtureGame(makeFixtureSettings(name), 'midgame');
   const turn = { seat, number: 40, hasRolled: true, buildWindow: null };
   const state: GameState = { ...midgame, phase: 'main', pending: [], turn };
   return state.seats.reduce((dealt, player) => withHand(dealt, player.seat, HAND), state);
+}
+
+function withoutDefenders(state: GameState): GameState {
+  return state.cities === null ? state : { ...state, cities: { ...state.cities, defenders: [] } };
+}
+
+function listBuilds(view: SeatView): { readonly type: ActionType; readonly spot: string }[] {
+  return view.legalActions.flatMap((action) => {
+    const reach = readReach(action);
+    const isBuild = PLACEMENT_TYPES.has(action.type) && reach.kind === 'spot';
+    return isBuild ? [{ type: action.type, spot: keyOfAddress(reach.address) }] : [];
+  });
 }
 
 function offerFrom(seat: 0 | 1): GameState {
@@ -78,8 +100,8 @@ function pressCard(card: string): void {
   fireEvent.click(found);
 }
 
-function pressSpot(kind: 'settlement' | 'road'): void {
-  const label = translate(`board.target.place-${kind}`);
+function pressSpot(kind: BoardActionType): void {
+  const label = translate(`board.target.${kind}`);
   const [spot] = screen.getAllByRole('button', { name: label });
   if (spot === undefined) throw new Error('no spot');
   fireEvent.keyDown(spot, { key: 'Enter' });
@@ -114,26 +136,46 @@ describe('the feel of the table', () => {
     vi.unstubAllGlobals();
   });
 
-  it('marks every payable spot on the own turn, without dimming the board, and none on another', () => {
-    const view = viewOf(startMain(0));
-    const { show } = mountTable(view);
-    const spots = new Set(
-      view.legalActions.flatMap((action) => {
-        if (action.type === 'place-road') return [`edge-${action.edge}`];
-        const isBuilding = action.type === 'place-settlement' || action.type === 'place-city';
-        return isBuilding ? [`vertex-${action.vertex}`] : [];
-      }),
-    );
-    expect(spots.size).toBeGreaterThan(0);
-    expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(spots.size);
-    expect(document.querySelectorAll('[data-veil]')).toHaveLength(0);
-    show(viewOf(startMain(1)));
-    expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(0);
-  });
+  it.each([
+    { name: 'base', kinds: ['place-road', 'place-settlement', 'place-city'] },
+    { name: 'base-sea', kinds: ['place-road', 'place-ship', 'place-city'] },
+    { name: 'cities', kinds: ['place-road', 'build-city-wall', 'build-defender'] },
+  ] as const)(
+    'marks every payable spot of a $name game on the own turn, without dimming the board, and none on another',
+    ({ name, kinds }) => {
+      const view = viewOf(withoutDefenders(startMain(0, name)));
+      const { show } = mountTable(view);
+      const builds = listBuilds(view);
+      expect(builds.map(({ type }) => type)).toEqual(expect.arrayContaining([...kinds]));
+      const spots = new Set(builds.map(({ spot }) => spot));
+      expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(spots.size);
+      expect(document.querySelectorAll('[data-veil]')).toHaveLength(0);
+      show(viewOf(withoutDefenders(startMain(1, name))));
+      expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    { kind: 'place-ship', name: 'base-sea' },
+    { kind: 'build-city-wall', name: 'cities' },
+    { kind: 'build-defender', name: 'cities' },
+  ] as const)(
+    'sends $kind from the bubble of its mark, at once, when it is all the seat can pay',
+    async ({ kind, name }) => {
+      const view = viewOf(withoutDefenders(startMain(0, name)));
+      const legalActions = view.legalActions.filter((action) => action.type === kind);
+      mountTable({ ...view, legalActions });
+      pressSpot(kind);
+      const bubble = within(screen.getByTestId('board-choice'));
+      fireEvent.click(bubble.getByRole('button', { name: translate(`board.target.${kind}`) }));
+      await settle();
+      expect(listTypes()).toEqual([kind]);
+    },
+  );
 
   it('builds from the bubble of the pressed spot, at once', async () => {
     mountTable(viewOf(startMain(0)));
-    pressSpot('road');
+    pressSpot('place-road');
     expect(server.reply).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByTestId('board-choice')).getByRole('button'));
     await settle();
@@ -144,11 +186,11 @@ describe('the feel of the table', () => {
 
   it('closes the bubble on Escape and on a press elsewhere', () => {
     mountTable(viewOf(startMain(0)));
-    pressSpot('road');
+    pressSpot('place-road');
     expect(findBubble()).not.toBeNull();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(findBubble()).toBeNull();
-    pressSpot('road');
+    pressSpot('place-road');
     fireEvent.pointerDown(screen.getByTestId('hand'));
     expect(findBubble()).toBeNull();
     expect(server.reply).not.toHaveBeenCalled();

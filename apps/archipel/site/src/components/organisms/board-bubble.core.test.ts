@@ -4,6 +4,10 @@ import { BUBBLE_PIXELS, placeBubble } from './board-bubble.core';
 const VISIBLE = { left: 0, top: 0, width: 4, height: 4 };
 const PHONE = { left: 0, top: 0, width: 400, height: 400 };
 
+function heightOn(width: number): number {
+  return placeBubble({ x: 2, y: 2 }, 2, VISIBLE, { ...PHONE, width }).height;
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('placeBubble', () => {
   it('sits centred above the spot, clear of it', () => {
@@ -32,6 +36,17 @@ describe('placeBubble', () => {
       width: 60,
       height: 112,
     });
+  });
+
+  it('wraps its buttons only once a row no longer fits between the margins', () => {
+    const { button, gap, padding, margin } = BUBBLE_PIXELS;
+    const least = 2 * (button + padding + margin) + gap;
+    expect([heightOn(least), heightOn(least - 1)]).toEqual([60, 112]);
+  });
+
+  it('stays above a spot that leaves it exactly the margin', () => {
+    const box = placeBubble({ x: 2, y: 0.92 }, 1, VISIBLE, PHONE);
+    expect(box.top).toBe(BUBBLE_PIXELS.margin);
   });
 
   it.each([

@@ -259,7 +259,7 @@ export const PLACEMENT_TYPES: ReadonlySet<ActionType> = new Set<ActionType>([
   'build-defender',
 ]);
 
-export function decideTap(target: BoardTarget, manner: PressManner = 'place'): TapOutcome {
+export function decideTap(target: BoardTarget, manner?: PressManner): TapOutcome {
   if (target.role === 'move-in-progress') return { kind: 'cancel-move' };
   if (target.role === 'move-source') return { kind: 'start-move', from: target.address };
   const [only, ...others] = target.actions;

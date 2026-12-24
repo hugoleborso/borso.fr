@@ -278,6 +278,9 @@ describe('useLiveGame', () => {
   it('loads the sounds only once the table has a game to show', () => {
     vi.mocked(loadTableSounds).mockClear();
     mountProbe(SOCKET_URL);
+    act(() => {
+      readClient().setQueryData(gameKeys.detail('OTHER'), makeFixtureCache({ code: 'OTHER' }));
+    });
     expect(vi.mocked(loadTableSounds)).not.toHaveBeenCalled();
     seedCache(makeFixtureCache());
     expect(vi.mocked(loadTableSounds)).toHaveBeenCalled();
@@ -579,6 +582,27 @@ describe('useLiveGame', () => {
     unmountProbe();
     await advance(60_000);
     expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS + 1);
+  });
+
+  it('wakes the server no more when the screen leaves before the wake is answered', async () => {
+    const view = makeFixtureView({
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:01.000Z' }],
+    });
+    seedCache(makeFixtureCache({ view, connectedSeats: [0, 1] }));
+    mountProbe(SOCKET_URL);
+    const wake: { answer: (response: Response) => void } = { answer: () => undefined };
+    fetchStub.mockImplementationOnce(
+      async () =>
+        await new Promise<Response>((resolve) => {
+          wake.answer = resolve;
+        }),
+    );
+    await advance(1_000);
+    expect(listFetched('POST')).toHaveLength(1);
+    unmountProbe();
+    wake.answer(new Response('{}', { status: 500 }));
+    await advance(60_000);
+    expect(listFetched('POST')).toHaveLength(1);
   });
 
   it('wakes the server when the grace delay of an absent seat runs out, with no new view pushed', async () => {

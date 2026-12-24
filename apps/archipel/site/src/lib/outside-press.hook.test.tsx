@@ -32,4 +32,13 @@ describe('useOutsidePress', () => {
     pressOn(document.body);
     expect(onOutside).toHaveBeenCalledTimes(2);
   });
+
+  it('tells the reader of the last render only', () => {
+    const [first, last] = [vi.fn(), vi.fn()];
+    const { rerender } = render(<Probe onOutside={first} />);
+    rerender(<Probe onOutside={last} />);
+    pressOn(document.body);
+    expect(first).not.toHaveBeenCalled();
+    expect(last).toHaveBeenCalledOnce();
+  });
 });

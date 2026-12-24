@@ -25,7 +25,9 @@ describe('isRollTumbling', () => {
 
 describe('holdRoll', () => {
   it('keeps the log, the cards and the bank of before, and the rest of the game live', () => {
-    const before = makeFixtureCache();
+    const fixture = makeFixtureCache();
+    const seats = fixture.view.seats.map((seat, index) => ({ ...seat, handCount: index + 1 }));
+    const before = { ...fixture, view: { ...fixture.view, seats } };
     const { view } = before;
     const now: GameCache = {
       ...rolledAt(4),
@@ -46,9 +48,7 @@ describe('holdRoll', () => {
     expect(held.harvest).toBe(before.harvest);
     expect(held.view.bank).toBe(view.bank);
     expect(held.view.ownHand).toBe(view.ownHand);
-    expect(held.view.seats.map((seat) => seat.handCount)).toEqual(
-      view.seats.map((seat) => seat.handCount),
-    );
+    expect(held.view.seats.map((seat) => seat.handCount)).toEqual([1, 2, 3, 4]);
     expect(held.view.seats[0]?.publicVictoryPoints).toBe(5);
     expect([held.status, held.view.phase, held.view.revision]).toEqual(['finished', 'main', 4]);
     const joined = holdRoll(now, { ...before, view: { ...view, seats: [] } });
