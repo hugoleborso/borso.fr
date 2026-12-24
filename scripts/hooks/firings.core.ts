@@ -53,17 +53,15 @@ export function totalFirings(
   checkNames: readonly string[],
   tallies: readonly string[],
 ): FiringTotal[] {
-  const totals = new Map<string, FiringTotal>(
-    checkNames.map((check) => [check, { check, count: 0, lastDay: null }]),
-  );
-  for (const line of tallies.flatMap((tally) => tally.split('\n')).filter(Boolean)) {
-    const [day = '', check = '', , count = '0'] = line.split('\t');
-    const known = totals.get(check);
-    if (known === undefined) continue;
-    const lastDay = known.lastDay === null || day > known.lastDay ? day : known.lastDay;
-    totals.set(check, { check, count: known.count + Number(count), lastDay });
-  }
-  return [...totals.values()].toSorted(
-    (first, second) => second.count - first.count || first.check.localeCompare(second.check),
-  );
+  const rows = tallies.flatMap((tally) => tally.split('\n')).map((line) => line.split('\t'));
+  return [...new Set(checkNames)]
+    .map((check) => {
+      const fired = rows.filter((row) => row[1] === check);
+      const days = fired.flatMap((row) => row.slice(0, 1)).toSorted();
+      const count = fired.reduce((total, row) => total + Number(row[3]), 0);
+      return { check, count, lastDay: days.at(-1) ?? null };
+    })
+    .toSorted(
+      (first, second) => second.count - first.count || first.check.localeCompare(second.check),
+    );
 }
