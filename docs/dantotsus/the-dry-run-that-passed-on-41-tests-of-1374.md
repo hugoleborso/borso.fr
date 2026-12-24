@@ -61,8 +61,12 @@ The same config passes 152 files and 1,374 tests when Vitest runs in `apps/talos
 **Reference:** the commit adding this file.
 
 ```diff
--    testRunner: 'vitest',
-+    testRunner: EVERY_SUITE_LOADS_RUNNER,
+-    plugins: ['@stryker-mutator/vitest-runner', ZERO_TEST_GUARD_PLUGIN],
++    plugins: [ZERO_TEST_GUARD_PLUGIN],
+```
+
+```diff
++  { kind: 'TestRunner', name: 'vitest', factory: createEverySuiteLoadsRunner },
 ```
 
 **Proof it can fail:** with the countermeasure taken out of Talos, `stryker run --dryRunOnly --mutate api/src/agent/agent-token.core.ts` exited 1:

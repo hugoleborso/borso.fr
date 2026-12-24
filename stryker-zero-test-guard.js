@@ -1,8 +1,8 @@
 import { strykerPlugins as vitestRunnerPlugins } from '@stryker-mutator/vitest-runner';
 
-export const ZERO_TEST_GUARD_REPORTER = 'zero-test-guard';
+export { strykerValidationSchema } from '@stryker-mutator/vitest-runner';
 
-export const EVERY_SUITE_LOADS_RUNNER = 'vitest-every-suite-loads';
+export const ZERO_TEST_GUARD_REPORTER = 'zero-test-guard';
 
 const SURVIVED = 'Survived';
 
@@ -76,6 +76,6 @@ function createEverySuiteLoadsRunner(injector) {
 createEverySuiteLoadsRunner.inject = ['$injector'];
 
 export const strykerPlugins = [
-  { kind: 'TestRunner', name: EVERY_SUITE_LOADS_RUNNER, factory: createEverySuiteLoadsRunner },
+  { kind: 'TestRunner', name: 'vitest', factory: createEverySuiteLoadsRunner },
   { kind: 'Reporter', name: ZERO_TEST_GUARD_REPORTER, injectableClass: ZeroTestGuardReporter },
 ];

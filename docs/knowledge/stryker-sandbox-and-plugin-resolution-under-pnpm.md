@@ -32,8 +32,9 @@ its own install location. **pnpm's isolated store puts the runner behind a
 symlink that the glob does not follow**, so the discovery finds nothing and
 the run dies reporting no test runner.
 
-Naming the plugin — `plugins: ['@stryker-mutator/vitest-runner']` — makes
-Stryker `import()` it instead, which pnpm resolves normally. Removing the line
+Naming the plugin makes Stryker `import()` it instead, which pnpm resolves
+normally. Since 2026-12-24 the named one is `stryker-zero-test-guard.js`, which
+imports `@stryker-mutator/vitest-runner` and wraps it. Removing the line
 to "let it autodetect" reintroduces the failure.
 
 ## 2. `tempDirName` must point outside the workspace
