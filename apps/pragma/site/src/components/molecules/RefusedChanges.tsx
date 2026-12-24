@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
-import { RefusalReason } from './RefusalReason';
-import { isShortEnoughToShow } from './refused-change.core';
 import { RefusedChangeNotice, type RefusedChangeNoticeProps } from './RefusedChangeNotice';
+import { RefusedChangePlace } from './RefusedChangePlace';
+import { RefusalReason } from './RefusalReason';
+import { hasRefusalReason, selectRefusalSentenceKey } from './refused-change.core';
 
 export interface RefusedChangesProps extends Omit<RefusedChangeNoticeProps, 'change'> {
   readonly refused: readonly RefusedChangeNoticeProps['change'][];
@@ -19,17 +20,24 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
   const lines = refused.map((change) => (
     <RefusedChangeNotice key={change.key} change={change} {...controls} />
   ));
-  const isShort = isShortEnoughToShow(refused);
-  if (isShort) {
-    return refused.length === 0 ? null : <div role="alert">{lines}</div>;
-  }
-  const isReasonShown = refused.length === 1 && !isUnfolded;
+  const [first, ...others] = refused;
+  if (first === undefined) return null;
+  const isAlone = others.length === 0;
+  const isReasonTold = isAlone && !isUnfolded && hasRefusalReason(first.refusedWith);
   return (
     <div>
       <div className="flex items-center gap-2 pr-1 pl-4">
         <p role="alert" className="m-0 min-w-0 flex-1 py-2">
-          {t('common.changesRefused', { count: refused.length })}
-          {isReasonShown ? <RefusalReason answer={refused[0]?.refusedWith} /> : null}
+          {isReasonTold ? (
+            <RefusalReason answer={first.refusedWith} />
+          ) : (
+            <>
+              {t(isUnfolded ? 'common.changesRefused' : selectRefusalSentenceKey(refused), {
+                count: refused.length,
+              })}{' '}
+              {isAlone ? <RefusedChangePlace change={first} /> : null}
+            </>
+          )}
         </p>
         <Button
           variant="quiet"

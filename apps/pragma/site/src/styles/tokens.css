@@ -27,6 +27,12 @@
   }
 }
 
+@custom-variant short-screen {
+  @media (height < 38rem) {
+    @slot;
+  }
+}
+
 @custom-variant phone-landscape {
   @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
     @slot;
@@ -210,6 +216,12 @@
     --visual-viewport-bottom-gap: 0px;
     --screen-height: calc(100svh - var(--failure-notice-height, 0px));
     --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
+  }
+
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    :root {
+      --below-page-header: var(--failure-notice-height, 0px);
+    }
   }
 
   :root,

@@ -5,6 +5,7 @@ import {
   type ChangeOutcome,
   type FailedChange,
   listReadFailures,
+  isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
   readKeptRefusals,
@@ -84,6 +85,28 @@ describe('listReadFailures', () => {
     const other = new Error('update 422');
     expect(listReadFailures(FAILED_READ, REFUSAL, said)).toEqual([]);
     expect(listReadFailures(FAILED_READ, other, said)).toEqual([other]);
+  });
+});
+
+function watched(id: unknown, isActive = true) {
+  return {
+    queryKey: ['songs', 'preview', id],
+    observers: [{ options: {} }],
+    isActive: () => isActive,
+  };
+}
+
+describe('isUntoldOnScreen', () => {
+  const refusals = [{}, { createdId: SONG_ID }];
+
+  it('leaves a read of the row a refused creation would have made to that refusal', () => {
+    expect(isUntoldOnScreen(watched(SONG_ID), refusals)).toBe(false);
+  });
+
+  it('holds for the read of any other row, once a screen shows it', () => {
+    expect(isUntoldOnScreen(watched(OTHER_SONG_ID), refusals)).toBe(true);
+    expect(isUntoldOnScreen(watched(undefined), refusals)).toBe(true);
+    expect(isUntoldOnScreen(watched(OTHER_SONG_ID, false), refusals)).toBe(false);
   });
 });
 

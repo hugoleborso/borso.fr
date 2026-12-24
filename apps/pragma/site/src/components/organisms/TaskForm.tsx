@@ -140,7 +140,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
               <ul
                 aria-label={t('tasks.assignee')}
                 // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
-                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto overscroll-contain p-0"
+                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto p-0"
               >
                 <li>
                   <Chip

@@ -246,7 +246,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         ref={attachSceneScrollBody}
         data-text-viewer
         {...swipeHandlers}
-        className="min-h-24 flex-1 overflow-y-auto px-4 sm:px-10 py-5 sm:phone-landscape:py-2"
+        className="min-h-24 phone-landscape:min-h-16 flex-1 overflow-y-auto px-4 sm:px-10 py-5 sm:phone-landscape:py-2"
         style={{ fontSize: `${preferences.fontSizePx}px` }}
       >
         {setlistEntries.length === 0 ? (

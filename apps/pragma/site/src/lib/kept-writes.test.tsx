@@ -348,6 +348,32 @@ describe('a change made on the tasks screen', () => {
     expect(reopened.titles()).toEqual([]);
   });
 
+  it('joins the list that was first read before the server had it', async () => {
+    const closed = await openApp(database, server);
+    setOnline(false);
+    server.isReachable = false;
+    act(() => closed.screen().create.mutate({ id: crypto.randomUUID(), title: 'Strings' }));
+    await settle();
+    closed.close();
+
+    setOnline(true);
+    server.isReachable = true;
+    const handle = server.handle;
+    const answers: string[] = [];
+    server.handle = async (request) => {
+      const isRead = request.method === 'GET';
+      const read = isRead ? await handle(request) : null;
+      await new Promise((resolve) => setTimeout(resolve, isRead ? 300 : 100));
+      answers.push(request.method);
+      return read ?? (await handle(request));
+    };
+    const reopened = await openApp(database, server);
+    await settle(2_000);
+
+    expect(answers).toEqual(['POST', 'GET', 'GET']);
+    expect(reopened.titles()).toEqual(['Old title', 'Strings']);
+  });
+
   it('is on the first answer of its list, which opens after one read', async () => {
     const app = await openApp(database, server);
     server.tasks.set('task-2', { id: 'task-2', title: 'Strings' });

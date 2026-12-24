@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isShortEnoughToShow,
   selectNumberLabelKey,
+  selectRefusalSentenceKey,
   selectSectionLabelKey,
 } from './refused-change.core';
 
@@ -26,30 +26,22 @@ describe('selectNumberLabelKey', () => {
   });
 });
 
-describe('isShortEnoughToShow', () => {
+describe('selectRefusalSentenceKey', () => {
   const refusal = {
     key: 'a',
     root: 'tasks',
     isDeletion: false,
-    canSendAgain: false,
+    typedTexts: [],
     typedNumbers: [],
+    canSendAgain: false,
   };
-  const capacity = { name: 'capacity', values: [80] } as const;
+  const setAside = { ...refusal, canSendAgain: true };
+
   it.each([
-    ['nothing', [], true],
-    ['a short one', [{ ...refusal, typedTexts: ['b'.repeat(24)] }], true],
-    ['a long text', [{ ...refusal, typedTexts: ['a'.repeat(25)] }], false],
-    ['two texts', [{ ...refusal, typedTexts: ['a', 'b'] }], false],
-    ['a number', [{ ...refusal, typedTexts: [], typedNumbers: [capacity] }], true],
-    ['two short lines', [{ ...refusal, typedTexts: ['a\nb'] }], false],
-    [
-      'two texts and a number',
-      [{ ...refusal, typedTexts: ['a', 'b'], typedNumbers: [capacity] }],
-      false,
-    ],
-    ['a text and a number', [{ ...refusal, typedTexts: ['a'], typedNumbers: [capacity] }], false],
-    ['two refusals', [refusal, refusal].map((one) => ({ ...one, typedTexts: [] })), false],
-  ])('for %s', (_case, refused, isShort) => {
-    expect(isShortEnoughToShow(refused)).toBe(isShort);
+    ['common.changeRefused', [refusal]],
+    ['common.changeNotSaved', [setAside]],
+    ['common.changesRefused', [refusal, setAside]],
+  ])('says %s', (key, refused) => {
+    expect(selectRefusalSentenceKey(refused)).toBe(key);
   });
 });

@@ -439,6 +439,7 @@ describe('song page', () => {
     watch.disconnect();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(shown.filter((text) => text.includes('could not be saved'))).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Lucky');
   });
 });

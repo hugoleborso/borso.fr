@@ -2,7 +2,8 @@
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
+import { ApiError, api, isResponseSuccessful, outbox, readErrorBody } from '../api.client';
+import { applyKeptChanges } from '../kept-changes-over-read.core';
 import { isSongDetailBehindList } from './offline-reading.utils';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
@@ -44,7 +45,8 @@ export function songsListQueryOptions() {
       const askedAt = Date.now();
       const response = await api.api.songs.$get();
       if (!response.ok) throw new ApiError(response.status, `songs ${response.status}`, null);
-      const list = await response.json();
+      const waiting = outbox.listWaiting().filter((change) => change.root === 'songs');
+      const list = applyKeptChanges(await response.json(), waiting);
       signal.throwIfAborted();
       for (const song of list.songs) {
         const isBehindList = isSongDetailBehindList(

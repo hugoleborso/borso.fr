@@ -1,11 +1,26 @@
-import { type KeptChange, readBody, readPathname } from './outbox.core';
+import { type KeptChange, readBody, readCreatedId, readPathname } from './outbox.core';
+import { readEndingIdentifiers, readIdentifiers } from './outbox-rows.core';
+import { selectNamingFields } from './typed-texts.core';
 
-const SEGMENTS_IN_A_NAMED_ROW = 2;
+function isNamedByPath(row: object, change: KeptChange): boolean {
+  const pathname = readPathname(change.path);
+  const identifiers = readEndingIdentifiers(pathname);
+  const fields: readonly unknown[] = Object.values(row);
+  return identifiers.length > 1
+    ? identifiers.every((identifier) => fields.includes(identifier))
+    : Reflect.get(row, 'id') === pathname.split('/').at(-1);
+}
 
-function readChangedRowId(change: KeptChange): string | null {
-  const segments = readPathname(change.path).split('/');
-  const isEndingOnRow = segments.length % SEGMENTS_IN_A_NAMED_ROW === 0;
-  return isEndingOnRow ? String(segments.at(-1)) : null;
+function isNamedByBody(row: object, change: KeptChange): boolean {
+  if (change.method === 'POST' || readIdentifiers(change.path).length > 0) return false;
+  const named = Object.entries(selectNamingFields(readBody(change))).filter(
+    ([, value]) => readIdentifiers(String(value)).length > 0,
+  );
+  return named.length > 0 && named.every(([field, value]) => Reflect.get(row, field) === value);
+}
+
+function isRowOf(row: object, change: KeptChange): boolean {
+  return isNamedByPath(row, change) || isNamedByBody(row, change);
 }
 
 function isTextOrNumber(value: unknown): boolean {
@@ -20,24 +35,41 @@ function selectTypedFields(row: object, change: KeptChange): object {
   return Object.fromEntries(typed);
 }
 
-function applyToRow(row: unknown, change: KeptChange): readonly unknown[] {
-  const isObject = typeof row === 'object' && row !== null;
-  if (!isObject || Reflect.get(row, 'id') !== readChangedRowId(change)) return [row];
-  return change.method === 'DELETE' ? [] : [{ ...row, ...selectTypedFields(row, change) }];
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
 }
 
-function applyToRows(rows: readonly unknown[], changes: readonly KeptChange[]): unknown[] {
-  return changes.reduce<unknown[]>(
-    (current, change) => current.flatMap((row) => applyToRow(row, change)),
-    [...rows],
+function isDeleted(row: unknown, changes: readonly KeptChange[]): boolean {
+  return (
+    isObject(row) && changes.some((change) => change.method === 'DELETE' && isRowOf(row, change))
   );
 }
 
 // @FollowsBlueprint core-projection
-export function applyKeptChanges<Answer>(answer: Answer, changes: readonly KeptChange[]): Answer {
-  if (typeof answer !== 'object' || answer === null || Array.isArray(answer)) return answer;
-  const lists = Object.entries(answer).flatMap(([name, value]) =>
-    Array.isArray(value) ? [[name, applyToRows(value, changes)] as const] : [],
+export function applyKeptChanges<Answer>(answer: Answer, changes: readonly KeptChange[]): Answer;
+export function applyKeptChanges(answer: unknown, changes: readonly KeptChange[]): unknown {
+  if (Array.isArray(answer)) {
+    const rows: readonly unknown[] = answer;
+    return rows
+      .filter((row) => !isDeleted(row, changes))
+      .map((row) => applyKeptChanges(row, changes));
+  }
+  if (!isObject(answer)) return answer;
+  const typed: readonly object[] = changes
+    .filter((change) => isRowOf(answer, change))
+    .map((change) => selectTypedFields(answer, change));
+  const fields = typed.reduce<object>((row, change) => ({ ...row, ...change }), answer);
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, value]) => [name, applyKeptChanges(value, changes)]),
   );
-  return { ...answer, ...Object.fromEntries(lists) };
+}
+
+// @FollowsBlueprint core-decision
+export function isReadingUnsentRow(
+  queryKey: readonly unknown[],
+  waiting: readonly KeptChange[],
+): boolean {
+  return waiting
+    .map(readCreatedId)
+    .some((createdId) => createdId !== null && queryKey.includes(createdId));
 }

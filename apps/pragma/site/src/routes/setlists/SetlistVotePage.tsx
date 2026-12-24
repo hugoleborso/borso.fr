@@ -167,7 +167,7 @@ export function SetlistVotePage(): JSX.Element {
       data-fits-screen={isCardAlone ? true : undefined}
       className={composeClassName(
         'flex flex-col gap-4',
-        isCardAlone ? 'min-h-0 flex-1 [@media(height<38rem)]:gap-2' : 'pb-8',
+        isCardAlone ? 'min-h-0 flex-1 short-screen:gap-2' : 'pb-8',
       )}
     >
       <PageHeader

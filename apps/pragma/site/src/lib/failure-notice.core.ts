@@ -82,6 +82,16 @@ export function isShownOnScreen(read: WatchedRead): boolean {
   return isReadByScreen && read.isActive();
 }
 
+export function isUntoldOnScreen(
+  read: WatchedRead & { readonly queryKey: readonly unknown[] },
+  refused: readonly { readonly createdId?: string | undefined }[],
+): boolean {
+  const isOfRefusedRow = refused.some(
+    ({ createdId }) => createdId !== undefined && read.queryKey.includes(createdId),
+  );
+  return !isOfRefusedRow && isShownOnScreen(read);
+}
+
 export function listReadFailures(
   read: ShownRead,
   error: unknown,

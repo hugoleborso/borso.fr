@@ -260,6 +260,7 @@ export function isLate(change: KeptChange, now: number): boolean {
 export interface RefusedChange {
   readonly key: string;
   readonly root: string;
+  readonly createdId?: string | undefined;
   readonly isDeletion: boolean;
   readonly typedTexts: readonly string[];
   readonly typedNumbers: readonly TypedNumbers[];
@@ -279,6 +280,7 @@ function describeRefusal(change: KeptChange): RefusedChange {
   return {
     key: change.key,
     root: change.root,
+    createdId: readCreatedId(change) ?? undefined,
     isDeletion: change.method === DELETE_METHOD,
     typedTexts: listTypedTexts(readBody(change)),
     typedNumbers: listTypedNumbers(readBody(change)),

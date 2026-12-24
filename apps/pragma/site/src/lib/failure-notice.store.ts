@@ -16,7 +16,7 @@ import {
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
-  isShownOnScreen,
+  isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
   selectFailedReadKey,
@@ -110,7 +110,7 @@ export function readToldRefusals(): readonly RefusedChange[] {
 }
 
 function listQueryFailures(query: Query): readonly unknown[] {
-  const read = { ...query.state, isShown: isShownOnScreen(query) };
+  const read = { ...query.state, isShown: isUntoldOnScreen(query, outbox.read().refused) };
   return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
 }
 

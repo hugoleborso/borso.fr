@@ -216,7 +216,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     <>
       <section
         data-fits-screen
-        className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 [@media(height<38rem)]:gap-1 [@media(height<38rem)]:pt-0 sm:gap-4 sm:px-9 sm:pt-7"
+        className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 short-screen:gap-1 short-screen:pt-0 sm:gap-4 sm:px-9 sm:pt-7"
       >
         <PracticeHeader
           sessionPath={sessionPath}

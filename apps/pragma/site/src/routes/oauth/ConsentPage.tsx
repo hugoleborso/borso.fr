@@ -82,7 +82,7 @@ export function ConsentPage(): JSX.Element {
   } as const;
 
   return (
-    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 py-8">
+    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8">
       <Card className="w-full max-w-[480px] p-6 sm:p-8">
         <p className="text-label tracking-[0.18em] uppercase text-ink-soft m-0 mb-2">
           {t('appName')}

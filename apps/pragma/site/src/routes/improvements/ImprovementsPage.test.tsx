@@ -188,7 +188,8 @@ describe('the improvements page', () => {
     expect(within(sheet).getByLabelText('Title')).toHaveProperty('value', 'Louder');
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toContain('Louder');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Louder');
   });
 
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {

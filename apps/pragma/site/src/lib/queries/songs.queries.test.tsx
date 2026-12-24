@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { outbox } from '../api.client';
+import { buildKeptChange } from '../outbox.test-utils';
 import { selectInvalidationFilters } from '../live-invalidation.core';
 import {
   songKeys,
@@ -183,6 +185,20 @@ describe('songs mutations — optimistic updates', () => {
     const settled = queryClient.getQueryData<OptimisticListShape>(songKeys.list());
     expect(settled?.songs[0]?.spotifyTrackId).toBe('2Foc5Q5nqNiosCNqttzHof');
     tree.unmount();
+  });
+
+  it('shows the title that waits on the page of a song first read in the list', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const body = JSON.stringify({ title: 'New title' });
+    const renamed = buildKeptChange({ root: 'songs', path: '/api/songs/song-a', body });
+    const listing = vi.spyOn(outbox, 'listWaiting').mockReturnValue([renamed]);
+    stub = stubFetch(() => Promise.resolve(jsonResponse(SEED_LIST)));
+    await queryClient.query(songsListQueryOptions());
+    listing.mockRestore();
+
+    expect(queryClient.getQueryData(songKeys.byId('song-a'))).toEqual({
+      song: { ...SEED_LIST.songs[0], title: 'New title' },
+    });
   });
 
   it('useDeleteSong leaves no detail of the song when a list read before the deletion answers after it', async () => {

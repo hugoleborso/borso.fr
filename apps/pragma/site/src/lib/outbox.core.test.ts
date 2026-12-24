@@ -274,6 +274,12 @@ describe('summariseOutbox', () => {
     expect(snapshot.waitingRoots).toEqual(['tasks']);
   });
 
+  it('names the row a refused creation would have made', () => {
+    const body = '{"id":"task-1","title":"Strings"}';
+    const changes = [buildKeptChange({ state: 'refused', method: 'POST', body })];
+    expect(summariseOutbox({ ...VIEW, changes }).refused[0]?.createdId).toBe('task-1');
+  });
+
   it('describes the refusals of the member by the words they typed', () => {
     const changes = [
       buildKeptChange({ state: 'refused', canSendAgain: true }),

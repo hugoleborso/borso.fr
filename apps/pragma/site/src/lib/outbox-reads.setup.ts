@@ -6,7 +6,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { outbox } from './api.client';
-import { applyKeptChanges } from './kept-changes-over-read.core';
+import { applyKeptChanges, isReadingUnsentRow } from './kept-changes-over-read.core';
 import type { KeptChange } from './outbox.core';
 import { isLeftUnread } from './queries/read-failure.core';
 import { selectWrittenRootsBehind } from './queries/query-read-roots.core';
@@ -53,7 +53,9 @@ export async function waitForKeptChanges<Data>(
   query: Pick<Query, 'state'>,
 ): Promise<Data> {
   const roots = selectWrittenRootsBehind(context.queryKey[0]);
-  if (query.state.data === undefined) return await readBesideKeptChanges(read, context, roots);
+  const isFirstRead = query.state.data === undefined;
+  const isRowUnsent = isReadingUnsentRow(context.queryKey, outbox.listWaiting());
+  if (isFirstRead && !isRowUnsent) return await readBesideKeptChanges(read, context, roots);
   await outbox.whenNothingWaits(roots);
   return await read(context);
 }

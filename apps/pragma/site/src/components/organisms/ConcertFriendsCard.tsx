@@ -94,7 +94,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
         <ul
           aria-label={t('sessions.friendsCountPerMember')}
           // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of a tab whose page does not scroll
-          className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto overscroll-contain p-0"
+          className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto p-0"
         >
           {tally.rows.map(({ member, ...row }) => (
             <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>

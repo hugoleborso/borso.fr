@@ -270,7 +270,7 @@
     "loading": "Chargement…",
     "changeNotSaved": "Une modification n’a pas été enregistrée.",
     "changeRefused": "Le serveur a refusé une modification.",
-    "changesRefused_one": "Une modification n’a pas été enregistrée. Ce que tu as écrit est gardé ici.",
+    "changesRefused_one": "Une modification n’a pas été enregistrée.",
     "changesRefused_other": "{{count}} modifications n’ont pas été enregistrées.",
     "dropChange": "Abandonner cette modification",
     "needsNetwork": "Il faut du réseau pour ça. Vérifie la connexion, puis réessaie.",

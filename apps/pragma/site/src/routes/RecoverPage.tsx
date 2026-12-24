@@ -18,7 +18,7 @@ export function RecoverPage(): JSX.Element {
   const refusalKey = selectRecoveryRefusalKey(recoverPassword.error);
 
   return (
-    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 py-8">
+    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8">
       <Card className="w-full max-w-[420px] p-6 sm:p-8">
         <h1 className="font-display text-display sm:text-display leading-none text-ink m-0 mb-6">
           {t('auth.recoverTitle')}

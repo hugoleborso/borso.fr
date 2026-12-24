@@ -13,9 +13,14 @@ import { selectNamingFields } from './typed-texts.core';
 const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
 const IDENTIFIERS_IN_A_ROW = new RegExp(`(?:/${IDENTIFIER})+`, 'giu');
+const IDENTIFIERS_AT_THE_END = new RegExp(`(?:/${IDENTIFIER})+$`, 'iu');
 
 export function readIdentifiers(text: string): readonly string[] {
   return text.match(ANY_IDENTIFIER) ?? [];
+}
+
+export function readEndingIdentifiers(pathname: string): readonly string[] {
+  return readIdentifiers(String(IDENTIFIERS_AT_THE_END.exec(pathname)?.[0]));
 }
 
 function readRow(change: KeptChange): readonly string[] {

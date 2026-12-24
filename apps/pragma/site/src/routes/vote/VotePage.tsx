@@ -16,7 +16,7 @@ import { resolveShortAddress } from './live-concert.core';
 
 function VoteShell({ children }: { readonly children: JSX.Element }): JSX.Element {
   return (
-    <main className="min-h-(--screen-height) bg-paper px-4 py-8 sm:px-8 sm:py-12">
+    <main className="min-h-(--screen-height) bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8 sm:px-8 sm:pt-[calc(3rem+var(--top-inset))] sm:pb-12">
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">{children}</div>
     </main>
   );
@@ -63,7 +63,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
   return (
     <VoteShell>
       <div className="flex flex-col gap-6">
-        <PinnedHeader className="sticky -mx-4 -mt-[calc(0.5rem+var(--top-inset))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0">
+        <PinnedHeader className="sticky phone-landscape:static -mx-4 -mt-[calc(0.5rem+var(--top-inset))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0">
           <span className="text-label font-medium uppercase tracking-[0.16em] text-ink-soft">
             {t('audience.pageCrumb')}
           </span>

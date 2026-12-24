@@ -270,7 +270,7 @@
     "loading": "Loading…",
     "changeNotSaved": "A change was not saved.",
     "changeRefused": "The server refused a change.",
-    "changesRefused_one": "A change was not saved. What you typed is kept here.",
+    "changesRefused_one": "A change was not saved.",
     "changesRefused_other": "{{count}} changes were not saved.",
     "dropChange": "Drop this change",
     "needsNetwork": "This needs the network. Check the connection, then try again.",

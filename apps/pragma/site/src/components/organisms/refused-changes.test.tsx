@@ -52,6 +52,11 @@ function show(screenShown: ReactNode) {
   return { replaceBy: (next: ReactNode) => view.rerender(around(next)) };
 }
 
+function readUnfolded(): string {
+  press('Show');
+  return document.querySelector('[data-failure-notice]')?.textContent ?? '';
+}
+
 function press(name: string): void {
   fireEvent.click(screen.getByRole('button', { name }));
 }
@@ -84,10 +89,11 @@ describe('the refusals of the outbox in the failure notice', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(REFUSED);
     expect(alert.textContent).toContain('Tasks');
-    expect(alert.textContent).toContain('Strings');
     expect(alert.closest('[data-failure-notice]')?.classList.contains('z-55')).toBe(true);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
+    expect(readUnfolded()).toContain('Strings');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     press('Drop this change');
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
@@ -96,7 +102,8 @@ describe('the refusals of the outbox in the failure notice', () => {
     const view = show(<RenameForm title="Strings" sentence="Not saved." />);
     press('Strings');
     view.replaceBy(null);
-    expect((await screen.findByRole('alert')).textContent).toContain('Strings');
+    await screen.findByRole('alert');
+    expect(readUnfolded()).toContain('Strings');
   });
 
   it('leaves a refusal to the form that says it, with no flash, and tells its words once it closes', async () => {
@@ -115,7 +122,7 @@ describe('the refusals of the outbox in the failure notice', () => {
     view.replaceBy(null);
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(REFUSED);
-    expect(alert.textContent).toContain('Strings');
+    expect(readUnfolded()).toContain('Strings');
     expect(outbox.read().refused).toHaveLength(1);
   });
 
@@ -126,6 +133,14 @@ describe('the refusals of the outbox in the failure notice', () => {
     status = 200;
     press('Strings');
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('says as much whatever was typed, and shows the whole text on demand', async () => {
+    const typed = 'A very long text. '.repeat(20).trim();
+    show(<RenameForm title={typed} />);
+    press(typed);
+    expect((await screen.findByRole('alert')).textContent).toBe(`${REFUSED} Tasks`);
+    expect(readUnfolded()).toContain(typed);
   });
 
   it('folds several refusals into one line until the member asks for them', async () => {
