@@ -100,10 +100,12 @@ describe('useStageFullScreen', () => {
     renderAt(GEAR);
     press('enter');
     press('leave');
-    const isTouchLetThrough = screen
-      .getByRole('button', { name: 'enter' })
-      .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
-    expect(isTouchLetThrough).toBe(false);
+    const enterButton = screen.getByRole('button', { name: 'enter' });
+    const touch = { bubbles: true, cancelable: true, detail: 1 };
+    const areLetThrough = ['pointerdown', 'click'].map((eventName) =>
+      enterButton.dispatchEvent(new MouseEvent(eventName, touch)),
+    );
+    expect(areLetThrough).toEqual([false, false]);
     expect(readAddress()).toBe(`false POP ${GEAR}`);
   });
 

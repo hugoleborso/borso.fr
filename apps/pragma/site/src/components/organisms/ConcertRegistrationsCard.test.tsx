@@ -406,6 +406,42 @@ describe('the sign-ups tab of a concert', () => {
     expect(drawButton.hasAttribute('disabled')).toBe(false);
   });
 
+  it('waits for the answer to a draw before it takes a removal or another draw', async () => {
+    const answer = deferred<Response>();
+    renderDrawSavedBefore([LEA, MAX], [winning(LEA), MAX], async () => await answer.promise);
+    await clickDraw();
+    const removeMax = screen.getByRole('button', { name: 'Remove Max' });
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(true));
+    const drawButton = screen.getByRole('button', { name: 'Draw 3 winners' });
+    expect(drawButton.hasAttribute('disabled')).toBe(true);
+    answer.resolve(new Response(null, { status: 500 }));
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(false));
+  });
+
+  it('still waits for a removal when the tab was left and opened again', async () => {
+    const leaRemoval = deferred<Response>();
+    activeStubs.push(
+      stubFetch(async (request) =>
+        request.method === 'DELETE'
+          ? await leaRemoval.promise
+          : jsonResponse({ registrations: [LEA, MAX] }),
+      ),
+    );
+    const card = (visit: string) => (
+      <QueryClientProvider client={queryClient}>
+        <ConcertRegistrationsCard key={visit} sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>
+    );
+    const queryClient = createIsolatedQueryClient();
+    const { rerender } = render(card('first'));
+    await confirmRemovalOf('Léa');
+    rerender(card('second'));
+    const removeMax = await screen.findByRole('button', { name: 'Remove Max' });
+    expect(removeMax.hasAttribute('disabled')).toBe(true);
+    leaRemoval.resolve(new Response(null, { status: 204 }));
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(false));
+  });
+
   it('reads the list again after a removal, so an earlier one whose answer was lost shows', async () => {
     let stored = [LEA, MAX, ZOE];
     let hasLostAnAnswer = false;

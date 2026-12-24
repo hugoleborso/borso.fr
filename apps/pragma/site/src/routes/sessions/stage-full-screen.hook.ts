@@ -40,7 +40,7 @@ export function useStageFullScreen(): StageFullScreen {
   const enterWith = (state: object): void =>
     moveOnce(() => navigateTo({ search: selectStageSearch(search, true) }, { state }));
   const goBackToPage = (): void => {
-    absorbSecondTouch();
+    absorbSecondTouch(window);
     if (isPageBehind) {
       void navigate(ONE_ENTRY_BACK);
       return;

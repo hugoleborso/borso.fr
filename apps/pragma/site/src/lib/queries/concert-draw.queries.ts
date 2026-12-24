@@ -1,6 +1,6 @@
 /** @Feature concert-registrations */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
 import { writeKeepingStaleness } from './cache-write.queries';
 import {
@@ -12,6 +12,10 @@ import {
 interface DrawVariables {
   readonly sessionId: string;
   readonly replacesWinners: boolean;
+}
+
+export function useAreRegistrationsWritten(): boolean {
+  return useIsMutating({ mutationKey: concertRegistrationKeys.all }) > 0;
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

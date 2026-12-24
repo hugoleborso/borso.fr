@@ -7,7 +7,7 @@ import {
   useConcertRegistrations,
   useRemoveConcertRegistration,
 } from '../../lib/queries/concert-registrations.queries';
-import { useDrawWinners } from '../../lib/queries/concert-draw.queries';
+import { useAreRegistrationsWritten, useDrawWinners } from '../../lib/queries/concert-draw.queries';
 import { isAlreadyDrawn, selectDrawErrorKey } from '../../lib/queries/draw-refusal.core';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
@@ -120,7 +120,7 @@ export function ConcertRegistrationsCard({
     isWinnersFilterOn,
   );
   const drawErrorKey = selectDrawErrorKey(draw.error);
-  const isWriting = draw.isPending || remove.isPending;
+  const isWriting = useAreRegistrationsWritten();
 
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     draw.reset();

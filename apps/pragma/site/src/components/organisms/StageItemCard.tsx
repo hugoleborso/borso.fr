@@ -60,7 +60,7 @@ const ROW_CLASS_BY_SIZE = {
 } as const satisfies Readonly<Record<TitleSize, string>>;
 const CONNECTED_ROW_CLASS =
   'relative isolate flex items-center gap-3 border-b border-rule ' +
-  '[@media(height<38rem)]:grid [@media(height<38rem)]:min-h-11 [@media(height<38rem)]:grid-cols-[minmax(0,1fr)_auto] [@media(height<38rem)]:content-center [@media(height<38rem)]:gap-y-0';
+  '[@media(height<38rem)]:grid [@media(height<38rem)]:overflow-clip [@media(height<38rem)]:min-h-11 [@media(height<38rem)]:grid-cols-[minmax(0,1fr)_auto] [@media(height<38rem)]:content-center [@media(height<38rem)]:gap-y-0';
 const CONNECTED_DETAIL_CLASS =
   'max-w-2/5 text-meta text-ink-soft [@media(height<38rem)]:row-start-2 [@media(height<38rem)]:leading-tight [@media(height<38rem)]:max-w-none';
 const CONNECTED_CHEVRON_CLASS =
