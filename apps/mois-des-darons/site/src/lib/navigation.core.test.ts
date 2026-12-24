@@ -19,21 +19,35 @@ describe('parsePlace', () => {
     ['fil', 'feed'],
     ['moi', 'me'],
     ['assistant', 'assistant'],
+    ['tableaux', 'boards'],
   ])('opens ?ecran=%s on the screen %s', (addressName, screen) => {
     expect(parsePlace(`?ecran=${addressName}`)).toEqual({
       screen,
       view: null,
       taskId: null,
       successId: null,
+      boardId: null,
+      boardVersion: null,
+      componentId: null,
     });
   });
 
   it('reads the view, the task and the success an address names', () => {
-    expect(parsePlace('?ecran=taches&vue=au-vote&tache=t1&succes=s1')).toEqual({
+    expect(parsePlace('?ecran=taches&vue=au-vote&tache=t1&succes=s1')).toMatchObject({
       screen: 'tasks',
       view: 'au-vote',
       taskId: 't1',
       successId: 's1',
+    });
+  });
+
+  it('reads the board, its version and the component an address names', () => {
+    const address = '?ecran=tableaux&tableau=b1&version=attente&composant=c1';
+    expect(parsePlace(address)).toEqual({
+      ...openScreen('boards'),
+      boardId: 'b1',
+      boardVersion: 'attente',
+      componentId: 'c1',
     });
   });
 
@@ -63,10 +77,22 @@ describe('composePlaceAddress', () => {
   });
 
   it('writes an address that reads back as the same place', () => {
-    const place = { screen: 'tasks', view: 'au-vote', taskId: 'a&b', successId: 's1' } as const;
+    const place = { ...openScreen('tasks'), view: 'au-vote', taskId: 'a&b', successId: 's1' };
     const address = composePlaceAddress(place);
     expect(address).toBe('/?ecran=taches&vue=au-vote&tache=a%26b&succes=s1');
     expect(parsePlace(address.slice(1))).toEqual(place);
+  });
+
+  it('writes the component opened on one version of a board', () => {
+    const place = {
+      ...openScreen('boards'),
+      boardId: 'b1',
+      boardVersion: 'publie',
+      componentId: 'c1',
+    };
+    expect(composePlaceAddress(place)).toBe(
+      '/?ecran=tableaux&tableau=b1&version=publie&composant=c1',
+    );
   });
 });
 
@@ -78,6 +104,7 @@ describe('selectScreenTitleKey', () => {
     ['feed', 'screen.feed'],
     ['me', 'screen.me'],
     ['assistant', 'screen.assistant'],
+    ['boards', 'screen.boards'],
   ] as const)('titles %s with %s during the month', (screen, key) => {
     expect(selectScreenTitleKey(screen, 'running')).toBe(key);
   });
@@ -105,6 +132,10 @@ describe('selectRailScreen', () => {
   it('keeps « Moi » lit on the assistant screen, which opens from it', () => {
     expect(selectRailScreen('assistant')).toBe('me');
     expect(selectRailScreen('feed')).toBe('feed');
+  });
+
+  it('keeps the ranking lit on the boards, which open from it', () => {
+    expect(selectRailScreen('boards')).toBe('standings');
   });
 });
 

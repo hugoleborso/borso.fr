@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COMPETITION_ENDS_AT } from '@domain/competition-phase.core';
 import { selectParisDay } from '@domain/paris-calendar.core';
 import { isLimitReached } from '@domain/task-limit.core';
 import { decideTaskStatus } from '@domain/task-status.core';
@@ -83,6 +84,35 @@ describe('the tasks of the seeded month', () => {
   it('have their last proposals before the end, once the month is over', () => {
     const { tasks } = planAt(FEBRUARY);
     expect(tasks.at(-3)?.submittedAt).toEqual(new Date('2027-01-31T23:00:00+01:00'));
+  });
+});
+
+describe('the boards of the seeded month', () => {
+  it('filter on tasks and members the seed creates', () => {
+    const { boards, tasks } = planAt(RUNNING);
+    const filters = boards
+      .flatMap(({ draft }) => draft.components)
+      .flatMap((component) => (component.kind === 'text' ? [] : component.filters));
+    const listValues = (dimension: string) => [
+      ...new Set(
+        filters.flatMap((filter) => (filter.dimension === dimension ? filter.values : [])),
+      ),
+    ];
+    expect(listValues('member')).toEqual(['id-of-Pantoufle', 'id-of-Tondeuse']);
+    const bedtime = tasks.find(({ title }) => title === 'Se coucher avant 23 h');
+    expect(listValues('task')).toEqual([bedtime?.id]);
+  });
+
+  it('are written before the instant, and before the end once the month is over', () => {
+    for (const now of [DECEMBER, RUNNING, FEBRUARY]) {
+      const { boards, boardVersions } = planAt(now);
+      const writtenAt = [
+        ...boards.map(({ updatedAt }) => updatedAt),
+        ...boardVersions.map(({ submittedAt }) => submittedAt),
+      ];
+      const lastInstant = Math.min(now.getTime(), COMPETITION_ENDS_AT.getTime());
+      expect(writtenAt.filter((instant) => instant.getTime() > lastInstant)).toEqual([]);
+    }
   });
 });
 

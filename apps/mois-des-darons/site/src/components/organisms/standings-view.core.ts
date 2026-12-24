@@ -3,6 +3,7 @@ const ADDRESS_NAME_BY_VIEW = {
   days: 'jours',
   race: 'course',
   records: 'records',
+  boards: 'tableaux',
 } as const;
 
 export type StandingsView = keyof typeof ADDRESS_NAME_BY_VIEW;
@@ -12,6 +13,7 @@ export const STANDINGS_PANELS = [
   'days',
   'race',
   'records',
+  'boards',
 ] as const satisfies readonly StandingsPanel[];
 
 export const STANDINGS_VIEWS = [
@@ -37,6 +39,7 @@ const LABEL_KEY_BY_VIEW = {
   days: 'standings.days',
   race: 'standings.race',
   records: 'standings.records',
+  boards: 'screen.boards',
 } as const satisfies Readonly<Record<StandingsView, string>>;
 
 export function selectViewLabelKey(view: StandingsView): (typeof LABEL_KEY_BY_VIEW)[StandingsView] {

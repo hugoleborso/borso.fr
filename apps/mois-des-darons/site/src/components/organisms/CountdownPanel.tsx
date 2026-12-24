@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Competition, SignedInMember } from '../../lib/queries/account.queries';
 import type { WaitingMember } from '../../lib/queries/standings.queries';
+import { useBoards } from '../../lib/queries/boards.queries';
 import { useTasks } from '../../lib/queries/tasks.queries';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../atoms/ListRow';
@@ -16,12 +17,20 @@ interface CountdownPanelProps {
   readonly competition: Competition;
   readonly waiting: readonly WaitingMember[];
   readonly onOpenTasks: () => void;
+  readonly onOpenBoards: () => void;
 }
 
 // @FollowsBlueprint organism-screen-that-cannot-scroll
-export function CountdownPanel({ member, competition, waiting, onOpenTasks }: CountdownPanelProps) {
+export function CountdownPanel({
+  member,
+  competition,
+  waiting,
+  onOpenTasks,
+  onOpenBoards,
+}: CountdownPanelProps) {
   const { t } = useTranslation();
   const tasks = useTasks();
+  const boards = useBoards();
   const daysLeft = countDaysLeft(competition.now, competition.startsAt);
   const readyTasks = countReadyTasks(tasks.data?.tasks ?? []);
 
@@ -53,6 +62,12 @@ export function CountdownPanel({ member, competition, waiting, onOpenTasks }: Co
               title={t('standings.ready-tasks', { count: readyTasks })}
               end={readyTasks}
               onOpen={onOpenTasks}
+            />
+            <ListRow
+              leading={<Icon name="boards" className="size-7 shrink-0" />}
+              title={t('screen.boards')}
+              end={boards.data?.boards.length}
+              onOpen={onOpenBoards}
             />
           </ul>
           <GoalList members={waiting} ownMemberId={member.id} />

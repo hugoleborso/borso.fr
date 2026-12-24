@@ -10,6 +10,7 @@ import { Icon } from '../atoms/Icon';
 import { PageBody } from '../atoms/PageBody';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { EmptyState } from '../molecules/EmptyState';
+import { BoardList } from './BoardList';
 import { DayCalendar } from './DayCalendar';
 import { OwnScore } from './OwnScore';
 import { RaceChart } from './RaceChart';
@@ -30,6 +31,7 @@ interface StandingsBoardProps {
   readonly view: StandingsView;
   readonly onViewChange: (view: StandingsView) => void;
   readonly onDeclare: () => void;
+  readonly onOpenBoard: (boardId: string) => void;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -40,6 +42,7 @@ export function StandingsBoard({
   view,
   onViewChange,
   onDeclare,
+  onOpenBoard,
 }: StandingsBoardProps) {
   const { t } = useTranslation();
   const { ranking, waiting, days, race, records } = standings;
@@ -60,6 +63,7 @@ export function StandingsBoard({
     days: <DayCalendar days={days} />,
     race: hasNobodyScored ? nobodyScored : <RaceChart race={race} ownMemberId={member.id} />,
     records: hasNobodyScored ? nobodyScored : <RecordsList records={records} />,
+    boards: <BoardList phase={phase} onOpen={onOpenBoard} />,
   };
   const panel = selectPanelBesideRanking(view);
 

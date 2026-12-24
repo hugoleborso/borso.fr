@@ -21,6 +21,7 @@
     "feed": "Fil",
     "me": "Moi",
     "assistant": "Assistant",
+    "boards": "Tableaux",
     "consent": "Autoriser"
   },
   "entrance": {
@@ -124,6 +125,19 @@
     },
     "shared-with_one": "et {{count}} autre",
     "shared-with_other": "et {{count}} autres"
+  },
+  "boards": {
+    "create": "Créer",
+    "new": "Nouveau tableau",
+    "name": "Nom",
+    "name-missing": "Il manque un nom",
+    "unnamed": "Sans nom",
+    "empty": "Aucun tableau",
+    "state": {
+      "waiting": "En attente",
+      "refused": "Refusé",
+      "draft": "Brouillon"
+    }
   },
   "tasks": {
     "views": "Listes",

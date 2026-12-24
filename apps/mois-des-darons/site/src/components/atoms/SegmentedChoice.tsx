@@ -4,21 +4,22 @@ import { useId } from 'react';
 const CLASS_BY_VARIANT = {
   field: {
     row: 'bg-sunk text-[0.9375rem] lg:text-base',
-    segment: 'min-h-11 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+    segment:
+      'min-h-11 px-[min(0.875rem,5vw-0.3rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },
   grid: {
     row: 'flex-wrap bg-sunk text-[0.9375rem] lg:text-base',
     segment:
-      'min-h-12 basis-1/2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
+      'min-h-12 basis-1/2 px-[min(0.875rem,5vw-0.3rem)] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink',
     selected: 'bg-ink text-paper',
     other: 'text-ink-soft hover:text-ink',
   },
   tabs: {
     row: 'bg-ink text-sm lg:text-base',
     segment:
-      'min-h-11 has-[:focus-visible]:-outline-offset-5 has-[:focus-visible]:outline-butter lg:min-h-12',
+      'min-h-11 px-[min(0.875rem,5vw-0.8rem)] has-[:focus-visible]:-outline-offset-5 has-[:focus-visible]:outline-butter lg:min-h-12',
     selected: 'bg-brick text-paper',
     other: 'text-paper hover:bg-ink-deep',
   },
@@ -57,7 +58,7 @@ export function SegmentedChoice<TValue extends string>({
             <label
               key={option.value}
               className={clsx(
-                'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center px-[min(0.875rem,5vw-0.3rem)] text-center transition-colors has-[:focus-visible]:outline-3',
+                'relative flex min-w-fit flex-1 cursor-pointer items-center justify-center text-center transition-colors has-[:focus-visible]:outline-3',
                 look.segment,
                 isSelected ? look.selected : look.other,
               )}
