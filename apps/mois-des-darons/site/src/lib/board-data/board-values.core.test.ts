@@ -87,6 +87,14 @@ describe('prepareValues', () => {
     expect(read(buildLight({ slider, filters })).rows[0]).toBe('2027-01-01 no goal');
   });
 
+  it('keeps a number in the order of its slider, whatever its values', () => {
+    const slider = { dimension: 'member', mode: 'only' } as const;
+    for (const component of [buildNumber({ slider }), buildLight({ slider, measure: 'points' })]) {
+      const figures = read(component).rows.map((row) => Number(row.split(' ').at(-1)));
+      expect(figures).toEqual([15, 30, 0]);
+    }
+  });
+
   it('gives each share its value and its part, the largest first', () => {
     const shares = buildShares({ by: 'member', slider: UNTIL_A_DAY });
     expect(read(shares)).toEqual({

@@ -38,6 +38,7 @@ export function ComposedTile({
         component={component}
         data={data}
         position={drawnPosition}
+        positionNote={null}
         action="edit"
         actionLabel={t('boards.edit', { title })}
         onOpen={onEdit}

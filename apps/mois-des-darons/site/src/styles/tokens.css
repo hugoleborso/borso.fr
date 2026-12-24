@@ -84,6 +84,19 @@
   }
 }
 
+@custom-variant low-tile {
+  @media (width < 64rem) {
+    @container tile (height < 5.5rem) {
+      @slot;
+    }
+  }
+  @media (width >= 64rem) {
+    @container tile (height < 8rem) {
+      @slot;
+    }
+  }
+}
+
 @utility scroll-shadows {
   background:
     linear-gradient(var(--color-paper) 40%, transparent) top / 100% 2.5rem local,

@@ -2,7 +2,7 @@
 
 import type { BoardComponent } from '@domain/board.types';
 import { clsx } from 'clsx';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { BoardData } from '../../lib/board-data/board-facts.core';
 import { useBoardWording } from '../../lib/board-data/board-wording.hook';
 import { BoardDrawing } from './BoardDrawing';
@@ -24,6 +24,7 @@ interface TileFaceProps {
   readonly component: BoardComponent;
   readonly data: BoardData;
   readonly position: number;
+  readonly positionNote: ReactNode;
   readonly action: keyof typeof LOOK_BY_ACTION;
   readonly actionLabel: string;
   readonly onOpen: () => void;
@@ -34,6 +35,7 @@ export function TileFace({
   component,
   data,
   position,
+  positionNote,
   action,
   actionLabel,
   onOpen,
@@ -71,14 +73,25 @@ export function TileFace({
       />
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2.5 py-1 [@container(min-height:4.5rem)]:py-1.5 [@container(min-height:6rem)]:gap-1 [@container(min-height:6rem)]:py-2 lg:gap-2! lg:px-4 lg:py-3!">
         {title === '' ? null : (
-          <h2
+          <div
             className={clsx(
-              'shrink-0 text-[0.8125rem] leading-[1.15] font-bold wrap-break-word lg:text-base lg:leading-tight',
-              component.cells === 1 ? look.title : look.wideTitle,
+              'shrink-0',
+              positionNote !== null && 'gap-x-2 low-tile:flex low-tile:items-baseline',
+              positionNote !== null &&
+                (component.cells === 1 ? 'low-tile:flex-wrap' : 'low-tile:justify-between'),
             )}
           >
-            {title}
-          </h2>
+            <h2
+              className={clsx(
+                'text-[0.8125rem] leading-[1.15] font-bold wrap-break-word lg:text-base lg:leading-tight',
+                component.cells === 1 ? look.title : look.wideTitle,
+                positionNote !== null && 'low-tile:line-clamp-1!',
+              )}
+            >
+              {title}
+            </h2>
+            {positionNote}
+          </div>
         )}
         <div className="relative min-h-0 flex-1">{drawing}</div>
       </div>

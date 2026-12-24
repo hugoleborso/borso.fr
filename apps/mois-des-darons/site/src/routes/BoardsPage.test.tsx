@@ -180,6 +180,13 @@ const DECIDED = { status: 409, body: { error: 'board-version-decided' } };
 
 const ON_5_JANUARY = '2027-01-05T11:00:00.000Z';
 
+function readAloud(element: Element | null | undefined): string {
+  const copy = document.createElement('div');
+  copy.innerHTML = element?.outerHTML ?? '';
+  for (const hidden of copy.querySelectorAll('[aria-hidden]')) hidden.remove();
+  return copy.textContent;
+}
+
 function giveRoomToDraw() {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(210);
@@ -434,9 +441,22 @@ describe('BoardsPage', () => {
     const slider = await screen.findByRole('slider', { name: 'Jour' });
     expect(slider.getAttribute('aria-valuetext')).toBe("Jusqu'au 5 janvier");
     const [tile] = screen.getAllByRole('listitem');
-    expect(tile?.textContent).toBe("Points du groupe40Jusqu'au 5 janvier");
+    expect(readAloud(tile)).toBe("Points du groupeJusqu'au 5 janvier40Jusqu'au 5 janvier");
     fireEvent.change(slider, { target: { value: '3' } });
-    expect(tile?.textContent).toBe("Points du groupe0Jusqu'au 4 janvier");
+    expect(readAloud(tile)).toBe("Points du groupeJusqu'au 4 janvier0Jusqu'au 4 janvier");
+  });
+
+  it('writes the position beside the title in a tile too low for the band of its slider', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'moving' });
+    visitBoards({ boards: [MOVING], now: ON_5_JANUARY });
+    const title = await screen.findByRole('heading', { name: 'Points du groupe' });
+    const position = title.nextElementSibling;
+    expect(readAloud(position)).toBe("Jusqu'au 5 janvier");
+    expect(position?.className).toMatch(/(^| )hidden .*low-tile:grid/u);
+    const band = screen.getByRole('slider', { name: 'Jour' }).closest('.bg-sunk');
+    expect(band?.className).toContain('low-tile:hidden');
+    const [, tileWithoutSlider] = screen.getAllByRole('listitem');
+    expect(tileWithoutSlider?.querySelector('h2')?.nextElementSibling).toBeNull();
   });
 
   it('gives an enlarged slider the room of its longest position, read out once', async () => {

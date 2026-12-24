@@ -9,6 +9,7 @@ import { nameTile, selectTileTone, TILE_TONE_CLASS } from './board-tile.core';
 import { BoardComponentSheet } from './BoardComponentSheet';
 import { useTileSlider } from './tile-slider.hook';
 import { TileFace } from './TileFace';
+import { TilePosition } from './TilePosition';
 import { TileSliderBar } from './TileSliderBar';
 
 interface BoardTileProps {
@@ -28,12 +29,20 @@ export function BoardTile({ component, data, isEnlarged, onEnlarge, onReduce }: 
   return (
     <section
       ref={slider.play.pauseOnceGone}
-      className={clsx('flex min-w-0 flex-1 flex-col', TILE_TONE_CLASS[selectTileTone(component)])}
+      className={clsx(
+        'flex min-w-0 flex-1 flex-col @container-size/tile',
+        TILE_TONE_CLASS[selectTileTone(component)],
+      )}
     >
       <TileFace
         component={component}
         data={data}
         position={slider.drawnPosition}
+        positionNote={
+          slider.course === null ? null : (
+            <TilePosition cells={component.cells} slider={slider} data={data} />
+          )
+        }
         action="enlarge"
         actionLabel={t('boards.enlarge', { title })}
         onOpen={onEnlarge}

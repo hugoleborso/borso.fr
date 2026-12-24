@@ -74,6 +74,9 @@ Held by: `board-values.core.test.ts` › gives bars of one colour a row each, bl
 - Its rows go largest first at the position of the slider, « Autres » last. Time keeps
   its own order.
 Held by: `board-values.core.test.ts` › puts first who is the largest at the position, and keeps time in its order
+- Under a number or a light, each row is a position, in the order of its slider,
+  never largest first.
+Held by: `board-values.core.test.ts` › keeps a number in the order of its slider, whatever its values
 - A share or a stacked bar worth nothing at a position has no row there, unless it is
   the one touched.
 Held by: `board-values.core.test.ts` › leaves out of stacked bars who has no part at a position, unless touched
@@ -84,6 +87,9 @@ Held by: `board-values.core.test.ts` › opens the others of the shares on each 
 
 - A slider with fewer than two positions does not show.
 Held by: `board-slider.core.test.ts` › has nothing to slide without a slider, or over fewer than two stops
+- A cell too low for the band of its slider writes the position beside its title. The
+  size of the cell alone decides it, never the position.
+Held by: `site/src/routes/BoardsPage.test.tsx` › writes the position beside the title in a tile too low for the band of its slider
 - A slider that runs over something else goes back to its last position, and no longer
   plays.
 Held by: `site/src/components/organisms/BoardComposer.test.tsx` › takes a slider back to its end, still, once it runs over something else
