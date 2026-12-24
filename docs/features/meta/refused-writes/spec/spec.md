@@ -22,6 +22,9 @@ The sweep's rows are in [`inventory.md`](../../lessons-from-pr-574/inventory.md)
 12. In Pragma, a task, a bar or a member being typed stays as typed when the one saved before it is accepted. A task typed and put aside is kept.
 13. In Pragma, a page reloaded while a write waited reads the server again, and never keeps the refused value as fresh.
 14. On a computer, no row shows through `Copy order` on the order of a setlist.
+15. In a setlist of Pragma, `Undo` after a removal puts the song and every break back where they stood, on the screen at once and on the server, whichever other removal was refused meanwhile. Pressed before the removal is refused, it adds no second song.
+16. A song whose removal is refused is no longer announced as removed.
+17. The menu and the rename field of a setlist keep their place and width after a refusal, at every width.
 
 ## Out of scope
 

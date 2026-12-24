@@ -20,3 +20,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-24 11:47] `visual-refused-writes-2026-12-24-1135` a browser route on GET /api/setlists/:id/breaks caught nothing, the read travels inside POST /api/read-batch, and a gate on every POST left the page blank (where: http://localhost:5174/setlists/:id)
 - [2026-12-24 11:59] `technical-refused-writes-2026-12-24-1151` the seeded database holds no sketch, so a refusal in the sketch page header could not be measured without creating one (where: http://localhost:5175/compos)
 - [2026-12-24 12:00] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
+- [2026-12-24 12:28] `visual-pragma-2026-12-24-1215` The brief said to find the test-data setlist by its name; the reseeded database held only « Set principal », so « Ordre 1135 » was created again by hand through the API (where: http://localhost:5174/setlists)
