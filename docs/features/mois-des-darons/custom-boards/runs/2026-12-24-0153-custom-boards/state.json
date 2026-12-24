@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/mois-des-darons/custom-boards/spec/spec.md",
-  "stage": "visual",
+  "stage": "pull-request",
   "slices": [
     "Store, propose and decide boards behind the API",
     "List the boards, create one and open them before January",
@@ -17,7 +17,7 @@
     "technical-conception": 1,
     "implementation": 10,
     "technical-validation": 2,
-    "visual-validation": 2
+    "visual-validation": 11
   },
   "technical": {
     "runs": 2,
@@ -37,9 +37,9 @@
     "Note without a row number — an enlarged light keeps its bulb at the left with a small text beside it, and more than half of the sheet is empty at 1280 px; the validator asks whether it should be centred and larger, as an enlarged number is. (docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md)"
   ],
   "visual": {
-    "runs": 2,
-    "verdict": "FAIL",
-    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0705.md",
-    "fixed": false
+    "runs": 11,
+    "verdict": "PASS",
+    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-1240.md",
+    "fixed": true
   }
 }
