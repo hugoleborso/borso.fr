@@ -10,6 +10,11 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 1000;
+const SIGHT_CHECK_SCRIPT = `((element) => {
+  const box = element.getBoundingClientRect();
+  const middle = box.top + box.height / 2 - visualViewport.offsetTop;
+  return middle > 0 && middle < visualViewport.height;
+})`;
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -62,7 +67,17 @@ async function getTarget(target: string): Promise<string> {
       `${FIRST_VISIBLE_SCRIPT} return firstVisible(${JSON.stringify(target)}) ?? null;`,
     );
     const element = readField(found, ELEMENT_KEY);
-    if (typeof element === 'string') return element;
+    if (typeof element === 'string') {
+      if (
+        await evaluate(
+          `${FIRST_VISIBLE_SCRIPT} return ${SIGHT_CHECK_SCRIPT}(firstVisible(${JSON.stringify(target)}));`,
+        )
+      )
+        return element;
+      throw new Error(
+        `${target} is off the screen or under the keyboard, so no finger can reach it`,
+      );
+    }
     await pause(POLL_MILLISECONDS);
   }
   throw new Error(`no visible element matches ${target}`);
@@ -151,18 +166,22 @@ async function run(step: IphoneStep): Promise<unknown> {
   }
 }
 
-try {
-  await closeSafariTip();
-  for (const step of steps) {
-    log(`> ${JSON.stringify(step)}`);
+async function play(step: IphoneStep, position: number): Promise<void> {
+  log(`> ${JSON.stringify(step)}`);
+  try {
     const value = await run(step);
     if (step.verb === 'eval') log(JSON.stringify(value));
     if (step.verb !== 'shot' && step.verb !== 'eval') await pause(SETTLE_MILLISECONDS);
+  } catch (error) {
+    process.exitCode = 1;
+    log(`FAILED ${error instanceof Error ? error.message : String(error)}`);
+    await shoot(`failed-step-${position}`);
   }
-} catch (error) {
-  log(`FAILED ${error instanceof Error ? error.message : String(error)}`);
-  await shoot('failed');
-  process.exitCode = 1;
+}
+
+try {
+  await closeSafariTip();
+  for (const [index, step] of steps.entries()) await play(step, index + 1);
 } finally {
   await call('DELETE', session).catch(() => null);
 }

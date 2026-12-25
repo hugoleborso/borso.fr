@@ -21,6 +21,9 @@
 #   eval <js expression>         its value is written in run.log
 #   shot <name>                  the whole screen, Safari's bars included
 #
+# A step that fails leaves failed-step-<n>.png, the steps after it still run, and
+# the script exits 1.
+#
 # IPHONE_REF=<branch> runs that branch's copy of the workflow. Default main.
 
 set -euo pipefail
