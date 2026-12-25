@@ -52,9 +52,8 @@ export function SessionGearPage(): JSX.Element {
   const { t } = useTranslation();
   const labelOf = useSessionLabel();
   const { sessionId = '' } = useParams<{ sessionId: string }>();
-  const isParamPresent = sessionId.length > 0;
-  const sessionQuery = useSession(sessionId, isParamPresent);
-  const checklistQuery = useGearChecklist(sessionId, isParamPresent);
+  const sessionQuery = useSession(sessionId);
+  const checklistQuery = useGearChecklist(sessionId);
   // eslint-disable-next-line borso/no-default-on-unread-data -- gear names the holder it finds and says nothing about the others
   const members = useMembersList().data?.members ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;

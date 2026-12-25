@@ -17,7 +17,6 @@ import { EMPTY_BAND_ANSWERS } from '../lib/band/fake-band-server.test-utils';
 import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import { authKeys } from '../lib/queries/auth.queries';
 import { startOutbox } from '../lib/outbox.setup';
-import { useOfflineReading } from '../lib/queries/offline-reading.queries';
 import { type FetchStub, jsonResponse, stubFetch } from '../lib/queries/queries.test-utils';
 import { queryCachePersistOptions, queryClient } from '../lib/query-client.setup';
 import { rememberSessionMarker, rememberSessionMember } from '../lib/session-marker.adapter';
@@ -42,7 +41,11 @@ const SETLIST = {
   name: 'The evening',
   kind: null,
   status: 'locked',
+  songCount: 2,
+  songIds: ['song-1', 'song-2'],
   sessionIds: [CONCERT.id],
+  targetSongCount: null,
+  sessionPlaces: [{ sessionId: CONCERT.id, position: 0 }],
 };
 
 function buildSong(id: string, title: string) {
@@ -78,6 +81,7 @@ function buildEntry(id: string, songId: string, position: number) {
   };
 }
 
+const ENTRIES = [buildEntry('entry-1', 'song-1', 0), buildEntry('entry-2', 'song-2', 1)];
 const ANSWERS: Readonly<Record<string, unknown>> = {
   ...EMPTY_BAND_ANSWERS,
   '/api/me': { memberId: 'member-1', firstName: 'Anna', instrumentIds: ['bass'] },
@@ -100,24 +104,21 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
     comments: [{ songAId: 'song-1', songBId: 'song-2', comment: 'Straight into it' }],
   },
   '/api/sessions': { sessions: [CONCERT] },
-  '/api/sessions/concert-1': { session: CONCERT },
-  '/api/gear-items/concert-1': { items: [], copySource: null },
-  '/api/setlists/by-session/concert-1': { setlists: [SETLIST] },
-  '/api/tasks': { tasks: [] },
   '/api/setlists': { setlists: [SETLIST] },
-  '/api/setlists/setlist-1': { setlist: SETLIST },
-  '/api/setlists/setlist-1/entries': {
-    entries: [buildEntry('entry-1', 'song-1', 0), buildEntry('entry-2', 'song-2', 1)],
-  },
-  '/api/setlists/setlist-1/breaks': { breaks: [] },
+  '/api/setlists/entries': { entries: ENTRIES },
   '/api/concert-registrations/concerts/concert-1/registrations': { registrations: [] },
 };
 const EARLIER_READS = [
-  { queryKey: ['songs', 'list'], path: '/api/songs' },
-  { queryKey: ['members', 'list'], path: '/api/members' },
-  { queryKey: ['instruments', 'list'], path: '/api/instruments' },
-  { queryKey: ['transition-comments', 'list'], path: '/api/transition-comments' },
-  { queryKey: ['me', 'profile'], path: '/api/me' },
+  { queryKey: ['songs', 'list'], data: ANSWERS['/api/songs'] },
+  { queryKey: ['members', 'list'], data: ANSWERS['/api/members'] },
+  { queryKey: ['instruments', 'list'], data: ANSWERS['/api/instruments'] },
+  { queryKey: ['transition-comments', 'list'], data: ANSWERS['/api/transition-comments'] },
+  { queryKey: ['me', 'profile'], data: ANSWERS['/api/me'] },
+  { queryKey: ['sessions', 'list'], data: ANSWERS['/api/sessions'] },
+  { queryKey: ['setlists', 'list'], data: ANSWERS['/api/setlists'] },
+  { queryKey: ['setlists', 'detail', SETLIST.id], data: { setlist: SETLIST } },
+  { queryKey: ['setlists', 'entries', SETLIST.id], data: { entries: ENTRIES } },
+  { queryKey: ['setlists', 'breaks', SETLIST.id], data: { breaks: [] } },
 ];
 
 const network: { stub: FetchStub | null } = { stub: null };
@@ -126,21 +127,10 @@ function answerFromServer(request: Request): Promise<Response> {
   return Promise.resolve(jsonResponse(ANSWERS[new URL(request.url).pathname]));
 }
 
-function OpenApp(): null {
-  useOfflineReading();
-  return null;
-}
-
 async function openAppAtHome(): Promise<void> {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   await startBand(queryClient, MEMBER_ID);
-  const app = render(
-    <QueryClientProvider client={queryClient}>
-      <OpenApp />
-    </QueryClientProvider>,
-  );
   await act(() => vi.advanceTimersByTimeAsync(5_000));
-  app.unmount();
   vi.useRealTimers();
 }
 
@@ -159,7 +149,7 @@ async function openNewVersionOverEarlierCopy(): Promise<void> {
   for (const name of BAND_COLLECTION_NAMES) {
     queryClient.removeQueries({ queryKey: bandListKey(name) });
   }
-  for (const { queryKey, path } of EARLIER_READS) queryClient.setQueryData(queryKey, ANSWERS[path]);
+  for (const { queryKey, data } of EARLIER_READS) queryClient.setQueryData(queryKey, data);
   await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
   stopBand();
   queryClient.clear();
@@ -315,7 +305,7 @@ describe('an evening at a concert with no network', () => {
         persistOptions={queryCachePersistOptions}
         onSuccess={() => startSessionBand(queryClient)}
       >
-        <OpenApp />
+        {null}
       </PersistQueryClientProvider>,
     );
 

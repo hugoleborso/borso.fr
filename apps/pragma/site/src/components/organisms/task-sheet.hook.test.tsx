@@ -1,18 +1,22 @@
 // @vitest-environment jsdom
-import { failureNoticeOf } from '../../lib/failure-notice.store';
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { failureNoticeOf, readToldRefusals } from '../../lib/failure-notice.store';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import {
+  listWrites,
+  stubBand,
+  whenBandIsRead,
+  whenBandStarted,
+} from '../../lib/band/band-start.test-utils';
 import {
   createIsolatedQueryClient,
   type FetchStub,
-  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { sessionKeys } from '../../lib/queries/sessions.queries';
 import {
   BLANK_TASK_FORM,
   formValuesFromTask,
@@ -32,30 +36,34 @@ const TASK: TaskShape = {
 };
 const FILLED_FORM = { ...BLANK_TASK_FORM, title: 'Buy strings' };
 
-function buildWrapper(queryClient: QueryClient) {
-  return function PageAround({ children }: { readonly children: ReactNode }): JSX.Element {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  };
-}
-
 const openStubs: FetchStub[] = [];
 
-function stubServer(handler: Parameters<typeof stubFetch>[0]): FetchStub {
-  const stub = stubFetch(handler);
+function answerWith(answer: () => Response, lists: Record<string, object> = {}): FetchStub {
+  const other = { ...TASK, id: 'task-2' };
+  const stub = stubBand({ '/api/tasks': { tasks: [TASK, other] }, ...lists }, async () => answer());
   openStubs.push(stub);
   return stub;
 }
 
-function answerWith(answer: () => Response): FetchStub {
-  return stubServer(async () => answer());
+async function renderInBand<Shown>(useShown: () => Shown) {
+  const client = createIsolatedQueryClient();
+  failureNoticeOf(client);
+  const { result } = renderHook(useShown, {
+    wrapper: ({ children }: { readonly children: ReactNode }): JSX.Element => (
+      <BandProvider isSendingChanges client={client}>
+        {children}
+      </BandProvider>
+    ),
+  });
+  await whenBandIsRead(client);
+  return result;
 }
 
-function renderSheet(queryClient = createIsolatedQueryClient()) {
-  return renderHook(() => useTaskSheet(), { wrapper: buildWrapper(queryClient) }).result;
-}
-
-function listRequests({ calls }: FetchStub): string[] {
-  return calls.map((request) => `${request.method} ${new URL(request.url).pathname}`);
+async function readSentBody(stub: FetchStub): Promise<unknown> {
+  return await stub.calls
+    .find(({ method }) => method !== 'GET')
+    ?.clone()
+    .json();
 }
 
 beforeEach(async () => {
@@ -69,8 +77,9 @@ afterEach(() => {
 
 // @FollowsBlueprint test-query-hook
 describe('useTaskSheet', () => {
-  it('opens on a blank task, tied to the session it was asked from, until it is closed', () => {
-    const sheet = renderSheet();
+  it('opens on a blank task, tied to the session it was asked from, until it is closed', async () => {
+    answerWith(() => jsonResponse({}));
+    const sheet = await renderInBand(useTaskSheet);
     expect(sheet.current).toMatchObject({
       openSheet: null,
       pendingDeletionId: null,
@@ -93,17 +102,17 @@ describe('useTaskSheet', () => {
 
   it('creates the task of a new sheet, then closes it', async () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
     await act(() => sheet.current.save(FILLED_FORM));
-    expect(listRequests(stub)).toEqual(['POST /api/tasks']);
-    expect(await stub.calls[0]?.json()).toMatchObject({ title: 'Buy strings', dueDate: null });
+    expect(listWrites(stub)).toEqual(['POST /api/tasks']);
+    expect(await readSentBody(stub)).toMatchObject({ title: 'Buy strings', dueDate: null });
     expect(sheet.current.openSheet).toBeNull();
   });
 
   it('updates the task it was opened on, then closes', async () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openTask(TASK));
     expect(sheet.current.openSheet).toEqual({
       draftKey: TASK.id,
@@ -111,79 +120,67 @@ describe('useTaskSheet', () => {
       isEditing: true,
     });
     await act(() => sheet.current.save(FILLED_FORM));
-    expect(listRequests(stub)).toEqual(['PUT /api/tasks/task-1']);
-    expect(await stub.calls[0]?.json()).toMatchObject({ title: 'Buy strings' });
+    expect(listWrites(stub)).toEqual(['PUT /api/tasks/task-1']);
+    expect(await readSentBody(stub)).toEqual({ title: 'Buy strings', songId: null, dueDate: null });
     expect(sheet.current.openSheet).toBeNull();
   });
 
   it('sends nothing and stays open when the title is blank', async () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
     await act(() => sheet.current.save(BLANK_TASK_FORM));
-    expect(listRequests(stub)).toEqual([]);
+    expect(listWrites(stub)).toEqual([]);
     expect(sheet.current.openSheet).not.toBeNull();
   });
 
   it('marks a task to do as done', async () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.toggleDone(TASK));
-    await flushTasks();
-    expect(listRequests(stub)).toEqual(['PUT /api/tasks/task-1']);
-    expect(await stub.calls[0]?.json()).toEqual({ status: 'done' });
+    await waitFor(() => expect(listWrites(stub)).toHaveLength(1));
+    expect(listWrites(stub)).toEqual(['PUT /api/tasks/task-1']);
+    expect(await readSentBody(stub)).toEqual({ status: 'done' });
   });
 
   it('deletes a task only once the deletion is confirmed, and closes the sheet opened on it', async () => {
     const stub = answerWith(() => jsonResponse({ ok: true }));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openTask(TASK));
     act(() => sheet.current.confirmDeletion());
     act(() => sheet.current.requestDeletion(TASK));
     expect(sheet.current.pendingDeletionId).toBe(TASK.id);
     act(() => sheet.current.cancelDeletion());
     expect(sheet.current.pendingDeletionId).toBeNull();
-    await flushTasks();
-    expect(listRequests(stub)).toEqual([]);
+    expect(listWrites(stub)).toEqual([]);
 
     act(() => sheet.current.requestDeletion(TASK));
     act(() => sheet.current.confirmDeletion());
-    await flushTasks();
-    expect(listRequests(stub)).toEqual(['DELETE /api/tasks/task-1']);
+    await waitFor(() => expect(listWrites(stub)).toHaveLength(1));
+    expect(listWrites(stub)).toEqual(['DELETE /api/tasks/task-1']);
     expect(sheet.current).toMatchObject({ openSheet: null, pendingDeletionId: null });
   });
 
   it('keeps the sheet of another task open when a task is deleted', async () => {
     answerWith(() => jsonResponse({ ok: true }));
-    const sheet = renderSheet();
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openTask({ ...TASK, id: 'task-2' }));
     act(() => sheet.current.requestDeletion(TASK));
     act(() => sheet.current.confirmDeletion());
-    await flushTasks();
     expect(sheet.current.openSheet?.draftKey).toBe('task-2');
   });
 
   it('keeps the sheet of a refused creation open, and leaves the sentence to the notice', async () => {
     answerWith(() => jsonResponse({ error: 'not-found' }, 404));
-    const queryClient = createIsolatedQueryClient();
-    const notice = failureNoticeOf(queryClient);
-    const sheet = renderSheet(queryClient);
+    const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
     await act(async () => {
-      await expect(sheet.current.save(FILLED_FORM)).rejects.toThrow('create 404');
+      await expect(sheet.current.save(FILLED_FORM)).rejects.toMatchObject({ status: 404 });
     });
     expect(sheet.current.openSheet).not.toBeNull();
-    expect(notice.readFailedChange()).toBe('common.writeFailed');
-  });
-
-  it('has the notice tell an answer it cannot read', async () => {
-    answerWith(() => new Response('not json', { status: 200 }));
-    const queryClient = createIsolatedQueryClient();
-    const notice = failureNoticeOf(queryClient);
-    const sheet = renderSheet(queryClient);
-    act(() => sheet.current.toggleDone(TASK));
-    await flushTasks();
-    expect(notice.readFailedChange()).toBe('common.writeFailed');
+    await waitFor(() =>
+      expect(readToldRefusals()).toMatchObject([{ typedTexts: ['Buy strings'] }]),
+    );
   });
 });
 
@@ -198,23 +195,22 @@ describe('useTaskRowLabels', () => {
 });
 
 describe('useTaskSessionOptions', () => {
-  it('names no session before the list has come', () => {
-    stubServer(() => new Promise(() => undefined));
+  it('names no session before the list has come', async () => {
+    openStubs.push(stubFetch(() => new Promise(() => undefined)));
     const { result } = renderHook(() => useTaskSessionOptions(), {
-      wrapper: buildWrapper(createIsolatedQueryClient()),
+      wrapper: ({ children }: { readonly children: ReactNode }): JSX.Element => (
+        <BandProvider client={createIsolatedQueryClient()}>{children}</BandProvider>
+      ),
     });
+    await whenBandStarted();
     expect(result.current).toBeUndefined();
   });
 
-  it('names each session of the list by its kind, its date and its venue', () => {
-    stubServer(() => new Promise(() => undefined));
-    const queryClient = createIsolatedQueryClient();
+  it('names each session of the list by its kind, its date and its venue', async () => {
     const session = { id: 'session-1', kind: 'practice', date: '2026-05-04', venue: 'Studio' };
-    queryClient.setQueryData(sessionKeys.list(), { sessions: [session] });
-    const { result } = renderHook(() => useTaskSessionOptions(), {
-      wrapper: buildWrapper(queryClient),
-    });
-    expect(result.current).toEqual([
+    answerWith(() => jsonResponse({}), { '/api/sessions': { sessions: [session] } });
+    const options = await renderInBand(useTaskSessionOptions);
+    expect(options.current).toEqual([
       { id: 'session-1', label: expect.stringMatching(/^Practice · .+ · Studio$/) },
     ]);
   });

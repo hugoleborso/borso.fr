@@ -44,7 +44,7 @@ export function AttachSetlistDialog({
   );
 
   const attach = (setlist: SetlistSummary): void => {
-    followSaving(linkSetlist.mutateAsync({ setlist, sessionId }), {
+    followSaving(linkSetlist.mutateAsync({ setlistId: setlist.id, sessionId }), {
       onSaved: onClose,
       onError: () => undefined,
     });

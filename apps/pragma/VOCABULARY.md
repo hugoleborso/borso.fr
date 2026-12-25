@@ -593,13 +593,13 @@ key and address rather than the stage's.
 
 ## Offline reading
 
-What the app keeps reading while a member is signed in, on screen or not, so the
-phone answers with no network (`useOfflineReading`): the next session, its gear, its setlists
-with their entries and breaks, every song, and the lists those screens share.
-The service worker caches no API read. A read that fails, or a new version of
-the app, never takes a copy off the phone.
+What the phone reads and keeps for the signed-in member, on screen or not, so it
+answers with no network: every list of the band, one TanStack DB collection each,
+with the songs, the setlists and their entries, breaks and votes among them. The
+service worker caches no API read. A read that fails, or a new version of the
+app, never takes a copy off the phone.
 
-Lives in: `site/src/lib/queries/offline-reading.queries.ts`
+Lives in: `site/src/lib/band/band-lists.setup.ts`, `site/src/lib/band/band-collections.setup.ts`
 
 ## Read batch
 

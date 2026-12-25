@@ -45,34 +45,6 @@ export function interleaveBreaks<TEntry, TBreak extends PlacedBreak>(
   return [...lines, ...trailing];
 }
 
-export function recountSongsBefore<TBreak extends PlacedBreak>(
-  breaks: readonly TBreak[],
-  orderedIds: readonly string[],
-): TBreak[] {
-  const breakIds = new Set(breaks.map((setlistBreak) => setlistBreak.id));
-  const placement = new Map<string, { songsBefore: number; position: number }>();
-  let songCount = 0;
-  for (const [position, id] of orderedIds.entries()) {
-    if (breakIds.has(id)) placement.set(id, { songsBefore: songCount, position });
-    else songCount += 1;
-  }
-  return breaks.map((setlistBreak) => ({
-    ...setlistBreak,
-    ...placement.get(setlistBreak.id),
-  }));
-}
-
-export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
-  breaks: readonly TBreak[],
-  songIndex: number,
-): TBreak[] {
-  return breaks.map((setlistBreak) =>
-    setlistBreak.songsBefore > songIndex
-      ? { ...setlistBreak, songsBefore: setlistBreak.songsBefore - 1 }
-      : setlistBreak,
-  );
-}
-
 export function restoreBreakPlacement<TBreak extends PlacedBreak>(
   current: readonly TBreak[],
   remembered: readonly PlacedBreak[],
@@ -151,16 +123,4 @@ export function listItemIds(entryIds: readonly string[], breaks: readonly Placed
   return interleaveBreaks(entryIds, breaks).map((line) =>
     line.kind === 'song' ? line.entry : line.setlistBreak.id,
   );
-}
-
-export function selectInsertedBreakPosition(
-  breaks: readonly PlacedBreak[],
-  songsBefore: number,
-): number {
-  const neighbours = breaks.filter((setlistBreak) => setlistBreak.songsBefore === songsBefore);
-  const firstPosition = Math.min(
-    songsBefore + 1,
-    ...neighbours.map((setlistBreak) => setlistBreak.position),
-  );
-  return firstPosition - 1;
 }

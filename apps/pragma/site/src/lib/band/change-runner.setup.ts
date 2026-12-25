@@ -46,6 +46,7 @@ export interface ChangeAnswer {
 export interface BandChangeRequest {
   readonly written: ApiRoot | ((input: unknown) => string | null);
   readonly send: (change: ChangeToSend) => Promise<ChangeAnswer>;
+  readonly movesMoreRowsOf?: readonly BandCollectionName[];
 }
 
 export type BandChangeRequests = Readonly<Record<string, BandChangeRequest>>;
@@ -199,6 +200,7 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       if (isUpToDate) upToDate.add(mutation.collection);
       else upToDate.delete(mutation.collection);
     }
+    for (const name of requests[attempt.request]?.movesMoreRowsOf ?? []) upToDate.delete(name);
     const [subject] = changedRows;
     const replaced =
       subject === undefined

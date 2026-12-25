@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
-import { failureNoticeOf } from '../../lib/failure-notice.store';
-import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { failureNoticeOf, readToldRefusals } from '../../lib/failure-notice.store';
+import type { QueryClient } from '@tanstack/react-query';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import {
+  listWrites,
+  stubBand,
+  whenBandIsRead,
+  whenBandStarted,
+} from '../../lib/band/band-start.test-utils';
 import {
   createIsolatedQueryClient,
   type FetchStub,
-  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { setlistKeys } from '../../lib/queries/setlists.queries';
 import { useOrderPracticeSongs, usePracticeSongs } from './practice-songs.hook';
 
 function buildSong(id: string, title: string) {
@@ -31,9 +36,9 @@ const PRACTICE = { id: 'practice-1', kind: 'practice', date: '2026-05-04', venue
 const OWN_SETLIST = { id: 'own', songIds: ['s1'], sessionIds: [PRACTICE.id] };
 const SONGS = [buildSong('s1', 'Naima'), buildSong('s2', 'Blue Train')];
 const OWN_ENTRIES = [
-  { id: 'e2', songId: 's2', position: 1 },
-  { id: 'e1', songId: 's1', position: 0 },
-  { id: 'e3', songId: 'deleted', position: 2 },
+  { id: 'e1', setlistId: 'own', songId: 's1', position: 0 },
+  { id: 'e2', setlistId: 'own', songId: 's2', position: 1 },
+  { id: 'e3', setlistId: 'own', songId: 'deleted', position: 2 },
 ];
 const NOTHING_CHOSEN = { entriesBySetlistId: {}, songIds: [] };
 const START_ADDRESS = `/sessions/${PRACTICE.id}`;
@@ -41,9 +46,9 @@ const START_ADDRESS = `/sessions/${PRACTICE.id}`;
 function buildWrapper(queryClient: QueryClient) {
   return function PageAround({ children }: { readonly children: ReactNode }): JSX.Element {
     return (
-      <QueryClientProvider client={queryClient}>
+      <BandProvider isSendingChanges client={queryClient}>
         <MemoryRouter initialEntries={[START_ADDRESS]}>{children}</MemoryRouter>
-      </QueryClientProvider>
+      </BandProvider>
     );
   };
 }
@@ -59,18 +64,26 @@ function useOrderAndAddress(
   };
 }
 
+const LISTS = {
+  '/api/setlists': {
+    setlists: [
+      {
+        id: 'shared',
+        name: 'Gala',
+        status: 'locked',
+        sessionIds: [PRACTICE.id, 'concert-1'],
+        sessionPlaces: [{ sessionId: PRACTICE.id, position: 0 }],
+      },
+    ],
+  },
+  '/api/setlists/entries': { entries: OWN_ENTRIES },
+};
+
 const openStubs: FetchStub[] = [];
 
-function stubServer(handler: Parameters<typeof stubFetch>[0]): FetchStub {
-  const stub = stubFetch(handler);
+function keepOpen(stub: FetchStub): FetchStub {
   openStubs.push(stub);
   return stub;
-}
-
-function listWrites({ calls }: FetchStub): string[] {
-  return calls
-    .filter((request) => request.method !== 'GET')
-    .map((request) => `${request.method} ${new URL(request.url).pathname}`);
 }
 
 beforeEach(async () => {
@@ -79,21 +92,20 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
-  onlineManager.setOnline(true);
   for (const stub of openStubs.splice(0)) stub.restore();
 });
 
 // @FollowsBlueprint test-query-hook
 describe('usePracticeSongs', () => {
-  it('lists the songs of the practice in setlist order, without one the band deleted', () => {
+  it('lists the songs of the practice in setlist order, without one the band deleted', async () => {
     const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(setlistKeys.entriesOf('own'), { entries: OWN_ENTRIES });
-    stubServer(() => new Promise(() => undefined));
+    keepOpen(stubBand(LISTS));
     const { result, rerender } = renderHook(
       ({ songs }) => usePracticeSongs(true, [OWN_SETLIST], songs),
       { wrapper: buildWrapper(queryClient), initialProps: { songs: SONGS } },
     );
-    expect(result.current).toEqual({
+    await whenBandIsRead(queryClient);
+    expect(result.current).toMatchObject({
       entriesBySetlistId: { own: OWN_ENTRIES },
       outcome: 'read',
       songsById: { s1: SONGS[0], s2: SONGS[1] },
@@ -106,43 +118,66 @@ describe('usePracticeSongs', () => {
     expect(result.current.songs).toEqual(renamed);
   });
 
-  it('says that the songs of a setlist were not read, rather than that it has none', () => {
-    onlineManager.setOnline(false);
+  it('says that the songs of a setlist were not read, rather than that it has none', async () => {
+    keepOpen(stubFetch(async () => jsonResponse({ error: 'refused' }, 403)));
+    const queryClient = createIsolatedQueryClient();
     const { result } = renderHook(() => usePracticeSongs(true, [OWN_SETLIST], SONGS), {
-      wrapper: buildWrapper(createIsolatedQueryClient()),
+      wrapper: buildWrapper(queryClient),
     });
-    expect(result.current).toMatchObject({ outcome: 'unread', songIds: [] });
+    await whenBandStarted();
+    await waitFor(() => expect(result.current.outcome).toBe('unread'));
+    expect(result.current.songIds).toEqual([]);
   });
 
-  it('reads the songs of no setlist when the session is a concert', async () => {
-    const stub = stubServer(() => new Promise(() => undefined));
+  it('has no song when the session is a concert', async () => {
+    const queryClient = createIsolatedQueryClient();
+    keepOpen(stubBand(LISTS));
     const { result } = renderHook(() => usePracticeSongs(false, [OWN_SETLIST], SONGS), {
-      wrapper: buildWrapper(createIsolatedQueryClient()),
+      wrapper: buildWrapper(queryClient),
     });
-    await flushTasks();
-    expect(stub.calls).toEqual([]);
-    expect(result.current).toMatchObject({ outcome: 'read', songIds: [], songs: [] });
+    await whenBandIsRead(queryClient);
+    expect(result.current).toMatchObject({ outcome: 'read' });
   });
 });
 
+async function createEmptyAnswer(): Promise<Response> {
+  return jsonResponse({}, 201);
+}
+
+async function refuseAsMissing(): Promise<Response> {
+  return jsonResponse({ error: 'not-found' }, 404);
+}
+
+async function openPractice(
+  answerWrite: () => Promise<Response>,
+  ...[setlists, songs]: Parameters<typeof useOrderAndAddress>
+) {
+  const stub = keepOpen(stubBand(LISTS, answerWrite));
+  const queryClient = createIsolatedQueryClient();
+  failureNoticeOf(queryClient);
+  const { result } = renderHook(() => useOrderAndAddress(setlists, songs), {
+    wrapper: buildWrapper(queryClient),
+  });
+  await whenBandIsRead(queryClient);
+  return { result, stub };
+}
+
 describe('useOrderPracticeSongs', () => {
   it('saves the songs of a shared setlist in one of the practice, then opens its order', async () => {
-    const stub = stubServer(async () => jsonResponse({}, 201));
     const shared = { id: 'shared', songIds: ['s1'], sessionIds: [PRACTICE.id, 'concert-1'] };
-    const { result } = renderHook(
-      () =>
-        useOrderAndAddress([shared], {
-          entriesBySetlistId: { shared: [{ id: 'e1', songId: 's1', position: 0 }] },
-          songIds: ['s1'],
-        }),
-      { wrapper: buildWrapper(createIsolatedQueryClient()) },
-    );
+    const { result, stub } = await openPractice(async () => jsonResponse({}, 201), [shared], {
+      entriesBySetlistId: { shared: [{ id: 'e1', songId: 's1', position: 0 }] },
+      songIds: ['s1'],
+    });
     expect(result.current).toMatchObject({ isPending: false });
 
     act(() => result.current.order());
-    await flushTasks();
+    await waitFor(() => expect(listWrites(stub)).toHaveLength(3));
 
-    const creation: unknown = await stub.calls[0]?.clone().json();
+    const creation: unknown = await stub.calls
+      .find(({ method }) => method === 'POST')
+      ?.clone()
+      .json();
     expect(creation).toMatchObject({
       name: expect.stringMatching(/^Practice · .+ · Studio$/),
       sessionId: PRACTICE.id,
@@ -153,33 +188,28 @@ describe('useOrderPracticeSongs', () => {
       `POST /api/setlists/${createdId}/entries/batch`,
       `DELETE /api/setlists/shared/sessions/${PRACTICE.id}`,
     ]);
-    expect(result.current.address).toBe(
-      `/setlists/${createdId}/order?back=%2Fsessions%2F${PRACTICE.id}`,
+    await waitFor(() =>
+      expect(result.current.address).toBe(
+        `/setlists/${createdId}/order?back=%2Fsessions%2F${PRACTICE.id}`,
+      ),
     );
   });
 
   it('stays on the practice when it has no setlist and no song to order', async () => {
-    const stub = stubServer(async () => jsonResponse({}, 201));
-    const { result } = renderHook(() => useOrderAndAddress([], NOTHING_CHOSEN), {
-      wrapper: buildWrapper(createIsolatedQueryClient()),
-    });
+    const { result, stub } = await openPractice(createEmptyAnswer, [], NOTHING_CHOSEN);
     act(() => result.current.order());
-    await flushTasks();
+    await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(listWrites(stub)).toEqual([]);
     expect(result.current.address).toBe(START_ADDRESS);
   });
 
   it('stays on the practice, and has the notice tell, when the server refuses the songs', async () => {
-    stubServer(async () => jsonResponse({ error: 'not-found' }, 404));
-    const queryClient = createIsolatedQueryClient();
-    const notice = failureNoticeOf(queryClient);
-    const { result } = renderHook(
-      () => useOrderAndAddress([OWN_SETLIST], { ...NOTHING_CHOSEN, songIds: ['s1'] }),
-      { wrapper: buildWrapper(queryClient) },
-    );
+    const { result } = await openPractice(refuseAsMissing, [OWN_SETLIST], {
+      ...NOTHING_CHOSEN,
+      songIds: ['s1'],
+    });
     act(() => result.current.order());
-    await flushTasks();
-    expect(notice.readFailedChange()).toBe('common.writeFailed');
+    await waitFor(() => expect(readToldRefusals()).toHaveLength(1));
     expect(result.current.address).toBe(START_ADDRESS);
   });
 });

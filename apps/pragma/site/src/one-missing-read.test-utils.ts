@@ -102,6 +102,8 @@ function buildSetlist(id: string, name: string, sessionId: string) {
     songCount: 3,
     songIds: [NAIMA, DREAMS, SO_WHAT],
     sessionIds: [sessionId],
+    targetSongCount: 2,
+    sessionPlaces: [{ sessionId, position: 0 }],
   };
 }
 
@@ -110,12 +112,14 @@ const SETLISTS = [
   buildSetlist(PRACTICE_SETLIST, 'Warm up', PRACTICE),
 ];
 
+const BREAK_POSITION = 2;
+
 function buildEntries(setlistId: string) {
   return [NAIMA, DREAMS, SO_WHAT].map((songId, position) => ({
-    id: `${setlistId.slice(0, -1)}${String(position + 5)}`,
+    id: `${setlistId.slice(0, -2)}${setlistId.slice(-1)}${String(position)}`,
     setlistId,
     songId,
-    position,
+    position: songId === SO_WHAT ? BREAK_POSITION + 1 : position,
     lineupOverride: songId === SO_WHAT ? { [ADA]: [DRUMS], [BOB]: [] } : null,
     energy: null,
     keyOverride: null,
@@ -124,16 +128,27 @@ function buildEntries(setlistId: string) {
   }));
 }
 
-const BOARD = {
-  status: 'voting',
-  targetSongCount: 2,
-  budget: { total: 10, spent: 4, remaining: 6 },
-  tallies: [
-    { songId: DREAMS, points: 4, voterCount: 2, pointsByMember: { [ADA]: 3, [BOB]: 1 } },
-    { songId: NAIMA, points: 1, voterCount: 1, pointsByMember: { [ADA]: 1 } },
-  ],
-  lastScoredAt: isoIn(-1),
-};
+function buildVotes(setlistId: string) {
+  return [
+    { songId: DREAMS, memberId: ADA, points: 3 },
+    { songId: DREAMS, memberId: BOB, points: 1 },
+    { songId: NAIMA, memberId: ADA, points: 1 },
+  ].map((vote) => ({ ...vote, setlistId, updatedAt: isoIn(-1) }));
+}
+
+const GEAR = SESSIONS.map((session, index) => ({
+  id: idOf(1, 40 + index),
+  sessionId: session.id,
+  label: 'Bass amp',
+  status: 'have',
+  memberId: BOB,
+  position: 0,
+  isInstalled: false,
+  stageObject: 'bass-di',
+  model: null,
+  placement: null,
+  note: null,
+}));
 const COMPOSITION_ROW = {
   id: COMPOSITION,
   title: 'Runaway Sun',
@@ -204,6 +219,18 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   },
   '/api/sessions': { sessions: SESSIONS },
   '/api/setlists': { setlists: SETLISTS },
+  '/api/setlists/entries': { entries: SETLISTS.flatMap(({ id }) => buildEntries(id)) },
+  '/api/setlists/breaks': {
+    breaks: SETLISTS.map(({ id }) => ({
+      id: `${id}-b`,
+      setlistId: id,
+      label: 'Interval',
+      songsBefore: 2,
+      position: BREAK_POSITION,
+    })),
+  },
+  '/api/setlists/votes': { votes: SETLISTS.flatMap(({ id }) => buildVotes(id)) },
+  '/api/gear-items': { items: GEAR },
   '/api/songs': { songs: SONGS },
   '/api/compositions': { compositions: [COMPOSITION_ROW] },
   [`/api/sketches/${COMPOSITION}`]: {
@@ -363,32 +390,6 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/notifications/vapid-public-key': { publicKey: 'key' },
   ...Object.fromEntries(
     SESSIONS.flatMap((session) => [
-      [`/api/sessions/${session.id}`, { session }],
-      [
-        `/api/setlists/by-session/${session.id}`,
-        { setlists: SETLISTS.filter(({ sessionIds }) => sessionIds.includes(session.id)) },
-      ],
-      [
-        `/api/gear-items/${session.id}`,
-        {
-          items: [
-            {
-              id: idOf(1, 4),
-              sessionId: session.id,
-              label: 'Bass amp',
-              status: 'have',
-              memberId: BOB,
-              position: 0,
-              isInstalled: false,
-              stageObject: session.kind === 'concert' ? 'bass-amp' : null,
-              model: null,
-              placement: null,
-              note: null,
-            },
-          ],
-          copySource: null,
-        },
-      ],
       [
         `/api/concert-registrations/concerts/${session.id}/announcement`,
         { ...CONCERT_ANNOUNCED, sessionId: session.id },
@@ -413,22 +414,6 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
         { state: { round: null, pool: [], ownVotes: [], ballotCount: 0, capacity: 120 } },
       ],
       [`/api/audience/concerts/${session.id}/rounds`, { rounds: [] }],
-    ]),
-  ),
-  ...Object.fromEntries(
-    SETLISTS.flatMap(({ id, name, kind }) => [
-      [`/api/setlists/${id}`, { setlist: { id, name, kind, status: null, targetSongCount: 2 } }],
-      [`/api/setlists/${id}/entries`, { entries: buildEntries(id) }],
-      [
-        `/api/setlists/${id}/breaks`,
-        {
-          breaks: [
-            { id: `${id}-b`, setlistId: id, label: 'Interval', songsBefore: 2, position: 0 },
-          ],
-        },
-      ],
-      [`/api/setlists/${id}/votes`, BOARD],
-      [`/api/setlists/${id}/closing-proposal`, { proposal: BOARD.tallies }],
     ]),
   ),
   ...Object.fromEntries(

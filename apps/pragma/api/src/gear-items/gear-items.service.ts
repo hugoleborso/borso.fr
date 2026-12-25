@@ -43,7 +43,11 @@ import {
   runInOneGearItemTransaction,
   updateGearItemWithin,
 } from './gear-items.repository';
-import type { GearItemCreateInput, GearItemUpdateInput } from './gear-items.schema';
+import type {
+  GearItemCopyInput,
+  GearItemCreateInput,
+  GearItemUpdateInput,
+} from './gear-items.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 const CONCERT_KIND = 'concert';
@@ -205,8 +209,9 @@ async function claimPresentMembersWithin(
 
 export async function copyGearItems(
   targetSessionId: string,
-  fromSessionId: string,
+  { fromSessionId, copies: named = [] }: GearItemCopyInput,
 ): Promise<GearCopyOutcome> {
+  const idByCopiedId = new Map(named.map(({ itemId, id }) => [itemId, id]));
   addWideEventFields({
     'concert.id': targetSessionId,
     'gear_item.copied_from_concert_id': fromSessionId,
@@ -222,7 +227,7 @@ export async function copyGearItems(
     const copies = source.map((item, position): GearItemRow => {
       const holding = keepHoldingOfPresentMember(item, presentMemberIds);
       return {
-        id: randomUUID(),
+        id: idByCopiedId.get(item.id) ?? randomUUID(),
         sessionId: targetSessionId,
         label: item.label,
         status: holding.status,

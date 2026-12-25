@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +9,8 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import { SessionAudiencePage } from './SessionAudiencePage';
 
 const CONCERT = {
@@ -26,9 +27,9 @@ function answerAudienceApi(request: Request): Response {
       state: { round: null, pool: [], ownVotes: [], ballotCount: 0, capacity: null },
     });
   }
-  if (request.url.includes(`/api/sessions/${CONCERT.id}`))
-    return jsonResponse({ session: CONCERT });
-  return new Response(null, { status: 404 });
+  const { pathname } = new URL(request.url);
+  if (pathname === '/api/sessions') return jsonResponse({ sessions: [CONCERT] });
+  return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
 // @FollowsBlueprint test-component-render
@@ -46,13 +47,13 @@ describe('the audience vote page of a concert', () => {
 
   it('leads back to the concert and holds the round panel', async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <MemoryRouter initialEntries={[`/sessions/${CONCERT.id}/audience`]}>
           <Routes>
             <Route path="/sessions/:sessionId/audience" element={<SessionAudiencePage />} />
           </Routes>
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     expect(await screen.findByRole('heading', { level: 1, name: 'Audience vote' })).toBeTruthy();
     const back = screen.getByRole('link', { name: /Le Petit Bain/ });

@@ -11,7 +11,6 @@ import {
   stubFetch,
 } from './lib/queries/queries.test-utils';
 import { BandProvider } from './lib/band/band-provider.test-utils';
-import { authKeys } from './lib/queries/auth.queries';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 
 // @FollowsBlueprint test-component-render
@@ -42,23 +41,6 @@ describe('the application shell', () => {
     });
     expect(screen.queryByLabelText(/password/i)).toBe(null);
     expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
-  });
-
-  it('reads the concert ahead for a signed-in member, on a screen that shows none of it', async () => {
-    rememberSessionMarker();
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(authKeys.session(), { authenticated: true });
-    const stub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
-    fetchStub = stub;
-    render(
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => {
-      const paths = stub.calls.map((call) => new URL(call.url).pathname);
-      expect(paths).toContain('/api/tasks');
-    });
   });
 
   it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {

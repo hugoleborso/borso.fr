@@ -22,6 +22,7 @@ import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup
 interface RowPatch {
   readonly patch: object;
   readonly draw: () => void;
+  readonly input?: unknown;
 }
 
 export interface Band {
@@ -180,7 +181,7 @@ export function changeBandRow(
   request: BandChangeName,
   collection: BandCollectionName,
   key: string,
-  { patch, draw }: RowPatch,
+  { patch, draw, input }: RowPatch,
 ): BandChange {
   const { collections, memberId, refusals } = readBand();
   const isGone = !collections[collection].has(key);
@@ -188,7 +189,7 @@ export function changeBandRow(
     const change = { request, collection, key, fields: { ...patch } };
     return refuseChangeOfGoneRow(refusals, memberId, change);
   }
-  return changeBand(request, draw);
+  return changeBand(request, draw, input);
 }
 
 export function dismissBandRefusal(key: string): void {

@@ -3,7 +3,7 @@ import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
 import { didClaimSongWithin } from '../songs/songs.service';
-import { arrangeReorder, arrangeSongAt } from './setlist-break.core';
+import { arrangeReorder, arrangeSongAt } from '@domain/setlist-order.core';
 import {
   deleteEntryWithin,
   type EntryInsertShape,

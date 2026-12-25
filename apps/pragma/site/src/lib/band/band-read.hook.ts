@@ -17,7 +17,7 @@ export interface BandRead<Rows> {
 export function useBandRead<Rows>(
   names: readonly BandCollectionName[],
   rows: Rows | undefined,
-  ownerId?: string,
+  owners?: string | readonly string[],
 ): BandRead<Rows> {
   const lists = useQueries({
     // eslint-disable-next-line borso/no-request-fan-out-in-site -- each query is disabled and watches a list the band already reads, so no request leaves
@@ -25,7 +25,7 @@ export function useBandRead<Rows>(
       queryOptions<KeptList<unknown>>({ queryKey: bandListKey(name), enabled: false }),
     ),
   });
-  const missing = lists.filter(({ data }) => !isListRead(data, ownerId));
+  const missing = lists.filter(({ data }) => !isListRead(data, owners));
   return {
     data: missing.length === 0 ? rows : undefined,
     isLoading: missing.some(({ isFetching }) => isFetching),

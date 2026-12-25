@@ -44,6 +44,7 @@ import {
 
 const STORED_KEY_PREFIX = 'tx:';
 const SERVER_ERROR_STATUS = 500;
+const PAUSE_AGAINST_ANSWERS_READ_BY_THE_WAKE_ITSELF_MS = 5_000;
 
 export interface BandChangesSettings extends ChangeRunnerSettings {
   readonly opened: OpenedCollections;
@@ -96,6 +97,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   let lastNumber = 0;
   let wakeUp: ReturnType<typeof setTimeout> | undefined;
   let wasCut = false;
+  let nextWakeAt = 0;
   let isStopped = false;
 
   const executor = startOfflineExecutor({
@@ -294,8 +296,10 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       return change;
     },
     noteServerAnswer: () => {
-      if (!wasCut) return;
+      const isTooSoon = Date.now() < nextWakeAt;
+      if (!wasCut || isTooSoon) return;
       wasCut = false;
+      nextWakeAt = Date.now() + PAUSE_AGAINST_ANSWERS_READ_BY_THE_WAKE_ITSELF_MS;
       wake();
     },
     stop: async () => {

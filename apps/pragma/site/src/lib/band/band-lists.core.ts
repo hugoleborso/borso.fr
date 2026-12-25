@@ -64,9 +64,14 @@ export function selectNextConcertId(sessions: readonly KeptSession[], now: Date)
   return selectNextSession(concerts, now)?.id ?? null;
 }
 
-export function isListRead(list: KeptList<unknown> | undefined, ownerId?: string): boolean {
-  if (list?.onlyOf === undefined) return list !== undefined;
-  return ownerId !== undefined && list.onlyOf.includes(ownerId);
+export function isListRead(
+  list: KeptList<unknown> | undefined,
+  owners?: string | readonly string[],
+): boolean {
+  if (list === undefined) return false;
+  const { onlyOf } = list;
+  if (onlyOf === undefined) return true;
+  return owners !== undefined && [owners].flat().every((ownerId) => onlyOf.includes(ownerId));
 }
 
 export function readBandListName(queryKey: readonly unknown[]): BandCollectionName | null {

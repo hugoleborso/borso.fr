@@ -73,6 +73,6 @@ describe('selectWrittenRootsBehind', () => {
   });
 
   it('reads the table of the application by default', () => {
-    expect(selectWrittenRootsBehind('voting')).toContain('setlists');
+    expect(selectWrittenRootsBehind('audience')).toContain('setlists');
   });
 });

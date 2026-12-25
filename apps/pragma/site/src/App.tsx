@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route } from 'react-router-dom';
 import { AppShell } from './components/organisms/AppShell';
 import { FailureNotice } from './components/organisms/FailureNotice';
-import { useOfflineReading } from './lib/queries/offline-reading.queries';
 import { RequireSession } from './components/organisms/RequireSession';
 import { TracedRoutes } from './observability/error-reporting.adapter';
 import { AccountPage } from './routes/account/AccountPage';
@@ -41,18 +40,12 @@ import { SetlistVotePage } from './routes/setlists/SetlistVotePage';
 import { SetlistsPage } from './routes/setlists/SetlistsPage';
 import { VotePage } from './routes/vote/VotePage';
 
-function OfflineReading(): null {
-  useOfflineReading();
-  return null;
-}
-
 export function App(): JSX.Element {
   const { i18n } = useTranslation();
   return (
     <I18nProvider locale={i18n.language}>
       <BrowserRouter>
         <FailureNotice />
-        <OfflineReading />
         <TracedRoutes>
           <Route path="/" element={<ConcertsLandingPage />} />
           <Route path="/login" element={<LoginPage />} />

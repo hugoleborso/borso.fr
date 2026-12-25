@@ -98,23 +98,25 @@ export async function deleteVotesOfSong(executor: DatabaseExecutor, songId: stri
   await executor.delete(setlistVoteTable).where(eq(setlistVoteTable.songId, songId));
 }
 
+interface ProposedEntry {
+  readonly id: string | undefined;
+  readonly songId: string;
+  readonly position: number;
+}
+
 export async function replaceEntriesWithProposal(
   setlistId: string,
-  songIds: readonly string[],
+  proposed: readonly ProposedEntry[],
   status: string,
 ): Promise<void> {
   const database = getDatabase();
   await database.transaction(async (transaction) => {
     await transaction.delete(setlistEntryTable).where(eq(setlistEntryTable.setlistId, setlistId));
     await transaction.delete(setlistBreakTable).where(eq(setlistBreakTable.setlistId, setlistId));
-    if (songIds.length > 0) {
-      await transaction.insert(setlistEntryTable).values(
-        songIds.map((songId, position) => ({
-          setlistId,
-          songId,
-          position,
-        })),
-      );
+    if (proposed.length > 0) {
+      await transaction
+        .insert(setlistEntryTable)
+        .values(proposed.map((entry) => ({ ...entry, setlistId })));
     }
     await transaction.update(setlistTable).set({ status }).where(eq(setlistTable.id, setlistId));
   });

@@ -19,6 +19,7 @@ vi.mock('../../observability/product-event.adapter', () => ({
 }));
 import { serializePracticePosition } from './practice-mode.core';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const SESSION = {
   id: 'session-today',
@@ -34,15 +35,17 @@ const SETLIST = {
   name: 'Wednesday',
   status: 'locked',
   songCount: 2,
-  sessionIds: [],
+  sessionIds: [SESSION.id],
+  sessionPlaces: [{ sessionId: SESSION.id, position: 0 }],
 };
 const SONGS = [
   { id: 'song-a', title: 'Superstition', artist: 'Stevie Wonder', defaultLineup: {} },
   { id: 'song-b', title: 'Valerie', artist: 'Amy Winehouse', defaultLineup: {} },
 ];
-function entry(id: string, songId: string, position: number) {
+function entry(id: string, songId: string, position: number, setlistId = 'setlist-1') {
   return {
     id,
+    setlistId,
     songId,
     position,
     lineupOverride: null,
@@ -55,11 +58,17 @@ function entry(id: string, songId: string, position: number) {
 const ENTRIES = [entry('entry-a', 'song-a', 0), entry('entry-b', 'song-b', 1)];
 const REORDERED_ENTRIES = [entry('entry-b', 'song-b', 0), entry('entry-a', 'song-a', 1)];
 const FIRST_HALF = { ...SETLIST, id: 'setlist-first', name: 'First half', songCount: 1 };
-const ENCORE = { ...SETLIST, id: 'setlist-encore', name: 'Encore', songCount: 1 };
-const ENTRIES_BY_SETLIST: Readonly<Record<string, unknown[]>> = {
-  [FIRST_HALF.id]: [entry('entry-a', 'song-a', 0)],
-  [ENCORE.id]: [entry('entry-b', 'song-b', 0)],
+const ENCORE = {
+  ...SETLIST,
+  id: 'setlist-encore',
+  name: 'Encore',
+  songCount: 1,
+  sessionPlaces: [{ sessionId: SESSION.id, position: 1 }],
 };
+const ENTRIES_OF_TWO_SETLISTS = [
+  entry('entry-a', 'song-a', 0, FIRST_HALF.id),
+  entry('entry-b', 'song-b', 0, ENCORE.id),
+];
 const TAKE = {
   id: 'take-1',
   songId: 'song-a',
@@ -89,29 +98,20 @@ const PRACTICE_STORAGE_KEY = `pragma.practice.${SESSION.id}`;
 
 function answerPracticeApi(request: Request): Response {
   const { pathname } = new URL(request.url);
-  if (pathname === `/api/sessions/${SESSION.id}`) return jsonResponse({ session: SESSION });
   if (pathname === '/api/sessions') return jsonResponse({ sessions: [SESSION] });
-  if (pathname === `/api/setlists/by-session/${SESSION.id}`) {
-    return jsonResponse({ setlists: answered.setlists });
-  }
-  if (pathname === `/api/setlists/${SETLIST.id}/entries`) {
-    return jsonResponse({ entries: answered.entries });
-  }
-  const setlistEntries = /^\/api\/setlists\/([^/]+)\/entries$/.exec(pathname);
-  if (setlistEntries !== null) {
-    return jsonResponse({ entries: ENTRIES_BY_SETLIST[setlistEntries[1] ?? ''] ?? [] });
-  }
+  if (pathname === '/api/setlists') return jsonResponse({ setlists: answered.setlists });
+  if (pathname === '/api/setlists/entries') return jsonResponse({ entries: answered.entries });
   if (pathname === '/api/songs') return jsonResponse({ songs: SONGS });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/instruments') return jsonResponse({ instruments: [] });
   if (pathname === '/api/transition-comments') return jsonResponse({ comments: answered.comments });
   if (pathname === '/api/takes') return jsonResponse({ takes: answered.takes });
-  return new Response(null, { status: 404 });
+  return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
 function renderPracticeMode(queryClient = createIsolatedQueryClient()): void {
   render(
-    <BandProvider client={queryClient}>
+    <BandProvider isSendingChanges client={queryClient}>
       <MemoryRouter initialEntries={[`/sessions/${SESSION.id}/practice`]}>
         <Routes>
           <Route path="/sessions/:sessionId/practice" element={<PracticeModePage />} />
@@ -335,6 +335,7 @@ describe('practice mode', () => {
 
   it('names the setlist of the current song when the practice plays several', async () => {
     answered.setlists = [FIRST_HALF, ENCORE];
+    answered.entries = ENTRIES_OF_TWO_SETLISTS;
     renderPracticeMode();
     const position = await screen.findByRole('button', { name: 'Song 1 of 2 · First half' });
     expect(position.classList.contains('whitespace-normal')).toBe(true);

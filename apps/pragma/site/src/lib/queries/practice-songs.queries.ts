@@ -1,117 +1,42 @@
 /** @Feature sessions */
 
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { PracticeSongsSavePlan } from '../../routes/sessions/practice-songs.core';
-import { ApiError, api } from '../api.client';
-import { sendInOrder } from '../outbox-saving.setup';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { readEntryAppends } from './entry-appends.store';
-import { setlistKeys, showNewSetlist, updateSessionCache } from './setlists.queries';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandChange } from '../band/change-waiter.utils';
+import { readKeptRefusals } from '../failure-notice.core';
+import { letRefusalBeTold } from '../kept-refusal.store';
 import {
-  appendOptimisticSongs,
-  buildEntryBatch,
-  type EntriesCache,
-  type OptimisticSongAppend,
-  removeEntryById,
-  removeSetlistFromCache,
-} from './setlists.utils';
+  planPracticeSetlist,
+  type SavePracticeSongsVariables,
+  selectErrors,
+} from './practice-setlist.core';
+import { addSetlistEntries, removeSetlistEntry } from './setlist-entries.queries';
+import { createSetlist, unlinkSetlist } from './setlists.queries';
 
-const PRACTICE_SONGS_WRITE_SCOPE = { id: 'practice-songs-writes' } as const;
-
-export interface SavePracticeSongsVariables {
-  readonly id: string;
-  readonly practiceId: string;
-  readonly setlistName: string;
-  readonly plan: PracticeSongsSavePlan;
+async function whenEachIsAnswered(changes: readonly BandChange[]): Promise<void> {
+  const errors = selectErrors(await Promise.allSettled(changes.map(({ answered }) => answered)));
+  const [first, ...others] = errors;
+  for (const key of readKeptRefusals(others)) letRefusalBeTold(key);
+  if (first !== undefined) throw first;
 }
 
-type Send = () => Promise<void>;
-
-async function expectSuccess(sending: Promise<{ ok: boolean; status: number }>): Promise<void> {
-  const response = await sending;
-  if (!response.ok) throw new ApiError(response.status, `practice ${response.status}`, null);
-}
-
-export function selectOwnSetlistId(variables: SavePracticeSongsVariables): string | null {
-  const { ownSetlistId, addSongIds } = variables.plan;
-  if (ownSetlistId !== null) return ownSetlistId;
-  return addSongIds.length === 0 ? null : variables.id;
-}
-
-function readAppends({ id, plan }: SavePracticeSongsVariables): OptimisticSongAppend[] {
-  return readEntryAppends(id, plan.addSongIds);
-}
-
-function listAddedSongsSends(variables: SavePracticeSongsVariables): Send[] {
-  const setlistId = selectOwnSetlistId(variables);
-  const appends = readAppends(variables);
-  if (setlistId === null || appends.length === 0) return [];
-  const creation = { name: variables.setlistName, sessionId: variables.practiceId, id: setlistId };
-  const batch = { param: { id: setlistId }, json: buildEntryBatch(appends) };
-  const append: Send = () => expectSuccess(api.api.setlists[':id'].entries.batch.$post(batch));
-  if (variables.plan.ownSetlistId !== null) return [append];
-  return [() => expectSuccess(api.api.setlists.$post({ json: creation })), append];
-}
-
-function applyPracticeSongsPlan(variables: SavePracticeSongsVariables): Promise<void> {
+// @FollowsBlueprint query-band-change
+function savePracticeSongs(variables: SavePracticeSongsVariables): BandChange {
   const { plan, practiceId } = variables;
-  return sendInOrder([
-    ...listAddedSongsSends(variables),
-    ...plan.removedEntries.map(({ setlistId, entryId }): Send => {
-      const param = { id: setlistId, entryId };
-      return () => expectSuccess(api.api.setlists[':id'].entries[':entryId'].$delete({ param }));
-    }),
-    ...plan.unlinkedSetlistIds.map((setlistId): Send => {
-      const param = { id: setlistId, sessionId: practiceId };
-      return () => expectSuccess(api.api.setlists[':id'].sessions[':sessionId'].$delete({ param }));
-    }),
-  ]);
+  const { newSetlists, songs } = planPracticeSetlist(variables);
+  const changes = [
+    ...newSetlists.map(createSetlist),
+    ...songs.map(addSetlistEntries),
+    ...plan.removedEntries.map(removeSetlistEntry),
+    ...plan.unlinkedSetlistIds.map((setlistId) =>
+      unlinkSetlist({ setlistId, sessionId: practiceId }),
+    ),
+  ];
+  return {
+    kept: Promise.all(changes.map(({ kept }) => kept)).then((each) => each.every(Boolean)),
+    answered: whenEachIsAnswered(changes),
+  };
 }
 
-function rewriteEntries(
-  queryClient: QueryClient,
-  setlistId: string,
-  rewrite: (cache: EntriesCache) => EntriesCache,
-): void {
-  writeKeepingStaleness<EntriesCache>(queryClient, setlistKeys.entriesOf(setlistId), (cache) =>
-    cache === undefined ? cache : rewrite(cache),
-  );
-}
-
-function showPlan(queryClient: QueryClient, variables: SavePracticeSongsVariables): void {
-  const { plan, practiceId, setlistName } = variables;
-  const setlistId = selectOwnSetlistId(variables);
-  if (setlistId !== null) {
-    if (plan.ownSetlistId === null)
-      showNewSetlist(queryClient, setlistId, { name: setlistName, sessionId: practiceId });
-    rewriteEntries(queryClient, setlistId, (cache) =>
-      appendOptimisticSongs(cache, readAppends(variables)),
-    );
-  }
-  for (const removed of plan.removedEntries) {
-    rewriteEntries(queryClient, removed.setlistId, (cache) =>
-      removeEntryById(cache, removed.entryId),
-    );
-  }
-  for (const unlinkedId of plan.unlinkedSetlistIds) {
-    updateSessionCache(queryClient, practiceId, (cache) =>
-      removeSetlistFromCache(cache, unlinkedId),
-    );
-  }
-}
-
-// @FollowsBlueprint query-optimistic-mutation
 export function useSavePracticeSongs() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: PRACTICE_SONGS_WRITE_SCOPE,
-    mutationFn: applyPracticeSongsPlan,
-    onMutate: async (variables: SavePracticeSongsVariables) => {
-      await queryClient.cancelQueries({ queryKey: setlistKeys.all });
-      showPlan(queryClient, variables);
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: setlistKeys.all });
-    },
-  });
+  return useBandChange(savePracticeSongs);
 }

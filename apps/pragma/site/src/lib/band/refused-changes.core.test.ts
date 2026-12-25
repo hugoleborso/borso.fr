@@ -166,6 +166,8 @@ describe('selectAnsweredFields', () => {
     const fields = { id: 'song-1', title: 'Karma' };
     expect(selectAnsweredFields(answered, row, isSameRow)).toEqual(fields);
     expect(selectAnsweredFields({ count: 2, song: answered }, row, isSameRow)).toEqual(fields);
+    const listed = { songs: [{ id: 'song-2', title: 'Other' }, answered] };
+    expect(selectAnsweredFields(listed, row, isSameRow)).toEqual(fields);
   });
 
   it.each([null, 'text', { song: null }, { song: { id: 'song-2', title: 'Other' } }])(

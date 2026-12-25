@@ -33,7 +33,6 @@ export const QUERY_READ_ROOTS: Readonly<Record<string, readonly ApiRoot[]>> = {
   tasks: ['tasks'],
   'transition-comments': ['transition-comments'],
   uploads: [],
-  voting: ['setlists'],
 };
 
 export type StaleQueryRoots = readonly string[] | typeof EVERY_WRITTEN_ROOT;

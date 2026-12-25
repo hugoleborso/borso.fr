@@ -194,6 +194,7 @@ export type CloseOutcome =
 export async function closeVote(params: {
   readonly setlistId: string;
   readonly songIds: readonly string[];
+  readonly entryIds?: readonly string[] | undefined;
 }): Promise<CloseOutcome> {
   addWideEventFields({ 'setlist.id': params.setlistId, 'vote.songs_kept': params.songIds.length });
   const setlist = await findSetlistById(params.setlistId);
@@ -201,6 +202,11 @@ export async function closeVote(params: {
   if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
   const scored = tally(await listVotesOfSetlist(params.setlistId));
   if (scored.length === 0) return { kind: 'no-votes' };
-  await replaceEntriesWithProposal(params.setlistId, params.songIds, SETLIST_LOCKED);
+  const proposed = params.songIds.map((songId, position) => ({
+    id: params.entryIds?.[position],
+    songId,
+    position,
+  }));
+  await replaceEntriesWithProposal(params.setlistId, proposed, SETLIST_LOCKED);
   return { kind: 'ok' };
 }

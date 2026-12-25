@@ -1,3 +1,8 @@
+import {
+  type ConfirmedChanges,
+  countConfirmedChanges,
+  readWithEveryConfirmedChange,
+} from './confirmed-changes.utils';
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { queryCollectionOptions, type QueryCollectionUtils } from '@tanstack/query-db-collection';
@@ -88,8 +93,7 @@ async function readList<Row extends object>({
     const label = `${queryKey.join(' ')} ${String(reading.status)}`;
     throw new ApiError(reading.status, label, reading.body);
   }
-  const isWrittenMeanwhile = now?.rows !== before?.rows;
-  return { etag: isWrittenMeanwhile ? null : reading.etag, rows: reading.rows };
+  return { etag: reading.etag, rows: reading.rows };
 }
 
 export interface BandRows {
@@ -120,9 +124,11 @@ function describeRows<Row extends object>(
   queryKey: QueryKey,
   list: BandList<Row>,
   collection: BandCollection<Row>,
+  confirmedChanges: ConfirmedChanges,
 ): BandRows {
+  const readKept = () => queryClient.getQueryData<KeptList<Row>>(queryKey);
   const findKept = (key: string): Row | undefined =>
-    queryClient.getQueryData<KeptList<Row>>(queryKey)?.rows.find((row) => list.keyOf(row) === key);
+    readKept()?.rows.find((row) => list.keyOf(row) === key);
   const write = async ({ type, key, modified, changes }: KeptMutation, answer: unknown) => {
     const kept = findKept(key);
     const isDeletion = type === 'delete';
@@ -130,6 +136,8 @@ function describeRows<Row extends object>(
       if (kept !== undefined) await collection.utils.writeDelete(key);
       return;
     }
+    const isGone = type === 'update' && kept === undefined && readKept() !== undefined;
+    if (isGone) throw new Error(`a changed row of ${queryKey.join(' ')} left its list`);
     const answered = selectAnsweredFields(
       answer,
       modified,
@@ -158,6 +166,7 @@ function describeRows<Row extends object>(
     find: (key) => collection.get(key),
     show,
     confirm: async (mutation, answer) => {
+      confirmedChanges.add();
       await write(mutation, answer);
       forgetEtag(queryClient, queryKey);
     },
@@ -173,13 +182,15 @@ function openCollection<Row extends object>(
 ): BandCollection<Row> {
   const queryKey = bandListKey(name);
   const told = reportFailure === undefined ? {} : { reportFailure };
+  const confirmedChanges = countConfirmedChanges();
   queryClient.setQueryDefaults(queryKey, { persister: undefined, meta: told });
   const collection = createCollection(
     queryCollectionOptions({
       id: name,
       queryClient,
       queryKey: [...queryKey],
-      queryFn: async ({ signal }): Promise<KeptList<Row>> => await readRows(signal),
+      queryFn: async ({ signal }): Promise<KeptList<Row>> =>
+        await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal)),
       select: (kept: KeptList<Row>) => kept.rows,
       getKey: list.keyOf,
       refetchOnMount: 'always',
@@ -187,7 +198,7 @@ function openCollection<Row extends object>(
       meta: { ...told, isReadAhead: true },
     }),
   );
-  rowsByName.set(name, describeRows(queryClient, queryKey, list, collection));
+  rowsByName.set(name, describeRows(queryClient, queryKey, list, collection, confirmedChanges));
   const staying = collection.subscribeChanges(() => undefined);
   closings.push(() => {
     staying.unsubscribe();

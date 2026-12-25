@@ -25,6 +25,10 @@ const LOCK_HELD_BY_ANOTHER_TAB: TabLocks = {
   },
 };
 
+function listTries(network: FetchStub): readonly Request[] {
+  return network.calls.filter(({ method }) => method !== 'GET');
+}
+
 function pass(milliseconds: number): Promise<void> {
   return act(async () => {
     await vi.advanceTimersByTimeAsync(milliseconds);
@@ -129,6 +133,19 @@ describe('the changes of the band', () => {
     server.isCut = false;
     phone.changes.noteServerAnswer();
     await vi.waitFor(() => expect(server.sent).toHaveLength(1), { timeout: 500 });
+  });
+
+  it('does not send without a pause while the server answers the reads and the write is cut', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    await pass(100);
+    const triesBefore = listTries(network).length;
+    for (let answer = 0; answer < 50; answer += 1) {
+      phone.changes.noteServerAnswer();
+      await pass(10);
+    }
+    expect(listTries(network).length - triesBefore).toBe(1);
   });
 
   it('sets a change aside after eight answers of 500 in about two minutes, however many cuts came before, and the next one leaves', async () => {

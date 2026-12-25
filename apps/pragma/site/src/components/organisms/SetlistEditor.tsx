@@ -167,8 +167,7 @@ export function SetlistEditor({
     const index = setlistEntries.findIndex((entry) => entry.id === entryId);
     const entry = setlistEntries[index];
     if (entry === undefined) return;
-    const undoBreaks = breakActions.withdrawSong(index);
-    removeEntry.mutate({ setlistId, entryId }, { onError: undoBreaks });
+    removeEntry.mutate({ setlistId, entryId });
     const putBreaksBack = breakActions.rememberPlacement(index);
     removal.present({
       entry,

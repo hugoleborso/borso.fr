@@ -47,7 +47,7 @@ const SIGNED_IN = {
 
 async function renderTasksPage(initialEntry = '/tasks'): Promise<void> {
   render(
-    <BandProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[initialEntry]}>
         <TasksPage />
@@ -198,16 +198,15 @@ describe('the tasks page', () => {
     fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Book it' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
-    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+    expect(await screen.findByText('The server refused a change.')).toBeTruthy();
+    expect(screen.getAllByText('The server refused a change.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(screen.getByText('The server refused a change.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
-    await waitFor(() =>
-      expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull(),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
+    await waitFor(() => expect(screen.queryByText('The server refused a change.')).toBeNull());
   });
 
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {

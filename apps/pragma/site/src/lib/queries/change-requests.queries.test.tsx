@@ -31,7 +31,35 @@ import {
   stubFetch,
 } from './queries.test-utils';
 import { useCreateSong, useDeleteSong, useUpdateSong } from './songs.queries';
+import {
+  useCopyGearItems,
+  useCreateGearItem,
+  useDeleteGearItem,
+  useUpdateGearItem,
+} from './gear-items.queries';
+import { useCreateSession, useDeleteSession, useUpdateSession } from './sessions.queries';
+import {
+  useDeleteSetlistBreak,
+  useInsertSetlistBreak,
+  useRenameSetlistBreak,
+} from './setlist-breaks.queries';
+import {
+  useAddSetlistEntries,
+  useDeleteSetlistEntry,
+  useReorderSetlist,
+  useRestoreSetlistEntry,
+  useUpdateSetlistEntry,
+} from './setlist-entries.queries';
+import {
+  useCreateSetlist,
+  useDeleteSetlist,
+  useLinkSetlistToSession,
+  useRenameSetlist,
+  useUnlinkSetlistFromSession,
+} from './setlists.queries';
+import { useCreateTask, useDeleteTask, useUpdateTask } from './tasks.queries';
 import { useSaveTransitionComment } from './transitions.queries';
+import { useCloseVote, useScoreSong, useSetVoteStatus } from './voting.queries';
 
 const ADA = 'member-1';
 const BOB = 'member-2';
@@ -49,9 +77,70 @@ const SONG = {
 const HOME_FEED = { id: 'feed-1', label: 'home' };
 const WORK_FEED = { id: 'feed-2', label: 'work' };
 
+const CONCERT = {
+  id: 'concert-1',
+  kind: 'concert',
+  date: '2026-12-20T20:00:00.000Z',
+  venue: 'La Java',
+  capacity: 80,
+  preparedConcertId: null,
+  friendsCountPerMember: { [ADA]: 2 },
+};
+const EARLIER_CONCERT = { ...CONCERT, id: 'concert-0', date: '2026-11-20T20:00:00.000Z' };
+const SETLIST = {
+  id: 'set-1',
+  name: 'The evening',
+  kind: 'manual',
+  status: 'voting',
+  songCount: 2,
+  songIds: ['song-1', 'song-2'],
+  sessionIds: ['concert-0'],
+  targetSongCount: 10,
+  sessionPlaces: [{ sessionId: 'concert-0', position: 0 }],
+};
+const PLAIN = { energy: null, keyOverride: null, capo: null, notes: '', lineupOverride: null };
+const OPENER = { id: 'entry-1', setlistId: 'set-1', songId: 'song-1', position: 0, ...PLAIN };
+const PAUSE = { id: 'break-1', setlistId: 'set-1', position: 1, label: 'Bar', songsBefore: 1 };
+const CLOSER = { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 2, ...PLAIN };
+const VOTE = { setlistId: 'set-1', memberId: ADA, songId: 'song-1', points: 2, updatedAt: '2026' };
+const UNPLACED = {
+  isInstalled: false,
+  stageObject: null,
+  model: null,
+  placement: null,
+  note: null,
+};
+const AMP = {
+  ...UNPLACED,
+  id: 'gear-1',
+  sessionId: 'concert-0',
+  label: 'Amp',
+  status: 'have',
+  memberId: ADA,
+  position: 0,
+};
+const TASK = {
+  id: 'task-1',
+  title: 'Strings',
+  notes: 'Nickel',
+  status: 'todo',
+  assigneeId: null,
+  songId: null,
+  sessionId: null,
+  dueDate: null,
+};
+const NEW_ID = expect.any(String);
+
 const ANSWERS: Readonly<Record<string, object>> = {
   ...EMPTY_BAND_ANSWERS,
   '/api/songs': { songs: [SONG] },
+  '/api/sessions': { sessions: [CONCERT, EARLIER_CONCERT] },
+  '/api/setlists': { setlists: [SETLIST] },
+  '/api/setlists/entries': { entries: [OPENER, CLOSER] },
+  '/api/setlists/breaks': { breaks: [PAUSE] },
+  '/api/setlists/votes': { votes: [VOTE] },
+  '/api/gear-items': { items: [AMP] },
+  '/api/tasks': { tasks: [TASK] },
   '/api/instruments': { instruments: [BASS, DRUMS] },
   '/api/members': {
     members: [
@@ -326,6 +415,461 @@ const CASES: readonly Case[] = [
     sent: { route: 'DELETE /api/me/calendar-feeds/feed-1', body: null },
     shown: [{ memberId: ADA, calendarFeeds: [WORK_FEED] }],
   },
+  {
+    request: 'createSession',
+    on: 'a concert',
+    useChange: () => {
+      const { mutateAsync } = useCreateSession();
+      return () =>
+        mutateAsync({
+          id: 'gig',
+          kind: 'concert',
+          date: CONCERT.date,
+          venue: 'Glazart',
+          capacity: 90,
+        });
+    },
+    list: 'sessions',
+    sent: {
+      route: 'POST /api/sessions',
+      body: {
+        id: 'gig',
+        kind: 'concert',
+        date: CONCERT.date,
+        venue: 'Glazart',
+        capacity: 90,
+        friendsCountPerMember: {},
+      },
+    },
+    shown: [CONCERT, EARLIER_CONCERT, { id: 'gig', venue: 'Glazart', capacity: 90 }],
+  },
+  {
+    request: 'createSession',
+    on: 'a practice found among the free slots',
+    useChange: () => {
+      const { mutateAsync } = useCreateSession();
+      return () =>
+        mutateAsync({
+          id: 'practice-1',
+          kind: 'practice',
+          date: CONCERT.date,
+          origin: 'free_slot',
+        });
+    },
+    list: 'sessions',
+    sent: {
+      route: 'POST /api/sessions',
+      body: {
+        id: 'practice-1',
+        kind: 'practice',
+        date: CONCERT.date,
+        preparedConcertId: null,
+        origin: 'free_slot',
+      },
+    },
+    shown: [CONCERT, EARLIER_CONCERT, { id: 'practice-1', kind: 'practice', venue: null }],
+  },
+  {
+    request: 'updateSession',
+    on: 'the room of a concert, beside the friends left as they were',
+    useChange: () => {
+      const { mutateAsync } = useUpdateSession();
+      return () =>
+        mutateAsync({
+          id: 'concert-1',
+          venue: 'La Java',
+          capacity: 120,
+          friendsCountPerMember: { [ADA]: 2 },
+        });
+    },
+    list: 'sessions',
+    sent: { route: 'PUT /api/sessions/concert-1', body: { capacity: 120 } },
+    shown: [{ ...CONCERT, capacity: 120 }, EARLIER_CONCERT],
+  },
+  {
+    request: 'deleteSession',
+    on: 'a concert',
+    useChange: () => {
+      const { mutateAsync } = useDeleteSession();
+      return () => mutateAsync({ id: 'concert-1' });
+    },
+    list: 'sessions',
+    sent: { route: 'DELETE /api/sessions/concert-1', body: null },
+    shown: [EARLIER_CONCERT],
+  },
+  {
+    request: 'createSetlist',
+    on: 'a setlist of a session',
+    useChange: () => {
+      const { mutateAsync } = useCreateSetlist();
+      return () => mutateAsync({ id: 'set-2', name: 'Encore', sessionId: 'concert-0' });
+    },
+    list: 'setlists',
+    sent: {
+      route: 'POST /api/setlists',
+      body: { id: 'set-2', name: 'Encore', sessionId: 'concert-0' },
+    },
+    shown: [
+      SETLIST,
+      {
+        id: 'set-2',
+        name: 'Encore',
+        status: 'locked',
+        sessionPlaces: [{ sessionId: 'concert-0', position: 1 }],
+      },
+    ],
+  },
+  {
+    request: 'createSetlist',
+    on: 'a setlist of no session',
+    useChange: () => {
+      const { mutateAsync } = useCreateSetlist();
+      return () => mutateAsync({ id: 'set-2', name: 'Encore', sessionId: null });
+    },
+    list: 'setlists',
+    sent: { route: 'POST /api/setlists', body: { id: 'set-2', name: 'Encore', sessionId: null } },
+    shown: [SETLIST, { id: 'set-2', sessionIds: [], sessionPlaces: [] }],
+  },
+  {
+    request: 'renameSetlist',
+    on: 'its name',
+    useChange: () => {
+      const { mutateAsync } = useRenameSetlist();
+      return () => mutateAsync({ setlistId: 'set-1', name: 'The night' });
+    },
+    list: 'setlists',
+    sent: { route: 'PUT /api/setlists/set-1', body: { name: 'The night' } },
+    shown: [{ ...SETLIST, name: 'The night' }],
+  },
+  {
+    request: 'deleteSetlist',
+    on: 'a setlist',
+    useChange: () => {
+      const { mutateAsync } = useDeleteSetlist();
+      return () => mutateAsync({ setlistId: 'set-1' });
+    },
+    list: 'setlists',
+    sent: { route: 'DELETE /api/setlists/set-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'linkSetlist',
+    on: 'a second session',
+    useChange: () => {
+      const { mutateAsync } = useLinkSetlistToSession();
+      return () => mutateAsync({ setlistId: 'set-1', sessionId: 'concert-1' });
+    },
+    list: 'setlists',
+    sent: { route: 'POST /api/setlists/set-1/sessions', body: { sessionId: 'concert-1' } },
+    shown: [{ id: 'set-1', sessionIds: ['concert-0', 'concert-1'] }],
+  },
+  {
+    request: 'unlinkSetlist',
+    on: 'its only session',
+    useChange: () => {
+      const { mutateAsync } = useUnlinkSetlistFromSession();
+      return () => mutateAsync({ setlistId: 'set-1', sessionId: 'concert-0' });
+    },
+    list: 'setlists',
+    sent: { route: 'DELETE /api/setlists/set-1/sessions/concert-0', body: null },
+    shown: [{ id: 'set-1', sessionIds: [], sessionPlaces: [] }],
+  },
+  {
+    request: 'addSetlistEntries',
+    on: 'two songs after the last one',
+    useChange: () => {
+      const { mutateAsync } = useAddSetlistEntries();
+      return () =>
+        mutateAsync({ id: 'batch-1', setlistId: 'set-1', songIds: ['song-3', 'song-4'] });
+    },
+    list: 'setlistEntries',
+    sent: {
+      route: 'POST /api/setlists/set-1/entries/batch',
+      body: { songIds: ['song-3', 'song-4'], entryIds: [NEW_ID, NEW_ID] },
+    },
+    shown: [
+      OPENER,
+      CLOSER,
+      { songId: 'song-3', position: 3, notes: '' },
+      { songId: 'song-4', position: 4 },
+    ],
+  },
+  {
+    request: 'updateSetlistEntry',
+    on: 'the note, beside a capo left as it was',
+    useChange: () => {
+      const { mutateAsync } = useUpdateSetlistEntry();
+      return () =>
+        mutateAsync({ setlistId: 'set-1', entryId: 'entry-1', notes: 'Slow', capo: null });
+    },
+    list: 'setlistEntries',
+    sent: { route: 'PUT /api/setlists/set-1/entries/entry-1', body: { notes: 'Slow' } },
+    shown: [{ ...OPENER, notes: 'Slow' }, CLOSER],
+  },
+  {
+    request: 'deleteSetlistEntry',
+    on: 'a song',
+    useChange: () => {
+      const { mutateAsync } = useDeleteSetlistEntry();
+      return () => mutateAsync({ setlistId: 'set-1', entryId: 'entry-1' });
+    },
+    list: 'setlistEntries',
+    sent: { route: 'DELETE /api/setlists/set-1/entries/entry-1', body: null },
+    shown: [CLOSER],
+  },
+  {
+    request: 'restoreSetlistEntry',
+    on: 'a song put back before the last one',
+    useChange: () => {
+      const { mutateAsync } = useRestoreSetlistEntry();
+      return () =>
+        mutateAsync({
+          setlistId: 'set-1',
+          entry: { ...OPENER, id: 'entry-3', notes: 'Slow', lineupOverride: { [ADA]: ['bass'] } },
+          index: 1,
+        });
+    },
+    list: 'setlistEntries',
+    sent: {
+      route: 'POST /api/setlists/set-1/entries',
+      body: {
+        ...PLAIN,
+        id: 'entry-3',
+        songId: 'song-1',
+        notes: 'Slow',
+        lineupOverride: { [ADA]: ['bass'] },
+        index: 1,
+      },
+    },
+    shown: [OPENER, { id: 'entry-3', position: 2, notes: 'Slow' }, { ...CLOSER, position: 3 }],
+  },
+  {
+    request: 'reorderSetlist',
+    on: 'an order that names the break',
+    useChange: () => {
+      const { mutateAsync } = useReorderSetlist();
+      return () => mutateAsync({ setlistId: 'set-1', entryIds: ['entry-2', 'entry-1', 'break-1'] });
+    },
+    list: 'setlistEntries',
+    sent: {
+      route: 'PUT /api/setlists/set-1/reorder',
+      body: { entryIds: ['entry-2', 'entry-1', 'break-1'] },
+    },
+    shown: [
+      { ...OPENER, position: 1 },
+      { ...CLOSER, position: 0 },
+    ],
+  },
+  {
+    request: 'insertSetlistBreak',
+    on: 'a break after the last song',
+    useChange: () => {
+      const { mutateAsync } = useInsertSetlistBreak();
+      return () => mutateAsync({ id: 'break-2', setlistId: 'set-1', afterEntryId: 'entry-2' });
+    },
+    list: 'setlistBreaks',
+    sent: {
+      route: 'POST /api/setlists/set-1/breaks',
+      body: { id: 'break-2', afterEntryId: 'entry-2', label: '' },
+    },
+    shown: [PAUSE, { id: 'break-2', label: '', position: 3 }],
+  },
+  {
+    request: 'renameSetlistBreak',
+    on: 'its label',
+    useChange: () => {
+      const { mutateAsync } = useRenameSetlistBreak();
+      return () => mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle' });
+    },
+    list: 'setlistBreaks',
+    sent: { route: 'PUT /api/setlists/set-1/breaks/break-1', body: { label: 'Raffle' } },
+    shown: [{ ...PAUSE, label: 'Raffle' }],
+  },
+  {
+    request: 'deleteSetlistBreak',
+    on: 'a break',
+    useChange: () => {
+      const { mutateAsync } = useDeleteSetlistBreak();
+      return () => mutateAsync({ setlistId: 'set-1', breakId: 'break-1' });
+    },
+    list: 'setlistBreaks',
+    sent: { route: 'DELETE /api/setlists/set-1/breaks/break-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'scoreSong',
+    on: 'a first score',
+    useChange: () => {
+      const { mutateAsync } = useScoreSong('set-1');
+      return () => mutateAsync({ songId: 'song-2', points: 3 });
+    },
+    list: 'setlistVotes',
+    sent: { route: 'PUT /api/setlists/set-1/votes/song-2', body: { points: 3 } },
+    shown: [VOTE, { memberId: ADA, songId: 'song-2', points: 3 }],
+  },
+  {
+    request: 'scoreSong',
+    on: 'a score taken back',
+    useChange: () => {
+      const { mutateAsync } = useScoreSong('set-1');
+      return () => mutateAsync({ songId: 'song-1', points: 0 });
+    },
+    list: 'setlistVotes',
+    sent: { route: 'PUT /api/setlists/set-1/votes/song-1', body: { points: 0 } },
+    shown: [{ memberId: ADA, songId: 'song-1', points: 0 }],
+  },
+  {
+    request: 'setVoteStatus',
+    on: 'a vote that ends, with the same number of songs',
+    useChange: () => {
+      const { mutateAsync } = useSetVoteStatus('set-1');
+      return () => mutateAsync({ status: 'locked', targetSongCount: 10 });
+    },
+    list: 'setlists',
+    sent: {
+      route: 'PUT /api/setlists/set-1/vote-status',
+      body: { status: 'locked', targetSongCount: null },
+    },
+    shown: [{ ...SETLIST, status: 'locked' }],
+  },
+  {
+    request: 'setVoteStatus',
+    on: 'another number of songs',
+    useChange: () => {
+      const { mutateAsync } = useSetVoteStatus('set-1');
+      return () => mutateAsync({ status: 'voting', targetSongCount: 12 });
+    },
+    list: 'setlists',
+    sent: {
+      route: 'PUT /api/setlists/set-1/vote-status',
+      body: { status: 'voting', targetSongCount: 12 },
+    },
+    shown: [{ ...SETLIST, targetSongCount: 12 }],
+  },
+  {
+    request: 'closeVote',
+    on: 'the songs it keeps in place of those listed',
+    useChange: () => {
+      const { mutateAsync } = useCloseVote('set-1');
+      return () => mutateAsync({ songIds: ['song-3', 'song-1', 'song-4'] });
+    },
+    list: 'setlistEntries',
+    sent: {
+      route: 'POST /api/setlists/set-1/close',
+      body: { songIds: ['song-3', 'song-1', 'song-4'], entryIds: [NEW_ID, NEW_ID, NEW_ID] },
+    },
+    shown: [
+      { songId: 'song-3', position: 0 },
+      { songId: 'song-1', position: 1 },
+      { songId: 'song-4', position: 2 },
+    ],
+  },
+  {
+    request: 'createGearItem',
+    on: 'an item after the last one',
+    useChange: () => {
+      const { mutateAsync } = useCreateGearItem();
+      return () =>
+        mutateAsync({
+          id: 'gear-2',
+          sessionId: 'concert-0',
+          label: 'Cable',
+          status: 'to_find',
+          memberId: null,
+          stageObject: null,
+        });
+    },
+    list: 'gearItems',
+    sent: {
+      route: 'POST /api/gear-items/concert-0',
+      body: { ...UNPLACED, id: 'gear-2', label: 'Cable', status: 'to_find', memberId: null },
+    },
+    shown: [AMP, { id: 'gear-2', label: 'Cable', position: 1 }],
+  },
+  {
+    request: 'updateGearItem',
+    on: 'another holder, sent with the status it goes with',
+    useChange: () => {
+      const { mutateAsync } = useUpdateGearItem();
+      return () =>
+        mutateAsync({ sessionId: 'concert-0', id: 'gear-1', status: 'have', memberId: BOB });
+    },
+    list: 'gearItems',
+    sent: {
+      route: 'PUT /api/gear-items/concert-0/gear-1',
+      body: { status: 'have', memberId: BOB },
+    },
+    shown: [{ ...AMP, memberId: BOB }],
+  },
+  {
+    request: 'updateGearItem',
+    on: 'the label alone',
+    useChange: () => {
+      const { mutateAsync } = useUpdateGearItem();
+      return () => mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp' });
+    },
+    list: 'gearItems',
+    sent: { route: 'PUT /api/gear-items/concert-0/gear-1', body: { label: 'Bass amp' } },
+    shown: [{ ...AMP, label: 'Bass amp' }],
+  },
+  {
+    request: 'deleteGearItem',
+    on: 'an item',
+    useChange: () => {
+      const { mutateAsync } = useDeleteGearItem();
+      return () => mutateAsync({ sessionId: 'concert-0', id: 'gear-1' });
+    },
+    list: 'gearItems',
+    sent: { route: 'DELETE /api/gear-items/concert-0/gear-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'copyGearItems',
+    on: 'the gear of an earlier concert',
+    useChange: () => {
+      const { mutateAsync } = useCopyGearItems();
+      return () => mutateAsync({ sessionId: 'concert-1', fromSessionId: 'concert-0' });
+    },
+    list: 'gearItems',
+    sent: {
+      route: 'POST /api/gear-items/concert-1/copy',
+      body: { fromSessionId: 'concert-0', copies: [{ itemId: 'gear-1', id: NEW_ID }] },
+    },
+    shown: [AMP, { ...AMP, id: NEW_ID, sessionId: 'concert-1' }],
+  },
+  {
+    request: 'createTask',
+    on: 'a task with its title alone',
+    useChange: () => {
+      const { mutateAsync } = useCreateTask();
+      return () => mutateAsync({ id: 'task-2', title: 'Van' });
+    },
+    list: 'tasks',
+    sent: { route: 'POST /api/tasks', body: { ...TASK, id: 'task-2', title: 'Van', notes: '' } },
+    shown: [TASK, { id: 'task-2', title: 'Van', status: 'todo' }],
+  },
+  {
+    request: 'updateTask',
+    on: 'its title, beside notes left as they were',
+    useChange: () => {
+      const { mutateAsync } = useUpdateTask();
+      return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel' });
+    },
+    list: 'tasks',
+    sent: { route: 'PUT /api/tasks/task-1', body: { title: 'Picks' } },
+    shown: [{ ...TASK, title: 'Picks' }],
+  },
+  {
+    request: 'deleteTask',
+    on: 'a task',
+    useChange: () => {
+      const { mutateAsync } = useDeleteTask();
+      return () => mutateAsync({ id: 'task-1' });
+    },
+    list: 'tasks',
+    sent: { route: 'DELETE /api/tasks/task-1', body: null },
+    shown: [],
+  },
 ];
 
 const NO_SCREEN_WRITES_IT = ['PUT /api/mastery/overrides'];
@@ -370,8 +914,14 @@ describe('a change of the band', () => {
 
   beforeEach(() => {
     answer = deferred<Response>();
+    let isWritten = false;
     stub = stubFetch(async (request) => {
-      if (request.method !== 'GET') return (await answer.promise).clone();
+      if (request.method !== 'GET') {
+        const written = (await answer.promise).clone();
+        isWritten = written.ok;
+        return written;
+      }
+      if (isWritten) return await new Promise<never>(() => undefined);
       return jsonResponse(ANSWERS[new URL(request.url).pathname] ?? {});
     });
   });

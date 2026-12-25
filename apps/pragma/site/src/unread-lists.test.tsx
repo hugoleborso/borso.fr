@@ -12,9 +12,6 @@ import {
   jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
-import { sessionKeys } from './lib/queries/sessions.queries';
-import { votingKeys } from './lib/queries/voting.queries';
-import { setlistKeys } from './lib/queries/setlists.queries';
 import { CompositionsPage } from './routes/compos/CompositionsPage';
 import { TasksPage } from './routes/band/TasksPage';
 import { CatalogPage } from './routes/catalog/CatalogPage';
@@ -22,7 +19,6 @@ import { SongDetailPage } from './routes/catalog/SongDetailPage';
 import { SetlistAudiencePage } from './routes/setlists/SetlistAudiencePage';
 import { SetlistVotePage } from './routes/setlists/SetlistVotePage';
 import { VotePage } from './routes/vote/VotePage';
-import { taskKeys } from './lib/queries/tasks.queries';
 import { ConcertGearCard } from './components/organisms/ConcertGearCard';
 import { MemberEditForm } from './components/organisms/MemberEditForm';
 import { SetlistSongPicker } from './components/organisms/SetlistSongPicker';
@@ -80,15 +76,9 @@ const TAKE = {
 const ignore = (): void => undefined;
 
 function keepPractice(queryClient: QueryClient): void {
-  queryClient.setQueryData(sessionKeys.byId(ROW_ID), { session: PRACTICE });
-  queryClient.setQueryData(sessionKeys.list(), { sessions: [PRACTICE] });
+  seedBandList(queryClient, 'sessions', [PRACTICE]);
   seedBandList(queryClient, 'members', []);
   seedBandList(queryClient, 'songs', []);
-}
-
-function keepSetlist(queryClient: QueryClient): void {
-  const setlist = { id: ROW_ID, name: 'Le Petit Bain', kind: null, status: null };
-  queryClient.setQueryData(setlistKeys.detail(ROW_ID), { setlist });
 }
 
 const SETLIST = {
@@ -99,8 +89,14 @@ const SETLIST = {
   sessionIds: [ROW_ID],
   songIds: [],
   songCount: 0,
+  targetSongCount: 12,
+  sessionPlaces: [{ sessionId: ROW_ID, position: 0 }],
 } as const;
 const FRIENDS_CARD = <ConcertFriendsCard session={{ ...PRACTICE, capacity: 100 }} members={[]} />;
+
+function keepSetlist(queryClient: QueryClient): void {
+  seedBandList(queryClient, 'setlists', [SETLIST]);
+}
 
 function keepSetlistEntries(queryClient: QueryClient): void {
   keepSetlist(queryClient);
@@ -112,18 +108,12 @@ function keepSetlistEntries(queryClient: QueryClient): void {
     notes: '',
     lineupOverride: null,
   };
-  queryClient.setQueryData(setlistKeys.entriesOf(ROW_ID), { entries: [entry] });
+  seedBandList(queryClient, 'setlistEntries', [entry]);
 }
 
-function keepVoteBoard(queryClient: QueryClient): void {
-  keepSetlist(queryClient);
-  queryClient.setQueryData(votingKeys.board(ROW_ID), {
-    status: 'voting',
-    targetSongCount: 12,
-    budget: { total: 10, spent: 0, remaining: 10 },
-    tallies: [],
-    lastScoredAt: null,
-  });
+function keepVoteBoard(queryClient: QueryClient, votes: readonly object[] = []): void {
+  seedBandList(queryClient, 'setlists', [{ ...SETLIST, status: 'voting' }]);
+  seedBandList(queryClient, 'setlistVotes', votes);
 }
 
 function keepSong(queryClient: QueryClient): void {
@@ -290,7 +280,7 @@ describe('a list that was never read, with no network', () => {
       'own tasks on the home page',
       <HomePage />,
       (queryClient: QueryClient) => {
-        queryClient.setQueryData(sessionKeys.list(), { sessions: [] });
+        seedBandList(queryClient, 'sessions', []);
         seedBandList(queryClient, 'me', [{ memberId: ROW_ID, firstName: 'Ada' }]);
       },
       'No open task',
@@ -307,7 +297,7 @@ describe('a list that was never read, with no network', () => {
     [
       'own tasks when only the profile is unread',
       <TasksPage />,
-      (queryClient: QueryClient) => queryClient.setQueryData(taskKeys.list(), { tasks: [] }),
+      (queryClient: QueryClient) => seedBandList(queryClient, 'tasks', []),
       'Nothing on my list.',
     ],
     [
@@ -330,13 +320,7 @@ describe('a list that was never read, with no network', () => {
       keepSetlist,
       'Attached to no session',
     ],
-    [
-      'sessions in the list of setlists',
-      <SetlistsPage />,
-      (queryClient: QueryClient) =>
-        queryClient.setQueryData(setlistKeys.list(), { setlists: [SETLIST] }),
-      'Attached to no session',
-    ],
+    ['sessions in the list of setlists', <SetlistsPage />, keepSetlist, 'Attached to no session'],
     ['votes of a setlist', <SetlistVotePage />, keepSetlist, 'Nobody has scored a song yet.'],
     ['vote of a setlist, open or not', <SetlistVotePage />, keepSetlist, 'Open a vote'],
     [
@@ -373,8 +357,8 @@ describe('a list that was never read, with no network', () => {
       'own tasks on the home page while the profile is unread',
       <HomePage />,
       (queryClient: QueryClient) => {
-        queryClient.setQueryData(sessionKeys.list(), { sessions: [] });
-        queryClient.setQueryData(taskKeys.list(), { tasks: [] });
+        seedBandList(queryClient, 'sessions', []);
+        seedBandList(queryClient, 'tasks', []);
       },
       'No open task',
     ],
@@ -437,11 +421,8 @@ describe('a name that was never read', () => {
 
   it('is never replaced by the id of the song in the results of a vote', async () => {
     await renderOffline(<SetlistVotePage />, (queryClient) => {
-      keepVoteBoard(queryClient);
-      queryClient.setQueryData<object>(votingKeys.board(ROW_ID), (board) => ({
-        ...board,
-        tallies: [{ songId: OTHER_ID, points: 3, scores: [] }],
-      }));
+      const vote = { setlistId: ROW_ID, memberId: ROW_ID, songId: OTHER_ID, points: 3 };
+      keepVoteBoard(queryClient, [vote]);
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
     expect(document.body.textContent).not.toContain(OTHER_ID);

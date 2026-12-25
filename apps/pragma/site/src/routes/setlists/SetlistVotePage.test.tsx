@@ -11,6 +11,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { SetlistVotePage } from './SetlistVotePage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const SONGS = ['Take Five', 'So What'].map((title, index) => ({
@@ -20,31 +21,32 @@ const SONGS = ['Take Five', 'So What'].map((title, index) => ({
   deezerAlbumId: null,
   createdAt: '2026-10-01T00:00:00.000Z',
 }));
-const TALLY = {
+const SETLIST = {
+  id: SETLIST_ID,
+  name: 'Concert',
+  status: 'voting',
+  songCount: 0,
+  songIds: [],
+  sessionIds: [],
+  sessionPlaces: [],
+  targetSongCount: 1,
+};
+const VOTE = {
+  setlistId: SETLIST_ID,
+  memberId: 'member-1',
   songId: 'song-0',
   points: 3,
-  voterCount: 1,
-  pointsByMember: { 'member-1': 3 },
-};
-const BOARD = {
-  status: 'voting',
-  targetSongCount: 1,
-  budget: { total: 10, spent: 3, remaining: 7 },
-  lastScoredAt: null,
-  tallies: [TALLY],
+  updatedAt: '2026-10-02T00:00:00.000Z',
 };
 
 function answerVoteApi(request: Request): Response {
   const { pathname } = new URL(request.url);
-  if (pathname === `/api/setlists/${SETLIST_ID}/votes`) return jsonResponse(BOARD);
-  if (pathname === `/api/setlists/${SETLIST_ID}/closing-proposal`)
-    return jsonResponse({ tallies: [TALLY] });
-  if (pathname === `/api/setlists/${SETLIST_ID}`)
-    return jsonResponse({ setlist: { id: SETLIST_ID, name: 'Concert', status: 'voting' } });
+  if (pathname === '/api/setlists/votes') return jsonResponse({ votes: [VOTE] });
+  if (pathname === '/api/setlists') return jsonResponse({ setlists: [SETLIST] });
   if (pathname === '/api/songs') return jsonResponse({ songs: SONGS });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/me') return jsonResponse({ memberId: 'member-1', firstName: 'Hugo' });
-  return new Response(null, { status: 404 });
+  return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
 async function openVotePage(): Promise<HTMLElement> {

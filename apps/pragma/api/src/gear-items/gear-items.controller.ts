@@ -36,7 +36,7 @@ export function buildGearItemsRouter() {
       async (context) => {
         const outcome = await copyGearItems(
           context.req.valid('param').sessionId,
-          context.req.valid('json').fromSessionId,
+          context.req.valid('json'),
         );
         if (outcome.kind === 'not-a-concert') return context.json({ error: 'not-a-concert' }, 404);
         if (outcome.kind === 'gear-not-empty')

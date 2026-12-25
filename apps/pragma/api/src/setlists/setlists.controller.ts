@@ -135,8 +135,7 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistCloseSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { songIds } = context.req.valid('json');
-        const outcome = await closeVote({ setlistId: id, songIds });
+        const outcome = await closeVote({ setlistId: id, ...context.req.valid('json') });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'no-votes') return context.json({ error: 'no-votes' }, 409);

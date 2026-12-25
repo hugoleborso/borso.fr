@@ -19,7 +19,7 @@ import { MutationCacheInFiringOrder } from './mutation-order.setup';
 import { readAgainWhenLeftUnread, waitForKeptChanges } from './outbox-reads.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
 import { signedInMemberKeys } from './queries/signed-in-member.queries';
-import { selectProfileMemberId } from './queries/offline-reading.utils';
+import { selectProfileMemberId } from './queries/signed-in-member.utils';
 import {
   forgetSessionMarker,
   hasSessionMarker,

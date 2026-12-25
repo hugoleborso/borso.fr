@@ -17,6 +17,7 @@ import {
 import { SessionDetailPage } from './SessionDetailPage';
 import { bandListKey } from '../../lib/band/band-lists.core';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const CONCERT = {
   id: 'aaaaaaaa-1111-4111-8111-111111111111',
@@ -40,8 +41,15 @@ const OTHER_SETLIST = {
   name: 'Encores',
   status: null,
   songCount: 2,
-  sessionIds: [],
+  sessionIds: new Array<string>(),
 };
+
+function placeInSessions<Setlist extends { readonly sessionIds: readonly string[] }>(
+  setlist: Setlist,
+) {
+  const sessionPlaces = setlist.sessionIds.map((sessionId) => ({ sessionId, position: 0 }));
+  return { songIds: [], targetSongCount: null, ...setlist, sessionPlaces };
+}
 
 const friendsCount: { current: number } = { current: 0 };
 const sessionSetlists: { current: readonly (typeof SESSION_SETLIST)[] } = { current: [] };
@@ -102,27 +110,27 @@ function answerSessionApi(request: Request): Response {
     ...CONCERT,
     friendsCountPerMember: { 'ffffffff-6666-4666-8666-666666666666': friendsCount.current },
   };
-  if (pathname === `/api/sessions/${CONCERT.id}`) return jsonResponse({ session: concert });
   if (pathname === '/api/sessions') return jsonResponse({ sessions: [concert] });
   if (pathname === '/api/members') return jsonResponse({ members: [] });
   if (pathname === '/api/setlists') {
-    return jsonResponse({ setlists: [...sessionSetlists.current, OTHER_SETLIST] });
+    const others = [OTHER_SETLIST].filter(
+      ({ id }) => !sessionSetlists.current.some((setlist) => setlist.id === id),
+    );
+    return jsonResponse({ setlists: [...sessionSetlists.current, ...others].map(placeInSessions) });
   }
   if (pathname === '/api/tasks') return jsonResponse({ tasks: [CONCERT_TASK] });
   if (pathname === '/api/songs') return jsonResponse({ songs: CONCERT_SONGS });
   if (pathname === '/api/takes') return jsonResponse({ takes: CONCERT_TAKES });
   if (pathname.endsWith('/comments')) return jsonResponse({ comments: [] });
-  if (pathname === `/api/gear-items/${CONCERT.id}`) {
-    return jsonResponse({ items: CONCERT_GEAR, copySource: null });
-  }
-  if (pathname.includes('setlists')) return jsonResponse({ setlists: sessionSetlists.current });
-  return new Response(null, { status: 404 });
+  if (pathname === '/api/gear-items') return jsonResponse({ items: CONCERT_GEAR });
+  const empty = EMPTY_BAND_ANSWERS[pathname];
+  return empty === undefined ? new Response(null, { status: 404 }) : jsonResponse(empty);
 }
 
 function renderSessionPage(search = ''): QueryClient {
   const queryClient = createIsolatedQueryClient();
   render(
-    <BandProvider client={queryClient}>
+    <BandProvider isSendingChanges client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT.id}${search}`]}>
         <Routes>
@@ -349,9 +357,10 @@ describe('the concert page', () => {
     );
     renderSessionPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    fireEvent.change(await screen.findByLabelText('Venue'), { target: { value: 'Glazart' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
   });
 });
@@ -432,17 +441,22 @@ function entryOf(setlistId: string, songId: string, position: number) {
   return { id: `${setlistId}-${songId}`, setlistId, songId, position, energy: null };
 }
 
-const ENTRIES_BY_SETLIST_PATH: Readonly<Record<string, readonly unknown[]>> = {
-  [`/api/setlists/${OWN_PRACTICE_SETLIST.id}/entries`]: [
-    entryOf(OWN_PRACTICE_SETLIST.id, 's1', 0),
-    entryOf(OWN_PRACTICE_SETLIST.id, 's2', 1),
-  ],
-  [`/api/setlists/${SHARED_CONCERT_SETLIST.id}/entries`]: [
-    entryOf(SHARED_CONCERT_SETLIST.id, 's2', 1),
-    entryOf(SHARED_CONCERT_SETLIST.id, 's3', 0),
-  ],
+const PRACTICE_ENTRIES = [
+  entryOf(OWN_PRACTICE_SETLIST.id, 's1', 0),
+  entryOf(OWN_PRACTICE_SETLIST.id, 's2', 1),
+  entryOf(SHARED_CONCERT_SETLIST.id, 's2', 1),
+  entryOf(SHARED_CONCERT_SETLIST.id, 's3', 0),
+  ...CONCERT_SETLISTS.flatMap(({ id, songIds }) =>
+    songIds.map((songId, position) => entryOf(id, songId, position)),
+  ),
+];
+const PRACTICE_ANSWERS: Readonly<Record<string, object>> = {
+  ...EMPTY_BAND_ANSWERS,
+  '/api/members': { members: [] },
+  '/api/songs': { songs: PRACTICE_SONGS },
+  '/api/setlists/entries': { entries: PRACTICE_ENTRIES },
 };
-const practiceSetlists: { current: readonly unknown[] } = { current: [] };
+const practiceSetlists: { current: readonly { sessionIds: string[] }[] } = { current: [] };
 const preparedConcertId: { current: string | null } = { current: null };
 
 interface RecordedWrite {
@@ -468,22 +482,18 @@ function answerPracticeApi(writes: RecordedWrite[]) {
       }
       return jsonResponse({ entries: [] }, 201);
     }
-    if (pathname === `/api/sessions/${PRACTICE.id}`) {
-      return jsonResponse({
-        session: { ...PRACTICE, preparedConcertId: preparedConcertId.current },
-      });
-    }
+    const isListOfTheBand = pathname in PRACTICE_ANSWERS;
+    if (writes.length > 0 && isListOfTheBand) return await new Promise<never>(() => undefined);
     if (pathname === '/api/sessions') {
-      return jsonResponse({ sessions: [PRACTICE, OLD_CONCERT, RECENT_CONCERT] });
+      const practice = { ...PRACTICE, preparedConcertId: preparedConcertId.current };
+      return jsonResponse({ sessions: [practice, OLD_CONCERT, RECENT_CONCERT] });
     }
-    if (pathname === '/api/members') return jsonResponse({ members: [] });
-    if (pathname === '/api/setlists') return jsonResponse({ setlists: CONCERT_SETLISTS });
-    if (pathname === '/api/songs') return jsonResponse({ songs: PRACTICE_SONGS });
-    if (pathname.includes('by-session'))
-      return jsonResponse({ setlists: practiceSetlists.current });
-    const setlistEntries = ENTRIES_BY_SETLIST_PATH[pathname];
-    if (setlistEntries !== undefined) return jsonResponse({ entries: setlistEntries });
-    return new Response(null, { status: 404 });
+    if (pathname === '/api/setlists') {
+      const setlists = [...practiceSetlists.current, ...CONCERT_SETLISTS].map(placeInSessions);
+      return jsonResponse({ setlists });
+    }
+    const answer = PRACTICE_ANSWERS[pathname];
+    return answer === undefined ? new Response(null, { status: 404 }) : jsonResponse(answer);
   };
 }
 
@@ -494,7 +504,7 @@ function ShownAddress(): JSX.Element {
 
 function renderPracticePage(search = ''): void {
   render(
-    <BandProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}${search}`]}>
         <Routes>
@@ -553,6 +563,7 @@ describe('the practice page', () => {
     renderPracticePage();
     fireEvent.click(await screen.findByRole('button', { name: 'Order songs' }));
     const address = (await screen.findByTestId('address')).textContent;
+    await waitFor(() => expect(writes).toHaveLength(3));
     const newSetlistId = readChosenSetlistId(writes[0]?.body);
     expect(address).toBe(`/setlists/${newSetlistId}/order?back=%2Fsessions%2F${PRACTICE.id}`);
     expect(writes).toEqual([
@@ -586,14 +597,11 @@ describe('the practice page', () => {
     expect(screen.queryByRole('link', { name: 'Open the setlist' })).toBeNull();
   });
 
-  it('asks for no gear, since only a concert holds a gear list', async () => {
+  it('shows no gear, since only a concert holds a gear list', async () => {
     renderPracticePage();
     fireEvent.click(await screen.findByRole('tab', { name: 'Details' }));
     await screen.findByText('Prepared concert');
-    const gearReads = (stub?.calls ?? []).filter((request) =>
-      new URL(request.url).pathname.startsWith('/api/gear-items/'),
-    );
-    expect(gearReads).toStrictEqual([]);
+    expect(screen.queryByRole('link', { name: /^Gear/ })).toBeNull();
   });
 
   it('pools the songs of the picked concerts and saves the ticked ones as its songs', async () => {

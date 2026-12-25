@@ -43,6 +43,7 @@ export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/setlists/entries': { entries: [] },
   '/api/setlists/breaks': { breaks: [] },
   '/api/setlists/votes': { votes: [] },
+  '/api/songs': { songs: [] },
   '/api/transition-comments': { comments: [] },
   '/api/members': { members: [{ id: MEMBER_ID, firstName: 'Anna' }] },
   '/api/members/instruments': { memberInstruments: [] },

@@ -173,7 +173,7 @@ export function selectAnsweredFields(
   isSameRow: (candidate: object) => boolean,
 ): Record<string, unknown> {
   if (typeof body !== 'object' || body === null) return {};
-  const nested: readonly unknown[] = Object.values(body);
+  const nested: readonly unknown[] = Object.values(body).flat();
   const candidates = [body, ...nested];
   const answered = candidates.find(
     (candidate): candidate is object =>

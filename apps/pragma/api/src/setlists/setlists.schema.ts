@@ -161,9 +161,12 @@ export const setlistVoteScoreSchema = z.object({
   points: z.number().int().min(0).max(MAX_POINTS_PER_SONG),
 });
 
-export const setlistCloseSchema = z.object({
-  songIds: z.array(z.guid()).min(1),
-});
+export const setlistCloseSchema = z
+  .object({
+    songIds: z.array(z.guid()).min(1),
+    entryIds: z.array(z.guid()).refine(hasNoDuplicate).optional(),
+  })
+  .refine(isEveryEntryNamed);
 
 export const setlistSongParamSchema = z.object({
   id: z.guid(),

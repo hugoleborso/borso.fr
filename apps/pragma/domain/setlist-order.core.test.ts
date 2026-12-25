@@ -9,7 +9,7 @@ import {
   placeBreakAfter,
   type SetlistItem,
   selectNextItemPosition,
-} from './setlist-break.core';
+} from './setlist-order.core';
 
 const SONG_A: SetlistItem = { id: 'a', kind: 'song', position: 0 };
 const PAUSE: SetlistItem = { id: 'p', kind: 'break', position: 1 };

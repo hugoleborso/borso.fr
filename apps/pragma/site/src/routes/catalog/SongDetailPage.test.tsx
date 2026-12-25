@@ -68,6 +68,10 @@ const SETLISTS = [
     sessionIds: [],
   },
 ];
+const SETLIST_ENTRIES = [
+  { id: 'entry-1', setlistId: 'setlist-1', songId: 'song-1', position: 0 },
+  { id: 'entry-2', setlistId: 'setlist-2', songId: 'song-2', position: 0 },
+];
 const OVERVIEW = {
   today: '2026-10-28',
   queue: [],
@@ -123,6 +127,7 @@ function answerSongApi(
   if (pathname === `/api/songs/${SONG.id}/preview`)
     return jsonResponse({ previewUrl: PREVIEW_URL });
   if (pathname === '/api/setlists') return jsonResponse({ setlists: SETLISTS });
+  if (pathname === '/api/setlists/entries') return jsonResponse({ entries: SETLIST_ENTRIES });
   if (pathname === '/api/me') return jsonResponse({ memberId: 'member-1', firstName: 'Hugo' });
   if (pathname === '/api/studies/overview') return jsonResponse(OVERVIEW);
   if (pathname === '/api/members') {

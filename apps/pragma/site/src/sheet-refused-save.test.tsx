@@ -63,6 +63,7 @@ const SONG = {
 };
 const ENTRY = {
   id: 'entry-1',
+  setlistId: 'setlist-1',
   songId: SONG.id,
   position: 0,
   lineupOverride: null,
@@ -83,7 +84,8 @@ const ANSWER_BY_PATH: Readonly<Record<string, unknown>> = {
   '/api/songs': { songs: [SONG] },
   '/api/sessions': { sessions: [] },
   '/api/setlists': { setlists: [] },
-  '/api/setlists/setlist-1/entries': { entries: [ENTRY] },
+  '/api/setlists/entries': { entries: [ENTRY] },
+  '/api/setlists/breaks': { breaks: [] },
   '/api/transition-comments': { comments: [] },
   '/api/me': { memberId: MEMBER.id, firstName: 'Ada', calendarFeeds: [], phone: null, email: null },
 };
@@ -145,6 +147,7 @@ const SHEETS: readonly {
     drawn: <TasksPage />,
     refuse: async () => {
       await openRow(/^Book the room/);
+      fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Book it' } });
       press('Save');
     },
   },

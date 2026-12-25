@@ -1,30 +1,26 @@
 /** @Feature sessions */
 
+import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
+import { eq, useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRow } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import {
-  type QueryClient,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { replaceChangedFields, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+  buildGearCopies,
+  type GearCopySource,
+  selectCopySource,
+  selectNextGearPosition,
+} from './gear-items.utils';
 
-const GEAR_ITEMS_WRITE_SCOPE = { id: 'gear-items-writes' } as const;
+export type GearItemRecord = BandRow<'gearItems'>;
 
-export const gearItemKeys = {
-  all: ['gear-items'] as const,
-  checklist: (sessionId: string) => [...gearItemKeys.all, 'checklist', sessionId] as const,
-};
-
-export type GearChecklist = InferResponseType<
-  (typeof api.api)['gear-items'][':sessionId']['$get'],
-  200
->;
-export type GearItemRecord = GearChecklist['items'][number];
+export interface GearChecklist {
+  readonly items: readonly GearItemRecord[];
+  readonly copySource: GearCopySource | null;
+}
 
 export interface GearItemCreation {
   readonly sessionId: string;
@@ -39,183 +35,96 @@ export type GearItemChange = { readonly sessionId: string; readonly id: string }
   Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>
 >;
 
-interface ChecklistSnapshot {
-  readonly sessionId: string;
-  readonly previous: GearChecklist | undefined;
+function buildChecklist(
+  concert: BandRow<'sessions'> | undefined,
+  sessions: readonly BandRow<'sessions'>[],
+  gear: readonly GearItemRecord[],
+): GearChecklist | undefined {
+  if (concert?.kind !== CONCERT_KIND) return undefined;
+  return {
+    items: gear.filter((item) => item.sessionId === concert.id),
+    copySource: selectCopySource(sessions, gear, concert),
+  };
 }
 
-async function throwUnlessSuccessful(
-  response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
-  label: string,
-): Promise<void> {
-  if (isResponseSuccessful(response)) return;
-  throw new ApiError(
-    response.status,
-    `${label} ${String(response.status)}`,
-    await readErrorBody(response),
+// @FollowsBlueprint query-band-read
+export function useGearChecklist(sessionId: string) {
+  const { collections } = readBand();
+  const { data: gear } = useLiveQuery((query) =>
+    query
+      .from({ item: collections.gearItems })
+      .orderBy(({ item }) => item.position)
+      .orderBy(({ item }) => item.label)
+      .orderBy(({ item }) => item.id),
+  );
+  const { data: sessions } = useLiveQuery((query) => query.from({ session: collections.sessions }));
+  const { data: concert } = useLiveQuery((query) =>
+    query
+      .from({ session: collections.sessions })
+      .where(({ session }) => eq(session.id, sessionId))
+      .findOne(),
+  );
+  return useBandRow(
+    ['gearItems', 'sessions'],
+    useMemo(() => buildChecklist(concert, sessions, gear), [concert, sessions, gear]),
+    sessionId,
   );
 }
 
-function settleChecklist(
-  queryClient: QueryClient,
-  sessionId: string,
-  rewrite: (items: readonly GearItemRecord[]) => GearItemRecord[],
-): void {
-  writeKeepingStaleness<GearChecklist>(queryClient, gearItemKeys.checklist(sessionId), (old) =>
-    old === undefined ? old : { ...old, items: rewrite(old.items) },
-  );
-}
-
-async function writeChecklist(
-  queryClient: QueryClient,
-  sessionId: string,
-  rewrite: (items: readonly GearItemRecord[]) => GearItemRecord[],
-): Promise<ChecklistSnapshot> {
-  const key = gearItemKeys.checklist(sessionId);
-  await queryClient.cancelQueries({ queryKey: key });
-  const previous = queryClient.getQueryData<GearChecklist>(key);
-  settleChecklist(queryClient, sessionId, rewrite);
-  return { sessionId, previous };
-}
-
-function restoreChecklist(queryClient: QueryClient, snapshot: ChecklistSnapshot | undefined): void {
-  if (snapshot?.previous === undefined) return;
-  writeKeepingStaleness(queryClient, gearItemKeys.checklist(snapshot.sessionId), snapshot.previous);
-}
-
-function nextPosition(items: readonly GearItemRecord[]): number {
-  return items.reduce((highest, item) => Math.max(highest, item.position + 1), 0);
-}
-
-// @FollowsBlueprint query-module
-export function gearChecklistQueryOptions(sessionId: string) {
-  return queryOptions({
-    queryKey: gearItemKeys.checklist(sessionId),
-    queryFn: async () => {
-      const response = await api.api['gear-items'][':sessionId'].$get({ param: { sessionId } });
-      if (!response.ok) {
-        throw new ApiError(response.status, `gear ${String(response.status)}`, null);
-      }
-      return response.json();
-    },
-  });
-}
-
-// @FollowsBlueprint query-module
-export function useGearChecklist(sessionId: string, isEnabled = true) {
-  return useQuery({ ...gearChecklistQueryOptions(sessionId), enabled: isEnabled });
-}
-
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useCreateGearItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: GEAR_ITEMS_WRITE_SCOPE,
-    mutationKey: gearItemKeys.all,
-    mutationFn: async ({ sessionId, ...item }: GearItemCreation) => {
-      const response = await api.api['gear-items'][':sessionId'].$post({
-        param: { sessionId },
-        json: item,
-      });
-      await throwUnlessSuccessful(response, 'create gear item');
-      return response.json();
-    },
-    onMutate: async ({ sessionId, ...item }) =>
-      await writeChecklist(queryClient, sessionId, (items) => [
-        ...items.filter((listed) => listed.id !== item.id),
-        { ...UNPLACED_GEAR, ...item, sessionId, position: nextPosition(items) },
-      ]),
-    onSuccess: (data, variables) => {
-      if (!('item' in data)) return;
-      settleChecklist(queryClient, variables.sessionId, (items) =>
-        settleTemporaryEntity(items, variables.id, data.item),
-      );
-    },
-    onError: (_error, _variables, context) => {
-      restoreChecklist(queryClient, context);
-    },
-  });
+  const { gearItems } = readBand().collections;
+  return useBandChange((item: GearItemCreation) =>
+    changeBand('createGearItem', () => {
+      const position = selectNextGearPosition(gearItems.toArray, item.sessionId);
+      gearItems.insert({ ...UNPLACED_GEAR, ...item, position });
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateGearItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: GEAR_ITEMS_WRITE_SCOPE,
-    mutationKey: gearItemKeys.all,
-    mutationFn: async ({ sessionId, id, ...change }: GearItemChange) => {
-      const response = await api.api['gear-items'][':sessionId'][':id'].$put({
-        param: { sessionId, id },
-        json: change,
-      });
-      await throwUnlessSuccessful(response, 'update gear item');
-      return response.json();
-    },
-    onMutate: async ({ sessionId, id, ...change }) =>
-      await writeChecklist(queryClient, sessionId, (items) =>
-        replaceEntityById(items, id, (item) => ({ ...item, ...change })),
-      ),
-    onSuccess: (data, { sessionId, id, ...change }) => {
-      if (!('item' in data)) return;
-      settleChecklist(queryClient, sessionId, (items) =>
-        replaceEntityById(items, id, (item) => replaceChangedFields(item, data.item, change)),
-      );
-    },
-    onError: (_error, { sessionId, id, ...change }, context) => {
-      const previous = context?.previous?.items.find((item) => item.id === id);
-      if (previous === undefined) return;
-      settleChecklist(queryClient, sessionId, (items) =>
-        replaceEntityById(items, id, (item) => replaceChangedFields(item, previous, change)),
-      );
-    },
-  });
+  const { gearItems } = readBand().collections;
+  return useBandChange(({ sessionId: _sessionId, id, ...patch }: GearItemChange) =>
+    changeBandRow('updateGearItem', 'gearItems', id, {
+      patch,
+      draw: () => {
+        gearItems.update(id, (item) => {
+          Object.assign(item, patch);
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteGearItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: GEAR_ITEMS_WRITE_SCOPE,
-    mutationKey: gearItemKeys.all,
-    mutationFn: async ({ sessionId, id }: { readonly sessionId: string; readonly id: string }) => {
-      const response = await api.api['gear-items'][':sessionId'][':id'].$delete({
-        param: { sessionId, id },
-      });
-      await throwUnlessSuccessful(response, 'delete gear item');
-      return response.json();
-    },
-    onMutate: async ({ sessionId, id }) =>
-      await writeChecklist(queryClient, sessionId, (items) =>
-        items.filter((item) => item.id !== id),
-      ),
-    onError: (_error, _variables, context) => {
-      restoreChecklist(queryClient, context);
-    },
-  });
+  const { gearItems } = readBand().collections;
+  return useBandChange(({ id }: { readonly sessionId: string; readonly id: string }) =>
+    changeBand('deleteGearItem', () => {
+      const isListed = gearItems.has(id);
+      if (isListed) gearItems.delete(id);
+    }),
+  );
 }
 
+interface GearCopy {
+  readonly sessionId: string;
+  readonly fromSessionId: string;
+}
+
+// @FollowsBlueprint query-band-change
 export function useCopyGearItems() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: GEAR_ITEMS_WRITE_SCOPE,
-    mutationKey: gearItemKeys.all,
-    mutationFn: async ({
-      sessionId,
-      fromSessionId,
-    }: {
-      readonly sessionId: string;
-      readonly fromSessionId: string;
-    }) => {
-      const response = await api.api['gear-items'][':sessionId'].copy.$post({
-        param: { sessionId },
-        json: { fromSessionId },
-      });
-      await throwUnlessSuccessful(response, 'copy gear items');
-      return response.json();
-    },
-    onSuccess: (data, variables) => {
-      if (!('items' in data)) return;
-      settleChecklist(queryClient, variables.sessionId, () => data.items);
-    },
+  const { gearItems, members } = readBand().collections;
+  return useBandChange(({ sessionId, fromSessionId }: GearCopy) => {
+    const memberIds = new Set(members.toArray.map((member) => member.id));
+    const copies = buildGearCopies(gearItems.toArray, { fromSessionId, sessionId, memberIds });
+    return changeBand(
+      'copyGearItems',
+      () => {
+        for (const { copy } of copies) gearItems.insert(copy);
+      },
+      { fromSessionId, copies: copies.map(({ itemId, copy }) => ({ itemId, id: copy.id })) },
+    );
   });
 }

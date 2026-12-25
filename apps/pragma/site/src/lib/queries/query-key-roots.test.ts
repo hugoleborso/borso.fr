@@ -72,11 +72,8 @@ describe('the API roots each site query reads', () => {
       keyRoots: ['free-slots'],
       apiReads: ['free-slots'],
     });
-    expect(modules.find((module) => module.name === 'setlist-entries')?.keyRoots).toStrictEqual([
-      'setlists',
-    ]);
-    expect(modules.find((module) => module.name === 'voting')?.apiReads).toStrictEqual([
-      'setlists',
+    expect(modules.find((module) => module.name === 'concert-draw')?.keyRoots).toStrictEqual([
+      'concert-registrations',
     ]);
   });
 

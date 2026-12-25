@@ -4,21 +4,18 @@ import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
-import { act } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.client';
 import { ABSENCE_DELAY_MS } from './member-presence.adapter';
 import { bandRowsStorage } from './band/band-rows.adapter';
 import { bandListKey } from './band/band-lists.core';
-import { readBandStatus } from './band/band.setup';
+import { readBandStatus, startBand, stopBand } from './band/band.setup';
+import { seedBandList } from './band/band-start.test-utils';
 import { noteLastSync, readLastSync } from './band/last-sync.adapter';
 import { createFakeRecordDatabase } from './fake-record-database.test-utils';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { concertRegistrationKeys } from './queries/concert-registrations.queries';
-import { setlistKeys } from './queries/setlists.queries';
-import { useOfflineReading } from './queries/offline-reading.queries';
-import { type MountedTree, mountWithClient } from './queries/queries.test-utils';
 import { songKeys } from './queries/songs.queries';
 import {
   queryCachePersistOptions,
@@ -31,6 +28,7 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 
+const SETLISTS = bandListKey('setlists');
 const SONGS_READ = [...songKeys.all, 'list'] as const;
 const songRead = (id: string) => [...songKeys.all, 'byId', id] as const;
 
@@ -262,27 +260,20 @@ function describeRequests(): string {
     .join('\n');
 }
 
-function OpenApp(): null {
-  useOfflineReading();
-  return null;
-}
-
 describe('what the phone keeps for the evening', () => {
-  let app: MountedTree | null = null;
-
   beforeEach(async () => {
     vi.useFakeTimers();
     window.dispatchEvent(new Event('pointerdown'));
     rememberSessionMarker();
     answerWith(200, {});
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
-    queryClient.setQueryData(setlistKeys.list(), { setlists: [] });
-    app = mountWithClient(queryClient, <OpenApp />);
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    seedBandList(queryClient, 'setlists', []);
+    void startBand(queryClient, 'member-1');
+    await vi.advanceTimersByTimeAsync(1_000);
   });
 
   afterEach(() => {
-    app?.unmount();
+    stopBand();
     vi.unstubAllGlobals();
     queryClient.clear();
     localStorage.clear();
@@ -295,18 +286,18 @@ describe('what the phone keeps for the evening', () => {
 
   it('is read again once a change made it outdated, though no screen shows it', async () => {
     vi.mocked(fetch).mockClear();
-    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    void queryClient.invalidateQueries({ queryKey: SETLISTS });
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(describeRequests()).toContain('/api/setlists');
   });
 
   it('is read again by itself once the network answers, though no screen shows it and other reads went through', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
-    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(queryClient.getQueryState(setlistKeys.list())?.status).toBe('error');
+    void queryClient.invalidateQueries({ queryKey: SETLISTS });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(queryClient.getQueryState(SETLISTS)?.status).toBe('error');
     answerWith(200, {});
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(describeRequests()).toContain('/api/setlists');
   });
 });
@@ -360,7 +351,7 @@ describe('a poor signal that cuts the same read again and again', () => {
     const signal = { isCut: false };
     const startedAt: number[] = [];
     const observer = new QueryObserver(queryClient, {
-      queryKey: setlistKeys.list(),
+      queryKey: SETLISTS,
       queryFn: () => {
         startedAt.push(Date.now());
         return signal.isCut
@@ -460,7 +451,7 @@ describe('how long a read stays fresh', () => {
 
   it('keeps a setlist five minutes too, because a change another member makes now arrives as an invalidation', () => {
     expect(
-      queryClient.defaultQueryOptions({ queryKey: setlistKeys.entriesOf('setlist-1') }).staleTime,
+      queryClient.defaultQueryOptions({ queryKey: bandListKey('setlistEntries') }).staleTime,
     ).toBe(300_000);
   });
 });

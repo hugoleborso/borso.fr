@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
-import { countSongsBefore, placeBreakAfter, type SetlistItem } from './setlist-break.core';
+import { countSongsBefore, placeBreakAfter, type SetlistItem } from '@domain/setlist-order.core';
 import {
   deleteBreakWithin,
   findBreakWithin,

@@ -13,16 +13,24 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
-import { setlistKeys } from '../../lib/queries/setlists.queries';
 import { SetlistEditorPage } from './SetlistEditorPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import { seedBandList } from '../../lib/band/band-start.test-utils';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const TAKE_FIVE_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
 const SO_WHAT_ID = 'cccccccc-3333-4333-8333-333333333333';
 
-const SETLIST = { id: SETLIST_ID, name: 'Concert', status: null };
+const SETLIST = {
+  id: SETLIST_ID,
+  name: 'Concert',
+  status: 'locked',
+  songCount: 2,
+  songIds: [],
+  sessionIds: [],
+  sessionPlaces: [],
+};
 
 function song(id: string, title: string, artist: string, tonalityStart: string | null) {
   return {
@@ -65,10 +73,11 @@ function stubSetlistApi(
   const stub = stubFetch(async (request) => {
     if (request.method !== 'GET') return await answerWrite(request);
     const path = new URL(request.url).pathname;
-    if (path === `/api/setlists/${SETLIST_ID}`) return jsonResponse({ setlist: SETLIST });
-    if (path === `/api/setlists/${SETLIST_ID}/entries`) return jsonResponse({ entries: ENTRIES });
+    if (path === '/api/setlists') return jsonResponse({ setlists: [SETLIST] });
+    if (path === '/api/setlists/entries') return jsonResponse({ entries: ENTRIES });
     if (path === '/api/songs') return jsonResponse({ songs: SONGS });
-    return jsonResponse({ error: 'not-stubbed' }, 404);
+    if (path === '/api/members') return jsonResponse({ members: [] });
+    return jsonResponse(EMPTY_BAND_ANSWERS[path] ?? {});
   });
   activeStubs.push(stub);
 }
@@ -79,7 +88,7 @@ function isWrite({ method }: Request): boolean {
 
 function renderEditorPage(client = createIsolatedQueryClient()): void {
   render(
-    <BandProvider client={client}>
+    <BandProvider isSendingChanges client={client}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
@@ -155,7 +164,7 @@ describe('the setlist editor page', () => {
     fireEvent.change(key, { target: { value: 'Dm' } });
     fireEvent.blur(key);
     expect(
-      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+      await screen.findAllByText('The server refused a change.', undefined, {
         timeout: 5_000,
       }),
     ).toHaveLength(1);
@@ -212,7 +221,7 @@ describe('the setlist editor page', () => {
     await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3_000 });
     expect(sent[1]).toStrictEqual({ capo: 2 });
     await flushTasks();
-    expect(screen.getByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(screen.getByText('The server refused a change.')).toBeTruthy();
   });
 
   it('keeps the song sheet open over a note not saved when another member removes the song', async () => {
@@ -223,7 +232,7 @@ describe('the setlist editor page', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
     fireEvent.change(within(sheet).getByLabelText('Notes'), { target: { value: 'Slow intro' } });
     act(() => {
-      client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES.slice(1) });
+      seedBandList(client, 'setlistEntries', ENTRIES.slice(1));
     });
     await within(sheet).findByText(/Not saved/, undefined, { timeout: 5_000 });
     expect(sheet.isConnected).toBe(true);
@@ -237,7 +246,7 @@ describe('the setlist editor page', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
     fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
     expect(
-      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+      await screen.findAllByText('The server refused a change.', undefined, {
         timeout: 5_000,
       }),
     ).toHaveLength(1);
@@ -257,22 +266,16 @@ describe('the setlist editor page', () => {
     });
     fireEvent.click(within(sheet).getByRole('tab', { name: /Lineup/ }));
     answer.resolve(jsonResponse({ error: 'invalid' }, 422));
-    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(await screen.findByText('The server refused a change.')).toBeTruthy();
     expect(screen.queryByText('Not saved')).toBeNull();
   });
 
-  it('tells a refresh answered 404 while the page still shows the saved setlist', async () => {
+  it('says that the setlist cannot be found once another member deleted it', async () => {
+    stubSetlistApi();
     const client = createIsolatedQueryClient();
-    client.setQueryData(setlistKeys.detail(SETLIST_ID), { setlist: SETLIST });
-    client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES });
-    seedBandList(client, 'songs', SONGS);
-    const stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'gone' }, 404)));
-    activeStubs.push(stub);
     renderEditorPage(client);
-    void client.invalidateQueries({ queryKey: setlistKeys.detail(SETLIST_ID) });
     expect(await screen.findByText('Take Five')).toBeTruthy();
-    expect(
-      await screen.findByText('Something on this page cannot be found. It may have been deleted.'),
-    ).toBeTruthy();
+    act(() => seedBandList(client, 'setlists', []));
+    expect(await screen.findByText('This setlist cannot be found.')).toBeTruthy();
   });
 });

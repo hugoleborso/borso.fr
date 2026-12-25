@@ -14,7 +14,6 @@ import {
   readStoredBallotToken,
   writeBallotToken,
 } from '../ballot-token.adapter';
-import { setlistKeys } from './setlists.queries';
 import {
   addSuggestedSongToPool,
   applyVoteToState,
@@ -31,6 +30,8 @@ import { writeKeepingStaleness } from './cache-write.queries';
 const AUDIENCE_WRITE_SCOPE = { id: 'audience-writes' } as const;
 
 const BALLOT_REJECTED_STATUS = 401;
+
+const SETLISTS_OF_THE_BAND = ['setlists'] as const;
 
 export const audienceKeys = {
   all: ['audience'] as const,
@@ -293,7 +294,7 @@ export function useRoundHistory(sessionId: string, isEnabled = true) {
         queryClient.getQueryData<RoundHistoryCache>(audienceKeys.rounds(sessionId)),
       );
       if (isFreshlySettled) {
-        await queryClient.invalidateQueries({ queryKey: setlistKeys.bySessionId(sessionId) });
+        await queryClient.invalidateQueries({ queryKey: SETLISTS_OF_THE_BAND });
       }
       return fetched;
     },
