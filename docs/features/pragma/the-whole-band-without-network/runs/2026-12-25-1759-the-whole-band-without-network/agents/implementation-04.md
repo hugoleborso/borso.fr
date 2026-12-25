@@ -13,7 +13,7 @@ artifacts:
   - apps/pragma/browser/restart.browser.test.ts
 ---
 
-**Checked:** 1,920 core tests and 709 end-to-end tests pass on the files the change touches, before a last edit that only moved helpers inside four test files. After that edit the 246 tests of the band folder, the saved copy and the concert walk pass, and so do the six browser tests in Chromium. Typecheck, oxlint, oxfmt and knip are clean.
+**Checked:** 1,920 core tests and 709 end-to-end tests pass on the files the change touches, before a last edit that touched four test files only: helpers moved, and one test added. After that edit the 247 tests of the band folder, the saved copy and the concert walk pass, and so do the six browser tests in Chromium. Typecheck, oxlint, oxfmt and knip are clean.
 
 **Settled:** the hand-over holds in Chromium, on real IndexedDB. Four changes left in the earlier outbox, put back there as if the app had closed before their removal, left once each, in order, under their old keys.
 

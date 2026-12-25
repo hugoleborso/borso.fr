@@ -153,6 +153,23 @@ describe('the changes the earlier version left waiting', () => {
     expect(server.sent.map(({ key }) => key)).toEqual(['first', 'second']);
   });
 
+  it('do not leave again when the notes say they were answered, or overtaken by a later change', async () => {
+    const answered = buildSongChange('answered');
+    const overtaken = buildSongChange('overtaken', { path: '/api/songs/song-2' });
+    leaveWaiting(answered, overtaken);
+    localStorage.setItem('pragma.outbox-gone.songs', JSON.stringify([answered]));
+    localStorage.setItem(
+      'pragma.outbox-left.songs',
+      JSON.stringify([{ ...overtaken, key: 'later', sequence: 2 }]),
+    );
+    await open();
+    await handOver();
+    await pass(1_000);
+    expect(earlier.rows.size).toBe(0);
+    expect(server.sent).toEqual([]);
+    expect(phone.refusals.listOf(MEMBER_ID)).toMatchObject([{ key: 'overtaken' }]);
+  });
+
   it('stay where they are when the new place does not keep them', async () => {
     leaveWaiting(buildSongChange('first'));
     server.isCut = true;
