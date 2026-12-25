@@ -1,9 +1,11 @@
-import { MutationObserver, QueryClientProvider } from '@tanstack/react-query';
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
+import { FailureNotice } from './components/organisms/FailureNotice';
 import { CreateSessionDialog } from './components/organisms/CreateSessionDialog';
 import { CreateSetlistDialog } from './components/organisms/CreateSetlistDialog';
 import { PracticeSongsSheet } from './components/organisms/PracticeSongsSheet';
@@ -89,21 +91,6 @@ function answerRefusingWrites(request: Request): Response {
   return answer === undefined ? new Response(null, { status: 404 }) : jsonResponse(answer);
 }
 
-function holdRejectedSubmit(): void {
-  const write = Reflect.get(MutationObserver.prototype, 'mutate');
-  vi.spyOn(MutationObserver.prototype, 'mutate').mockImplementation(async function hold(
-    this: MutationObserver,
-    ...variables
-  ) {
-    try {
-      const written: unknown = await Reflect.apply(write, this, variables);
-      return written;
-    } catch {
-      return await new Promise(() => undefined);
-    }
-  });
-}
-
 function press(name: string | RegExp): void {
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 }
@@ -116,7 +103,6 @@ const SHEETS: readonly {
   readonly sheet: string;
   readonly drawn: JSX.Element;
   readonly refuse: () => Promise<void>;
-  readonly isSubmitRejectionUncaught?: boolean;
 }[] = [
   {
     sheet: 'a bar',
@@ -161,7 +147,6 @@ const SHEETS: readonly {
   },
   {
     sheet: 'an instrument',
-    isSubmitRejectionUncaught: true,
     drawn: <InstrumentsPage />,
     refuse: async () => {
       await openRow(/^Bass/);
@@ -170,7 +155,6 @@ const SHEETS: readonly {
   },
   {
     sheet: 'an improvement',
-    isSubmitRejectionUncaught: true,
     drawn: <ImprovementsPage />,
     refuse: async () => {
       await openRow(/^Dark mode/);
@@ -195,7 +179,6 @@ const SHEETS: readonly {
   },
   {
     sheet: 'a new practice',
-    isSubmitRejectionUncaught: true,
     drawn: <CreateSessionDialog kind="practice" onClose={vi.fn()} onCreated={vi.fn()} />,
     refuse: async () => {
       press('Create');
@@ -203,7 +186,6 @@ const SHEETS: readonly {
   },
   {
     sheet: 'a new setlist',
-    isSubmitRejectionUncaught: true,
     drawn: (
       <CreateSetlistDialog
         sessionId={null}
@@ -225,11 +207,10 @@ const SHEETS: readonly {
       <PracticeSongsSheet
         practice={{ id: 'practice-1' }}
         setlistName="Wednesday"
-        sessions={[]}
         practiceSetlists={[]}
         practiceSongs={{
           entriesBySetlistId: {},
-          isLoading: false,
+          outcome: 'read',
           songsById: { [SONG.id]: SONG },
           songIds: [SONG.id],
           songs: [SONG],
@@ -239,6 +220,8 @@ const SHEETS: readonly {
     ),
     refuse: async () => {
       press('Next');
+      const save = within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' });
+      await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false));
       press('Save');
     },
   },
@@ -290,23 +273,21 @@ describe('a refused save', () => {
     stub?.restore();
   });
 
-  it.each(SHEETS)(
-    'says so in words inside the sheet of $sheet',
-    async ({ drawn, refuse, isSubmitRejectionUncaught = false }) => {
-      if (isSubmitRejectionUncaught) holdRejectedSubmit();
-      render(
-        <QueryClientProvider client={createIsolatedQueryClient()}>
-          <MemoryRouter>{drawn}</MemoryRouter>
-        </QueryClientProvider>,
-      );
-      await refuse();
-      await waitFor(() => expect(document.querySelectorAll('[role=alert]')).toHaveLength(1), {
-        timeout: 2000,
-      });
-      const message = document.querySelector('[role=alert]');
-      expect(screen.getByRole('dialog').contains(message)).toBe(true);
-      expect(message?.textContent).not.toMatch(STATUS_CODE_PATTERN);
-      expect(message?.textContent.length).toBeGreaterThan(0);
-    },
-  );
+  it.each(SHEETS)('says so in words over the sheet of $sheet', async ({ drawn, refuse }) => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
+        <MemoryRouter>{drawn}</MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await refuse();
+    await waitFor(() => expect(document.querySelectorAll('[role=alert]')).toHaveLength(1), {
+      timeout: 2000,
+    });
+    const message = document.querySelector('[role=alert]');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(message?.closest('[data-react-aria-top-layer]')).not.toBeNull();
+    expect(message?.textContent).not.toMatch(STATUS_CODE_PATTERN);
+    expect(message?.textContent.length).toBeGreaterThan(0);
+  });
 });

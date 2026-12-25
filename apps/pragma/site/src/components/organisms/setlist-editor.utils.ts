@@ -4,6 +4,7 @@ import type { Modifier } from '@dnd-kit/core';
 import type { Transform } from '@dnd-kit/utilities';
 import type { InstrumentFamily } from '@domain/instrument.core';
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { SongStatus } from '@domain/song-status.core';
 import type { EntrySheetSong } from './SetlistEntrySheet';
 
@@ -51,24 +52,19 @@ export interface ClipboardSetlistEntry {
 // @FollowsBlueprint utils-pure-module
 export function formatSetlistOrder(
   entries: readonly ClipboardSetlistEntry[],
-  songsById: Readonly<Record<string, SetlistEditorSong>>,
-): string {
+  songsById: RowsById<SetlistEditorSong>,
+): string | null {
+  if (songsById === undefined) return null;
   return entries
-    .map((entry, index) => {
+    .flatMap((entry, index) => {
       const position = index + 1;
-      const song = songsById[entry.songId];
-      if (song === undefined) return `${position}. ?`;
+      const song = findKnown(songsById, entry.songId);
+      if (song === undefined) return [];
       const key = entry.keyOverride ?? tonalityLabelFor(song);
       const keySuffix = key !== null && key !== '' ? ` (${key})` : '';
       return `${position}. ${song.title} — ${song.artist}${keySuffix}`;
     })
     .join('\n');
-}
-
-export function indexById<TRow extends { readonly id: string }>(
-  rows: readonly TRow[],
-): Readonly<Record<string, TRow>> {
-  return Object.fromEntries(rows.map((row) => [row.id, row]));
 }
 
 export function instrumentFamilyMap(
@@ -81,13 +77,16 @@ export function instrumentFamilyMap(
 
 export function lineupOf(
   entry: SetlistEditorEntry,
-  songsById: Readonly<Record<string, SetlistEditorSong>>,
-): Lineup {
-  const song = songsById[entry.songId];
-  return resolveLineup(song?.defaultLineup ?? {}, entry.lineupOverride);
+  songsById: RowsById<SetlistEditorSong>,
+): Lineup | null {
+  const song = findKnown(songsById, entry.songId);
+  return song === undefined ? null : resolveLineup(song.defaultLineup, entry.lineupOverride);
 }
 
-export function compactLineup(lineup: Lineup): Record<string, readonly string[]> {
+export function compactLineup(lineup: Lineup): Record<string, readonly string[]>;
+export function compactLineup(lineup: Lineup | null): Record<string, readonly string[]> | null;
+export function compactLineup(lineup: Lineup | null): Record<string, readonly string[]> | null {
+  if (lineup === null) return null;
   const played: Record<string, readonly string[]> = {};
   for (const [memberId, instrumentIds] of Object.entries(lineup)) {
     if (instrumentIds.length > 0) played[memberId] = instrumentIds;

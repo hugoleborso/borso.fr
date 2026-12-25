@@ -9,8 +9,9 @@ triggers:
 # `import.meta.url` under jsdom resolves relative URLs against the page
 
 Logged by PR #261's `live-invalidation-fix` agent in `apps/pragma`, whose
-`core` vitest project runs every test under `environment: 'jsdom'`, including
-the API tests that read source files.
+`core` vitest project then ran every test under `environment: 'jsdom'`,
+including the API tests that read source files. Only the files that open with
+`// @vitest-environment jsdom` do now.
 
 ```ts
 // Throws "The URL must be of scheme file" under jsdom.

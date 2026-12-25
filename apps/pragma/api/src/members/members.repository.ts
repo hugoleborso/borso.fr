@@ -5,10 +5,12 @@ import { deleteVotesOfDeletedMember } from '../setlists/voting.service';
 import { deleteScoreHistoryOfDeletedMember } from '../mastery/mastery.service';
 import { deletePresencesOfDeletedMember } from '../streaks/presences.service';
 import { deletePushStateOfDeletedMember } from '../notifications/notifications.service';
+import { deleteWritesOfDeletedMember } from '../idempotent-writes/idempotent-writes.service';
 import { deleteAssistantStateOfDeletedMember } from '../oauth/oauth.service';
 import { detachInspirationsOfDeletedMember } from '../inspirations/inspirations.service';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import { barTable } from '../bars/bars.schema';
 import { instrumentTable } from '../instruments/instruments.schema';
 import { didClaimInstrumentsWithin } from '../instruments/instruments.service';
@@ -83,11 +85,30 @@ export async function listMembers(): Promise<MemberRow[]> {
 
 export type MemberPersistedShape = Omit<MemberRow, 'id'>;
 
-export async function insertMember(values: MemberPersistedShape): Promise<MemberRow> {
+async function findMemberById(id: string): Promise<MemberRow | null> {
+  const [row] = await getDatabase()
+    .select(MEMBER_PROJECTION)
+    .from(memberTable)
+    .where(eq(memberTable.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertMember(
+  values: MemberPersistedShape & { readonly id?: string | undefined },
+): Promise<MemberRow> {
   const database = getDatabase();
-  const [row] = await database.insert(memberTable).values(values).returning(MEMBER_PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return row;
+  const [inserted] = await database
+    .insert(memberTable)
+    .values(values)
+    .onConflictDoNothing({ target: memberTable.id })
+    .returning(MEMBER_PROJECTION);
+  const written = await selectWrittenRow(
+    inserted,
+    async () => await findMemberById(values.id ?? ''),
+  );
+  return written.row;
 }
 
 export async function updateMember(
@@ -135,6 +156,7 @@ export async function deleteMemberWithLinks(id: string): Promise<DeletionOutcome
     await deletePushStateOfDeletedMember(transaction, id);
     await deleteAssistantStateOfDeletedMember(transaction, id);
     await detachInspirationsOfDeletedMember(transaction, id);
+    await deleteWritesOfDeletedMember(transaction, id);
     return selectDeletionOutcome(deleted.length);
   });
 }

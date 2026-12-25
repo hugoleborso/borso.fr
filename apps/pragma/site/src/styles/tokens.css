@@ -2,25 +2,81 @@
 
 @custom-variant while-typing {
   @media (pointer: coarse) {
-    html:has(
-        :is(
-          input:not(
-            [type='checkbox'],
-            [type='radio'],
-            [type='range'],
-            [type='button'],
-            [type='submit'],
-            [type='reset'],
-            [type='file'],
-            [type='color']
-          ),
-          textarea,
-          [contenteditable='true']
-        ):focus
+    html:is(
+        [data-press-while-typing],
+        :has(
+          :is(
+            input:not(
+              [type='checkbox'],
+              [type='radio'],
+              [type='range'],
+              [type='button'],
+              [type='submit'],
+              [type='reset'],
+              [type='file'],
+              [type='color']
+            ),
+            textarea,
+            [contenteditable='true']
+          ):focus
+        )
       )
       & {
       @slot;
     }
+  }
+}
+
+@custom-variant computer-with-strip {
+  @media (width >= 40rem) and (height < 48rem) {
+    html:has([data-top-strip]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant compact-screen {
+  @media (height < 48rem) {
+    @slot;
+  }
+  @media (width < 40rem) and (height < 52.5rem) {
+    html:has([data-top-strip]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant short-screen {
+  @media (height < 38rem) {
+    @slot;
+  }
+  @media (height < 44rem), (width < 40rem) and (height < 47rem) {
+    html:has([data-top-strip]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant several-children {
+  &:has(> :nth-child(2)) {
+    @slot;
+  }
+}
+
+@custom-variant header-scrolls-away {
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    @slot;
+  }
+  @media (width < 64rem) {
+    html[data-tall-header] & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant phone-landscape {
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    @slot;
   }
 }
 
@@ -199,6 +255,25 @@
   :root {
     color-scheme: light dark;
     --visual-viewport-bottom-gap: 0px;
+    --screen-height: calc(100svh - var(--failure-notice-height, 0px));
+    --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
+  }
+
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    :root {
+      --below-page-header: var(--failure-notice-height, 0px);
+    }
+  }
+
+  @media (width < 64rem) {
+    :root[data-tall-header] {
+      --below-page-header: var(--failure-notice-height, 0px);
+    }
+  }
+
+  :root,
+  dialog {
+    --top-inset: max(0px, calc(env(safe-area-inset-top) - var(--failure-notice-height, 0px)));
   }
 
   html,
@@ -209,7 +284,7 @@
 
   html {
     overflow-x: hidden;
-    scroll-padding-top: var(--page-header-height, 0px);
+    scroll-padding-top: var(--below-page-header);
   }
 
   :where(
@@ -232,6 +307,7 @@
 
   body {
     margin: 0;
+    padding-top: var(--failure-notice-height, 0px);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -251,6 +327,10 @@
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  [data-top-strip] :focus-visible {
+    outline-offset: -3px;
   }
 
   dialog::backdrop {

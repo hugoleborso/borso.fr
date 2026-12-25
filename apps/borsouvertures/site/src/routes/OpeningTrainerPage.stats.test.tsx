@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { deriveCalendarDay } from '@domain/calendar-day.core';
 import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
 import { screen, within } from '@testing-library/react';

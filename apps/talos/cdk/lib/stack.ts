@@ -24,6 +24,12 @@ export interface BuildTalosAppStackProps {
 
 // @FollowsBlueprint app-cdk-stack
 export function buildTalosAppStack(props: BuildTalosAppStackProps): void {
+  const errorReportingEnvironment = {
+    ...(props.errorReportingDsn === undefined ? {} : { SENTRY_DSN: props.errorReportingDsn }),
+    ...(props.errorReportingDsn === undefined || props.release === undefined
+      ? {}
+      : { SENTRY_RELEASE: props.release }),
+  };
   const talosApp = new PreviewableApp(props.scope, 'App', {
     app: APP_SLUG,
     stage: 'prod',
@@ -36,10 +42,7 @@ export function buildTalosAppStack(props: BuildTalosAppStackProps): void {
         GITHUB_REPO: GITHUB_REPOSITORY,
         TALOS_SSM_PREFIX: SECRETS_PARAMETER_PREFIX,
         TALOS_RP_ID: props.domainName,
-        ...(props.errorReportingDsn === undefined ? {} : { SENTRY_DSN: props.errorReportingDsn }),
-        ...(props.errorReportingDsn === undefined || props.release === undefined
-          ? {}
-          : { SENTRY_RELEASE: props.release }),
+        ...errorReportingEnvironment,
       },
     },
     database: { migrationsPath: props.migrationsPath, cluster: props.cluster },
@@ -62,5 +65,6 @@ export function buildTalosAppStack(props: BuildTalosAppStackProps): void {
   new TalosExportJob(props.scope, 'Export', {
     domainName: props.domainName,
     handlerEntry: props.exportEntry,
+    errorReportingEnvironment,
   });
 }

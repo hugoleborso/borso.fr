@@ -3,6 +3,9 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
@@ -16,10 +19,6 @@ import {
 } from '../../components/organisms/inspiration-form.core';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
-  type InspirationRefusal,
-  readInspirationRefusal,
-} from '../../lib/queries/inspiration-refusal.core';
-import {
   type InspirationRecord,
   useCreateInspiration,
   useDeleteInspiration,
@@ -27,7 +26,7 @@ import {
   useUpdateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { selectDeletionRefusalMessage } from './inspirations-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInspiration {
   readonly inspirationId: string | null;
@@ -46,52 +45,42 @@ export function InspirationsPage(): JSX.Element {
   const list = useInspirationsList();
   const signedInMember = useSignedInMember();
   const create = useCreateInspiration();
+  const newInspiration = useNewRecordId();
   const update = useUpdateInspiration();
   const remove = useDeleteInspiration();
   const [edited, setEdited] = useState<EditedInspiration | null>(null);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [deletionRefusal, setDeletionRefusal] = useState<InspirationRefusal | null>(null);
 
   const inspirations = list.data?.inspirations ?? NO_INSPIRATIONS;
-  const deletionMessage =
-    deletionRefusal === null ? null : selectDeletionRefusalMessage(deletionRefusal);
 
   const saveInspiration = async (fields: InspirationFieldsShape): Promise<void> => {
     const inspirationId = edited?.inspirationId ?? null;
-    if (inspirationId === null) {
-      await create.mutateAsync({
-        inspiration: { id: crypto.randomUUID(), ...fields },
-        author: signedInMember.data ?? null,
-      });
-    } else {
-      await update.mutateAsync({ id: inspirationId, changes: fields });
-    }
-    setEdited(null);
+    await whenSaved(
+      inspirationId === null
+        ? lockFormDuring(
+            create.mutateAsync({
+              id: newInspiration.id,
+              fields,
+              author: signedInMember.data ?? null,
+            }),
+          )
+        : update.mutateAsync({ id: inspirationId, changes: fields }),
+      () => setEdited(null),
+    );
   };
 
   const editInspiration = (inspiration: InspirationRecord): void => {
     setEdited({ inspirationId: inspiration.id, values: startInspirationForm(inspiration) });
   };
 
-  const deleteInspiration = (inspirationId: string): void => {
-    setDeletionRefusal(null);
-    remove
-      .mutateAsync({ id: inspirationId })
-      .catch((error: unknown) => setDeletionRefusal(readInspirationRefusal(error)));
-  };
-
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('inspirations.title')} />
-      {deletionMessage === null ? null : (
-        <HintText tone="danger" role="alert">
-          {t(deletionMessage.key, { sketches: deletionMessage.sketchTitles })}
-        </HintText>
-      )}
-      {list.isLoading ? <HintText tone="muted">{t('common.loading')}</HintText> : null}
-      {list.isLoading || inspirations.length > 0 ? null : (
-        <HintText tone="muted">{t('inspirations.empty')}</HintText>
-      )}
+      <ReadStatus outcome={selectReadOutcome([list])}>
+        {inspirations.length > 0 ? null : (
+          <HintText tone="muted">{t('inspirations.empty')}</HintText>
+        )}
+      </ReadStatus>
       <InspirationList
         inspirations={inspirations}
         onEdit={editInspiration}
@@ -111,14 +100,22 @@ export function InspirationsPage(): JSX.Element {
           question={t('inspirations.deleteConfirm')}
           confirmLabel={t('common.delete')}
           onConfirm={() => {
-            deleteInspiration(pendingDeletionId);
+            remove.mutate({ id: pendingDeletionId });
             setPendingDeletionId(null);
           }}
           onCancel={() => setPendingDeletionId(null)}
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => setEdited(NEW_INSPIRATION)}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon="plus"
+          onClick={() => {
+            newInspiration.renew();
+            setEdited(NEW_INSPIRATION);
+          }}
+        >
           {t('inspirations.new')}
         </Button>
       </BottomActions>

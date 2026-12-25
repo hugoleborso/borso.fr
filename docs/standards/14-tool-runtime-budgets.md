@@ -256,8 +256,9 @@ moved to pre-push and was removed on 2026-10-29.
   `vitest run` over the unit project took from 44 s (borso-fr) to over five
   minutes (pragma and talos). Those numbers are inflated by the load, but CI's
   `app-tests` job for pragma, install and coverage included, took 339 to 471 s
-  on recent pull requests, and most of each run is spent
-  building the jsdom environment, not in the tests. When the assistant
+  on recent pull requests, and most of each run was spent
+  building the jsdom environment, not in the tests. Since 2026-12-23 only the
+  files that ask for a page build one. When the assistant
   feature's OAuth and MCP suites pushed that job past ten minutes, they moved
   to a job of their own, `app-tests (pragma-assistants)`, rather than the
   limit moving. The back-e2e suite followed on pull request #222, into

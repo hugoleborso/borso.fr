@@ -48,7 +48,7 @@ import {
   isBarbarianThreat,
   projectSolidAction,
 } from './expansion-value.core';
-import { scoreBlockerTile } from './bot-decision.core';
+import { LEADER_SHARE, scoreBlockerTile } from './bot-decision.core';
 
 const WEIGHTS = STYLE_WEIGHTS.builder;
 const OWN_CITY = 30;
@@ -218,7 +218,7 @@ describe('projectSolidAction', () => {
     expect(project({ kind: 'free-city-wall', vertex: OWN_CITY }).bonus).toBe(CITY_WALL_VALUE);
     expect(project({ kind: 'activate-all-defenders' }).bonus).toBe(-IDLE_DEFENDER_COST);
     expect(project({ kind: 'blocker-sweep', tile: 25 }).bonus).toBeCloseTo(
-      BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, 25),
+      BLOCKER_SWEEP_SHARE * scoreBlockerTile(view, 25, LEADER_SHARE),
     );
     const others: readonly ProgressCardPlay[] = [
       { kind: 'forced-exchange' },

@@ -28,6 +28,11 @@ const DRUMS = instrument({ id: 'drums', name: 'Drums', icon: 'drum', position: 3
 
 // @FollowsBlueprint test-pure-unit
 describe('buildLineupColumn', () => {
+  it('draws nothing, and does not say nobody plays, for a lineup nobody knows', () => {
+    const column = buildLineupColumn({ instruments: [VOICE], lineup: null, members: [ANA] });
+    expect(column).toEqual({ slots: [], isUnassigned: false });
+  });
+
   it('draws one slot per instrument held, ordered by the stored position, never by name', () => {
     const view = buildLineupColumn({
       instruments: [DRUMS, VOICE, BASS, GUITAR],

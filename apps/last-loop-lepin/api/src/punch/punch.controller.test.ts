@@ -109,6 +109,18 @@ describe('admin punch controller', () => {
     ]);
   });
 
+  it('answers 400, never 500, when a correction names an instant Postgres cannot hold', async () => {
+    const cookie = await adminCookie();
+    const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
+    const { punch } = punchResponseSchema.parse(await created.json());
+    const corrected = await app.request(`/api/admin/punches/${punch.id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ finishedAt: '0000-05-15T05:00:00Z' }),
+    });
+    expect(corrected.status).toBe(400);
+  });
+
   it('voids a punch (sets voided_at)', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
     const cookie = await adminCookie();
@@ -139,5 +151,41 @@ describe('admin punch controller', () => {
       }),
     });
     expect(response.status).toBe(201);
+  });
+
+  async function sendAdmin(method: string, path: string, body?: object) {
+    return app.request(`/api/admin${path}`, {
+      method,
+      headers: { 'content-type': 'application/json', cookie: await adminCookie() },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  }
+
+  it('answers 404, never 500, when a punch or a catch-up names an edition that does not exist', async () => {
+    const input = { editionSlug: 'no-such-edition', runnerSlug: 'alice' };
+    const punched = await sendAdmin('POST', '/punches', input);
+    const caughtUp = await sendAdmin('POST', '/punches/catchup', { ...input, loopIndex: 1 });
+    expect([punched.status, caughtUp.status]).toEqual([404, 404]);
+  });
+
+  it('answers 400, never 500, when a correction or a void names a malformed punch id', async () => {
+    const corrected = await sendAdmin('PUT', '/punches/not-a-uuid', {
+      finishedAt: '2026-09-19T06:33:00+02:00',
+    });
+    const voided = await sendAdmin('DELETE', '/punches/not-a-uuid');
+    expect([corrected.status, voided.status]).toEqual([400, 400]);
+  });
+
+  it('answers 400 already-out, never 500, when a runner already out is recorded out again', async () => {
+    const leaving = {
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+      outAtLoop: 2,
+      reason: 'manual',
+    };
+    expect((await sendAdmin('POST', '/dnfs', leaving)).status).toBe(201);
+    const again = await sendAdmin('POST', '/dnfs', leaving);
+    expect(again.status).toBe(400);
+    expect(await again.json()).toEqual({ error: 'already-out' });
   });
 });

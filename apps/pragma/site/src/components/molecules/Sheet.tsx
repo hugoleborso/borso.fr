@@ -1,7 +1,7 @@
 import type { JSX, ReactNode, SyntheticEvent } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { holdFocusOnAttach } from '../../lib/modal-dialog.adapter';
+import { keepFocusInside } from '../../lib/modal-dialog.adapter';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
@@ -16,7 +16,6 @@ export interface SheetProps extends SheetVariantProps {
   readonly headerExtra?: ReactNode;
   readonly subheader?: ReactNode;
   readonly footer?: ReactNode;
-  readonly failure?: string | null;
   readonly isFooterHiddenWhileTyping?: boolean;
   readonly isDismissible?: boolean;
   readonly isTitleARecordName?: boolean;
@@ -29,7 +28,9 @@ export interface SheetProps extends SheetVariantProps {
 const FOOTER_CLASS =
   'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-rule px-4 pt-3 ' +
   'pb-[max(16px,env(safe-area-inset-bottom))]';
-const SCRIM_CLASS = 'fixed inset-0 z-50 flex flex-col bg-scrim ' + 'pt-[env(safe-area-inset-top)]';
+const SCRIM_CLASS =
+  'fixed inset-0 z-50 flex flex-col bg-scrim ' +
+  'pt-[calc(var(--top-inset)+var(--failure-notice-height,0px))]';
 const TOOL_TITLE_CLASS = 'font-sans text-heading text-ink';
 const RECORD_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
   regular: 'font-display text-title text-ink',
@@ -46,7 +47,6 @@ export function Sheet({
   headerExtra,
   subheader,
   footer,
-  failure = null,
   isFooterHiddenWhileTyping = false,
   size,
   isDismissible = true,
@@ -68,11 +68,6 @@ export function Sheet({
       >
         {children}
       </div>
-      {failure === null ? null : (
-        <p className="m-0 shrink-0 px-4 pb-1 text-meta text-danger" role="alert">
-          {failure}
-        </p>
-      )}
       {footer === undefined ? null : (
         <footer
           className={composeClassName(
@@ -95,7 +90,7 @@ export function Sheet({
     >
       <Modal data-sheet className={sheetVariants({ size })}>
         <Dialog
-          ref={holdFocusOnAttach}
+          ref={keepFocusInside}
           role={role}
           aria-label={label}
           className="flex min-h-0 flex-auto flex-col outline-none"

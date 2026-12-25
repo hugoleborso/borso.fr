@@ -1,12 +1,15 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import '../../i18n/i18n.setup';
+import { i18next } from '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { audienceKeys } from '../../lib/queries/audience.queries';
 import { VotingRoundPanel } from './VotingRoundPanel';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -55,6 +58,7 @@ describe('the panel the band watches from the stage', () => {
     });
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <VotingRoundPanel
           sessionId={A_CONCERT}
           openRoundVariant={openRoundVariant}
@@ -71,6 +75,7 @@ describe('the panel the band watches from the stage', () => {
     });
     render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <VotingRoundPanel sessionId={A_CONCERT} pinnedArea={null} />
       </QueryClientProvider>,
     );
@@ -78,6 +83,7 @@ describe('the panel the band watches from the stage', () => {
 
   afterEach(() => {
     cleanup();
+    onlineManager.setOnline(true);
     fetchStub?.restore();
     fetchStub = null;
   });
@@ -170,5 +176,53 @@ describe('the panel the band watches from the stage', () => {
     expect(screen.queryByText('Slow Burn')).toBeNull();
     expect(screen.queryByText(/ballot/i)).toBeNull();
     expect(screen.getByText(/\/vote\//)).toBeTruthy();
+  });
+
+  it.each([
+    [
+      'is cut',
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      'This needs the network. Check the connection, then try again.',
+    ],
+    [
+      'is refused',
+      () => Promise.resolve(jsonResponse({ error: 'boom' }, 500)),
+      i18next.t('common.writeFailed'),
+    ],
+    [
+      'finds a round already open',
+      () => Promise.resolve(jsonResponse({ error: 'round-already-open' }, 409)),
+      i18next.t('audience.roundAlreadyOpen'),
+    ],
+  ])('says why the round did not open when the request %s', async (_case, answerPost, message) => {
+    fetchStub = stubFetch((request) => {
+      if (request.method === 'POST') return answerPost();
+      if (request.url.includes('/rounds')) return Promise.resolve(jsonResponse({ rounds: [] }));
+      return Promise.resolve(jsonResponse(stateWith([], null)));
+    });
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
+        <VotingRoundPanel sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: i18next.t('audience.openRound') }));
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+  });
+
+  it('says that the state of the vote could not be loaded, never that nothing runs and nobody voted', async () => {
+    onlineManager.setOnline(false);
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(audienceKeys.rounds(A_CONCERT), { rounds: [openRound()] });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <FailureNotice />
+        <VotingRoundPanel sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findAllByText(i18next.t('common.readFailed'))).toHaveLength(1);
+    expect(screen.queryByText(i18next.t('audience.standingEmpty'))).toBeNull();
+    expect(screen.queryByText(i18next.t('audience.panelIdle'))).toBeNull();
+    expect(document.body.textContent).not.toContain('Ballots cast');
   });
 });

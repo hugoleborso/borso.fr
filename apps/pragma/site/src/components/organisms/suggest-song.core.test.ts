@@ -6,7 +6,6 @@ const QUIET = {
   isSearching: false,
   searchError: null,
   hitCount: 0,
-  writeError: null,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -58,19 +57,10 @@ describe('choosing the one line the suggestion field shows', () => {
     });
   });
 
-  it('puts a refused suggestion above every other line', () => {
-    const outcome = selectSuggestionOutcome({
-      ...QUIET,
-      query: 'lucky',
-      hitCount: 3,
-      writeError: new Error('suggest 409'),
-    });
-    expect(outcome).toEqual({ messageKey: 'audience.suggestFailed', isFailure: true });
-  });
-
   it('reads an absent error the same way whether it is null or undefined', () => {
-    expect(
-      selectSuggestionOutcome({ ...QUIET, searchError: undefined, writeError: undefined }),
-    ).toEqual({ messageKey: null, isFailure: false });
+    expect(selectSuggestionOutcome({ ...QUIET, searchError: undefined })).toEqual({
+      messageKey: null,
+      isFailure: false,
+    });
   });
 });

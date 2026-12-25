@@ -1,23 +1,14 @@
 /** @Feature songs */
 
-import {
-  queryOptions,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
+import { ApiError, api, isResponseSuccessful, outbox, readErrorBody } from '../api.client';
+import { applyKeptChanges } from '../kept-changes-over-read.core';
+import { isSongDetailBehindList } from './offline-reading.utils';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
-import {
-  didLastSongWriteFail,
-  selectLastSongWriteError,
-  selectSongThatLostItsLastWrite,
-} from './song-write-failure.core';
-import { type LastSongWriteFailure, selectLastSongWriteFailure } from './song-save-refusal.core';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 
@@ -45,15 +36,26 @@ type SongUpdateVariables = { id: string } & Parameters<
  * @Blueprint query-module
  * @BlueprintName Query Module
  * @BlueprintUsage Use for every call from a front end to its own API. One module per domain, holding the key factory and the hooks.
- * @BlueprintDescription Declares the song query keys in one typed factory so no caller invents a key, and wraps each call in useQuery or useMutation over the Hono client, so the request and response types come from the API router type rather than a hand-written fetcher. Mutations reconcile from the mutation response and undo their own write in onError.
+ * @BlueprintDescription Declares the song query keys in one typed factory so no caller invents a key, and wraps each call in useQuery or useMutation over the Hono client, so the request and response types come from the API router type rather than a hand-written fetcher. Mutations reconcile from the mutation response and roll back in onError.
  */
 export function songsListQueryOptions() {
   return queryOptions({
     queryKey: songKeys.list(),
-    queryFn: async () => {
+    queryFn: async ({ client, signal }) => {
+      const askedAt = Date.now();
       const response = await api.api.songs.$get();
       if (!response.ok) throw new ApiError(response.status, `songs ${response.status}`, null);
-      return response.json();
+      const waiting = outbox.listWaiting().filter((change) => change.root === 'songs');
+      const list = applyKeptChanges(await response.json(), waiting);
+      signal.throwIfAborted();
+      for (const song of list.songs) {
+        const isBehindList = isSongDetailBehindList(
+          client.getQueryState(songKeys.byId(song.id)),
+          askedAt,
+        );
+        if (isBehindList) writeKeepingStaleness(client, songKeys.byId(song.id), { song });
+      }
+      return list;
     },
   });
 }
@@ -112,14 +114,14 @@ export function useSongPreview(id: string, isEnabled: boolean) {
  * @Blueprint query-optimistic-insert
  * @BlueprintName Optimistic Insert
  * @BlueprintUsage Use for an insert, where the only thing the client cannot predict is the identifier the server assigns.
- * @BlueprintDescription Writes the row under an identifier the client generates, keeps that identifier in the mutation context, and swaps the row for the one the response carries in `onSuccess`, so the insert settles from its own answer. `onError` calls the undo of the write, which takes back this row alone. That is what lets it drop the `onSettled` refetch every other write dropped: a `GET` fired straight after the `POST` can be served by another connection that has not seen the commit, and it would take the new row back out of the list it was just added to.
+ * @BlueprintDescription Writes the row under an identifier the client generates, keeps that identifier in the mutation context, and swaps the row for the one the response carries in `onSuccess`, so the insert settles from its own answer. That is what lets it drop the `onSettled` refetch every other write dropped: a `GET` fired straight after the `POST` can be served by another connection that has not seen the commit, and it would take the new row back out of the list it was just added to.
  */
 export function useCreateSong() {
   const queryClient = useQueryClient();
   return useMutation({
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
-    mutationFn: async (variables: SongCreateVariables) => {
+    mutationFn: async (variables: Identified<SongCreateVariables>) => {
       const response = await api.api.songs.$post({ json: variables });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
@@ -133,17 +135,15 @@ export function useCreateSong() {
     onMutate: async (variables) => {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const temporaryId = crypto.randomUUID();
-      const undo = writeOptimistically<SongsListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
+      const temporaryId = variables.id;
+      const song = buildOptimisticSong(temporaryId, new Date().toISOString(), variables);
+      writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
-        return {
-          songs: [
-            buildOptimisticSong(temporaryId, new Date().toISOString(), variables),
-            ...old.songs,
-          ],
-        };
+        return { songs: [song, ...old.songs] };
       });
-      return { undo, temporaryId };
+      writeKeepingStaleness<SongByIdResponse>(queryClient, songKeys.byId(temporaryId), { song });
+      return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<SongsListResponse>(queryClient, songKeys.list(), (old) => {
@@ -153,7 +153,12 @@ export function useCreateSong() {
       // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the detail of the song this request just created, whose id no stale message can have named yet
       queryClient.setQueryData<SongByIdResponse>(songKeys.byId(data.song.id), data);
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, variables, context) => {
+      queryClient.removeQueries({ queryKey: songKeys.byId(variables.id) });
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -161,7 +166,7 @@ export function useCreateSong() {
  * @Blueprint query-optimistic-mutation
  * @BlueprintName Optimistic Mutation
  * @BlueprintUsage Use for a write whose new state the client can predict, so the change shows before the server answers.
- * @BlueprintDescription Cancels the in flight reads for every key it is about to touch, writes the predicted rows, and returns the undo of each write in the mutation context, which `onError` calls. An undo takes back only what its own write changed, so a refusal never erases a write sent after it. `onSuccess` then overwrites those rows with the one the response carries, which is not the same thing as refetching: a `GET` fired at this moment can be served by a connection that has not seen the commit and would undo the write the user is looking at, whereas the response is the commit. Predicting is not enough on its own, because a write the server enriches — here a Spotify id resolved from the song's ISRC — leaves the client holding a value it had no way to guess. It declares the file's write `scope`, so a second write waits for the first answer instead of racing it to the database, while its `onMutate` still runs at once.
+ * @BlueprintDescription Cancels the in flight reads for every key it is about to touch, snapshots them, writes the predicted rows, and returns the snapshots as the mutation context so `onError` can put them back verbatim. `onSuccess` then overwrites those rows with the one the response carries, which is not the same thing as refetching: a `GET` fired at this moment can be served by a connection that has not seen the commit and would undo the write the user is looking at, whereas the response is the commit. Predicting is not enough on its own, because a write the server enriches — here a Spotify id resolved from the song's ISRC — leaves the client holding a value it had no way to guess. It declares the file's write `scope`, so a second write waits for the first answer instead of racing it to the database, while its `onMutate` still runs at once.
  */
 export function useUpdateSong() {
   const queryClient = useQueryClient();
@@ -188,19 +193,21 @@ export function useUpdateSong() {
       const byIdKey = songKeys.byId(variables.id);
       await queryClient.cancelQueries({ queryKey: listKey });
       await queryClient.cancelQueries({ queryKey: byIdKey });
+      const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
+      const previousById = queryClient.getQueryData<SongByIdResponse>(byIdKey);
       const { id, ...patch } = variables;
-      const undoList = writeOptimistically<SongsListResponse>(queryClient, listKey, (old) => {
+      writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           songs: replaceEntityById(old.songs, id, (song) => mergeSongUpdate(song, patch)),
         };
       });
-      const undoById = writeOptimistically<SongByIdResponse>(queryClient, byIdKey, (old) => {
+      writeKeepingStaleness<SongByIdResponse>(queryClient, byIdKey, (old) => {
         if (old === undefined) return old;
         if (!('song' in old)) return old;
         return { song: mergeSongUpdate(old.song, patch) };
       });
-      return { undos: [undoList, undoById] };
+      return { previousList, previousById };
     },
     onSuccess: (data) => {
       writeKeepingStaleness<SongsListResponse>(queryClient, songKeys.list(), (old) => {
@@ -209,32 +216,14 @@ export function useUpdateSong() {
       });
       writeKeepingStaleness<SongByIdResponse>(queryClient, songKeys.byId(data.song.id), data);
     },
-    onError: (_err, _vars, context) => {
-      for (const undo of context?.undos ?? []) undo();
+    onError: (_err, variables, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
+      }
+      if (context?.previousById !== undefined) {
+        writeKeepingStaleness(queryClient, songKeys.byId(variables.id), context.previousById);
+      }
     },
-  });
-}
-
-export function useLastSongWriteFailure(songId: string): LastSongWriteFailure {
-  const songWrites = useSongWrites();
-  return selectLastSongWriteFailure(
-    didLastSongWriteFail(songWrites, songId),
-    selectLastSongWriteError(songWrites, songId),
-  );
-}
-
-export function useSongThatLostItsLastWrite(): string | null {
-  return selectSongThatLostItsLastWrite(useSongWrites());
-}
-
-function useSongWrites() {
-  return useMutationState({
-    filters: { mutationKey: songKeys.all },
-    select: (mutation) => ({
-      variables: mutation.state.variables,
-      status: mutation.state.status,
-      error: mutation.state.error,
-    }),
   });
 }
 
@@ -252,13 +241,18 @@ export function useDeleteSong() {
     onMutate: async (variables) => {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<SongsListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
+      writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { songs: old.songs.filter((song) => song.id !== variables.id) };
       });
       queryClient.removeQueries({ queryKey: songKeys.byId(variables.id) });
-      return { undo };
+      return { previousList };
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
+      }
+    },
   });
 }

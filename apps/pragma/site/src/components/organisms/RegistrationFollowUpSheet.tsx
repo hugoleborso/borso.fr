@@ -24,6 +24,8 @@ import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { useFailureSaid } from '../molecules/failure-said.hook';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
 import { selectSuggestionOutcome } from './suggest-song.core';
 
@@ -92,9 +94,9 @@ export function RegistrationFollowUpSheet({
     isSearching: search.isFetching,
     searchError: search.error,
     hitCount: hits.length,
-    writeError: null,
   });
   const searchLine = selectWishSearchLine(outcome);
+  const searchFailure = useFailureSaid(search.error);
   const followUpErrorKey = selectFollowUpErrorKey(amend.error);
 
   const changeQuery = (nextQuery: string): void => {
@@ -175,7 +177,7 @@ export function RegistrationFollowUpSheet({
                 role="group"
                 aria-label={t('concerts.comingForQuestion')}
               >
-                {(members.data?.members ?? []).map((member) => (
+                {members.data?.members.map((member) => (
                   <Chip
                     key={member.id}
                     pressed={field.state.value === member.id}
@@ -216,6 +218,7 @@ export function RegistrationFollowUpSheet({
                   </SearchField>
                   {searchLine === null ? null : (
                     <p
+                      ref={searchFailure}
                       className="m-0 text-meta text-ink-soft italic"
                       role={searchLine.isFailure ? 'alert' : undefined}
                     >
@@ -275,9 +278,7 @@ export function RegistrationFollowUpSheet({
           </form.Field>
         </section>
         {followUpErrorKey === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(followUpErrorKey)}
-          </p>
+          <FailureSentence error={amend.error}>{t(followUpErrorKey)}</FailureSentence>
         )}
       </div>
     </Sheet>

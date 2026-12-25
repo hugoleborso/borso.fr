@@ -49,7 +49,7 @@ export function SongLinksPanel({ links }: SongLinksPanelProps): JSX.Element {
           />
         </OneLineChoice>
       ) : null}
-      <div className="min-h-30 flex-1 lg:max-h-96">
+      <div className="min-h-30 grow basis-0 lg:max-h-96">
         <SongEmbed
           key={shownLink.url}
           embed={resolveEmbed(shownLink.url)}

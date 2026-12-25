@@ -1,9 +1,12 @@
 /** @Feature sessions */
 
 import { type JSX, useState } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -27,7 +30,7 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
-import { selectMissingSessionMessageKey } from './missing-session.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 import { useStageFullScreen } from './stage-full-screen.hook';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
@@ -52,21 +55,22 @@ export function SessionGearPage(): JSX.Element {
   const isParamPresent = sessionId.length > 0;
   const sessionQuery = useSession(sessionId, isParamPresent);
   const checklistQuery = useGearChecklist(sessionId, isParamPresent);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- gear names the holder it finds and says nothing about the others
   const members = useMembersList().data?.members ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;
   const createItem = useCreateGearItem();
+  const newItem = useNewRecordId();
   const updateItem = useUpdateGearItem();
   const deleteItem = useDeleteGearItem();
   const copyItems = useCopyGearItems();
   const fullScreen = useStageFullScreen();
   const [openedSheet, setOpenedSheet] = useState<OpenedSheet | null>(null);
-  const [isWriteFailed, setIsWriteFailed] = useState(false);
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const [sheetHost] = useState(createMovableHost);
 
   const session = sessionQuery.data?.session ?? null;
   const checklist = checklistQuery.data ?? null;
-  if (sessionQuery.isLoading || checklistQuery.isLoading) {
+  if (selectReadOutcome([sessionQuery, checklistQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -76,7 +80,11 @@ export function SessionGearPage(): JSX.Element {
   if (session === null || checklist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSessionMessageKey(sessionQuery.error ?? checklistQuery.error))}
+        message={sayWhenGone(
+          sessionQuery.error ?? checklistQuery.error,
+          t('sessions.sessionNotFound'),
+        )}
+        error={[sessionQuery.error, checklistQuery.error]}
         backTo="/sessions"
         backLabel={t('sessions.title')}
       />
@@ -89,48 +97,45 @@ export function SessionGearPage(): JSX.Element {
   const editedItem = openedSheet?.editedItem ?? null;
   const closeSavedSheet = (): void =>
     setOpenedSheet((current) => (current === openedSheet ? null : current));
-  const reportFailure = (): void => setIsWriteFailed(true);
 
   const openSheet = (item: GearItemRecord | null): void => {
+    newItem.renew();
     setOpenedSheet({ editedItem: item });
   };
 
-  const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void => {
-    setIsWriteFailed(false);
-    updateItem.mutateAsync({ sessionId, ...change }).catch(reportFailure);
-  };
+  const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void =>
+    updateItem.mutate({ sessionId, ...change });
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
-    setIsWriteFailed(false);
     const written = { sessionId, label: draft.label, ...draft.holding };
-    await (editedItem === null
-      ? createItem.mutateAsync({
-          ...written,
-          stageObject: draft.stageObject,
-          id: crypto.randomUUID(),
-        })
-      : updateItem.mutateAsync({
-          ...written,
-          ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
-          id: editedItem.id,
-        }));
-    closeSavedSheet();
+    await whenSaved(
+      editedItem === null
+        ? lockFormDuring(
+            createItem.mutateAsync({
+              ...written,
+              stageObject: draft.stageObject,
+              id: newItem.id,
+            }),
+          )
+        : updateItem.mutateAsync({
+            ...written,
+            ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
+            id: editedItem.id,
+          }),
+      closeSavedSheet,
+    );
   };
 
   const removeEditedItem =
     editedItem === null
       ? null
       : async (): Promise<void> => {
-          setIsWriteFailed(false);
-          await deleteItem.mutateAsync({ sessionId, id: editedItem.id });
-          closeSavedSheet();
+          await whenSaved(
+            deleteItem.mutateAsync({ sessionId, id: editedItem.id }),
+            closeSavedSheet,
+          );
         };
 
-  const writeFailure = isWriteFailed ? (
-    <p className="m-0 px-4 py-2 text-meta text-danger" role="alert">
-      {t('gear.writeFailed')}
-    </p>
-  ) : null;
   const sheet =
     openedSheet === null ? null : (
       <GearItemSheet
@@ -152,7 +157,6 @@ export function SessionGearPage(): JSX.Element {
       >
         {isStaged ? <div ref={setPinnedArea} /> : undefined}
       </PageHeader>
-      {writeFailure}
       {isStaged ? (
         <GearStageBoard
           items={checklist.items}
@@ -161,7 +165,6 @@ export function SessionGearPage(): JSX.Element {
           back={back}
           pinnedArea={pinnedArea}
           fullScreen={fullScreen}
-          writeFailure={writeFailure}
           settleSheetIn={sheetHost.settleIn}
           onChange={changeItem}
           onOpenSheet={openSheet}
@@ -173,9 +176,7 @@ export function SessionGearPage(): JSX.Element {
             members={members}
             signedInMemberId={signedInMemberId}
             isCopying={copyItems.isPending}
-            onCopy={(fromSessionId) =>
-              copyItems.mutate({ sessionId, fromSessionId }, { onError: reportFailure })
-            }
+            onCopy={(fromSessionId) => copyItems.mutate({ sessionId, fromSessionId })}
             onHoldingChange={(id, holding) => changeItem({ id, ...holding })}
             onOpenSheet={openSheet}
           />

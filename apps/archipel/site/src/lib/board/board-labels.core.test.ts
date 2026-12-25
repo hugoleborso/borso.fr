@@ -62,10 +62,31 @@ describe('readTargetLabelKey', () => {
 });
 
 describe('readChoiceConcept', () => {
-  it('draws a progress card by its kind and any other action by its type', () => {
+  it('draws every move of the robber or the pirate by its piece', () => {
+    const moves: readonly Action[] = [
+      { type: 'move-blocker', blocker: 'blocker', tile: 2 },
+      { type: 'move-blocker', blocker: 'pirate', tile: 2 },
+      { type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 2 } },
+    ];
+    expect(moves.map(readChoiceConcept)).toEqual([
+      'piece.blocker',
+      'piece.pirate',
+      'piece.blocker',
+    ]);
+  });
+
+  it('draws the card of a free wall or a cheaper city by the piece it gives', () => {
+    const plays: readonly Action[] = [
+      { type: 'play-progress-card', card: { kind: 'free-city-wall', vertex: 2 } },
+      { type: 'play-progress-card', card: { kind: 'cheaper-city', vertex: 2 } },
+    ];
+    expect(plays.map(readChoiceConcept)).toEqual(['action.build-city-wall', 'action.place-city']);
+  });
+
+  it('draws any other progress card by its kind and any other action by its type', () => {
     expect(
-      readChoiceConcept({ type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 2 } }),
-    ).toBe('progress-card.blocker-sweep');
+      readChoiceConcept({ type: 'play-progress-card', card: { kind: 'place-merchant', tile: 2 } }),
+    ).toBe('progress-card.place-merchant');
     expect(readChoiceConcept({ type: 'chase-blocker', defender: 3 })).toBe('action.chase-blocker');
   });
 });

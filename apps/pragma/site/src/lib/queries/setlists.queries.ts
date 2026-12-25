@@ -10,11 +10,8 @@ import {
   renameSetlistInCache,
   type SetlistsCache,
 } from './setlists.utils';
-import {
-  writeEachOptimistically,
-  writeKeepingStaleness,
-  writeOptimistically,
-} from './cache-write.queries';
+import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const SETLISTS_WRITE_SCOPE = { id: 'setlists-writes' } as const;
 
@@ -26,7 +23,6 @@ export const setlistKeys = {
   detail: (setlistId: string) => [...setlistKeys.all, 'detail', setlistId] as const,
   entriesOf: (setlistId: string) => [...setlistKeys.all, 'entries', setlistId] as const,
   breaksOf: (setlistId: string) => [...setlistKeys.all, 'breaks', setlistId] as const,
-  entryMutation: () => [...setlistKeys.all, 'entry-mutation'] as const,
   creation: () => [...setlistKeys.all, 'creation'] as const,
 };
 
@@ -48,8 +44,12 @@ async function fetchSetlistsOfSession(sessionId: string) {
   return response.json();
 }
 
+export function setlistsListQueryOptions() {
+  return queryOptions({ queryKey: setlistKeys.list(), queryFn: fetchSetlists });
+}
+
 export function useSetlistsList() {
-  return useQuery({ queryKey: setlistKeys.list(), queryFn: fetchSetlists });
+  return useQuery(setlistsListQueryOptions());
 }
 
 export function setlistsOfSessionQueryOptions(sessionId: string) {
@@ -97,7 +97,13 @@ function updateListCache(queryClient: QueryClient, transform: SummaryTransform):
   );
 }
 
-function updateSessionCache(
+function updateEverySessionCache(queryClient: QueryClient, transform: SummaryTransform): void {
+  writeEachKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.bySession(), (cache) =>
+    cache === undefined ? cache : transform(cache),
+  );
+}
+
+export function updateSessionCache(
   queryClient: QueryClient,
   sessionId: string,
   transform: SummaryTransform,
@@ -107,72 +113,84 @@ function updateSessionCache(
   );
 }
 
-async function writeSummariesOptimistically(queryClient: QueryClient, transform: SummaryTransform) {
+interface SummaryCaches {
+  readonly list: SetlistsCache | undefined;
+  readonly bySession: readonly (readonly [readonly unknown[], SetlistsCache | undefined])[];
+}
+
+async function snapshotSummaryCaches(queryClient: QueryClient): Promise<SummaryCaches> {
   await queryClient.cancelQueries({ queryKey: setlistKeys.list() });
   await queryClient.cancelQueries({ queryKey: setlistKeys.bySession() });
-  const undoList = writeOptimistically<SetlistsCache>(queryClient, setlistKeys.list(), (cache) =>
-    cache === undefined ? cache : transform(cache),
-  );
-  const undoSessions = writeEachOptimistically<SetlistsCache>(
-    queryClient,
-    setlistKeys.bySession(),
-    (cache) => (cache === undefined ? cache : transform(cache)),
-  );
-  return { undos: [undoList, undoSessions] };
+  return {
+    list: queryClient.getQueryData<SetlistsCache>(setlistKeys.list()),
+    bySession: queryClient.getQueriesData<SetlistsCache>({ queryKey: setlistKeys.bySession() }),
+  };
 }
 
-async function writeSessionLinkOptimistically(
+function restoreSummaryCaches(queryClient: QueryClient, snapshot: SummaryCaches): void {
+  writeKeepingStaleness(queryClient, setlistKeys.list(), snapshot.list);
+  for (const [key, cache] of snapshot.bySession) writeKeepingStaleness(queryClient, key, cache);
+}
+
+interface NewSetlist {
+  readonly name: string;
+  readonly sessionId: string | null;
+}
+
+export function showNewSetlist(
   queryClient: QueryClient,
-  link: { readonly setlistId: string; readonly sessionId: string; readonly isLinked: boolean },
-  transformSession: SummaryTransform,
-) {
-  const sessionKey = setlistKeys.bySessionId(link.sessionId);
-  await queryClient.cancelQueries({ queryKey: setlistKeys.list() });
-  await queryClient.cancelQueries({ queryKey: sessionKey });
-  const undoLink = writeOptimistically<SetlistsCache>(queryClient, setlistKeys.list(), (cache) =>
-    cache === undefined
-      ? cache
-      : applySessionLinkInCache(cache, link.setlistId, link.sessionId, link.isLinked),
-  );
-  const undoSession = writeOptimistically<SetlistsCache>(queryClient, sessionKey, (cache) =>
-    cache === undefined ? cache : transformSession(cache),
-  );
-  return { undos: [undoLink, undoSession] };
+  setlistId: string,
+  { name, sessionId }: NewSetlist,
+): void {
+  const created: SetlistSummary = {
+    id: setlistId,
+    name,
+    status: 'locked',
+    songCount: 0,
+    songIds: [],
+    sessionIds: sessionId === null ? [] : [sessionId],
+  };
+  writeKeepingStaleness(queryClient, setlistKeys.detail(setlistId), {
+    setlist: { id: setlistId, name, kind: null, status: null, targetSongCount: null },
+  });
+  writeKeepingStaleness(queryClient, setlistKeys.entriesOf(setlistId), { entries: [] });
+  writeKeepingStaleness(queryClient, setlistKeys.breaksOf(setlistId), { breaks: [] });
+  updateListCache(queryClient, (cache) => appendSetlistToCache(cache, created));
+  if (sessionId !== null) {
+    updateSessionCache(queryClient, sessionId, (cache) => appendSetlistToCache(cache, created));
+  }
 }
 
-/**
- * @Blueprint query-pessimistic-mutation
- * @BlueprintName Pessimistic Mutation
- * @BlueprintUsage Use for a write whose result the client cannot predict, such as an insert the caller reads an identifier back from.
- * @BlueprintDescription Holds no `onMutate` and no undo, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of an undo otherwise looks like an omission rather than a decision.
- */
+// @FollowsBlueprint query-optimistic-insert
 export function useCreateSetlist() {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: SETLISTS_WRITE_SCOPE,
     mutationKey: setlistKeys.creation(),
-    mutationFn: async (variables: { name: string; sessionId: string | null }) => {
+    mutationFn: async (variables: Identified<NewSetlist>) => {
       const response = await api.api.setlists.$post({ json: variables });
       if (response.status === MISSING_STATUS || !isResponseSuccessful(response))
         throw new ApiError(response.status, `create ${response.status}`, null);
       return await response.json();
     },
-    onSuccess: (data, variables) => {
-      // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the detail of the setlist this request just created, whose id no stale message can have named yet
-      queryClient.setQueryData(setlistKeys.detail(data.setlist.id), data);
-      const created: SetlistSummary = {
-        id: data.setlist.id,
-        name: data.setlist.name,
-        status: 'locked',
-        songCount: 0,
-        songIds: [],
-        sessionIds: variables.sessionId === null ? [] : [variables.sessionId],
-      };
-      updateListCache(queryClient, (cache) => appendSetlistToCache(cache, created));
-      if (variables.sessionId !== null) {
-        updateSessionCache(queryClient, variables.sessionId, (cache) =>
-          appendSetlistToCache(cache, created),
-        );
+    onMutate: async (variables) => {
+      const previous = await snapshotSummaryCaches(queryClient);
+      showNewSetlist(queryClient, variables.id, variables);
+      return { previous };
+    },
+    onSuccess: (data) => {
+      writeKeepingStaleness(queryClient, setlistKeys.detail(data.setlist.id), data);
+    },
+    onError: (_error, variables, context) => {
+      const setlistId = variables.id;
+      for (const queryKey of [
+        setlistKeys.detail(setlistId),
+        setlistKeys.entriesOf(setlistId),
+        setlistKeys.breaksOf(setlistId),
+      ]) {
+        queryClient.removeQueries({ queryKey });
       }
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }
@@ -192,15 +210,18 @@ export function useRenameSetlist() {
       return response.json();
     },
     onMutate: async (variables) => {
-      return await writeSummariesOptimistically(queryClient, (cache) =>
-        renameSetlistInCache(cache, variables.setlistId, variables.name),
-      );
+      const previous = await snapshotSummaryCaches(queryClient);
+      const rename: SummaryTransform = (cache) =>
+        renameSetlistInCache(cache, variables.setlistId, variables.name);
+      updateListCache(queryClient, rename);
+      updateEverySessionCache(queryClient, rename);
+      return { previous };
     },
     onSuccess: (data, variables) => {
       writeKeepingStaleness(queryClient, setlistKeys.detail(variables.setlistId), data);
     },
     onError: (_error, _variables, context) => {
-      for (const undo of context?.undos ?? []) undo();
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }
@@ -217,15 +238,17 @@ export function useDeleteSetlist() {
       if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
       return response.json();
     },
-    onMutate: async (variables) =>
-      await writeSummariesOptimistically(queryClient, (cache) =>
-        removeSetlistFromCache(cache, variables.setlistId),
-      ),
-    onSuccess: (_deleted, variables) => {
+    onMutate: async (variables) => {
+      const previous = await snapshotSummaryCaches(queryClient);
+      const remove: SummaryTransform = (cache) =>
+        removeSetlistFromCache(cache, variables.setlistId);
+      updateListCache(queryClient, remove);
+      updateEverySessionCache(queryClient, remove);
       queryClient.removeQueries({ queryKey: setlistKeys.detail(variables.setlistId) });
+      return { previous };
     },
     onError: (_error, _variables, context) => {
-      for (const undo of context?.undos ?? []) undo();
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }
@@ -244,14 +267,18 @@ export function useLinkSetlistToSession() {
         throw new ApiError(response.status, `link ${response.status}`, null);
       return response.json();
     },
-    onMutate: async ({ setlist, sessionId }) =>
-      await writeSessionLinkOptimistically(
-        queryClient,
-        { setlistId: setlist.id, sessionId, isLinked: true },
-        (cache) => appendSetlistToCache(cache, setlist),
-      ),
+    onMutate: async (variables) => {
+      const previous = await snapshotSummaryCaches(queryClient);
+      updateSessionCache(queryClient, variables.sessionId, (cache) =>
+        appendSetlistToCache(cache, variables.setlist),
+      );
+      updateListCache(queryClient, (cache) =>
+        applySessionLinkInCache(cache, variables.setlist.id, variables.sessionId, true),
+      );
+      return { previous };
+    },
     onError: (_error, _variables, context) => {
-      for (const undo of context?.undos ?? []) undo();
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }
@@ -268,14 +295,18 @@ export function useUnlinkSetlistFromSession() {
       if (!response.ok) throw new ApiError(response.status, `unlink ${response.status}`, null);
       return response.json();
     },
-    onMutate: async ({ setlistId, sessionId }) =>
-      await writeSessionLinkOptimistically(
-        queryClient,
-        { setlistId, sessionId, isLinked: false },
-        (cache) => removeSetlistFromCache(cache, setlistId),
-      ),
+    onMutate: async (variables) => {
+      const previous = await snapshotSummaryCaches(queryClient);
+      updateSessionCache(queryClient, variables.sessionId, (cache) =>
+        removeSetlistFromCache(cache, variables.setlistId),
+      );
+      updateListCache(queryClient, (cache) =>
+        applySessionLinkInCache(cache, variables.setlistId, variables.sessionId, false),
+      );
+      return { previous };
+    },
     onError: (_error, _variables, context) => {
-      for (const undo of context?.undos ?? []) undo();
+      if (context !== undefined) restoreSummaryCaches(queryClient, context.previous);
     },
   });
 }

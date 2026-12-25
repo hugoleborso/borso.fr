@@ -388,12 +388,32 @@ export const pragmaManifest: ArchitectureManifest = {
       access: 'open',
     },
     {
+      id: 'browser-web-locks',
+      icon: '🔒',
+      name: 'Web Locks',
+      technology: 'Browser Web Locks API',
+      description:
+        'Lets one tab at a time send the changes kept on the device, so two open tabs never send the same change together.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-broadcast-channel',
+      icon: '📣',
+      name: 'Broadcast Channel',
+      technology: 'Browser Broadcast Channel API',
+      description:
+        'Tells the other open tabs that the changes kept on the device moved, so each tab counts the changes of all of them.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-indexeddb',
       icon: '🗄️',
       name: 'IndexedDB',
       technology: 'Browser IndexedDB',
       description:
-        'Holds each recorded take and its audio on the device until it is uploaded and created, so a take made without network is sent the next time the application opens or comes back online.',
+        'Holds each recorded take and its audio on the device until it is uploaded and created, so a take made without network is sent the next time the application opens or comes back online. Holds each change the same way until the server has answered it.',
       boundary: 'browser-platform',
       access: 'open',
     },

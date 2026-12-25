@@ -7,14 +7,13 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Overline } from '../atoms/Overline';
 import { MEMBER_LOADING_COLOR, memberInitial } from '../atoms/member-palette.utils';
-import { OfflineBanner } from '../molecules/OfflineBanner';
 import {
   BREAKPOINT_BELOW_LG,
   useIsMediaQueryMatching,
 } from '../molecules/media-query-matching.hook';
-import { useIsOnline } from '../molecules/online-status.hook';
 import { BottomTabBar } from './BottomTabBar';
 import { InstallOffer } from './InstallOffer';
+import { OutboxNotices } from './OutboxNotices';
 import {
   isInstallOfferGivingWay,
   RETURN_PATH_PARAM,
@@ -34,10 +33,11 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 export function AppShell(): JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();
-  const isOnline = useIsOnline();
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const signedInMember = useSignedInMember();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a blank name states nothing
   const signedInName = signedInMember.data?.firstName ?? '';
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the loading colour stands for an unread member
   const signedInColor = signedInMember.data?.color ?? MEMBER_LOADING_COLOR;
   const isPlayerAlone = isInstallOfferGivingWay(location);
   const activeTab = selectActiveTab(
@@ -46,8 +46,8 @@ export function AppShell(): JSX.Element {
   );
 
   return (
-    <div className="min-h-svh has-[[data-fits-screen]]:h-svh flex bg-paper text-ink pt-[var(--page-header-height,env(safe-area-inset-top))] lg:pt-[env(safe-area-inset-top)]">
-      <div className="sticky top-0 hidden h-svh self-start lg:block">
+    <div className="min-h-(--screen-height) has-[[data-fits-screen]]:h-(--screen-height) flex bg-paper text-ink pt-[var(--page-header-height,var(--top-inset))] lg:pt-(--top-inset)">
+      <div className="sticky top-[calc(var(--failure-notice-height,0px)+var(--top-inset))] hidden h-[calc(var(--screen-height)-var(--top-inset))] self-start lg:block">
         <nav className="flex h-full w-[232px] min-w-[232px] flex-col gap-3.5 border-r border-rule bg-sunk px-3.5 py-4">
           <div className="px-2 pt-1.5 pb-1">
             <div className="font-display text-display text-ink">{t('appName')}</div>
@@ -82,8 +82,8 @@ export function AppShell(): JSX.Element {
         </nav>
       </div>
 
-      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 stage-landscape:pb-0">
-        <OfflineBanner isVisible={!isOnline} />
+      <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] has-[[data-fits-screen]_[data-bottom-room]]:pb-0 [&_:has([data-bottom-room])]:pb-0! lg:pb-0 stage-landscape:pb-0">
+        <OutboxNotices />
         {isPlayerAlone ? null : <InstallOffer />}
         <Outlet />
       </main>

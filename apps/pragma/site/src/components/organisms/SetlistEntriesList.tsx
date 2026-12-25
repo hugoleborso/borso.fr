@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../molecules/ListRow';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { warnIfOrphanMemberIds } from './orphan-member-warn.adapter';
 import { type SetlistEntryLineupChange, SetlistEntryRow } from './SetlistEntryRow';
 import {
@@ -17,13 +18,16 @@ import { buildLineupColumn, type SlotInstrument } from '../molecules/lineup-slot
 import { SetlistBreakRow } from './SetlistBreakRow';
 import { groupBreaksBySongsBefore, type PlacedBreak } from './setlist-breaks.core';
 import { TransitionStrip } from './TransitionStrip';
-import { type TransitionView, transitionPairKey } from './transition-view.core';
+import {
+  selectTransitionNote,
+  type TransitionView,
+  transitionPairKey,
+} from './transition-view.core';
 import type { HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
 
 const NO_HELD_INSTRUMENTS: readonly HeldInstrumentGlyph[] = [];
 const NO_CHANGE: readonly SetlistEntryLineupChange[] = [];
 const NO_BREAK: readonly PlacedBreak[] = [];
-const SONG_ID_FALLBACK_LENGTH = 8;
 const POSITION_DIGITS = 2;
 
 interface ListEntry extends SetlistEditorEntry {
@@ -42,9 +46,9 @@ interface LineupMember {
 export interface SetlistEntriesListProps {
   readonly entries: readonly ListEntry[];
   readonly visibleEntries: readonly ListEntry[];
-  readonly songsById: Readonly<Record<string, SetlistEditorSong>>;
-  readonly transitionViews: readonly TransitionView[];
-  readonly transitionNotesByPair: Readonly<Record<string, string>>;
+  readonly songsById: RowsById<SetlistEditorSong>;
+  readonly transitionViews: readonly (TransitionView | null)[];
+  readonly transitionNotesByPair: Readonly<Record<string, string>> | undefined;
   readonly inFilteredMode: boolean;
   readonly heldInstrumentsByEntryId: Readonly<Record<string, readonly HeldInstrumentGlyph[]>>;
   readonly lineupMembers: readonly LineupMember[];
@@ -55,7 +59,7 @@ export interface SetlistEntriesListProps {
   readonly onOpen: (entryId: string) => void;
   readonly onRemove: (entryId: string) => void;
   readonly onOpenTransition: (leftSongId: string, rightSongId: string) => void;
-  readonly breaks?: readonly PlacedBreak[];
+  readonly breaks?: readonly PlacedBreak[] | undefined;
   readonly onAddBreakAfter?: (entryId: string) => void;
   readonly onRenameBreak?: (breakId: string, label: string) => void;
   readonly onRemoveBreak?: (breakId: string) => void;
@@ -81,16 +85,16 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
   );
   const renderTransitionBefore = (fullIndex: number): JSX.Element | null => {
     if (props.inFilteredMode || breaksBySongsBefore.has(fullIndex)) return null;
-    const view = props.transitionViews[fullIndex - 1];
     const leftEntry = props.entries[fullIndex - 1];
     const rightEntry = props.entries[fullIndex];
-    if (view === undefined || leftEntry === undefined || rightEntry === undefined) return null;
+    if (leftEntry === undefined || rightEntry === undefined) return null;
     return (
       <TransitionStrip
-        view={view}
-        note={
-          props.transitionNotesByPair[transitionPairKey(leftEntry.songId, rightEntry.songId)] ?? ''
-        }
+        view={props.transitionViews[fullIndex - 1] ?? null}
+        note={selectTransitionNote(
+          props.transitionNotesByPair,
+          transitionPairKey(leftEntry.songId, rightEntry.songId),
+        )}
         onOpenNote={() => props.onOpenTransition(leftEntry.songId, rightEntry.songId)}
       />
     );
@@ -99,9 +103,10 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
   return (
     <ul className="m-0 flex list-none flex-col p-0">
       {props.visibleEntries.map((entry, visibleIndex) => {
-        const song = props.songsById[entry.songId];
+        const song = findKnown(props.songsById, entry.songId);
         const lineupRaw = lineupOf(entry, props.songsById);
-        warnIfOrphanMemberIds(lineupRaw, props.knownMemberIds, entry.songId);
+        if (lineupRaw !== null)
+          warnIfOrphanMemberIds(lineupRaw, props.knownMemberIds, entry.songId);
         const fullIndex = props.entries.indexOf(entry);
         const lineupColumn = buildLineupColumn({
           instruments: props.slotInstruments,
@@ -116,7 +121,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
             heldInstruments={props.heldInstrumentsByEntryId[entry.id] ?? NO_HELD_INSTRUMENTS}
             isMemberView={props.inFilteredMode}
             entryId={entry.id}
-            title={song?.title ?? entry.songId.slice(0, SONG_ID_FALLBACK_LENGTH)}
+            title={song?.title ?? ''}
             deezerAlbumId={song?.deezerAlbumId ?? null}
             artist={song?.artist ?? ''}
             keyLabel={entry.keyOverride ?? tonalityLabelFor(song)}

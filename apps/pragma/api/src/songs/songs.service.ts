@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
-import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
 import { readDeezerTrack, searchExternal, type SearchExternalOptions } from './deezer.adapter';
 import { findCatalogueMatch } from './song-identity.core';
@@ -9,6 +8,7 @@ import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { deleteAudioOfDeletedSong } from '../takes/takes.service';
+import { suggestedSongInput } from './suggested-song.core';
 import { hasLineupChanged } from './song-lineup.core';
 export type { SongRow } from './songs.repository';
 export { didClaimSongWithin, findSongById, findSongByIdWithin } from './songs.repository';
@@ -64,6 +64,7 @@ interface SpotifyResolvable {
 
 function valuesFromCreate(input: SongCreateInput): SongInsertShape {
   return {
+    id: input.id,
     title: input.title,
     artist: input.artist,
     status: input.status,
@@ -123,17 +124,23 @@ async function refuseTakenDeezerTrack(
   return { kind: 'deezer-track-taken', holder };
 }
 
+type SongInsertOutcome =
+  | { readonly kind: 'ok'; readonly song: SongRow; readonly isNew: boolean }
+  | DeezerTrackTaken;
+
 export async function insertSongWithoutNotice(
   input: SongCreateInput,
   options: ResolveSpotifyOptions = {},
-): Promise<SongCreateOutcome> {
+): Promise<SongInsertOutcome> {
   const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
   try {
-    const song = await insertSong(values);
+    const { row: song, isNew } = await insertSong(values);
     addWideEventFields({ 'song.id': song.id, 'song.origin': song.origin });
-    return { kind: 'ok', song };
+    return { kind: 'ok', song, isNew };
   } catch (error) {
-    return await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
+    const taken = await refuseTakenDeezerTrack(error, values.deezerTrackId, null);
+    const isSameCreate = taken.holder.id === values.id;
+    return isSameCreate ? { kind: 'ok', song: taken.holder, isNew: false } : taken;
   }
 }
 
@@ -145,13 +152,15 @@ export async function createSong(
 ): Promise<SongCreateOutcome> {
   const outcome = await insertSongWithoutNotice(input, options);
   if (outcome.kind !== 'ok') return outcome;
+  const { song, isNew } = outcome;
+  if (!isNew) return { kind: 'ok', song };
   await notifyBand({
     kind: 'song-created',
     actorMemberId: actor.memberId,
-    songId: outcome.song.id,
-    songTitle: outcome.song.title,
+    songId: song.id,
+    songTitle: song.title,
   });
-  return outcome;
+  return { kind: 'ok', song };
 }
 
 const CATALOGUE_SONG_FIELDS = { status: 'idea', origin: 'original' } as const;
@@ -264,34 +273,7 @@ export async function searchAudienceSongs(
   return { kind: 'ok', hits: collapseTracksOfOneSong(outcome.hits) };
 }
 
-const SUGGESTED_SONG_STATUS = 'idea';
-
-function suggestedSongInput(track: ExternalSongHit): SongCreateInput {
-  return {
-    title: track.title,
-    artist: track.artist,
-    status: SUGGESTED_SONG_STATUS,
-    origin: DEFAULT_SONG_ORIGIN,
-    links: [],
-    charts: [],
-    tonalityStart: null,
-    tonalityEnd: null,
-    defaultLineup: {},
-    baseEnergy: null,
-    deezerTrackId: track.deezerTrackId,
-    deezerAlbumId: track.deezerAlbumId,
-    spotifyTrackId: null,
-    album: track.album,
-    durationSeconds: track.durationSeconds,
-    isrcs: [...track.isrcs],
-    tags: [],
-    structureNotes: '',
-    gimmickNotes: '',
-    notes: '',
-  };
-}
-
-async function insertSuggestedSong(track: ExternalSongHit): Promise<SongCreateOutcome> {
+async function insertSuggestedSong(track: ExternalSongHit): Promise<SongInsertOutcome> {
   return await insertSongWithoutNotice(suggestedSongInput(track));
 }
 

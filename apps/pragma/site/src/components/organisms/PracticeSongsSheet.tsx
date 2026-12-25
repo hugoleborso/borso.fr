@@ -2,6 +2,12 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { findKnown } from '../../lib/found-row.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
+import { useSessionsList } from '../../lib/queries/sessions.queries';
+import { useSongsList } from '../../lib/queries/songs.queries';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
@@ -25,6 +31,7 @@ import { SectionTabs } from '../molecules/SectionTabs';
 import { Sheet } from '../molecules/Sheet';
 import type { PracticeListedSong } from './PracticeSongList';
 import type { PracticeSongs } from './practice-songs.hook';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface PracticeSongsConcert {
   readonly id: string;
@@ -36,7 +43,6 @@ export interface PracticeSongsConcert {
 export interface PracticeSongsSheetProps {
   readonly practice: { readonly id: string; readonly preparedConcertId?: string | null };
   readonly setlistName: string;
-  readonly sessions: readonly PracticeSongsConcert[];
   readonly practiceSetlists: readonly PooledSetlist[];
   readonly practiceSongs: PracticeSongs<PracticeListedSong>;
   readonly onClose: () => void;
@@ -67,7 +73,10 @@ const NO_ROWS: readonly never[] = [];
 export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const setlistsQuery = useSetlistsList();
+  const songsQuery = useSongsList();
+  const sessionsQuery = useSessionsList();
   const saveSongs = useSavePracticeSongs();
+  const { id } = useNewRecordId();
   const [step, setStep] = useState<PracticeSongsStep>('sources');
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;
@@ -81,15 +90,16 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
 
   const dateOf = (concert: PracticeSongsConcert): string =>
     formatSessionDate(concert.date, i18n.language);
+  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const concerts = listPickableConcerts(
-    props.sessions,
+    sessions,
     query,
     (concert) => `${concert.venue ?? ''} ${dateOf(concert)}`,
   );
   const allSetlists = setlistsQuery.data?.setlists ?? NO_ROWS;
   const labelOfSetlist = (setlist: SetlistSummary): string =>
     selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
-  const setlistOrder = buildSetlistIndexRows(allSetlists, props.sessions).map((row) => row.id);
+  const setlistOrder = buildSetlistIndexRows(allSetlists, sessions).map((row) => row.id);
   const setlists = listPickableSetlists(
     allSetlists,
     setlistOrder,
@@ -102,8 +112,10 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
     allSetlists,
   );
   const songIds = listPickableSongIds(pooledSongIds, practiceSongIds).filter(
-    (songId) => songsById[songId] !== undefined,
+    (songId) => findKnown(songsById, songId) !== undefined,
   );
+  const sourcesOutcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
+  const songsOutcome = selectReadOutcome([setlistsQuery, sessionsQuery, songsQuery]);
   const title = t(
     step === 'sources'
       ? 'sessions.practiceSongs.sourcesTitle'
@@ -111,8 +123,9 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   );
 
   const save = (): void => {
-    saveSongs.mutate(
-      {
+    followSaving(
+      saveSongs.mutateAsync({
+        id,
         practiceId: props.practice.id,
         setlistName: props.setlistName,
         plan: planPracticeSongsSave({
@@ -121,8 +134,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           entriesBySetlistId,
           tickedSongIds,
         }),
-      },
-      { onSuccess: props.onClose },
+      }),
+      { onSaved: props.onClose, onError: () => undefined },
     );
   };
 
@@ -208,7 +221,9 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       <ul aria-label={shownSource.label} className="m-0 flex list-none flex-col p-0">
         {shownSource.rows}
         {shownSource.rows.length === 0 ? (
-          <li className="px-1 py-4 text-meta text-ink-soft">{shownSource.empty}</li>
+          <li className="px-1 py-4 text-meta text-ink-soft">
+            <ReadStatus outcome={sourcesOutcome}>{shownSource.empty}</ReadStatus>
+          </li>
         ) : null}
       </ul>
     ),
@@ -225,7 +240,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           variant="primary"
           icon="check"
           size="lg"
-          disabled={saveSongs.isPending}
+          disabled={saveSongs.isPending || songsOutcome !== 'read'}
           onClick={save}
         >
           {t('sessions.practiceSongs.save')}
@@ -235,7 +250,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
     body: (
       <ul aria-label={title} className="m-0 flex list-none flex-col p-0">
         {songIds.map((songId) => {
-          const song = songsById[songId];
+          const song = findKnown(songsById, songId);
           return song === undefined ? null : (
             <li key={songId}>
               <CheckableRow
@@ -251,7 +266,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
         })}
         {songIds.length === 0 ? (
           <li className="px-1 py-4 text-meta text-ink-soft">
-            {t('sessions.practiceSongs.noSong')}
+            <ReadStatus outcome={songsOutcome}>{t('sessions.practiceSongs.noSong')}</ReadStatus>
           </li>
         ) : null}
       </ul>
@@ -267,7 +282,6 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
       onClose={props.onClose}
       subheader={shown.subheader}
       footer={shown.footer}
-      failure={saveSongs.isError ? t('sessions.practiceSongs.failure') : null}
     >
       {shown.body}
     </Sheet>

@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
   deferred,
   flushMicrotasks,
-  flushTasks,
   jsonResponse,
   mountWithClient,
   stubFetch,
@@ -19,7 +19,6 @@ import {
   usePlaceSketchClip,
   useRemoveSketchClip,
   useRenameSketchLane,
-  useSketch,
 } from './sketches.queries';
 
 const COMPOSITION_ID = '11111111-1111-4111-8111-111111111111';
@@ -130,55 +129,6 @@ describe('useMoveSketchClip', () => {
     await flushMicrotasks();
 
     expect(queryClient.getQueryState(sketchKeys.detail(COMPOSITION_ID))?.isInvalidated).toBe(true);
-    tree.unmount();
-  });
-});
-
-function ProbeSketch({ sink }: { readonly sink: (writes: SketchWrites) => void }): null {
-  useSketch(COMPOSITION_ID);
-  sink(useSketchWrites());
-  return null;
-}
-
-// @FollowsBlueprint test-query-hook
-describe('the reload after a refusal', () => {
-  it('waits for the pending move, which stays on the screen, then runs once', async () => {
-    const queryClient = seedSketch();
-    const secondMove = deferred<Response>();
-    const moveAnswers = [
-      Promise.resolve(jsonResponse({ error: 'clip-not-found' }, 404)),
-      secondMove.promise,
-    ].values();
-    const readSketchFromServer = vi.fn(async () => jsonResponse({ sketch: SKETCH }));
-    const fail = () => Promise.reject(new Error('no answer left'));
-    stubTransport((request) =>
-      request.method === 'GET' ? readSketchFromServer() : (moveAnswers.next().value ?? fail()),
-    );
-    const slot = createMutateSlot<SketchWrites>();
-    const tree = mountWithClient(queryClient, <ProbeSketch sink={slot.sink} />);
-    await flushTasks();
-    readSketchFromServer.mockClear();
-    const target = { compositionId: COMPOSITION_ID, clipId: 'clip-1' };
-
-    slot
-      .read()
-      .moveClip({ ...target, laneId: 'lane-b', offsetSeconds: 4 })
-      .catch(() => undefined);
-    slot
-      .read()
-      .moveClip({ ...target, laneId: 'lane-a', offsetSeconds: 8 })
-      .catch(() => undefined);
-    await flushTasks();
-    await flushTasks();
-
-    expect(queryClient.isMutating()).toBe(1);
-    expect(readSketchFromServer).not.toHaveBeenCalled();
-    expect(readSketch(queryClient)?.clips).toEqual([{ ...CLIP, offsetSeconds: 8 }]);
-
-    secondMove.resolve(jsonResponse({ ok: true }));
-    await flushTasks();
-    await flushTasks();
-    expect(readSketchFromServer).toHaveBeenCalledOnce();
     tree.unmount();
   });
 });

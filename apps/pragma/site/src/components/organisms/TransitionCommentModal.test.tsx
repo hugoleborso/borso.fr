@@ -1,9 +1,12 @@
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   jsonResponse,
   stubFetch,
   type FetchStub,
@@ -23,6 +26,7 @@ function renderModal(songBId: string, queryClient = createIsolatedQueryClient())
   const onClose = vi.fn();
   const view = render(
     <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <TransitionCommentModal
         songAId={SONG_A}
         songBId={songBId}
@@ -54,7 +58,7 @@ describe('a transition comment draft', () => {
           comment: { songAId: SONG_A, songBId: 'respect', comment, updatedAt: '2026-10-27' },
         });
       }
-      return new Response(null, { status: 404 });
+      return jsonResponse({ comments: [] });
     });
   });
 
@@ -90,5 +94,52 @@ describe('a transition comment draft', () => {
     first.queryClient.removeQueries();
     renderModal('respect', first.queryClient);
     expect(await screen.findByRole('textbox')).toHaveProperty('value', '');
+  });
+
+  it('stays open over what is typed during the save, and gives it back at the next opening', async () => {
+    const answer = deferred<Response>();
+    stub?.restore();
+    stub = stubFetch(async (request) =>
+      request.method === 'PUT' ? await answer.promise : jsonResponse({ comments: [] }),
+    );
+    const first = renderModal('typed-during');
+    const field = await screen.findByRole('textbox');
+    fireEvent.change(field, { target: { value: DRAFT } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(stub?.calls.some(({ method }) => method === 'PUT')).toBe(true));
+    fireEvent.input(field, { target: { value: `${DRAFT}, ou presque` } });
+    answer.resolve(jsonResponse({ comment: { songAId: SONG_A, songBId: 'x', comment: DRAFT } }));
+    await waitFor(() => expect(recordProductEvent).toHaveBeenCalled());
+    expect(first.onClose).not.toHaveBeenCalled();
+    first.unmount();
+    renderModal('typed-during', first.queryClient);
+    expect(await screen.findByDisplayValue(`${DRAFT}, ou presque`)).toBeTruthy();
+  });
+
+  it('says a refused save in a sentence, and stays open', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : jsonResponse({ comments: [] }),
+      ),
+    );
+    const { onClose } = renderModal('refused');
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: DRAFT } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('offers no empty field and no Save while the comment could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderModal('unread');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
   });
 });

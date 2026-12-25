@@ -40,7 +40,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Before a new file in `apps/`, run `scripts/blueprint.sh show <layer>`, copy the blueprint that fits, and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file in a layer whose files mostly carry one.
 - Read `apps/<app>/VOCABULARY.md` before naming a type, column, function or file, and the `INVARIANTS.md` of each folder you change before changing its rules. Repository terms are in `docs/VOCABULARY.md`.
 - A file name ends in its layer's suffix (`.service.ts`, `.core.ts`, `.queries.ts`, the rest in `docs/standards/01-naming.md`).
-- Reuse first. Look in this repo, then installed packages, then a maintained library. A new dependency is an ADR decision. When the operator asks for a library, that is his decision, so write the ADR.
+- Reuse first. Look in this repo, then installed packages, then a maintained library. A hard problem the industry has already solved, such as offline sync, conflict resolution, queues or scheduling, starts with a search: read the documentation of the installed library for it, then of the libraries built for it, before designing anything. Code of our own only fills the gap they leave, and the ADR names each one read and the need it fails. A new dependency is an ADR decision. When the operator asks for a library, that is his decision, so write the ADR.
 
 ## Hard rules
 

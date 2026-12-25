@@ -1,16 +1,18 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
+import { indexRows } from '../../lib/found-row.utils';
 import {
   describeSongToLearn,
   type LearnedInstrument,
 } from '../../routes/catalog/catalog-page.core';
 import { SongCard } from './SongCard';
 
-const INSTRUMENTS_BY_ID = new Map<string, LearnedInstrument>([
-  ['bass-id', { id: 'bass-id', name: 'Bass', icon: 'bass' }],
-  ['keys-id', { id: 'keys-id', name: 'Keys', icon: 'piano' }],
+const INSTRUMENTS_BY_ID = indexRows<LearnedInstrument>([
+  { id: 'bass-id', name: 'Bass', icon: 'bass' },
+  { id: 'keys-id', name: 'Keys', icon: 'piano' },
 ]);
 
 // @FollowsBlueprint test-component-render

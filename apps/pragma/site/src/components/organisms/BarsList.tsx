@@ -17,6 +17,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ListRow } from '../molecules/ListRow';
+import { joinSummaryItems } from '../molecules/summary-line.utils';
 
 const MOBILE_HIDDEN_COLUMN_IDS = new Set(['city', 'capacity', 'owner', 'mood']);
 
@@ -73,8 +74,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
               {row.original.city ?? ''} · {formatCapacity(row.original.capacity)}
             </span>
             <span className="md:hidden text-meta text-ink-soft">
-              {row.original.ownerName ?? t('bars.ownerNone')}
-              {row.original.moodLabel === null ? '' : ` · ${row.original.moodLabel}`}
+              {joinSummaryItems([row.original.ownerName, row.original.moodLabel])}
             </span>
           </ListRow>
         ),
@@ -92,9 +92,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
         accessorFn: (row) => row.ownerName ?? '',
         header: () => t('bars.owner'),
         cell: ({ row }) => (
-          <span className="text-meta text-ink-soft">
-            {row.original.ownerName ?? t('bars.ownerNone')}
-          </span>
+          <span className="text-meta text-ink-soft">{row.original.ownerName}</span>
         ),
         enableSorting: true,
       },

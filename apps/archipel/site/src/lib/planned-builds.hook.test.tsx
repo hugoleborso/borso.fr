@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { buildFixtureView } from '@site/components/organisms/board-fixtures.core';
 import { afterEach, describe, expect, it } from 'vitest';

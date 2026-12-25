@@ -1,13 +1,15 @@
 /** @Feature auth */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
+import { replaceEntityById } from './optimistic.utils';
 
+const UNKNOWN_MEMBER_STATUS = 404;
 const ME_WRITE_SCOPE = { id: 'me-writes' } as const;
 
 export const meKeys = {
@@ -32,6 +34,10 @@ function readReturnedPasskey(body: unknown): PasskeySummary {
   return returned.data.passkey;
 }
 
+function withoutPasskey(passkeys: readonly PasskeySummary[], passkeyId: string): PasskeySummary[] {
+  return passkeys.filter((passkey) => passkey.id !== passkeyId);
+}
+
 async function throwOnFailure(response: Response, label: string) {
   if (response.ok) return;
   const failureBody: unknown = await response.json().catch(() => null);
@@ -39,16 +45,23 @@ async function throwOnFailure(response: Response, label: string) {
 }
 
 // @FollowsBlueprint query-module
-export function useSignedInMember() {
-  return useQuery({
+export function signedInMemberQueryOptions() {
+  return queryOptions({
     queryKey: meKeys.profile(),
     queryFn: async (): Promise<SignedInMember | null> => {
       const response = await api.api.me.$get();
-      if (!response.ok) return null;
+      const isUnknownMember = response.status === UNKNOWN_MEMBER_STATUS;
+      if (isUnknownMember) return null;
+      await throwOnFailure(response, 'me');
       const body = await response.json();
       return 'memberId' in body ? body : null;
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useSignedInMember() {
+  return useQuery(signedInMemberQueryOptions());
 }
 
 export function usePasskeys() {
@@ -56,7 +69,7 @@ export function usePasskeys() {
     queryKey: meKeys.passkeys(),
     queryFn: async (): Promise<PasskeySummary[]> => {
       const response = await api.api.me.passkeys.$get();
-      if (!response.ok) return [];
+      await throwOnFailure(response, 'passkeys');
       const body = await response.json();
       return 'passkeys' in body ? body.passkeys : [];
     },
@@ -70,6 +83,18 @@ export function useSaveContactDetails() {
       const response = await api.api.me.contact.$put({ json: variables });
       await throwOnFailure(response, 'contact');
       return await response.json();
+    },
+    scope: ME_WRITE_SCOPE,
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: meKeys.profile() });
+      const previous = queryClient.getQueryData<SignedInMember | null>(meKeys.profile());
+      writeKeepingStaleness<SignedInMember | null>(queryClient, meKeys.profile(), (member) =>
+        member === null || member === undefined ? member : { ...member, ...variables },
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      writeKeepingStaleness(queryClient, meKeys.profile(), context?.previous);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: meKeys.profile() });
@@ -155,9 +180,12 @@ export function useRegisterPasskey() {
   });
 }
 
+// @FollowsBlueprint query-optimistic-mutation
 export function useRenamePasskey() {
   const queryClient = useQueryClient();
+  const passkeysKey = meKeys.passkeys();
   return useMutation({
+    scope: ME_WRITE_SCOPE,
     mutationFn: async (variables: { passkeyId: string; label: string }) => {
       const response = await api.api.me.passkeys[':passkeyId'].$patch({
         param: { passkeyId: variables.passkeyId },
@@ -166,8 +194,25 @@ export function useRenamePasskey() {
       await throwOnFailure(response, 'passkey-rename');
       return readReturnedPasskey(await response.json());
     },
+    onMutate: async ({ passkeyId, label }) => {
+      await queryClient.cancelQueries({ queryKey: passkeysKey });
+      const snapshot = queryClient.getQueryData<PasskeySummary[]>(passkeysKey);
+      if (snapshot !== undefined) {
+        writeKeepingStaleness<PasskeySummary[]>(
+          queryClient,
+          passkeysKey,
+          replaceEntityById(snapshot, passkeyId, (passkey) => ({ ...passkey, label })),
+        );
+      }
+      return { snapshot };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.snapshot !== undefined) {
+        writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, context.snapshot);
+      }
+    },
     onSuccess: (renamed) => {
-      writeKeepingStaleness<PasskeySummary[]>(queryClient, meKeys.passkeys(), (passkeys) =>
+      writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, (passkeys) =>
         passkeys?.map((passkey) => (passkey.id === renamed.id ? renamed : passkey)),
       );
     },
@@ -189,11 +234,20 @@ export function useRemovePasskey() {
     },
     onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: passkeysKey });
-      const undo = writeOptimistically<PasskeySummary[]>(queryClient, passkeysKey, (passkeys) =>
-        passkeys?.filter((passkey) => passkey.id !== variables.passkeyId),
-      );
-      return { undo };
+      const snapshot = queryClient.getQueryData<PasskeySummary[]>(passkeysKey);
+      if (snapshot !== undefined) {
+        writeKeepingStaleness<PasskeySummary[]>(
+          queryClient,
+          passkeysKey,
+          withoutPasskey(snapshot, variables.passkeyId),
+        );
+      }
+      return { snapshot };
     },
-    onError: (_error, _variables, context) => context?.undo(),
+    onError: (_error, _variables, context) => {
+      if (context?.snapshot !== undefined) {
+        writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, context.snapshot);
+      }
+    },
   });
 }

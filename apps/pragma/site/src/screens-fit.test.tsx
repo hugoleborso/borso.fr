@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
@@ -35,7 +36,7 @@ const FREE_TEXTS_CUT_UNTIL_READ = [
   'formatItemDetail(connected)',
   'formatItemDetail(item)',
   'item.model',
-  'note',
+  'line.text',
   'passage.note',
   'props.note',
   'props.notes',

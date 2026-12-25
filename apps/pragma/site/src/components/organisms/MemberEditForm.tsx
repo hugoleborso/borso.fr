@@ -31,13 +31,14 @@ interface MemberEditFormProps {
   readonly initialValues: MemberFormValues;
   readonly instruments: readonly InstrumentRow[];
   readonly assignedInstrumentIds: readonly string[];
-  readonly failure: string | null;
+  readonly areInstrumentsRead: boolean;
   readonly onSave: (values: MemberFormValues) => void;
   readonly onCancel: () => void;
   readonly onInstrumentsChanged: (instrumentIds: readonly string[]) => void;
 }
 
 interface InstrumentPanelProps {
+  readonly areInstrumentsRead: boolean;
   readonly instruments: readonly InstrumentRow[];
   readonly assignedInstrumentIds: readonly string[];
   readonly onInstrumentsChanged: (instrumentIds: readonly string[]) => void;
@@ -64,18 +65,20 @@ const EMPTY_NOTICE_BY_LIST_STATE: Record<InstrumentListState, () => JSX.Element 
 function InstrumentPanel({
   instruments,
   assignedInstrumentIds,
+  areInstrumentsRead,
   onInstrumentsChanged,
 }: InstrumentPanelProps): JSX.Element {
   const { t } = useTranslation();
   const EmptyNotice = EMPTY_NOTICE_BY_LIST_STATE[selectInstrumentListState(instruments)];
+  const listedInstruments = areInstrumentsRead ? instruments : [];
   return (
     <fieldset className="border border-rule rounded-md p-3 mt-2">
       <legend className="text-label tracking-wider uppercase text-ink-soft px-2">
         {t('members.instrumentsAssigned')}
       </legend>
-      <EmptyNotice />
+      {areInstrumentsRead ? <EmptyNotice /> : null}
       <div className="flex flex-col">
-        {instruments.map((instrument) => (
+        {listedInstruments.map((instrument) => (
           <label key={instrument.id} className={CHECKBOX_ROW_CLASS} title={instrument.name}>
             <input
               type="checkbox"
@@ -116,7 +119,7 @@ export function MemberEditForm({
   initialValues,
   instruments,
   assignedInstrumentIds,
-  failure,
+  areInstrumentsRead,
   onSave,
   onCancel,
   onInstrumentsChanged,
@@ -134,7 +137,6 @@ export function MemberEditForm({
       title={title}
       label={title}
       onClose={onCancel}
-      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -199,6 +201,7 @@ export function MemberEditForm({
         <AssignmentPanel
           instruments={instruments}
           assignedInstrumentIds={assignedInstrumentIds}
+          areInstrumentsRead={areInstrumentsRead}
           onInstrumentsChanged={onInstrumentsChanged}
         />
       </div>

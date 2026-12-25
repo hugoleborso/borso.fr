@@ -10,10 +10,6 @@ import type { RealtimeTicketGrant } from './queries/realtime.queries';
 
 const GRANT: RealtimeTicketGrant = { url: 'wss://socket.example/prod', ticket: 'signed' };
 
-function ignoreCancel(): void {
-  return undefined;
-}
-
 interface FakeSocket {
   readonly address: string;
   readonly listeners: LiveSocketListeners;
@@ -24,8 +20,10 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const sockets: FakeSocket[] = [];
   const visibilityListeners: (() => void)[] = [];
+  const connectivityListeners: (() => void)[] = [];
+  const presenceListeners: (() => void)[] = [];
   const waits: { readonly milliseconds: number; readonly callback: () => void }[] = [];
-  const page = { isVisible: true };
+  const page = { isVisible: true, isOnline: true, isMemberPresent: true };
   const requestTicket = vi.fn(() =>
     Promise.resolve(options.grant === undefined ? GRANT : options.grant),
   );
@@ -46,9 +44,21 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     onPageVisibilityChange: (listener) => {
       visibilityListeners.push(listener);
     },
+    isOnline: () => page.isOnline,
+    onConnectivityChange: (listener) => {
+      connectivityListeners.push(listener);
+    },
+    isMemberPresent: () => page.isMemberPresent,
+    onPresenceChange: (listener) => {
+      presenceListeners.push(listener);
+    },
     wait: (milliseconds, callback) => {
-      waits.push({ milliseconds, callback });
-      return ignoreCancel;
+      const wait = { milliseconds, callback };
+      waits.push(wait);
+      return () => {
+        const index = waits.indexOf(wait);
+        if (index !== -1) waits.splice(index, 1);
+      };
     },
   };
   createLiveInvalidation(settings);
@@ -59,6 +69,18 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     requestTicket,
     signIn: () => {
       queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
+    },
+    setOnline: (isOnline: boolean) => {
+      page.isOnline = isOnline;
+      connectivityListeners.forEach((listener) => {
+        listener();
+      });
+    },
+    setMemberPresent: (isMemberPresent: boolean) => {
+      page.isMemberPresent = isMemberPresent;
+      presenceListeners.forEach((listener) => {
+        listener();
+      });
     },
     setVisible: (isVisible: boolean) => {
       page.isVisible = isVisible;
@@ -131,6 +153,53 @@ describe('the live invalidation of one tab', () => {
     expect(harness.waits).toHaveLength(0);
 
     harness.setVisible(true);
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(2);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+    expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
+  });
+
+  it('lets go of the socket once the member left, and reads everything again on return', async () => {
+    const harness = buildHarness();
+    harness.queryClient.setQueryData(['songs', 'list'], []);
+    harness.signIn();
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(1);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+
+    harness.setMemberPresent(false);
+    lastSocket(harness.sockets).listeners.onClose();
+    expect(lastSocket(harness.sockets).isClosed).toBe(true);
+    expect(harness.waits).toHaveLength(0);
+    expect(harness.requestTicket).toHaveBeenCalledTimes(1);
+    expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(false);
+
+    harness.setMemberPresent(true);
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(2);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+    expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
+  });
+
+  it('asks for no ticket while the phone is offline, and reads everything again once back', async () => {
+    const harness = buildHarness();
+    harness.queryClient.setQueryData(['songs', 'list'], []);
+    harness.signIn();
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(1);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+
+    harness.setOnline(false);
+    lastSocket(harness.sockets).listeners.onClose();
+    expect(lastSocket(harness.sockets).isClosed).toBe(true);
+    expect(harness.waits).toHaveLength(0);
+    expect(harness.requestTicket).toHaveBeenCalledTimes(1);
+
+    harness.setOnline(true);
     await vi.waitFor(() => {
       expect(harness.sockets).toHaveLength(2);
     });

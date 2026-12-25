@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { KeyboardSensor, MouseSensor, TouchSensor } from '@dnd-kit/core';
 import { renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';

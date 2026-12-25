@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
@@ -25,11 +26,13 @@ const order = vi.hoisted(() => ({
         { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 1, energy: null },
       ],
     },
-    isError: false,
+    status: 'success',
+    fetchStatus: 'idle',
+    errorUpdateCount: 0,
     isFetchedAfterMount: false,
   },
-  updateEntry: vi.fn<(variables: unknown) => Promise<unknown>>(),
-  reorder: vi.fn<(variables: unknown) => Promise<unknown>>(),
+  updateEntry: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
+  reorder: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
 }));
 
 vi.mock('../../lib/queries/setlists.queries', () => ({
@@ -38,12 +41,13 @@ vi.mock('../../lib/queries/setlists.queries', () => ({
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
   useSetlistEntriesToReorder: () => order.entries,
-  useReorderSetlist: () => ({ mutateAsync: order.reorder }),
-  useUpdateSetlistEntry: () => ({ mutateAsync: order.updateEntry }),
+  useReorderSetlist: () => ({ mutate: order.reorder }),
+  useUpdateSetlistEntry: () => ({ mutate: order.updateEntry }),
 }));
 
 vi.mock('../../lib/queries/setlist-breaks.queries', () => ({
   useSetlistBreaks: () => ({ data: { breaks: [] } }),
+  useBreaksFollowingEntries: () => ({ followReorder: () => vi.fn() }),
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
@@ -73,10 +77,10 @@ describe('SetlistOrderPage', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    order.entries.isError = false;
+    order.entries.status = 'success';
     order.entries.isFetchedAfterMount = false;
     order.updateEntry.mockReset();
-    order.reorder.mockReset().mockResolvedValue(undefined);
+    order.reorder.mockReset();
     order.songs = [];
     vi.restoreAllMocks();
   });
@@ -112,10 +116,11 @@ describe('SetlistOrderPage', () => {
     expect(header?.querySelector('li')).toBeNull();
   });
 
-  it('says the order could not be loaded instead of offering the saved copy', () => {
-    order.entries.isError = true;
+  it('offers the way back, neither the saved copy nor a wait, when the order could not be loaded', () => {
+    order.entries.status = 'error';
     renderPage();
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/setlists/set-1"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('Loading');
     expect(container.querySelectorAll('li')).toHaveLength(0);
   });
 
@@ -169,9 +174,8 @@ describe('SetlistOrderPage', () => {
     expect(container.textContent).toContain('?view=songs by POP');
   });
 
-  it('writes the new order as soon as a row is dropped, and says a refusal', async () => {
+  it('writes the new order through the reorder route as soon as a row is dropped', async () => {
     order.entries.isFetchedAfterMount = true;
-    order.reorder.mockRejectedValue(new Error('refused'));
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function placeRow(
       this: Element,
     ) {
@@ -197,18 +201,14 @@ describe('SetlistOrderPage', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
     }
-    expect(order.reorder).toHaveBeenCalledExactlyOnceWith({
-      setlistId: 'set-1',
-      entryIds: ['entry-2', 'entry-1'],
-    });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'The new order was not saved. Check the connection and try again.',
+    expect(order.reorder).toHaveBeenCalledExactlyOnceWith(
+      { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] },
+      expect.objectContaining({ onError: expect.any(Function) }),
     );
   });
 
-  it('saves the energy changed on a row, and says so when the save fails', async () => {
+  it('saves the energy changed on a row', () => {
     order.entries.isFetchedAfterMount = true;
-    order.updateEntry.mockRejectedValue(new Error('refused'));
     renderPage();
     const meter = container.querySelector('[role="slider"]');
     act(() => {
@@ -219,12 +219,6 @@ describe('SetlistOrderPage', () => {
       entryId: 'entry-1',
       energy: 6,
     });
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'The change was not saved. Check the connection and try again.',
-    );
   });
 
   function seedTwoSongsAndCopyOrder(writeText: ReturnType<typeof vi.fn>): void {

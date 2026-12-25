@@ -121,8 +121,11 @@ export const FULL_STACK_APPS: readonly string[] = [
   'banana-rush',
   'skull-king',
   'talos',
+  'borsouvertures',
+  'archipel',
+  'mois-des-darons',
 ];
-export const FRONT_END_APPS: readonly string[] = ['borso-fr', 'borsouvertures'];
+export const FRONT_END_APPS: readonly string[] = ['borso-fr'];
 export const SENTRY_APPS: readonly string[] = [
   'pragma',
   'last-loop-lepin',
@@ -131,6 +134,8 @@ export const SENTRY_APPS: readonly string[] = [
   'talos',
   'borso-fr',
   'borsouvertures',
+  'archipel',
+  'mois-des-darons',
 ];
 export const BUG_REPORT_APP = 'pragma';
 export const REPOSITORY_ROW = 'repository';

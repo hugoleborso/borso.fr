@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
+import { followAnswer } from '../../lib/outbox-saving.setup';
 import {
   buildLatestTextSaveState,
-  isInFlightSaveSuperseded,
   type LatestTextSaveEvent,
   type LatestTextSaveState,
   type LatestTextSaveStatus,
   planNextSave,
   reduceLatestTextSave,
   selectLatestTextSaveStatus,
+  selectUnsentText,
+  selectUntriedText,
 } from './latest-text-save.utils';
 
 export const TEXT_SAVE_PAUSE_MS = 600;
@@ -15,6 +17,7 @@ export const TEXT_SAVE_PAUSE_MS = 600;
 export interface LatestTextSave {
   readonly type: (text: string) => void;
   readonly flush: () => void;
+  readonly retry: () => void;
   readonly status: LatestTextSaveStatus;
 }
 
@@ -32,7 +35,7 @@ export interface LatestTextSaveOutcome {
 // @FollowsBlueprint hook-timer-owned-by-handlers
 export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSave {
   const state = useRef<LatestTextSaveState>(buildLatestTextSaveState(options.savedText));
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState<LatestTextSaveStatus>('saved');
 
   const apply = (event: LatestTextSaveEvent): void => {
@@ -41,25 +44,25 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
   };
 
   const clearPending = (): void => {
-    if (pendingTimer.current === null) return;
     clearTimeout(pendingTimer.current);
-    pendingTimer.current = null;
+    pendingTimer.current = undefined;
   };
 
-  const sendLatest = (): void => {
-    const text = planNextSave(state.current);
+  const send = (text: string | null): void => {
     if (text === null) return;
     apply({ kind: 'saveStarted', text });
-    options.save(text).then(
-      () => {
-        options.onSaved?.({ isSuperseded: isInFlightSaveSuperseded(state.current) });
-        apply({ kind: 'saveSucceeded' });
-        sendLatest();
+    followAnswer(options.save(text), {
+      onKept: () => {
+        apply({ kind: 'saveKept', text });
+        send(planNextSave(state.current));
       },
-      () => {
-        apply({ kind: 'saveFailed' });
+      onAnswered: () => {
+        options.onSaved?.({ isSuperseded: text !== state.current.latestText });
+        apply({ kind: 'saveSucceeded', text });
+        send(planNextSave(state.current));
       },
-    );
+      onRefused: () => apply({ kind: 'saveFailed', text }),
+    });
   };
 
   return {
@@ -67,13 +70,17 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
       apply({ kind: 'typed', text });
       clearPending();
       pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = null;
-        sendLatest();
+        pendingTimer.current = undefined;
+        send(planNextSave(state.current));
       }, options.pauseMs ?? TEXT_SAVE_PAUSE_MS);
     },
     flush: () => {
       clearPending();
-      sendLatest();
+      send(selectUntriedText(state.current));
+    },
+    retry: () => {
+      clearPending();
+      send(selectUnsentText(state.current));
     },
     status,
   };

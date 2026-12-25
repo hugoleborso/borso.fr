@@ -32,7 +32,7 @@ export function SongDetailHeader({
 
   return (
     <PageHeader
-      className="mb-0 sm:mb-0 lg:mb-0"
+      className="mb-0 sm:mb-0 lg:mb-0 computer-with-strip:pt-0 computer-with-strip:pb-0"
       back={{ to: '/catalog', label: t('catalog.title') }}
       leading={
         <div className="relative shrink-0 pr-2 pb-2">
@@ -67,7 +67,7 @@ export function SongDetailHeader({
         </ButtonLink>
       }
     >
-      <div className="flex flex-col gap-2">{children}</div>
+      <div className="flex flex-col gap-2 computer-with-strip:gap-1">{children}</div>
     </PageHeader>
   );
 }

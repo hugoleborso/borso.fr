@@ -1,6 +1,7 @@
 /** @Feature setlist-voting */
 
 import { closestCenter, DndContext } from '@dnd-kit/core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import {
   arrayMove,
   SortableContext,
@@ -22,7 +23,7 @@ import { VoteProposalRow } from './VoteProposalRow';
 
 export interface VoteClosePanelProps {
   readonly proposal: readonly SongTally[];
-  readonly songsById: ReadonlyMap<string, TallySong>;
+  readonly songsById: RowsById<TallySong>;
   readonly addableSongs: readonly TallySong[];
   readonly targetSongCount: number;
   readonly isClosing: boolean;
@@ -57,7 +58,7 @@ export function VoteClosePanel({
 
   return (
     <section className="flex flex-col gap-3 px-4 sm:px-9">
-      <div className="sticky top-(--page-header-height,0px) z-10 flex flex-col gap-2 bg-paper pt-4 lg:-mt-4">
+      <div className="sticky top-(--below-page-header) z-10 flex flex-col gap-2 bg-paper pt-4 lg:-mt-4">
         <header className="flex items-baseline justify-between">
           <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>
           <span className="text-meta tabular-nums text-ink-soft">
@@ -97,7 +98,7 @@ export function VoteClosePanel({
                     <VoteProposalRow
                       key={songId}
                       songId={songId}
-                      title={songsById.get(songId)?.title ?? songId}
+                      title={findKnown(songsById, songId)?.title ?? ''}
                       points={proposal.find((tally) => tally.songId === songId)?.points ?? 0}
                       position={position}
                       isFirst={position === 0}

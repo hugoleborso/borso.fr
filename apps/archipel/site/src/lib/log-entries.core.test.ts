@@ -91,6 +91,15 @@ describe('projectLogEntry', () => {
     });
   });
 
+  it('shows the card of two roads by a road, played or bought', () => {
+    const road = { kind: 'icon', concept: 'action.place-road' };
+    const played = { type: 'play-development-card', card: { kind: 'road-building' } } as const;
+    expect(describeAction(played).parts).toEqual([road]);
+    expect(
+      describeAction({ type: 'buy-development-card' }, { developmentCard: 'road-building' }).parts,
+    ).toEqual([{ kind: 'icon', concept: 'action.buy-development-card' }, road]);
+  });
+
   it('shows the victim of a steal and the card only to who may see it', () => {
     expect(
       describeAction({ type: 'steal', victim: 2 }, { stolenCards: [{ victim: 2, card: 'wool' }] })

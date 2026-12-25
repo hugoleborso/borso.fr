@@ -21,6 +21,7 @@ export function ConcertGearCard({ sessionId }: ConcertGearCardProps): JSX.Elemen
   const gearSummary = selectGearSummary(
     checklist === undefined ? null : listBandGear(checklist.items),
   );
+  const isChecklistEmpty = checklist !== undefined && gearSummary === null;
   return (
     <Link
       to={`/sessions/${sessionId}/gear`}
@@ -36,9 +37,10 @@ export function ConcertGearCard({ sessionId }: ConcertGearCardProps): JSX.Elemen
             ›
           </span>
         </div>
-        {gearSummary === null ? (
+        {isChecklistEmpty ? (
           <span className="text-meta text-ink-soft">{t('gear.summary.empty')}</span>
-        ) : (
+        ) : null}
+        {gearSummary === null ? null : (
           <>
             <div className="flex h-1.5 overflow-hidden rounded-sm bg-sunk" aria-hidden="true">
               <span className="bg-ink" style={{ width: `${gearSummary.havePercent}%` }} />

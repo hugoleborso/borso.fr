@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import { makeCitiesMain, withCitiesSeat } from '@domain/cities/cities-fixture.test-utils';
 import type { PendingDecision } from '@domain/game-state.types';
@@ -134,7 +135,7 @@ describe('GameScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('confirms a placement tapped on the board and shows the refusal the server sends back', async () => {
+  it('sends the placement picked in the bubble with no other confirmation, and shows the refusal the server sends back', async () => {
     const cache = makeFixtureCache();
     const { code, status, hostSeat, table, view } = cache;
     const fetchStub = answerWith(200, {
@@ -150,9 +151,10 @@ describe('GameScreen', () => {
     mount(withQueries(<GameScreen cache={cache} token="seat-token" />));
     expect(findLabelled(translate('setup.label'))).not.toBeNull();
     activateFirstTarget(translate('board.target.place-settlement'));
-    expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
-    expect(document.querySelectorAll('[data-corner-mark=chosen-figure]')).toHaveLength(1);
-    press(translate('confirm'));
+    expect(fetchStub).not.toHaveBeenCalled();
+    act(() => document.querySelector<HTMLElement>('[data-testid=board-choice] button')?.click());
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
     await settle();
     expect(fetchStub).toHaveBeenCalledWith(
       '/api/games/KX7PQ/actions',
@@ -304,7 +306,7 @@ const SHEET_DECISIONS: { readonly [Kind in SheetKind]: Asked<Kind> } = {
     { type: 'discard', cards: { wood: 1 } },
   ],
   steal: [
-    { kind: 'steal', seat: 0, victims: [1] },
+    { kind: 'steal', seat: 0, victims: [1, 2] },
     { type: 'steal', victim: 1 },
   ],
   'choose-gold': [
@@ -345,7 +347,6 @@ const SWAP: Action = {
   type: 'play-progress-card',
   card: { kind: 'swap-number-tokens', tiles: [6, 10] },
 };
-const ROAD: Action = { type: 'place-road', edge: 3 };
 const translateCities = i18next.getFixedT(null, 'cities');
 
 function citiesView(turnSeat: number, change: Partial<SeatView> = {}): SeatView {
@@ -403,6 +404,9 @@ describe('GameScreen, a decision the seat owes', () => {
 
   async function sendFromTheBoard(answer: Action): Promise<unknown> {
     activateFirstTarget(translate(readChoiceLabelKey(answer)));
+    act(() =>
+      document.querySelector<HTMLButtonElement>('[data-testid=board-choice] button')?.click(),
+    );
     await settle();
     return readSent();
   }
@@ -426,7 +430,7 @@ describe('GameScreen, a decision the seat owes', () => {
   );
 
   it.each(Object.values(BOARD_DECISIONS))(
-    'keeps the board for it over a card aimed and a road prepared, in turn or in a rush, for $kind',
+    'keeps the board for it over a card aimed and a purchase prepared, in turn or in a rush, for $kind',
     async (...asked) => {
       show(citiesView(0, { legalActions: [SWAP] }));
       aimTheSwap();
@@ -444,9 +448,9 @@ describe('GameScreen, a decision the seat owes', () => {
           nextBlockerMover: 0,
         },
       } as const;
-      show(citiesView(0, { ...rush, legalActions: [ROAD] }));
-      press(translate('build.road'));
-      activateFirstTarget(translate('board.target.place-road'));
+      const improve: Action = { type: 'improve-city', track: 'trade' };
+      show(citiesView(0, { ...rush, legalActions: [improve] }));
+      act(() => document.querySelector<HTMLButtonElement>('[data-track=trade]')?.click());
       expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
       show({ ...asking(asked, 0), ...rush });
       expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();

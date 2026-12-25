@@ -6,13 +6,14 @@ import {
   isSubmitKey,
   listIdsBefore,
   listItemIds,
+  placeIdAfter,
   type PlacedBreak,
-  recordStoredId,
   recountSongsBefore,
-  shiftBreaksAfter,
   selectBreakTitle,
   selectChangedLabel,
+  selectInsertedBreakPosition,
   toOrderRows,
+  withdrawSongFromBreaks,
 } from './setlist-breaks.core';
 
 const OPENING: PlacedBreak = { id: 'p0', label: '', position: 0, songsBefore: 0 };
@@ -63,6 +64,18 @@ describe('recountSongsBefore', () => {
   });
 });
 
+describe('withdrawSongFromBreaks', () => {
+  it('pulls back every break played after the removed song, and leaves the others', () => {
+    const left = withdrawSongFromBreaks([OPENING, INTERMISSION], 1);
+
+    expect(left).toEqual([OPENING, { ...INTERMISSION, songsBefore: 1 }]);
+  });
+
+  it('leaves a break that sits right before the removed song', () => {
+    expect(withdrawSongFromBreaks([INTERMISSION], 2)).toEqual([INTERMISSION]);
+  });
+});
+
 describe('break labels', () => {
   it('titles an unnamed break with the fallback', () => {
     expect(selectBreakTitle('', 'Break')).toBe('Break');
@@ -86,7 +99,7 @@ describe('break labels', () => {
 });
 
 describe('toOrderRows', () => {
-  it('names each song from the catalogue, each break by its label, and an unknown song by its id', () => {
+  it('names each song from the catalogue, each break by its label, and an unknown song by nothing', () => {
     const rows = toOrderRows(
       interleaveBreaks(
         [
@@ -122,7 +135,7 @@ describe('toOrderRows', () => {
       {
         id: 'e2',
         kind: 'song',
-        title: '01234567',
+        title: '',
         durationSeconds: null,
         entryEnergy: null,
         songEnergy: null,
@@ -150,20 +163,15 @@ describe('listItemIds', () => {
   });
 });
 
-describe('shiftBreaksAfter', () => {
+describe('placeIdAfter', () => {
   it.each([
-    ['earlier when it leaves', -1, 1],
-    ['later when it returns', 1, 3],
-  ] as const)(
-    'moves the breaks after a song one song %s, and leaves the ones before it',
-    (_name, songs, shifted) => {
-      expect(shiftBreaksAfter([OPENING, INTERMISSION, TUNING], ['p0', 'p2'], songs)).toEqual([
-        OPENING,
-        { ...INTERMISSION, songsBefore: shifted },
-        TUNING,
-      ]);
-    },
-  );
+    ['after the last item it followed', ['a', 'b', 'c', 'n'], ['a', 'b'], ['a', 'b', 'n', 'c']],
+    ['after an item it followed that came back', ['z', 'a', 'c', 'n'], ['a'], ['z', 'a', 'n', 'c']],
+    ['after the ones left when one is gone', ['a', 'c'], ['a', 'gone'], ['a', 'n', 'c']],
+    ['first when it followed nothing', ['a', 'n'], [], ['n', 'a']],
+  ])('places the id %s', (_name, ids, precedingIds, placed) => {
+    expect(placeIdAfter(ids, 'n', precedingIds)).toEqual(placed);
+  });
 });
 
 describe('listIdsBefore', () => {
@@ -190,15 +198,18 @@ describe('listIdsBefore', () => {
   });
 });
 
-describe('recordStoredId', () => {
-  it('adds the stored id wherever its placeholder stood before a song', () => {
-    const removedEarlier = [
-      { id: 'b', precedingIds: ['a'] },
-      { id: 'z', precedingIds: ['y'] },
-    ];
+describe('selectInsertedBreakPosition', () => {
+  it('puts a new break right after its song, before the breaks already there', () => {
+    const inserted = {
+      ...TUNING,
+      id: 'new',
+      position: selectInsertedBreakPosition([OPENING, INTERMISSION, TUNING], 2),
+    };
+    const grouped = groupBreaksBySongsBefore([OPENING, INTERMISSION, TUNING, inserted]);
+    expect(grouped.get(2)?.map((setlistBreak) => setlistBreak.id)).toEqual(['new', 'p2', 'p1']);
+  });
 
-    recordStoredId(removedEarlier, 'a', 'new-a');
-
-    expect(removedEarlier.map((item) => item.precedingIds)).toEqual([['a', 'new-a'], ['y']]);
+  it('takes the place after the song when no break is there', () => {
+    expect(selectInsertedBreakPosition([OPENING], 3)).toBe(3);
   });
 });

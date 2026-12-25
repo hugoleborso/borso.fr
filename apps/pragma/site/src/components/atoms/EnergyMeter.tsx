@@ -4,7 +4,7 @@ import type { JSX, KeyboardEvent, PointerEvent } from 'react';
 import { useRef, useState } from 'react';
 import { composeClassName } from './class-name.utils';
 import { buildEnergyLevels, levelFromKey } from './energy-bar.utils';
-import { barHeightRatio, levelFromTravel } from './energy-meter.utils';
+import { barHeightRatio, isSlideAlongBars, levelFromTravel } from './energy-meter.utils';
 
 export type EnergyMeterSize = 'compact' | 'wide';
 
@@ -46,7 +46,9 @@ export interface EnergyMeterProps {
 interface Gesture {
   readonly pointerId: number;
   readonly startX: number;
+  readonly startY: number;
   readonly startLevel: number;
+  readonly isSliding: boolean;
 }
 
 // @FollowsBlueprint atom-plain
@@ -67,7 +69,13 @@ export function EnergyMeter({
   const gesture = useRef<Gesture | null>(null);
 
   function openGesture(event: PointerEvent<HTMLDivElement>): void {
-    gesture.current = { pointerId: event.pointerId, startX: event.clientX, startLevel: value };
+    gesture.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startLevel: value,
+      isSliding: false,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
     setIsAdjusting(true);
   }
@@ -75,13 +83,12 @@ export function EnergyMeter({
   function continueGesture(event: PointerEvent<HTMLDivElement>): void {
     const active = gesture.current;
     if (active?.pointerId !== event.pointerId) return;
-    const next = levelFromTravel(
-      active.startLevel,
-      event.clientX - active.startX,
-      minimum,
-      maximum,
-    );
+    const across = event.clientX - active.startX;
+    const next = levelFromTravel(active.startLevel, across, minimum, maximum);
     if (next === null || next === value) return;
+    const isSliding = active.isSliding || isSlideAlongBars(across, event.clientY - active.startY);
+    if (!isSliding) return;
+    gesture.current = { ...active, isSliding };
     onChange(next);
   }
 
@@ -108,7 +115,7 @@ export function EnergyMeter({
       aria-valuetext={valueText}
       data-adjusting={isAdjusting}
       className={composeClassName(
-        'flex cursor-ew-resize touch-none select-none items-center',
+        'flex cursor-ew-resize touch-pan-y select-none items-center',
         layout.rootClassName,
         'outline-hidden focus-visible:outline-solid focus-visible:outline-3',
         'focus-visible:outline-offset-2 focus-visible:outline-focus',

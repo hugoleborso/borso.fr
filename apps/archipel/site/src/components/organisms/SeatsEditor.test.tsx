@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { DEFAULT_DRAFT, type GameDraft } from '@site/lib/game-draft.core';
 import i18next from 'i18next';

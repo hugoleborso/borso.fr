@@ -1,6 +1,6 @@
 /** @Feature setlists */
 
-import { placeIdAfter } from '../../lib/queries/setlists.utils';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { OrderRow } from './SetlistOrderList';
 
 export interface PlacedBreak {
@@ -62,21 +62,30 @@ export function recountSongsBefore<TBreak extends PlacedBreak>(
   }));
 }
 
-export function shiftBreaksAfter<TBreak extends PlacedBreak>(
+export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
   breaks: readonly TBreak[],
-  precedingIds: readonly string[],
-  songs: 1 | -1,
+  songIndex: number,
 ): TBreak[] {
   return breaks.map((setlistBreak) =>
-    precedingIds.includes(setlistBreak.id)
-      ? setlistBreak
-      : { ...setlistBreak, songsBefore: setlistBreak.songsBefore + songs },
+    setlistBreak.songsBefore > songIndex
+      ? { ...setlistBreak, songsBefore: setlistBreak.songsBefore - 1 }
+      : setlistBreak,
   );
 }
 
 export interface RemovedItem {
   readonly id: string;
-  readonly precedingIds: string[];
+  readonly precedingIds: readonly string[];
+}
+
+export function placeIdAfter(
+  ids: readonly string[],
+  placedId: string,
+  precedingIds: readonly string[],
+): string[] {
+  const others = ids.filter((id) => id !== placedId);
+  const index = others.findLastIndex((id) => precedingIds.includes(id)) + 1;
+  return others.toSpliced(index, 0, placedId);
 }
 
 export function listIdsBefore(
@@ -89,15 +98,6 @@ export function listIdsBefore(
     shownIds,
   );
   return allIds.slice(0, allIds.indexOf(itemId));
-}
-
-export function recordStoredId(
-  removedEarlier: readonly RemovedItem[],
-  placeholderId: string,
-  storedId: string,
-): void {
-  for (const { precedingIds } of removedEarlier)
-    if (precedingIds.includes(placeholderId)) precedingIds.push(storedId);
 }
 
 export function selectBreakTitle(label: string, unnamedTitle: string): string {
@@ -117,8 +117,6 @@ export function isBreakLine(line: { readonly kind: 'song' | 'break' }): boolean 
   return line.kind === 'break';
 }
 
-const SONG_ID_FALLBACK_LENGTH = 8;
-
 interface OrderEntry {
   readonly id: string;
   readonly songId: string;
@@ -133,7 +131,7 @@ interface OrderSong {
 
 export function toOrderRows(
   lines: readonly SetlistLine<OrderEntry, PlacedBreak>[],
-  songsById: Readonly<Record<string, OrderSong | undefined>>,
+  songsById: RowsById<OrderSong>,
   unnamedBreakTitle: string,
 ): OrderRow[] {
   return lines.map((line): OrderRow => {
@@ -147,11 +145,11 @@ export function toOrderRows(
         songEnergy: null,
       };
     }
-    const song = songsById[line.entry.songId];
+    const song = findKnown(songsById, line.entry.songId);
     return {
       id: line.entry.id,
       kind: 'song',
-      title: song?.title ?? line.entry.songId.slice(0, SONG_ID_FALLBACK_LENGTH),
+      title: song?.title ?? '',
       durationSeconds: song?.durationSeconds ?? null,
       entryEnergy: line.entry.energy,
       songEnergy: song?.baseEnergy ?? null,
@@ -163,4 +161,16 @@ export function listItemIds(entryIds: readonly string[], breaks: readonly Placed
   return interleaveBreaks(entryIds, breaks).map((line) =>
     line.kind === 'song' ? line.entry : line.setlistBreak.id,
   );
+}
+
+export function selectInsertedBreakPosition(
+  breaks: readonly PlacedBreak[],
+  songsBefore: number,
+): number {
+  const neighbours = breaks.filter((setlistBreak) => setlistBreak.songsBefore === songsBefore);
+  const firstPosition = Math.min(
+    songsBefore + 1,
+    ...neighbours.map((setlistBreak) => setlistBreak.position),
+  );
+  return firstPosition - 1;
 }

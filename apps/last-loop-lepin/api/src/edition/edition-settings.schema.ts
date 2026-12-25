@@ -1,5 +1,6 @@
 import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
 import {
   IBAN_PATTERN,
@@ -61,7 +62,7 @@ const seatCountSchema = z.number().int().min(0).max(MAXIMUM_SEATS_PER_KIND);
 
 export const editionSettingsInputSchema = z.object({
   organiserEmails: z.array(z.email()).max(MAXIMUM_ORGANISERS),
-  shotgunOpensAt: z.iso.datetime({ offset: true }).nullable(),
+  shotgunOpensAt: storedInstantSchema.nullable(),
   soloSeats: seatCountSchema,
   relaySeats: seatCountSchema,
   relayTeamSize: z.number().int().min(MINIMUM_RELAY_TEAM_SIZE).max(MAXIMUM_RELAY_TEAM_SIZE),

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Chess } from 'chess.js';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

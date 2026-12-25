@@ -30,12 +30,15 @@ export function HolderSelect({
 }: HolderSelectProps): JSX.Element {
   const { t } = useTranslation();
   const holderKey = gearHoldingChoiceKey(holding);
+  const isHolderUnknown =
+    holding.memberId !== null && members.every((member) => member.id !== holding.memberId);
   return (
     <Select
       label={label}
       size="sm"
       value={holderKey}
       options={[
+        ...(isHolderUnknown ? [{ value: holderKey, label: '' }] : []),
         { value: NOBODY_HOLDER_KEY, label: t('gear.stage.nobody') },
         { value: VENUE_HOLDER_KEY, label: venueName },
         ...members.map((member) => ({ value: member.id, label: member.firstName })),

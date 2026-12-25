@@ -44,6 +44,8 @@ export type LiveConnectionEvent =
       readonly kind: 'conditions-changed';
       readonly isSignedIn: boolean;
       readonly isPageVisible: boolean;
+      readonly isOnline: boolean;
+      readonly isMemberPresent: boolean;
     }
   | {
       readonly kind: 'ticket-answered';
@@ -111,7 +113,7 @@ function parseJsonText(text: string): { readonly value: unknown } {
   }
 }
 
-function readWrittenRoot(entry: string): WrittenRoot {
+export function readWrittenRoot(entry: string): WrittenRoot {
   return isWrittenRoot(entry) ? entry : EVERY_WRITTEN_ROOT;
 }
 
@@ -275,7 +277,10 @@ export function advanceLiveConnection(
   if (!isExpected) return { state, effects: NO_EFFECTS };
   switch (event.kind) {
     case 'conditions-changed':
-      return changeConditions(state, event.isSignedIn && event.isPageVisible);
+      return changeConditions(
+        state,
+        event.isSignedIn && event.isPageVisible && event.isOnline && event.isMemberPresent,
+      );
     case 'ticket-answered':
       return answerTicket(state, event.grant, event.clientId);
     case 'socket-opened':

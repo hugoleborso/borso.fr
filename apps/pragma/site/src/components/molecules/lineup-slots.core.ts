@@ -95,7 +95,7 @@ export interface LineupSlotsView {
 
 export interface BuildLineupColumnInput {
   readonly instruments: readonly SlotInstrument[];
-  readonly lineup: Readonly<Record<string, readonly string[]>>;
+  readonly lineup: Readonly<Record<string, readonly string[]>> | null;
   readonly members: readonly SlotMember[];
 }
 
@@ -106,9 +106,11 @@ function byPositionThenName(left: SlotInstrument, right: SlotInstrument): number
 
 // @FollowsBlueprint core-projection
 export function buildLineupColumn(input: BuildLineupColumnInput): LineupColumnView {
+  const { lineup } = input;
+  if (lineup === null) return { slots: [], isUnassigned: false };
   const slots = input.instruments.toSorted(byPositionThenName).flatMap((instrument) =>
     input.members
-      .filter((member) => input.lineup[member.id]?.includes(instrument.id) === true)
+      .filter((member) => lineup[member.id]?.includes(instrument.id) === true)
       .map((member): LineupSlot => ({
         slotKey: `${instrument.id}:${member.id}`,
         instrumentName: instrument.name,
@@ -116,9 +118,7 @@ export function buildLineupColumn(input: BuildLineupColumnInput): LineupColumnVi
         holderColor: member.color,
       })),
   );
-  const isUnassigned = Object.values(input.lineup).every(
-    (instrumentIds) => instrumentIds.length === 0,
-  );
+  const isUnassigned = Object.values(lineup).every((instrumentIds) => instrumentIds.length === 0);
   return { slots, isUnassigned };
 }
 

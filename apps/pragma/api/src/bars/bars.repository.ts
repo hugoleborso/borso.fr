@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import {
   BAR_STATUSES,
   type AvailableSupport,
@@ -114,13 +115,20 @@ export async function findBarById(id: string): Promise<BarRow | null> {
   return rows[0] === undefined ? null : toBarRow(rows[0]);
 }
 
+async function findBarWithin(executor: DatabaseExecutor, id: string): Promise<BarRow | null> {
+  const rows = await executor.select(PROJECTION).from(barTable).where(eq(barTable.id, id)).limit(1);
+  return rows[0] === undefined ? null : toBarRow(rows[0]);
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
 export async function insertBarWithin(
   executor: DatabaseExecutor,
-  values: BarPersistedShape,
+  values: BarPersistedShape & { readonly id?: string | undefined },
 ): Promise<BarRow> {
   const [row] = await executor
     .insert(barTable)
     .values({
+      id: values.id,
       name: values.name ?? '',
       status: values.status ?? 'lead',
       notes: values.notes ?? '',
@@ -133,9 +141,13 @@ export async function insertBarWithin(
       concertMood: values.concertMood ?? null,
       availableSupport: encodeAvailableSupportColumn(values.availableSupport ?? []),
     })
+    .onConflictDoNothing({ target: barTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return toBarRow(row);
+  const written = await selectWrittenRow(
+    row === undefined ? undefined : toBarRow(row),
+    async () => await findBarWithin(executor, values.id ?? ''),
+  );
+  return written.row;
 }
 
 export async function updateBarWithin(

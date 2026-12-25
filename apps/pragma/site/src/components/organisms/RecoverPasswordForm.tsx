@@ -2,7 +2,7 @@
 
 import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -15,15 +15,12 @@ export interface RecoverPasswordFormValues {
 }
 
 export interface RecoverPasswordFormProps {
-  readonly serverError: string | null;
+  readonly refusal: ReactNode;
   readonly onSubmit: (values: RecoverPasswordFormValues) => Promise<void>;
 }
 
 // @FollowsBlueprint route-form
-export function RecoverPasswordForm({
-  serverError,
-  onSubmit,
-}: RecoverPasswordFormProps): JSX.Element {
+export function RecoverPasswordForm({ refusal, onSubmit }: RecoverPasswordFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: { username: '', sharedPassword: '', newPassword: '' },
@@ -37,7 +34,7 @@ export function RecoverPasswordForm({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       className="flex flex-col gap-3"
     >
@@ -111,11 +108,7 @@ export function RecoverPasswordForm({
           </Button>
         )}
       </form.Subscribe>
-      {serverError === null ? null : (
-        <p className="text-danger text-meta" role="alert">
-          {serverError}
-        </p>
-      )}
+      {refusal}
     </form>
   );
 }

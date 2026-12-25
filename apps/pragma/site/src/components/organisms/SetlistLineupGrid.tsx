@@ -42,7 +42,7 @@ const RUN_START_CORNERS_CLASS = 'rounded-t-sm';
 const RUN_END_CORNERS_CLASS = 'rounded-b-sm';
 const JOINED_MARK_CLASS = 'text-ink';
 const JOINED_GLYPHS_CLASS = 'opacity-40';
-const COLUMN_HEADS_CLASS = 'sticky top-(--page-header-height,0px) z-10 grid gap-x-1 bg-paper pt-1';
+const COLUMN_HEADS_CLASS = 'sticky top-(--below-page-header) z-10 grid gap-x-1 bg-paper pt-1';
 const HEADER_BUTTON_CLASS = 'min-w-0 flex-col justify-center gap-0 py-0.5';
 
 function columnsClassFor(count: number): string {

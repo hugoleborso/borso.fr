@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTimedOffer } from './timed-offer.hook';
@@ -45,21 +46,19 @@ describe('useTimedOffer', () => {
     expect(result.current.offered).toBe('second');
   });
 
-  it('withdraws the offer it is given, and leaves a later one', () => {
+  it('drops the offer at once when withdrawn, and no timer brings it back', () => {
     const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
     act(() => {
       result.current.present('first');
     });
     act(() => {
-      result.current.withdraw('first');
+      result.current.withdraw();
     });
     expect(result.current.offered).toBeNull();
     act(() => {
-      result.current.present('second');
+      vi.advanceTimersByTime(OFFER_MS);
     });
-    act(() => {
-      result.current.withdraw('first');
-    });
-    expect(result.current.offered).toBe('second');
+    expect(result.current.offered).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

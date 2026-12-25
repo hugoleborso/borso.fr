@@ -97,15 +97,18 @@ afterEach(() => {
 });
 
 describe('mutate-changed.sh on a change to the mutation setup alone', () => {
-  it('dry-runs the one workspace whose Vitest config changed', () => {
-    const repository = createRepository();
-    repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
+  it.each(['vitest.config.ts', 'vitest.mutation.config.ts', 'vitest.timeout.config.ts'])(
+    'dry-runs the one workspace whose %s changed',
+    (config) => {
+      const repository = createRepository();
+      repository.writeFiles({ [`apps/web/${config}`]: 'export default { changed: 1 };\n' });
 
-    const { status, calls } = repository.mutateChanged();
+      const { status, calls } = repository.mutateChanged();
 
-    expect(status).toBe(0);
-    expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
-  });
+      expect(status).toBe(0);
+      expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
+    },
+  );
 
   it.each(['stryker.shared.js', 'stryker-zero-test-guard.js'])(
     "runs every workspace's whole suite when the shared file %s changes",
@@ -164,6 +167,14 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     expect(calls).toEqual([]);
   });
 
+  it('runs nothing for the Vitest config of browser tests, which Stryker never reads', () => {
+    const repository = createRepository();
+    repository.writeFiles({ 'apps/web/vitest.browser.config.ts': 'export default {};\n' });
+
+    expect(repository.mutateChanged()).toMatchObject({ status: 0, calls: [] });
+    expect(repository.readShards()).toEqual(['1/1']);
+  });
+
   it('fails, naming the workspace, when its dry run fails', () => {
     const repository = createRepository();
     repository.writeFiles({ 'apps/game/stryker.config.js': 'export default { changed: 1 };\n' });
@@ -214,21 +225,21 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     ]);
   });
 
-  it('mutates each file in exactly one shard, and the setup in the first', () => {
+  it('mutates each file in exactly one shard, and dry-runs the setup alone in the last', () => {
     const repository = createRepository();
     repository.writeFiles(Object.fromEntries(FILES.map(({ path, content }) => [path, content])));
     repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
-    const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
+    const callsByShard = ['1/3', '2/3', '3/3'].map(
+      (shard) => repository.mutateChanged(0, shard).calls,
+    );
     const mutatedByShard = callsByShard.map((calls) =>
       calls.flatMap((call) => call.match(/part-\d/g) ?? []),
     );
-    expect(mutatedByShard).toEqual([
-      ['part-0', 'part-3', 'part-4'],
-      ['part-1', 'part-2'],
-    ]);
+    expect(mutatedByShard).toEqual([['part-0', 'part-3', 'part-4'], ['part-1', 'part-2'], []]);
     expect(callsByShard.map((calls) => calls.join(' ').includes('--dryRunOnly'))).toEqual([
-      true,
       false,
+      false,
+      true,
     ]);
   });
 
@@ -239,10 +250,26 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
       'apps/fresh/domain/first.core.ts': 'export const first = 11;\n',
       'apps/fresh/domain/second.core.ts': 'export const second = 2;\n',
     });
-    const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
+    const callsByShard = ['1/3', '2/3', '3/3'].map(
+      (shard) => repository.mutateChanged(0, shard).calls,
+    );
     expect(callsByShard.map((calls) => calls.map((call) => call.split('--mutate ')[1]))).toEqual([
       ['domain/first.core.ts'],
       ['domain/second.core.ts'],
+      [],
+    ]);
+  });
+
+  it('starts each workspace at the shard after the last one served', () => {
+    const repository = createRepository();
+    repository.writeFiles({
+      'apps/game/domain/score.core.ts': 'export const score = 1;\n',
+      'apps/web/site/src/menu.core.ts': 'export const menu = 2;\n',
+    });
+    const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
+    expect(callsByShard.map((calls) => calls.map((call) => call.split('--mutate ')[1]))).toEqual([
+      ['domain/score.core.ts'],
+      ['site/src/menu.core.ts'],
     ]);
   });
 });

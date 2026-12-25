@@ -16,6 +16,7 @@ import { makeRushGame } from '../rush/rush-fixture.test-utils';
 import { addSeconds, TAKEOVER_BOT_PROFILE } from './deadline.core';
 import {
   BOT_OFFER_SECONDS,
+  isSameExchange,
   isWellFormedTrade,
   requireAgreedTerms,
   requireOffer,
@@ -403,5 +404,43 @@ describe('reading an offer', () => {
     expect(() => requireAgreedTerms(offer, 2)).toThrow(
       new IllegalStateError('Seat 2 agreed to no terms of offer 9'),
     );
+  });
+});
+
+function answerWith(state: GameState, answer: 'accept' | 'refuse', seat = 1): GameState {
+  return act(state, seat, { type: 'answer-trade', offer: 9, answer: { kind: answer } });
+}
+
+describe('declined terms', () => {
+  const DECLINED = { seat: 1, give: { wood: 2 }, receive: { ore: 1 }, turn: 1 };
+
+  it('keeps what a player declined with the turn, once per exchange, and forgets it once they accept', () => {
+    const declined = answerWith(withOffer(readyToTrade()), 'refuse');
+    expect(declined.declinedTerms).toEqual([DECLINED]);
+    expect(answerWith(declined, 'refuse').declinedTerms).toEqual([DECLINED]);
+    expect(answerWith(declined, 'refuse', 2).declinedTerms).toEqual([
+      DECLINED,
+      { ...DECLINED, seat: 2 },
+    ]);
+    expect(answerWith(declined, 'accept').declinedTerms).toEqual([]);
+    const other = { ...DECLINED, receive: { wool: 1 } };
+    expect(
+      answerWith({ ...withOffer(readyToTrade()), declinedTerms: [other] }, 'accept').declinedTerms,
+    ).toEqual([other]);
+  });
+
+  it('keeps nothing a bot declined, nor a player who accepts', () => {
+    const bot = changeSeat(withOffer(readyToTrade()), 1, {
+      controller: { kind: 'bot', profile: TAKEOVER_BOT_PROFILE },
+    });
+    expect(answerWith(bot, 'refuse').declinedTerms).toEqual([]);
+    expect(answerWith(withOffer(readyToTrade()), 'accept').declinedTerms).toEqual([]);
+  });
+
+  it('reads an exchange by its cards on each side, whatever their count', () => {
+    const swap = { give: { wood: 1 }, receive: { ore: 1 } };
+    expect(isSameExchange(swap, { give: { wood: 3, ore: 0 }, receive: { ore: 2 } })).toBe(true);
+    expect(isSameExchange(swap, { give: { wool: 1 }, receive: { ore: 1 } })).toBe(false);
+    expect(isSameExchange(swap, { give: { wood: 1 }, receive: { ore: 1, wheat: 1 } })).toBe(false);
   });
 });

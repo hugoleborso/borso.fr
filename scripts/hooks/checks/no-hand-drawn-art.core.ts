@@ -5,6 +5,7 @@ import { isTestFile } from '../../test-file.core.ts';
 const RULE = 'no-hand-drawn-art';
 const SITE_ART = /(?:^|\/)apps\/[^/]+\/site\/(?:src\/.*\.(?:tsx|ts|svg)|public\/.*\.svg)$/u;
 const PATH_DATA = /\bd(=\{?|: ?)["'`][Mm][^"'`\n]{24,}/u;
+const SYNTHESISED_SOUND = /\b(?:createOscillator|OscillatorNode)\b/u;
 const DRAWING_ELEMENT = /<(?:path|circle|rect|ellipse|polygon|polyline|line|text)\b/u;
 const WRITE_TARGETS = [
   /(?<=(?:>|\btee\s+(?:-a\s+)?)\s*['"]?)[^\s'"<>|;&()]+/gu,
@@ -42,8 +43,12 @@ function listWrittenFiles(toolInput: Readonly<Record<string, unknown>>): unknown
   return WRITE_TARGETS.flatMap((pattern) => [...command.matchAll(pattern)].map(([path]) => path));
 }
 
-function isDrawing(written: string, file: string): boolean {
-  return PATH_DATA.test(written) || (file.endsWith('.svg') && DRAWING_ELEMENT.test(written));
+function isMadeByHand(written: string, file: string): boolean {
+  return (
+    PATH_DATA.test(written) ||
+    SYNTHESISED_SOUND.test(written) ||
+    (file.endsWith('.svg') && DRAWING_ELEMENT.test(written))
+  );
 }
 
 export const noHandDrawnArt: Check = {
@@ -57,13 +62,13 @@ export const noHandDrawnArt: Check = {
         typeof path === 'string' &&
         SITE_ART.test(path) &&
         !isTestFile(path) &&
-        isDrawing(written, path),
+        isMadeByHand(written, path),
     );
     if (file === undefined || written.includes(ASSET_SOURCE)) return PASS;
     if (world.readText(file)?.includes(ASSET_SOURCE) === true) return PASS;
-    return refuse(RULE, 'wrote SVG drawing with no named source, an illustration drawn by hand', [
-      'This writes SVG path data or shapes into site/src or site/public with no named source, so it is a drawing made by hand.',
-      'Search free-licensed art instead: icons already installed (lucide-react), iconify, game-icons.net, CC0 packs.',
+    return refuse(RULE, 'wrote a drawing or a sound with no named source, made by hand', [
+      'This writes SVG path data, shapes or a synthesised sound into site/src or site/public with no named source, so it is made by hand.',
+      'Search free-licensed art instead: icons already installed (lucide-react), iconify, game-icons.net, CC0 packs, and OpenGameArt for recorded sounds.',
       'Composite two to four candidates on the real screen, side by side, publish that image and let the operator pick.',
       "Then put `@AssetSource <url> <license>` in the file and credit it in the app's CREDITS.md.",
     ]);

@@ -6,10 +6,12 @@ import {
   correctPunchInputSchema,
   createDidNotFinishInputSchema,
   createPunchInputSchema,
+  punchIdParamSchema,
 } from './punch.schema';
 import {
   catchupPunch,
   correctPunch,
+  EditionNotFoundError,
   PunchConflictError,
   PunchNotFoundError,
   PunchRejectedError,
@@ -42,6 +44,9 @@ const adminPunchRouter = new Hono()
         if (error instanceof PunchConflictError) {
           return context.json({ error: 'already-punched-this-loop', punch: error.existing }, 409);
         }
+        if (error instanceof EditionNotFoundError) {
+          return context.json({ error: error.message }, 404);
+        }
         if (error instanceof PunchRejectedError) {
           return context.json({ error: error.reason }, 400);
         }
@@ -51,9 +56,10 @@ const adminPunchRouter = new Hono()
   )
   .put(
     '/punches/:id',
+    zValidator('param', punchIdParamSchema, answerInvalidInput),
     zValidator('json', correctPunchInputSchema, answerInvalidInput),
     async (context) => {
-      const id = context.req.param('id');
+      const { id } = context.req.valid('param');
       const { finishedAt } = context.req.valid('json');
       try {
         const punch = await correctPunch(id, finishedAt, new Date(), context.get('accountId'));
@@ -65,16 +71,21 @@ const adminPunchRouter = new Hono()
       }
     },
   )
-  .delete('/punches/:id', async (context) => {
-    try {
-      const punch = await voidPunch(context.req.param('id'), new Date(), context.get('accountId'));
-      return context.json({ punch });
-    } catch (error) {
-      if (error instanceof PunchNotFoundError)
-        return context.json({ error: 'punch-not-found' }, 404);
-      throw error;
-    }
-  })
+  .delete(
+    '/punches/:id',
+    zValidator('param', punchIdParamSchema, answerInvalidInput),
+    async (context) => {
+      try {
+        const { id } = context.req.valid('param');
+        const punch = await voidPunch(id, new Date(), context.get('accountId'));
+        return context.json({ punch });
+      } catch (error) {
+        if (error instanceof PunchNotFoundError)
+          return context.json({ error: 'punch-not-found' }, 404);
+        throw error;
+      }
+    },
+  )
   .post(
     '/dnfs',
     zValidator('json', createDidNotFinishInputSchema, answerInvalidInput),
@@ -102,6 +113,9 @@ const adminPunchRouter = new Hono()
       } catch (error) {
         if (error instanceof PunchConflictError) {
           return context.json({ error: 'already-punched-this-loop', punch: error.existing }, 409);
+        }
+        if (error instanceof EditionNotFoundError) {
+          return context.json({ error: error.message }, 404);
         }
         if (error instanceof PunchRejectedError) {
           return context.json({ error: error.reason }, 400);

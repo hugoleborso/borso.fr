@@ -1,8 +1,8 @@
 /** @Feature songs */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import { useSignedChartUrl } from '../../lib/queries/uploads.queries';
 import { CHART_KIND_ICON, selectChordProText } from '../../routes/catalog/chart-kind.utils';
@@ -82,9 +82,7 @@ function ChartPreviewCard({ chart, className, action }: ChartPreviewCardProps): 
         kind={uploadedChart.kind}
         objectKey={uploadedChart.s3Key}
         signedPreviewUrl={signedChartUrlQuery.data?.getUrl ?? null}
-        errorMessage={
-          signedChartUrlQuery.error instanceof ApiError ? signedChartUrlQuery.error.message : null
-        }
+        outcome={selectReadOutcome([signedChartUrlQuery])}
       />
     );
 
@@ -105,7 +103,7 @@ function ChartPreviewCard({ chart, className, action }: ChartPreviewCardProps): 
       </div>
       <TextPreview
         name={t('catalog.previewTitle')}
-        className="min-h-0 flex-1 p-4"
+        className="min-h-0 flex-1 px-4 pt-2"
         firstLines={
           chordProText === null ? (
             uploadedPreview

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   useReorderSetlist,
@@ -53,121 +54,55 @@ describe('useRestoreSetlistEntry', () => {
     stub = null;
   });
 
-  interface StoredSetlist {
-    readonly songIds: readonly string[];
-    readonly breaks?: readonly object[];
-    readonly creation?: Response | Promise<Response>;
-    readonly breaksStatus?: number;
-    readonly reorderStatus?: number;
-  }
-
-  function stubSetlist({
-    songIds,
-    breaks = [],
-    breaksStatus = 200,
-    creation,
-    reorderStatus = 200,
-  }: StoredSetlist) {
-    stub = stubFetch(async (request) => {
-      if (request.method === 'POST')
-        return creation ?? jsonResponse({ entry: makeEntry('new', 9, 'slow down') }, 201);
-      if (request.method === 'PUT') return jsonResponse({}, reorderStatus);
-      return request.url.endsWith('/breaks')
-        ? jsonResponse({ breaks }, breaksStatus)
-        : jsonResponse({ entries: songIds.map((id, position) => makeEntry(id, position)) });
-    });
-    return stub;
-  }
-
-  function mountRestore(shownIds: readonly string[]) {
+  it('puts the entry back at its old place with its note and lineup, in one request', async () => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
-      entries: shownIds.map((id, position) => makeEntry(id, position)),
+      entries: [makeEntry('a', 0), makeEntry('c', 1)],
     });
+    const created = deferred<Response>();
+    stub = stubFetch(async () => created.promise);
     const slot = createMutateSlot<RestoreMutate>();
     const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
-    const restore = async (precedingIds: readonly string[], wasRemoved = true) =>
-      await slot.read()({
-        setlistId: SETLIST_ID,
-        entry: REMOVED,
-        precedingIds,
-        wasRemoved: Promise.resolve(wasRemoved),
-      });
-    return { queryClient, tree, restore };
-  }
 
-  async function readWrites(): Promise<unknown[]> {
-    const writes = (stub?.calls ?? []).filter((request) => request.method !== 'GET');
-    return await Promise.all(
-      writes.map(async (request): Promise<unknown> => [
-        request.method,
-        await request.clone().json(),
-      ]),
-    );
-  }
-
-  it('shows the entry at once, then stores its note, its lineup and its place among songs and breaks', async () => {
-    const created = deferred<Response>();
-    stubSetlist({
-      songIds: ['back', 'a', 'c', 'new'],
-      breaks: [{ id: 'p', label: '', position: 2, songsBefore: 2 }],
-      creation: created.promise,
-    });
-    const { queryClient, tree, restore } = mountRestore(['a', 'c']);
-
-    const restored = restore(['a']);
+    slot
+      .read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 1 })
+      .catch(() => undefined);
     await flushMicrotasks();
     expect(readOrder(queryClient)).toEqual(['a', 'removed', 'c']);
-    created.resolve(jsonResponse({ entry: makeEntry('new', 2, 'slow down') }, 201));
-    await restored;
 
-    expect(readOrder(queryClient)).toEqual(['a', 'new', 'c']);
-    expect(await readWrites()).toEqual([
-      [
-        'POST',
-        {
-          songId: 'song-removed',
-          energy: 3,
-          keyOverride: 'Am',
-          capo: 2,
-          notes: 'slow down',
-          lineupOverride: { member: ['guitar'] },
-        },
-      ],
-      ['PUT', { entryIds: ['back', 'a', 'new', 'p', 'c'] }],
-    ]);
-    tree.unmount();
-  });
+    created.resolve(jsonResponse({ entry: { ...makeEntry('removed', 1, 'slow down') } }, 201));
+    await flushMicrotasks();
 
-  it('stores nothing when the removal was refused, and leaves the list as it was', async () => {
-    stubSetlist({ songIds: ['a', 'removed'] });
-    const { queryClient, tree, restore } = mountRestore(['a', 'removed']);
-
-    await expect(restore(['a'], false)).rejects.toThrow('refused');
-
-    expect(await readWrites()).toEqual([]);
-    expect(readOrder(queryClient)).toEqual(['a', 'removed']);
+    expect(stub.calls).toHaveLength(1);
+    expect(await stub.calls[0]?.clone().json()).toEqual({
+      id: 'removed',
+      index: 1,
+      songId: 'song-removed',
+      energy: 3,
+      keyOverride: 'Am',
+      capo: 2,
+      notes: 'slow down',
+      lineupOverride: { member: ['guitar'] },
+    });
+    expect(readOrder(queryClient)).toEqual(['a', 'removed', 'c']);
     tree.unmount();
   });
 
   it('takes the entry back out when the server refuses it', async () => {
-    stubSetlist({ songIds: ['a', 'c'], creation: jsonResponse({}, 500) });
-    const { queryClient, tree, restore } = mountRestore(['a', 'c']);
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
+      entries: [makeEntry('a', 0)],
+    });
+    stub = stubFetch(async () => jsonResponse({ error: 'boom' }, 500));
+    const slot = createMutateSlot<RestoreMutate>();
+    const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
 
-    await expect(restore([])).rejects.toThrow('restore 500');
+    await slot
+      .read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 0 })
+      .catch(() => undefined);
+    await flushMicrotasks();
 
-    expect(readOrder(queryClient)).toEqual(['a', 'c']);
-    tree.unmount();
-  });
-
-  it.each([
-    ['is refused', { reorderStatus: 409 }],
-    ['cannot be read', { breaksStatus: 500 }],
-  ])('tells that the entry is stored elsewhere when its place %s', async (_name, statuses) => {
-    stubSetlist({ songIds: ['a', 'c', 'new'], ...statuses });
-    const { tree, restore } = mountRestore(['a', 'c']);
-
-    await expect(restore([])).resolves.toMatchObject({ isPlaced: false });
+    expect(readOrder(queryClient)).toEqual(['a']);
     tree.unmount();
   });
 });
@@ -185,31 +120,6 @@ describe('useReorderSetlist', () => {
   afterEach(() => {
     stub?.restore();
     stub = null;
-  });
-
-  it('moves the breaks with the songs, and takes both back when the order is refused', async () => {
-    const queryClient = createIsolatedQueryClient();
-    const breaks = [{ id: 'p', label: '', position: 1, songsBefore: 1 }];
-    const readSongsBefore = () =>
-      queryClient.getQueryData<{ breaks: typeof breaks }>(setlistKeys.breaksOf(SETLIST_ID))
-        ?.breaks[0]?.songsBefore;
-    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
-      entries: [makeEntry('a', 0), makeEntry('b', 2)],
-    });
-    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks });
-    const refusal = deferred<Response>();
-    stub = stubFetch(async () => await refusal.promise);
-    const slot = createMutateSlot<ReorderMutate>();
-    const tree = mountWithClient(queryClient, <ProbeReorder sink={slot.sink} />);
-
-    slot.read()({ setlistId: SETLIST_ID, entryIds: ['b', 'a', 'p'] });
-    await flushMicrotasks();
-    expect([readOrder(queryClient), readSongsBefore()]).toEqual([['b', 'a'], 2]);
-    refusal.resolve(jsonResponse({}, 500));
-
-    await vi.waitFor(() => expect(readOrder(queryClient)).toEqual(['a', 'b']));
-    expect(readSongsBefore()).toBe(1);
-    tree.unmount();
   });
 
   it('shows both drops at once and sends the second order only after the first answer', async () => {

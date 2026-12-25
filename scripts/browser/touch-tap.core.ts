@@ -36,7 +36,14 @@ export function parseTapPoint(value: unknown): TapPoint | null {
 const cdpReplySchema = z
   .object({
     id: z.number().optional(),
-    result: z.object({ result: z.object({ value: z.unknown() }).optional() }).optional(),
+    result: z
+      .object({
+        result: z.object({ value: z.unknown().optional() }).optional(),
+        exceptionDetails: z
+          .object({ exception: z.object({ description: z.string().optional() }).optional() })
+          .optional(),
+      })
+      .optional(),
     error: z.object({ message: z.string() }).optional(),
   })
   .readonly();

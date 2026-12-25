@@ -1,13 +1,14 @@
-import { GameIcon } from '@site/components/atoms/GameIcon';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { PlayerColour } from '@domain/game-settings.types';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import { TableButton } from '@site/components/atoms/TableButton';
 import type {
   TableButtonSize,
   TableButtonTone,
 } from '@site/components/atoms/table-button.variants';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 
 interface IconButtonProps {
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
   readonly label: string;
   readonly onPress?: () => void;
   readonly tone?: TableButtonTone;
@@ -15,6 +16,7 @@ interface IconButtonProps {
   readonly isDisabled?: boolean;
   readonly isPressed?: boolean;
   readonly iconSize?: number;
+  readonly figureColour?: PlayerColour | null;
   readonly caption?: string;
   readonly testId?: string;
 }
@@ -31,6 +33,7 @@ export function IconButton({
   isDisabled = false,
   isPressed,
   iconSize = DEFAULT_ICON_SIZE,
+  figureColour = null,
   caption,
   testId,
 }: IconButtonProps) {
@@ -44,7 +47,7 @@ export function IconButton({
       isPressed={isPressed}
       testId={testId}
     >
-      <GameIcon concept={concept} size={iconSize} />
+      <ConceptIcon concept={concept} colour={figureColour} size={iconSize} />
       {caption === undefined ? null : <span>{caption}</span>}
     </TableButton>
   );

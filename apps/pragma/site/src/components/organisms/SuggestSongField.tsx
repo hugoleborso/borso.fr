@@ -9,6 +9,7 @@ import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { selectSuggestionOutcome } from './suggest-song.core';
+import { useFailureSaid } from '../molecules/failure-said.hook';
 
 const DEBOUNCE_MS = 600;
 const SEARCH_INPUT_CLASS = composeClassName(inputVariants(), 'pl-9');
@@ -31,6 +32,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
     [],
   );
   const search = useSuggestionSearch(settledQuery);
+  const searchFailure = useFailureSaid(search.error);
   const suggestSong = useSuggestSong();
 
   const changeQuery = (nextQuery: string): void => {
@@ -50,7 +52,6 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
     isSearching: search.isFetching,
     searchError: search.error,
     hitCount: search.data?.hits.length ?? 0,
-    writeError: suggestSong.error,
   });
 
   return (
@@ -69,6 +70,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
         </SearchField>
         {outcome.messageKey === null ? null : (
           <p
+            ref={searchFailure}
             className="text-meta text-ink-soft italic"
             role={outcome.isFailure ? 'alert' : undefined}
           >

@@ -1,10 +1,11 @@
 /** @Feature tasks */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const TASKS_WRITE_SCOPE = { id: 'tasks-writes' } as const;
 
@@ -15,7 +16,7 @@ export const taskKeys = {
 
 type TasksListResponse = InferResponseType<typeof api.api.tasks.$get>;
 export type TaskRow = TasksListResponse['tasks'][number];
-type TaskCreateVariables = Parameters<typeof api.api.tasks.$post>[0]['json'];
+type TaskCreateVariables = Identified<Parameters<typeof api.api.tasks.$post>[0]['json']>;
 type TaskUpdateVariables = { id: string } & Parameters<
   (typeof api.api.tasks)[':id']['$put']
 >[0]['json'];
@@ -36,9 +37,8 @@ function buildOptimisticTask(id: string, input: TaskCreateVariables): TaskRow {
   return { ...NEW_TASK_DEFAULTS, ...input, id };
 }
 
-// @FollowsBlueprint query-module
-export function useTasksList() {
-  return useQuery({
+export function tasksListQueryOptions() {
+  return queryOptions({
     queryKey: taskKeys.list(),
     queryFn: async () => {
       const response = await api.api.tasks.$get();
@@ -46,6 +46,11 @@ export function useTasksList() {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useTasksList() {
+  return useQuery(tasksListQueryOptions());
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -63,12 +68,13 @@ export function useCreateTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const temporaryId = crypto.randomUUID();
-      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
+      const temporaryId = variables.id;
+      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: [...old.tasks, buildOptimisticTask(temporaryId, variables)] };
       });
-      return { undo, temporaryId };
+      return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<TasksListResponse>(queryClient, taskKeys.list(), (old) => {
@@ -76,7 +82,11 @@ export function useCreateTask() {
         return { tasks: settleTemporaryEntity(old.tasks, context.temporaryId, data.task) };
       });
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -95,14 +105,19 @@ export function useUpdateTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
+      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
       const { id, ...patch } = variables;
-      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
+      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: replaceEntityById(old.tasks, id, (task) => ({ ...task, ...patch })) };
       });
-      return { undo };
+      return { previousList };
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -120,12 +135,17 @@ export function useDeleteTask() {
     onMutate: async (variables) => {
       const listKey = taskKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
+      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { tasks: old.tasks.filter((task) => task.id !== variables.id) };
       });
-      return { undo };
+      return { previousList };
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, taskKeys.list(), context.previousList);
+      }
+    },
   });
 }

@@ -12,9 +12,26 @@ Held by: `play.controller.test.ts` › applies a due deadline once when three cl
 - A game with no connected seat and no seated caller does not advance.
 Held by: `play.controller.test.ts` › freezes a game nobody seated wakes, and lets the bot play a timed-out turn then hand it back
 
-- A bot plays one think time after the last record, and bots chain within one request up to
-  a bound.
-Held by: `due-work.core.test.ts` › lets a bot play once its think time has passed, or at once while bots are chaining
+- A bot rests after the last move, whoever made it, and longer after a roll and between two
+  turns.
+Held by: `bot-pace.core.test.ts` › rests after the last move, whoever made it, longer after a roll and between two turns
+
+- One wake plays one bot move, however late the wake is.
+Held by: `play.controller.test.ts` › plays one bot move per wake, however late the wake, and dates the next one a rest later
+
+- Bots that owe an answer to the same question answer in the same wake.
+Held by: `play.controller.test.ts` › has two bots answer one offer in the same wake
+
+- In a live rush the rest runs from the last bot move or roll, so a fast player never starves
+  the bots.
+Held by: `bot-pace.core.test.ts` › counts the rest of a live rush from the last bot move or roll, so a fast player never starves the bots
+
+- In a live rush the bot that moved least recently goes first.
+Held by: `due-work.core.test.ts` › plays the rush bot that moved least recently first, so no bot keeps the table
+
+- A phone retries a wake that changed nothing a bounded number of times, because one lost
+  wake would stop the bots.
+Held by: `site/src/lib/live-game.hook.test.tsx` › wakes the server at the earliest deadline, then again a bounded number of times while nothing moves
 
 - A bot answers an offer made to it.
 Held by: `play.controller.test.ts` › has a bot answer a trade offered to it
@@ -25,6 +42,21 @@ Held by: `due-work.core.test.ts` › holds a bot whose offer a player has not an
 
 - A bot whose offer runs out acts before the offer closes, so a seat that accepted gets its trade.
 Held by: `due-work.core.test.ts` › lets a bot trade with the seat that accepted, before its offer expires on a silent player
+
+## Forced steal
+
+- When the blocker or the pirate leaves one possible victim, the server appends the steal
+  itself, as its own record, with no rest and no choice to make.
+Held by: `forced-steal.test.ts` › is made at once after a knight moved the blocker, as its own record
+
+- The pirate steals by itself on the same terms as the blocker.
+Held by: `forced-steal.test.ts` › is made at once after the pirate landed beside one ship
+
+- A steal with two possible victims or more stays the choice of the seat.
+Held by: `forced-steal.test.ts` › is left to the player when two can be robbed
+
+- A game already waiting for a steal with one victim goes on at its next wake.
+Held by: `forced-steal.test.ts` › is made by the first wake of a game that was already waiting for it, and its deadline asks for that wake
 
 ## Takeover
 

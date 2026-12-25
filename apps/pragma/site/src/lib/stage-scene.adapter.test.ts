@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import type { PerspectiveCamera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

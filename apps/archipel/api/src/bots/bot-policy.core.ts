@@ -2,7 +2,8 @@ import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { BotLevel, BotProfile, BotStyle } from '@domain/game-settings.types';
-import type { TradeAnswer, TradeOffer } from '@domain/game-state.types';
+import type { TradeAnswer } from '@domain/game-state.types';
+import type { TradeTerms } from '@domain/rules/trade.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction } from './bot-position.core';
 import { chooseBeginnerMove } from './beginner-bot.core';
@@ -21,7 +22,8 @@ import {
   settleOwnOffers,
 } from './bot-trade.core';
 import { findOwnDecision, listOffersAwaitingOwnAnswer } from './bot-view.core';
-import { chooseCasualMove } from './casual-bot.core';
+import { chooseCasualMove, chooseCasualOption } from './casual-bot.core';
+import { answerCasually } from './casual-trade.core';
 import { projectExpertAction } from './expert-projection.core';
 import { chooseExpertMove } from './expert-search.core';
 import { chooseSolidMove } from './solid-bot.core';
@@ -33,7 +35,7 @@ export interface BotPolicy {
     options: readonly Action[],
     draw: RandomDraw,
   ) => Action | undefined;
-  readonly answerOffer: (view: SeatView, offer: TradeOffer) => TradeAnswer['kind'];
+  readonly answerOffer: (view: SeatView, terms: TradeTerms) => TradeAnswer['kind'];
   readonly proposeOffer: (view: SeatView) => Action | null;
   readonly chooseMove: (view: SeatView, draw: RandomDraw) => Action | null;
 }
@@ -41,31 +43,39 @@ export interface BotPolicy {
 const BEGINNER_POLICY: BotPolicy = {
   discard: discardAtRandom,
   chooseOption: (_view, options, draw) => pickAtRandom(options, draw),
-  answerOffer: (_view, offer) => answerByCount(offer),
+  answerOffer: (_view, terms) => answerByCount(terms),
   proposeOffer: () => null,
   chooseMove: chooseBeginnerMove,
 };
 
-function createCasualPolicy(style: BotStyle): BotPolicy {
+function createGreedyPolicy(style: BotStyle): Omit<BotPolicy, 'chooseMove'> {
   return {
     discard: (view, count) => discardByValue(view, count, style, projectAction),
     chooseOption: (view, options) => chooseOptionByValue(view, options, style),
-    answerOffer: (view, offer) => answerByValue(view, offer, style),
+    answerOffer: (view, terms) => answerByValue(view, terms, style),
     proposeOffer: proposeOneOffer,
+  };
+}
+
+function createCasualPolicy(style: BotStyle): BotPolicy {
+  return {
+    ...createGreedyPolicy(style),
+    chooseOption: (view, options) => chooseCasualOption(view, options, style),
+    answerOffer: (view, terms) => answerCasually(view, terms, style),
     chooseMove: (view, draw) => chooseCasualMove(view, style, draw),
   };
 }
 
 function createSolidPolicy(style: BotStyle): BotPolicy {
   return {
-    ...createCasualPolicy(style),
+    ...createGreedyPolicy(style),
     chooseMove: (view, draw) => chooseSolidMove(view, style, draw),
   };
 }
 
 function createExpertPolicy(style: BotStyle): BotPolicy {
   return {
-    ...createCasualPolicy(style),
+    ...createGreedyPolicy(style),
     discard: (view, count) => discardByValue(view, count, style, projectExpertAction),
     chooseMove: (view, draw) => chooseExpertMove(view, style, draw),
   };
@@ -107,7 +117,7 @@ export function decideBotAction(
   return (
     answerOwnDecision(view, policy, draw) ??
     answerAwaitingOffer(view, policy) ??
-    settleOwnOffers(view, profile.style) ??
+    settleOwnOffers(view, (terms) => policy.answerOffer(view, terms)) ??
     policy.proposeOffer(view) ??
     policy.chooseMove(view, draw)
   );

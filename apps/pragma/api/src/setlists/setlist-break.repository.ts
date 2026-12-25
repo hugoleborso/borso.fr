@@ -31,6 +31,18 @@ export async function listBreakPositionsWithin(
     .where(eq(setlistBreakTable.setlistId, setlistId));
 }
 
+export async function findBreakWithin(
+  executor: DatabaseExecutor,
+  breakId: string,
+): Promise<SetlistBreakRow | null> {
+  const [row] = await executor
+    .select(BREAK_PROJECTION)
+    .from(setlistBreakTable)
+    .where(eq(setlistBreakTable.id, breakId))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function insertBreakWithin(
   executor: DatabaseExecutor,
   values: SetlistBreakRow,

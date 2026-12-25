@@ -12,33 +12,17 @@ function measure(element: Element | null): number | null {
 }
 
 function createElementWidthStore(element: Element | null): ElementWidthStore {
-  let width: number | null = measure(element);
-  let observer: ResizeObserver | null = null;
-  const subscribers = new Set<() => void>();
-
-  const republishWidth = (): void => {
-    const measured = measure(element);
-    if (measured === width) return;
-    width = measured;
-    for (const subscriber of subscribers) subscriber();
-  };
-
-  const startObserving = (): void => {
-    if (element === null) return;
-    observer = new ResizeObserver(republishWidth);
-    observer.observe(element);
-  };
+  let width = measure(element);
 
   return {
     subscribe: (onStoreChange) => {
-      if (subscribers.size === 0) startObserving();
-      subscribers.add(onStoreChange);
-      return () => {
-        subscribers.delete(onStoreChange);
-        if (subscribers.size > 0) return;
-        observer?.disconnect();
-        observer = null;
-      };
+      if (element === null) return () => undefined;
+      const observer = new ResizeObserver(() => {
+        width = measure(element);
+        onStoreChange();
+      });
+      observer.observe(element);
+      return () => observer.disconnect();
     },
     readWidth: () => width,
   };

@@ -51,17 +51,14 @@ export function RushOfferBar({
   const hasManyOffers = offerCount > 1;
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 shrink-0 items-center gap-1.5 border-l-8 px-2"
-      style={{
-        borderLeftColor: proposer?.body ?? 'var(--color-parchment-edge)',
-      }}
+      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 w-full shrink-0 lg:max-w-md items-center gap-1.5 px-3"
       role="group"
       aria-label={t('offer.label', { name: proposer?.name ?? '' })}
       data-testid="rush-offer"
     >
       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 gap-y-1 py-1">
         <span
-          className="shrink-0 rounded-chip px-1.5 text-xs font-semibold whitespace-nowrap"
+          className="shrink-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-xs font-semibold whitespace-nowrap"
           style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
         >
           {shortenNickname(proposer?.name ?? '')}

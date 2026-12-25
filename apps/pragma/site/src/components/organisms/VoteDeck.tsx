@@ -100,19 +100,23 @@ export function VoteDeck({
     },
   };
 
+  function dropDrag() {
+    setIsDragging(false);
+    setOffset(IDLE_OFFSET);
+  }
+
   function endDrag() {
     const intent = judgeRelease(
       selectZoneForOffset(offset, geometry),
       remainingPoints,
       givenPoints,
     );
-    setIsDragging(false);
-    setOffset(IDLE_OFFSET);
+    dropDrag();
     applyRelease[intent.kind](readIntentPoints(intent));
   }
 
   return (
-    <div className="relative mx-auto h-full max-h-60 min-h-40 w-full max-w-[320px] select-none">
+    <div className="@container-size relative mx-auto h-full max-h-60 min-h-40 w-full max-w-[320px] select-none">
       <div className="absolute inset-y-0 right-0 w-1/2 flex flex-col pointer-events-none">
         {SCORING_ZONES.map((scoring) => (
           <div
@@ -141,7 +145,7 @@ export function VoteDeck({
           role="group"
           aria-label={t('voting.cardLabel')}
           className={clsx(
-            'absolute inset-0 touch-none rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab',
+            'absolute inset-0 rounded-lg border border-rule bg-leaf p-4 flex flex-col justify-between shadow-raised cursor-grab touch-none [@container(height<10.0625rem)]:touch-pan-y',
             cardTransition,
           )}
           style={{
@@ -150,7 +154,7 @@ export function VoteDeck({
           onPointerDown={startDrag}
           onPointerMove={trackDrag}
           onPointerUp={endDrag}
-          onPointerCancel={endDrag}
+          onPointerCancel={dropDrag}
         >
           <div className="flex items-start gap-3 min-w-0">
             <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="lg" />

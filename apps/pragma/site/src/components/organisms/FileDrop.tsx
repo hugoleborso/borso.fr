@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Button } from '../atoms/Button';
 import { FileDropZone } from '../molecules/FileDropZone';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { type ChartUploadResult, useChartUpload } from './chart-upload.hook';
 
 export type FileDropResult = ChartUploadResult;
@@ -51,7 +52,7 @@ export function FileDrop({
               variant="quiet"
               size="sm"
               onClick={() => {
-                chartUpload.clearError();
+                chartUpload.clearFailure();
                 onRemoved();
               }}
             >
@@ -60,10 +61,10 @@ export function FileDrop({
           )}
         </div>
       ) : null}
-      {chartUpload.error === null ? null : (
-        <p className="text-meta text-danger" role="alert">
-          {chartUpload.error}
-        </p>
+      {chartUpload.failure === null ? null : (
+        <FailureSentence error={chartUpload.failure.error}>
+          {chartUpload.failure.message}
+        </FailureSentence>
       )}
     </div>
   );

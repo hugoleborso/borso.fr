@@ -206,42 +206,24 @@ export function settleAppendedEntries<TEntry extends MinimalSetlistEntry>(
 }
 
 // @FollowsBlueprint utils-pure-module
-export function placeIdAfter(
-  ids: readonly string[],
-  placedId: string,
-  precedingIds: readonly string[],
-): string[] {
-  const others = ids.filter((id) => id !== placedId);
-  const index = others.findLastIndex((id) => precedingIds.includes(id)) + 1;
-  return others.toSpliced(index, 0, placedId);
-}
-
-// @FollowsBlueprint utils-pure-module
-export function insertEntryAfter<TEntry extends MinimalSetlistEntry>(
+export function insertEntryAt<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   entry: TEntry,
-  precedingIds: readonly string[],
+  index: number,
 ): EntriesCache<TEntry> {
-  const others = removeEntryById(cache, entry.id).entries;
-  const orderedIds = placeIdAfter(
-    others.map((other) => other.id),
-    entry.id,
-    precedingIds,
-  );
-  return reorderEntriesByIds({ entries: [...others, entry] }, orderedIds);
+  const others = cache.entries.filter((existing) => existing.id !== entry.id);
+  const placed = [...others.slice(0, index), entry, ...others.slice(index)];
+  return { entries: placed.map((current, position) => ({ ...current, position })) };
 }
 
 // @FollowsBlueprint utils-pure-module
 export function settleRestoredEntry<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   placeholderId: string,
-  stored: TEntry,
+  restored: TEntry,
+  index: number,
 ): EntriesCache<TEntry> {
-  return {
-    entries: cache.entries.map((entry) =>
-      entry.id === placeholderId ? { ...stored, position: entry.position } : entry,
-    ),
-  };
+  return insertEntryAt(removeEntryById(cache, placeholderId), restored, index);
 }
 
 // @FollowsBlueprint utils-pure-module
@@ -250,4 +232,30 @@ export function toWritableLineup(lineup: Lineup | null): Record<string, string[]
   return Object.fromEntries(
     Object.entries(lineup).map(([memberId, instrumentIds]) => [memberId, [...instrumentIds]]),
   );
+}
+
+export interface EntryBatch {
+  readonly songIds: string[];
+  readonly entryIds: string[];
+}
+
+export function buildEntryBatch(appends: readonly OptimisticSongAppend[]): EntryBatch {
+  return {
+    songIds: appends.map((append) => append.songId),
+    entryIds: appends.map((append) => append.temporaryId),
+  };
+}
+
+export interface RestoredEntryBody extends Pick<
+  MinimalSetlistEntry,
+  'id' | 'songId' | 'energy' | 'keyOverride' | 'capo' | 'notes'
+> {
+  readonly index: number;
+  readonly lineupOverride: Record<string, string[]> | null;
+}
+
+export function buildRestoredEntry(entry: MinimalSetlistEntry, index: number): RestoredEntryBody {
+  const { id, songId, energy, keyOverride, capo, notes } = entry;
+  const lineupOverride = toWritableLineup(entry.lineupOverride);
+  return { id, songId, energy, keyOverride, capo, notes, lineupOverride, index };
 }

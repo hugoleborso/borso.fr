@@ -35,6 +35,7 @@ export function PasskeysCard(): JSX.Element | null {
   return (
     <Card className="p-4 sm:p-6">
       <PasskeyList
+        // eslint-disable-next-line borso/no-default-on-unread-data -- an empty passkey list draws nothing and says nothing
         passkeys={passkeys.data ?? []}
         isAdding={registerPasskey.isPending}
         onAdd={turnOnQuickSignIn}

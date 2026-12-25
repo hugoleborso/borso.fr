@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -10,6 +12,8 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { outbox } from '../../lib/api.client';
+import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { ImprovementsPage } from './ImprovementsPage';
 
@@ -53,6 +57,7 @@ function answerApi(request: Request): Response {
 function renderImprovementsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/improvements']}>
         <ImprovementsPage />
       </MemoryRouter>
@@ -157,5 +162,42 @@ describe('the improvements page', () => {
     fireEvent.click(screen.getByRole('radio', { name: /shipped/i }));
     expect(screen.getByText('Lineup placeholder is empty')).toBeTruthy();
     expect(screen.queryByText('Dark mode on stage')).toBeNull();
+  });
+
+  it('says a refused save once, over its open sheet, and with the words typed once it is closed', async () => {
+    rememberSessionMember('member-1');
+    onTestFinished(async () => {
+      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
+      forgetSessionMember();
+    });
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST' ? jsonResponse({ error: 'refused' }, 400) : answerApi(request),
+      ),
+    );
+    renderImprovementsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New improvement' }));
+    const sheet = screen.getByRole('dialog', { name: 'New improvement' });
+    fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Louder' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
+    );
+    expect(within(sheet).getByLabelText('Title')).toHaveProperty('value', 'Louder');
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Louder');
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderImprovementsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
   });
 });

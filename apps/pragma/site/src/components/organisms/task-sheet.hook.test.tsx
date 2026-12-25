@@ -1,7 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { failureNoticeOf } from '../../lib/failure-notice.store';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import type { JSX, ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -10,245 +12,210 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { BLANK_TASK_FORM, type TaskShape } from '../../routes/band/band-tasks.core';
+import { sessionKeys } from '../../lib/queries/sessions.queries';
+import {
+  BLANK_TASK_FORM,
+  formValuesFromTask,
+  type TaskShape,
+} from '../../routes/band/band-tasks.core';
 import { useTaskRowLabels, useTaskSessionOptions, useTaskSheet } from './task-sheet.hook';
 
-const FAILURE = 'The change could not be saved. Try again.';
 const TASK: TaskShape = {
-  id: '00000000-0000-4000-8000-000000000001',
+  id: 'task-1',
   title: 'Book the van',
   notes: '',
   status: 'todo',
   assigneeId: null,
-  songId: 'song-a',
+  songId: 's1',
   sessionId: null,
-  dueDate: '2020-03-04T12:00:00.000Z',
+  dueDate: '2000-01-15T12:00:00.000Z',
 };
-const OTHER_TASK: TaskShape = { ...TASK, id: '00000000-0000-4000-8000-000000000002' };
 const FILLED_FORM = { ...BLANK_TASK_FORM, title: 'Buy strings' };
-const SESSION = {
-  id: 'session-a',
-  kind: 'concert',
-  date: '2026-11-28T19:00:00.000Z',
-  venue: 'Le Klub',
-};
 
-function renderWithClient<Result>(useHook: () => Result) {
-  const queryClient = createIsolatedQueryClient();
-  return renderHook(useHook, {
-    wrapper: ({ children }: { readonly children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  });
+function buildWrapper(queryClient: QueryClient) {
+  return function PageAround({ children }: { readonly children: ReactNode }): JSX.Element {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  };
 }
+
+const openStubs: FetchStub[] = [];
+
+function stubServer(handler: Parameters<typeof stubFetch>[0]): FetchStub {
+  const stub = stubFetch(handler);
+  openStubs.push(stub);
+  return stub;
+}
+
+function answerWith(answer: () => Response): FetchStub {
+  return stubServer(async () => answer());
+}
+
+function renderSheet(queryClient = createIsolatedQueryClient()) {
+  return renderHook(() => useTaskSheet(), { wrapper: buildWrapper(queryClient) }).result;
+}
+
+function listRequests({ calls }: FetchStub): string[] {
+  return calls.map((request) => `${request.method} ${new URL(request.url).pathname}`);
+}
+
+beforeEach(async () => {
+  await i18next.changeLanguage('en');
+});
+
+afterEach(() => {
+  cleanup();
+  for (const stub of openStubs.splice(0)) stub.restore();
+});
 
 // @FollowsBlueprint test-query-hook
 describe('useTaskSheet', () => {
-  let stub: FetchStub | null = null;
-  let refusedMethods: readonly string[] = [];
-
-  function listWrites(): readonly Request[] {
-    return (stub?.calls ?? []).filter(({ method }) => method !== 'GET');
-  }
-
-  beforeEach(() => {
-    refusedMethods = [];
-    stub = stubFetch((request) =>
-      Promise.resolve(
-        refusedMethods.includes(request.method)
-          ? jsonResponse({}, 500)
-          : jsonResponse({ task: TASK }),
-      ),
-    );
-  });
-
-  afterEach(() => {
-    stub?.restore();
-    stub = null;
-  });
-
-  it('opens a blank task, tied to a session only when one is given', () => {
-    const { result } = renderWithClient(useTaskSheet);
-    expect(result.current.openSheet).toBeNull();
-    expect(result.current.pageFailure).toBeNull();
-    act(() => result.current.openNewTask());
-    expect(result.current.openSheet).toStrictEqual({
+  it('opens on a blank task, tied to the session it was asked from, until it is closed', () => {
+    const sheet = renderSheet();
+    expect(sheet.current).toMatchObject({
+      openSheet: null,
+      pendingDeletionId: null,
+    });
+    act(() => sheet.current.openNewTask());
+    expect(sheet.current.openSheet).toEqual({
       draftKey: 'new',
       values: BLANK_TASK_FORM,
       isEditing: false,
     });
-    act(() => result.current.openNewTask('session-a'));
-    expect(result.current.openSheet).toStrictEqual({
-      draftKey: 'new:session-a',
-      values: { ...BLANK_TASK_FORM, sessionId: 'session-a' },
+    act(() => sheet.current.openNewTask('session-1'));
+    expect(sheet.current.openSheet).toEqual({
+      draftKey: 'new:session-1',
+      values: { ...BLANK_TASK_FORM, sessionId: 'session-1' },
       isEditing: false,
     });
-    act(() => result.current.close());
-    expect(result.current.openSheet).toBeNull();
+    act(() => sheet.current.close());
+    expect(sheet.current.openSheet).toBeNull();
   });
 
-  it('creates a new task and closes the sheet', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openNewTask());
-    await act(() => result.current.save(FILLED_FORM));
-    const [write] = listWrites();
-    expect(write?.method).toBe('POST');
-    expect(await write?.json()).toMatchObject({ title: 'Buy strings' });
-    expect(result.current.openSheet).toBeNull();
-    expect(result.current.sheetFailure).toBeNull();
-    expect(result.current.pageFailure).toBeNull();
+  it('creates the task of a new sheet, then closes it', async () => {
+    const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
+    const sheet = renderSheet();
+    act(() => sheet.current.openNewTask());
+    await act(() => sheet.current.save(FILLED_FORM));
+    expect(listRequests(stub)).toEqual(['POST /api/tasks']);
+    expect(await stub.calls[0]?.json()).toMatchObject({ title: 'Buy strings', dueDate: null });
+    expect(sheet.current.openSheet).toBeNull();
   });
 
-  it('changes the open task and closes the sheet', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openTask(TASK));
-    expect(result.current.openSheet).toMatchObject({
+  it('updates the task it was opened on, then closes', async () => {
+    const stub = answerWith(() => jsonResponse({ task: TASK }));
+    const sheet = renderSheet();
+    act(() => sheet.current.openTask(TASK));
+    expect(sheet.current.openSheet).toEqual({
       draftKey: TASK.id,
-      values: { title: 'Book the van', dueDate: '2020-03-04' },
+      values: formValuesFromTask(TASK),
       isEditing: true,
     });
-    await act(() => result.current.save(FILLED_FORM));
-    const [write] = listWrites();
-    expect(write?.method).toBe('PUT');
-    expect(write?.url).toContain(TASK.id);
-    expect(await write?.json()).toMatchObject({ title: 'Buy strings' });
-    expect(result.current.openSheet).toBeNull();
+    await act(() => sheet.current.save(FILLED_FORM));
+    expect(listRequests(stub)).toEqual(['PUT /api/tasks/task-1']);
+    expect(await stub.calls[0]?.json()).toMatchObject({ title: 'Buy strings' });
+    expect(sheet.current.openSheet).toBeNull();
   });
 
-  it('writes nothing and stays open when the task has no title', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openNewTask());
-    await act(() => result.current.save(BLANK_TASK_FORM));
-    expect(listWrites()).toHaveLength(0);
-    expect(result.current.openSheet).not.toBeNull();
+  it('sends nothing and stays open when the title is blank', async () => {
+    const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
+    const sheet = renderSheet();
+    act(() => sheet.current.openNewTask());
+    await act(() => sheet.current.save(BLANK_TASK_FORM));
+    expect(listRequests(stub)).toEqual([]);
+    expect(sheet.current.openSheet).not.toBeNull();
   });
 
-  it('says a refused creation in the open sheet, and forgets it once another task opens', async () => {
-    refusedMethods = ['POST'];
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openNewTask());
-    await act(async () => {
-      await expect(result.current.save(FILLED_FORM)).rejects.toThrow('create 500');
-    });
-    await waitFor(() => expect(result.current.sheetFailure).toBe(FAILURE));
-    expect(result.current.openSheet).not.toBeNull();
-    expect(result.current.pageFailure).toBeNull();
-    act(() => result.current.openTask(TASK));
-    await waitFor(() => expect(result.current.sheetFailure).toBeNull());
-  });
-
-  it('keeps the task being typed when the one saved before it is accepted', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openNewTask());
-    let saving: Promise<void> | undefined;
-    act(() => {
-      saving = result.current.save(FILLED_FORM);
-    });
-    act(() => result.current.close());
-    act(() => result.current.openNewTask());
-    await act(async () => await saving);
-    expect(result.current.openSheet).not.toBeNull();
-  });
-
-  it('says the first of two creations was refused though the second is accepted', async () => {
-    const answers = [jsonResponse({}, 500), jsonResponse({ task: TASK }, 201)].values();
-    stub?.restore();
-    stub = stubFetch(async () => answers.next().value ?? jsonResponse({ task: TASK }));
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openNewTask());
-    const refused = vi.fn();
-    act(() => {
-      void result.current.save(FILLED_FORM).catch(refused);
-      void result.current.save(FILLED_FORM);
-    });
-    await waitFor(() => expect(result.current.openSheet).toBeNull());
-    expect(refused).toHaveBeenCalledOnce();
-    expect(result.current.pageFailure).toBe(FAILURE);
-  });
-
-  it('toggles a task, and says a refusal on the page until a sheet opens', async () => {
-    refusedMethods = ['PUT'];
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.toggleDone(TASK));
-    await waitFor(() => expect(result.current.pageFailure).toBe(FAILURE));
-    const [write] = listWrites();
-    expect(write?.url).toContain(TASK.id);
-    expect(await write?.json()).toStrictEqual({ status: 'done' });
-    act(() => result.current.openTask(TASK));
-    await waitFor(() => expect(result.current.sheetFailure).toBeNull());
-  });
-
-  it('asks before a deletion, and drops the question when it is cancelled', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.confirmDeletion());
-    act(() => result.current.requestDeletion(TASK));
-    expect(result.current.pendingDeletionId).toBe(TASK.id);
-    act(() => result.current.cancelDeletion());
-    expect(result.current.pendingDeletionId).toBeNull();
+  it('marks a task to do as done', async () => {
+    const stub = answerWith(() => jsonResponse({ task: TASK }));
+    const sheet = renderSheet();
+    act(() => sheet.current.toggleDone(TASK));
     await flushTasks();
-    expect(listWrites()).toHaveLength(0);
+    expect(listRequests(stub)).toEqual(['PUT /api/tasks/task-1']);
+    expect(await stub.calls[0]?.json()).toEqual({ status: 'done' });
   });
 
-  it('closes the sheet of the deleted task, and says a refused deletion on the page', async () => {
-    refusedMethods = ['DELETE'];
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openTask(TASK));
-    act(() => result.current.requestDeletion(TASK));
-    act(() => result.current.confirmDeletion());
-    expect(result.current.pendingDeletionId).toBeNull();
-    expect(result.current.openSheet).toBeNull();
-    await waitFor(() => expect(result.current.pageFailure).toBe(FAILURE));
-    expect(listWrites()[0]?.url).toContain(TASK.id);
-    act(() => result.current.openTask(OTHER_TASK));
-    await waitFor(() => expect(result.current.sheetFailure).toBeNull());
+  it('deletes a task only once the deletion is confirmed, and closes the sheet opened on it', async () => {
+    const stub = answerWith(() => jsonResponse({ ok: true }));
+    const sheet = renderSheet();
+    act(() => sheet.current.openTask(TASK));
+    act(() => sheet.current.confirmDeletion());
+    act(() => sheet.current.requestDeletion(TASK));
+    expect(sheet.current.pendingDeletionId).toBe(TASK.id);
+    act(() => sheet.current.cancelDeletion());
+    expect(sheet.current.pendingDeletionId).toBeNull();
+    await flushTasks();
+    expect(listRequests(stub)).toEqual([]);
+
+    act(() => sheet.current.requestDeletion(TASK));
+    act(() => sheet.current.confirmDeletion());
+    await flushTasks();
+    expect(listRequests(stub)).toEqual(['DELETE /api/tasks/task-1']);
+    expect(sheet.current).toMatchObject({ openSheet: null, pendingDeletionId: null });
   });
 
-  it('keeps the sheet of another task open through a deletion', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.openTask(OTHER_TASK));
-    act(() => result.current.requestDeletion(TASK));
-    act(() => result.current.confirmDeletion());
-    expect(result.current.openSheet?.draftKey).toBe(OTHER_TASK.id);
-    await waitFor(() => expect(listWrites()).toHaveLength(1));
-    expect(result.current.sheetFailure).toBeNull();
+  it('keeps the sheet of another task open when a task is deleted', async () => {
+    answerWith(() => jsonResponse({ ok: true }));
+    const sheet = renderSheet();
+    act(() => sheet.current.openTask({ ...TASK, id: 'task-2' }));
+    act(() => sheet.current.requestDeletion(TASK));
+    act(() => sheet.current.confirmDeletion());
+    await flushTasks();
+    expect(sheet.current.openSheet?.draftKey).toBe('task-2');
   });
 
-  it('says nothing while a toggle waits or once it is saved', async () => {
-    const { result } = renderWithClient(useTaskSheet);
-    act(() => result.current.toggleDone(TASK));
-    await waitFor(() => expect(listWrites()).toHaveLength(1));
-    expect(result.current.pageFailure).toBeNull();
+  it('keeps the sheet of a refused creation open, and leaves the sentence to the notice', async () => {
+    answerWith(() => jsonResponse({ error: 'not-found' }, 404));
+    const queryClient = createIsolatedQueryClient();
+    const notice = failureNoticeOf(queryClient);
+    const sheet = renderSheet(queryClient);
+    act(() => sheet.current.openNewTask());
+    await act(async () => {
+      await expect(sheet.current.save(FILLED_FORM)).rejects.toThrow('create 404');
+    });
+    expect(sheet.current.openSheet).not.toBeNull();
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
+  });
+
+  it('has the notice tell an answer it cannot read', async () => {
+    answerWith(() => new Response('not json', { status: 200 }));
+    const queryClient = createIsolatedQueryClient();
+    const notice = failureNoticeOf(queryClient);
+    const sheet = renderSheet(queryClient);
+    act(() => sheet.current.toggleDone(TASK));
+    await flushTasks();
+    expect(notice.readFailedChange()).toBe('common.writeFailed');
   });
 });
 
-describe('the words beside a task', () => {
-  let stub: FetchStub | null = null;
-
-  beforeEach(async () => {
-    await i18next.changeLanguage('en');
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ sessions: [SESSION] })));
-  });
-
-  afterEach(() => {
-    stub?.restore();
-    stub = null;
-  });
-
-  it('names the due date, the lateness and the song of a task', () => {
-    const { result } = renderWithClient(() =>
-      useTaskRowLabels([{ id: 'song-a', title: 'Valerie' }]),
-    );
-    expect(result.current.dueLabelOf(TASK)).toBe('Mar 4');
+describe('useTaskRowLabels', () => {
+  it('names the due day, whether it is past, and the song of a task', () => {
+    const { result } = renderHook(() => useTaskRowLabels([{ id: 's1', title: 'Naima' }]));
+    expect(result.current.dueLabelOf(TASK)).toBe('Jan 15');
     expect(result.current.isOverdue(TASK)).toBe(true);
-    expect(result.current.isOverdue({ ...TASK, dueDate: '2999-01-01T12:00:00.000Z' })).toBe(false);
-    expect(result.current.songTitleOf(TASK)).toBe('Valerie');
+    expect(result.current.isOverdue({ ...TASK, dueDate: null })).toBe(false);
+    expect(result.current.songTitleOf(TASK)).toBe('Naima');
+  });
+});
+
+describe('useTaskSessionOptions', () => {
+  it('names no session before the list has come', () => {
+    stubServer(() => new Promise(() => undefined));
+    const { result } = renderHook(() => useTaskSessionOptions(), {
+      wrapper: buildWrapper(createIsolatedQueryClient()),
+    });
+    expect(result.current).toBeUndefined();
   });
 
-  it('offers no session before they load, then each one by its label', async () => {
-    const { result } = renderWithClient(useTaskSessionOptions);
-    expect(result.current).toStrictEqual([]);
-    await waitFor(() => expect(result.current).toHaveLength(1));
-    expect(result.current[0]?.id).toBe('session-a');
-    expect(result.current[0]?.label).toContain('Le Klub');
+  it('names each session of the list by its kind, its date and its venue', () => {
+    stubServer(() => new Promise(() => undefined));
+    const queryClient = createIsolatedQueryClient();
+    const session = { id: 'session-1', kind: 'practice', date: '2026-05-04', venue: 'Studio' };
+    queryClient.setQueryData(sessionKeys.list(), { sessions: [session] });
+    const { result } = renderHook(() => useTaskSessionOptions(), {
+      wrapper: buildWrapper(queryClient),
+    });
+    expect(result.current).toEqual([
+      { id: 'session-1', label: expect.stringMatching(/^Practice · .+ · Studio$/) },
+    ]);
   });
 });

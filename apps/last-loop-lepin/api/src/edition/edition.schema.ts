@@ -9,6 +9,7 @@ import {
   MINIMUM_INTERVAL_MINUTES,
   SLUG_CHARACTERS_PATTERN,
 } from '@domain/edition-limits.core';
+import { storedInstantSchema, storedTextSchema } from '../helpers/validation/stored-value.schema';
 import { isMonotonicZeroToOne } from './edition.schema.utils';
 import type { EditionStatus, GpxMetadata } from './edition.types';
 
@@ -80,9 +81,9 @@ export const editionSlugSchema = z
 
 export const createEditionInputSchema = z.object({
   slug: editionSlugSchema,
-  displayName: z.string().min(1).max(MAXIMUM_EDITION_NAME_LENGTH),
-  startsAt: z.iso.datetime({ offset: true }),
-  endsAt: z.iso.datetime({ offset: true }),
+  displayName: storedTextSchema.min(1).max(MAXIMUM_EDITION_NAME_LENGTH),
+  startsAt: storedInstantSchema,
+  endsAt: storedInstantSchema,
   intervalMinutes: z
     .number()
     .int()

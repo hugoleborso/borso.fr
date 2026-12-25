@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
 import { PageTitle } from '../atoms/PageTitle';
 import { Overline } from '../atoms/Overline';
-import { reserveRoomForPageHeader } from '../../lib/page-header-room.adapter';
 import { BackLink } from './BackLink';
+import { PinnedHeader } from './PinnedHeader';
 
 export interface PageHeaderBack {
   readonly to: string;
@@ -22,12 +22,6 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-export const PINNED_HEADER_CLASS =
-  'fixed inset-x-0 top-0 z-20 border-b border-rule bg-paper px-4 ' +
-  'pt-[calc(0.5rem+env(safe-area-inset-top))] pb-3 sm:px-9 ' +
-  'lg:sticky lg:inset-x-auto lg:-mx-9 lg:-mt-[calc(0.5rem+env(safe-area-inset-top))] lg:mb-5 ' +
-  'has-[[data-page-header-children]_[role=tablist]]:border-b-0';
-
 // @FollowsBlueprint molecule-presentational
 export function PageHeader({
   crumb,
@@ -41,11 +35,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps): JSX.Element {
   return (
-    <header
-      ref={reserveRoomForPageHeader}
-      data-page-header
-      className={composeClassName(PINNED_HEADER_CLASS, className)}
-    >
+    <PinnedHeader className={className}>
       {back === undefined ? null : <BackLink to={back.to} label={back.label} />}
       {crumb !== undefined && crumb !== null && (
         <Overline className="mb-2 hidden sm:block">{crumb}</Overline>
@@ -71,9 +61,7 @@ export function PageHeader({
           )}
         </div>
         {actions !== undefined && actions !== null && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 has-[[role=alert]]:contents">
-            {actions}
-          </div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
         )}
       </div>
       {children === undefined ? null : (
@@ -81,6 +69,6 @@ export function PageHeader({
           {children}
         </div>
       )}
-    </header>
+    </PinnedHeader>
   );
 }

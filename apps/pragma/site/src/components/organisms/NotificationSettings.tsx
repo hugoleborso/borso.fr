@@ -18,12 +18,10 @@ import {
 } from '../../lib/queries/notifications.queries';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { HintText } from '../atoms/HintText';
+import { FailureSentence } from '../molecules/FailureSentence';
 import {
-  type EnableFailure,
   isEnableOffered,
   type NotificationOffer,
-  selectEnableFailure,
   selectNotificationOffer,
 } from './notifications-offer.core';
 
@@ -35,11 +33,6 @@ const OFFER_MESSAGE_KEY: Readonly<Record<NotificationOffer, ParseKeys | null>> =
   enabled: 'notifications.enabled',
 };
 
-const ENABLE_FAILURE_KEY: Readonly<Record<EnableFailure, ParseKeys>> = {
-  refused: 'notifications.denied',
-  failed: 'notifications.enableFailed',
-};
-
 const CATEGORY_LABEL_KEY: Readonly<Record<NotificationCategory, ParseKeys>> = {
   takes: 'notifications.categories.takes',
   take_comments: 'notifications.categories.takeComments',
@@ -49,15 +42,14 @@ const CATEGORY_LABEL_KEY: Readonly<Record<NotificationCategory, ParseKeys>> = {
   streak: 'notifications.categories.streak',
 };
 
-function readEnableFailure(failure: Error): EnableFailure {
-  return selectEnableFailure({
-    isPermissionRefusal: failure instanceof NotificationPermissionRefusedError,
-  });
+function isPermissionRefusal(error: unknown): boolean {
+  return error instanceof NotificationPermissionRefusedError;
 }
 
 function EnableOnThisDevice(): JSX.Element {
   const { t } = useTranslation();
   const enablePush = useEnablePush();
+  const isDenied = isPermissionRefusal(enablePush.error);
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <Button
@@ -69,11 +61,9 @@ function EnableOnThisDevice(): JSX.Element {
       >
         {t('notifications.enable')}
       </Button>
-      {enablePush.error === null ? null : (
-        <HintText tone="danger" role="alert">
-          {t(ENABLE_FAILURE_KEY[readEnableFailure(enablePush.error)])}
-        </HintText>
-      )}
+      {isDenied ? (
+        <FailureSentence error={enablePush.error}>{t('notifications.denied')}</FailureSentence>
+      ) : null}
     </div>
   );
 }
@@ -87,7 +77,7 @@ function CategoryToggles(): JSX.Element {
       <legend className="text-label tracking-wider uppercase text-ink-soft">
         {t('notifications.categoriesTitle')}
       </legend>
-      {(preferences.data?.preferences ?? []).map((toggle) => (
+      {preferences.data?.preferences.map((toggle) => (
         <label
           key={toggle.category}
           className="flex items-center justify-between gap-3 min-h-11 text-meta text-ink"
@@ -103,11 +93,6 @@ function CategoryToggles(): JSX.Element {
           />
         </label>
       ))}
-      {updatePreference.isError ? (
-        <HintText tone="danger" role="alert">
-          {t('notifications.saveFailed')}
-        </HintText>
-      ) : null}
     </fieldset>
   );
 }

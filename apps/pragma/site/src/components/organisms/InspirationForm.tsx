@@ -3,12 +3,10 @@
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.core';
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { ParseKeys } from 'i18next';
 import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
-import { readInspirationRefusal } from '../../lib/queries/inspiration-refusal.core';
 import { useSongSearch } from '../../lib/queries/songs.queries';
 import type { PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -16,6 +14,7 @@ import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
+import { HintText } from '../atoms/HintText';
 import { Input } from '../atoms/Input';
 import { PassageSecondField } from '../molecules/PassageSecondField';
 import { SongActionRow } from '../molecules/PickableSongRow';
@@ -25,7 +24,6 @@ import {
   applyPickedHit,
   changeTitle,
   INSPIRATION_FORM_REFUSAL_KEY,
-  INSPIRATION_SAVE_FAILURE_KEY,
   INSPIRATION_FORM_STEPS,
   type InspirationFormRefusal,
   type InspirationFormStep,
@@ -60,7 +58,6 @@ export function InspirationForm({
   const { t } = useTranslation();
   const [step, setStep] = useState<InspirationFormStep>(isNew ? 'song' : 'passage');
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [saveFailureKey, setSaveFailureKey] = useState<ParseKeys | null>(null);
   const [searchedTitle, setSearchedTitle] = useState('');
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
@@ -77,21 +74,16 @@ export function InspirationForm({
       const valueRefusal = selectInspirationFormRefusal(value);
       setRefusal(valueRefusal);
       if (valueRefusal !== null) setStep(STEP_BY_REFUSAL[valueRefusal]);
-      setSaveFailureKey(null);
       const videoId = parseYoutubeVideoId(value.youtubeLink);
       if (valueRefusal !== null || videoId === null) return;
-      try {
-        await onSave(buildInspirationFields(value, videoId));
-      } catch (error) {
-        setSaveFailureKey(INSPIRATION_SAVE_FAILURE_KEY[readInspirationRefusal(error).kind]);
-      }
+      await onSave(buildInspirationFields(value, videoId));
     },
   });
 
   const deezerTrackId = useSelector(form.store, (state) => state.values.deezerTrackId);
   const isSearching = shouldSearchDeezerFor(searchedTitle, deezerTrackId);
   const search = useSongSearch(isSearching ? searchedTitle : '');
-  const hits = isSearching ? (search.data?.hits ?? []) : [];
+  const hits = isSearching ? search.data?.hits : [];
 
   const writeTrackFields = (next: InspirationFormValues): void => {
     form.setFieldValue('title', next.title);
@@ -114,7 +106,6 @@ export function InspirationForm({
     form.setFieldValue(field, second);
   };
 
-  const failureKey = refusal === null ? saveFailureKey : INSPIRATION_FORM_REFUSAL_KEY[refusal];
   const sheetTitle = isNew ? t('inspirations.new') : t('inspirations.edit');
 
   return (
@@ -122,24 +113,30 @@ export function InspirationForm({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
-      failure={failureKey === null ? null : t(failureKey)}
       subheader={
-        <SectionTabs
-          label={sheetTitle}
-          layout="stacked"
-          tabs={INSPIRATION_FORM_STEPS.map(({ value, labelKey, icon }) => ({
-            value,
-            label: t(labelKey),
-            icon,
-          }))}
-          value={step}
-          onChange={setStep}
-        />
+        <>
+          <SectionTabs
+            label={sheetTitle}
+            layout="stacked"
+            tabs={INSPIRATION_FORM_STEPS.map(({ value, labelKey, icon }) => ({
+              value,
+              label: t(labelKey),
+              icon,
+            }))}
+            value={step}
+            onChange={setStep}
+          />
+          {refusal === null ? null : (
+            <HintText tone="danger" role="alert">
+              {t(INSPIRATION_FORM_REFUSAL_KEY[refusal])}
+            </HintText>
+          )}
+        </>
       }
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => state.isSubmitting}>
@@ -177,7 +174,7 @@ export function InspirationForm({
             </label>
           )}
         </form.Subscribe>
-        {hits.length === 0 ? null : (
+        {hits === undefined || hits.length === 0 ? null : (
           <section className="flex flex-col gap-1">
             <h2 className={SECTION_LABEL_CLASS}>{t('inspirations.searchResults')}</h2>
             <ul className="m-0 flex list-none flex-col p-0">

@@ -68,12 +68,7 @@ function store(queryClient: QueryCacheAccess, queryKey: readonly unknown[], upda
   return queryClient.getQueryCache().find({ queryKey, exact: true });
 }
 
-/**
- * @Blueprint query-write-keeping-staleness
- * @BlueprintName Cache Write That Keeps Another Member's Staleness
- * @BlueprintUsage Use for every `setQueryData` a mutation makes on a key a stale message can invalidate, in `onSuccess`. `onMutate` writes through `writeOptimistically`, which keeps the staleness too.
- * @BlueprintDescription `setQueryData` records a fresh fetch, so it clears the invalidation a stale message set and stamps the entry as just loaded. A member who writes after another member's write would then keep the other member's change hidden behind a list marked fresh, across a reload too, since the persisted cache keeps that freshness. Writing through this function puts the invalidation back when the entry already had it, with `Query.invalidate`, which marks the entry stale without refetching, so the write never triggers the read-after-write `GET` the optimistic blueprints refuse.
- */
+// @FollowsBlueprint query-write-keeping-staleness
 export function writeKeepingStaleness<Data>(
   queryClient: QueryCacheAccess,
   queryKey: readonly unknown[],

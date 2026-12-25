@@ -240,5 +240,8 @@
     "longest-road": "route la plus longue",
     "largest-army": "armée la plus puissante",
     "merchant": "marchand"
+  },
+  "bank": {
+    "label": "Banque"
   }
 }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
@@ -63,6 +64,7 @@ describe('HandRow', () => {
     const onCardTap = vi.fn();
     mount(
       <HandRow
+        isLit={false}
         cards={[
           { card: 'wood', count: 2, lifted: 0, rate: 4 },
           { card: 'wheat', count: 1, lifted: 1, rate: null },
@@ -83,6 +85,7 @@ describe('HandRow', () => {
     const onOpenDevelopment = vi.fn();
     mount(
       <HandRow
+        isLit={false}
         cards={[]}
         stack={{ kind: 'development', count: 3 }}
         onCardTap={vi.fn()}
@@ -98,6 +101,7 @@ describe('HandRow', () => {
     const onOpenStack = vi.fn();
     mount(
       <HandRow
+        isLit={false}
         cards={[{ card: 'coin', count: 2, lifted: 0, rate: null }]}
         stack={{ kind: 'progress', count: 1 }}
         onCardTap={vi.fn()}
@@ -113,6 +117,7 @@ describe('HandRow', () => {
   it('closes the pile of progress cards while it is empty', () => {
     mount(
       <HandRow
+        isLit={false}
         cards={[]}
         stack={{ kind: 'progress', count: 0 }}
         onCardTap={vi.fn()}

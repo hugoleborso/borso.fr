@@ -17,9 +17,17 @@ import type {
 } from '../game-state.types';
 import { reduceRecord } from '../reduce.core';
 import { updateSeat } from './game-access.core';
+import { readCount } from './hand.core';
 import { createInitialState } from './initial-state.core';
 
 export const MOMENT = '2026-12-20T10:00:00.000Z';
+
+export function listCopies<TKey extends string>(
+  keys: readonly TKey[],
+  counts: Readonly<Partial<Record<TKey, number>>>,
+): TKey[] {
+  return keys.flatMap((key) => Array.from({ length: readCount(counts, key) }, () => key));
+}
 
 // @FollowsBlueprint test-fixtures-object-mother
 export function makeSettings(overrides: Partial<GameSettings> = {}): GameSettings {

@@ -38,7 +38,7 @@ export function SongNotesPanel({ song }: SongNotesPanelProps): JSX.Element {
   return (
     <TextPreview
       name={t('catalog.viewTabNotes')}
-      className="min-h-24 flex-1 rounded-lg border border-rule p-4"
+      className="min-h-24 computer-with-strip:min-h-22 grow basis-0 rounded-lg border border-rule p-4"
       firstLines={<SongNotes song={song} />}
       wholeText={<SongNotes song={song} />}
     />

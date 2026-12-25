@@ -4,27 +4,16 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
+import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import { ApiError, api } from '../api.client';
-import { sendFileToPresignedUrl } from '../object-upload.adapter';
-import {
-  refetchOnceWritesSettle,
-  writeKeepingStaleness,
-  writeOptimistically,
-} from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import {
   forgetRegistration,
   rememberFirstRegistration,
   type StoredRegistration,
 } from '../registration-token.adapter';
-import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
-import {
-  checkPoster,
-  isPdfPoster,
-  type PosterContentType,
-  PosterRefusal,
-} from '../../routes/concerts/concert-public-page.core';
+import { savePoster } from './concert-poster.queries';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
-import { renderPdfPosterAsPng } from '../pdf-poster.adapter';
 
 export const concertRegistrationKeys = {
   all: ['concert-registrations'] as const,
@@ -208,13 +197,14 @@ interface RemoveRegistrationVariables {
   readonly registrationId: string;
 }
 
-function dropRegistrationFromList(
-  queryClient: QueryClient,
-  removed: RemoveRegistrationVariables,
-): () => void {
+interface RegistrationsSnapshot {
+  readonly previousRegistrations: RegistrationsResponse | undefined;
+}
+
+function dropRegistrationFromList(queryClient: QueryClient, removed: RemoveRegistrationVariables) {
   const isKept = (entry: ConcertRegistrationEntry) => entry.id !== removed.registrationId;
   const key = concertRegistrationKeys.registrations(removed.sessionId);
-  return writeOptimistically<RegistrationsResponse>(queryClient, key, (old) =>
+  writeKeepingStaleness<RegistrationsResponse>(queryClient, key, (old) =>
     old === undefined ? old : { registrations: old.registrations.filter(isKept) },
   );
 }
@@ -232,22 +222,24 @@ export function useRemoveConcertRegistration() {
       const isRemoved = response.ok || isRegistrationGone(response.status);
       if (!isRemoved) throw new ApiError(response.status, `remove ${response.status}`, null);
     },
-    onMutate: async (variables) => {
+    onMutate: async (variables): Promise<RegistrationsSnapshot> => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: key });
-      return { undo: dropRegistrationFromList(queryClient, variables) };
+      const previousRegistrations = queryClient.getQueryData<RegistrationsResponse>(key);
+      dropRegistrationFromList(queryClient, variables);
+      return { previousRegistrations };
     },
     onSuccess: async (_removed, variables) => {
       const key = concertRegistrationKeys.registrations(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: key });
       dropRegistrationFromList(queryClient, variables);
-      // eslint-disable-next-line borso/no-refetch-of-optimistically-written-query -- an earlier removal whose answer was lost stays listed until a read, as ConcertRegistrationsCard.test.tsx shows
-      refetchOnceWritesSettle(queryClient, concertRegistrationKeys.all, key);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
     onError: (_error, variables, context) => {
-      context?.undo();
+      if (context?.previousRegistrations === undefined) return;
       const key = concertRegistrationKeys.registrations(variables.sessionId);
-      refetchOnceWritesSettle(queryClient, concertRegistrationKeys.all, key);
+      writeKeepingStaleness(queryClient, key, context.previousRegistrations);
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }
@@ -264,44 +256,12 @@ export function useFanWishSongIds(isEnabled: boolean) {
   });
 }
 
-export interface PosterFile {
-  readonly file: File;
-  readonly contentType: PosterContentType;
-}
-
 interface AnnouncementVariables {
   readonly sessionId: string;
   readonly message?: string | null;
   readonly prizeLabel?: string | null;
   readonly prizeIcon?: ConcertPrizeIcon;
   readonly poster?: File | null;
-}
-
-const UPLOAD_REFUSED_STATUS = 502;
-
-async function uploadPoster(sessionId: string, poster: PosterFile): Promise<string> {
-  const minted = await concertRegistrationsApi.concerts[':sessionId']['poster-upload'].$post({
-    param: { sessionId },
-    json: { contentType: poster.contentType, byteSize: poster.file.size },
-  });
-  if (!minted.ok) throw new ApiError(minted.status, `poster upload ${minted.status}`, null);
-  const { uploadUrl, s3Key } = await minted.json();
-  const sent = await sendFileToPresignedUrl(uploadUrl, poster.file);
-  if (sent.kind !== 'sent') throw new ApiError(UPLOAD_REFUSED_STATUS, `poster ${sent.kind}`, null);
-  return s3Key;
-}
-
-async function preparePoster(file: File): Promise<PosterFile> {
-  const isPdf = isPdfPoster(file.type);
-  const image = isPdf ? await renderPdfPosterAsPng(file) : file;
-  const { contentType, refusalKey } = checkPoster(image.type, image.size);
-  if (contentType === null) throw new PosterRefusal(refusalKey ?? 'sessions.posterWrongType');
-  return { file: image, contentType };
-}
-
-async function savePoster(sessionId: string, poster: File | null | undefined) {
-  if (poster === undefined || poster === null) return poster;
-  return await uploadPoster(sessionId, await preparePoster(poster));
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

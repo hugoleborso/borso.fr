@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { barKeys, useCreateBar, useDeleteBar, useUpdateBar } from './bars.queries';
 import {
@@ -112,7 +113,7 @@ describe('bars mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ name: 'Zeta Bar', status: 'lead', notes: '' }).catch(() => undefined);
+    send({ id: 'bar-z', name: 'Zeta Bar', status: 'lead', notes: '' }).catch(() => undefined);
     await flushMicrotasks();
     const midflight = queryClient.getQueryData<OptimisticListShape>(barKeys.list());
     expect(midflight?.bars).toHaveLength(2);
@@ -142,7 +143,7 @@ describe('bars mutations — optimistic updates', () => {
     tree.unmount();
   });
 
-  it('useUpdateBar keeps a saved rename when an earlier rename is refused after it', async () => {
+  it('useUpdateBar keeps a saved rename when an earlier rename failed and put its snapshot back', async () => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(barKeys.list(), SEED);
     const firstAnswer = deferred<Response>();
@@ -170,7 +171,7 @@ describe('bars mutations — optimistic updates', () => {
     tree.unmount();
   });
 
-  it('useDeleteBar keeps a deleted bar out when an earlier deletion is refused after it', async () => {
+  it('useDeleteBar keeps a deleted bar out when an earlier deletion failed and put its snapshot back', async () => {
     const queryClient = createIsolatedQueryClient();
     const secondBar = { ...SEED.bars[0], id: 'bar-b', name: 'Beta Bar' };
     queryClient.setQueryData(barKeys.list(), { bars: [...SEED.bars, secondBar] });

@@ -2,12 +2,10 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { reserveRoomForPageHeader } from '../../lib/page-header-room.adapter';
 import { Button } from '../atoms/Button';
 import { BackLink } from '../molecules/BackLink';
 import { Menu } from '../molecules/Menu';
-import { PINNED_HEADER_CLASS } from '../molecules/PageHeader';
-import { composeClassName } from '../atoms/class-name.utils';
+import { PinnedHeader } from '../molecules/PinnedHeader';
 
 const LINE_SEPARATOR = ' · ';
 
@@ -32,11 +30,7 @@ export function PracticeHeader(props: PracticeHeaderProps): JSX.Element {
     .filter((part) => part !== null)
     .join(LINE_SEPARATOR);
   return (
-    <header
-      ref={reserveRoomForPageHeader}
-      data-page-header
-      className={composeClassName(PINNED_HEADER_CLASS, 'mb-0 flex flex-col')}
-    >
+    <PinnedHeader className="mb-0 flex flex-col computer-with-strip:pb-2 short-screen:pt-(--top-inset) short-screen:pb-1 short-screen:lg:mt-0">
       <div className="flex items-center justify-between gap-2">
         <BackLink to={props.sessionPath} label={props.sessionLabel} />
         <Menu
@@ -56,11 +50,11 @@ export function PracticeHeader(props: PracticeHeaderProps): JSX.Element {
         variant="quiet"
         size="sm"
         icon="setlist"
-        className="self-start"
+        className="h-auto min-h-9 max-w-full self-start py-1 text-left whitespace-normal"
         onClick={props.onOpenSongList}
       >
-        {positionLine}
+        <span className="min-w-0 wrap-anywhere">{positionLine}</span>
       </Button>
-    </header>
+    </PinnedHeader>
   );
 }

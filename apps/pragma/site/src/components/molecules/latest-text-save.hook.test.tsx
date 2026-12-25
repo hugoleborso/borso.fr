@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEXT_SAVE_PAUSE_MS, useLatestTextSave } from './latest-text-save.hook';
@@ -114,6 +115,19 @@ describe('useLatestTextSave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('hands the newest text over when flushed, while an older save waits for its answer', () => {
+    const save = vi.fn<(text: string) => Promise<unknown>>(() => new Promise(() => undefined));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+      result.current.type(FULL_TEXT);
+      result.current.flush();
+      result.current.flush();
+    });
+    expect(save.mock.calls).toEqual([['Fi'], [FULL_TEXT]]);
+  });
+
   it('sends nothing when flushed with nothing new', () => {
     const save = vi.fn(async () => ({}));
     const { result } = renderHook(() => useLatestTextSave({ savedText: 'same', save }));
@@ -141,5 +155,57 @@ describe('useLatestTextSave', () => {
     });
     expect(save).toHaveBeenLastCalledWith('Fin');
     expect(result.current.status).toBe('saved');
+  });
+
+  it('does not send a refused text again when flushed, and does when asked to retry', async () => {
+    const refusal = new Error('refused');
+    const save = vi.fn().mockResolvedValue({});
+    save.mockRejectedValueOnce(refusal).mockRejectedValueOnce(refusal);
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+    });
+    await act(async () => await vi.runAllTimersAsync());
+    act(() => result.current.flush());
+    expect(save).toHaveBeenCalledTimes(1);
+    act(() => result.current.retry());
+    await act(async () => await vi.runAllTimersAsync());
+    expect(save.mock.calls).toEqual([['Fi'], ['Fi']]);
+    act(() => {
+      result.current.type('Fi');
+      result.current.retry();
+    });
+    await act(async () => await vi.runAllTimersAsync());
+    expect(save.mock.calls).toEqual([['Fi'], ['Fi'], ['Fi']]);
+    expect(result.current.status).toBe('saved');
+  });
+
+  it('says the text is saved before anything is typed', () => {
+    const save = vi.fn(async () => ({}));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: 'same', save }));
+    expect(result.current.status).toBe('saved');
+  });
+
+  it('starts the pause again at each key press', async () => {
+    const save = vi.fn(async () => ({}));
+    const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('F');
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEXT_SAVE_PAUSE_MS - 1);
+    });
+    act(() => {
+      result.current.type('Fi');
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEXT_SAVE_PAUSE_MS - 1);
+    });
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(save).toHaveBeenCalledExactlyOnceWith('Fi');
   });
 });

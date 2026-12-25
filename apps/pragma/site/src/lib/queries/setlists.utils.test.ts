@@ -5,14 +5,15 @@ import {
   appendSetlistToCache,
   applyEntryPatch,
   applySessionLinkInCache,
+  buildEntryBatch,
+  buildRestoredEntry,
   type EntriesCache,
-  insertEntryAfter,
+  insertEntryAt,
   type MinimalSetlistEntry,
   type MinimalSetlistSummary,
-  placeIdAfter,
-  settleRestoredEntry,
   removeEntryById,
   removeSetlistFromCache,
+  settleRestoredEntry,
   toWritableLineup,
   renameSetlistInCache,
   reorderEntriesByIds,
@@ -357,14 +358,13 @@ describe('settleAppendedEntries', () => {
   });
 });
 
-describe('insertEntryAfter', () => {
-  const cache: EntriesCache = {
-    entries: [makeEntry({ id: 'a', position: 0 }), makeEntry({ id: 'c', position: 1 })],
-  };
-
-  it('puts the entry back after the ones it followed and renumbers every position', () => {
+describe('insertEntryAt', () => {
+  it('puts the entry back at its index and renumbers every position', () => {
+    const cache: EntriesCache = {
+      entries: [makeEntry({ id: 'a', position: 0 }), makeEntry({ id: 'c', position: 1 })],
+    };
     const restored = makeEntry({ id: 'b', position: 7, notes: 'slow down' });
-    const restoredCache = insertEntryAfter(cache, restored, ['a']);
+    const restoredCache = insertEntryAt(cache, restored, 1);
     expect(restoredCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
       ['a', 0],
       ['b', 1],
@@ -374,35 +374,29 @@ describe('insertEntryAfter', () => {
   });
 
   it('does not duplicate an entry the cache already holds', () => {
-    const restoredCache = insertEntryAfter(cache, makeEntry({ id: 'c' }), []);
-    expect(restoredCache.entries.map((entry) => entry.id)).toEqual(['c', 'a']);
-  });
-});
-
-describe('placeIdAfter', () => {
-  it.each([
-    ['after the last item it followed', ['a', 'b', 'c', 'n'], ['a', 'b'], ['a', 'b', 'n', 'c']],
-    ['after an item it followed that came back', ['z', 'a', 'c', 'n'], ['a'], ['z', 'a', 'n', 'c']],
-    ['after the ones left when one is gone', ['a', 'c'], ['a', 'gone'], ['a', 'n', 'c']],
-    ['first when it followed nothing', ['a', 'n'], [], ['n', 'a']],
-  ])('places the id %s', (_name, ids, precedingIds, placed) => {
-    expect(placeIdAfter(ids, 'n', precedingIds)).toEqual(placed);
+    const cache: EntriesCache = { entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'b' })] };
+    const restoredCache = insertEntryAt(cache, makeEntry({ id: 'b' }), 0);
+    expect(restoredCache.entries.map((entry) => entry.id)).toEqual(['b', 'a']);
   });
 });
 
 describe('settleRestoredEntry', () => {
-  it('swaps the placeholder for the stored entry, and keeps its place', () => {
+  it('swaps the placeholder for the stored entry at its index', () => {
     const cache: EntriesCache = {
-      entries: ['a', 'old', 'c'].map((id, position) => makeEntry({ id, position })),
+      entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'old' }), makeEntry({ id: 'c' })],
     };
-    const stored = makeEntry({ id: 'new', position: 9, notes: 'kept' });
-    const settled = settleRestoredEntry(cache, 'old', stored).entries;
-    expect(settled.map((entry) => [entry.id, entry.position])).toEqual([
+    const settledCache = settleRestoredEntry(
+      cache,
+      'old',
+      makeEntry({ id: 'new', notes: 'kept' }),
+      1,
+    );
+    expect(settledCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
       ['a', 0],
       ['new', 1],
       ['c', 2],
     ]);
-    expect(settled[1]?.notes).toBe('kept');
+    expect(settledCache.entries[1]?.notes).toBe('kept');
   });
 });
 
@@ -415,5 +409,34 @@ describe('toWritableLineup', () => {
 
   it('keeps an absent lineup absent', () => {
     expect(toWritableLineup(null)).toBeNull();
+  });
+});
+
+describe('buildEntryBatch', () => {
+  it('sends each song beside the identifier its entry already has on the phone', () => {
+    const appends = [
+      { songId: 'song-1', temporaryId: 'entry-1' },
+      { songId: 'song-2', temporaryId: 'entry-2' },
+    ];
+    expect(buildEntryBatch(appends)).toEqual({
+      songIds: ['song-1', 'song-2'],
+      entryIds: ['entry-1', 'entry-2'],
+    });
+  });
+});
+
+describe('buildRestoredEntry', () => {
+  it('sends the whole entry and its place, under the identifier it had', () => {
+    const entry = makeEntry({ capo: 2, notes: 'Slow', lineupOverride: { m1: ['guitar'] } });
+    expect(buildRestoredEntry(entry, 3)).toEqual({
+      id: 'entry-1',
+      songId: 'song-1',
+      energy: entry.energy,
+      keyOverride: entry.keyOverride,
+      capo: 2,
+      notes: 'Slow',
+      lineupOverride: { m1: ['guitar'] },
+      index: 3,
+    });
   });
 });

@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
 import { Overline } from '../atoms/Overline';
@@ -19,6 +21,7 @@ export interface NextSessionCardProps {
   readonly sessionPath: string;
   readonly venue: string | null;
   readonly setlistName: string | null;
+  readonly setlistOutcome: ReadOutcome;
   readonly songCount: number | null;
   readonly totalLabel: string | null;
   readonly nextConcert: NextConcertLine | null;
@@ -50,7 +53,9 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
         </Link>
         {props.venue === null ? null : <div className="text-meta text-ink-soft">{props.venue}</div>}
         {props.setlistName === null ? (
-          <p className="m-0 text-meta text-ink-soft">{t('home.noSetlist')}</p>
+          <ReadStatus outcome={props.setlistOutcome}>
+            <p className="m-0 text-meta text-ink-soft">{t('home.noSetlist')}</p>
+          </ReadStatus>
         ) : (
           <div className="flex min-w-0 items-center gap-2 border-t border-rule pt-2 text-meta text-ink">
             <Icon name="setlist" className="shrink-0 text-ink-soft" />

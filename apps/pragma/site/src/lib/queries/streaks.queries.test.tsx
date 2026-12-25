@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportStreaksReadFailed } from '../../observability/error-reporting.adapter';
 import { ApiError } from '../api.client';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { useIsTextClipped } from './clipped-text.hook';

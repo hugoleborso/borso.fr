@@ -1,5 +1,6 @@
 /** @Feature tasks */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { countOpenTasks, DEFAULT_TASK_STATUS, type TaskStatus } from '@domain/task-status.core';
 
 export interface TaskShape {
@@ -85,18 +86,18 @@ export function selectTasksOfSession(
 }
 
 export function findAssignee(
-  members: readonly MemberShape[],
+  members: readonly MemberShape[] | undefined,
   assigneeId: string | null,
 ): { readonly name: string; readonly color: string } | null {
-  const member = members.find((candidate) => candidate.id === assigneeId);
+  const member = findKnown(indexRows(members), assigneeId);
   return member === undefined ? null : { name: member.firstName, color: member.color };
 }
 
 export function findSongTitle(
-  songs: readonly { readonly id: string; readonly title: string }[],
+  songs: readonly { readonly id: string; readonly title: string }[] | undefined,
   songId: string | null,
 ): string | null {
-  return songs.find((song) => song.id === songId)?.title ?? null;
+  return findKnown(indexRows(songs), songId)?.title ?? null;
 }
 
 export type FormAfterDeletion = 'keep-form' | 'clear-form';
@@ -207,8 +208,4 @@ export function selectTasksOfMember(
 ): readonly TaskShape[] {
   if (memberId === null) return [];
   return tasksOf(tasks, memberId);
-}
-
-export function isTaskListEmpty(taskCount: number, isLoading: boolean): boolean {
-  return taskCount === 0 && !isLoading;
 }

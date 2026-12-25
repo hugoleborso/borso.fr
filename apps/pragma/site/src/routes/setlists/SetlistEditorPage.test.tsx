@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
@@ -11,6 +13,9 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
+import { setlistKeys } from '../../lib/queries/setlists.queries';
+import { songKeys } from '../../lib/queries/songs.queries';
 import { SetlistEditorPage } from './SetlistEditorPage';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -51,49 +56,34 @@ const SONGS = [
 ];
 const ENTRIES = [entry(0, TAKE_FIVE_ID, null), entry(1, SO_WHAT_ID, 'Dm')];
 
-const BREAKS = [
-  { id: 'pause', setlistId: SETLIST_ID, label: 'Pause', position: 1, songsBefore: 1 },
-];
-
 const activeStubs: FetchStub[] = [];
 
-function stubSetlistApi(deletion?: Promise<Response>): FetchStub {
+function stubSetlistApi(
+  answerWrite: (write: Request) => Promise<Response> = () =>
+    Promise.resolve(jsonResponse({ error: 'not-stubbed' }, 404)),
+): void {
   const stub = stubFetch(async (request) => {
-    if (request.method === 'DELETE' && deletion !== undefined) return await deletion;
+    if (request.method !== 'GET') return await answerWrite(request);
     const path = new URL(request.url).pathname;
     if (path === `/api/setlists/${SETLIST_ID}`) return jsonResponse({ setlist: SETLIST });
     if (path === `/api/setlists/${SETLIST_ID}/entries`) return jsonResponse({ entries: ENTRIES });
-    if (path === `/api/setlists/${SETLIST_ID}/breaks`) return jsonResponse({ breaks: BREAKS });
     if (path === '/api/songs') return jsonResponse({ songs: SONGS });
     return jsonResponse({ error: 'not-stubbed' }, 404);
   });
   activeStubs.push(stub);
-  return stub;
 }
 
-async function deleteFromTheMenu(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: /Delete/u }));
-  const dialog = within(screen.getByRole('alertdialog'));
-  fireEvent.click(dialog.getByRole('button', { name: /Delete/u }));
+function isWrite({ method }: Request): boolean {
+  return method !== 'GET';
 }
 
-function renderEditorPage(): void {
+function renderEditorPage(client = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={client}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
-          <Route
-            path="/setlists/:setlistId"
-            element={
-              <>
-                <Link to="/tasks">Leave</Link>
-                <SetlistEditorPage />
-              </>
-            }
-          />
-          <Route path="/setlists" element={<p>All setlists</p>} />
-          <Route path="/tasks" element={<p>All tasks</p>} />
+          <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -134,54 +124,35 @@ describe('the setlist editor page', () => {
     );
   });
 
-  it.each([
-    ['opens the setlists once the deletion is accepted', false, 200, 'All setlists'],
-    ['leaves a member where they went before the answer', true, 200, 'All tasks'],
-    ['says a refused deletion', false, 500, /was not deleted/u],
-  ])('%s', async (_name, isLeaving, status, shown) => {
-    const answer = deferred<Response>();
-    const stub = stubSetlistApi(answer.promise);
+  it('puts a song back after the one before it, whose removal was refused meanwhile', async () => {
+    const refusal = deferred<Response>();
+    const restored = vi.fn();
+    stubSetlistApi(async (write) => {
+      if (write.method === 'POST') restored(await write.clone().json());
+      if (write.method === 'POST') return jsonResponse({ entry: ENTRIES[1] }, 201);
+      const isFirstSong = write.url.endsWith(ENTRIES[0]?.id ?? '');
+      return isFirstSong ? await refusal.promise : jsonResponse({ ok: true });
+    });
     renderEditorPage();
-    await deleteFromTheMenu();
-    await waitFor(() => expect(stub.calls.some((call) => call.method === 'DELETE')).toBe(true));
-    if (isLeaving) fireEvent.click(screen.getByText('Leave'));
-    answer.resolve(jsonResponse({}, status));
-    await flushTasks();
+    for (const title of ['Take Five', 'So What']) {
+      fireEvent.click(await screen.findByRole('button', { name: `More for ${title}` }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: `More for ${title}` })).toBeNull(),
+      );
+    }
+    refusal.resolve(jsonResponse({ error: 'refused' }, 409));
+    await screen.findByRole('button', { name: 'More for Take Five' });
 
-    expect(await screen.findByText(shown)).toBeTruthy();
-  });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(restored).toHaveBeenCalled());
 
-  it('stops saying a song was removed once its removal is refused', async () => {
-    const answer = deferred<Response>();
-    stubSetlistApi(answer.promise);
-    renderEditorPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'More for Take Five' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
-    expect(await screen.findByText(/removed from the setlist/u)).toBeTruthy();
-    answer.resolve(jsonResponse({}, 500));
-
-    expect(await screen.findByText(/The song was not removed/u)).toBeTruthy();
-    expect(screen.queryByText(/removed from the setlist/u)).toBeNull();
-  });
-
-  it('adds no second song when Undo comes before the removal is refused', async () => {
-    const answer = deferred<Response>();
-    const stub = stubSetlistApi(answer.promise);
-    renderEditorPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'More for Take Five' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    answer.resolve(jsonResponse({}, 500));
-
-    expect(await screen.findByText(/The song was not removed/u)).toBeTruthy();
-    await flushTasks();
-    expect(screen.queryByText(/not put back/u)).toBeNull();
+    expect(restored).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
     expect(
       screen
         .getAllByRole('button', { name: /^More for/u })
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['More for Take Five', 'More for this break', 'More for So What']);
-    expect(stub.calls.some((call) => call.method === 'POST')).toBe(false);
+    ).toEqual(['More for Take Five', 'More for So What']);
   });
 
   it('copies the running order with each key, and says so', async () => {
@@ -200,10 +171,139 @@ describe('the setlist editor page', () => {
     stubSetlistApi();
     renderEditorPage();
     await copyOrderFromTheMenu();
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      'The running order could not be copied to the clipboard.',
-    );
+    expect(
+      await screen.findByText('The running order could not be copied to the clipboard.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says a refused key over the open song sheet', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    const key = within(sheet).getByLabelText('Key');
+    fireEvent.change(key, { target: { value: 'Dm' } });
+    fireEvent.blur(key);
+    expect(
+      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+        timeout: 5_000,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro' }],
+    ['Key', 'D', 'Dm', { keyOverride: 'Dm' }],
+    ['Capo', '1', '2', { capo: 2 }],
+  ])(
+    'sends what was typed in %s during a save once the sheet is closed',
+    async (label, firstText, lastText, sentPatch) => {
+      const writes: Request[] = [];
+      const firstAnswer = deferred<Response>();
+      stubSetlistApi(async (request) => {
+        writes.push(request.clone());
+        const isFirstSave = writes.length === 1;
+        return isFirstSave ? await firstAnswer.promise : jsonResponse({ entry: ENTRIES[0] });
+      });
+      renderEditorPage();
+      fireEvent.click(await screen.findByText('Take Five'));
+      const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+      const field = within(sheet).getByLabelText(label);
+      fireEvent.change(field, { target: { value: firstText } });
+      await waitFor(() => expect(writes).toHaveLength(1), { timeout: 3_000 });
+      fireEvent.change(field, { target: { value: lastText } });
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog', { name: 'Take Five' })).toBeNull();
+      firstAnswer.resolve(jsonResponse({ entry: ENTRIES[0] }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(await writes[1]?.json()).toStrictEqual(sentPatch);
+    },
+  );
+
+  it('says a refused energy although a capo typed meanwhile was saved', async () => {
+    const energyAnswer = deferred<Response>();
+    const sent: unknown[] = [];
+    stubSetlistApi(async (request) => {
+      sent.push(await request.clone().json());
+      return sent.length === 1
+        ? await energyAnswer.promise
+        : jsonResponse({ entry: { ...ENTRIES[0], capo: 2 } });
+    });
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const capo = within(sheet).getByLabelText('Capo');
+    fireEvent.change(capo, { target: { value: '2' } });
+    fireEvent.blur(capo);
+    await new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_PAUSE_MS));
+    energyAnswer.resolve(jsonResponse({ error: 'refused' }, 422));
+    await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3_000 });
+    expect(sent[1]).toStrictEqual({ capo: 2 });
+    await flushTasks();
+    expect(screen.getByText('The change could not be saved. Try again.')).toBeTruthy();
+  });
+
+  it('keeps the song sheet open over a note not saved when another member removes the song', async () => {
+    stubSetlistApi();
+    const client = createIsolatedQueryClient();
+    renderEditorPage(client);
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    fireEvent.change(within(sheet).getByLabelText('Notes'), { target: { value: 'Slow intro' } });
+    act(() => {
+      client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES.slice(1) });
+    });
+    await within(sheet).findByText(/Not saved/, undefined, { timeout: 5_000 });
+    expect(sheet.isConnected).toBe(true);
+    expect(within(sheet).getByLabelText('Notes')).toHaveProperty('value', 'Slow intro');
+  });
+
+  it('says a refused energy over the open song sheet', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    fireEvent.keyDown(within(sheet).getByRole('slider', { name: 'Energy' }), { key: 'ArrowRight' });
+    expect(
+      await screen.findAllByText('The change could not be saved. Try again.', undefined, {
+        timeout: 5_000,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('tells a refused note while the member is on another tab of the song sheet', async () => {
+    const answer = deferred<Response>();
+    stubSetlistApi(() => answer.promise);
+    renderEditorPage();
+    fireEvent.click(await screen.findByText('Take Five'));
+    const sheet = await screen.findByRole('dialog', { name: 'Take Five' });
+    const notes = within(sheet).getByLabelText('Notes');
+    fireEvent.change(notes, { target: { value: 'Slow' } });
+    fireEvent.blur(notes);
+    await waitFor(() => expect(activeStubs.at(-1)?.calls.some(isWrite)).toBe(true), {
+      timeout: 3_000,
+    });
+    fireEvent.click(within(sheet).getByRole('tab', { name: /Lineup/ }));
+    answer.resolve(jsonResponse({ error: 'invalid' }, 422));
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(screen.queryByText('Not saved')).toBeNull();
+  });
+
+  it('tells a refresh answered 404 while the page still shows the saved setlist', async () => {
+    const client = createIsolatedQueryClient();
+    client.setQueryData(setlistKeys.detail(SETLIST_ID), { setlist: SETLIST });
+    client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES });
+    client.setQueryData(songKeys.list(), { songs: SONGS });
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'gone' }, 404)));
+    activeStubs.push(stub);
+    renderEditorPage(client);
+    void client.invalidateQueries({ queryKey: setlistKeys.detail(SETLIST_ID) });
+    expect(await screen.findByText('Take Five')).toBeTruthy();
+    expect(
+      await screen.findByText('Something on this page cannot be found. It may have been deleted.'),
+    ).toBeTruthy();
   });
 });

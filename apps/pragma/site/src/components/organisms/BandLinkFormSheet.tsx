@@ -22,7 +22,6 @@ export interface BandLinkFormSheetProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const SAVE_FAILED_KEY: ParseKeys = 'bandLinks.saveFailed';
 
 // @FollowsBlueprint organism-form-sharing-the-domain-rule
 export function BandLinkFormSheet({ onSave, onClose }: BandLinkFormSheetProps): JSX.Element {
@@ -34,11 +33,7 @@ export function BandLinkFormSheet({ onSave, onClose }: BandLinkFormSheetProps): 
       const refusal = selectBandLinkFormRefusal(value);
       setMessageKey(refusal === null ? null : BAND_LINK_FORM_REFUSAL_KEY[refusal]);
       if (refusal !== null) return;
-      try {
-        await onSave(trimBandLinkFields(value));
-      } catch {
-        setMessageKey(SAVE_FAILED_KEY);
-      }
+      await onSave(trimBandLinkFields(value));
     },
   });
   const title = t('bandLinks.add');
@@ -51,7 +46,7 @@ export function BandLinkFormSheet({ onSave, onClose }: BandLinkFormSheetProps): 
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => state.isSubmitting}>

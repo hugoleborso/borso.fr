@@ -14,7 +14,6 @@ import {
   type HandCard,
   type NumberToken,
   RESOURCES,
-  type Terrain,
   TERRAINS,
 } from '../board/board.types';
 import { scoreHarvest } from '../board/harvest-score.core';
@@ -27,7 +26,7 @@ import type { GameSettings, SeatIndex } from '../game-settings.types';
 import { DEVELOPMENT_CARDS, type GameState, type PendingDecision } from '../game-state.types';
 import { prepareAction, reduceRecord } from '../reduce.core';
 import { addSeconds } from '../rules/deadline.core';
-import { makeLobby, MOMENT } from '../rules/game-fixture.test-utils';
+import { listCopies, makeLobby, MOMENT } from '../rules/game-fixture.test-utils';
 import { HAND_CARDS, readCount } from '../rules/hand.core';
 import { listLegalActions } from '../rules/legal-actions.core';
 import { selectSetupSeat } from '../rules/setup.core';
@@ -90,9 +89,7 @@ function drawRoll(state: GameState, draw: RandomDraw): RandomOutcome {
   };
   const progressCards: ProgressCardDraw[] = [];
   for (const seat of listProgressDrawers(asRollerTurn(state), eventDie, readRedDie(dice))) {
-    const cards = PROGRESS_CARDS[eventDie].flatMap((card: ProgressCardKind) =>
-      Array.from({ length: readCount(deck, card) }, () => card),
-    );
+    const cards = listCopies(PROGRESS_CARDS[eventDie], deck);
     const card = pick(cards, draw);
     if (card !== undefined) {
       progressCards.push({ seat, card });
@@ -106,9 +103,7 @@ function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): 
   if (state.sea === null) return [];
   let pool = state.sea.hiddenTiles;
   return listTilesToReveal(state, action).map((tile): RevealedTile => {
-    const faces = TERRAINS.flatMap((terrain) =>
-      Array.from({ length: readCount(pool.terrains, terrain) }, (): Terrain => terrain),
-    );
+    const faces = listCopies(TERRAINS, pool.terrains);
     const terrain = pick(faces, draw) ?? 'sea';
     const isProducing = terrain !== 'sea' && terrain !== 'desert';
     const numberToken: NumberToken | null = isProducing
@@ -135,9 +130,7 @@ function drawActionOutcome(
   const reveal: RandomOutcome = revealedTiles.length === 0 ? {} : { revealedTiles };
   if (action.type === 'roll') return drawRoll(state, draw);
   if (action.type === 'buy-development-card') {
-    const deck = DEVELOPMENT_CARDS.flatMap((card) =>
-      Array.from({ length: readCount(state.decks.developmentCards, card) }, () => card),
-    );
+    const deck = listCopies(DEVELOPMENT_CARDS, state.decks.developmentCards);
     return { ...reveal, developmentCard: pick(deck, draw) ?? 'knight' };
   }
   return revealedTiles.length === 0 ? null : reveal;
@@ -305,9 +298,7 @@ function drawRewardOutcome(
 ): RandomOutcome | null {
   if (action.type !== 'choose-progress-reward' || state.cities === null) return null;
   const deck = state.cities.progressDecks[action.track];
-  const cards = PROGRESS_CARDS[action.track].flatMap((card: ProgressCardKind) =>
-    Array.from({ length: readCount(deck, card) }, () => card),
-  );
+  const cards = listCopies(PROGRESS_CARDS[action.track], deck);
   return {
     progressCards: [{ seat, card: pick(cards, draw) ?? 'double-wheat' }],
   };

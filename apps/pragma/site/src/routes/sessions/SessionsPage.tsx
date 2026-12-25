@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { selectComingSessions, selectPastSessions } from '@domain/session-schedule.core';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
@@ -15,10 +16,10 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { CreateSessionDialog } from '../../components/organisms/CreateSessionDialog';
 import { EmptyState } from '../../components/molecules/EmptyState';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SegmentedChoice } from '../../components/molecules/SegmentedChoice';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { ApiError } from '../../lib/api.client';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSession, useSessionsList } from '../../lib/queries/sessions.queries';
@@ -59,7 +60,9 @@ export function SessionsPage(): JSX.Element {
     () => SELECT_SESSIONS_BY_WHEN[when](allSessions, new Date(nowEpochMs)),
     [allSessions, when, nowEpochMs],
   );
-  const concerts = allSessions.filter((session) => session.kind === CONCERT_KIND);
+  const knownConcerts = sessionsQuery.data?.sessions.filter(
+    (session) => session.kind === CONCERT_KIND,
+  );
   const listedSessions = isConcertsOnly
     ? sessions.filter((session) => session.kind === CONCERT_KIND)
     : sessions;
@@ -80,20 +83,13 @@ export function SessionsPage(): JSX.Element {
   const chooseWhen = (chosen: ListingWhen): void => {
     writeAddressParam(WHEN_PARAM, chosen === PAST_WHEN ? PAST_WHEN : null);
   };
-  const error =
-    sessionsQuery.error instanceof ApiError
-      ? sessionsQuery.error.message
-      : deleteSession.error instanceof ApiError
-        ? deleteSession.error.message
-        : null;
-
   const confirmDelete = (sessionId: string): void => {
     deleteSession.mutate({ id: sessionId });
     setPendingDeletion(null);
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader
         title={t('sessions.title')}
         actions={
@@ -119,14 +115,7 @@ export function SessionsPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {error === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {error}
-        </p>
-      )}
-      {sessionsQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={selectReadOutcome([sessionsQuery])} />
       {sessionsQuery.isSuccess && listedSessions.length === 0 ? (
         <EmptyState icon="calendar">
           {t(when === PAST_WHEN ? 'sessions.when.noPast' : 'sessions.when.noUpcoming')}
@@ -197,11 +186,7 @@ export function SessionsPage(): JSX.Element {
           kind={creating.kind}
           onClose={() => setCreating(null)}
           onCreated={(sessionId) => navigateTo(`/sessions/${sessionId}`)}
-          existingConcerts={concerts.map((concert) => ({
-            id: concert.id,
-            date: concert.date,
-            venue: concert.venue,
-          }))}
+          existingConcerts={knownConcerts}
         />
       )}
 

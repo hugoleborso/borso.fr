@@ -5,6 +5,10 @@ const SHELL_ASSETS = ['/', ENTRY_POINT_URL, '/manifest.webmanifest'];
 const READ_METHOD = 'GET';
 const HTML_CONTENT_TYPE = 'text/html';
 const CONTENT_TYPE_PARAMETER_SEPARATOR = ';';
+const FIRST_SERVER_ERROR_STATUS = 500;
+const ENTRY_POINT_WAIT_MS = 3000;
+const SERVER_PATH_PATTERN =
+  /^\/(?:api|mcp|\.well-known|oauth\/(?:authorize|token|register|revoke))(?:\/|$)/;
 const ENTRY_POINT_ASSET_PATTERN = /(?:src|href)="(\/assets\/[^"]+)"/g;
 
 function isHtmlContentType(contentType) {
@@ -18,16 +22,50 @@ function isHtmlResponse(response) {
   return isHtmlContentType(response.headers.get('content-type'));
 }
 
+function listEntryPointAssets(html) {
+  return [...new Set(Array.from(html.matchAll(ENTRY_POINT_ASSET_PATTERN), (match) => match[1]))];
+}
+
+async function keepAsset(shellCache, assetPath) {
+  const kept = await shellCache.match(assetPath);
+  if (kept !== undefined && !isHtmlResponse(kept)) return;
+  const response = await fetch(assetPath);
+  if (!response.ok || isHtmlResponse(response)) throw new Error(`${assetPath} did not load`);
+  await shellCache.put(assetPath, response);
+}
+
+async function keepEntryPoint(response) {
+  if (!response.ok || !isHtmlResponse(response)) return;
+  const entryPoint = response.clone();
+  const shellCache = await caches.open(SHELL_CACHE);
+  const assetPaths = listEntryPointAssets(await response.clone().text());
+  await Promise.all(assetPaths.map((assetPath) => keepAsset(shellCache, assetPath)));
+  await shellCache.put(ENTRY_POINT_URL, entryPoint);
+}
+
 async function precacheShell() {
   const shellCache = await caches.open(SHELL_CACHE);
-  await shellCache.addAll(SHELL_ASSETS);
-  const entryPoint = await shellCache.match(ENTRY_POINT_URL);
-  if (entryPoint === undefined) return;
-  const html = await entryPoint.text();
-  const entryPointAssets = new Set(
-    Array.from(html.matchAll(ENTRY_POINT_ASSET_PATTERN), (match) => match[1]),
-  );
-  await shellCache.addAll([...entryPointAssets]);
+  await keepEntryPoint(await fetch(ENTRY_POINT_URL));
+  await shellCache.addAll(SHELL_ASSETS.filter((path) => path !== ENTRY_POINT_URL));
+}
+
+async function loadWholeEntryPoint(loading) {
+  const response = await loading;
+  if (response.status >= FIRST_SERVER_ERROR_STATUS) throw new Error('the site did not answer');
+  await keepEntryPoint(response.clone());
+  return response;
+}
+
+function waitForEntryPoint() {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ENTRY_POINT_WAIT_MS);
+  });
+}
+
+async function openEntryPoint(loading, loadedWhole) {
+  const kept = (await caches.match(ENTRY_POINT_URL)) ?? (await caches.match('/'));
+  if (kept === undefined) return loading;
+  return Promise.race([loadedWhole.catch(() => kept), waitForEntryPoint().then(() => kept)]);
 }
 
 self.addEventListener('install', (event) => {
@@ -50,8 +88,8 @@ function isMutation(request) {
   return request.method !== READ_METHOD;
 }
 
-function isShellRequest(request, url) {
-  return request.mode === 'navigate' || SHELL_ASSETS.includes(url.pathname);
+function isShellRequest(url) {
+  return SHELL_ASSETS.includes(url.pathname);
 }
 
 function isFingerprintedAssetPath(pathname) {
@@ -64,15 +102,11 @@ async function networkFirstFallingBackToCache(request) {
     if (response.ok) {
       const cache = await caches.open(SHELL_CACHE);
       await cache.put(request, response.clone());
-      if (request.mode === 'navigate') await cache.put(ENTRY_POINT_URL, response.clone());
     }
     return response;
   } catch (error) {
     const cached = await caches.match(request);
     if (cached !== undefined) return cached;
-    if (request.mode !== 'navigate') throw error;
-    const entryPoint = (await caches.match(ENTRY_POINT_URL)) ?? (await caches.match('/'));
-    if (entryPoint !== undefined) return entryPoint;
     throw error;
   }
 }
@@ -93,9 +127,17 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (isMutation(request)) return;
+  if (isMutation(request) || SERVER_PATH_PATTERN.test(url.pathname)) return;
 
-  if (isShellRequest(request, url)) {
+  if (request.mode === 'navigate') {
+    const loading = fetch(request);
+    const loadedWhole = loadWholeEntryPoint(loading);
+    event.waitUntil(loadedWhole.catch(() => undefined));
+    event.respondWith(openEntryPoint(loading, loadedWhole));
+    return;
+  }
+
+  if (isShellRequest(url)) {
     event.respondWith(networkFirstFallingBackToCache(request));
     return;
   }

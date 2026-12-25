@@ -1,11 +1,6 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  writeEachKeepingStaleness,
-  writeEachOptimistically,
-  writeKeepingStaleness,
-  writeOptimistically,
-} from './cache-write.queries';
+import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
 import { createIsolatedQueryClient, flushMicrotasks } from './queries.test-utils';
 
 const LIST_KEY = ['compositions', 'list'] as const;
@@ -48,6 +43,25 @@ describe('writeKeepingStaleness', () => {
     expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(false);
   });
 
+  it('keeps an entry whose last read failed in error, still to be read again', async () => {
+    const queryClient = seed();
+    await queryClient
+      .query({
+        queryKey: LIST_KEY,
+        queryFn: () => Promise.reject(new Error('compositions 500')),
+      })
+      .catch(() => undefined);
+
+    writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
+
+    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Repro Y'] });
+    expect(queryClient.getQueryState(LIST_KEY)).toMatchObject({
+      isInvalidated: true,
+      status: 'error',
+      error: new Error('compositions 500'),
+    });
+  });
+
   it('marks the stale entry without refetching it', async () => {
     const queryClient = seed();
     await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
@@ -84,47 +98,6 @@ describe('writeKeepingStaleness', () => {
     writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
 
     expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
-  });
-});
-
-// @FollowsBlueprint test-query-hook
-describe('writeOptimistically', () => {
-  it('takes back its own change, keeps a later one and the staleness of the entry', async () => {
-    const queryClient = seed();
-    await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
-
-    const undo = writeOptimistically<ListShape>(queryClient, LIST_KEY, addTitle);
-    writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, (old) => ({
-      titles: [...(old?.titles ?? []), 'Later'],
-    }));
-    undo();
-
-    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Later'] });
-    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
-  });
-
-  it('creates nothing for a key the cache does not hold', () => {
-    const queryClient = createIsolatedQueryClient();
-
-    writeOptimistically<ListShape>(queryClient, LIST_KEY, addTitle)();
-
-    expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
-  });
-});
-
-// @FollowsBlueprint test-query-hook
-describe('writeEachOptimistically', () => {
-  it('takes back its own change in each entry and keeps a later one', () => {
-    const queryClient = seed();
-
-    const undo = writeEachOptimistically<ListShape>(queryClient, ['compositions'], addTitle);
-    writeKeepingStaleness<ListShape>(queryClient, OTHER_KEY, (old) => ({
-      titles: [...(old?.titles ?? []), 'Later'],
-    }));
-    undo();
-
-    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7'] });
-    expect(queryClient.getQueryData(OTHER_KEY)).toEqual({ titles: ['Later'] });
   });
 });
 

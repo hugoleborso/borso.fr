@@ -9,7 +9,7 @@ import {
   type InspirationFieldsShape,
   mergeInspirationChanges,
 } from './inspiration-cache.core';
-import { refetchOnceWritesSettle, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import { isInspirationDeletedMeanwhile } from './inspiration-refusal.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 
@@ -25,7 +25,8 @@ export type InspirationRecord = InspirationsListResponse['inspirations'][number]
 type InspirationCreateBody = Parameters<typeof api.api.inspirations.$post>[0]['json'];
 
 export interface InspirationCreation {
-  readonly inspiration: InspirationCreateBody;
+  readonly id: string;
+  readonly fields: Omit<InspirationCreateBody, 'id'>;
   readonly author: InspirationAuthor | null;
 }
 
@@ -34,40 +35,47 @@ export interface InspirationEdit {
   readonly changes: InspirationFieldsShape;
 }
 
+interface ListSnapshot {
+  readonly previousList: InspirationsListResponse | undefined;
+}
+
 async function writeList(
   queryClient: QueryClient,
   rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-) {
+): Promise<ListSnapshot> {
   const listKey = inspirationKeys.list();
   await queryClient.cancelQueries({ queryKey: listKey });
-  return { undo: settleList(queryClient, rewrite) };
+  const previousList = queryClient.getQueryData<InspirationsListResponse>(listKey);
+  settleList(queryClient, rewrite);
+  return { previousList };
 }
 
 function settleList(
   queryClient: QueryClient,
   rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-): () => void {
-  return writeOptimistically<InspirationsListResponse>(
-    queryClient,
-    inspirationKeys.list(),
-    (old) => {
-      if (old === undefined) return old;
-      return { inspirations: rewrite(old.inspirations) };
-    },
-  );
+): void {
+  writeKeepingStaleness<InspirationsListResponse>(queryClient, inspirationKeys.list(), (old) => {
+    if (old === undefined) return old;
+    return { inspirations: rewrite(old.inspirations) };
+  });
+}
+
+function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefined): void {
+  if (snapshot?.previousList === undefined) return;
+  writeKeepingStaleness(queryClient, inspirationKeys.list(), snapshot.previousList);
 }
 
 function recoverListAfterRefusal(
   queryClient: QueryClient,
-  undo: (() => void) | undefined,
+  snapshot: ListSnapshot | undefined,
   error: unknown,
 ): void {
   const isDeletedMeanwhile = isInspirationDeletedMeanwhile(error);
-  if (isDeletedMeanwhile) {
-    refetchOnceWritesSettle(queryClient, inspirationKeys.all, inspirationKeys.list());
+  if (!isDeletedMeanwhile) {
+    restoreList(queryClient, snapshot);
     return;
   }
-  undo?.();
+  void queryClient.invalidateQueries({ queryKey: inspirationKeys.list() });
 }
 
 // @FollowsBlueprint query-module
@@ -90,8 +98,8 @@ export function useCreateInspiration() {
   return useMutation({
     scope: INSPIRATIONS_WRITE_SCOPE,
     mutationKey: inspirationKeys.all,
-    mutationFn: async ({ inspiration }: InspirationCreation) => {
-      const response = await api.api.inspirations.$post({ json: inspiration });
+    mutationFn: async ({ id, fields }: InspirationCreation) => {
+      const response = await api.api.inspirations.$post({ json: { id, ...fields } });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
           response.status,
@@ -101,20 +109,26 @@ export function useCreateInspiration() {
       }
       return response.json();
     },
-    onMutate: async ({ inspiration, author }) => {
-      const optimistic = buildOptimisticInspiration(inspiration, author, new Date().toISOString());
-      const { undo } = await writeList(queryClient, (inspirations) => [
+    onMutate: async ({ id, fields, author }) => {
+      const optimistic = buildOptimisticInspiration(
+        { id, ...fields },
+        author,
+        new Date().toISOString(),
+      );
+      const snapshot = await writeList(queryClient, (inspirations) => [
         optimistic,
         ...inspirations.filter((listed) => listed.id !== optimistic.id),
       ]);
-      return { undo, temporaryId: optimistic.id };
+      return { ...snapshot, temporaryId: optimistic.id };
     },
     onSuccess: (data, _variables, context) => {
       settleList(queryClient, (inspirations) =>
         settleTemporaryEntity(inspirations, context.temporaryId, data.inspiration),
       );
     },
-    onError: (_error, _variables, context) => context?.undo(),
+    onError: (_error, _variables, context) => {
+      restoreList(queryClient, context);
+    },
   });
 }
 
@@ -148,7 +162,7 @@ export function useUpdateInspiration() {
       );
     },
     onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context?.undo, error);
+      recoverListAfterRefusal(queryClient, context, error);
     },
   });
 }
@@ -175,7 +189,7 @@ export function useDeleteInspiration() {
         inspirations.filter((inspiration) => inspiration.id !== id),
       ),
     onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context?.undo, error);
+      recoverListAfterRefusal(queryClient, context, error);
     },
   });
 }

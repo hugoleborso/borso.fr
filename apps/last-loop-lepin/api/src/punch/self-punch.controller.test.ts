@@ -193,6 +193,24 @@ describe('self-punch controller (signed-in runner, relay member or organiser)', 
     expect(body.error).toBe('runner-not-in-race');
   });
 
+  it('answers 404, never 500, for an edition that does not exist', async () => {
+    await didInsertConfirmedRunner(getDatabase(), {
+      editionSlug: 'no-such-edition',
+      slug: 'alice',
+      displayName: 'Alice',
+      photoKey: null,
+      bib: 1,
+      kind: 'solo',
+      accountId: ALICE.id,
+      teamId: null,
+    });
+    const response = await postSelfPunch(
+      { ...ALICE_PUNCH, editionSlug: 'no-such-edition' },
+      await organiserSessionCookie(),
+    );
+    expect(response.status).toBe(404);
+  });
+
   it('returns 409 when an organiser already punched the same loop', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
     const adminResponse = await app.request('/api/admin/punches', {

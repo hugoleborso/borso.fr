@@ -3,7 +3,7 @@
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -37,14 +37,14 @@ export interface TaskFormProps {
     readonly firstName: string;
     readonly color: string;
   }[];
-  readonly songs: readonly { readonly id: string; readonly title: string }[];
-  readonly sessions: readonly { readonly id: string; readonly label: string }[];
-  readonly failure: string | null;
+  readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
+  readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
   readonly onSubmit: (values: TaskFormValues) => Promise<void>;
   readonly onClose: () => void;
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
+const PLAIN_LABEL_CLASS = `${LABEL_CLASS} [@media(height<41rem)]:sr-only`;
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
@@ -63,18 +63,22 @@ function linkedIdFromValue(value: string): string | null {
 // @FollowsBlueprint organism-form
 export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
+  const { songs, sessions } = props;
   const kept = useTaskDraft(props.draftKey);
+  const savedValues = useRef<TaskFormValues | null>(null);
   const form = useForm({
     defaultValues: kept.draft ?? props.values,
     onSubmit: async ({ value }) => {
-      const keptAtSave = kept.draft;
+      kept.keep(value);
       await props.onSubmit(value);
-      kept.discardSaved(value, keptAtSave);
+      savedValues.current = value;
+      kept.settle(value, form.state.values);
     },
   });
 
   const closeKeepingDraft = (): void => {
-    if (form.state.isDirty && !form.state.isSubmitSuccessful) kept.keep(form.state.values);
+    const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
+    if (isUnsaved) kept.keep(form.state.values);
     props.onClose();
   };
 
@@ -85,11 +89,10 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
       title={sheetTitle}
       label={sheetTitle}
       onClose={closeKeepingDraft}
-      failure={props.failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        form.handleSubmit().catch(() => undefined);
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
@@ -106,7 +109,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2">
+      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 [@media(height<41rem)]:gap-1">
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -125,14 +128,19 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             )}
           </form.Field>
         </div>
-        <div className={composeClassName(FIELD_CLASS, 'min-h-20 shrink!')}>
-          <span className={LABEL_CLASS}>{t('tasks.assignee')}</span>
+        <div
+          className={composeClassName(
+            FIELD_CLASS,
+            'min-h-20 shrink! [@media(height<41rem)]:min-h-14',
+          )}
+        >
+          <span className={PLAIN_LABEL_CLASS}>{t('tasks.assignee')}</span>
           <form.Field name="assigneeId">
             {(field) => (
               <ul
                 aria-label={t('tasks.assignee')}
                 // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
-                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto overscroll-contain p-0"
+                className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto p-0"
               >
                 <li>
                   <Chip
@@ -165,7 +173,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           </form.Field>
         </div>
         <div className={FIELD_CLASS}>
-          <span className={LABEL_CLASS}>{t('tasks.status')}</span>
+          <span className={PLAIN_LABEL_CLASS}>{t('tasks.status')}</span>
           <form.Field name="status">
             {(field) => (
               <div className="flex flex-wrap gap-1" role="group">
@@ -184,47 +192,51 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           </form.Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div className={FIELD_CLASS}>
-            <label className={LABEL_CLASS} htmlFor="task-song">
-              {t('tasks.linkedSong')}
-            </label>
-            <form.Field name="songId">
-              {(field) => (
-                <Select
-                  id="task-song"
-                  value={field.state.value ?? NO_LINK_VALUE}
-                  options={[
-                    { value: NO_LINK_VALUE, label: t('tasks.noSong') },
-                    ...props.songs.map((song) => ({ value: song.id, label: song.title })),
-                  ]}
-                  onSelect={(songId) => field.handleChange(linkedIdFromValue(songId))}
-                />
-              )}
-            </form.Field>
-          </div>
-          <div className={FIELD_CLASS}>
-            <label className={LABEL_CLASS} htmlFor="task-session">
-              {t('tasks.linkedSession')}
-            </label>
-            <form.Field name="sessionId">
-              {(field) => (
-                <Select
-                  id="task-session"
-                  value={field.state.value ?? NO_LINK_VALUE}
-                  options={[
-                    { value: NO_LINK_VALUE, label: t('tasks.noSession') },
-                    ...props.sessions.map((session) => ({
-                      value: session.id,
-                      label: session.label,
-                    })),
-                  ]}
-                  onSelect={(sessionId) => field.handleChange(linkedIdFromValue(sessionId))}
-                />
-              )}
-            </form.Field>
-          </div>
+          {songs === undefined ? null : (
+            <div className={FIELD_CLASS}>
+              <label className={PLAIN_LABEL_CLASS} htmlFor="task-song">
+                {t('tasks.linkedSong')}
+              </label>
+              <form.Field name="songId">
+                {(field) => (
+                  <Select
+                    id="task-song"
+                    value={field.state.value ?? NO_LINK_VALUE}
+                    options={[
+                      { value: NO_LINK_VALUE, label: t('tasks.noSong') },
+                      ...songs.map((song) => ({ value: song.id, label: song.title })),
+                    ]}
+                    onSelect={(songId) => field.handleChange(linkedIdFromValue(songId))}
+                  />
+                )}
+              </form.Field>
+            </div>
+          )}
+          {sessions === undefined ? null : (
+            <div className={FIELD_CLASS}>
+              <label className={PLAIN_LABEL_CLASS} htmlFor="task-session">
+                {t('tasks.linkedSession')}
+              </label>
+              <form.Field name="sessionId">
+                {(field) => (
+                  <Select
+                    id="task-session"
+                    value={field.state.value ?? NO_LINK_VALUE}
+                    options={[
+                      { value: NO_LINK_VALUE, label: t('tasks.noSession') },
+                      ...sessions.map((session) => ({
+                        value: session.id,
+                        label: session.label,
+                      })),
+                    ]}
+                    onSelect={(sessionId) => field.handleChange(linkedIdFromValue(sessionId))}
+                  />
+                )}
+              </form.Field>
+            </div>
+          )}
         </div>
-        <div className="grid grid-cols-[auto_1fr] gap-3">
+        <div className="grid shrink-999 grid-cols-[auto_1fr] gap-3 [@media(height<41rem)]:min-h-16">
           <div className={FIELD_CLASS}>
             <label className={LABEL_CLASS} htmlFor="task-due">
               {t('tasks.dueDate')}
@@ -240,7 +252,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
               )}
             </form.Field>
           </div>
-          <div className={FIELD_CLASS}>
+          <div className={composeClassName(FIELD_CLASS, '[@media(height<41rem)]:min-h-16')}>
             <label className={LABEL_CLASS} htmlFor="task-notes">
               {t('tasks.notes')}
             </label>
@@ -252,7 +264,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                   onChange={(event) => field.handleChange(event.target.value)}
                   maxLength={TASK_NOTES_MAX_LENGTH}
                   rows={NOTES_ROWS}
-                  className="font-display italic"
+                  className="font-display italic [@media(height<41rem)]:min-h-11"
                 />
               )}
             </form.Field>

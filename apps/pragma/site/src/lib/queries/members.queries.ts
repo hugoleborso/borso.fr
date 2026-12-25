@@ -1,16 +1,13 @@
 /** @Feature members */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
-import {
-  refreshReadsDerivedFrom,
-  writeKeepingStaleness,
-  writeOptimistically,
-} from './cache-write.queries';
+import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
 import { instrumentKeys } from './instruments.queries';
 import { predictMemberRoster } from './member-roster.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import type { Identified } from './repeated-creation.core';
 
 const MEMBERS_WRITE_SCOPE = { id: 'members-writes' } as const;
 const MEMBERS_API_ROOT = 'members';
@@ -26,9 +23,9 @@ export const memberKeys = {
 type MembersListResponse = InferResponseType<typeof api.api.members.$get>;
 export type ListedMember = MembersListResponse['members'][number];
 type MemberRow = ListedMember;
-type MemberCreateVariables = Parameters<typeof api.api.members.$post>[0]['json'] & {
-  color: string;
-};
+type MemberCreateVariables = Identified<
+  Parameters<typeof api.api.members.$post>[0]['json'] & { color: string }
+>;
 type MemberUpdateVariables = { id: string } & Parameters<
   (typeof api.api.members)[':id']['$put']
 >[0]['json'];
@@ -41,8 +38,8 @@ type MemberInstrumentsResponse = InferResponseType<
 >;
 
 // @FollowsBlueprint query-module
-export function useMembersList() {
-  return useQuery({
+export function membersListQueryOptions() {
+  return queryOptions({
     queryKey: memberKeys.list(),
     queryFn: async () => {
       const response = await api.api.members.$get();
@@ -50,6 +47,11 @@ export function useMembersList() {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useMembersList() {
+  return useQuery(membersListQueryOptions());
 }
 
 export function useMemberInstruments(memberId: string, isEnabled = true) {
@@ -83,7 +85,8 @@ export function useCreateMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const temporaryId = crypto.randomUUID();
+      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
+      const temporaryId = variables.id;
       const inserted: MemberRow = {
         id: temporaryId,
         firstName: variables.firstName,
@@ -92,11 +95,11 @@ export function useCreateMember() {
         phone: variables.phone ?? null,
         email: variables.email ?? null,
       };
-      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
+      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { members: [...old.members, inserted] };
       });
-      return { undo, temporaryId };
+      return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<MembersListResponse>(queryClient, memberKeys.list(), (old) => {
@@ -104,7 +107,11 @@ export function useCreateMember() {
         return { members: settleTemporaryEntity(old.members, context.temporaryId, data.member) };
       });
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -126,19 +133,24 @@ export function useUpdateMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
+      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
       const { id, ...patch } = variables;
-      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
+      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           members: replaceEntityById(old.members, id, (member) => ({ ...member, ...patch })),
         };
       });
-      return { undo };
+      return { previousList };
     },
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -158,16 +170,21 @@ export function useDeleteMember() {
     onMutate: async (variables) => {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<MembersListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
+      writeKeepingStaleness<MembersListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return { members: old.members.filter((member) => member.id !== variables.id) };
       });
-      return { undo };
+      return { previousList };
     },
     onSuccess: () => {
       refreshReadsDerivedFrom(queryClient, MEMBERS_API_ROOT, memberKeys.all[0]);
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, memberKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -189,17 +206,28 @@ export function useAssignMemberInstruments() {
     onMutate: async (variables) => {
       const rosterKey = memberKeys.instrumentsOf(variables.memberId);
       await queryClient.cancelQueries({ queryKey: rosterKey });
+      const previousRoster = queryClient.getQueryData<MemberInstrumentsResponse>(rosterKey);
       const catalog = queryClient.getQueryData<InstrumentsListResponse>(instrumentKeys.list());
-      const predictRoster = (old: MemberInstrumentsResponse | undefined) => {
+      writeKeepingStaleness<MemberInstrumentsResponse>(queryClient, rosterKey, (old) => {
         if (old === undefined) return old;
-        const known = catalog?.instruments ?? [];
         return {
-          instruments: predictMemberRoster(old.instruments, known, variables.instrumentIds),
+          instruments: predictMemberRoster(
+            old.instruments,
+            catalog?.instruments ?? [],
+            variables.instrumentIds,
+          ),
         };
-      };
-      const undo = writeOptimistically(queryClient, rosterKey, predictRoster);
-      return { undo };
+      });
+      return { previousRoster };
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, variables, context) => {
+      if (context?.previousRoster !== undefined) {
+        writeKeepingStaleness(
+          queryClient,
+          memberKeys.instrumentsOf(variables.memberId),
+          context.previousRoster,
+        );
+      }
+    },
   });
 }

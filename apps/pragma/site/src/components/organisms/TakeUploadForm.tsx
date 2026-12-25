@@ -167,25 +167,29 @@ export function TakeUploadForm({
             />
           )}
         </form.Field>
-        <label className={FIELD_LABEL_CLASS} htmlFor="take-upload-session">
-          {t('takes.uploadForm.session')}
-        </label>
-        <form.Field name="sessionId">
-          {(field) => (
-            <Select
-              id="take-upload-session"
-              value={field.state.value}
-              options={[
-                { value: '', label: t('takes.uploadForm.noSession') },
-                ...practices.map((practice) => ({
-                  value: practice.id,
-                  label: formatSessionDate(practice.date, i18n.language),
-                })),
-              ]}
-              onSelect={field.handleChange}
-            />
-          )}
-        </form.Field>
+        {sessionsQuery.data === undefined ? null : (
+          <>
+            <label className={FIELD_LABEL_CLASS} htmlFor="take-upload-session">
+              {t('takes.uploadForm.session')}
+            </label>
+            <form.Field name="sessionId">
+              {(field) => (
+                <Select
+                  id="take-upload-session"
+                  value={field.state.value}
+                  options={[
+                    { value: '', label: t('takes.uploadForm.noSession') },
+                    ...practices.map((practice) => ({
+                      value: practice.id,
+                      label: formatSessionDate(practice.date, i18n.language),
+                    })),
+                  ]}
+                  onSelect={field.handleChange}
+                />
+              )}
+            </form.Field>
+          </>
+        )}
         {queueFailure === null ? null : (
           <p className="text-meta text-danger m-0" role="alert">
             {t(TAKE_NOT_SAVED_MESSAGE_KEY[queueFailure])}

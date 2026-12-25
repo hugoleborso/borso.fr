@@ -69,6 +69,7 @@ export function createInitialState(settings: GameSettings): GameState {
     },
     awards: { longestRoad: null, largestArmy: null },
     trades: [],
+    declinedTerms: [],
     pending: [],
     sea: hasShips ? createSeaState(size) : null,
     cities: createCitiesState(settings),

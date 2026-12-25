@@ -25,7 +25,6 @@ const FRENCH_WORDS = [
   'membre',
   'seance',
   'ouverture',
-  'piece',
   'travaux',
 ];
 
@@ -44,7 +43,6 @@ export default {
         type: 'object',
         properties: {
           additionalFrenchWords: { type: 'array', items: { type: 'string' } },
-          allowedWords: { type: 'array', items: { type: 'string' } },
         },
         additionalProperties: false,
       },
@@ -53,13 +51,10 @@ export default {
   },
   create(context) {
     const options = context.options[0] ?? {};
-    const allowedWords = new Set((options.allowedWords ?? []).map((entry) => entry.toLowerCase()));
-    const frenchWords = new Set(
-      [
-        ...FRENCH_WORDS,
-        ...(options.additionalFrenchWords ?? []).map((entry) => entry.toLowerCase()),
-      ].filter((word) => !allowedWords.has(word)),
-    );
+    const frenchWords = new Set([
+      ...FRENCH_WORDS,
+      ...(options.additionalFrenchWords ?? []).map((entry) => entry.toLowerCase()),
+    ]);
 
     function checkName(node) {
       const name = node.name;

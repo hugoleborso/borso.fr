@@ -1,6 +1,6 @@
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import { type Shape, traceDisc } from '@site/lib/board/board-shape.utils';
+import { type Shape, traceGroundDisc } from '@site/lib/board/board-shape.utils';
 import { outlineFigure } from '@site/lib/board/figure-atlas.core';
 import type { AnchoredPirate } from '@site/lib/board/port-placing.core';
 import type { BoardScene } from './board-scene.core';
@@ -18,7 +18,7 @@ export function outlinePieces({
     ...figures.standing,
     ...figures.blockers.filter(({ sprite }) => sprite !== 'pirate'),
   ].map((figure) => outlineFigure(figure.sprite, figure.at));
-  return merchant === null ? drawn : [...drawn, traceDisc(merchant.at, MERCHANT_REACH)];
+  return merchant === null ? drawn : [...drawn, traceGroundDisc(merchant.at, MERCHANT_REACH)];
 }
 
 export function anchorPirate({

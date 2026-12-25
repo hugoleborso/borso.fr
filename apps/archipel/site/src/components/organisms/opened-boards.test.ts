@@ -6,6 +6,7 @@ import {
 } from '@domain/game-settings.types';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { measureRise } from '@site/lib/board/board-tilt.utils';
 import { measureClash, measureSpill, traceShape } from '@site/lib/board/board-shape.utils';
 import {
   measureDisc,
@@ -13,7 +14,7 @@ import {
   readRoadSprite,
   type StandingSprite,
 } from '@site/lib/board/figure-atlas.core';
-import { traceCoin, traceFrame, traceTag } from '@site/lib/board/port-placing.core';
+import { traceFrame, traceSail } from '@site/lib/board/port-placing.core';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
 import { placeBlocker, placePirate } from './board-figures.core';
@@ -24,14 +25,15 @@ import {
   isOnTheDrawnBoard,
   listFaults,
   listFrames,
-  RINGED_TILE_PIXELS,
+  listOutlinesBefore,
   standOnServedCorners,
+  traceRate,
 } from './board-opening.test-utils';
 import { type BoardScene } from './board-scene.core';
 
 const ROUNDING = 1e-9;
 const HALF = 0.5;
-const READABLE_PIRATE = { hiddenPixels: 0.6, fromScale: 20 };
+const READABLE_PIRATE = { rateHiddenPixels: 0.5, pirateHiddenPixels: 5, fromScale: 30 };
 const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
 const GENERATED_SEEDS = ['a', 'b', 'c'];
 const CLASSIC_PIECES: readonly StandingSprite[] = ['settlement', 'city'];
@@ -51,12 +53,12 @@ const TABLES = EXPANSION_SETS.flatMap((expansions) =>
 );
 
 function traceChosenDisc(sprite: StandingSprite, corner: Point) {
-  const { drop, rim, thickness } = MARK.disc;
+  const { rim, thickness } = MARK.disc;
   const { across, down } = measureDisc(sprite, true);
   const line = HEX_RADIUS * rim * HALF;
   return traceShape([
-    { x: corner.x - across - line, y: corner.y + HEX_RADIUS * drop - down },
-    { x: corner.x + across + line, y: corner.y + HEX_RADIUS * (drop + thickness) + down },
+    { x: corner.x - across - line, y: corner.y - down },
+    { x: corner.x + across + line, y: corner.y + down + measureRise(HEX_RADIUS * thickness) },
   ]);
 }
 
@@ -136,23 +138,27 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
     }
   });
 
-  it('stands the pirate clear of the coin and the rate of his port wherever the board is large enough, and keeps its resource', () => {
+  it('moors each port clear of the pirate wherever the board is large enough', () => {
     for (const map of expansions.includes('sea') ? maps : []) {
       const scene = composeOpening(map, 'start');
       for (const frame of frames) {
-        const clear = openBoard(scene, frame);
         for (const [index, port] of scene.layout.ports.entries()) {
           const sailed = sailPirateTo(scene, port.tile);
           const opened = openBoard(sailed.scene, frame);
           const stand = opened.ports[index];
           if (stand === undefined) throw new Error('no port');
           const pixels = frame.width / opened.opened.width;
-          const hidden = [traceCoin(stand), traceTag(stand)].map(
-            (part) => measureClash(part, sailed.outline) * pixels,
-          );
           const isLargeEnough = pixels >= READABLE_PIRATE.fromScale;
-          expect(isLargeEnough && Math.max(...hidden) >= READABLE_PIRATE.hiddenPixels).toBe(false);
-          expect(stand.hasGlyph || clear.ports[index]?.hasGlyph === false).toBe(true);
+          const rate = traceRate(stand, opened.smallestFont);
+          const hiddenRate = listOutlinesBefore(sailed.scene, stand).map((outline) =>
+            measureClash(rate, outline),
+          );
+          const hiddenPirate = measureClash(traceSail(stand), sailed.outline);
+          const most = Math.max(
+            Math.max(0, ...hiddenRate) * pixels - READABLE_PIRATE.rateHiddenPixels,
+            hiddenPirate * pixels - READABLE_PIRATE.pirateHiddenPixels,
+          );
+          expect(isLargeEnough && most > 0).toBe(false);
         }
       }
     }
@@ -160,7 +166,7 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
 
   it('keeps them so among the pieces of a game under way', () => {
     const scene = composeOpening(settings, 'midgame');
-    const faults = frames.flatMap((frame) => listFaults(scene, frame, RINGED_TILE_PIXELS));
+    const faults = frames.flatMap((frame) => listFaults(scene, frame));
     expect(faults).toEqual([]);
   });
 

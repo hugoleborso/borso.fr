@@ -2,7 +2,7 @@
 
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
-import { refetchOnceWritesSettle, writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import {
   CONCERT_REGISTRATIONS_WRITE_SCOPE,
   concertRegistrationKeys,
@@ -37,8 +37,9 @@ export function useDrawWinners() {
       writeKeepingStaleness<RegistrationsResponse>(queryClient, key, drawn);
     },
     onError: (_error, { sessionId }) => {
-      const key = concertRegistrationKeys.registrations(sessionId);
-      refetchOnceWritesSettle(queryClient, concertRegistrationKeys.all, key);
+      void queryClient.invalidateQueries({
+        queryKey: concertRegistrationKeys.registrations(sessionId),
+      });
     },
   });
 }

@@ -33,13 +33,12 @@ export type { BarOwnerOption } from '../molecules/BarQualificationFields';
 
 interface BarFormProps {
   readonly initial: BarFormInitial;
-  readonly owners: readonly BarOwnerOption[];
+  readonly owners: readonly BarOwnerOption[] | undefined;
   readonly copyMessageLabel: string;
-  readonly onCopyMessage: (barName: string) => void;
+  readonly onCopyMessage: ((barName: string) => void) | null;
   readonly onSubmit: (id: string | null, payload: BarFormSubmitPayload) => void;
   readonly onCancel: () => void;
   readonly placeSearch?: ReactNode;
-  readonly failure: string | null;
 }
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
@@ -61,7 +60,6 @@ export function BarForm({
   onSubmit,
   onCancel,
   placeSearch = null,
-  failure,
 }: BarFormProps): JSX.Element {
   const { t } = useTranslation();
   const [part, setPart] = useState<BarFormPart>('bar');
@@ -104,7 +102,6 @@ export function BarForm({
       label={title}
       isTitleARecordName={titleKind === 'existing'}
       onClose={onCancel}
-      failure={failure}
       subheader={
         <SectionTabs
           label={title}
@@ -125,18 +122,20 @@ export function BarForm({
       }}
       footer={
         <>
-          <form.Subscribe selector={(state) => state.values.name}>
-            {(barName) => (
-              <Button
-                icon="copy"
-                type="button"
-                variant="quiet"
-                onClick={() => onCopyMessage(barName)}
-              >
-                {copyMessageLabel}
-              </Button>
-            )}
-          </form.Subscribe>
+          {onCopyMessage === null ? null : (
+            <form.Subscribe selector={(state) => state.values.name}>
+              {(barName) => (
+                <Button
+                  icon="copy"
+                  type="button"
+                  variant="quiet"
+                  onClick={() => onCopyMessage(barName)}
+                >
+                  {copyMessageLabel}
+                </Button>
+              )}
+            </form.Subscribe>
+          )}
           <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
             {([canSubmit, isSubmitting]) => (
               <Button

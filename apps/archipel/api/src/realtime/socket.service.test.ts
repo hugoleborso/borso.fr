@@ -30,7 +30,7 @@ import { Browser } from '../../../test/account-utils';
 import { disconnect, enterTable, sendFrame, shakeHands } from '../../../test/socket-utils';
 import { finishTwoSeatGame, readGroupAnswer } from '../../../test/history-utils';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
-import { BOT_THINK_MILLISECONDS } from '../play/due-work.core';
+import { BOT_REST_MILLISECONDS } from '../play/bot-pace.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
 import { useConnectionPoster } from './connection-poster.setup';
@@ -368,7 +368,7 @@ describe('the push-only socket (back-e2e)', () => {
       reason: 'absent',
     });
     expect(taken.view.deadlines.map((deadline) => deadline.kind)).toContain('bot-due');
-    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS + BOT_THINK_MILLISECONDS);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS + BOT_REST_MILLISECONDS);
     const played = await advance(hosted.code, taken.view.revision);
     expect(played.log.at(-1)?.actor).toStrictEqual({ kind: 'bot', seat: absentSeat });
     await connect('back', hosted.code, absentToken);

@@ -1,7 +1,9 @@
 import postgres from 'postgres';
 import { z } from 'zod';
 import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
+import type { GameState } from '@domain/game-state.types';
 import { getDatabase } from '@api/database/client';
+import { readSnapshot } from '@api/history/history-entry.core';
 
 const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
@@ -115,6 +117,17 @@ export async function lowerPointTarget(code: string, pointTarget: number): Promi
   await testSql()`
     UPDATE game SET settings = ${JSON.stringify(changed)}, snapshot = ${snapshot}
     WHERE code = ${code}`;
+}
+
+export async function rewriteSnapshot(
+  code: string,
+  rewrite: (state: GameState) => GameState,
+): Promise<void> {
+  const rows = await testSql()<
+    { snapshot: string }[]
+  >`SELECT snapshot FROM game WHERE code = ${code}`;
+  const snapshot = JSON.stringify(rewrite(readSnapshot(rows[0]?.snapshot ?? '')));
+  await testSql()`UPDATE game SET snapshot = ${snapshot} WHERE code = ${code}`;
 }
 
 export async function moveSnapshotOffRevision(code: string): Promise<void> {

@@ -5,6 +5,7 @@ import {
   type TransitionCarrier,
   type TransitionVerdict,
 } from '@domain/transition.core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import {
   instrumentFamilyMap,
   lineupOf,
@@ -40,11 +41,11 @@ interface NameableInstrument {
 function buildRows(
   carriers: readonly TransitionCarrier[],
   role: TransitionCarrierRole,
-  membersById: Readonly<Record<string, NameableMember>>,
-  instrumentsById: Readonly<Record<string, NameableInstrument>>,
+  membersById: RowsById<NameableMember>,
+  instrumentsById: RowsById<NameableInstrument>,
 ): TransitionCarrierRow[] {
   return carriers.flatMap((carrier) => {
-    const member = membersById[carrier.memberId];
+    const member = findKnown(membersById, carrier.memberId);
     if (member === undefined) return [];
     return [
       {
@@ -52,7 +53,7 @@ function buildRows(
         memberName: member.firstName,
         memberColor: member.color,
         instrumentNames: carrier.keptInstrumentIds.flatMap((instrumentId) => {
-          const instrument = instrumentsById[instrumentId];
+          const instrument = findKnown(instrumentsById, instrumentId);
           return instrument === undefined ? [] : [instrument.name];
         }),
         role,
@@ -64,8 +65,8 @@ function buildRows(
 // @FollowsBlueprint core-view-projection
 export function buildTransitionView(
   verdict: TransitionVerdict,
-  membersById: Readonly<Record<string, NameableMember>>,
-  instrumentsById: Readonly<Record<string, NameableInstrument>>,
+  membersById: RowsById<NameableMember>,
+  instrumentsById: RowsById<NameableInstrument>,
 ): TransitionView {
   return {
     kind: verdict.kind,
@@ -78,23 +79,25 @@ export function buildTransitionView(
 
 export interface TransitionViewsInput {
   readonly entries: readonly SetlistEditorEntry[];
-  readonly songsById: Readonly<Record<string, SetlistEditorSong>>;
-  readonly instruments: readonly (SetlistEditorInstrument & NameableInstrument)[];
-  readonly membersById: Readonly<Record<string, NameableMember>>;
-  readonly instrumentsById: Readonly<Record<string, NameableInstrument>>;
+  readonly songsById: RowsById<SetlistEditorSong>;
+  readonly instruments: readonly (SetlistEditorInstrument & NameableInstrument)[] | undefined;
+  readonly membersById: RowsById<NameableMember>;
+  readonly instrumentsById: RowsById<NameableInstrument>;
 }
 
-export function buildTransitionViews(input: TransitionViewsInput): readonly TransitionView[] {
+export function buildTransitionViews(
+  input: TransitionViewsInput,
+): readonly (TransitionView | null)[] {
+  if (input.instruments === undefined) return [];
   const families = instrumentFamilyMap(input.instruments);
   return input.entries.flatMap((left, index) => {
     // Stryker disable next-line ArithmeticOperator: equivalent mutant, a transition reads the same both ways, so pairing each entry with the one before yields the same views
     const right = input.entries[index + 1];
     if (right === undefined) return [];
-    const verdict = evaluateTransition(
-      lineupOf(left, input.songsById),
-      lineupOf(right, input.songsById),
-      families,
-    );
+    const leftLineup = lineupOf(left, input.songsById);
+    const rightLineup = lineupOf(right, input.songsById);
+    if (leftLineup === null || rightLineup === null) return [null];
+    const verdict = evaluateTransition(leftLineup, rightLineup, families);
     return [buildTransitionView(verdict, input.membersById, input.instrumentsById)];
   });
 }
@@ -117,4 +120,31 @@ export function indexTransitionComments(
     byPair[transitionPairKey(row.songAId, row.songBId)] = row.comment;
   }
   return byPair;
+}
+
+export function selectTransitionNote(
+  notesByPair: Readonly<Record<string, string>> | undefined,
+  pairKey: string,
+): string | null {
+  return notesByPair === undefined ? null : (notesByPair[pairKey] ?? '');
+}
+
+export type TransitionNoteKey =
+  | 'setlist.noteTransition'
+  | 'setlist.editTransitionNote'
+  | 'setlist.transitionCommentTitle';
+
+export interface TransitionNoteLine {
+  readonly labelKey: TransitionNoteKey;
+  readonly icon: 'plus' | 'edit';
+  readonly text: string | null;
+}
+
+// @FollowsBlueprint core-decision
+export function describeTransitionNote(note: string | null): TransitionNoteLine {
+  if (note === null) {
+    return { labelKey: 'setlist.transitionCommentTitle', icon: 'edit', text: null };
+  }
+  if (note.length === 0) return { labelKey: 'setlist.noteTransition', icon: 'plus', text: null };
+  return { labelKey: 'setlist.editTransitionNote', icon: 'edit', text: note };
 }

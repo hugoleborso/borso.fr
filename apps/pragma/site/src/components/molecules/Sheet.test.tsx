@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent } from '@testing-library/react';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -304,25 +305,6 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('says a refused save between its body and its footer, out of what scrolls', () => {
-    renderSheet(
-      root,
-      <Sheet
-        title={TITLE}
-        label={TITLE}
-        onClose={vi.fn()}
-        failure="Not saved"
-        footer={<Button icon="check">Save</Button>}
-      >
-        <p>Body</p>
-      </Sheet>,
-    );
-    const failure = document.querySelector('[data-sheet] [role=alert]');
-    expect(failure?.textContent).toBe('Not saved');
-    expect(failure?.closest('[data-sheet-body]')).toBeNull();
-    expect(failure?.nextElementSibling?.textContent).toBe('Save');
-  });
-
   it('reads as an alert when it asks to confirm', () => {
     renderSheet(
       root,
@@ -331,5 +313,36 @@ describe('Sheet', () => {
       </Sheet>,
     );
     expect(document.querySelector('[role=alertdialog]')?.getAttribute('aria-label')).toBe(TITLE);
+  });
+
+  it('keeps the focus while its Save button is busy, so Escape still closes it after a refusal', async () => {
+    const onClose = vi.fn();
+    const show = (isSaving: boolean): void =>
+      renderSheet(
+        root,
+        <Sheet
+          title={TITLE}
+          label={TITLE}
+          onClose={onClose}
+          footer={
+            <Button icon="check" disabled={isSaving}>
+              Save
+            </Button>
+          }
+        >
+          <p>Body</p>
+        </Sheet>,
+      );
+    show(false);
+    document.querySelector<HTMLButtonElement>('footer button')?.focus();
+    show(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    show(false);
+    const focused = document.activeElement;
+    expect(focused?.getAttribute('role')).toBe('dialog');
+    act(() => {
+      fireEvent.keyDown(focused ?? document.body, { key: 'Escape' });
+    });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

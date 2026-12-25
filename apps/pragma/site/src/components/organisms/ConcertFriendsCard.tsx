@@ -2,6 +2,8 @@
 
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useConcertRegistrations } from '../../lib/queries/concert-registrations.queries';
 import {
   computeSharePercent,
@@ -45,7 +47,8 @@ const NO_REGISTRATIONS: readonly never[] = [];
 export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps): JSX.Element {
   const { t } = useTranslation();
   const { capacity } = session;
-  const registrations = useConcertRegistrations(session.id).data?.registrations ?? NO_REGISTRATIONS;
+  const registrationsQuery = useConcertRegistrations(session.id);
+  const registrations = registrationsQuery.data?.registrations ?? NO_REGISTRATIONS;
   const tally = useMemo(
     () =>
       tallyFriends({
@@ -55,97 +58,103 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
       }),
     [members, session, registrations],
   );
+  const outcome = selectReadOutcome([registrationsQuery]);
+  const isCounted = outcome === 'read';
   const isVenueFillShown = isCapacityKnown(capacity);
   return (
     <Card className="flex min-h-48 flex-col gap-2 p-3 sm:p-4">
       <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-3">
         <span className={LABEL_CLASS}>{t('sessions.friendsCountPerMember')}</span>
-        <span className="flex gap-3 text-meta text-ink-soft">
-          <span className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')}
-            />
-            <span>
-              <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
-              {t('sessions.friendsRegistered', { count: tally.registeredTotal })}
+        {isCounted ? (
+          <span className="flex gap-3 text-meta text-ink-soft">
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={composeClassName(LEGEND_SWATCH_CLASS, 'bg-ink-soft')}
+              />
+              <span>
+                <b className="font-semibold text-ink">{tally.registeredTotal}</b>{' '}
+                {t('sessions.friendsRegistered', { count: tally.registeredTotal })}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={composeClassName(
+                  LEGEND_SWATCH_CLASS,
+                  'border-[1.5px] border-dashed border-ink-soft',
+                )}
+              />
+              {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
             </span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={composeClassName(
-                LEGEND_SWATCH_CLASS,
-                'border-[1.5px] border-dashed border-ink-soft',
-              )}
-            />
-            {tally.expectedTotal} {t('sessions.friendsExpected', { count: tally.expectedTotal })}
-          </span>
-        </span>
+        ) : null}
       </div>
-      <ul
-        aria-label={t('sessions.friendsCountPerMember')}
-        // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of a tab whose page does not scroll
-        className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto overscroll-contain p-0"
-      >
-        {tally.rows.map(({ member, ...row }) => (
-          <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>
-            <span className={composeClassName(NAME_CLASS, 'basis-full')}>
-              <MemberMark color={member.color} shape="dot" />
-              <span className="min-w-0 break-words">{member.firstName}</span>
-            </span>
-            <div className={TRACK_CLASS} aria-hidden="true">
-              {row.isExpectedShown ? (
+      <ReadStatus outcome={outcome}>
+        <ul
+          aria-label={t('sessions.friendsCountPerMember')}
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of a tab whose page does not scroll
+          className="m-0 grid min-h-0 list-none grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto p-0"
+        >
+          {tally.rows.map(({ member, ...row }) => (
+            <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>
+              <span className={composeClassName(NAME_CLASS, 'basis-full')}>
+                <MemberMark color={member.color} shape="dot" />
+                <span className="min-w-0 break-words">{member.firstName}</span>
+              </span>
+              <div className={TRACK_CLASS} aria-hidden="true">
+                {row.isExpectedShown ? (
+                  <MemberMark
+                    color={member.color}
+                    shape="ring"
+                    className={composeClassName(BAR_CLASS, EXPECTED_BAR_CLASS)}
+                    style={{ width: `${row.expectedPercent}%` }}
+                  />
+                ) : null}
                 <MemberMark
                   color={member.color}
-                  shape="ring"
-                  className={composeClassName(BAR_CLASS, EXPECTED_BAR_CLASS)}
-                  style={{ width: `${row.expectedPercent}%` }}
+                  shape="cell"
+                  className={BAR_CLASS}
+                  style={{ width: `${row.registeredPercent}%` }}
                 />
-              ) : null}
-              <MemberMark
-                color={member.color}
-                shape="cell"
-                className={BAR_CLASS}
-                style={{ width: `${row.registeredPercent}%` }}
+              </div>
+              <span className={COUNT_CLASS}>
+                <b className="font-semibold text-ink">{row.registered}</b>
+                <span className="text-ink-soft"> / {row.expected}</span>
+              </span>
+            </li>
+          ))}
+          <li
+            className={composeClassName(
+              ROW_CLASS,
+              'col-span-2 border-t border-dashed border-rule pt-1.5',
+            )}
+          >
+            <span className={NAME_CLASS}>
+              <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
+              <span className="break-words">{t('sessions.friendsNoPreference')}</span>
+            </span>
+            <div className={TRACK_CLASS} aria-hidden="true">
+              <span
+                className={composeClassName(BAR_CLASS, 'bg-rule-strong')}
+                style={{ width: `${tally.noPreferencePercent}%` }}
               />
             </div>
             <span className={COUNT_CLASS}>
-              <b className="font-semibold text-ink">{row.registered}</b>
-              <span className="text-ink-soft"> / {row.expected}</span>
+              <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
             </span>
           </li>
-        ))}
-        <li
-          className={composeClassName(
-            ROW_CLASS,
-            'col-span-2 border-t border-dashed border-rule pt-1.5',
-          )}
-        >
-          <span className={NAME_CLASS}>
-            <span className="size-2.5 shrink-0 rounded-pill bg-rule-strong" />
-            <span className="break-words">{t('sessions.friendsNoPreference')}</span>
-          </span>
-          <div className={TRACK_CLASS} aria-hidden="true">
-            <span
-              className={composeClassName(BAR_CLASS, 'bg-rule-strong')}
-              style={{ width: `${tally.noPreferencePercent}%` }}
-            />
+        </ul>
+        {isVenueFillShown ? (
+          <div className="flex shrink-0 justify-between border-t border-rule pt-2 text-meta">
+            <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>
+            <span className="font-mono">
+              {Math.round(computeSharePercent(tally.registeredTotal, capacity))}% ·{' '}
+              {tally.registeredTotal}/{capacity}
+            </span>
           </div>
-          <span className={COUNT_CLASS}>
-            <b className="font-semibold text-ink">{tally.noPreferenceCount}</b>
-          </span>
-        </li>
-      </ul>
-      {isVenueFillShown ? (
-        <div className="flex shrink-0 justify-between border-t border-rule pt-2 text-meta">
-          <span className="text-ink-soft">{t('sessions.friendsVenueFill')}</span>
-          <span className="font-mono">
-            {Math.round(computeSharePercent(tally.registeredTotal, capacity))}% ·{' '}
-            {tally.registeredTotal}/{capacity}
-          </span>
-        </div>
-      ) : null}
+        ) : null}
+      </ReadStatus>
     </Card>
   );
 }

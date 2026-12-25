@@ -6,6 +6,7 @@ import {
   describeStoredPosition,
   formatPracticeNextLine,
   isPracticeModeOffered,
+  listPracticeSongTitles,
   type PracticeSong,
   parseStoredPracticePosition,
   resolvePracticeIndex,
@@ -288,11 +289,21 @@ describe('buildPracticeScreen', () => {
 describe('formatPracticeNextLine', () => {
   it('joins the next song title, artist and new setlist, skipping what is empty', () => {
     expect(formatPracticeNextLine(null)).toBeNull();
+    expect(formatPracticeNextLine({ title: '', artist: '', setlistName: null })).toBeNull();
     expect(formatPracticeNextLine({ title: 'Valerie', artist: '', setlistName: null })).toBe(
       'Valerie',
     );
     expect(
       formatPracticeNextLine({ title: 'Valerie', artist: 'Amy Winehouse', setlistName: 'Encore' }),
     ).toBe('Valerie · Amy Winehouse · Encore');
+  });
+});
+
+describe('listPracticeSongTitles', () => {
+  it('names each song with its setlist, and leaves an unknown title empty', () => {
+    expect(listPracticeSongTitles(SONGS.slice(0, 1), SONGS_BY_ID)).toEqual([
+      { entryId: 'entry-a', title: 'Psycho Killer', setlistName: 'First half' },
+    ]);
+    expect(listPracticeSongTitles(SONGS.slice(0, 1), {})[0]?.title).toBe('');
   });
 });

@@ -3,14 +3,11 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { debounce } from '../../lib/debounce.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
-import {
-  NO_SAVE_REFUSAL,
-  type SongSaveRefusal,
-  selectSongSaveRefusal,
-} from '../../lib/queries/song-save-refusal.core';
+import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 import { useCreateSong, useSongSearch } from '../../lib/queries/songs.queries';
 import {
   type AddSongDraft,
@@ -29,6 +26,7 @@ import { Input } from '../atoms/Input';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface AddSongFormProps {
   readonly initialTitle: string;
@@ -42,16 +40,17 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const { t } = useTranslation();
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
+  const { id: newSongId } = useNewRecordId();
   const [draft, setDraft] = useState<AddSongDraft>(() => startAddSongDraft(initialTitle));
   const [searchedTitle, setSearchedTitle] = useState(initialTitle.trim());
-  const [refusal, setRefusal] = useState<SongSaveRefusal>(NO_SAVE_REFUSAL);
+  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const publishSearchedTitle = useMemo(
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
   );
   const isSearching = shouldSearchMusicServiceFor(searchedTitle, draft.pickedTrack);
   const search = useSongSearch(isSearching ? searchedTitle : '');
-  const hits = isSearching ? (search.data?.hits ?? []) : [];
+  const hits = isSearching ? search.data?.hits : [];
 
   const changeTitle = (title: string): void => {
     setDraft({ ...draft, title, pickedTrack: null });
@@ -59,12 +58,14 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   };
 
   const addSong = async (): Promise<void> => {
-    setRefusal(NO_SAVE_REFUSAL);
+    setTakenTrack(null);
     try {
-      const created = await createSong.mutateAsync(buildNewSongPayload(draft));
-      navigateTo(`/catalog/${created.song.id}`, { replace: true });
+      const song = { id: newSongId, ...buildNewSongPayload(draft) };
+      await whenSaved(lockFormDuring(createSong.mutateAsync(song)), () =>
+        navigateTo(`/catalog/${newSongId}`, { replace: true }),
+      );
     } catch (error) {
-      setRefusal(selectSongSaveRefusal(error));
+      setTakenTrack(selectTakenTrack(error));
     }
   };
 
@@ -88,7 +89,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           onChange={(event) => changeTitle(event.target.value)}
         />
       </div>
-      {hits.length === 0 ? null : (
+      {hits === undefined || hits.length === 0 ? null : (
         <section className="flex flex-col gap-1">
           <h2 className={LABEL_CLASS}>{t('setlist.addSongsFromService')}</h2>
           <ul className="m-0 flex list-none flex-col p-0">
@@ -128,14 +129,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           </Chip>
         ))}
       </div>
-      {refusal.failureMessage === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {refusal.failureMessage}
-        </p>
-      )}
-      {refusal.takenTrack === null ? null : (
-        <DeezerTrackTakenNotice takenTrack={refusal.takenTrack} />
-      )}
+      {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
         <Button
           variant="primary"

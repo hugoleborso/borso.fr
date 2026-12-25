@@ -35,16 +35,36 @@ const WANTED: LiveConnectionEvent = {
   kind: 'conditions-changed',
   isSignedIn: true,
   isPageVisible: true,
+  isOnline: true,
+  isMemberPresent: true,
 };
 const UNWANTED: LiveConnectionEvent = {
   kind: 'conditions-changed',
   isSignedIn: true,
   isPageVisible: false,
+  isOnline: true,
+  isMemberPresent: true,
+};
+const OFFLINE: LiveConnectionEvent = {
+  kind: 'conditions-changed',
+  isSignedIn: true,
+  isPageVisible: true,
+  isOnline: false,
+  isMemberPresent: true,
+};
+const ABSENT: LiveConnectionEvent = {
+  kind: 'conditions-changed',
+  isSignedIn: true,
+  isPageVisible: true,
+  isOnline: true,
+  isMemberPresent: false,
 };
 const SIGNED_OUT: LiveConnectionEvent = {
   kind: 'conditions-changed',
   isSignedIn: false,
   isPageVisible: true,
+  isOnline: true,
+  isMemberPresent: true,
 };
 
 function answered(generation: number): LiveConnectionEvent {
@@ -152,7 +172,22 @@ describe('advanceLiveConnection, closing and retrying', () => {
     });
   });
 
+  it('stops once the member left the page, and opens nothing for a page nobody watches', () => {
+    expect(advanceLiveConnection(OPEN, ABSENT)).toStrictEqual(
+      advanceLiveConnection(OPEN, UNWANTED),
+    );
+    expect(advanceLiveConnection(INITIAL_LIVE_CONNECTION, ABSENT).effects).toStrictEqual(
+      advanceLiveConnection(INITIAL_LIVE_CONNECTION, UNWANTED).effects,
+    );
+  });
+
   it('closes the socket of a member who signs out, even with the page visible', () => {
+    expect(advanceLiveConnection(OPEN, OFFLINE)).toStrictEqual(
+      advanceLiveConnection(OPEN, SIGNED_OUT),
+    );
+    expect(advanceLiveConnection(INITIAL_LIVE_CONNECTION, OFFLINE).effects).toStrictEqual(
+      advanceLiveConnection(INITIAL_LIVE_CONNECTION, SIGNED_OUT).effects,
+    );
     expect(advanceLiveConnection(OPEN, SIGNED_OUT)).toStrictEqual({
       state: { ...OPEN, phase: 'idle', generation: 2 },
       effects: { ...NO_EFFECTS, isStopping: true },

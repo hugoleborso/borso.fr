@@ -9,8 +9,6 @@ import { FreeSlotsPanel } from '../../components/organisms/FreeSlotsPanel';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 
-const NO_ROWS: readonly never[] = [];
-
 // @FollowsBlueprint route-list-page
 export function FindSlotPage(): JSX.Element {
   const { t } = useTranslation();
@@ -20,7 +18,7 @@ export function FindSlotPage(): JSX.Element {
   const sessionsQuery = useSessionsList();
   const concerts = useMemo(
     () =>
-      (sessionsQuery.data?.sessions ?? NO_ROWS)
+      sessionsQuery.data?.sessions
         .filter((session) => session.kind === 'concert')
         .map((concert) => ({ id: concert.id, date: concert.date, venue: concert.venue })),
     [sessionsQuery.data],

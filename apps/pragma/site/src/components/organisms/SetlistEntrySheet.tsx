@@ -15,14 +15,12 @@ import {
   type SignedInMemberLike,
 } from '../../routes/catalog/opening-chart.core';
 import type { SetlistEntryPatch } from '../../lib/queries/setlist-entries.queries';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { InlineLineupEditor, type InlineLineupInstrument } from '../molecules/InlineLineupEditor';
 import { useLatestTextSave } from '../molecules/latest-text-save.hook';
-import { isAnyTextSaveRefused, selectTextSaveDisplay } from '../molecules/latest-text-save.utils';
 import {
   formValuesToLineup,
   isLineupStaffed,
@@ -37,6 +35,7 @@ import { Sheet } from '../molecules/Sheet';
 import { SongViewTabs } from '../molecules/SongViewTabs';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
+import { useEntryNoteSave } from './entry-note-save.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
 import { TakeUploadAction } from './TakeUploadAction';
@@ -86,7 +85,6 @@ export interface SetlistEntrySheetProps {
   readonly onUpdate: (entryId: string, patch: SetlistEntryPatch) => void;
   readonly onSaveSongLineup: (lineup: Record<string, string[]>) => void;
   readonly onRecordTake: () => void;
-  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -94,7 +92,6 @@ export interface SetlistEntrySheetProps {
 export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
   const { entry, song } = props;
-  const [hasTypedNote, setHasTypedNote] = useState(false);
   const [tab, setTab] = useState<SongEntryTab>(props.focus);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [isBuildingSongLineup] = useState(() => !isLineupStaffed(song.defaultLineup));
@@ -103,13 +100,10 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     capo: entry.capo === null ? '' : String(entry.capo),
     notes: entry.notes,
   });
-  const notesSave = useLatestTextSave({
+  const notesSave = useEntryNoteSave({
+    setlistId: props.setlistId,
+    entryId: entry.id,
     savedText: entry.notes,
-    save: (text) =>
-      props.onSave(entry.id, { notes: text }).catch((error: unknown) => {
-        reportEntryNoteSaveFailed(props.setlistId);
-        throw error;
-      }),
     onSaved: ({ isSuperseded }) => {
       recordProductEvent('entry_note_saved');
       if (isSuperseded) recordProductEvent('entry_note_save_superseded');
@@ -129,9 +123,6 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     members: props.members,
     instruments: props.instruments,
   });
-
-  const isKeyOrCapoRefused = isAnyTextSaveRefused([keySave.status, capoSave.status]);
-  const failure = isKeyOrCapoRefused ? t('setlist.failure.update') : props.failure;
 
   const flushSaves = (): void => {
     notesSave.flush();
@@ -183,7 +174,6 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         <SongViewTabs tabs={SONG_VIEW_TABS} value={tab} takeCount={null} onChange={setTab} />
       }
       onClose={close}
-      failure={failure}
       isFooterHiddenWhileTyping
       footer={
         <>
@@ -227,14 +217,12 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                   <SetlistEntryNotesField
                     form={form}
                     isFocusedOnOpen={false}
-                    onType={(text) => {
-                      setHasTypedNote(true);
-                      notesSave.type(text);
-                    }}
+                    onType={notesSave.type}
                   />
                   <TextSaveStatus
-                    display={selectTextSaveDisplay(notesSave.status, hasTypedNote)}
-                    onRetry={notesSave.flush}
+                    display={notesSave.display}
+                    error={notesSave.error}
+                    onRetry={notesSave.retry}
                   />
                 </div>
               </>

@@ -2,6 +2,7 @@
 
 export const PINNED_EDGE_TOLERANCE_PX = 2;
 export const MINIMUM_VISIBLE_FIELD_PX = 16;
+export const SETTLE_DELAY_MS = 400;
 
 export interface VerticalSpan {
   readonly top: number;
@@ -22,8 +23,11 @@ export interface ScreenPlacementMeasurement {
 }
 
 // @FollowsBlueprint core-decision
-export function visibleSpanOf(area: VisibleArea): VerticalSpan {
-  return { top: area.offsetTop, bottom: area.offsetTop + area.height };
+export function visibleSpanOf(area: VisibleArea, layoutHeight: number): VerticalSpan | null {
+  if (area.height <= 0) return null;
+  const furthestOffset = Math.max(layoutHeight - area.height, 0);
+  const top = Math.min(Math.max(area.offsetTop, 0), furthestOffset);
+  return { top, bottom: top + area.height };
 }
 
 function isRendered(span: VerticalSpan): boolean {
@@ -36,7 +40,8 @@ export function isTabBarOffVisibleBottom(bar: VerticalSpan, visible: VerticalSpa
 
 export function isFieldOffScreen(field: VerticalSpan, visible: VerticalSpan): boolean {
   const shownHeight = Math.min(field.bottom, visible.bottom) - Math.max(field.top, visible.top);
-  return isRendered(field) && shownHeight < MINIMUM_VISIBLE_FIELD_PX;
+  const expectedHeight = Math.min(MINIMUM_VISIBLE_FIELD_PX, field.bottom - field.top);
+  return isRendered(field) && shownHeight < expectedHeight;
 }
 
 export interface PlacedElements {

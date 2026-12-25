@@ -83,7 +83,11 @@ const commentBodySchema = z.string().trim().min(1).max(TAKE_COMMENT_MAX_LENGTH);
 const momentSchema = z.number().int().min(0).nullable();
 
 export const takeCommentCreateSchema = z
-  .object({ body: commentBodySchema, atSeconds: momentSchema.default(null) })
+  .object({
+    id: z.guid().optional(),
+    body: commentBodySchema,
+    atSeconds: momentSchema.default(null),
+  })
   .strict();
 
 const takeCommentChangesSchema = z

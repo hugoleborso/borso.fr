@@ -21,8 +21,15 @@ export async function seedMemoryInDatabase(): Promise<void> {
   await writeMemory(MEMORY_SEED, 'seed');
 }
 
+interface StoredEvent {
+  readonly id: string;
+  readonly actor: string;
+  readonly operation: string;
+  readonly occurredAt: string;
+}
+
 interface ExportedTables {
-  readonly memory_event: { actor: string; operation: string }[];
+  readonly memory_event: StoredEvent[];
   readonly memory_state: { key: string }[];
 }
 
@@ -34,7 +41,9 @@ async function exportTables(): Promise<ExportedTables> {
 }
 
 export async function readMemoryEvents(): Promise<ExportedTables['memory_event']> {
-  return (await exportTables()).memory_event;
+  return (await exportTables()).memory_event.toSorted((left, right) =>
+    `${left.occurredAt} ${left.id}`.localeCompare(`${right.occurredAt} ${right.id}`),
+  );
 }
 
 export async function readStateKeys(): Promise<string[]> {

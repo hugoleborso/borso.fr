@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -5,9 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
-  deferred,
   type FetchStub,
-  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -24,11 +24,25 @@ const SIGNED_IN = {
   email: null,
   calendarFeeds: [],
 };
+const OWNED_BAR = {
+  id: 'bar-1',
+  name: 'Le Zinc',
+  status: 'lead',
+  city: null,
+  capacity: null,
+  contactName: null,
+  contactEmail: null,
+  contactPhone: null,
+  notes: '',
+  concertMood: null,
+  ownerMemberId: MEMBER.id,
+};
 const ONE_PRIMARY = 1;
 
 function renderBarsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/bars']}>
         <BarsPage />
       </MemoryRouter>
@@ -127,57 +141,6 @@ describe('the bars page', () => {
     });
   });
 
-  it('says a refused save beside a later one, and keeps the bar opened since', async () => {
-    listedBars.current = ['Alpha', 'Beta'].map((name) => ({ ...CREATED_BAR, id: name, name }));
-    const answers = new Map<string, (response: Response) => void>();
-    stub?.restore();
-    stub = stubFetch((request) =>
-      request.method === 'PUT'
-        ? new Promise((resolve) => answers.set(request.url.split('/').at(-1) ?? '', resolve))
-        : Promise.resolve(answerBarsApi(request)),
-    );
-    renderBarsPage();
-    for (const name of ['Alpha', 'Beta']) {
-      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`, 'u') }));
-      fireEvent.change(screen.getByLabelText('Name'), { target: { value: `${name} 2` } });
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy());
-      if (name === 'Alpha') fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    }
-    await waitFor(() => expect(answers.has('Alpha')).toBe(true));
-    answers.get('Alpha')?.(jsonResponse({}, 500));
-    await waitFor(() => expect(answers.has('Beta')).toBe(true));
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    answers.get('Beta')?.(jsonResponse({ bar: { ...CREATED_BAR, id: 'Beta', name: 'Beta 2' } }));
-
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  });
-
-  it('keeps the name typed in the next bar when the one saved before it is accepted', async () => {
-    const accepted = deferred<Response>();
-    stub?.restore();
-    stub = stubFetch((request) =>
-      request.method === 'POST' ? accepted.promise : Promise.resolve(answerBarsApi(request)),
-    );
-    renderBarsPage();
-    const typeNewBar = async (name: string): Promise<void> => {
-      fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Type the name' }));
-      fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
-    };
-    await typeNewBar('Le Klub');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(stub?.calls.some((call) => call.method === 'POST')).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    await typeNewBar('Next');
-    accepted.resolve(jsonResponse({ bar: CREATED_BAR }, 201));
-
-    await screen.findByText('Le Klub');
-    await flushTasks();
-    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Next');
-  });
-
   it('says the owner of a bar is a former member once that member left the band', async () => {
     listedBars.current = [{ ...CREATED_BAR, ownerMemberId: 'member-gone' }];
     renderBarsPage();
@@ -195,7 +158,105 @@ describe('the bars page', () => {
     const header = screen.getByRole('heading', { level: 1, name: 'Bars' }).closest('header');
     if (header === null) throw new Error('no page header');
     expect(within(header).getByRole('link', { name: 'Band' }).getAttribute('href')).toBe('/band');
-    fireEvent.click(within(header).getByRole('button', { name: 'Outreach message' }));
+    fireEvent.click(await within(header).findByRole('button', { name: 'Outreach message' }));
     expect(screen.getByRole('dialog', { name: 'Outreach message' })).toBeTruthy();
+  });
+
+  it('says a refused save once, over its open sheet, until the member closes it', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New bar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Type the name' }));
+    const sheet = screen.getByRole('dialog', { name: 'New bar' });
+    fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Le Zinc' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('says a refused outreach message once, over its open sheet, until the member closes it', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT' ? jsonResponse({ error: 'refused' }, 400) : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Outreach message' }));
+    const sheet = screen.getByRole('dialog', { name: 'Outreach message' });
+    fireEvent.change(within(sheet).getByLabelText('Outreach message'), {
+      target: { value: 'Hello' },
+    });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save the message' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderBarsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
+
+  it('does not call a bar unassigned when the members could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/members')
+          ? jsonResponse({ error: 'refused' }, 400)
+          : request.url.includes('/api/bars')
+            ? jsonResponse({ bars: [OWNED_BAR] })
+            : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    expect(await screen.findByText('Le Zinc')).toBeTruthy();
+    await screen.findByRole('alert');
+    expect(document.body.textContent).not.toContain('Unassigned');
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+    expect(document.body.textContent).not.toContain('Unassigned');
+  });
+
+  it('counts no bar in the Kanban when the bars could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/bars')
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerBarsApi(request),
+      ),
+    );
+    renderBarsPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Kanban' }));
+    await screen.findByRole('alert');
+    expect(document.body.textContent).not.toContain('0');
   });
 });

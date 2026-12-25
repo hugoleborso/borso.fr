@@ -5,14 +5,18 @@ import {
   averagePoints,
   HEX_RADIUS,
   isSamePoint,
+  listGroundHexCorners,
   listCornerTriples,
   listHexCorners,
   measureDistance,
   normalise,
   placeVertices,
+  type Point,
   projectCorner,
+  projectTileCentre,
   resolveVertexTriples,
 } from './board-geometry.core';
+import { projectGround, SEEN_DEPTH, unprojectGround } from './board-tilt.utils';
 
 const PRECISION = 9;
 
@@ -31,6 +35,10 @@ function makeVertex(id: number, tiles: number[], neighbours: number[]): Vertex {
   return { id, tiles, edges: [], neighbours };
 }
 
+function measureOnTheGround(start: Point, end: Point): number {
+  return measureDistance(unprojectGround(start), unprojectGround(end));
+}
+
 const LONE_TILE = {
   id: 0,
   coordinate: { column: 0, row: 0 },
@@ -39,8 +47,29 @@ const LONE_TILE = {
 
 // @FollowsBlueprint test-pure-unit
 describe('listHexCorners', () => {
+  it('sees the corners of the ground from the camera, around a centre already seen', () => {
+    const ground = listGroundHexCorners({ x: 0, y: 0 }, HEX_RADIUS);
+    for (const [index, corner] of listHexCorners({ x: 2, y: 3 }, HEX_RADIUS).entries()) {
+      const { x, y } = projectGround(ground[index] ?? { x: 0, y: 0 });
+      expect(corner.x).toBeCloseTo(2 + x, PRECISION);
+      expect(corner.y).toBeCloseTo(3 + y, PRECISION);
+    }
+  });
+});
+
+describe('projectTileCentre', () => {
+  it('shortens the way from one row of tiles to the next, and leaves a row as wide', () => {
+    const start = projectTileCentre({ column: 0, row: 0 });
+    const next = projectTileCentre({ column: 1, row: 0 });
+    const below = projectTileCentre({ column: 0, row: 1 });
+    expect(measureDistance(start, next)).toBeCloseTo(1, PRECISION);
+    expect(below.y - start.y).toBeCloseTo(HEX_RADIUS * 1.5 * SEEN_DEPTH, PRECISION);
+  });
+});
+
+describe('listGroundHexCorners', () => {
   it('starts at the top corner and turns clockwise, as a pointy-top hex', () => {
-    const [top, upperRight, , bottom] = listHexCorners({ x: 0, y: 0 }, 1);
+    const [top, upperRight, , bottom] = listGroundHexCorners({ x: 0, y: 0 }, 1);
     expect(top?.x).toBeCloseTo(0, PRECISION);
     expect(top?.y).toBeCloseTo(-1, PRECISION);
     expect(upperRight?.x).toBeCloseTo(Math.sqrt(3) / 2, PRECISION);
@@ -49,7 +78,7 @@ describe('listHexCorners', () => {
   });
 
   it('puts every corner at the radius from the centre', () => {
-    for (const corner of listHexCorners({ x: 2, y: 3 }, HEX_RADIUS)) {
+    for (const corner of listGroundHexCorners({ x: 2, y: 3 }, HEX_RADIUS)) {
       expect(measureDistance({ x: 2, y: 3 }, corner)).toBeCloseTo(HEX_RADIUS, PRECISION);
     }
   });
@@ -75,7 +104,7 @@ describe('listCornerTriples and projectCorner', () => {
     const triples = listCornerTriples({ column: 0, row: 0 });
     expect(triples).toHaveLength(6);
     for (const triple of triples) {
-      expect(measureDistance({ x: 0, y: 0 }, projectCorner(triple))).toBeCloseTo(
+      expect(measureOnTheGround({ x: 0, y: 0 }, projectCorner(triple))).toBeCloseTo(
         HEX_RADIUS,
         PRECISION,
       );
@@ -94,7 +123,7 @@ describe('placeVertices', () => {
         const [start, end] = edge.vertices.map((vertex) => positions.get(vertex));
         expect(start).toBeDefined();
         expect(end).toBeDefined();
-        expect(measureDistance(start ?? { x: 0, y: 0 }, end ?? { x: 0, y: 0 })).toBeCloseTo(
+        expect(measureOnTheGround(start ?? { x: 0, y: 0 }, end ?? { x: 0, y: 0 })).toBeCloseTo(
           HEX_RADIUS,
           PRECISION,
         );
@@ -120,7 +149,7 @@ describe('placeVertices', () => {
         for (const tile of vertex.tiles) {
           const coordinate = board.tiles[tile]?.coordinate ?? { column: 0, row: 0 };
           const centre = projectCorner([coordinate]);
-          expect(measureDistance(centre, positions.get(vertex.id) ?? centre)).toBeCloseTo(
+          expect(measureOnTheGround(centre, positions.get(vertex.id) ?? centre)).toBeCloseTo(
             HEX_RADIUS,
             PRECISION,
           );

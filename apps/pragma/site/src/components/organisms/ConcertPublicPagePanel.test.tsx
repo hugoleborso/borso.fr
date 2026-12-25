@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,6 +48,7 @@ function renderPanel(isSaveRefused = false): FetchStub {
   activeStubs.push(fetchStub);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <ConcertPublicPagePanel sessionId={A_CONCERT} />
     </QueryClientProvider>,
   );
@@ -190,6 +193,22 @@ describe('the public page tab of a concert', () => {
     expect(await screen.findByText('Add a poster')).toBeTruthy();
   });
 
+  it('says that a poster needs the network when its upload is cut', async () => {
+    vi.mocked(sendFileToPresignedUrl).mockResolvedValueOnce({ kind: 'unreachable' });
+    const fetchStub = renderPanel();
+    await screen.findByRole('button', { name: 'Remove' });
+    const picker = document.body.querySelector('input[type="file"]');
+    if (picker === null) throw new Error('the poster file picker is missing');
+    const poster = new File(['png'], 'poster.png', { type: 'image/png' });
+
+    fireEvent.change(picker, { target: { files: [poster] } });
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This needs the network. Check the connection, then try again.',
+    );
+    expect(await sentPatches(fetchStub)).toEqual([]);
+  });
+
   it('gives the message the height that is left, and scrolls it inside its field', async () => {
     renderPanel();
     await screen.findByRole('button', { name: 'Remove' });
@@ -210,14 +229,14 @@ describe('the public page tab of a concert', () => {
     expect(form?.closest('[class*="[@media(height<45rem)]:py-2"]')).not.toBeNull();
   });
 
-  it('says a refused save beside Save, so the message takes no line from the card', async () => {
+  it('says a refused save once, in the notice, so the message takes no line from the card', async () => {
     renderPanel(true);
     await screen.findByRole('button', { name: 'Remove' });
     openPrizeAndMessage();
     const save = screen.getByRole('button', { name: 'Save' });
     fireEvent.click(save);
     const failure = await screen.findByRole('alert');
-    expect(failure.parentElement).toBe(save.parentElement);
+    expect(failure.closest('[data-failure-notice]')).not.toBeNull();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 });

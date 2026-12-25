@@ -3,7 +3,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import { writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import { settleTemporaryEntity } from './optimistic.utils';
 
 const BAND_LINKS_WRITE_SCOPE = { id: 'band-links-writes' } as const;
@@ -22,6 +22,10 @@ export interface BandLinkCreation {
   readonly url: string;
 }
 
+interface ListSnapshot {
+  readonly previousList: BandLinksListResponse | undefined;
+}
+
 async function throwUnlessSuccessful(
   response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
   label: string,
@@ -37,8 +41,8 @@ async function throwUnlessSuccessful(
 function settleList(
   queryClient: QueryClient,
   rewrite: (bandLinks: readonly BandLinkRecord[]) => BandLinkRecord[],
-): () => void {
-  return writeOptimistically<BandLinksListResponse>(queryClient, bandLinkKeys.list(), (old) => {
+): void {
+  writeKeepingStaleness<BandLinksListResponse>(queryClient, bandLinkKeys.list(), (old) => {
     if (old === undefined) return old;
     return { bandLinks: rewrite(old.bandLinks) };
   });
@@ -47,9 +51,16 @@ function settleList(
 async function writeList(
   queryClient: QueryClient,
   rewrite: (bandLinks: readonly BandLinkRecord[]) => BandLinkRecord[],
-) {
+): Promise<ListSnapshot> {
   await queryClient.cancelQueries({ queryKey: bandLinkKeys.list() });
-  return { undo: settleList(queryClient, rewrite) };
+  const previousList = queryClient.getQueryData<BandLinksListResponse>(bandLinkKeys.list());
+  settleList(queryClient, rewrite);
+  return { previousList };
+}
+
+function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefined): void {
+  if (snapshot?.previousList === undefined) return;
+  writeKeepingStaleness(queryClient, bandLinkKeys.list(), snapshot.previousList);
 }
 
 // @FollowsBlueprint query-module
@@ -79,11 +90,11 @@ export function useAddBandLink() {
     },
     onMutate: async (bandLink) => {
       const optimistic: BandLinkRecord = { ...bandLink, createdAt: new Date().toISOString() };
-      const { undo } = await writeList(queryClient, (bandLinks) => [
+      const snapshot = await writeList(queryClient, (bandLinks) => [
         ...bandLinks.filter((listed) => listed.id !== bandLink.id),
         optimistic,
       ]);
-      return { undo, temporaryId: bandLink.id };
+      return { ...snapshot, temporaryId: bandLink.id };
     },
     onSuccess: (data, _variables, context) => {
       if (!('bandLink' in data)) return;
@@ -91,7 +102,9 @@ export function useAddBandLink() {
         settleTemporaryEntity(bandLinks, context.temporaryId, data.bandLink),
       );
     },
-    onError: (_error, _variables, context) => context?.undo(),
+    onError: (_error, _variables, context) => {
+      restoreList(queryClient, context);
+    },
   });
 }
 
@@ -108,6 +121,8 @@ export function useDeleteBandLink() {
     },
     onMutate: async ({ id }) =>
       await writeList(queryClient, (bandLinks) => bandLinks.filter((link) => link.id !== id)),
-    onError: (_error, _variables, context) => context?.undo(),
+    onError: (_error, _variables, context) => {
+      restoreList(queryClient, context);
+    },
   });
 }

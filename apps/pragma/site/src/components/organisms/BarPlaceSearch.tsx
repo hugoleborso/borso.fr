@@ -9,6 +9,7 @@ import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
 import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
+import { FailureSentence } from '../molecules/FailureSentence';
 
 const DEBOUNCE_MS = 600;
 const SEARCH_INPUT_CLASS = composeClassName(inputVariants(), 'pl-9');
@@ -60,9 +61,9 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           <Input placeholder={t('bars.searchPlaceholder')} className={SEARCH_INPUT_CLASS} />
         </SearchField>
         {search.error === null ? null : (
-          <p className="text-meta text-danger mt-3 mb-0" role="alert">
-            {t('bars.searchFailed')}
-          </p>
+          <FailureSentence error={search.error} className="mt-3">
+            {t('common.searchFailed')}
+          </FailureSentence>
         )}
         {search.isFetching ? (
           <p className="text-meta text-ink-soft italic mt-3 mb-0">{t('common.loading')}</p>

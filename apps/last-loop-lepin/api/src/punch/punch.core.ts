@@ -7,6 +7,7 @@ export type PunchTimingRejectReason = 'race-not-started' | 'race-finished';
 export type PunchRejectReason =
   | PunchTimingRejectReason
   | 'already-punched-this-loop'
+  | 'already-out'
   | 'runner-not-in-race';
 
 export type PunchValidation =

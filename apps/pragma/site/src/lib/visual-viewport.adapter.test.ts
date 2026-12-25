@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SETTLE_DELAY_MS } from './screen-placement.core';
 import {
   BOTTOM_GAP_PROPERTY,
   pinBottomBarsToVisualViewport,
@@ -32,6 +34,7 @@ function readBottomGap(): string {
 
 describe('pinBottomBarsToVisualViewport', () => {
   afterEach(() => {
+    vi.useRealTimers();
     document.documentElement.style.removeProperty(BOTTOM_GAP_PROPERTY);
   });
 
@@ -79,6 +82,30 @@ describe('pinBottomBarsToVisualViewport', () => {
 
     area.offsetTop = 60;
     area.dispatchEvent(new Event('scroll'));
+
+    expect(readBottomGap()).toBe('0px');
+  });
+
+  it('keeps the bars on the layout bottom when the browser reports a negative height', () => {
+    const area = visibleArea(0, SCREEN_HEIGHT);
+    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+
+    area.offsetTop = 186;
+    area.height = -136;
+    area.dispatchEvent(new Event('resize'));
+
+    expect(readBottomGap()).toBe('0px');
+  });
+
+  it('rewrites the gap once the screen settles without announcing its last height', () => {
+    vi.useFakeTimers();
+    const area = visibleArea(0, SCREEN_HEIGHT);
+    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT - KEYBOARD_HEIGHT, area));
+    area.dispatchEvent(new Event('resize'));
+    expect(readBottomGap()).toBe(`-${KEYBOARD_HEIGHT}px`);
+
+    area.height = SCREEN_HEIGHT - KEYBOARD_HEIGHT;
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
     expect(readBottomGap()).toBe('0px');
   });

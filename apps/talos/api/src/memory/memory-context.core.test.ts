@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeContext, type ContextInput, listIndexLines } from './memory-context.core';
+import {
+  composeContext,
+  type ContextInput,
+  contextRowsSchema,
+  listIndexLines,
+} from './memory-context.core';
 
 const NOW = new Date('2026-10-16T06:00:00Z');
 const ENTITY = { kind: 'personne', summary: null, closeness: null, archived: false };
@@ -180,5 +185,41 @@ describe('composeContext', () => {
     expect(markdown).toContain('- [[second-brain/personnes/alice]]');
     expect(markdown).not.toContain('Clara');
     expect(markdown.endsWith('… 1 entrées coupées pour tenir le budget')).toBe(true);
+  });
+});
+
+describe('contextRowsSchema', () => {
+  const ROWS = {
+    preferences: [{ slug: 'preferences/redaction', content: 'Court.' }],
+    focus: [
+      { title: 'Atelier Acme', why: 'date proche', horizon: '2026-10-20' },
+      { title: 'Voyage', why: null, horizon: null },
+    ],
+    todos: [
+      { list: 'work', text: 'Relire', done: false, removed: true, dueDate: '2026-10-18' },
+      { list: 'work', text: 'Payer', done: true, removed: false, dueDate: null },
+    ],
+    commitments: [
+      { slug: 'engagements/devis', status: 'ouvert', action: 'Envoyer', due: '2026-10-20' },
+      { slug: 'engagements/visite', status: 'ouvert', action: null, due: null },
+    ],
+    states: [{ key: 'cursors', value: '{}' }],
+    entities: [
+      { ...ENTITY, slug: 'a', title: 'Alice Martin', summary: 'Amie', closeness: 4 },
+      { ...ENTITY, slug: 'b', title: 'Acme' },
+    ],
+  };
+  const EVENT = { actor: 'pwa', operation: 'todo.add', objectId: 't1', summary: 'Ajout' };
+
+  it('reads the rows the database answers as JSON, instants as dates', () => {
+    const events = [{ ...EVENT, occurredAt: '2026-10-16T06:00:00.123+00:00' }];
+    expect(contextRowsSchema.parse({ ...ROWS, events })).toEqual({
+      ...ROWS,
+      events: [{ ...EVENT, occurredAt: new Date('2026-10-16T06:00:00.123Z') }],
+    });
+  });
+
+  it('refuses an answer that misses one of its lists', () => {
+    expect(contextRowsSchema.safeParse(ROWS).success).toBe(false);
   });
 });

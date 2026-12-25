@@ -39,6 +39,13 @@ describe('hasSentFileToPresignedUrl', () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 403 })));
     expect(await hasSentFileToPresignedUrl(UPLOAD_URL, chartFile())).toBe(false);
   });
+
+  it('rejects as a cut of the network when the transfer never got an answer', async () => {
+    const cut = new TypeError('Failed to fetch');
+    vi.stubGlobal('fetch', () => Promise.reject(cut));
+    const sending = hasSentFileToPresignedUrl(UPLOAD_URL, chartFile());
+    await expect(sending).rejects.toMatchObject({ name: 'NetworkDropError', cause: cut });
+  });
 });
 
 describe('sendFileToPresignedUrl', () => {

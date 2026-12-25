@@ -275,7 +275,8 @@ output files, which the CDK construct does not emit. The upper bound for the
 AWS SDK part is measured: stubbing every client takes the import from 298 ms
 to 227 ms locally.
 
-**5. Cache `getAppConfig()`.** `apps/pragma/api/src/auth/auth.service.ts` reads
+**5. Cache `getAppConfig()`.** Done another way on 2026-12-22: only a
+refused request reads it. `apps/pragma/api/src/auth/auth.service.ts` read
 it from the database on every gated request. It returns a singleton row that
 changes only on a password rotation. A warm-path win.
 

@@ -1,15 +1,20 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import type { JSX } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   type FetchStub,
+  flushTasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { memberKeys } from '../../lib/queries/members.queries';
 import { SessionDetailPage } from './SessionDetailPage';
 
 const CONCERT = {
@@ -113,9 +118,11 @@ function answerSessionApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-function renderSessionPage(search = ''): void {
+function renderSessionPage(search = ''): QueryClient {
+  const queryClient = createIsolatedQueryClient();
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT.id}${search}`]}>
         <Routes>
           <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
@@ -123,6 +130,7 @@ function renderSessionPage(search = ''): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 function readCheckboxLabel(checkbox: HTMLElement): string {
@@ -161,6 +169,31 @@ describe('the concert page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Attach an existing setlist' }));
     const chooser = await screen.findByRole('dialog', { name: 'Attach a setlist' });
     expect(await within(chooser).findByText('Encores')).toBeTruthy();
+  });
+
+  it('keeps the page and the sheet open over it while a failed read tries again', async () => {
+    const answers = [new Response(null, { status: 400 })];
+    stub?.restore();
+    stub = stubFetch(async (request) => {
+      if (new URL(request.url).pathname !== '/api/members') return answerSessionApi(request);
+      return answers.shift() ?? (await new Promise<Response>(() => undefined));
+    });
+    const queryClient = renderSessionPage();
+    await screen.findByText('The latest data could not be loaded. Check the connection.');
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach an existing setlist' }));
+    await screen.findByRole('dialog', { name: 'Attach a setlist' });
+
+    void queryClient.refetchQueries({ queryKey: memberKeys.list() });
+    await waitFor(() =>
+      expect(queryClient.getQueryState(memberKeys.list())?.fetchStatus).toBe('fetching'),
+    );
+    await flushTasks();
+
+    expect(screen.queryByText('Loading…')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Attach a setlist' })).toBeTruthy();
+    expect(
+      screen.getAllByText('The latest data could not be loaded. Check the connection.'),
+    ).toHaveLength(1);
   });
 
   it('keeps a visible secondary Add a setlist once the session has one', async () => {
@@ -303,6 +336,23 @@ describe('the concert page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('tab', { name: 'Details' }).getAttribute('aria-selected')).toBe('true');
   });
+
+  it('says refused concert details in a sentence', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'GET'
+          ? answerSessionApi(request)
+          : jsonResponse({ error: 'refused' }, 400),
+      ),
+    );
+    renderSessionPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+  });
 });
 
 const PRACTICE = {
@@ -360,7 +410,6 @@ const CONCERT_SETLISTS = [
     sessionIds: [],
   },
 ];
-const NEW_PRACTICE_SETLIST_ID = '12345678-8888-4888-8888-888888888888';
 const OWN_PRACTICE_SETLIST = {
   id: '23456789-9999-4999-8999-999999999999',
   name: 'Practice',
@@ -401,6 +450,12 @@ interface RecordedWrite {
   readonly body: unknown;
 }
 
+const createdSetlistSchema = z.object({ id: z.string() });
+
+function readChosenSetlistId(body: unknown): string {
+  return createdSetlistSchema.parse(body).id;
+}
+
 function answerPracticeApi(writes: RecordedWrite[]) {
   return async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
@@ -408,7 +463,7 @@ function answerPracticeApi(writes: RecordedWrite[]) {
       const body: unknown = request.method === 'DELETE' ? null : await request.json();
       writes.push({ method: request.method, pathname, body });
       if (pathname === '/api/setlists') {
-        return jsonResponse({ setlist: { id: NEW_PRACTICE_SETLIST_ID, name: 'Practice' } }, 201);
+        return jsonResponse({ setlist: { id: readChosenSetlistId(body), name: 'Practice' } }, 201);
       }
       return jsonResponse({ entries: [] }, 201);
     }
@@ -439,6 +494,7 @@ function ShownAddress(): JSX.Element {
 function renderPracticePage(search = ''): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}${search}`]}>
         <Routes>
           <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
@@ -495,15 +551,15 @@ describe('the practice page', () => {
     practiceSetlists.current = [SHARED_CONCERT_SETLIST];
     renderPracticePage();
     fireEvent.click(await screen.findByRole('button', { name: 'Order songs' }));
-    expect((await screen.findByTestId('address')).textContent).toBe(
-      `/setlists/${NEW_PRACTICE_SETLIST_ID}/order?back=%2Fsessions%2F${PRACTICE.id}`,
-    );
+    const address = (await screen.findByTestId('address')).textContent;
+    const newSetlistId = readChosenSetlistId(writes[0]?.body);
+    expect(address).toBe(`/setlists/${newSetlistId}/order?back=%2Fsessions%2F${PRACTICE.id}`);
     expect(writes).toEqual([
       expect.objectContaining({ method: 'POST', pathname: '/api/setlists' }),
       {
         method: 'POST',
-        pathname: `/api/setlists/${NEW_PRACTICE_SETLIST_ID}/entries/batch`,
-        body: { songIds: ['s3', 's2'] },
+        pathname: `/api/setlists/${newSetlistId}/entries/batch`,
+        body: { songIds: ['s3', 's2'], entryIds: [expect.any(String), expect.any(String)] },
       },
       {
         method: 'DELETE',
@@ -569,8 +625,8 @@ describe('the practice page', () => {
     });
     expect(writes[1]).toEqual({
       method: 'POST',
-      pathname: `/api/setlists/${NEW_PRACTICE_SETLIST_ID}/entries/batch`,
-      body: { songIds: ['s3'] },
+      pathname: `/api/setlists/${readChosenSetlistId(writes[0]?.body)}/entries/batch`,
+      body: { songIds: ['s3'], entryIds: [expect.any(String)] },
     });
   });
 

@@ -8,6 +8,8 @@ import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { LONGEST_RUN_MILLISECONDS } from '../../api/src/memory/memory-changes-response.core.js';
 import { RESTORE_DRILL_FUNCTION_NAME, TalosRestoreDrill } from '../lib/constructs/restore-drill.js';
 import { buildTalosAppStack } from '../lib/stack.js';
 
@@ -134,6 +136,15 @@ describe('talos app stack', () => {
     );
   });
 
+  it('takes a batch for running until after the api that ran it was stopped', () => {
+    const [timeoutSeconds] = Object.values(
+      synthAppStack().findResources('AWS::Lambda::Function', {
+        Properties: { FunctionName: 'talos-prod-api' },
+      }),
+    ).map((api) => z.object({ Timeout: z.number() }).parse(api.Properties).Timeout);
+    expect(LONGEST_RUN_MILLISECONDS).toBeGreaterThan((timeoutSeconds ?? Infinity) * 1_000);
+  });
+
   it('lets the api connect to the talos cluster as its stage role, never as admin', () => {
     const template = synthAppStack();
     template.hasResourceProperties(
@@ -204,7 +215,7 @@ describe('talos app stack', () => {
     });
   });
 
-  it('runs the export every Sunday at 02:00 UTC against the production api', () => {
+  it('runs the export every Sunday at 02:00 UTC against the production api, its failures reported to Sentry', () => {
     const template = synthAppStack();
     template.hasResourceProperties('AWS::Events::Rule', {
       ScheduleExpression: 'cron(0 2 ? * SUN *)',
@@ -214,8 +225,10 @@ describe('talos app stack', () => {
       Match.objectLike({
         Environment: {
           Variables: Match.objectLike({
-            EXPORT_URL: 'https://talos.borso.fr/api/agent/export',
+            EXPORT_URL: 'https://talos.borso.fr/api/agent/export/page',
             AGENT_TOKEN_PARAMETER: '/talos/agent-token-build',
+            SENTRY_DSN: ERROR_REPORTING_DSN,
+            SENTRY_RELEASE: RELEASE,
           }),
         },
       }),

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,6 +9,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { FailureNotice } from './FailureNotice';
 import { BandLinksSection } from './BandLinksSection';
 
 const PHOTOS = {
@@ -49,6 +51,7 @@ function stubBandLinksApi(): FetchStub {
 function renderSection(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <BandLinksSection pinnedArea={null} />
     </QueryClientProvider>,
   );
@@ -137,5 +140,33 @@ describe('BandLinksSection', () => {
     expect(deletion === undefined ? null : new URL(deletion.url).pathname).toBe(
       `${BAND_LINKS_PATH}/${PHOTOS.id}`,
     );
+  });
+
+  it('sends a refused link again under the same id, and drops the sentence once it is saved', async () => {
+    const sentIds: string[] = [];
+    const stub = stubFetch(async (request) => {
+      if (request.method === 'GET') return jsonResponse({ bandLinks: [PHOTOS] });
+      const body: unknown = await request.clone().json();
+      if (!isBandLinkBody(body)) return jsonResponse({ error: 'bad-body' }, 400);
+      sentIds.push(body.id);
+      return sentIds.length === 1
+        ? jsonResponse({ error: 'refused' }, 422)
+        : jsonResponse({ bandLink: { ...body, createdAt: PHOTOS.createdAt } }, 201);
+    });
+    activeStubs.push(stub);
+    renderSection();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
+    const sheet = screen.getByRole('dialog');
+    fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Videos' } });
+    fireEvent.change(within(sheet).getByLabelText('Address'), {
+      target: { value: VIDEOS_ADDRESS },
+    });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(sentIds).toHaveLength(2);
+    expect(new Set(sentIds).size).toBe(1);
   });
 });

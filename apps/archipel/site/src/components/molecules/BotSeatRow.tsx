@@ -43,20 +43,17 @@ export function BotSeatRow({
 }: BotSeatRowProps) {
   const paint = paintPlayerColour(colour);
   return (
-    <li
-      className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2"
-      style={{ borderLeft: `5px solid ${paint.body}` }}
-    >
+    <li className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2 pl-2.5">
       <button
         type="button"
         aria-label={toggleLabel}
         onClick={onToggleBot}
-        className="pressable ml-1.5 shrink-0"
+        className="pressable shrink-0"
       >
         {level === null ? (
-          <span className="border-parchment-edge text-ink-soft inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed">
+          <ColourDisc fill={paint.body} ink={paint.ink} size={40} isDashed>
             <GameIcon concept="ui.add-seat" size={20} />
-          </span>
+          </ColourDisc>
         ) : (
           <ColourDisc fill={paint.body} ink={paint.ink} size={40} isDashed>
             <GameIcon concept="marker.bot" size={22} />

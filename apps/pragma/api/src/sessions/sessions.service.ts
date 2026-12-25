@@ -103,17 +103,15 @@ export async function createSession(
   const values = buildSessionInsertShape(input);
   const preparedConcertId = values.kind === 'practice' ? values.preparedConcertId : null;
   addWideEventFields({ 'session.kind': values.kind });
-  const outcome = await runInOneSessionTransaction(
-    async (executor): Promise<SessionCreateOutcome> => {
-      const isConcertMissing = await isPreparedConcertMissingWithin(executor, preparedConcertId);
-      if (isConcertMissing) return { kind: 'session-not-found' };
-      return { kind: 'ok', session: await insertSessionWithin(executor, values) };
-    },
-  );
-  if (outcome.kind !== 'ok') return outcome;
-  addWideEventFields({ 'session.id': outcome.session.id });
-  await notifySessionWritten('session-created', outcome.session, actor);
-  return outcome;
+  const written = await runInOneSessionTransaction(async (executor) => {
+    const isConcertMissing = await isPreparedConcertMissingWithin(executor, preparedConcertId);
+    return isConcertMissing ? null : await insertSessionWithin(executor, values, input.id);
+  });
+  if (written === null) return { kind: 'session-not-found' };
+  const { row: session, isNew } = written;
+  addWideEventFields({ 'session.id': session.id });
+  if (isNew) await notifySessionWritten('session-created', session, actor);
+  return { kind: 'ok', session };
 }
 
 // @FollowsBlueprint service-crud-update

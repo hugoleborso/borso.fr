@@ -1,10 +1,11 @@
 /** @Feature bars */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const BARS_WRITE_SCOPE = { id: 'bars-writes' } as const;
 
@@ -17,7 +18,7 @@ export const barKeys = {
 
 type BarsListResponse = InferResponseType<typeof api.api.bars.$get>;
 type BarRow = BarsListResponse['bars'][number];
-type BarCreateVariables = Parameters<typeof api.api.bars.$post>[0]['json'];
+type BarCreateVariables = Identified<Parameters<typeof api.api.bars.$post>[0]['json']>;
 type BarUpdateVariables = { id: string } & Parameters<
   (typeof api.api.bars)[':id']['$put']
 >[0]['json'];
@@ -88,8 +89,9 @@ export function useCreateBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const temporaryId = crypto.randomUUID();
-      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
+      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
+      const temporaryId = variables.id;
+      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         const inserted = buildOptimisticBar(temporaryId, variables);
         const next = [...old.bars, inserted].toSorted((left, right) =>
@@ -97,7 +99,7 @@ export function useCreateBar() {
         );
         return { bars: next };
       });
-      return { undo, temporaryId };
+      return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
       writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
@@ -105,7 +107,11 @@ export function useCreateBar() {
         return { bars: settleTemporaryEntity(old.bars, context.temporaryId, data.bar) };
       });
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
+      }
+    },
   });
 }
 
@@ -127,14 +133,15 @@ export function useUpdateBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
+      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
       const { id, ...patch } = variables;
-      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
+      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
         return {
           bars: replaceEntityById(old.bars, id, (bar) => ({ ...bar, ...patch })),
         };
       });
-      return { undo };
+      return { previousList };
     },
     onSuccess: ({ bar: savedBar }) => {
       writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
@@ -142,7 +149,18 @@ export function useUpdateBar() {
         return { bars: replaceEntityById(old.bars, savedBar.id, () => savedBar) };
       });
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
+      }
+    },
+  });
+}
+
+function dropBarFromList(queryClient: QueryClient, barId: string): void {
+  writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
+    if (old === undefined) return old;
+    return { bars: old.bars.filter((bar) => bar.id !== barId) };
   });
 }
 
@@ -160,12 +178,17 @@ export function useDeleteBar() {
     onMutate: async (variables) => {
       const listKey = barKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<BarsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return { bars: old.bars.filter((bar) => bar.id !== variables.id) };
-      });
-      return { undo };
+      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
+      dropBarFromList(queryClient, variables.id);
+      return { previousList };
     },
-    onError: (_err, _vars, context) => context?.undo(),
+    onSuccess: (_deleted, variables) => {
+      dropBarFromList(queryClient, variables.id);
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousList !== undefined) {
+        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
+      }
+    },
   });
 }

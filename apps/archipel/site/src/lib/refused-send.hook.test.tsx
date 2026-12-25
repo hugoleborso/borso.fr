@@ -1,9 +1,13 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REFUSAL_SHOWN_MILLISECONDS } from './log-order.core';
 import type { PlayOutcome } from './queries/game.queries';
 import { type PlaySender, useRefusedSend } from './refused-send.hook';
+import { playTableSounds } from './table-sound.adapter';
+
+vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
 
 type Play = PlaySender;
 
@@ -56,6 +60,7 @@ function readText(testId: string): string | null {
 describe('useRefusedSend', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.mocked(playTableSounds).mockClear();
   });
   afterEach(() => {
     cleanup();
@@ -69,6 +74,7 @@ describe('useRefusedSend', () => {
       screen.getByText('send').click();
     });
     expect(readText('live')).toBe('spot-taken@8');
+    expect(vi.mocked(playTableSounds).mock.calls).toStrictEqual([[['refused']]]);
     act(() => {
       vi.advanceTimersByTime(REFUSAL_SHOWN_MILLISECONDS - 1);
     });
@@ -115,6 +121,7 @@ describe('useRefusedSend', () => {
     });
     expect(readText('refusals')).toBe('');
     expect(readText('live')).toBe('none');
+    expect(vi.mocked(playTableSounds)).not.toHaveBeenCalled();
   });
 
   it('sends the action with the revision on screen, and calls back once it is applied', () => {

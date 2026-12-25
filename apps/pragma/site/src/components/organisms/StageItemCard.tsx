@@ -47,7 +47,7 @@ interface DetailProps {
 }
 
 const FIELD_CLASS =
-  'flex min-w-0 flex-col gap-1 [@media(height<38rem)]:flex-row [@media(height<38rem)]:items-center [@media(height<38rem)]:gap-2';
+  'flex min-w-0 flex-col gap-1 short-screen:flex-row short-screen:items-center short-screen:gap-2';
 const NAME_CLASS_BY_SIZE = {
   regular: 'text-title',
   long: 'text-body leading-tight font-medium',
@@ -60,11 +60,11 @@ const ROW_CLASS_BY_SIZE = {
 } as const satisfies Readonly<Record<TitleSize, string>>;
 const CONNECTED_ROW_CLASS =
   'relative isolate flex items-center gap-3 border-b border-rule ' +
-  '[@media(height<38rem)]:grid [@media(height<38rem)]:overflow-clip [@media(height<38rem)]:min-h-11 [@media(height<38rem)]:grid-cols-[minmax(0,1fr)_auto] [@media(height<38rem)]:content-center [@media(height<38rem)]:gap-y-0';
+  'short-screen:grid short-screen:overflow-clip short-screen:min-h-11 short-screen:grid-cols-[minmax(0,1fr)_auto] short-screen:content-center short-screen:gap-y-0';
 const CONNECTED_DETAIL_CLASS =
-  'max-w-2/5 text-meta text-ink-soft [@media(height<38rem)]:row-start-2 [@media(height<38rem)]:leading-tight [@media(height<38rem)]:max-w-none';
+  'max-w-2/5 text-meta text-ink-soft short-screen:row-start-2 short-screen:leading-tight short-screen:max-w-none';
 const CONNECTED_CHEVRON_CLASS =
-  'shrink-0 text-ink-faint [@media(height<38rem)]:col-start-2 [@media(height<38rem)]:row-span-2 [@media(height<38rem)]:row-start-1';
+  'shrink-0 text-ink-faint short-screen:col-start-2 short-screen:row-span-2 short-screen:row-start-1';
 const FIELD_LABEL_CLASS =
   'text-label whitespace-nowrap font-medium tracking-wider uppercase text-ink-soft';
 
@@ -109,10 +109,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
     </div>
   );
   return (
-    <article
-      aria-label={item.label}
-      className="flex min-h-0 flex-col gap-2 [@media(height<38rem)]:gap-1"
-    >
+    <article aria-label={item.label} className="flex min-h-0 flex-col gap-2 short-screen:gap-1">
       {isOverStage ? (
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1 pt-1.5">{name}</div>
@@ -151,7 +148,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
         </div>
       )}
       {isFixed ? null : (
-        <div className="grid grid-cols-2 gap-3 border-y border-rule py-2 [@media(height<38rem)]:grid-cols-[minmax(0,1fr)_auto] [@media(height<38rem)]:py-1">
+        <div className="grid grid-cols-2 gap-3 border-y border-rule py-2 short-screen:grid-cols-[minmax(0,1fr)_auto] short-screen:py-1">
           <div className={FIELD_CLASS}>
             <span aria-hidden="true" className={FIELD_LABEL_CLASS}>
               {t('gear.holderLegend')}
@@ -196,7 +193,7 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
                   isChevronShown={false}
                   isCoveringItsRow
                   onClick={() => props.onSelect(connected.id)}
-                  className="min-w-0 flex-1 [@media(height<38rem)]:min-h-0"
+                  className="min-w-0 flex-1 short-screen:min-h-0"
                 >
                   <span
                     className={composeClassName(

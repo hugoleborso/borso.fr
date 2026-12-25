@@ -16,16 +16,15 @@ import {
   findTodo,
   findVerb,
   listCommitments,
-  listDocumentsUnder,
   listFactsOf,
   listFocusItems,
   listRecentEvents,
   listRelations,
   listStates,
-  listTableRows,
   listTodos,
   listVerbs,
 } from './memory.repository';
+import { listTableRowsAfter } from './memory-export.repository';
 import { findDraft } from './memory-drafts.repository';
 import {
   searchCommitments,
@@ -36,7 +35,7 @@ import {
 } from './memory-search.repository';
 import {
   didInsertCitation,
-  insertChangeBatch,
+  didClaimChangeBatch,
   insertEntity,
   insertEvent,
   insertFact,
@@ -206,7 +205,6 @@ describe('memory write repository', () => {
     expect((await findJournalEntry(database, 'journal/2026-10-08'))?.kind).toBe('daily');
     expect((await searchJournalEntries('%2026-10-08%', 5)).length).toBe(1);
     expect((await findDocument(database, 'preferences/redaction'))?.content).toBe('Court.');
-    expect((await listDocumentsUnder('preferences/')).length).toBe(1);
     expect((await searchDocuments('%court%', 5)).length).toBe(1);
     expect((await findState(database, 'cutover'))?.value).toBe('"database"');
     expect((await listStates(['cutover', 'cursors'])).length).toBe(1);
@@ -224,15 +222,17 @@ describe('memory write repository', () => {
         summary: 'test',
       });
     }
-    await insertChangeBatch(database, {
+    const batch = {
       idempotencyKey: 'nuit-1',
       actor: 'routine:nuit',
       appliedAt: NOW,
       result: '{}',
-    });
+    };
+    expect(await didClaimChangeBatch(database, batch)).toBe(true);
+    expect(await didClaimChangeBatch(database, { ...batch, actor: 'pwa' })).toBe(false);
     expect((await listRecentEvents(1)).map((event) => event.objectId)).toEqual(['cle-2']);
     expect((await findChangeBatch('nuit-1'))?.actor).toBe('routine:nuit');
     expect(await findChangeBatch('nuit-2')).toBeNull();
-    expect((await listTableRows('memory_event')).length).toBe(2);
+    expect((await listTableRowsAfter('memory_event', [], 10)).length).toBe(2);
   });
 });

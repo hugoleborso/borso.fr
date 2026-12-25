@@ -10,6 +10,7 @@ import {
 } from './setlist-break.core';
 import {
   deleteBreakWithin,
+  findBreakWithin,
   insertBreakWithin,
   listBreaks,
   type SetlistBreakRow,
@@ -42,7 +43,8 @@ export async function getBreaks(setlistId: string): Promise<SetlistBreakView[]> 
 export type InsertBreakOutcome =
   | { kind: 'ok'; setlistBreak: SetlistBreakRow; breaks: SetlistBreakView[] }
   | { kind: 'not-found' }
-  | { kind: 'entry-not-found' };
+  | { kind: 'entry-not-found' }
+  | { kind: 'id-taken' };
 
 // @FollowsBlueprint service-crud-update
 export async function insertBreak(
@@ -51,15 +53,25 @@ export async function insertBreak(
   actor: WriteActor,
 ): Promise<InsertBreakOutcome> {
   addWideEventFields({ 'setlist.id': setlistId, 'setlist_entry.id': input.afterEntryId });
-  const outcome = await runInOneSetlistTransaction(
-    async (executor): Promise<InsertBreakOutcome> => {
+  const { outcome, isNewBreak } = await runInOneSetlistTransaction(
+    async (executor): Promise<{ outcome: InsertBreakOutcome; isNewBreak: boolean }> => {
       const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
-      if (!isSetlistClaimed) return { kind: 'not-found' };
+      if (!isSetlistClaimed) return { outcome: { kind: 'not-found' }, isNewBreak: false };
+      const breakId = input.id ?? randomUUID();
+      const known = await findBreakWithin(executor, breakId);
+      if (known !== null) {
+        const isOfThisSetlist = known.setlistId === setlistId;
+        return {
+          outcome: isOfThisSetlist
+            ? { kind: 'ok', setlistBreak: known, breaks: [] }
+            : { kind: 'id-taken' },
+          isNewBreak: false,
+        };
+      }
       const runningOrder = await listItemsWithin(executor, setlistId);
-      const breakId = randomUUID();
       const itemIds = runningOrder.map((item) => item.id);
       const orderedIds = placeBreakAfter(itemIds, input.afterEntryId, breakId);
-      if (orderedIds === null) return { kind: 'entry-not-found' };
+      if (orderedIds === null) return { outcome: { kind: 'entry-not-found' }, isNewBreak: false };
       const setlistBreak = await insertBreakWithin(executor, {
         id: breakId,
         setlistId,
@@ -69,11 +81,11 @@ export async function insertBreak(
       const placed: SetlistItem = { id: breakId, kind: 'break', position: setlistBreak.position };
       await writeItemOrderWithin(executor, [...runningOrder, placed], orderedIds);
       addWideEventFields({ 'setlist_break.id': breakId });
-      return { kind: 'ok', setlistBreak, breaks: [] };
+      return { outcome: { kind: 'ok', setlistBreak, breaks: [] }, isNewBreak: true };
     },
   );
   if (outcome.kind !== 'ok') return outcome;
-  await notifySetlistChangedById(setlistId, actor);
+  if (isNewBreak) await notifySetlistChangedById(setlistId, actor);
   return { ...outcome, breaks: await getBreaks(setlistId) };
 }
 

@@ -1,12 +1,15 @@
 import { BAR_STATUSES, type BarStatus, type ConcertMood } from '@domain/bar-profile.core';
 /** @Feature bars */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import {
@@ -18,17 +21,21 @@ import { BarsList, type BarsListRow } from '../../components/organisms/BarsList'
 import { didCopyTextToClipboard } from '../../lib/clipboard.adapter';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { useOutreachTemplate } from '../../lib/queries/outreach.queries';
+import { useOutreachTemplate, useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { BarPlaceSearch } from '../../components/organisms/BarPlaceSearch';
 import { OutreachTemplateAction } from '../../components/organisms/OutreachTemplateAction';
-import { renderOutreachMessage, selectOutreachTemplate } from './outreach-message.core';
+import {
+  renderOutreachMessage,
+  selectOutreachTemplate,
+  type OutreachSignature,
+} from './outreach-message.core';
 import {
   useBarsList,
   useCreateBar,
   useDeleteBar,
   useUpdateBar,
 } from '../../lib/queries/bars.queries';
-import { BarForm, type BarOwnerOption } from '../../components/organisms/BarForm';
+import { BarForm } from '../../components/organisms/BarForm';
 import {
   BAR_STATUS_KEY,
   CONCERT_MOOD_KEY,
@@ -51,13 +58,13 @@ import {
   selectFormAfterDeletion,
   selectFormForBar,
   addMoodLabelToCards,
-  selectOwnerName,
+  selectOwnerLabel,
   selectVisibleBarsView,
   sortBarsByName,
 } from './bars-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_BARS: readonly BarRow[] = [];
-const NO_OWNERS: readonly BarOwnerOption[] = [];
 
 // @FollowsBlueprint route-list-page
 export function BarsPage(): JSX.Element {
@@ -66,7 +73,7 @@ export function BarsPage(): JSX.Element {
   const [formInitial, setFormInitial] = useState<BarFormInitial | null>(null);
   const [writeCount, setWriteCount] = useState<number>(0);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const [writeFailure, setWriteFailure] = useState<string | null>(null);
+  const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const isNarrow = useIsMediaQueryMatching(BREAKPOINT_BELOW_LG);
   const barsQuery = useBarsList();
   const membersQuery = useMembersList();
@@ -74,18 +81,18 @@ export function BarsPage(): JSX.Element {
   const outreachTemplateQuery = useOutreachTemplate();
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
   const createBar = useCreateBar();
+  const newBar = useNewRecordId();
   const updateBar = useUpdateBar();
   const deleteBar = useDeleteBar();
+  const saveTemplate = useSaveOutreachTemplate();
 
   const bars = useMemo<readonly BarRow[]>(() => barsQuery.data?.bars ?? NO_BARS, [barsQuery.data]);
   const sortedBars = useMemo(() => sortBarsByName(bars), [bars]);
-  const owners = useMemo<readonly BarOwnerOption[]>(
-    () => membersQuery.data?.members ?? NO_OWNERS,
-    [membersQuery.data],
-  );
+  const owners = membersQuery.data?.members;
   const ownerNameOf = useCallback(
-    (bar: BarRow): string | null => selectOwnerName(owners, bar.ownerMemberId),
-    [owners],
+    (bar: BarRow): string | null =>
+      selectOwnerLabel(owners, bar.ownerMemberId, t('bars.ownerNone')),
+    [owners, t],
   );
 
   const moodLabelOf = useCallback(
@@ -103,9 +110,6 @@ export function BarsPage(): JSX.Element {
     [kanbanCardsByStatus, moodLabelOf],
   );
 
-  const queryError = barsQuery.error === null ? null : t('common.loadFailed');
-  const pageError = formInitial === null ? (writeFailure ?? queryError) : null;
-
   const listRows = useMemo<BarsListRow[]>(
     () =>
       sortedBars.map((bar) => ({
@@ -122,67 +126,61 @@ export function BarsPage(): JSX.Element {
   );
 
   const isPlaceSearchShown = formInitial !== null && isPlaceSearchOffered(formInitial);
-  const template = selectOutreachTemplate(
-    outreachTemplateQuery.data?.body ?? null,
-    t('bars.outreachDefaultTemplate'),
-  );
+  const template =
+    outreachTemplateQuery.data === undefined
+      ? null
+      : selectOutreachTemplate(outreachTemplateQuery.data.body, t('bars.outreachDefaultTemplate'));
+  const sender = signedInMember.data;
 
-  const copyMessageForBar = async (barName: string): Promise<void> => {
-    const message = renderOutreachMessage(template, {
+  const copyMessageForBar = async (
+    body: string,
+    contact: Pick<OutreachSignature, 'phone' | 'email'> | null,
+    barName: string,
+  ): Promise<void> => {
+    const message = renderOutreachMessage(body, {
       barName,
-      phone: signedInMember.data?.phone ?? null,
-      email: signedInMember.data?.email ?? null,
+      phone: contact?.phone ?? null,
+      email: contact?.email ?? null,
     });
     const isCopied = await didCopyTextToClipboard(message);
     setCopyMessage(isCopied ? t('bars.outreachCopied') : t('bars.outreachCopyFailed'));
   };
 
-  const reportError = (): void => {
-    setWriteFailure(t('gear.writeFailed'));
-  };
-
-  const openForm = (initial: BarFormInitial): void => {
-    setWriteFailure(null);
-    setFormInitial({ ...initial });
-  };
-
-  const showSaved = (): void => {
-    setFormInitial((current) => (current === formInitial ? null : current));
-  };
-
   const saveBar = (id: string | null, payload: BarFormSubmitPayload): void => {
-    setWriteFailure(null);
+    const followUp = {
+      onSaved: () => {
+        newBar.renew();
+        setFormInitial(null);
+        setWriteCount((current) => current + 1);
+      },
+      onError: () => undefined,
+    };
     applyBarWriteIntent(selectBarWriteIntent(id, payload), {
       skip: (): void => undefined,
-      create: (input) => void createBar.mutateAsync(input).then(showSaved, reportError),
-      update: (input) => void updateBar.mutateAsync(input).then(showSaved, reportError),
+      create: (input) =>
+        followSaving(lockFormDuring(createBar.mutateAsync({ id: newBar.id, ...input })), followUp),
+      update: (input) => followSaving(updateBar.mutateAsync(input), followUp),
     });
   };
 
   const removeBar = (barId: string): void => {
-    setWriteFailure(null);
-    deleteBar
-      .mutateAsync({ id: barId })
-      .then(
-        () =>
-          setFormInitial((current) =>
-            current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
-          ),
-        reportError,
-      );
+    followSaving(deleteBar.mutateAsync({ id: barId }), {
+      onSaved: () =>
+        setFormInitial((current) =>
+          current === null ? null : selectFormAfterDeletion(current, barId, BLANK_BAR_FORM),
+        ),
+      onError: () => undefined,
+    });
   };
 
   const openBar = (barId: string): void => {
-    openForm(selectFormForBar(bars, barId, BLANK_BAR_FORM));
+    setFormInitial(selectFormForBar(bars, barId, BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
     const dropByIntent = {
       ignore: (): void => undefined,
-      move: (): void => {
-        setWriteFailure(null);
-        updateBar.mutateAsync({ id: draggedId, status }).catch(reportError);
-      },
+      move: (): void => updateBar.mutate({ id: draggedId, status }),
     } as const;
     dropByIntent[selectDragDropIntent(draggedId)]();
   };
@@ -219,7 +217,14 @@ export function BarsPage(): JSX.Element {
         title={t('bars.title')}
         actions={
           <>
-            <OutreachTemplateAction template={template} />
+            {template === null ? null : (
+              <OutreachTemplateAction
+                template={template}
+                isOpen={isTemplateOpen}
+                onOpenChange={setIsTemplateOpen}
+                saving={saveTemplate}
+              />
+            )}
             <SectionTabs
               label={t('bars.title')}
               tabs={[
@@ -234,25 +239,19 @@ export function BarsPage(): JSX.Element {
         }
       />
 
-      {pageError === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {pageError}
-        </p>
-      )}
-      {barsQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : null}
-
       {copyMessage === null ? null : <p className="text-meta text-ink-soft mb-3">{copyMessage}</p>}
-      {panelByView[visibleView]}
+      <ReadStatus outcome={selectReadOutcome([barsQuery])}>{panelByView[visibleView]}</ReadStatus>
       {formInitial === null ? null : (
         <BarForm
           key={buildBarFormKey(formInitial, writeCount)}
           initial={formInitial}
           owners={owners}
-          failure={writeFailure}
           copyMessageLabel={t('bars.outreachCopy')}
-          onCopyMessage={(barName) => void copyMessageForBar(barName)}
+          onCopyMessage={
+            template === null || sender === undefined
+              ? null
+              : (barName) => void copyMessageForBar(template, sender, barName)
+          }
           onSubmit={saveBar}
           onCancel={() => setFormInitial(null)}
           placeSearch={
@@ -279,7 +278,15 @@ export function BarsPage(): JSX.Element {
         />
       )}
       <BottomActions>
-        <Button variant="primary" size="lg" icon="plus" onClick={() => openForm(BLANK_BAR_FORM)}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon="plus"
+          onClick={() => {
+            newBar.renew();
+            setFormInitial(BLANK_BAR_FORM);
+          }}
+        >
           {t('bars.newBar')}
         </Button>
       </BottomActions>

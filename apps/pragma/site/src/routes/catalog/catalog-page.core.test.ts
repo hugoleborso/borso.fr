@@ -167,12 +167,12 @@ describe('selectSongsToLearn', () => {
 });
 
 describe('describeSongToLearn', () => {
-  const instrumentsById = new Map([
-    ['bass', { id: 'bass', name: 'Bass', icon: 'bass' as const }],
-    ['voice', { id: 'voice', name: 'Voice', icon: 'mic-vocal' as const }],
-    ['backing', { id: 'backing', name: 'Backing vocals', icon: 'mic-vocal' as const }],
-    ['other', { id: 'other', name: 'Kazoo', icon: 'music' as const }],
-  ]);
+  const instrumentsById = {
+    bass: { id: 'bass', name: 'Bass', icon: 'bass' as const },
+    voice: { id: 'voice', name: 'Voice', icon: 'mic-vocal' as const },
+    backing: { id: 'backing', name: 'Backing vocals', icon: 'mic-vocal' as const },
+    other: { id: 'other', name: 'Kazoo', icon: 'music' as const },
+  };
 
   it('draws each instrument as its glyph, named for a screen reader, then the lowest score', () => {
     expect(

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { measureBytes } from './memory-text.core';
 
 export const DEFAULT_CONTEXT_BUDGET_BYTES = 80_000;
@@ -5,48 +6,57 @@ const SUMMARY_LIMIT = 80;
 const ELLIPSIS = '…';
 const UNSCORED_SORT_RANK = -1;
 
-export interface ContextDocument {
-  readonly slug: string;
-  readonly content: string;
-}
+export const contextRowsSchema = z.object({
+  preferences: z.array(z.object({ slug: z.string(), content: z.string() })),
+  focus: z.array(
+    z.object({ title: z.string(), why: z.string().nullable(), horizon: z.string().nullable() }),
+  ),
+  todos: z.array(
+    z.object({
+      list: z.string(),
+      text: z.string(),
+      done: z.boolean(),
+      removed: z.boolean(),
+      dueDate: z.string().nullable(),
+    }),
+  ),
+  commitments: z.array(
+    z.object({
+      slug: z.string(),
+      status: z.string(),
+      action: z.string().nullable(),
+      due: z.string().nullable(),
+    }),
+  ),
+  states: z.array(z.object({ key: z.string(), value: z.string() })),
+  entities: z.array(
+    z.object({
+      slug: z.string(),
+      kind: z.string(),
+      title: z.string(),
+      summary: z.string().nullable(),
+      closeness: z.number().nullable(),
+      archived: z.boolean(),
+    }),
+  ),
+  events: z.array(
+    z.object({
+      occurredAt: z.coerce.date(),
+      actor: z.string(),
+      operation: z.string(),
+      objectId: z.string(),
+      summary: z.string(),
+    }),
+  ),
+});
 
-export interface ContextFocusItem {
-  readonly title: string;
-  readonly why: string | null;
-  readonly horizon: string | null;
-}
-
-export interface ContextTodo {
-  readonly list: string;
-  readonly text: string;
-  readonly done: boolean;
-  readonly removed: boolean;
-  readonly dueDate: string | null;
-}
-
-export interface ContextCommitment {
-  readonly slug: string;
-  readonly status: string;
-  readonly action: string | null;
-  readonly due: string | null;
-}
-
-export interface ContextEvent {
-  readonly occurredAt: Date;
-  readonly actor: string;
-  readonly operation: string;
-  readonly objectId: string;
-  readonly summary: string;
-}
-
-export interface ContextEntity {
-  readonly slug: string;
-  readonly kind: string;
-  readonly title: string;
-  readonly summary: string | null;
-  readonly closeness: number | null;
-  readonly archived: boolean;
-}
+export type ContextRows = z.infer<typeof contextRowsSchema>;
+export type ContextDocument = ContextRows['preferences'][number];
+export type ContextFocusItem = ContextRows['focus'][number];
+export type ContextTodo = ContextRows['todos'][number];
+export type ContextCommitment = ContextRows['commitments'][number];
+export type ContextEvent = ContextRows['events'][number];
+export type ContextEntity = ContextRows['entities'][number];
 
 export interface ContextInput {
   readonly preferences: readonly ContextDocument[];

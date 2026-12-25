@@ -1,6 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { outbox } from '../api.client';
+import { buildKeptChange } from '../outbox.test-utils';
 import { selectInvalidationFilters } from '../live-invalidation.core';
-import { songKeys, useCreateSong, useDeleteSong, useUpdateSong } from './songs.queries';
+import {
+  songKeys,
+  songsListQueryOptions,
+  useCreateSong,
+  useDeleteSong,
+  useUpdateSong,
+} from './songs.queries';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -63,7 +72,7 @@ const SEED_LIST = {
 /**
  * @Blueprint test-query-hook
  * @BlueprintName Query Hook Test
- * @BlueprintUsage Use for testing a query or mutation hook, including its optimistic write and the undo of a refused one.
+ * @BlueprintUsage Use for testing a query or mutation hook, including its optimistic write and its rollback.
  * @BlueprintDescription Mounts a probe component that does nothing but publish the hook's `mutateAsync` into a slot, under a query client created for this test alone so no cache leaks between cases. The transport is a stubbed `fetch` returning a deferred promise, which is what lets the test read the cache while the request is still in flight and assert the optimistic write, then resolve the deferred with a 500 and assert the cache is back to its seeded value.
  */
 describe('songs mutations — optimistic updates', () => {
@@ -87,7 +96,7 @@ describe('songs mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    const inflight = send({ title: 'Brand New', artist: 'X', status: 'idea' });
+    const inflight = send({ id: 'song-new', title: 'Brand New', artist: 'X', status: 'idea' });
     inflight.catch(() => undefined);
     await flushMicrotasks();
 
@@ -112,7 +121,7 @@ describe('songs mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ title: 'Will Fail', status: 'idea' }).catch(() => undefined);
+    send({ id: 'song-new', title: 'Will Fail', status: 'idea' }).catch(() => undefined);
     await flushMicrotasks();
     expect(queryClient.getQueryData<OptimisticListShape>(songKeys.list())?.songs).toHaveLength(2);
 
@@ -175,6 +184,40 @@ describe('songs mutations — optimistic updates', () => {
 
     const settled = queryClient.getQueryData<OptimisticListShape>(songKeys.list());
     expect(settled?.songs[0]?.spotifyTrackId).toBe('2Foc5Q5nqNiosCNqttzHof');
+    tree.unmount();
+  });
+
+  it('shows the title that waits on the page of a song first read in the list', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const body = JSON.stringify({ title: 'New title' });
+    const renamed = buildKeptChange({ root: 'songs', path: '/api/songs/song-a', body });
+    const listing = vi.spyOn(outbox, 'listWaiting').mockReturnValue([renamed]);
+    stub = stubFetch(() => Promise.resolve(jsonResponse(SEED_LIST)));
+    await queryClient.query(songsListQueryOptions());
+    listing.mockRestore();
+
+    expect(queryClient.getQueryData(songKeys.byId('song-a'))).toEqual({
+      song: { ...SEED_LIST.songs[0], title: 'New title' },
+    });
+  });
+
+  it('useDeleteSong leaves no detail of the song when a list read before the deletion answers after it', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const lateList = deferred<Response>();
+    stub = stubFetch((request) =>
+      request.method === 'DELETE' ? Promise.resolve(jsonResponse({ ok: true })) : lateList.promise,
+    );
+    const slot = createMutateSlot<ReturnType<typeof useDeleteSong>['mutateAsync']>();
+    const tree = mountWithClient(queryClient, <ProbeDelete sink={slot.sink} />);
+    const reading = queryClient.query(songsListQueryOptions()).catch(() => undefined);
+    await flushMicrotasks();
+
+    await slot.read()({ id: 'song-a' });
+    lateList.resolve(jsonResponse(SEED_LIST));
+    await reading;
+    await flushMicrotasks();
+
+    expect(queryClient.getQueryData(songKeys.byId('song-a'))).toBeUndefined();
     tree.unmount();
   });
 

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -20,6 +22,7 @@ function answerCatalogApi(request: Request): Response {
 function renderCatalogPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/catalog']}>
         <CatalogPage />
       </MemoryRouter>
@@ -46,7 +49,7 @@ describe('the songs page', () => {
       .getByRole('heading', { level: 1, name: 'Songs' })
       .closest('[data-page-header]');
     expect(pinned).not.toBeNull();
-    expect(pinned?.classList.contains('top-0')).toBe(true);
+    expect(pinned?.classList.contains('top-(--failure-notice-height,0px)')).toBe(true);
     expect(pinned?.contains(screen.getByRole('searchbox'))).toBe(true);
     expect(pinned?.contains(screen.getByRole('group', { name: 'Show' }))).toBe(true);
     expect(
@@ -68,5 +71,14 @@ describe('the songs page', () => {
     const addSong = screen.getByRole('link', { name: 'Add a song' });
     expect(addSong.getAttribute('href')).toBe('/catalog/add');
     expect(addSong.dataset.variant).toBe('primary');
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderCatalogPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
   });
 });

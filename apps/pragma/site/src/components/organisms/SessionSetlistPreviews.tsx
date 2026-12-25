@@ -1,7 +1,9 @@
 /** @Feature sessions */
 
-import { type JSX, useState } from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type SetlistSummary,
   useUnlinkSetlistFromSession,
@@ -13,7 +15,7 @@ import { SessionSetlistPreview } from './SessionSetlistPreview';
 export interface SessionSetlistPreviewsProps {
   readonly sessionId: string;
   readonly setlists: readonly SetlistSummary[];
-  readonly isLoading: boolean;
+  readonly outcome: ReadOutcome;
   readonly isEmpty: boolean;
   readonly onAttachSetlist: () => void;
 }
@@ -22,27 +24,15 @@ export interface SessionSetlistPreviewsProps {
 export function SessionSetlistPreviews({
   sessionId,
   setlists,
-  isLoading,
+  outcome,
   isEmpty,
   onAttachSetlist,
 }: SessionSetlistPreviewsProps): JSX.Element {
   const { t } = useTranslation();
   const unlinkSetlist = useUnlinkSetlistFromSession();
-  const [hasDetachFailed, setHasDetachFailed] = useState(false);
-  const detach = (setlistId: string): void => {
-    setHasDetachFailed(false);
-    unlinkSetlist.mutateAsync({ setlistId, sessionId }).catch(() => setHasDetachFailed(true));
-  };
   return (
     <>
-      {hasDetachFailed ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('setlist.failure.detach')}
-        </p>
-      ) : null}
-      {isLoading ? (
-        <p className="m-0 text-meta text-ink-soft italic">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={outcome} />
       {isEmpty ? (
         <EmptyState
           icon="setlist"
@@ -70,7 +60,7 @@ export function SessionSetlistPreviews({
                     label: t('setlist.detach.button'),
                     icon: 'unlink',
                     tone: 'default',
-                    onSelect: () => detach(setlist.id),
+                    onSelect: () => unlinkSetlist.mutate({ setlistId: setlist.id, sessionId }),
                   },
                 ]}
               />

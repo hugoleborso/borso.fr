@@ -4,8 +4,8 @@ import {
   IMPROVEMENT_STATUSES,
   DEFAULT_STATUS_FILTER,
   filterByStatus,
+  formatFilterLabel,
   readStatus,
-  selectErrorMessageKey,
   selectImprovementDeletionEffect,
   selectKindBadgeKey,
   selectKindLabelKey,
@@ -95,18 +95,10 @@ describe('readStatus', () => {
   });
 });
 
-describe('selectErrorMessageKey', () => {
-  it('names the refusal, the signed-out and the gone cases', () => {
-    expect(selectErrorMessageKey(400)).toBe('improvements.errorRefused');
-    expect(selectErrorMessageKey(401)).toBe('improvements.errorSignedOut');
-    expect(selectErrorMessageKey(404)).toBe('improvements.errorGone');
-  });
-
-  it('falls back to the unknown message for a status it has no words for', () => {
-    expect(selectErrorMessageKey(500)).toBe('improvements.errorUnknown');
-  });
-
-  it('falls back to the unknown message when the failure carried no status', () => {
-    expect(selectErrorMessageKey(null)).toBe('improvements.errorUnknown');
+describe('formatFilterLabel', () => {
+  it('carries the count once the list is read, and the label alone before', () => {
+    expect(formatFilterLabel('Open', 3)).toBe('Open (3)');
+    expect(formatFilterLabel('Open', 0)).toBe('Open (0)');
+    expect(formatFilterLabel('Open', null)).toBe('Open');
   });
 });

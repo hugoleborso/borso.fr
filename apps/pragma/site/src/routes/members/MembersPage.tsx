@@ -1,9 +1,10 @@
 /** @Feature members */
 
 import type { JSX } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
 import { Avatar } from '../../components/atoms/Avatar';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -14,7 +15,7 @@ import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MasteryMatrix } from '../../components/organisms/MasteryMatrix';
-import { ApiError } from '../../lib/api.client';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import {
   useAssignMemberInstruments,
@@ -42,6 +43,7 @@ import {
   sortInstrumentsByName,
   sortMembersByFirstName,
 } from './members-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_MEMBERS: readonly MemberRow[] = [];
 const NO_INSTRUMENTS: readonly InstrumentRow[] = [];
@@ -53,25 +55,24 @@ export function MembersPage(): JSX.Element {
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
   const createMember = useCreateMember();
+  const newMember = useNewRecordId();
   const updateMember = useUpdateMember();
   const deleteMember = useDeleteMember();
   const assignInstruments = useAssignMemberInstruments();
   const [selected, setSelected] = useState<MemberSelection | null>(null);
-  const [openForm, setOpenForm] = useState<symbol | null>(null);
-  const isFormOpen = openForm !== null;
-  const [saveFailure, setSaveFailure] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const view = readMembersView(searchParams.get(MEMBERS_VIEW_PARAM));
   const showView = (next: MembersView): void => {
     setSearchParams({ [MEMBERS_VIEW_PARAM]: next }, { replace: true });
   };
   const openMember = (selection: MemberSelection | null): void => {
-    setSaveFailure(null);
+    newMember.renew();
     setSelected(selection);
-    setOpenForm(Symbol('member form'));
+    setIsFormOpen(true);
   };
   const closeForm = (): void => {
-    setOpenForm(null);
+    setIsFormOpen(false);
     setSelected(null);
   };
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
@@ -95,48 +96,38 @@ export function MembersPage(): JSX.Element {
     [selectedInstruments.data],
   );
 
-  const firstError =
-    (isFormOpen ? null : saveFailure) ??
-    (membersQuery.error instanceof ApiError ? membersQuery.error.message : null) ??
-    (instrumentsQuery.error instanceof ApiError ? instrumentsQuery.error.message : null);
-
-  const reportRefusedSave = useCallback((): void => {
-    setSaveFailure(t('gear.writeFailed'));
-  }, [t]);
-
-  const closeSavedForm = (): void => {
-    setOpenForm((current) => (current === openForm ? null : current));
-  };
-
   const saveMember = (values: MemberFormValues): void => {
-    setSaveFailure(null);
+    const followUp = {
+      onSaved: closeForm,
+      onError: () => undefined,
+    };
     applyMemberWriteIntent(selectMemberWriteIntent(selected, values), {
       skip: (): void => undefined,
       create: (input) =>
-        void createMember.mutateAsync(input).then(closeSavedForm, reportRefusedSave),
-      update: (input) =>
-        void updateMember.mutateAsync(input).then(closeSavedForm, reportRefusedSave),
+        followSaving(
+          lockFormDuring(createMember.mutateAsync({ id: newMember.id, ...input })),
+          followUp,
+        ),
+      update: (input) => followSaving(updateMember.mutateAsync(input), followUp),
     });
   };
 
   const removeMember = (memberId: string): void => {
-    setSaveFailure(null);
-    deleteMember.mutateAsync({ id: memberId }).catch(reportRefusedSave);
+    deleteMember.mutate({ id: memberId });
     setSelected((current) => selectSelectionAfterDeletion(current, memberId));
   };
 
   const replaceAssignedInstruments = (instrumentIds: readonly string[]): void => {
     const memberId = selected?.id ?? '';
-    setSaveFailure(null);
-    assignInstruments
-      .mutateAsync({ memberId, instrumentIds: [...instrumentIds] })
-      .catch(reportRefusedSave);
+    assignInstruments.mutate({ memberId, instrumentIds: [...instrumentIds] });
   };
 
+  const isLoading = selectReadOutcome([membersQuery]) === 'loading';
+  const outcome = selectReadOutcome([membersQuery, instrumentsQuery]);
   const panelByView: Readonly<Record<MembersView, JSX.Element>> = {
     members: (
       <ul className="flex max-w-[640px] flex-col gap-1.5" aria-label={t('members.title')}>
-        {membersQuery.isLoading ? (
+        {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
         {sortedMembers.map((member) => (
@@ -175,11 +166,7 @@ export function MembersPage(): JSX.Element {
       </ul>
     ),
     mastery: (
-      <MasteryMatrix
-        members={sortedMembers}
-        instruments={sortedInstruments}
-        onError={reportRefusedSave}
-      />
+      <MasteryMatrix members={sortedMembers} instruments={sortedInstruments} outcome={outcome} />
     ),
   };
   const newMemberActionByView: Readonly<Record<MembersView, JSX.Element | null>> = {
@@ -206,11 +193,6 @@ export function MembersPage(): JSX.Element {
           onChange={showView}
         />
       </PageHeader>
-      {firstError === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {firstError}
-        </p>
-      )}
       {panelByView[view]}
       {isFormOpen ? (
         <MemberEditForm
@@ -222,7 +204,7 @@ export function MembersPage(): JSX.Element {
           )}
           instruments={sortedInstruments}
           assignedInstrumentIds={assignedInstrumentIds}
-          failure={saveFailure}
+          areInstrumentsRead={selectReadOutcome([instrumentsQuery, selectedInstruments]) === 'read'}
           onSave={saveMember}
           onCancel={closeForm}
           onInstrumentsChanged={replaceAssignedInstruments}

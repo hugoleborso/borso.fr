@@ -13,7 +13,7 @@ import {
   settleClipInSketch,
   settleLaneInSketch,
 } from './sketch-cache.core';
-import { refetchOnceWritesSettle, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import { inspirationKeys } from './inspirations.queries';
 import { readSketchRefusal } from './sketch-refusal.core';
 
@@ -62,6 +62,10 @@ export interface ClipRemoval {
   readonly clipId: string;
 }
 
+interface SketchSnapshot {
+  readonly previous: SketchResponse | undefined;
+}
+
 async function throwUnlessSuccessful(
   response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
   label: string,
@@ -97,39 +101,40 @@ async function writeSketch(
   queryClient: QueryClient,
   compositionId: string,
   rewrite: (sketch: SketchShape) => SketchShape,
-) {
-  await queryClient.cancelQueries({ queryKey: sketchKeys.detail(compositionId) });
-  return { undo: settleSketch(queryClient, compositionId, rewrite) };
+): Promise<SketchSnapshot> {
+  const key = sketchKeys.detail(compositionId);
+  await queryClient.cancelQueries({ queryKey: key });
+  const previous = queryClient.getQueryData<SketchResponse>(key);
+  settleSketch(queryClient, compositionId, rewrite);
+  return { previous };
 }
 
 function settleSketch(
   queryClient: QueryClient,
   compositionId: string,
   rewrite: (sketch: SketchShape) => SketchShape,
-): () => void {
-  return writeOptimistically<SketchResponse>(
-    queryClient,
-    sketchKeys.detail(compositionId),
-    (old) => {
-      if (old === undefined) return old;
-      return { sketch: rewrite(old.sketch) };
-    },
-  );
+): void {
+  writeKeepingStaleness<SketchResponse>(queryClient, sketchKeys.detail(compositionId), (old) => {
+    if (old === undefined) return old;
+    return { sketch: rewrite(old.sketch) };
+  });
 }
 
 function refreshSketchCounts(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: inspirationKeys.all });
 }
 
-function recoverSketchAfterRefusal(
+function restoreSketch(
   queryClient: QueryClient,
   compositionId: string,
-  undo: (() => void) | undefined,
+  snapshot: SketchSnapshot | undefined,
   error: unknown,
 ): void {
-  undo?.();
+  if (snapshot?.previous !== undefined) {
+    writeKeepingStaleness(queryClient, sketchKeys.detail(compositionId), snapshot.previous);
+  }
   if (readSketchRefusal(error) === null) return;
-  refetchOnceWritesSettle(queryClient, sketchKeys.all, sketchKeys.detail(compositionId));
+  void queryClient.invalidateQueries({ queryKey: sketchKeys.detail(compositionId) });
 }
 
 // @FollowsBlueprint query-optimistic-mutation
@@ -157,7 +162,7 @@ export function useAddSketchLane() {
       );
     },
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }
@@ -181,7 +186,7 @@ export function useRenameSketchLane() {
         renameLaneInSketch(sketch, variables.laneId, variables.name),
       ),
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }
@@ -207,7 +212,7 @@ export function useDeleteSketchLane() {
       refreshSketchCounts(queryClient);
     },
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }
@@ -236,7 +241,7 @@ export function usePlaceSketchClip() {
       );
     },
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }
@@ -258,7 +263,7 @@ export function useMoveSketchClip() {
     onMutate: async ({ compositionId, ...move }) =>
       await writeSketch(queryClient, compositionId, (sketch) => moveClipInSketch(sketch, move)),
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }
@@ -284,7 +289,7 @@ export function useRemoveSketchClip() {
       refreshSketchCounts(queryClient);
     },
     onError: (error, variables, context) => {
-      recoverSketchAfterRefusal(queryClient, variables.compositionId, context?.undo, error);
+      restoreSketch(queryClient, variables.compositionId, context, error);
     },
   });
 }

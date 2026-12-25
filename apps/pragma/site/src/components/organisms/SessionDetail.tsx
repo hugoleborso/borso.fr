@@ -3,10 +3,11 @@
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
-import { ApiError } from '../../lib/api.client';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
-import { isRecordGone } from '../../lib/missing-record.utils';
+import { isListedRecordGone } from '../../lib/missing-record.utils';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import type { ListedMember } from '../../lib/queries/members.queries';
 import {
@@ -47,13 +48,14 @@ import { SessionSetlistPreviews } from './SessionSetlistPreviews';
 import { SessionTakes } from './SessionTakes';
 import { SessionTasks } from './SessionTasks';
 import { SetlistSongPicker } from './SetlistSongPicker';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 export interface SessionDetailProps {
   readonly session: SessionRecord;
   readonly members: readonly ListedMember[];
-  readonly sessions: readonly ListedSession[];
+  readonly sessions: readonly ListedSession[] | undefined;
   readonly setlists: readonly SetlistSummary[];
-  readonly isSetlistsLoading: boolean;
+  readonly setlistsRead: ScreenRead;
 }
 
 interface CreatedSetlist {
@@ -85,11 +87,11 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const labelOf = useSessionLabel();
   const updateSession = useUpdateSession();
   const createSetlist = useCreateSetlist();
+  const identifyCreation = useIdentifyCreation();
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const [isEditRequested, setIsEditRequested] = useState(false);
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
   const [setlistChooser, setSetlistChooser] = useState<SetlistChooser>('closed');
   const [pickingInto, setPickingInto] = useState<CreatedSetlist | null>(null);
   const [isChoosingSongs, setIsChoosingSongs] = useState(false);
@@ -105,13 +107,19 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     [session, friendsCounts],
   );
   const preparableConcerts = useMemo(
-    () => listPreparableConcerts(sessions, session.preparedConcertId, nowEpochMs),
+    () =>
+      sessions === undefined
+        ? null
+        : listPreparableConcerts(sessions, session.preparedConcertId, nowEpochMs),
     [sessions, session.preparedConcertId, nowEpochMs],
   );
   const friendsTotal = Object.values(friendsCounts).reduce((total, value) => total + value, 0);
   const isPractice = session.kind === 'practice';
-  const songs = songsQuery.data?.songs ?? NO_ROWS;
-  const practiceSongs = usePracticeSongs(isPractice, setlists, songs);
+  const practiceSongs = usePracticeSongs(isPractice, setlists, songsQuery.data?.songs);
+  const setlistsOutcome = selectReadOutcome([props.setlistsRead]);
+  const practiceSongsOutcome = setlistsOutcome === 'read' ? practiceSongs.outcome : setlistsOutcome;
+  const namesOutcome = selectReadOutcome([props.setlistsRead, songsQuery]);
+  const practiceListOutcome = namesOutcome === 'read' ? practiceSongs.outcome : namesOutcome;
   const orderSongs = useOrderPracticeSongs(session, setlists, practiceSongs);
   const now = new Date(nowEpochMs);
   const isPickerShown = isPreparedConcertPickerShown({
@@ -130,7 +138,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const isFriendsListAlone = isConcert && view === 'details' && !isEditRequested;
   const isFillingScreen = isFriendsListAlone || (isConcert && view === 'public');
   const pills = selectSessionPills({
-    isLoading: props.isSetlistsLoading || practiceSongs.isLoading,
+    isLoading: practiceSongsOutcome !== 'read',
     isPractice,
     sessionId: session.id,
     firstSetlistId: setlists[0]?.id ?? null,
@@ -153,17 +161,16 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     if (session.kind !== 'concert') return;
     const trimmedVenue = payload.venue.trim();
     const trimmedCapacity = payload.capacity.trim();
-    updateSession.mutate(
-      {
+    followSaving(
+      updateSession.mutateAsync({
         id: session.id,
         ...(trimmedVenue.length > 0 ? { venue: trimmedVenue } : {}),
         ...(trimmedCapacity.length > 0 ? { capacity: Number(trimmedCapacity) } : {}),
         friendsCountPerMember: payload.friends,
-      },
+      }),
       {
-        onSuccess: () => setIsEditRequested(false),
-        onError: (error) =>
-          setLocalError(error instanceof ApiError ? error.message : 'unknown-error'),
+        onSaved: () => setIsEditRequested(false),
+        onError: () => undefined,
       },
     );
   };
@@ -175,14 +182,12 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   const sessionLabel = labelOf(session);
   const addSongsToNewSetlist = (): void => {
-    createSetlist.mutate(
-      { name: sessionLabel, sessionId: session.id },
-      {
-        onSuccess: (created) =>
-          setPickingInto({ id: created.setlist.id, name: created.setlist.name }),
-        onError: () => setLocalError(t('setlist.failure.create')),
-      },
-    );
+    const setlist = identifyCreation({ name: sessionLabel, sessionId: session.id });
+    followSaving(createSetlist.mutateAsync(setlist), {
+      onSaved: () => setPickingInto({ id: setlist.id, name: setlist.name }),
+      onError: () => undefined,
+      asker: 'page',
+    });
   };
 
   const createSetlistFromChooser = (): void => {
@@ -190,7 +195,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     addSongsToNewSetlist();
   };
 
-  const shownError = localError ?? orderSongs.failure;
   const formattedDate = formatSessionDateTime(session.date, i18n.language);
   const sessionFacts = selectSessionFacts({
     isConcert,
@@ -216,11 +220,14 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         <ConcertGearCard sessionId={session.id} />
       </div>
     )
-  ) : isPickerShown ? (
+  ) : isPickerShown && preparableConcerts !== null ? (
     <PracticeReadView
       session={session}
       concerts={preparableConcerts}
-      isPreparedConcertGone={isRecordGone(sessions, session.preparedConcertId ?? '')}
+      isPreparedConcertGone={isListedRecordGone(
+        sessions ?? NO_ROWS,
+        session.preparedConcertId ?? '',
+      )}
       onChangePreparedConcert={setPreparedConcert}
       language={i18n.language}
     />
@@ -230,17 +237,12 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
       <SessionSetlistPreviews
         sessionId={session.id}
         setlists={setlists}
-        isLoading={props.isSetlistsLoading}
+        outcome={setlistsOutcome}
         isEmpty={pills.isAddSetlistShown}
         onAttachSetlist={() => setSetlistChooser('attach')}
       />
     ),
-    songs: (
-      <PracticeSongList
-        songs={practiceSongs.songs}
-        isLoading={props.isSetlistsLoading || practiceSongs.isLoading}
-      />
-    ),
+    songs: <PracticeSongList songs={practiceSongs.songs} outcome={practiceListOutcome} />,
     tasks: <SessionTasks sessionId={session.id} pinnedArea={pinnedArea} />,
     takes: <SessionTakes sessionId={session.id} />,
     details: detailsPanel,
@@ -275,11 +277,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         )}
       </PageHeader>
 
-      {shownError === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {shownError}
-        </p>
-      )}
       {panelByView[view]}
 
       {CHOOSER_OPENNESS[setlistChooser] ? (
@@ -293,7 +290,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         open={pickingInto !== null}
         setlistId={pickingInto?.id ?? ''}
         setlistName={pickingInto?.name ?? ''}
-        songs={songs}
+        songs={songsQuery.data?.songs ?? NO_ROWS}
+        areSongsRead={songsQuery.data !== undefined}
         setlistSongIds={NO_SONG_IDS}
         onClose={() => setPickingInto(null)}
         onAdded={() => navigateTo(`/setlists/${pickingInto?.id ?? ''}`)}
@@ -303,7 +301,6 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         <PracticeSongsSheet
           practice={session}
           setlistName={sessionLabel}
-          sessions={sessions}
           practiceSetlists={setlists}
           practiceSongs={practiceSongs}
           onClose={() => setIsChoosingSongs(false)}

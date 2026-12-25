@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useElementWidth } from './element-width.hook';
 
@@ -60,6 +62,10 @@ function Probe({
 }): null {
   sink(useElementWidth(element));
   return null;
+}
+
+function WrittenWidth({ element }: { element: Element }): string {
+  return String(useElementWidth(element));
 }
 
 // @FollowsBlueprint test-hook-probe
@@ -134,5 +140,24 @@ describe('useElementWidth', () => {
     act(() => root.render(<Probe element={measured} sink={() => undefined} />));
     act(() => root.render(<span />));
     expect(observedElements.size).toBe(0);
+  });
+
+  it('reads the width of the element it is given next, and follows that one only', () => {
+    const first = document.createElement('span');
+    const second = document.createElement('span');
+    widenTo(first, A_FIRST_WIDTH_PX);
+    widenTo(second, A_SECOND_WIDTH_PX);
+    const widths: (number | null)[] = [];
+    const sink = (width: number | null) => widths.push(width);
+    act(() => root.render(<Probe element={first} sink={sink} />));
+    act(() => root.render(<Probe element={second} sink={sink} />));
+    expect(widths.at(-1)).toBe(A_SECOND_WIDTH_PX);
+    expect([...observedElements]).toEqual([second]);
+  });
+
+  it('knows no width on the server, where nothing is laid out', () => {
+    const measured = document.createElement('span');
+    widenTo(measured, A_FIRST_WIDTH_PX);
+    expect(renderToStaticMarkup(<WrittenWidth element={measured} />)).toBe('null');
   });
 });

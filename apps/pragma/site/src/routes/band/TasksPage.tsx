@@ -3,10 +3,12 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { EmptyState } from '../../components/molecules/EmptyState';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { MemberTaskPicker } from '../../components/molecules/MemberTaskPicker';
@@ -23,7 +25,6 @@ import {
   findTaskGroup,
   groupTasksByMember,
   isOwnTasksView,
-  isTaskListEmpty,
   type MemberShape,
   readBandView,
   selectTasksOfMember,
@@ -51,7 +52,7 @@ export function TasksPage(): JSX.Element {
     () => membersQuery.data?.members ?? NO_ROWS,
     [membersQuery.data],
   );
-  const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
+  const songs = songsQuery.data?.songs;
   const memberTasks = useMemo(
     () => selectTasksOfMember(tasks, signedInMember.data?.memberId ?? null),
     [tasks, signedInMember.data],
@@ -64,13 +65,13 @@ export function TasksPage(): JSX.Element {
   const pickedGroup = findTaskGroup(groups, pickedMemberId);
   const rowLabels = useTaskRowLabels(songs);
   const isOwnTasksShown = isOwnTasksView(view);
-  const isMyListEmpty = isTaskListEmpty(memberTasks.length, tasksQuery.isLoading);
+  const isMyListEmpty = memberTasks.length === 0;
+  const outcome = selectReadOutcome([tasksQuery, isOwnTasksShown ? signedInMember : membersQuery]);
+  const isListRead = outcome === 'read';
 
   const selectView = (nextView: BandView): void => {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
   };
-
-  const errorMessage = tasksQuery.error === null ? taskSheet.pageFailure : t('common.loadFailed');
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
@@ -84,7 +85,7 @@ export function TasksPage(): JSX.Element {
           value={view}
           onChange={selectView}
         />
-        {isOwnTasksShown || pickedGroup === null ? null : (
+        {isOwnTasksShown || !isListRead || pickedGroup === null ? null : (
           <MemberTaskPicker
             groups={groups}
             pickedMemberId={pickedGroup.memberId}
@@ -92,39 +93,34 @@ export function TasksPage(): JSX.Element {
           />
         )}
       </PageHeader>
-      {errorMessage === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {errorMessage}
-        </p>
-      )}
-      {tasksQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
-      ) : null}
-      {isOwnTasksShown ? (
-        isMyListEmpty ? (
-          <EmptyState icon="tasks">{t('band.noTaskOfMine')}</EmptyState>
+      <ReadStatus outcome={outcome} />
+      {isListRead ? (
+        isOwnTasksShown ? (
+          isMyListEmpty ? (
+            <EmptyState icon="tasks">{t('band.noTaskOfMine')}</EmptyState>
+          ) : (
+            <TaskList
+              label={t('band.myTasks')}
+              tasks={memberTasks}
+              {...rowLabels}
+              onToggleDone={taskSheet.toggleDone}
+              onOpen={taskSheet.openTask}
+              onDelete={taskSheet.requestDeletion}
+            />
+          )
+        ) : pickedGroup === null ? null : pickedGroup.tasks.length === 0 ? (
+          <EmptyState icon="tasks">{t('tasks.emptyColumn')}</EmptyState>
         ) : (
           <TaskList
-            label={t('band.myTasks')}
-            tasks={memberTasks}
+            label={pickedGroup.memberName}
+            tasks={pickedGroup.tasks}
             {...rowLabels}
             onToggleDone={taskSheet.toggleDone}
             onOpen={taskSheet.openTask}
             onDelete={taskSheet.requestDeletion}
           />
         )
-      ) : pickedGroup === null ? null : pickedGroup.tasks.length === 0 ? (
-        <EmptyState icon="tasks">{t('tasks.emptyColumn')}</EmptyState>
-      ) : (
-        <TaskList
-          label={pickedGroup.memberName}
-          tasks={pickedGroup.tasks}
-          {...rowLabels}
-          onToggleDone={taskSheet.toggleDone}
-          onOpen={taskSheet.openTask}
-          onDelete={taskSheet.requestDeletion}
-        />
-      )}
+      ) : null}
 
       <TaskSheetHost controller={taskSheet} members={members} songs={songs} />
       <BottomActions>

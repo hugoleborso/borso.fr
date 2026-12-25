@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
@@ -16,11 +17,11 @@ import {
 import type { BandLinkFormValues } from './band-link-form.core';
 import { readAddressHost } from './band-link-form.core';
 import { BandLinkFormSheet } from './BandLinkFormSheet';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const ROW_LINK_CLASS =
   'flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 text-body text-ink no-underline ' +
   'hover:bg-hover focus-visible:outline-3 focus-visible:outline-focus';
-const NO_LINKS: readonly BandLinkRecord[] = [];
 
 export interface BandLinksSectionProps {
   readonly pinnedArea: HTMLElement | null;
@@ -31,15 +32,15 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
   const { t } = useTranslation();
   const list = useBandLinks();
   const add = useAddBandLink();
+  const newLink = useNewRecordId();
   const remove = useDeleteBandLink();
   const [isAdding, setIsAdding] = useState(false);
   const [linkToDelete, setLinkToDelete] = useState<BandLinkRecord | null>(null);
-  const bandLinks = list.data?.bandLinks ?? NO_LINKS;
-  const hasFailed = list.isError || remove.isError;
 
   const saveLink = async (values: BandLinkFormValues): Promise<void> => {
-    await add.mutateAsync({ id: crypto.randomUUID(), ...values });
-    setIsAdding(false);
+    await whenSaved(lockFormDuring(add.mutateAsync({ id: newLink.id, ...values })), () =>
+      setIsAdding(false),
+    );
   };
 
   return (
@@ -49,18 +50,16 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
           icon="plus"
           variant="secondary"
           className="self-start"
-          onClick={() => setIsAdding(true)}
+          onClick={() => {
+            newLink.renew();
+            setIsAdding(true);
+          }}
         >
           {t('bandLinks.add')}
         </Button>
       </PinnedControls>
-      {hasFailed ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('bandLinks.failed')}
-        </p>
-      ) : null}
       <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={t('bandLinks.title')}>
-        {bandLinks.map((bandLink) => (
+        {list.data?.bandLinks.map((bandLink) => (
           <li key={bandLink.id} className="flex items-center gap-2">
             <a
               href={bandLink.url}

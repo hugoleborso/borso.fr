@@ -10,7 +10,7 @@ import { SceneTransitionPreview } from './SceneTransitionPreview';
 export interface SceneTransitionStripProps {
   readonly nextTitle: string;
   readonly nextTonality: string | null;
-  readonly transition: SceneTransition;
+  readonly transition: SceneTransition | null;
   readonly note: string;
 }
 

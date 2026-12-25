@@ -9,7 +9,7 @@ import {
   subscribeToPush,
 } from '../push-subscription.adapter';
 import { setCategoryToggle } from './notifications.utils';
-import { writeKeepingStaleness, writeOptimistically } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 
 const NOTIFICATIONS_WRITE_SCOPE = { id: 'notifications-writes' } as const;
 
@@ -62,7 +62,12 @@ async function enablePushOnThisDevice(): Promise<SavedPushSubscription> {
   return subscription;
 }
 
-// @FollowsBlueprint query-pessimistic-mutation
+/**
+ * @Blueprint query-pessimistic-mutation
+ * @BlueprintName Pessimistic Mutation
+ * @BlueprintUsage Use for a write whose result the client cannot predict, such as an insert the caller reads an identifier back from.
+ * @BlueprintDescription Holds no `onMutate` and no rollback, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of a snapshot otherwise looks like an omission rather than a decision.
+ */
 export function useEnablePush() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -88,17 +93,26 @@ export function useUpdateNotificationPreference() {
     onMutate: async (variables) => {
       const preferencesKey = notificationKeys.preferences();
       await queryClient.cancelQueries({ queryKey: preferencesKey });
-      const undo = writeOptimistically<PreferencesResponse>(queryClient, preferencesKey, (old) => {
+      const previousPreferences = queryClient.getQueryData<PreferencesResponse>(preferencesKey);
+      writeKeepingStaleness<PreferencesResponse>(queryClient, preferencesKey, (old) => {
         if (old === undefined) return old;
         return {
           preferences: setCategoryToggle(old.preferences, variables.category, variables.enabled),
         };
       });
-      return { undo };
+      return { previousPreferences };
     },
     onSuccess: (data) => {
       writeKeepingStaleness<PreferencesResponse>(queryClient, notificationKeys.preferences(), data);
     },
-    onError: (_failure, _variables, context) => context?.undo(),
+    onError: (_failure, _variables, context) => {
+      if (context?.previousPreferences !== undefined) {
+        writeKeepingStaleness(
+          queryClient,
+          notificationKeys.preferences(),
+          context.previousPreferences,
+        );
+      }
+    },
   });
 }
