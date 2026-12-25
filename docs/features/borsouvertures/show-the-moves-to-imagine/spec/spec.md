@@ -10,7 +10,8 @@ The operator, in the *Vision* training. Some questions give one to three moves t
 
 - Read on 2026-12-25 in `i18n/en.json`. The moves and the question are one sentence in one style, « 3... c5 4. Qg4. Where is the white queen? ». Nothing says that the board does not show the moves.
 - His screenshot of the answer shows the board from before the moves, beside « After these moves, the queen is on g4 ». The board contradicts the text, and the moves are gone.
-- Measured the same day with a script over the 130 cards of this kind. In the 28 questions about the queen, the square is always written in the last queen move.
+- Measured the same day with a script over the 130 cards of this kind. In the 28 questions about the queen, the square is always written in the last queen move. In 5 of the 26 questions about captures, every square to tap is written in the moves too.
+- He sent a second one the same day, « 9. Qc2. Where is the white queen? », and wrote: « Autre question débile ».
 
 ## Behaviours
 
@@ -22,8 +23,10 @@ The operator, in the *Vision* training. Some questions give one to three moves t
 6. *Next* works while the moves are being played, and nothing plays on the following card.
 7. With the system setting that reduces motion, the board goes straight to the final position.
 8. A screen reader reads the label, the moves, then the question.
-9. The other questions of the training do not change, and no card changes its id, its answer or its rating. The question about the queen stays.
-10. The screen keeps the layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, at each size listed there, in French and in English, with three moves and four answers. The notation follows the language.
+9. The question about the place of the queen is gone. No question of the training has its whole answer written in the moves it gives, and a test over every card holds it. The questions about captures that did are replaced by the next lines that do not.
+10. A card that leaves is never asked again, even when it was due. The answers he gave to it stay in the log, and the points, the flame and the ratings of the days before do not move.
+11. The other questions of the training do not change, and no card that stays changes its id, its answer or its rating.
+12. The screen keeps the layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, at each size listed there, in French and in English, with three moves and four answers. The notation follows the language.
 
 ## Data shape
 
