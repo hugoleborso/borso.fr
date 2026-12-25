@@ -87,6 +87,29 @@ export function countSongsBeforeEachBreak(
   return songsBefore;
 }
 
+interface RowOfSetlist extends PositionedRow {
+  readonly setlistId: string;
+}
+
+// @FollowsBlueprint core-projection
+export function countSongsBefore<BreakRow extends RowOfSetlist>(
+  entries: readonly RowOfSetlist[],
+  breaks: readonly BreakRow[],
+): (BreakRow & { readonly songsBefore: number })[] {
+  const setlistIds = [...new Set(breaks.map((row) => row.setlistId))];
+  const songsBefore = new Map(
+    setlistIds.flatMap((setlistId) => {
+      const isOfSetlist = (row: RowOfSetlist) => row.setlistId === setlistId;
+      const runningOrder = mergeSetlistItems(
+        entries.filter(isOfSetlist),
+        breaks.filter(isOfSetlist),
+      );
+      return [...countSongsBeforeEachBreak(runningOrder)];
+    }),
+  );
+  return breaks.map((row) => ({ ...row, songsBefore: songsBefore.get(row.id) ?? 0 }));
+}
+
 const FIRST_POSITION = 0;
 
 // @FollowsBlueprint core-decision

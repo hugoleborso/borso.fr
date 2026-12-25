@@ -35,6 +35,7 @@ import {
   type GearItemRow,
   insertGearItemOnceWithin,
   insertGearItemsWithin,
+  listAllGearItems,
   listGearItemsOfSession,
   listGearItemsOfSessions,
   listGearItemsOfSessionWithin,
@@ -114,6 +115,13 @@ async function findCopySource(target: {
     date: source.date,
     itemCount: source.gearItemCount,
   };
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllGearItems(): Promise<GearItemRow[]> {
+  const bandGear = await listAllGearItems();
+  addWideEventFields({ 'gear_item.listed': bandGear.length });
+  return bandGear;
 }
 
 // @FollowsBlueprint service-orchestration

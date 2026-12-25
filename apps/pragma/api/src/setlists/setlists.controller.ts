@@ -23,8 +23,8 @@ import {
 } from './setlists.schema';
 import {
   createSetlist,
-  getAllSetlists,
   getEntries,
+  getSetlistCatalogue,
   findSetlist,
   getSetlistsOfSession,
   linkSetlistToSession,
@@ -62,7 +62,7 @@ export function buildSetlistsRouter() {
   return new Hono()
     .use('*', requireMemberSession)
     .get('/', async (context) => {
-      const setlists = await getAllSetlists();
+      const setlists = await getSetlistCatalogue();
       return context.json({ setlists });
     })
     .get(

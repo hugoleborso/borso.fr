@@ -71,6 +71,29 @@ export async function listClipsOfComposition(compositionId: string): Promise<Ske
     .orderBy(asc(sketchClipTable.offsetSeconds), asc(sketchClipTable.id));
 }
 
+// @FollowsBlueprint repository-query
+export async function listAllLanes(): Promise<SketchLaneRow[]> {
+  return await getDatabase()
+    .select(LANE_PROJECTION)
+    .from(sketchLaneTable)
+    .orderBy(
+      asc(sketchLaneTable.compositionId),
+      asc(sketchLaneTable.position),
+      asc(sketchLaneTable.id),
+    );
+}
+
+export async function listAllClips(): Promise<SketchClipRow[]> {
+  return await getDatabase()
+    .select(CLIP_PROJECTION)
+    .from(sketchClipTable)
+    .orderBy(
+      asc(sketchClipTable.laneId),
+      asc(sketchClipTable.offsetSeconds),
+      asc(sketchClipTable.id),
+    );
+}
+
 // @FollowsBlueprint repository-conditional-claim
 export async function didClaimSketchCompositionWithin(
   executor: DatabaseExecutor,

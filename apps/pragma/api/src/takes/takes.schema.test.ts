@@ -124,7 +124,7 @@ describe('take path and query schemas', () => {
     expect(takeListQuerySchema.safeParse({ songId: SONG_ID }).success).toBe(true);
     expect(takeListQuerySchema.safeParse({ songId: 'song' }).success).toBe(false);
     expect(takeListQuerySchema.safeParse({ sessionId: SESSION_ID }).success).toBe(true);
-    expect(takeListQuerySchema.safeParse({}).success).toBe(false);
+    expect(takeListQuerySchema.safeParse({}).success).toBe(true);
     expect(takeListQuerySchema.safeParse({ songId: SONG_ID, sessionId: SESSION_ID }).success).toBe(
       false,
     );

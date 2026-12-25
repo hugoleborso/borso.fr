@@ -83,6 +83,32 @@ export function buildSetlistSummaries(
   }));
 }
 
+export interface SessionPlace {
+  readonly sessionId: string;
+  readonly position: number;
+}
+
+export interface SetlistCatalogueRow extends SetlistSummary {
+  readonly targetSongCount: number | null;
+  readonly sessionPlaces: readonly SessionPlace[];
+}
+
+// @FollowsBlueprint core-projection
+export function placeSetlistsInSessions(
+  summaries: readonly SetlistSummary[],
+  setlists: readonly { readonly id: string; readonly targetSongCount: number | null }[],
+  links: readonly (SessionPlace & { readonly setlistId: string })[],
+): SetlistCatalogueRow[] {
+  const targetBySetlistId = new Map(setlists.map((row) => [row.id, row.targetSongCount]));
+  return summaries.map((summary) => ({
+    ...summary,
+    targetSongCount: targetBySetlistId.get(summary.id) ?? null,
+    sessionPlaces: links
+      .filter((link) => link.setlistId === summary.id)
+      .map(({ sessionId, position }) => ({ sessionId, position })),
+  }));
+}
+
 // @FollowsBlueprint core-decision
 export function resolveSetlistKind(storedKind: string | null): SetlistKind {
   if (storedKind === AUDIENCE_CHOICE_SETLIST_KIND) return AUDIENCE_CHOICE_SETLIST_KIND;

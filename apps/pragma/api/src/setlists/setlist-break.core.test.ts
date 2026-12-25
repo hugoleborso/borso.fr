@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arrangeReorder,
   arrangeSongAt,
+  countSongsBefore,
   countSongsBeforeEachBreak,
   mergeSetlistItems,
   placeBreakAfter,
@@ -105,6 +106,26 @@ describe('countSongsBeforeEachBreak', () => {
       p: 1,
       p9: 3,
     });
+  });
+});
+
+describe('countSongsBefore', () => {
+  it('counts within the setlist of each break and never across two', () => {
+    const songsOfBoth = [
+      { id: 'a', setlistId: 'one', position: 0 },
+      { id: 'b', setlistId: 'one', position: 2 },
+      { id: 'c', setlistId: 'two', position: 1 },
+    ];
+    const breaksOfBoth = [
+      { id: 'p', setlistId: 'one', position: 1 },
+      { id: 'q', setlistId: 'two', position: 0 },
+      { id: 'r', setlistId: 'one', position: 3 },
+    ];
+    expect(countSongsBefore(songsOfBoth, breaksOfBoth)).toEqual([
+      { id: 'p', setlistId: 'one', position: 1, songsBefore: 1 },
+      { id: 'q', setlistId: 'two', position: 0, songsBefore: 0 },
+      { id: 'r', setlistId: 'one', position: 3, songsBefore: 2 },
+    ]);
   });
 });
 

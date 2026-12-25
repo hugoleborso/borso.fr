@@ -31,6 +31,7 @@ import {
   getWrittenTakeWithin,
   hasInsertedTakeWithin,
   insertCommentWithin,
+  listAllTakesNewestFirst,
   listCommentsOfTake,
   listTakesOfSessionNewestFirst,
   listTakesOfSongNewestFirst,
@@ -162,11 +163,14 @@ export async function createTake(
   return { kind: 'ok', take };
 }
 
+async function listTakesMatching({ songId, sessionId }: TakeListFilter): Promise<TakeView[]> {
+  if (songId !== undefined) return await listTakesOfSongNewestFirst(songId);
+  if (sessionId !== undefined) return await listTakesOfSessionNewestFirst(sessionId);
+  return await listAllTakesNewestFirst();
+}
+
 export async function getTakesMatching(filter: TakeListFilter): Promise<TakeView[]> {
-  const takes =
-    filter.sessionId === undefined
-      ? await listTakesOfSongNewestFirst(filter.songId ?? '')
-      : await listTakesOfSessionNewestFirst(filter.sessionId);
+  const takes = await listTakesMatching(filter);
   addWideEventFields({
     'song.id': filter.songId,
     'session.id': filter.sessionId,

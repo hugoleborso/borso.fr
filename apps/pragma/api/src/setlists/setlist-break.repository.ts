@@ -21,6 +21,18 @@ export async function listBreaks(setlistId: string): Promise<SetlistBreakRow[]> 
     .orderBy(asc(setlistBreakTable.position));
 }
 
+// @FollowsBlueprint repository-query
+export async function listAllBreaks(): Promise<SetlistBreakRow[]> {
+  return await getDatabase()
+    .select(BREAK_PROJECTION)
+    .from(setlistBreakTable)
+    .orderBy(
+      asc(setlistBreakTable.setlistId),
+      asc(setlistBreakTable.position),
+      asc(setlistBreakTable.id),
+    );
+}
+
 export async function listBreakPositionsWithin(
   executor: DatabaseExecutor,
   setlistId: string,

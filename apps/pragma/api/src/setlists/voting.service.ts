@@ -2,29 +2,33 @@ import { findSetlistById } from './setlists.repository';
 import { resolveSetlistStatus, SETLIST_LOCKED, SETLIST_VOTING } from '@domain/setlist-vote.core';
 import {
   computeBudget,
-  type ScoreWriteIntent,
-  selectScoreWriteIntent,
-  selectLastScoredAt,
-  selectTargetSongCount,
-  selectWriteOutcome,
-  type WriteOutcome,
   judgeScore,
   proposeClosing,
   resolveTargetSongCount,
   type SongTally,
   tally,
   type VoteBudget,
+} from '@domain/setlist-tally.core';
+import {
+  type ScoreWriteIntent,
+  selectScoreWriteIntent,
+  selectLastScoredAt,
+  selectTargetSongCount,
+  selectWriteOutcome,
+  type WriteOutcome,
 } from './voting.core';
 import type { DatabaseExecutor } from '../database/client';
 import {
   deleteVote,
   deleteVotesOfMember,
   deleteVotesOfSong,
+  listAllVotes,
   listVotesOfMember,
   listVotesOfSetlist,
   replaceEntriesWithProposal,
   updateVoteStatus,
   upsertVote,
+  type VoteRow,
 } from './voting.repository';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
@@ -40,6 +44,13 @@ export async function deleteVotesOfDeletedSong(
   songId: string,
 ): Promise<void> {
   await deleteVotesOfSong(executor, songId);
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllVotes(): Promise<VoteRow[]> {
+  const votes = await listAllVotes();
+  addWideEventFields({ 'vote.listed': votes.length });
+  return votes;
 }
 
 export interface VoteBoard {

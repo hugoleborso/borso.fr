@@ -20,6 +20,8 @@ import {
   hasInsertedClipWithin,
   findSketchComposition,
   insertLaneUnlessPresentWithin,
+  listAllClips,
+  listAllLanes,
   listClipsOfComposition,
   listLanesOfComposition,
   runInOneSketchTransaction,
@@ -29,6 +31,7 @@ import type {
   SketchClipRow,
   SketchDeletionOutcome,
   SketchLaneOutcome,
+  SketchLaneRow,
   SketchReadOutcome,
   SketchRefusal,
   SketchRefused,
@@ -49,6 +52,20 @@ export async function readSketch(compositionId: string): Promise<SketchReadOutco
   if (composition === null) return refuse('composition-not-found');
   addWideEventFields({ 'sketch.lanes': lanes.length, 'sketch.clips': clips.length });
   return { kind: 'ok', sketch: { composition, lanes, clips } };
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllLanes(): Promise<SketchLaneRow[]> {
+  const lanes = await listAllLanes();
+  addWideEventFields({ 'sketch.lanes': lanes.length });
+  return lanes;
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllClips(): Promise<SketchClipRow[]> {
+  const clips = await listAllClips();
+  addWideEventFields({ 'sketch.clips': clips.length });
+  return clips;
 }
 
 export async function createLane(

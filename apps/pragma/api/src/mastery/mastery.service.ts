@@ -12,6 +12,7 @@ import {
   deleteScoreHistoryOfMember,
   deleteScoreHistoryOfSong,
   listAllMasteryOverrides,
+  listAllScoreChanges,
   listMasteryDefaults,
   listMasteryOverridesForSong,
   listScoreChangesForSong,
@@ -67,6 +68,13 @@ export async function getAllMasteryOverrides(): Promise<MasteryOverrideRow[]> {
 export async function getScoreHistoryOfSong(songId: string): Promise<MasteryScoreChangeRow[]> {
   const changes = await listScoreChangesForSong(songId);
   addWideEventFields({ 'song.id': songId, 'mastery.score_changes': changes.length });
+  return changes;
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllScoreChanges(): Promise<MasteryScoreChangeRow[]> {
+  const changes = await listAllScoreChanges();
+  addWideEventFields({ 'mastery.score_changes': changes.length });
   return changes;
 }
 

@@ -6,13 +6,16 @@ import { didClaimSessionWithin } from '../sessions/sessions.service';
 import {
   buildSetlistSummaries,
   isSetlistRenamable,
+  placeSetlistsInSessions,
   resolveSetlistKind,
+  type SetlistCatalogueRow,
   type SetlistSummary,
   tallySongsPerSetlist,
 } from './setlists.core';
 import { nextItemPositionWithin } from './setlist-position.service';
 import {
   insertEntryWithin,
+  listAllEntries,
   listEntries,
   listEntriesOfSetlists,
   listEntryOwners,
@@ -63,8 +66,7 @@ export async function notifySetlistChangedById(
   await notifySetlistChanged(setlist, actor);
 }
 
-// @FollowsBlueprint service-read-model
-export async function getAllSetlists(): Promise<SetlistSummary[]> {
+async function readSetlistCatalogue() {
   const setlists = await listSetlists();
   addWideEventFields({ 'setlist.listed': setlists.length });
   const setlistIds = setlists.map((setlist) => setlist.id);
@@ -72,7 +74,19 @@ export async function getAllSetlists(): Promise<SetlistSummary[]> {
     listEntryOwners(setlistIds),
     listAllSessionLinks(),
   ]);
-  return buildSetlistSummaries(setlists, tallySongsPerSetlist(setlistIds, entryOwners), links);
+  const songCounts = tallySongsPerSetlist(setlistIds, entryOwners);
+  return { setlists, links, summaries: buildSetlistSummaries(setlists, songCounts, links) };
+}
+
+// @FollowsBlueprint service-read-model
+export async function getAllSetlists(): Promise<SetlistSummary[]> {
+  return (await readSetlistCatalogue()).summaries;
+}
+
+// @FollowsBlueprint service-read-model
+export async function getSetlistCatalogue(): Promise<SetlistCatalogueRow[]> {
+  const { setlists, links, summaries } = await readSetlistCatalogue();
+  return placeSetlistsInSessions(summaries, setlists, links);
 }
 
 export async function getSetlistsOfSession(sessionId: string): Promise<SetlistSummary[]> {
@@ -228,6 +242,13 @@ export async function unlinkSetlistFromSession(
 export async function getEntries(setlistId: string): Promise<SetlistEntryRow[]> {
   const setlistEntries = await listEntries(setlistId);
   addWideEventFields({ 'setlist.id': setlistId, 'setlist.entries': setlistEntries.length });
+  return setlistEntries;
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllEntries(): Promise<SetlistEntryRow[]> {
+  const setlistEntries = await listAllEntries();
+  addWideEventFields({ 'setlist.entries': setlistEntries.length });
   return setlistEntries;
 }
 

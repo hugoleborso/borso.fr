@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
   setlistBreakTable,
@@ -31,6 +31,18 @@ export async function listVotesOfSetlist(setlistId: string): Promise<VoteRow[]> 
     .select(VOTE_PROJECTION)
     .from(setlistVoteTable)
     .where(eq(setlistVoteTable.setlistId, setlistId));
+}
+
+// @FollowsBlueprint repository-query
+export async function listAllVotes(): Promise<VoteRow[]> {
+  return await getDatabase()
+    .select(VOTE_PROJECTION)
+    .from(setlistVoteTable)
+    .orderBy(
+      asc(setlistVoteTable.setlistId),
+      asc(setlistVoteTable.memberId),
+      asc(setlistVoteTable.songId),
+    );
 }
 
 export async function listVotesOfMember(setlistId: string, memberId: string): Promise<VoteRow[]> {

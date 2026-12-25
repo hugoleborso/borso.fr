@@ -62,6 +62,15 @@ export async function listConcertsFrom(from: Date): Promise<ConcertAnnouncementR
     .orderBy(asc(sessionTable.date));
 }
 
+// @FollowsBlueprint repository-query
+export async function listConcertAnnouncements(): Promise<ConcertAnnouncementRow[]> {
+  return await getDatabase()
+    .select(ANNOUNCEMENT_PROJECTION)
+    .from(sessionTable)
+    .where(eq(sessionTable.kind, CONCERT_KIND))
+    .orderBy(asc(sessionTable.date), asc(sessionTable.id));
+}
+
 export async function findConcertAnnouncement(
   sessionId: string,
 ): Promise<ConcertAnnouncementRow | null> {

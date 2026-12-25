@@ -2,9 +2,10 @@
   "pilotedByTechLead": true,
   "specPath": "docs/features/pragma/the-whole-band-without-network/spec/spec.md",
   "stage": "implement",
-  "slicesDone": 0,
+  "slicesDone": 1,
   "counts": {
-    "technical-conception": 1
+    "technical-conception": 1,
+    "implementation": 1
   },
   "slices": [
     "Whole-band reads and read groups in the API",

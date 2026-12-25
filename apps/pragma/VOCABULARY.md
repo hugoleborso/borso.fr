@@ -533,6 +533,16 @@ Lives in: `domain/kept-write.core.ts`
 
 Invariants: `api/src/idempotent-writes/INVARIANTS.md`
 
+## Read group
+
+Where a read route of the API belongs. Either the phone keeps what it answers,
+in one named collection of the band, or the route is an exception with its
+reason.
+
+Lives in: `domain/read-group.core.ts`
+
+Invariants: `domain/INVARIANTS.md`
+
 ## Departure
 
 The moment a **kept write** leaves the phone for the API, answered or not, and
@@ -894,7 +904,7 @@ and no budget.
 
 How many points one member still has to spend in one vote.
 
-Lives in: `api/src/setlists/voting.core.ts`
+Lives in: `domain/setlist-tally.core.ts`
 
 ## Tool
 

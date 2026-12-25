@@ -63,7 +63,7 @@ function rowToTake(row: TakeRawRow): TakeView {
   return { ...row, contentType: takeContentTypeSchema.parse(row.contentType) };
 }
 
-function selectTakesWithCommentCounts(executor: DatabaseExecutor, condition: SQL) {
+function selectTakesWithCommentCounts(executor: DatabaseExecutor, condition?: SQL) {
   return executor
     .select(TAKE_PROJECTION)
     .from(takeTable)
@@ -134,20 +134,25 @@ export async function findClaimedTakeWithin(
   return claimed ?? null;
 }
 
-export async function listTakesOfSongNewestFirst(songId: string): Promise<TakeView[]> {
-  const rows = await selectTakesWithCommentCounts(
-    getDatabase(),
-    eq(takeTable.songId, songId),
-  ).orderBy(desc(takeTable.recordedAt), desc(takeTable.id));
+async function listTakesNewestFirst(condition?: SQL): Promise<TakeView[]> {
+  const rows = await selectTakesWithCommentCounts(getDatabase(), condition).orderBy(
+    desc(takeTable.recordedAt),
+    desc(takeTable.id),
+  );
   return rows.map(rowToTake);
 }
 
+// @FollowsBlueprint repository-query
+export async function listAllTakesNewestFirst(): Promise<TakeView[]> {
+  return await listTakesNewestFirst();
+}
+
+export async function listTakesOfSongNewestFirst(songId: string): Promise<TakeView[]> {
+  return await listTakesNewestFirst(eq(takeTable.songId, songId));
+}
+
 export async function listTakesOfSessionNewestFirst(sessionId: string): Promise<TakeView[]> {
-  const rows = await selectTakesWithCommentCounts(
-    getDatabase(),
-    eq(takeTable.sessionId, sessionId),
-  ).orderBy(desc(takeTable.recordedAt), desc(takeTable.id));
-  return rows.map(rowToTake);
+  return await listTakesNewestFirst(eq(takeTable.sessionId, sessionId));
 }
 
 export async function deleteTakeWithComments(id: string): Promise<string | null> {
@@ -163,6 +168,10 @@ export async function deleteTakeWithComments(id: string): Promise<string | null>
 
 export async function listCommentsOfTake(takeId: string): Promise<TakeCommentView[]> {
   return await selectComments(getDatabase()).where(eq(takeCommentTable.takeId, takeId));
+}
+
+export async function listAllComments(): Promise<TakeCommentView[]> {
+  return await selectComments(getDatabase());
 }
 
 async function getWrittenCommentWithin(

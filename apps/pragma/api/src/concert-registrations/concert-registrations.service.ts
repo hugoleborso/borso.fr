@@ -252,7 +252,7 @@ export async function amendRegistration(
 
 export type AnnouncementOutcome = { kind: 'ok'; announcement: AnnouncementView } | Refused;
 
-async function projectAnnouncement(
+export async function projectAnnouncement(
   concert: ConcertAnnouncementRow,
   now: Date,
 ): Promise<AnnouncementView> {

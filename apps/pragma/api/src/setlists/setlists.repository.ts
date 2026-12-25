@@ -172,7 +172,7 @@ export async function deleteSetlistWithEntries(setlistId: string): Promise<Delet
 
 export type SetlistSessionLink = Pick<
   typeof sessionSetlistTable.$inferSelect,
-  'setlistId' | 'sessionId'
+  'setlistId' | 'sessionId' | 'position'
 >;
 
 export async function listAllSessionLinks(): Promise<SetlistSessionLink[]> {
@@ -181,8 +181,10 @@ export async function listAllSessionLinks(): Promise<SetlistSessionLink[]> {
     .select({
       setlistId: sessionSetlistTable.setlistId,
       sessionId: sessionSetlistTable.sessionId,
+      position: sessionSetlistTable.position,
     })
-    .from(sessionSetlistTable);
+    .from(sessionSetlistTable)
+    .orderBy(asc(sessionSetlistTable.sessionId), asc(sessionSetlistTable.position));
 }
 
 export async function deleteSessionLink(
