@@ -59,7 +59,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/iphone"
           printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"
           appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
-          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
+          curl -sf --retry 240 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
           node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" \
             "$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
       - uses: actions/upload-artifact@v7
