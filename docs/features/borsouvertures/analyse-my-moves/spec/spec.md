@@ -54,6 +54,7 @@ Measured on 2026-12-25 in the local app, in Chromium at 375×812, by recording e
 
 14. The bar is the one of Explore, on the left of the board. It rates the position on the board, after each step and each move he tries. It obeys the setting *Barre d'évaluation* and fails as it does in Explore, invisible and in its place, while the rest of the analysis works. (agent, reversible: one setting rules every bar.)
 15. No bar appears on the question or on the verdict.
+16. The bar is 12 px wide on every board that has one, instead of 24 px, and the board takes the room it gives back. It still writes the evaluation at the same end, in 9 px, turned to read along the bar, so `-M12` fits uncut. He wrote on 2026-12-25: « L'éval bar est trop large ». (agent, reversible: the 12 px and the turned text.)
 
 ## Data shape
 
