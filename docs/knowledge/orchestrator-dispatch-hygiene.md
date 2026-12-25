@@ -3,6 +3,8 @@ summary: 'Subagent dispatch knobs: pin the model on implementation rounds, use w
 triggers:
   paths:
     - 'docs/features/*/*/runs/**'
+  commands:
+    - '\bgit\b.*\badd (-N|--intent-to-add)\b'
 ---
 
 # Orchestrator dispatch hygiene
@@ -101,6 +103,13 @@ brief named `agent-aca7cf59e321509cb` (branch `claude/talos-semaine-rail`).
 The main session had last moved into the first one (inferred from the
 `hook:no-prettier` line logged with that path). Give a brief the absolute
 checkout path and have its first command check `git branch --show-current`.
+
+## A plain `git diff` in the worktree drops the files the agent deleted
+
+On PR #582 the patch carried back from a worktree with `git add -N .` then
+`git diff` lacked the deleted files, three times. `git diff` compares with the
+index, and `git rm` has already removed the file from it. `git diff HEAD --binary`
+compares with the commit and holds them.
 
 ## See also
 

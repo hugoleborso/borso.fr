@@ -12,19 +12,15 @@
 # `--mutate` takes one comma-separated list of plain paths: the flag does not
 # accumulate, and a brace expression matches nothing.
 #
-# Each run reads and writes Stryker's incremental file, so a mutant whose source
-# and tests did not move keeps its verdict from the previous run. CI keeps that
-# file in the Actions cache per pull request: a later push re-tests only what
-# moved since. Stryker writes the file only when a run completes.
+# Each run reads and writes Stryker's incremental file, which a run that is cut
+# never writes, so a mutant killed before, whose source and tests did not move,
+# is not run again. CI caches the file per pull request.
 #
-# Stryker diffs only the mutated files and the test files. A fixture, a constant
-# or a config the tests import can change and every verdict is still reused: a
-# fixture that lost its boundary case kept a 100 score, and one that gained it
-# kept the survivor (docs/dantotsus/a-fixture-changed-and-stryker-kept-the-verdict.md).
-# So the file is named after a fingerprint of what Stryker cannot see: the
-# toolchain, the merge base, and every other code file the branch changed in that
-# package. When one of those moves, the run starts from an empty file and the old
-# one is deleted. A push that moves only gated files and tests keeps the cache.
+# Stryker diffs only the mutated files and the test files, not a fixture or a
+# config the tests import (docs/dantotsus/a-fixture-changed-and-stryker-kept-the-verdict.md).
+# So the file is named after a fingerprint of the toolchain, the merge base, and
+# every other code file the branch changed in that package. When one of those
+# moves, the run starts from an empty file and the old one is deleted.
 #
 # The changed set is the branch's commits plus the working tree, untracked files
 # included, so a local run grades the same files CI will once they are committed.
@@ -74,7 +70,8 @@ merge_base=$(git merge-base "$base" HEAD)
 for scope in "$@"; do [ -e "$scope" ] || { echo "[mutate-changed] no path $scope from the root" >&2; exit 2; }; done
 if [ "$#" -gt 0 ]; then
   changed=$(for scope in "$@"; do
-    echo "$changed" | awk -v scope="${scope%/}" '$0 == scope || index($0, scope "/") == 1'
+    echo "$changed" | awk -v scope="${scope%/}" '{ tested = $0; sub(/\.test\.tsx?$/, ".ts", tested) }
+      $0 == scope || tested == scope || index($0, scope "/") == 1'
   done | sort -u)
 fi
 # A workspace's Stryker and Vitest configs, its browser one apart, are read by
@@ -135,6 +132,7 @@ incremental_for() {
   mkdir -p "$directory/reports/mutation"
   find "$directory/reports/mutation" -maxdepth 1 -name 'incremental*.json' \
     ! -name "incremental-$fingerprint.json" -delete
+  "$(dirname "${BASH_SOURCE[0]}")/keep-only-kills.sh" "$directory/reports/mutation/incremental-$fingerprint.json"
   echo "--incremental --incrementalFile reports/mutation/incremental-$fingerprint.json"
 }
 

@@ -3,25 +3,15 @@
 # unused-directive report included, without building a workspace's whole
 # TypeScript program.
 #
-# tsgolint builds the program of the tsconfig.json nearest each file, so one
-# staged pragma component cost the program of all of pragma: 5.2 s of wall time
-# and 12.5 s of CPU, measured on 2026-10-27. This script lints from a temporary
-# copy of the tree, made of symbolic links, where each touched workspace's
-# tsconfig.json is replaced by one that extends the real file and lists only
-# the staged files that the real file includes. tsgolint then builds a program
-# of those files and what they import: 2.2 s and 4.5 s of CPU for the same
-# component, with the same diagnostics.
+# tsgolint builds the program of the tsconfig.json nearest each file, all of
+# pragma for one component. This script lints from a temporary copy of the tree,
+# made of symbolic links, where each touched workspace's tsconfig.json lists only
+# the staged files the real one includes: 2.2 s against 5.2 s, with the same
+# diagnostics (measured on 2026-10-27). A file the real one leaves out, such as a
+# CDK stack, is linted in an inferred program, as the whole-tree run in CI does.
 #
-# A staged TypeScript file its workspace's tsconfig.json does not include, such
-# as a CDK stack or a vitest configuration, is not listed. tsgolint lints it in
-# an inferred program of its own, as the whole-tree run in CI does, so the two
-# runs report the same thing for it.
-#
-# With no TypeScript file staged there is no program to narrow, and the
-# JavaScript files get one pass with .oxlintrc.json as it stands, type-aware
-# included. That pass keeps the unused-directive report off, because a
-# JavaScript file sits in no tsconfig.json and tsgolint lints it in an
-# inferred program the whole-tree run in CI judges instead. See
+# With no TypeScript file staged, the JavaScript files get one pass with
+# .oxlintrc.json as it stands, without the unused-directive report. See
 # docs/knowledge/oxlint-without-type-aware-reads-type-aware-directives-as-unused.md.
 #
 # usage: scripts/lint-staged-files.sh <path>...   (paths relative to the root)

@@ -127,7 +127,7 @@ const INTEGRATE_SCHEMA = verdictSchema({ sha: { type: 'string' }, stamp: { type:
 ]);
 const VISUAL_SETUP_SCHEMA = verdictSchema(
   {
-    devUrl: { type: 'string' },
+    app: { type: 'string' },
     reportPath: { type: 'string' },
     evidenceDir: { type: 'string' },
     failUrl: { type: 'string' },
@@ -135,7 +135,7 @@ const VISUAL_SETUP_SCHEMA = verdictSchema(
     testData: { type: 'string' },
     designPath: { type: 'string' },
   },
-  ['devUrl', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
+  ['app', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
 );
 const REVIEW_SCHEMA = verdictSchema(
   {
@@ -379,9 +379,9 @@ async function review(kind, run, previousReport) {
     const setup =
       (await agent(
         [
-          `Prepare the visual validation of ${specPath}, in the shared checkout ${start.checkout}. Follow steps 2 to 4 of .claude/skills/visual-validation/SKILL.md and dispatch nothing.`,
+          `Prepare the visual validation of ${specPath}, in the shared checkout ${start.checkout}. Follow steps 2 and 3 of .claude/skills/visual-validation/SKILL.md and dispatch nothing.`,
           '',
-          `- Start the dev server of each app the spec asserts on, with \`scripts/dev-server.sh start <app> --as ${label}\`. Return as devUrl every URL it prints with the seeded sign-in.`,
+          '- Return as app the folder under apps/ of each app the spec asserts on. Start none of them.',
           `- Build the run paths under ${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir relative to the repository root, and failUrl. Create neither: the validator writes them in its own worktree.`,
           `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody. Then also return testData, the report under ${validationDir} that holds a "## Test data" section.`,
           '- When the spec links a design artifact, save it and return designPath.',
@@ -392,7 +392,7 @@ async function review(kind, run, previousReport) {
     if (setup.status !== 'done') return setup;
     inputs = [
       `- spec_path: ${specPath}`,
-      `- dev_url: ${setup.devUrl}`,
+      `- app: ${setup.app}`,
       `- report_path: ${setup.reportPath}`,
       `- evidence_dir: ${setup.evidenceDir}`,
       `- work_dir: <scratchpad>/${label}`,
@@ -406,7 +406,7 @@ async function review(kind, run, previousReport) {
           ]
         : []),
     ];
-    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run \`scripts/dev-server.sh stop <app> --as ${label}\` for each app it started and step 7 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
+    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run step 6 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
   }
   await agent(
     [
