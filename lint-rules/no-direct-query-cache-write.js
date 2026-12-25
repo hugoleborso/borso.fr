@@ -3,8 +3,7 @@ import { toPosixPath } from './site-paths.js';
 const MESSAGE =
   "`{{method}}` records a fresh fetch, so it clears the invalidation another member's write " +
   'set and hides that change behind an entry marked fresh, across a reload too. Write through ' +
-  '`writeKeepingStaleness` or `writeOptimistically` of `@borso/shared/query-cache/optimistic-write`, ' +
-  'which also keep the log a refused write is undone from. ' +
+  '`writeKeepingStaleness` or `writeEachKeepingStaleness` from `lib/queries/cache-write.queries.ts`. ' +
   'A write to a key no stale message can have reached yet, such as seeding the detail of a row ' +
   'this mutation just created, may disable this rule on the line and name why the key is new. ' +
   'See docs/standards/06-data-fetching.md.';

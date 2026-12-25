@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { punchKeys, useVoidPunch } from './punches';
+import { queryClient } from '../query-client.setup';
+import { punchKeys, useRunnerPunches, useVoidPunch } from './punches';
 
 const EDITION_SLUG = 'lepin-2027';
 const RUNNER_SLUG = 'ada';
@@ -10,46 +12,55 @@ const REFUSED_STATUS = 500;
 
 type VoidPunch = ReturnType<typeof useVoidPunch>['mutate'];
 
-function mountVoidPunch(queryClient: QueryClient): VoidPunch {
+function mountRunnerPunches() {
   const published: VoidPunch[] = [];
+  const shown: (readonly string[] | undefined)[] = [];
   function Probe(): null {
     published.push(useVoidPunch().mutate);
+    const { data } = useRunnerPunches(EDITION_SLUG, RUNNER_SLUG);
+    shown.push(data?.punches.map(({ id }) => id));
     return null;
   }
+  const root = createRoot(document.createElement('div'));
   act(() => {
-    createRoot(document.createElement('div')).render(
-      createElement(QueryClientProvider, { client: queryClient }, createElement(Probe)),
-    );
+    root.render(createElement(QueryClientProvider, { client: queryClient }, createElement(Probe)));
   });
-  const [voidPunch] = published;
-  if (voidPunch === undefined) throw new Error('the probe never published its mutate handle');
-  return voidPunch;
+  return { published, shown, unmount: () => act(() => root.unmount()) };
 }
 
 // @FollowsBlueprint test-query-hook
 describe('useVoidPunch', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    queryClient.clear();
+  });
 
-  it('puts back the refused punch and keeps the one voided after it out', async () => {
+  it('keeps the second voided punch off the screen when the first is refused', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const answers = [
+      Response.json({ punches: [{ id: 'first' }, { id: 'second' }] }),
       Response.json({ error: 'refused' }, { status: REFUSED_STATUS }),
       Response.json({ ok: true }),
+      Response.json({ punches: [{ id: 'first' }] }),
     ].values();
     const answer = vi.fn(async () => answers.next().value);
     vi.stubGlobal('fetch', answer);
-    const queryClient = new QueryClient();
-    const runnerKey = punchKeys.forRunner(EDITION_SLUG, RUNNER_SLUG);
-    queryClient.setQueryData(runnerKey, { punches: [{ id: 'first' }, { id: 'second' }] });
-    const voidPunch = mountVoidPunch(queryClient);
+    const { published, shown, unmount } = mountRunnerPunches();
+    await act(async () => await vi.waitFor(() => expect(shown.at(-1)).toHaveLength(2)));
+    shown.length = 0;
 
     await act(async () => {
-      voidPunch({ punchId: 'first', editionSlug: EDITION_SLUG, runnerSlug: RUNNER_SLUG });
-      voidPunch({ punchId: 'second', editionSlug: EDITION_SLUG, runnerSlug: RUNNER_SLUG });
-      await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
+      for (const punchId of ['first', 'second']) {
+        published[0]?.({ punchId, editionSlug: EDITION_SLUG, runnerSlug: RUNNER_SLUG });
+      }
+      await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(4));
+      await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     });
 
-    expect(answer).toHaveBeenCalledTimes(2);
-    expect(queryClient.getQueryData(runnerKey)).toEqual({ punches: [{ id: 'first' }] });
+    expect(shown).not.toContainEqual(['first', 'second']);
+    expect(queryClient.getQueryData(punchKeys.forRunner(EDITION_SLUG, RUNNER_SLUG))).toEqual({
+      punches: [{ id: 'first' }],
+    });
+    unmount();
   });
 });

@@ -1,4 +1,3 @@
-import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PushBellAction, PushLocale } from '../../components/organisms/push-permission.core';
@@ -85,7 +84,7 @@ export function useApplyPushBell() {
       return { deviceId, answer: await applyBellAction(deviceId, variables) };
     },
     onSuccess: ({ deviceId, answer }) => {
-      writeKeepingStaleness(queryClient, pushKeys.subscription(deviceId), answer);
+      queryClient.setQueryData(pushKeys.subscription(deviceId), answer);
     },
   });
 }

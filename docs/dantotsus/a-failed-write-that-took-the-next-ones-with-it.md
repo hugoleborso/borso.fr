@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#509'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [packages/shared/query-cache/optimistic-write.core.ts, lint-rules/no-snapshot-restored-on-refusal.js]
+eradication-paths: [packages/shared/query-cache/later-changes.setup.ts]
 time-to-detect: months
 tags: [react, tanstack-query, optimistic-updates, pragma, talos, last-loop-lepin, blueprints]
 zone: apps/pragma/site/src/lib/queries
@@ -59,30 +59,26 @@ The pattern is the one TanStack Query's documentation shows for a single write. 
 
 ## Countermeasure
 
-Each refusal undoes only its own change. Pragma, Talos and Last Loop Lepin write in `onMutate` through `writeOptimistically`, which returns the undo that `onError` calls. Skull King already drops its own pending edit and did not change.
+A refusal followed by another change no longer rolls the screen back. The list stays as shown, and it is read again once every write has settled, so the refused change comes back and the accepted one stays gone. A refusal with nothing after it goes back at once, as before.
 
-The undo plays the later writes again from the state before the refused one. A first version compared the values before, after and now instead. The technical review of 2026-12-24 found it could not tell a later change to the same value from the refused one, so it was removed.
-
-Two refusals in a row end on the first value, and a read that follows a refusal waits until no write is pending, because it would hold none of them.
+Two other ways were tried first and dropped. Comparing the values before, after and now could not tell a later change to the same value from the refused one. A log that replayed the later writes worked, but every hook had to use it, and a lint rule had to check that they did. PR #582 reached the rule above for Pragma alone, in one place per application, so it replaced the log.
 
 ## Eradication
 
-**Type:** DevX check (level 2), and no snapshot is left to restore in the three applications.
+**Type:** the rule sits in the query client of each application, so no hook can leave it out.
 
-**Reference:** the commit adding this line. `borso/no-snapshot-restored-on-refusal` refuses a cache write in `onError`, through a helper of the same file too.
+**Reference:** the commit adding this line. Pragma, Talos and Last Loop Lepin pass `keepLaterChanges` to their `MutationCache`. Skull King already drops its own pending edit and did not change.
 
 ```diff
--      const previousList = queryClient.getQueryData<TasksListResponse>(listKey);
--      writeKeepingStaleness<TasksListResponse>(queryClient, listKey, (old) => {
-+      const undo = writeOptimistically<TasksListResponse>(queryClient, listKey, (old) => {
+ new QueryClient({
++  mutationCache: new MutationCache({
++    onError: (_error, _variables, _context, mutation, { client }) =>
++      keepLaterChanges(mutation, client),
++  }),
 ```
 
-`@tanstack/react-query` holds no such log. `immer` patches and `jsondiffpatch` deltas name a list row by its position, which a later write moves (from memory of both formats, neither was run).
+`@tanstack/react-query` has no option for it. A new application that writes optimistically must add the line, and `docs/standards/06-data-fetching.md` says so. No check refuses its absence.
 
-**Proof it can fail:** `lint-rules/no-snapshot-restored-on-refusal.test.js` holds the refused shapes, and `tasks.queries.test.tsx` was red before the change:
+**Proof it can fail:** `packages/shared/query-cache/later-changes.setup.test.ts`, and one test through the real client in `drafts.queries.test.tsx` of Talos and `punches.test.ts` of Last Loop Lepin.
 
-```text
-AssertionError: expected { tasks: [] } to deeply equal { tasks: [ { id: 'van', …(1) } ] }
-```
-
-**Similar instances:** `grep -rn 'onMutate' apps/*/site/src` lists every optimistic write. Each one of the three applications was converted.
+**Similar instances:** `grep -rn 'onMutate' apps/*/site/src` lists every optimistic write.

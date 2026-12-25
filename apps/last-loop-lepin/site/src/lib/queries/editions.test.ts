@@ -1,77 +1,57 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { editionKeys, writeTheEditionsOptimistically } from './editions';
+import { editionKeys, rollBackTheEditionCaches } from './editions';
 
-const NO_CURRENT = { edition: null };
-const LEPIN = { slug: 'lepin-2027', status: 'live', raceStartsAt: '2027-06-05T08:00:00.000Z' };
-const AUTUMN = { ...LEPIN, slug: 'autumn-2027' };
+const PREDICTED_CURRENT = { edition: { slug: 'lepin-2027', status: 'live' } };
+const PREVIOUS_CURRENT = { edition: null };
+const PREVIOUS_LIST = { editions: [] };
 
 function createTestQueryClient(): QueryClient {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(editionKeys.list(), { editions: [LEPIN, AUTUMN] });
-  return queryClient;
-}
-
-async function deleteEdition(queryClient: QueryClient, slug: string): Promise<() => void> {
-  return await writeTheEditionsOptimistically(queryClient, (editions) =>
-    editions.filter((edition) => edition.slug !== slug),
-  );
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
 // @FollowsBlueprint test-query-hook
-describe('writeTheEditionsOptimistically', () => {
-  it('takes back a refused deletion and keeps the one sent after it', async () => {
+describe('rollBackTheEditionCaches', () => {
+  it('puts back the current edition that was cached before the write', () => {
     const queryClient = createTestQueryClient();
-    queryClient.setQueryData(editionKeys.current(), { edition: LEPIN });
+    queryClient.setQueryData(editionKeys.current(), PREDICTED_CURRENT);
 
-    const undo = await deleteEdition(queryClient, LEPIN.slug);
-    await deleteEdition(queryClient, AUTUMN.slug);
-    expect(queryClient.getQueryData(editionKeys.current())).toEqual(NO_CURRENT);
-    undo();
+    rollBackTheEditionCaches(queryClient, PREVIOUS_LIST, PREVIOUS_CURRENT);
 
-    expect(queryClient.getQueryData(editionKeys.list())).toEqual({ editions: [LEPIN] });
-    expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: LEPIN });
+    expect(queryClient.getQueryData(editionKeys.current())).toEqual(PREVIOUS_CURRENT);
+    expect(queryClient.getQueryData(editionKeys.list())).toEqual(PREVIOUS_LIST);
   });
 
-  it('drops the predicted current edition when nothing was cached before the write', async () => {
+  it('drops the predicted current edition when nothing was cached before the write', () => {
     const queryClient = createTestQueryClient();
+    queryClient.setQueryData(editionKeys.current(), PREDICTED_CURRENT);
 
-    const undo = await deleteEdition(queryClient, LEPIN.slug);
-    expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: AUTUMN });
-    undo();
+    rollBackTheEditionCaches(queryClient, undefined, undefined);
 
     expect(queryClient.getQueryData(editionKeys.current())).toBeUndefined();
-  });
-
-  it('keeps the current edition a later write predicted', async () => {
-    const queryClient = createTestQueryClient();
-
-    const undo = await deleteEdition(queryClient, LEPIN.slug);
-    await deleteEdition(queryClient, AUTUMN.slug);
-    undo();
-
-    expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: LEPIN });
+    expect(queryClient.getQueryData(editionKeys.list())).toBeUndefined();
   });
 
   it('reads the current edition again for a screen that shows it', async () => {
     const queryClient = createTestQueryClient();
-    const readCurrent = vi.fn(async () => NO_CURRENT);
+    const serverCurrent = { edition: null };
+    const readCurrent = vi.fn(async () => serverCurrent);
     const observer = new QueryObserver(queryClient, {
       queryKey: editionKeys.current(),
       queryFn: readCurrent,
       staleTime: Number.POSITIVE_INFINITY,
     });
-    const undo = await deleteEdition(queryClient, LEPIN.slug);
     const unsubscribe = observer.subscribe(() => undefined);
+    queryClient.setQueryData(editionKeys.current(), PREDICTED_CURRENT);
     readCurrent.mockClear();
 
-    undo();
+    rollBackTheEditionCaches(queryClient, undefined, undefined);
 
     await vi.waitFor(() => {
       expect(readCurrent).toHaveBeenCalledOnce();
     });
     await vi.waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.current())).toEqual(NO_CURRENT);
+      expect(queryClient.getQueryData(editionKeys.current())).toEqual(serverCurrent);
     });
     unsubscribe();
   });

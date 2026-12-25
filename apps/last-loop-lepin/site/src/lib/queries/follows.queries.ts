@@ -1,4 +1,3 @@
-import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api';
@@ -56,7 +55,7 @@ export function useToggleFollow(editionSlug: string) {
     mutationFn: async (variables: ToggleFollowVariables) =>
       sendFollowChange(editionSlug, variables),
     onSuccess: (answer) => {
-      writeKeepingStaleness(queryClient, followKeys.forEdition(editionSlug), answer);
+      queryClient.setQueryData(followKeys.forEdition(editionSlug), answer);
     },
   });
 }

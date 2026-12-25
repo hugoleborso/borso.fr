@@ -90,10 +90,17 @@ A mutation is one of three shapes, and it says which by carrying the marker of
 the blueprint it follows. Ask whether the client can name the row the server
 will return.
 
-| It can | Optimistic | `onMutate` writes the predicted state and `onError` calls the undo of that write. Nothing refetches. `query-optimistic-mutation`. |
+| It can | Optimistic | `onMutate` writes the predicted state and `onError` restores the snapshot. Nothing refetches. `query-optimistic-mutation`. |
 | Everything but the identifier | Optimistic insert | `onMutate` writes the row under an identifier the client generates and keeps it in the context, and `onSuccess` swaps that row for the one the response carries. Nothing refetches. `query-optimistic-insert`. |
 | It cannot | Pessimistic | No `onMutate`. `onSuccess` invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
 | No cached query holds the result | Uncached | A `mutationFn` and nothing else, with the header naming whatever does surface the write. `query-uncached-mutation`. |
+
+`onError` puts back the list as it was before its own write, so alone it would
+also take off the screen what the person changed since. Each `QueryClient` whose
+app writes optimistically therefore passes `keepLaterChanges` of
+`@borso/shared/query-cache/later-changes` to its `MutationCache`. When a later
+change stands, it keeps the screen as it is and reads the list again once every
+write has settled. Pragma wraps it in `limitRollback`.
 
 Reach for pessimistic only when the server computes something, e.g., a parsed
 file, a derived timestamp, a generated identifier. A status change, a delete
@@ -213,33 +220,11 @@ the whole order, so whichever committed last won, and the screen kept showing
 the other one until the next visit refetched. On PR #234 the same race hit the
 study log and undo, which both answered the member's flames.
 
-Several predictions therefore sit in the cache together while their requests
-wait. A refused write takes back only its own change, by calling the function
-`writeOptimistically` returned in `onMutate`. Restoring the state read before it
-would erase each write sent since. The undo plays the later writes again from
-the state before the refused one, stored answers included, so two refusals in a
-row end on the first value and a counter needs no opposite write. That asks two
-things. Every cache write goes through `writeOptimistically` or
-`writeKeepingStaleness`, and its update reads nothing but its argument.
-
-Some updates hold a number read at the tap, such as the place of a song or the
-count of ready drafts. Played again, they can be one off. Their undo also reads
-the server's value, through `refetchOnceWritesSettle`.
-
-Pass no `onError` to `mutate` when the hook can be called again before the
-answer. TanStack Query drops it. Write `mutateAsync(…).catch(…)`.
-
-A read that answers while a write waits would take that write's prediction off
-the screen. A refusal that shows the cache is out of date reads again through
-`refetchOnceWritesSettle`, which starts once no write under the key is pending.
-
 ## A write keeps another member's staleness
 
-In pragma, talos and last-loop-lepin, a cache write goes through
-`writeKeepingStaleness` or `writeOptimistically` of
-`packages/shared/query-cache/optimistic-write.queries.ts`, never
-through `setQueryData` or `setQueriesData` directly. `writeOptimistically` and
-`writeEachOptimistically` keep the staleness too.
+In pragma, a cache write goes through `writeKeepingStaleness` or
+`writeEachKeepingStaleness` in `lib/queries/cache-write.queries.ts`, never
+through `setQueryData` or `setQueriesData` directly.
 
 The reason is that `setQueryData` records a successful fetch. It clears the
 invalidation a live-invalidation stale message set, and it stamps the entry as
@@ -343,9 +328,7 @@ one test serve every site.
   mutation wrote in `onMutate`, including one reached through a helper declared
   in the same file. It expands each key through its factory, so a sibling key
   passes and a prefix of a written key does not; a key it cannot expand, such as
-  one from a factory declared in another file, counts as covering. It counts a
-  write through `writeOptimistically`, `writeKeepingStaleness` and their `Each`
-  forms, and it allows `refetchOnceWritesSettle` in `onError` alone.
+  one from a factory declared in another file, counts as covering.
 - `oxlint:borso/no-direct-query-cache-write` rejects a `setQueryData` or
   `setQueriesData` call under `apps/pragma/site/src` outside
   `lib/queries/cache-write.queries.ts` and the test files.
@@ -368,10 +351,6 @@ one test serve every site.
   after a write can be served a pre-commit snapshot.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
-- `oxlint:borso/no-snapshot-restored-on-refusal` rejects a `setQueryData`,
-  `setQueriesData`, `writeKeepingStaleness` or `writeEachKeepingStaleness` call
-  in the `onError` of a `useMutation`, including one reached through a helper
-  declared in the same file.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
 - `reviewer` checks that a submit button disabled until the form is complete

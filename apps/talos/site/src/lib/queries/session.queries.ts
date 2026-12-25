@@ -1,4 +1,3 @@
-import { writeKeepingStaleness } from '@borso/shared/query-cache/optimistic-write';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { clearOfflineData } from '../offline-cache.adapter';
@@ -41,7 +40,7 @@ export function useSignOut() {
       return await response.json();
     },
     onSuccess: () => {
-      writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_OUT);
+      queryClient.setQueryData(sessionKeys.current(), SIGNED_OUT);
       queryClient.removeQueries({
         predicate: (query) => !isKeptAfterSignOut(query.queryKey, sessionKeys.all[0]),
       });

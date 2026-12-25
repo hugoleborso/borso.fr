@@ -11,7 +11,6 @@ export default defineStrykerConfig({
     'notifications/**/*.core.ts',
     'notifications/**/*.adapter.ts',
     'observability/**/*.core.ts',
-    'query-cache/**/*.core.ts',
     'random/**/*.utils.ts',
   ],
   vitest: { configFile: 'vitest.mutation.config.ts' },

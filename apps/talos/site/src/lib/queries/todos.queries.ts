@@ -1,8 +1,9 @@
 import type { TodoListName } from '@domain/todo-list.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError, isResponseSuccessful, readFailureBody } from '../api.client';
 import { toIsoDay } from '../calendar-day.utils';
+import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
 import {
   applyTodoPatch,
   buildPendingTodo,
@@ -11,10 +12,6 @@ import {
   replaceTodo,
   type TodoPatch,
 } from './cache-updates.core';
-import {
-  writeKeepingStaleness,
-  writeOptimistically,
-} from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
 import {
   selectTodoReversal,
@@ -72,7 +69,7 @@ export function useCreateTodo(list: TodoListName) {
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
+      const snapshot = await snapshotCaches(queryClient, [listKey]);
       const temporaryId = crypto.randomUUID();
       const pendingTodo = buildPendingTodo(
         temporaryId,
@@ -80,22 +77,22 @@ export function useCreateTodo(list: TodoListName) {
         variables.dueDate,
         toIsoDay(new Date()),
       );
-      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
+      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
         if (old === undefined) return old;
         return { items: [...old.items, pendingTodo] };
       });
-      return { undo, temporaryId };
+      return { snapshot, temporaryId };
     },
     onSuccess: (savedTodo, _variables, context) => {
       toasts.confirm(TODO_ADDED_TOAST);
-      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
+      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: replaceTodo(old.items, context.temporaryId, savedTodo) };
       });
     },
     onError: (failure, _variables, context) => {
       toasts.fail(failure, 'todo.error');
-      context?.undo();
+      restoreCaches(queryClient, context?.snapshot);
     },
   });
 }
@@ -109,25 +106,19 @@ export function useUpdateTodo(list: TodoListName) {
     mutationFn: async (variables: { id: string } & TodoPatch) => {
       const { id, ...patch } = variables;
       const response = await selectTodoEndpoint(list)[':id'].$patch({ param: { id }, json: patch });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `todo ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
+      const snapshot = await snapshotCaches(queryClient, [listKey]);
       const { id, ...patch } = variables;
       const today = toIsoDay(new Date());
-      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
+      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
         if (old === undefined) return old;
         return { items: applyTodoPatch(old.items, id, patch, today) };
       });
-      return { undo };
+      return snapshot;
     },
     onSuccess: (savedTodo, variables) => {
       const reversal = selectTodoReversal(variables);
@@ -137,14 +128,14 @@ export function useUpdateTodo(list: TodoListName) {
           ? undefined
           : { labelKey: 'toast.undo', onAction: () => updateTodo.mutate(reversal) },
       );
-      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
+      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: replaceTodo(old.items, variables.id, savedTodo) };
       });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'todo.error');
-      context?.undo();
+      restoreCaches(queryClient, snapshot);
     },
   });
   return updateTodo;
@@ -166,7 +157,7 @@ export function useRestoreTodo(list: TodoListName) {
     },
     onSuccess: (restoredTodo, variables) => {
       toasts.confirm(TODO_RESTORED_TOAST);
-      writeKeepingStaleness<TodosResponse>(queryClient, todoKeys.list(list), (old) => {
+      queryClient.setQueryData<TodosResponse>(todoKeys.list(list), (old) => {
         if (old === undefined) return old;
         return { items: insertAt(old.items, variables.position, restoredTodo) };
       });
@@ -188,23 +179,17 @@ export function useDeleteTodo(list: TodoListName) {
       const response = await selectTodoEndpoint(list)[':id'].$delete({
         param: { id: variables.id },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `todo ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<TodosResponse>(queryClient, listKey, (old) => {
+      const snapshot = await snapshotCaches(queryClient, [listKey]);
+      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
         if (old === undefined) return old;
         return { items: removeById(old.items, variables.id) };
       });
-      return { undo };
+      return snapshot;
     },
     onSuccess: (removal) => {
       toasts.confirm(TODO_DELETED_TOAST, {
@@ -217,9 +202,9 @@ export function useDeleteTodo(list: TodoListName) {
         },
       });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'todo.error');
-      context?.undo();
+      restoreCaches(queryClient, snapshot);
     },
   });
 }

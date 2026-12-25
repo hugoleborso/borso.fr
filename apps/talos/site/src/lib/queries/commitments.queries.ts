@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
 import { removeByPath } from './cache-updates.core';
-import { writeOptimistically } from '@borso/shared/query-cache/optimistic-write';
 import { COMMITMENT_DELETED_TOAST } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
 import { nameCommitments } from './named-texts.core';
@@ -43,32 +43,26 @@ export function useDeleteCommitment() {
       const response = await api.api.commitments[':path{.+}'].$delete({
         param: { path: variables.path },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `commitment deletion ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'commitment deletion');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = commitmentKeys.open();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<CommitmentsResponse>(queryClient, listKey, (old) => {
+      const snapshot = await snapshotCaches(queryClient, [listKey]);
+      queryClient.setQueryData<CommitmentsResponse>(listKey, (old) => {
         if (old === undefined) return old;
         return { items: removeByPath(old.items, variables.path) };
       });
-      return { undo };
+      return snapshot;
     },
     onSuccess: () => {
       toasts.confirm(COMMITMENT_DELETED_TOAST);
       void queryClient.invalidateQueries({ queryKey: todayKeys.overview() });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'commitments.delete.error');
       const isAlreadyGone = failure instanceof ApiError && failure.status === HTTP_NOT_FOUND;
-      if (!isAlreadyGone) context?.undo();
+      if (!isAlreadyGone) restoreCaches(queryClient, snapshot);
     },
   });
 }

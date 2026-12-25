@@ -2,7 +2,6 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parseSync } from 'oxc-parser';
 import { forEachDescendant } from './ast-walk.js';
-import { mutationOptionsOf, propertyValue } from './mutation-options.js';
 
 const MESSAGE =
   'This refetches a key the same mutation optimistically wrote, which adds no data and can ' +
@@ -13,14 +12,7 @@ const MESSAGE =
   'See docs/standards/06-data-fetching.md.';
 
 const REFETCHING_METHOD_NAMES = new Set(['invalidateQueries', 'refetchQueries']);
-const WAITING_REFETCH_NAME = 'refetchOnceWritesSettle';
 const WRITING_METHOD_NAMES = new Set(['setQueryData', 'setQueriesData']);
-
-const WRITING_HELPER_NAMES = new Set(['writeOptimistically', 'writeKeepingStaleness']);
-const PREFIX_WRITING_HELPER_NAMES = new Set([
-  'writeEachOptimistically',
-  'writeEachKeepingStaleness',
-]);
 
 const FUNCTION_TYPES = new Set([
   'ArrowFunctionExpression',
@@ -211,14 +203,6 @@ function referencedFunctionsOf(node, functionsByName) {
   return node.type === 'Identifier' ? (functionsByName.get(node.name) ?? []) : [];
 }
 
-function writtenKeysOfHelperCall(node, factories, aliases) {
-  if (node.type !== 'CallExpression' || node.callee.type !== 'Identifier') return [];
-  const isPrefix = PREFIX_WRITING_HELPER_NAMES.has(node.callee.name);
-  if (!isPrefix && !WRITING_HELPER_NAMES.has(node.callee.name)) return [];
-  const key = segmentsOfKeyExpression(node.arguments[1], factories, aliases);
-  return [isPrefix && key !== UNRESOLVED_KEY ? [...key, DYNAMIC_SEGMENT] : key];
-}
-
 function collectWrittenKeys(scopeNode, factories, functionsByName, visited = new Set()) {
   visited.add(scopeNode);
   const aliases = collectKeyAliases(scopeNode, factories);
@@ -229,7 +213,6 @@ function collectWrittenKeys(scopeNode, factories, functionsByName, visited = new
         written.push(...collectWrittenKeys(called, factories, functionsByName, visited));
       }
     }
-    written.push(...writtenKeysOfHelperCall(node, factories, aliases));
     const method = calledMethodName(node);
     if (method === null || !WRITING_METHOD_NAMES.has(method)) return;
     const [first] = node.arguments;
@@ -265,12 +248,8 @@ function collectRefetches(scopeNode, factories, refetchingHelpers) {
       return;
     }
     if (node.callee.type !== 'Identifier') return;
-    if (node.callee.name === WAITING_REFETCH_NAME) {
-      const key = segmentsOfKeyExpression(node.arguments[2], factories, aliases);
-      refetches.push({ node, key, isWaiting: true });
-    }
-    for (const { key, isWaiting } of refetchingHelpers.get(node.callee.name) ?? []) {
-      refetches.push({ node, key, isWaiting });
+    for (const key of refetchingHelpers.get(node.callee.name) ?? []) {
+      refetches.push({ node, key });
     }
   };
   record(scopeNode);
@@ -290,6 +269,30 @@ function declaredFunctionName(node) {
     return node.id.name;
   }
   return null;
+}
+
+function mutationOptionsOf(node) {
+  const isMutationCall =
+    (node.callee.type === 'Identifier' && node.callee.name === 'useMutation') ||
+    (node.callee.type === 'MemberExpression' &&
+      node.callee.property.type === 'Identifier' &&
+      node.callee.property.name === 'useMutation');
+  if (!isMutationCall) return null;
+  const [options] = node.arguments;
+  return options !== undefined && options.type === 'ObjectExpression' ? options : null;
+}
+
+function propertyValue(options, name) {
+  for (const property of options.properties) {
+    if (
+      property.type === 'Property' &&
+      property.key.type === 'Identifier' &&
+      property.key.name === name
+    ) {
+      return property.value;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -328,7 +331,7 @@ export default {
       },
       CallExpression(node) {
         const options = mutationOptionsOf(node);
-        if (propertyValue(options, 'onMutate') !== undefined) {
+        if (options !== null && propertyValue(options, 'onMutate') !== undefined) {
           optimisticMutationOptions.push(options);
         }
       },
@@ -340,7 +343,11 @@ export default {
         for (const { name, node } of declaredFunctions) {
           functionsByName.set(name, [...(functionsByName.get(name) ?? []), node]);
           const refetches = collectRefetches(node, factories, new Map());
-          if (refetches.length > 0) refetchingHelpers.set(name, refetches);
+          if (refetches.length > 0)
+            refetchingHelpers.set(
+              name,
+              refetches.map((one) => one.key),
+            );
         }
         for (const options of optimisticMutationOptions) {
           const written = collectWrittenKeys(
@@ -348,10 +355,7 @@ export default {
             factories,
             functionsByName,
           );
-          const [refusalStart, refusalEnd] = propertyValue(options, 'onError')?.range ?? [];
           for (const refetch of collectRefetches(options, factories, refetchingHelpers)) {
-            const [start] = refetch.node.range;
-            if (refetch.isWaiting && start >= refusalStart && start < refusalEnd) continue;
             if (!written.some((key) => coversWrittenKey(refetch.key, key))) continue;
             context.report({ node: refetch.node, messageId: 'refetchAfterOptimisticWrite' });
           }

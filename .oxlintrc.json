@@ -567,14 +567,9 @@
         "borso/no-discarded-await-before-navigation": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
-        "borso/no-snapshot-restored-on-refusal": "error",
         "borso/optimistic-mutation-declares-scope": "error",
         "borso/no-string-concatenated-class-names": "error"
       }
-    },
-    {
-      "files": ["apps/{pragma,talos,last-loop-lepin}/site/src/**/*.{ts,tsx}"],
-      "rules": { "borso/no-direct-query-cache-write": "error" }
     },
     {
       "files": ["apps/pragma/site/src/**/*.{ts,tsx}"],
@@ -582,14 +577,9 @@
         "borso/no-arbitrary-tailwind-value": "error",
         "borso/no-bare-row-lookup": "error",
         "borso/no-default-on-unread-data": "error",
-        "borso/no-refetch-of-optimistically-written-query": "off",
-        "borso/no-snapshot-restored-on-refusal": "off",
+        "borso/no-direct-query-cache-write": "error",
         "borso/no-raw-interactive-element": "error"
       }
-    },
-    {
-      "files": ["apps/*/site/src/**/*.{test,test-utils}.{ts,tsx}"],
-      "rules": { "borso/no-direct-query-cache-write": "off" }
     },
     {
       "files": [
@@ -600,6 +590,7 @@
       "rules": {
         "borso/no-arbitrary-tailwind-value": "off",
         "borso/no-default-on-unread-data": "off",
+        "borso/no-direct-query-cache-write": "off",
         "borso/no-raw-interactive-element": "off"
       }
     },

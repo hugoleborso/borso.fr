@@ -15,8 +15,8 @@
   },
   "include": [
     "account-handling/**/*.ts",
-    "build/**/*.ts",
     "persistence/**/*.ts",
+    "build/**/*.ts",
     "http/**/*.ts",
     "notifications/**/*.ts",
     "observability/**/*.ts",

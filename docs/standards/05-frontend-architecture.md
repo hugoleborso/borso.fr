@@ -40,8 +40,9 @@ otherwise.
    draws are the exceptions, listed with their reason in `LONG_BY_DESIGN` of
    `scripts/pr/copy-length.core.ts`.
 2. **No scroll, except through one list of the same elements.** The page, a
-   sheet, a dialog and a form all fit, down and sideways, at 375 by 667 pixels
-   and at 1280 by 720. Songs, runners or games in a list may scroll. Two
+   sheet, a dialog and a form all fit, down and sideways, at 375 by 540 pixels,
+   the smallest iPhone with Safari's bars shown, and at 1280 by 720 (operator,
+   2026-12-25). Songs, runners or games in a list may scroll. Two
    sections, a form, a chart or a paragraph may not.
 
    One other thing may scroll: a long text the reader opens on purpose, in a

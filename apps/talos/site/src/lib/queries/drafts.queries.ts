@@ -1,8 +1,9 @@
 import { type DraftStatusChange, isDraftReady } from '@domain/draft-status.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
 import {
   removeBySlug,
   replaceBySlug,
@@ -10,15 +11,11 @@ import {
   setStatusBySlug,
 } from './cache-updates.core';
 import {
-  writeKeepingStaleness,
-  writeOptimistically,
-} from '@borso/shared/query-cache/optimistic-write';
-import {
   DRAFT_DELETED_TOAST,
   selectDraftReversal,
   selectDraftStatusToast,
 } from './mutation-toasts.core';
-import { shiftTodayCount, todayKeys } from './today.queries';
+import { todayKeys } from './today.queries';
 import { nameDrafts } from './named-texts.core';
 
 const DRAFTS_WRITE_SCOPE = { id: 'drafts-writes' } as const;
@@ -29,33 +26,46 @@ export const draftKeys = {
 };
 
 type DraftsResponse = InferResponseType<typeof api.api.drafts.$get, 200>;
+type TodayResponse = InferResponseType<typeof api.api.today.$get, 200>;
 
 async function overlayDraftStatus(
   queryClient: QueryClient,
   change: { readonly slug: string; readonly status: DraftStatusChange },
 ) {
   const listKey = draftKeys.list();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  const undoStatus = writeOptimistically<DraftsResponse>(queryClient, listKey, (old) => {
+  const overviewKey = todayKeys.overview();
+  const snapshot = await snapshotCaches(queryClient, [listKey, overviewKey]);
+  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
     if (old === undefined) return old;
     return { items: setStatusBySlug(old.items, change.slug, change.status) };
   });
-  const delta = selectReadyDraftCountDelta(change.status);
-  const undoCount = await shiftTodayCount(queryClient, 'readyDraftCount', delta);
-  return { undos: [undoStatus, undoCount] };
+  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+    if (old === undefined) return old;
+    const readyDraftCount = Math.max(
+      0,
+      old.readyDraftCount + selectReadyDraftCountDelta(change.status),
+    );
+    return { ...old, readyDraftCount };
+  });
+  return snapshot;
 }
 
 async function overlayDraftRemoval(queryClient: QueryClient, slug: string) {
   const listKey = draftKeys.list();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  const drafts = queryClient.getQueryData<DraftsResponse>(listKey)?.items ?? [];
-  const wasReady = drafts.some((draft) => draft.slug === slug && isDraftReady(draft.status));
-  const undoRemoval = writeOptimistically<DraftsResponse>(queryClient, listKey, (old) => {
+  const overviewKey = todayKeys.overview();
+  const snapshot = await snapshotCaches(queryClient, [listKey, overviewKey]);
+  const removed = queryClient
+    .getQueryData<DraftsResponse>(listKey)
+    ?.items.find((draft) => draft.slug === slug);
+  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
     if (old === undefined) return old;
     return { items: removeBySlug(old.items, slug) };
   });
-  const undoCount = await shiftTodayCount(queryClient, 'readyDraftCount', wasReady ? -1 : 0);
-  return { undos: [undoRemoval, undoCount] };
+  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+    if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
+    return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
+  });
+  return snapshot;
 }
 
 // @FollowsBlueprint query-module
@@ -77,19 +87,12 @@ export function useChangeDraftStatus() {
   const toasts = useMutationToasts();
   const changeDraftStatus = useMutation({
     scope: DRAFTS_WRITE_SCOPE,
-    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string; status: DraftStatusChange }) => {
       const response = await api.api.drafts[':slug'].$patch({
         param: { slug: variables.slug },
         json: { status: variables.status },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `draft ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'draft');
       return await response.json();
     },
     onMutate: async (variables) => await overlayDraftStatus(queryClient, variables),
@@ -104,14 +107,14 @@ export function useChangeDraftStatus() {
               onAction: () => changeDraftStatus.mutate({ slug: variables.slug, status: reversal }),
             },
       );
-      writeKeepingStaleness<DraftsResponse>(queryClient, draftKeys.list(), (old) => {
+      queryClient.setQueryData<DraftsResponse>(draftKeys.list(), (old) => {
         if (old === undefined) return old;
         return { items: replaceBySlug(old.items, savedDraft) };
       });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'drafts.error');
-      for (const undo of context?.undos ?? []) undo();
+      restoreCaches(queryClient, snapshot);
     },
   });
   return changeDraftStatus;
@@ -123,25 +126,18 @@ export function useDeleteDraft() {
   const toasts = useMutationToasts();
   return useMutation({
     scope: DRAFTS_WRITE_SCOPE,
-    mutationKey: todayKeys.all,
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.drafts[':slug'].$delete({ param: { slug: variables.slug } });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `draft deletion ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'draft deletion');
       return await response.json();
     },
     onMutate: async (variables) => await overlayDraftRemoval(queryClient, variables.slug),
     onSuccess: () => {
       toasts.confirm(DRAFT_DELETED_TOAST);
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'drafts.delete.error');
-      for (const undo of context?.undos ?? []) undo();
+      restoreCaches(queryClient, snapshot);
     },
   });
 }

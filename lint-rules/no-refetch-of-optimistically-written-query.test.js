@@ -48,17 +48,6 @@ function optimisticMutation(body) {
   });`;
 }
 
-function mutationWritingThrough(write, refetch) {
-  return `${KEYS}
-  useMutation({ onMutate: () => ({ undo: ${write} }), onError: () => { ${refetch}; } });`;
-}
-
-const WAITS_IN_ON_ERROR_BEHIND_A_HELPER = `
-  ${optimisticMutation('onError: () => { recover(queryClient); },')}
-  function recover(queryClient) {
-    refetchOnceWritesSettle(queryClient, editionKeys.all, editionKeys.list());
-  }`;
-
 const REFETCHES_A_SIBLING_KEY = optimisticMutation(`
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.current() });
@@ -256,15 +245,6 @@ createRuleTester('apps/last-loop-lepin/site/src/lib/queries/editions.ts', { jsx:
   rule,
   {
     valid: [
-      WAITS_IN_ON_ERROR_BEHIND_A_HELPER,
-      mutationWritingThrough(
-        'writeOptimistically(queryClient, editionKeys.list(), drop)',
-        'queryClient.invalidateQueries({ queryKey: editionKeys.current() })',
-      ),
-      mutationWritingThrough(
-        'writeOptimistically(queryClient, editionKeys.list(), drop)',
-        'refetchOnceWritesSettle(queryClient, editionKeys.all, editionKeys.list())',
-      ),
       REFETCHES_A_SIBLING_KEY,
       REFETCHES_A_SIBLING_KEY_BEHIND_A_HELPER,
       REFETCHES_A_DYNAMIC_SIBLING_OF_THE_WRITTEN_KEY,
@@ -280,25 +260,6 @@ createRuleTester('apps/last-loop-lepin/site/src/lib/queries/editions.ts', { jsx:
       'useQuery({ queryKey: keys.list(), queryFn: fetchList });',
     ],
     invalid: [
-      {
-        code: optimisticMutation(
-          'onSuccess: () => { refetchOnceWritesSettle(queryClient, editionKeys.all, editionKeys.list()); },',
-        ),
-        errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
-      },
-      ...[
-        'writeOptimistically(queryClient, editionKeys.list(), drop)',
-        'writeKeepingStaleness(queryClient, editionKeys.list(), drop)',
-        'writeEachOptimistically(queryClient, editionKeys.all, drop)',
-        'writeEachKeepingStaleness(queryClient, editionKeys.all, drop)',
-        'writeEachOptimistically(queryClient, unknownKeys, drop)',
-      ].map((write) => ({
-        code: mutationWritingThrough(
-          write,
-          'queryClient.invalidateQueries({ queryKey: editionKeys.list() })',
-        ),
-        errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
-      })),
       { code: REFETCHES_THE_WRITTEN_KEY, errors: [{ messageId: 'refetchAfterOptimisticWrite' }] },
       {
         code: REFETCHES_A_PREFIX_OF_THE_WRITTEN_KEY,

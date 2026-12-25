@@ -2,11 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { startPasskeyLogin, startPasskeyRegistration } from '../passkey.adapter';
-import {
-  writeKeepingStaleness,
-  writeOptimistically,
-} from '@borso/shared/query-cache/optimistic-write';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
 import { removeById } from './cache-updates.core';
 import { PASSKEY_ADDED_TOAST, PASSKEY_REMOVED_TOAST } from './mutation-toasts.core';
 import { SIGNED_IN, sessionKeys } from './session.queries';
@@ -75,7 +72,7 @@ export function useRegisterPasskey() {
   return useMutation({
     mutationFn: async (code: string) => await registerPasskey({ code }),
     onSuccess: () => {
-      writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_IN);
+      queryClient.setQueryData(sessionKeys.current(), SIGNED_IN);
     },
   });
 }
@@ -86,7 +83,7 @@ export function usePasskeySignIn() {
   return useMutation({
     mutationFn: signInWithPasskey,
     onSuccess: () => {
-      writeKeepingStaleness(queryClient, sessionKeys.current(), SIGNED_IN);
+      queryClient.setQueryData(sessionKeys.current(), SIGNED_IN);
     },
   });
 }
@@ -122,18 +119,18 @@ export function useRemovePasskey() {
     },
     onMutate: async (passkeyId) => {
       const listKey = passkeyKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const undo = writeOptimistically<PasskeysResponse>(queryClient, listKey, (old) => {
+      const snapshot = await snapshotCaches(queryClient, [listKey]);
+      queryClient.setQueryData<PasskeysResponse>(listKey, (old) => {
         if (old === undefined) return old;
         return { items: removeById(old.items, passkeyId) };
       });
-      return { undo };
+      return snapshot;
     },
     onSuccess: () => {
       toasts.confirm(PASSKEY_REMOVED_TOAST);
     },
-    onError: (failure, _passkeyId, context) => {
-      context?.undo();
+    onError: (failure, _passkeyId, snapshot) => {
+      restoreCaches(queryClient, snapshot);
       toasts.fail(failure, 'settings.passkeys.remove-failed');
     },
   });
