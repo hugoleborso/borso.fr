@@ -101,6 +101,17 @@ describe('useSetlistBreakActions', () => {
     tree.unmount();
   });
 
+  it('finds nothing before a break when no song was read', () => {
+    stub = stubFetch(() => new Promise(() => undefined));
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
+
+    expect(slot.read().rememberPlace(INTERMISSION.id)).toEqual([]);
+    tree.unmount();
+  });
+
   it('takes the break off its old place again when the song does not come back', async () => {
     stub = stubFetch(() => new Promise(() => undefined));
     const { queryClient, showEntries, slot, tree } = openSetlist(['a', 'b', 'c'], [INTERMISSION]);
