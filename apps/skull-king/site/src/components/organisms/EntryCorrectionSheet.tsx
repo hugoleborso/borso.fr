@@ -106,7 +106,7 @@ export function EntryCorrectionSheet({
           }}
         />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1">
         <BonusStrip
           bonuses={entry.bonuses}
           onAdd={(kind) => {
@@ -118,6 +118,7 @@ export function EntryCorrectionSheet({
         />
         <AbilityStrip
           entry={entry}
+          isBesideBonuses
           isHarryLocked={isHarryLocked(round.entries, entry)}
           isRascalLocked={isRascalLocked(round.entries, entry)}
           onAdjustBid={(picked) => {

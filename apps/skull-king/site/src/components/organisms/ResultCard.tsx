@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { type BidAdjustment, type BonusKind, scoreEntry } from '@domain/scoring.core';
 import type { StepDirection } from '@site/lib/ability-stepper.core';
@@ -37,7 +38,10 @@ export function ResultCard(props: ResultCardProps) {
   const bidLabel = entry.bid === null ? t('scoring.noBid') : t('scoring.bid', { bid: entry.bid });
 
   return (
-    <section aria-label={player.name} className="flex flex-col gap-3 rounded-tile p-3 panel">
+    <section
+      aria-label={player.name}
+      className="flex flex-col gap-3 rounded-tile p-3 panel short:gap-1 short:px-2 short:py-1.5"
+    >
       <div className="flex items-center gap-2.5">
         <NamedMark
           avatar={player.avatar}
@@ -62,32 +66,43 @@ export function ResultCard(props: ResultCardProps) {
           variant={isMissed ? 'missed' : 'made'}
           aria-label={isMissed ? t('scoring.missed') : t('scoring.made')}
           aria-pressed={isMissed}
+          size="snugLarge"
           onClick={props.onToggle}
         >
           <Glyph name={isMissed ? 'cross' : 'check'} strokeWidth={3} />
         </Button>
       </div>
-      {isMissed ? (
-        <CountStepper
-          label={t('scoring.tricksOf', { name: player.name })}
-          count={entry.tricks}
-          steps={selectCountSteps((direction) => stepMissedTricks(entry, direction, cardCount))}
-          onStep={props.onStepTricks}
+      <div
+        className={clsx(
+          'flex flex-col gap-3 short:gap-1',
+          isMissed
+            ? 'short:flex-row short:flex-wrap short:items-center'
+            : 'short:grid short:grid-cols-[1fr_auto] short:content-start',
+        )}
+      >
+        {isMissed ? (
+          <CountStepper
+            label={t('scoring.tricksOf', { name: player.name })}
+            count={entry.tricks}
+            steps={selectCountSteps((direction) => stepMissedTricks(entry, direction, cardCount))}
+            onStep={props.onStepTricks}
+          />
+        ) : (
+          <BonusStrip
+            bonuses={entry.bonuses}
+            onAdd={props.onAddBonus}
+            onRemove={props.onRemoveBonus}
+          />
+        )}
+        <AbilityStrip
+          entry={entry}
+          isBesideBonuses={!isMissed}
+          isHarryLocked={props.isHarryLocked}
+          isRascalLocked={props.isRascalLocked}
+          onAdjustBid={props.onAdjustBid}
+          onStepRascalBet={props.onStepRascalBet}
         />
-      ) : (
-        <BonusStrip
-          bonuses={entry.bonuses}
-          onAdd={props.onAddBonus}
-          onRemove={props.onRemoveBonus}
-        />
-      )}
-      <AbilityStrip
-        entry={entry}
-        isHarryLocked={props.isHarryLocked}
-        isRascalLocked={props.isRascalLocked}
-        onAdjustBid={props.onAdjustBid}
-        onStepRascalBet={props.onStepRascalBet}
-      />
+      </div>
     </section>
   );
 }

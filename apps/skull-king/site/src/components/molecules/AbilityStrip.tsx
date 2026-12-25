@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BidAdjustment } from '@domain/scoring.core';
@@ -19,6 +20,7 @@ import { Stepper } from '../atoms/Stepper';
 
 export interface AbilityStripProps {
   readonly entry: GameEntry;
+  readonly isBesideBonuses: boolean;
   readonly isHarryLocked: boolean;
   readonly isRascalLocked: boolean;
   readonly onAdjustBid: (picked: BidAdjustment) => void;
@@ -27,7 +29,8 @@ export interface AbilityStripProps {
 
 // @FollowsBlueprint molecule-local-state
 export function AbilityStrip(props: AbilityStripProps) {
-  const { entry, isHarryLocked, isRascalLocked, onAdjustBid, onStepRascalBet } = props;
+  const { entry, isBesideBonuses, isHarryLocked, isRascalLocked, onAdjustBid, onStepRascalBet } =
+    props;
   const { t } = useTranslation();
   const [openAbility, setOpenAbility] = useState<OpenAbility>(null);
   const adjustment = formatBidAdjustment(entry.bidAdjustment);
@@ -42,32 +45,41 @@ export function AbilityStrip(props: AbilityStripProps) {
   };
 
   return (
-    <div className="flex items-center gap-1.5">
-      <CardTile
-        source={HARRY_CARD_IMAGE}
-        size="small"
-        label={t('scoring.harry', { adjustment: adjustment ?? t('scoring.harryNone') })}
-        isLit={adjustment !== null}
-        badge={adjustment}
-        isDisabled={isHarryLocked}
-        onPress={() => {
-          setOpenAbility(toggleAbility(openAbility, 'harry'));
-        }}
-      />
-      <CardTile
-        source={RASCAL_CARD_IMAGE}
-        size="small"
-        label={t('scoring.rascal', { bet: entry.rascalBet })}
-        isLit={rascalBadge !== null}
-        badge={rascalBadge}
-        isDisabled={isRascalLocked}
-        onPress={() => {
-          setOpenAbility(toggleAbility(openAbility, 'rascal'));
-        }}
-      />
+    <div className="flex items-center gap-1.5 short:contents">
+      <div
+        className={clsx(
+          'flex gap-1.5 short:gap-1',
+          isBesideBonuses
+            ? 'short:col-start-2 short:row-span-2 short:row-start-1 short:flex-col'
+            : 'short:-order-1',
+        )}
+      >
+        <CardTile
+          source={HARRY_CARD_IMAGE}
+          size="small"
+          label={t('scoring.harry', { adjustment: adjustment ?? t('scoring.harryNone') })}
+          isLit={adjustment !== null}
+          badge={adjustment}
+          isDisabled={isHarryLocked}
+          onPress={() => {
+            setOpenAbility(toggleAbility(openAbility, 'harry'));
+          }}
+        />
+        <CardTile
+          source={RASCAL_CARD_IMAGE}
+          size="small"
+          label={t('scoring.rascal', { bet: entry.rascalBet })}
+          isLit={rascalBadge !== null}
+          badge={rascalBadge}
+          isDisabled={isRascalLocked}
+          onPress={() => {
+            setOpenAbility(toggleAbility(openAbility, 'rascal'));
+          }}
+        />
+      </div>
       {openAbility === null ? null : (
         <Stepper
-          className="ml-auto"
+          className="ml-auto short:row-start-2"
           steps={stepsOf[openAbility].map((step) => ({
             text: step.text,
             label: t(step.labelKey),

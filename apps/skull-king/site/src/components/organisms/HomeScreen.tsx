@@ -96,8 +96,8 @@ export function HomeScreen() {
   };
 
   return (
-    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6">
-      <h1 className="m-0 text-center font-display text-6xl leading-none font-normal text-gilt">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6 short:gap-3 short:pt-3 short:pb-3">
+      <h1 className="m-0 text-center font-display text-6xl leading-none short:text-5xl font-normal text-gilt">
         {t('appName')}
       </h1>
 
@@ -186,7 +186,7 @@ export function HomeScreen() {
         </form>
       ) : null}
 
-      <div className="flex flex-col gap-4 px-4">
+      <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
         <Button
           variant="primary"

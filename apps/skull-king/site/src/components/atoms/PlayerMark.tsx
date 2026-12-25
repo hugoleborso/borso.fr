@@ -31,7 +31,7 @@ const SIZES = {
   medium: 'size-11',
   large: 'size-12',
   big: 'size-16',
-  hero: 'size-24',
+  hero: 'size-24 short:size-18',
 } as const;
 
 export type PlayerMarkSize = keyof typeof SIZES;

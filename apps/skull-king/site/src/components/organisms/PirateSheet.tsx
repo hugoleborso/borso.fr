@@ -154,6 +154,7 @@ export function PirateSheet({ player, onChange, onRemove, onClaim, onClose }: Pi
         <Button
           variant="primary"
           aria-label={t('common.done')}
+          size="snugAction"
           className="flex-1"
           onClick={() => {
             commitName();

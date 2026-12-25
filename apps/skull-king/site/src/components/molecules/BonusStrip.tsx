@@ -22,14 +22,14 @@ export function BonusStrip({ bonuses, onAdd, onRemove }: BonusStripProps) {
     <div
       role="group"
       aria-label={t('scoring.bonuses')}
-      className="flex flex-wrap items-start gap-1.5"
+      className="flex flex-wrap items-start gap-1 sm:gap-1.5"
     >
       {BONUS_KINDS.map((kind) => {
         const card = t(BONUS_KEYS[kind]);
         const isFull = isBonusFull(bonuses, kind);
         const hasCard = hasBonus(bonuses, kind);
         return (
-          <div key={kind} className="flex flex-col items-center gap-2">
+          <div key={kind} className="flex flex-col items-center gap-2 short:gap-1.5">
             <CardTile
               source={BONUS_CARD_IMAGES[kind]}
               label={t('scoring.bonusCount', { card, count: bonuses[kind] })}

@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant short (@media (height < 667px));
+
 @theme {
   --color-ground: #2e241a;
   --color-surface: #2b1b10;

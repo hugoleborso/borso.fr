@@ -19,11 +19,13 @@ const VARIANTS = {
 
 const SIZES = {
   action: 'h-16',
+  snugAction: 'h-16 short:h-13',
   step: 'h-11 w-14 text-lg font-extrabold',
   stepSquare: 'size-11 text-lg font-extrabold',
   icon: 'size-11',
   tile: 'size-12',
   large: 'size-13',
+  snugLarge: 'size-13 short:size-11',
   larger: 'size-14',
   huge: 'size-16',
 } as const;
