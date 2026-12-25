@@ -9,7 +9,8 @@
 # process group and keeps that id, so `stop` kills exactly its group.
 # A checkout has one server per app. A git worktree has API ports of its own,
 # derived from its path as its local database is (scripts/local-postgres.sh), so
-# two agents share neither rows nor code. --built serves the production build:
+# two agents share neither rows nor code. A start first stops the servers whose
+# worktree is gone, which kept the usual ports. --built serves the production build:
 # one page is a few files instead of a request per module, the service worker
 # runs, and an edit reloads nothing.
 #
@@ -79,6 +80,9 @@ api_answers() {
 
 case "$ACTION" in
   start)
+    for file in "$STATE_DIR"/*.pgid; do
+      [[ "$(readlink "/proc/$(cat "$file")/cwd")" != *' (deleted)' ]] || kill -- "-$(cat "$file")"
+    done 2>/dev/null
     if running_group >/dev/null; then
       [[ "$(head -1 "$LOG_FILE")" == "$COMMAND" ]] || {
         echo "[dev-server] $APP ($LABEL) runs as \`$(head -1 "$LOG_FILE")\`. Stop it first." >&2

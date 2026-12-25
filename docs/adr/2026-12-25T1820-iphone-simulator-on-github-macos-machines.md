@@ -1,6 +1,6 @@
 # ADR-2026-12-25T1820: Check a page on an iPhone simulator run by Appium on a GitHub macOS machine
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 - **Deciders:** hugoleborso
 - **Tags:** iphone-simulator, tooling
