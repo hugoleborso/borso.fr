@@ -10,7 +10,7 @@
 #   scripts/iphone.sh <steps file> <output folder> [<simulator name>]
 #
 # One step a line. A target is a CSS selector or `text=<name>`, as in
-# scripts/phone.sh, and a tap waits for its target. A line starting with # is
+# scripts/phone.sh, and a tap waits for its target and scrolls it into sight. A line starting with # is
 # skipped.
 #   open <url>
 #   tap <target>

@@ -10,10 +10,14 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 1000;
-const SIGHT_CHECK_SCRIPT = `((element) => {
-  const box = element.getBoundingClientRect();
-  const middle = box.top + box.height / 2 - visualViewport.offsetTop;
-  return middle > 0 && middle < visualViewport.height;
+const BRING_IN_SIGHT_SCRIPT = `((element) => {
+  const isInSight = () => {
+    const box = element.getBoundingClientRect();
+    const middle = box.top + box.height / 2 - visualViewport.offsetTop;
+    return middle > 0 && middle < visualViewport.height;
+  };
+  if (!isInSight()) element.scrollIntoView({ block: 'center' });
+  return isInSight();
 })`;
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 
@@ -70,7 +74,7 @@ async function getTarget(target: string): Promise<string> {
     if (typeof element === 'string') {
       if (
         await evaluate(
-          `${FIRST_VISIBLE_SCRIPT} return ${SIGHT_CHECK_SCRIPT}(firstVisible(${JSON.stringify(target)}));`,
+          `${FIRST_VISIBLE_SCRIPT} return ${BRING_IN_SIGHT_SCRIPT}(firstVisible(${JSON.stringify(target)}));`,
         )
       )
         return element;
@@ -92,7 +96,14 @@ async function shoot(name: string): Promise<void> {
 
 async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
   await call('POST', `${session}/context`, { name: 'NATIVE_APP' });
-  await act();
+  try {
+    await act();
+  } finally {
+    await returnToPage();
+  }
+}
+
+async function returnToPage(): Promise<void> {
   const contexts = await call('GET', `${session}/contexts`);
   const web = Array.isArray(contexts) ? contexts.at(-1) : undefined;
   await call('POST', `${session}/context`, { name: web });
