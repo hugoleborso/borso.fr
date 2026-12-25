@@ -5,7 +5,7 @@ detected-at: review
 severity: medium
 related-pr: '#509'
 fix-commits: [self]
-eradication-level: 2
+eradication-level: 1
 eradication-paths: [packages/shared/query-cache/later-changes.setup.ts]
 time-to-detect: months
 tags: [react, tanstack-query, optimistic-updates, pragma, talos, last-loop-lepin, blueprints]
