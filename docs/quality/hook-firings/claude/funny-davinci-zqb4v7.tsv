@@ -21,3 +21,7 @@
 2026-12-25	mockup-before-new-screen	refuse	5
 2026-12-25	no-discarding-reset	refuse	2
 2026-12-25	session-start	context	1
+2026-12-25	knowledge-triggers	context	1
+2026-12-25	mockup-before-new-screen	refuse	18
+2026-12-25	npx-runs-pnpm-exec	refuse	1
+2026-12-25	session-start	context	1

@@ -49,7 +49,7 @@ Deck page                      Guided pass                 From memory
 1. The page opens on *Lignes*. Each line shows whether it is learned. The page says how many are, out of how many.
 2. *Apprendre* starts the first line of the deck that is not learned. A tap on any line starts that one. Neither depends on the number of new cards per day or on another deck, so every deck can always start.
 3. When every line is learned, the button is *Réviser* and plays the lines due in this deck, or the one played longest ago when none is due.
-4. The deck's traps start from this page too. *Jouer* stays. The line stepper stays reachable from the line's session, as *Revoir la ligne* on its last screen. (agent, reversible)
+4. The deck's traps start from this page too. *Jouer* stays. The line stepper stays reachable from the line's session, as *Revoir la ligne* on its last screen. A line he added from Explore keeps *Retirer* in the header of its session. *Noms d'ouvertures* has no line, so its page is one *Réviser* button with no tab. (agent, reversible)
 
 ### The guided pass
 
@@ -69,11 +69,11 @@ Deck page                      Guided pass                 From memory
 12. *Aujourd'hui* plays the learned lines that hold a due move, each from its first move in one go, under the rules of the pass from memory. A move of a line that is not learned never comes in the daily review. One pass covers every due move the line holds, and a line whose due moves were all played earlier that day is not asked.
 13. A line he added from Explore comes back the day after, as today. When he has not learned it yet, it starts with the guided pass.
 14. After the lines come the traps and the names, due ones first, then new ones within *Nouvelles cartes par jour*. That number no longer counts moves. A deck's traps enter the daily review once he has learned one of its lines. (agent, reversible)
-15. *Aujourd'hui* counts the lines to review and the new cards. With nothing left it says so and offers a line to learn.
+15. *Aujourd'hui* counts the lines to review, and the cards, which are the traps and names due plus the new ones. The list of decks says how many lines are learned out of how many, and the summary of a session says what comes back tomorrow in lines and cards. (agent, reversible) With nothing left it says so and offers a line to learn.
 
 ### The log
 
-16. A pass from memory stores one review event per due or new move, with the outcome of its first answer in that pass. A move that is not due stores an event only when it is missed, so the first moves, shared by many lines, are not pushed far away by being replayed.
+16. A pass from memory stores the first answer each move gets that day, and every miss. A move already answered that day stores nothing more when he knows it, so the first moves that many lines share count once a day. (agent, reversible: storing only due moves made the review about two and a half times as heavy in a simulation with the app's scheduler, 193 to 223 moves a day against 69 to 79. The reader is modelled, so only the ratio is trusted.)
 17. Card ids and events keep their shape. Answers stored before this change still count, and a line whose moves all have one is learned.
 
 ### Everywhere
