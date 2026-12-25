@@ -72,7 +72,7 @@ describe('every button is a brass-rimmed round or pill, and every text is readab
     );
     expect(rimless).toStrictEqual([]);
     for (const owner of [
-      'organisms/GameDock.tsx',
+      'organisms/LogStrip.tsx',
       'organisms/HomeScreen.tsx',
       'organisms/cities/ImprovementRow.tsx',
     ]) {

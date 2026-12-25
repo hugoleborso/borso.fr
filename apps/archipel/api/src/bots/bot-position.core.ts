@@ -179,7 +179,7 @@ function projectLink(
   return view.phase === 'setup' ? linked : pay(linked, cost);
 }
 
-function readImprovementCost(
+export function readImprovementCost(
   view: SeatView,
   track: keyof typeof TRACK_COMMODITIES,
 ): HandCardCounts {

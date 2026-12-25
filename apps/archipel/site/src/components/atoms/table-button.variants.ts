@@ -64,5 +64,5 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
   wide: 'min-h-14 w-full rounded-full px-4 text-lg',
   tile: 'size-14 shrink-0 rounded-full',
   square: 'h-11 w-11 shrink-0 rounded-full',
-  round: 'h-12 w-12 shrink-0 rounded-full',
+  round: 'h-12 w-12 shrink-0 rounded-full lg:size-14 lg:[&>svg]:size-7',
 };

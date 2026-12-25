@@ -89,6 +89,12 @@ describe('parseCdpReply', () => {
     ).toStrictEqual({ id: 3, result: { result: { value: 7 } } });
   });
 
+  it('reads what the page threw, such as a selector it cannot parse', () => {
+    const thrown = { exception: { description: 'SyntaxError: not a valid selector' } };
+    const reply = { id: 3, result: { result: {}, exceptionDetails: thrown } };
+    expect(parseCdpReply(JSON.stringify(reply))).toStrictEqual(reply);
+  });
+
   it('reads an error reply', () => {
     expect(parseCdpReply('{"id":4,"error":{"code":-32000,"message":"no node"}}')).toStrictEqual({
       id: 4,

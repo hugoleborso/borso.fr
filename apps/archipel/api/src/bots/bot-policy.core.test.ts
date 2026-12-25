@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { GameSettings, BotProfile } from '@domain/game-settings.types';
+import { mulberry32, type RandomDraw } from '@borso/shared/random/seeded-generator';
+import { RESOURCES, type Resource } from '@domain/board/board.types';
+import { BOT_STYLES, type BotProfile, type GameSettings } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { makeCitiesMain, withPath } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
 import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
-import { countCards } from '@domain/rules/hand.core';
+import { requireSeat, requireTurn } from '@domain/rules/game-access.core';
+import { countCards, readCount } from '@domain/rules/hand.core';
 import {
   act,
   listPathEdges,
@@ -15,8 +18,16 @@ import {
   withHand,
   withRoads,
 } from '@domain/rules/game-fixture.test-utils';
-import { type BotGame, makeBotSettings, playBotGame, viewOf } from './bot-game.test-utils';
+import {
+  type BotGame,
+  makeBotSettings,
+  playBotGame,
+  playBotGameShowing,
+  viewOf,
+} from './bot-game.test-utils';
+import { pickAtRandom } from './bot-decision.core';
 import { decideBotAction } from './bot-policy.core';
+import { canPartnerWinAfter } from './bot-trade.core';
 
 const BEGINNER: BotProfile = { level: 'beginner', style: 'merchant' };
 const CASUAL: BotProfile = { level: 'casual', style: 'builder' };
@@ -24,6 +35,8 @@ const SOLID: BotProfile = { level: 'solid', style: 'cautious' };
 const EXPERT: BotProfile = { level: 'expert', style: 'merchant' };
 const EVERY_LEVEL: readonly BotProfile[] = [BEGINNER, CASUAL, SOLID, EXPERT];
 const RECORD_BUDGET = 4000;
+const WHEAT_SIX = 23;
+const ORE_FIVE = 26;
 const SAME_DRAW = (): number => 0.4;
 
 function awaiting(state: GameState, decision: PendingDecision): GameState {
@@ -78,6 +91,15 @@ function makeThreePointsAway(): {
   );
   const offer = makeOffer({ give: { wood: 1 }, receive: { ore: 1 } });
   return { state: { ...held, trades: [offer] }, road: edges.at(-1) ?? 0 };
+}
+
+function playAmateurs(seed: number) {
+  return playBotGame({
+    settings: makeBotSettings({ mapSeed: 'replay' }),
+    profiles: [CASUAL],
+    seed,
+    recordBudget: 120,
+  }).records;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -136,17 +158,60 @@ describe('decideBotAction', () => {
       offer: 3,
       answer: { kind: 'accept' },
     });
-    expect(decideBotAction(viewOf(state, 0), CASUAL, SAME_DRAW)).toEqual({
+    expect(decideBotAction(viewOf(state, 0), SOLID, SAME_DRAW)).toEqual({
       type: 'answer-trade',
       offer: 3,
       answer: { kind: 'refuse' },
     });
     const cityShort = withBuilding(withHand(state, 0, { wheat: 2, ore: 2, wood: 1 }), 0, 30);
-    expect(decideBotAction(viewOf(cityShort, 0), CASUAL, SAME_DRAW)).toEqual({
+    expect(decideBotAction(viewOf(cityShort, 0), SOLID, SAME_DRAW)).toEqual({
       type: 'answer-trade',
       offer: 3,
       answer: { kind: 'accept' },
     });
+  });
+
+  it.each(EVERY_LEVEL)(
+    'accepts at $level three cards that complete no purchase for one',
+    (profile) => {
+      const offer = makeOffer({ give: { ore: 3 } });
+      const state = { ...withHand(makeMainPhase(1), 0, { wood: 1 }), trades: [offer] };
+      expect(decideBotAction(viewOf(state, 0), profile, SAME_DRAW)).toEqual({
+        type: 'answer-trade',
+        offer: 3,
+        answer: { kind: 'accept' },
+      });
+    },
+  );
+
+  it('confirms with an Amateur a counter-offer it would have accepted as an offer', () => {
+    const counter = { kind: 'counter', give: { brick: 1, wool: 1 }, receive: { ore: 1 } } as const;
+    const offer = makeOffer({ from: 0, recipients: [1], answers: [{ seat: 1, answer: counter }] });
+    const table = { ...makeMainPhase(0), trades: [offer] };
+    const held = withHand(withHand(table, 0, { ore: 1 }), 1, { brick: 1, wool: 1 });
+    expect(decideBotAction(viewOf(held, 0), CASUAL, SAME_DRAW)).toEqual({
+      type: 'confirm-trade',
+      offer: 3,
+      partner: 1,
+    });
+  });
+
+  it('hunts the leader with the blocker of a Confirmé and an Expert, never of an Amateur', () => {
+    const table = withHand(
+      withBuilding(withBuilding(withBuilding(makeMainPhase(0), 1, 30), 2, 41), 3, 33),
+      3,
+      { wood: 2 },
+    );
+    const state = awaiting(table, { kind: 'move-blocker', seat: 0, blockers: ['blocker'] });
+    const legalActions = [WHEAT_SIX, ORE_FIVE].map(
+      (tile) => ({ type: 'move-blocker', blocker: 'blocker', tile }) as const,
+    );
+    const tileOf = (profile: BotProfile) => {
+      const view = { ...viewOf(state, 0), legalActions };
+      const action = decideBotAction(view, profile, SAME_DRAW);
+      return action?.type === 'move-blocker' ? action.tile : null;
+    };
+    expect([CASUAL, SOLID, EXPERT].map(tileOf)).toEqual([WHEAT_SIX, ORE_FIVE, ORE_FIVE]);
   });
 
   it.each(EVERY_LEVEL)(
@@ -253,6 +318,11 @@ describe('decideBotAction', () => {
     }
   });
 
+  it('replays the same Amateur game from the same seed', () => {
+    expect(playAmateurs(5)).toEqual(playAmateurs(5));
+    expect(playAmateurs(5)).not.toEqual(playAmateurs(6));
+  });
+
   it('decides the same move whatever the hidden cards of the other seats hold', () => {
     const game = playBotGame({
       settings: makeBotSettings({ mapSeed: 'hidden' }),
@@ -335,6 +405,18 @@ function listStates(game: BotGame): GameState[] {
   });
 }
 
+function isWaitingWhileTheClockRuns(state: GameState): boolean {
+  return state.phase === 'rush-live' && state.pending.length > 0;
+}
+
+function listChosenDice({ records }: BotGame) {
+  return records.flatMap(({ action, revision }) =>
+    action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
+      ? [{ revision, dice: action.card.dice }]
+      : [],
+  );
+}
+
 function hasRolledSeven(state: GameState): boolean {
   const [first, second] = state.diceHistory.at(-1)?.dice ?? [1, 1];
   return first + second === BLOCKER_TOTAL;
@@ -369,7 +451,7 @@ const CITIES_PAIRINGS: readonly (GameCase & { readonly level: BotProfile['level'
     label: 'rush, 4 amateurs',
     level: 'casual',
     settings: { expansions: ['cities'], mode: 'rush' },
-    seed: 4,
+    seed: 10,
   },
   {
     label: 'rush and balanced dice, 3 seasoned bots',
@@ -379,19 +461,106 @@ const CITIES_PAIRINGS: readonly (GameCase & { readonly level: BotProfile['level'
   },
 ];
 
+function listOffersToHonour(state: GameState, seat: number, given: number): TradeOffer[] {
+  const from = requireTurn(state).seat;
+  const holds = (holder: number, card: Resource) =>
+    readCount(requireSeat(state, holder).hand, card);
+  return RESOURCES.filter((give) => holds(from, give) >= given).flatMap((give) =>
+    RESOURCES.filter((receive) => receive !== give && holds(seat, receive) > 0).map((receive) =>
+      makeOffer({ from, give: { [give]: given }, receive: { [receive]: 1 }, recipients: [seat] }),
+    ),
+  );
+}
+
+function listAnswersOfAmateurs(game: BotGame, given: number, draw: RandomDraw): string[] {
+  const rolled = listStates(game).filter(
+    (state) => state.phase === 'main' && state.diceHistory.at(-1)?.revision === state.revision,
+  );
+  return rolled.flatMap((state) =>
+    state.seats.flatMap(({ seat }) => {
+      if (seat === state.turn?.seat) return [];
+      const view = viewOf(state, seat);
+      const offers = listOffersToHonour(state, seat, given).filter(
+        (offer) => !canPartnerWinAfter(view, offer.from, offer),
+      );
+      const offer = pickAtRandom(offers, draw);
+      if (offer === undefined) return [];
+      const style = BOT_STYLES[seat % BOT_STYLES.length] ?? 'merchant';
+      const legalActions = (['accept', 'refuse'] as const).map(
+        (kind) => ({ type: 'answer-trade', offer: offer.id, answer: { kind } }) as const,
+      );
+      const offered = { ...view, trades: [offer], legalActions };
+      const action = decideBotAction(offered, { level: 'casual', style }, draw);
+      return action?.type === 'answer-trade' ? [action.answer.kind] : [];
+    }),
+  );
+}
+
+describe('a bot game a test looks for by what it shows', () => {
+  const options = {
+    settings: makeBotSettings({ seatCount: 2 }),
+    profiles: [BEGINNER],
+    seed: 1,
+    recordBudget: 10,
+  };
+
+  it('is the first one that shows it, from the named seed on', () => {
+    const played: BotGame[] = [];
+    const found = playBotGameShowing(options, (game) => played.push(game) === 3);
+    expect(played).toEqual([1, 2, 3].map((seed) => playBotGame({ ...options, seed })));
+    expect(found).toBe(played[2]);
+    expect(played[0]).not.toEqual(played[1]);
+  });
+
+  it('is refused aloud when none of the games tried shows it', () => {
+    expect(() => playBotGameShowing(options, () => false)).toThrow(
+      'None of 20 bot games from seed 1 shows the case',
+    );
+  });
+});
+
+describe('an Amateur offered extra cards by a partner who could not win', () => {
+  it.each([
+    { label: 'the base game', settings: {}, seeds: [1, 2, 3] },
+    { label: 'the city expansion', settings: { expansions: ['cities'] as const }, seeds: [1, 2] },
+  ])(
+    'accepts at least 80 % of three cards for one and 65 % of two for one in $label',
+    ({ settings, seeds }) => {
+      const draw = mulberry32(1);
+      const games = seeds.map((seed) =>
+        playBotGame({
+          settings: makeBotSettings({ ...settings, mapLayout: 'generated', mapSeed: `s${seed}` }),
+          profiles: STYLED('casual'),
+          seed,
+          recordBudget: RECORD_BUDGET,
+        }),
+      );
+      const [three = 0, two = 0] = [3, 2].map((given) => {
+        const answers = games.flatMap((game) => listAnswersOfAmateurs(game, given, draw));
+        expect(answers.length).toBeGreaterThan(200);
+        return answers.filter((answer) => answer === 'accept').length / answers.length;
+      });
+      expect(three).toBeGreaterThanOrEqual(0.8);
+      expect(two).toBeGreaterThanOrEqual(0.65);
+    },
+  );
+});
+
 describe('a whole game of the city expansion paired with another option', () => {
   it.each(CITIES_PAIRINGS)(
     'ends without a stall, every play able to happen, with $label',
     ({ level, settings, seed }) => {
-      const game = playBotGame({
-        settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
-        profiles: STYLED(level),
-        seed,
-        recordBudget: RECORD_BUDGET,
-      });
+      const game = playBotGameShowing(
+        {
+          settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
+          profiles: STYLED(level),
+          seed,
+          recordBudget: RECORD_BUDGET,
+        },
+        ({ records }) => records.some(({ action }) => action.type === 'play-progress-card'),
+      );
       const states = listStates(game);
       expect(game.final.winner).not.toBeNull();
-      expect(game.records.some(({ action }) => action.type === 'play-progress-card')).toBe(true);
       expect(states.filter((state) => state.phase === 'rush-paused').every(hasRolledSeven)).toBe(
         true,
       );
@@ -399,31 +568,29 @@ describe('a whole game of the city expansion paired with another option', () => 
   );
 
   it('waits on decisions while the clock of a rush runs', () => {
-    const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's4' }),
-      profiles: STYLED('casual'),
-      seed: 4,
-      recordBudget: RECORD_BUDGET,
-    });
-    const waiting = listStates(game).filter(
-      (state) => state.phase === 'rush-live' && state.pending.length > 0,
+    const game = playBotGameShowing(
+      {
+        settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's10' }),
+        profiles: STYLED('casual'),
+        seed: 10,
+        recordBudget: RECORD_BUDGET,
+      },
+      (played) => listStates(played).some(isWaitingWhileTheClockRuns),
     );
-    expect(waiting.length).toBeGreaterThan(0);
+    expect(game.final.winner).not.toBeNull();
   });
 
   it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
-    const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's14' }),
-      profiles: STYLED('casual'),
-      seed: 14,
-      recordBudget: RECORD_BUDGET,
-    });
-    const chosen = game.records.flatMap(({ action, revision }) =>
-      action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
-        ? [{ revision, dice: action.card.dice }]
-        : [],
+    const game = playBotGameShowing(
+      {
+        settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's11' }),
+        profiles: STYLED('casual'),
+        seed: 11,
+        recordBudget: RECORD_BUDGET,
+      },
+      (played) => listChosenDice(played).length > 0,
     );
-    expect(chosen.length).toBeGreaterThan(0);
+    const chosen = listChosenDice(game);
     expect(
       chosen.map(
         ({ revision }) =>

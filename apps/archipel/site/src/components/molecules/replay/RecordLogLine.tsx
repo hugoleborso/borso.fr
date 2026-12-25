@@ -1,6 +1,7 @@
 import type { PlayerColour } from '@domain/game-settings.types';
 import { type NamedSeat, useSeatName } from '@site/lib/player-name.hook';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { DieFaceMark } from '@site/components/atoms/replay/DieFaceMark';
 import { RECORD_LABEL_KEY, type RecordLine } from '@site/lib/replay/replay-record.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
@@ -43,7 +44,11 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
             </span>
           )}
           {line.actionType === null ? null : (
-            <GameIcon concept={`action.${line.actionType}`} size={16} />
+            <ConceptIcon
+              concept={`action.${line.actionType}`}
+              colour={seat?.colour ?? null}
+              size={16}
+            />
           )}
           <span className="leading-4">{t(RECORD_LABEL_KEY[line.label])}</span>
           {line.dice === null ? null : (

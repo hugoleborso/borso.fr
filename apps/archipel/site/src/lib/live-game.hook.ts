@@ -3,7 +3,7 @@
 import { buildTableEntryFrame } from '@domain/table-entry.core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { planWake, waitBeforeWake } from './deadline-wake.core';
+import { countWake, planWake, type WakeAttempts, waitBeforeWake } from './deadline-wake.core';
 import { type GameCache, parseLiveMessage, receiveLiveMessage } from './game-cache.core';
 import {
   buildSocketAddress,
@@ -12,11 +12,10 @@ import {
   isPageShown,
   LOG_CATCH_UP_MILLISECONDS,
   RECONNECT_DELAY_MILLISECONDS,
-  shouldWake,
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
-import { playTableSounds } from './table-sound.adapter';
+import { loadTableSounds, playTableSounds } from './table-sound.adapter';
 import { listTableSounds } from './table-sound.core';
 import { isTurnHandedToViewer } from './turn-pulse.core';
 import { pulseForTurn } from './vibration.adapter';
@@ -38,7 +37,7 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let wakeTimer: ReturnType<typeof setTimeout> | undefined;
-    let firedWakeKey: string | null = null;
+    let wakeAttempts: WakeAttempts | null = null;
     let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
     const refetch = () => {
       fetchGame(queryClient, code, token).catch(() => undefined);
@@ -67,14 +66,15 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         controls: cache.view,
         absences: cache.absences,
       });
-      if (plan === null || !shouldWake(plan.key, firedWakeKey)) return;
-      wakeTimer = setTimeout(
-        () => {
-          firedWakeKey = plan.key;
-          void requestAdvance(queryClient, code, token, plan.revision);
-        },
-        waitBeforeWake(plan, Date.now()),
-      );
+      if (plan === null) return;
+      const wait = waitBeforeWake(plan, wakeAttempts, Date.now());
+      if (wait === null) return;
+      wakeTimer = setTimeout(() => {
+        wakeAttempts = countWake(plan, wakeAttempts, Date.now());
+        void requestAdvance(queryClient, code, token, plan.revision).finally(() => {
+          if (!isClosed) scheduleWake();
+        });
+      }, wait);
     };
 
     const open = () => {
@@ -141,14 +141,16 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       catchUp();
     };
 
-    let heardView = queryClient.getQueryData<GameCache>(key)?.view;
+    let heardGame = queryClient.getQueryData<GameCache>(key);
     const unsubscribe = queryClient.getQueryCache().subscribe(() => {
-      const view = queryClient.getQueryData<GameCache>(key)?.view;
-      playTableSounds(listTableSounds(heardView, view));
-      heardView = view;
+      const game = queryClient.getQueryData<GameCache>(key);
+      playTableSounds(listTableSounds(heardGame, game));
+      heardGame = game;
+      if (game !== undefined) loadTableSounds();
       scheduleWake();
     });
 
+    if (heardGame !== undefined) loadTableSounds();
     open();
     scheduleWake();
     document.addEventListener(VISIBILITY_EVENT, onVisibilityChange);

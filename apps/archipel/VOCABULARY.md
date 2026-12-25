@@ -254,7 +254,7 @@ Lives in: `domain/game-state.types.ts`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `BOT_THINK_MILLISECONDS`
+- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `selectBotMoment`, `BOT_REST_MILLISECONDS`
 
 ## Absence
 
@@ -439,6 +439,26 @@ Lives in: `domain/game-state.types.ts`, `domain/rules/`
 Invariants: `domain/rules/INVARIANTS.md`
 
 - Code: `TradeOffer`, `TradeAnswer`, `OfferId`, `prepareOffer`, `prepareConfirm`
+
+## Declined terms
+
+The cards a player refused to give for the cards they refused to receive, kept
+with the turn. Bots read them to stop asking the same player the same thing.
+
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `api/src/bots/`
+
+- Code: `DeclinedTerms`, `isSameExchange`, `DECLINED_TERMS_MEMORY_ROUNDS`
+
+## Forced steal
+
+A steal with one possible victim. The server makes it for the seat, because
+nothing is left to choose.
+
+Lives in: `api/src/play/`
+
+Invariants: `api/src/play/INVARIANTS.md`
+
+- Code: `ForcedSteal`, `findForcedSteal`, `chooseForcedSteal`
 
 ## Map
 
@@ -810,8 +830,9 @@ Invariants: `domain/views/INVARIANTS.md`
 
 A program that plays a seat, at one of four levels and in one of three styles.
 It decides from its own seat view only, and every move it returns is one the
-rules allow. Débutant plays at random, Amateur plays the move of best greedy
-value, Confirmé adds a weighted opening, a build plan, timed development cards
+rules allow. Débutant plays at random. Amateur plays the move of best greedy
+value, misses it from time to time and is an easy trading partner. Confirmé never
+misses it and adds a weighted opening, a build plan, timed development cards
 and the points a move takes, and Expert adds a planned opening, the worth of
 commodities and a bounded search over its own turn for a line that wins.
 
@@ -819,7 +840,7 @@ Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseCasualMove`, `chooseSolidMove`, `chooseExpertMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
+- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseGreedyMove`, `chooseCasualMove`, `answerCasually`, `chooseSolidMove`, `chooseExpertMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
 
 Often confused with a **takeover**, which is a bot playing a human seat for a while.
 
@@ -827,8 +848,8 @@ Often confused with a **takeover**, which is a bot playing a human seat for a wh
 
 How good a position looks to a bot: ten per victory point, plus its
 production, its reach, its cards and how close it is to its next build, minus
-the average production of its opponents. An Amateur plays the move that raises
-it most.
+the average production of its opponents. A bot above Débutant plays the move that
+raises it most, except when an Amateur misses it.
 
 Lives in: `api/src/bots/`
 
@@ -892,15 +913,28 @@ Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
 
 - Code: `Shoreline`, `formatShore`, `bendShore`
 
-## Port coin
+## Board tilt
 
-How the board draws a port: a round ship coin at sea beside its two
-corners, with a wake to each corner and its rate on a plate that always
-touches the coin. Coin and rate are one object, placed and moved whole.
+The angle the board is seen from, the same as the camera its pieces were
+pictured with. What lies on the ground (a tile, the coast, a number token, a
+mark, a road, a pier) is foreshortened by it. What stands up is a picture that
+already carries it, and is only placed. A layout point is already tilted.
 
 Lives in: `site/src/lib/board/`
 
-- Code: `standPorts`, `PortCoin`
+- Code: `projectGround`, `formatGroundPlane`, `SEEN_DEPTH`
+
+## Port ship
+
+How the board draws a port: a merchant ship moored at sea off its two
+corners, with a wooden pier to each. Its sail carries the resource and the
+rate, or the rate alone when the port takes any resource. It belongs to no
+seat, unlike the ships players build. Ship and rate are one object, placed and
+moved whole.
+
+Lives in: `site/src/lib/board/`
+
+- Code: `standPorts`, `PortShip`, `PortPiers`
 
 ## Seat paint
 
@@ -925,7 +959,7 @@ Lives in: `site/src/components/organisms/`
 ## Opening
 
 Where a bot sets its two first settlements and its setup roads. An Amateur
-counts the pips of a corner. A Confirmé weighs each resource and cares a little
+draws one of the corners of good harvest score. A Confirmé weighs each resource and cares a little
 for variety. An Expert cares a lot for variety and points its road at the corner
 it wants next.
 
@@ -1007,3 +1041,56 @@ Lives in: `site/src/components/organisms/`, `site/src/lib/`
 
 Hameau, Bourg, Chemin, Almanach, La Brume, Vigie, Haute Mer and Remparts et
 Vigies were working names, dropped by the operator on 2026-12-19.
+
+## Build bubble
+
+The small panel that opens next to a pressed spot of the board, with one button
+per thing the player can build there. Moving the robber or the pirate goes
+through it too, with the piece on its one button. Its button sends the
+placement or the move, with no confirmation after it. It stays whole inside the
+board.
+
+Lives in: `site/src/components/organisms/board-bubble.core.ts`, `site/src/components/molecules/BoardChoice.tsx`
+
+- Code: `BoardChoice`, `placeBubble`, `PressManner`
+
+Often confused with the **confirm bar**, which stays for a purchase that has no spot.
+
+## Spot hint
+
+The discreet dot on a spot where the player can build something they can pay,
+while no build tile is chosen. It dims nothing. A chosen tile replaces the hints
+with the full marks of its own kind.
+
+Lives in: `site/src/components/atoms/SpotHint.tsx`
+
+- Code: `SpotHint`, `hints`, `PressManner`
+
+## Bank row
+
+What the bank has left: the cards of each resource, then the commodities of a
+cities game or the development deck of the others.
+
+Lives in: `site/src/lib/bank.core.ts`, `site/src/components/organisms/BankRow.tsx`
+
+- Code: `BankRow`, `BankPile`, `projectBank`
+
+## Turn light
+
+The colour of the seat that plays, as a hairline on the frame of the board. On the
+player's own turn their own tile and hand are lit too, and no light leaves them.
+The turn mark is the small arrow on the panel or the own tile
+of that seat. A seat that owes an answer out of its turn has an hourglass.
+
+Lives in: `site/src/lib/turn-light.core.ts`, `site/src/components/atoms/TurnFrame.tsx`
+
+- Code: `TurnLight`, `lightTurn`, `TurnFrame`, `TurnMark`
+
+## Held roll
+
+A new roll whose log line, cards and bank wait for the dice to stop tumbling. The
+buttons and the clock never wait.
+
+Lives in: `site/src/lib/held-roll.core.ts`
+
+- Code: `useHeldRoll`, `holdRoll`, `RollHold`

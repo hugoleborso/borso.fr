@@ -15,6 +15,7 @@ import {
   selectTradeMoment,
   type TradeMoment,
 } from './game-screen.core';
+import { PLACEMENT_TYPES, type PressManner } from './board/board-targets.core';
 import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
 import { readAnswer, readCounterForProposer } from './trade-answers.core';
 import { isDraftStarted, type TradeDraft } from './trade-draft.core';
@@ -82,19 +83,6 @@ export function selectHandStack(view: SeatView): CardStack {
     : { kind: 'progress', count: sumCounts(view.ownHand?.progressCards ?? {}) };
 }
 
-const PLACEMENT_TYPES: ReadonlySet<ActionType> = new Set<ActionType>([
-  'place-settlement',
-  'place-road',
-  'place-city',
-  'place-ship',
-  'build-city-wall',
-  'build-defender',
-]);
-
-export function isPlacement(action: Action): boolean {
-  return PLACEMENT_TYPES.has(action.type);
-}
-
 export interface SentPlay {
   readonly isPending: boolean;
   readonly variables: { readonly action: Action; readonly revisionSeen: number } | undefined;
@@ -109,8 +97,6 @@ export function selectAwaitedAction(
   const isUnderWay = sent.isPending && sent.variables?.revisionSeen === revision;
   return isUnderWay ? sent.variables.action : null;
 }
-
-const NOTHING_SHOWN: ReadonlySet<ActionType> = new Set<ActionType>();
 
 const BOARD_DECISIONS: ReadonlySet<ActionType> = new Set<ActionType>([
   'move-blocker',
@@ -139,8 +125,26 @@ export function selectShownTypes(
   const decision = selectBoardDecision(view);
   if (decision !== null) return new Set<ActionType>([decision]);
   if (aimedCard !== null) return new Set<ActionType>(['play-progress-card']);
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, a missing build reads no action list and builds the same empty set.
-  return chosenBuild === null ? NOTHING_SHOWN : new Set<ActionType>(BUILD_ACTIONS[chosenBuild]);
+  return chosenBuild === null ? PLACEMENT_TYPES : new Set<ActionType>(BUILD_ACTIONS[chosenBuild]);
+}
+
+export interface ShownPurpose {
+  readonly isPlanning: boolean;
+  readonly chosenBuild: BuildChoice | null;
+  readonly aimedCard: ProgressCardKind | null;
+}
+
+export function selectPressManner(
+  view: SeatView,
+  { isPlanning, chosenBuild, aimedCard }: ShownPurpose,
+): PressManner {
+  if (isPlanning) return 'plan';
+  const hasPurpose =
+    view.phase === 'setup' ||
+    selectBoardDecision(view) !== null ||
+    aimedCard !== null ||
+    chosenBuild !== null;
+  return hasPurpose ? 'place' : 'hint';
 }
 
 export type DockMode = 'confirm' | 'own-offer' | 'incoming-offer' | 'counter' | 'draft' | 'log';
@@ -157,10 +161,10 @@ export function selectDockMode(
   return isDrafting ? 'draft' : 'log';
 }
 
-export type BottomMode = 'own-offer' | 'counter' | 'draft' | 'setup' | 'build';
+export type BottomMode = 'counter' | 'draft' | 'setup' | 'build';
 
 export function selectBottomMode(dock: DockMode, isSetup: boolean): BottomMode {
-  if (dock === 'own-offer' || dock === 'counter' || dock === 'draft') return dock;
+  if (dock === 'counter' || dock === 'draft') return dock;
   return isSetup ? 'setup' : 'build';
 }
 

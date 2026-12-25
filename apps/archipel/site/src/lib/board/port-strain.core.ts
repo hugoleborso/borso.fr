@@ -1,36 +1,27 @@
-import type { Point } from './board-geometry.core';
-import {
-  measureClash,
-  measureOverrun,
-  measureRoom,
-  measureSpill,
-  type Shape,
-  type Side,
-} from './board-shape.utils';
+import { measureClash, measureSpill, type Shape } from './board-shape.utils';
 
 const FORBIDDEN_WEIGHT = 100;
-const CROWDED_WEIGHT = 10;
-const RIM_WEIGHT = 0.01;
-const ROUNDING = 1e-9;
+const CROWDED_WEIGHT = 40;
+const CROSSED_PIER_WEIGHT = 10;
+const CORNER_WEIGHT = 2;
+const SAIL_OVER_LAND_WEIGHT = 0.6;
 
 export interface Surroundings {
   readonly frame: Shape;
   readonly shores: readonly Shape[];
   readonly forbidden: readonly Shape[];
   readonly taken: readonly Shape[];
-  readonly avoided: readonly Shape[];
+  readonly takenPiers: readonly Shape[];
+  readonly land: readonly Shape[];
+  readonly corners: readonly Shape[];
   readonly pieces: readonly Shape[];
 }
 
 export interface StandOutline {
-  readonly tag: Shape;
-  readonly coin: Shape;
-  readonly wakes: readonly Shape[];
-}
-
-export interface HullRoom {
-  readonly frame: readonly Side[];
-  readonly shores: readonly (readonly Side[])[];
+  readonly sail: Shape;
+  readonly hull: Shape;
+  readonly tracePiers: () => readonly Shape[];
+  readonly traceWholePiers: () => readonly Shape[];
 }
 
 function sumOver<TItem>(items: readonly TItem[], measure: (item: TItem) => number): number {
@@ -41,45 +32,37 @@ function sumOver<TItem>(items: readonly TItem[], measure: (item: TItem) => numbe
 
 // @FollowsBlueprint utils-geometry
 export function measureStrain(
-  { tag, coin, wakes }: StandOutline,
-  { frame, shores, forbidden, taken, avoided, pieces }: Surroundings,
+  { sail, hull, tracePiers, traceWholePiers }: StandOutline,
+  { frame, shores, forbidden, taken, takenPiers, land, corners, pieces }: Surroundings,
+  most = Infinity,
 ): number {
-  const clash = (shape: Shape) => measureClash(tag, shape) + measureClash(coin, shape);
-  const spill = (shore: Shape) => measureSpill(tag, shore) + measureSpill(coin, shore);
-  return (
-    spill(frame) * FORBIDDEN_WEIGHT +
-    sumOver(shores, spill) +
-    sumOver(forbidden, clash) * FORBIDDEN_WEIGHT +
-    sumOver(taken, clash) * CROWDED_WEIGHT +
-    sumOver(avoided, clash) +
-    sumOver(pieces, (figure) => measureClash(tag, figure)) * CROWDED_WEIGHT +
-    sumOver(wakes, (wake) => measureClash(tag, wake)) +
-    sumOver(pieces, (figure) => measureClash(coin, figure)) * RIM_WEIGHT
-  );
-}
-
-export function measureCoinStrain(coin: Shape, around: Surroundings): number {
-  const clash = (shape: Shape) => measureClash(coin, shape);
-  return (
-    measureSpill(coin, around.frame) * FORBIDDEN_WEIGHT +
-    sumOver(around.shores, (shore) => measureSpill(coin, shore)) +
-    sumOver(around.forbidden, clash) * FORBIDDEN_WEIGHT +
-    sumOver(around.taken, clash) * CROWDED_WEIGHT +
-    sumOver(around.avoided, clash) +
-    sumOver(around.pieces, clash) * RIM_WEIGHT
-  );
-}
-
-export function measureHullRoom(shapeAtOrigin: Shape, { frame, shores }: Surroundings): HullRoom {
-  return {
-    frame: measureRoom(shapeAtOrigin, frame),
-    shores: shores.map((shore) => measureRoom(shapeAtOrigin, shore)),
-  };
-}
-
-export function readLeastSpill(centre: Point, room: HullRoom): number {
-  const spill =
-    measureOverrun(centre, room.frame) * FORBIDDEN_WEIGHT +
-    sumOver(room.shores, (shore) => measureOverrun(centre, shore));
-  return Math.max(0, spill - ROUNDING);
+  const clash = (shape: Shape) => measureClash(sail, shape) + measureClash(hull, shape);
+  const costs = [
+    () => (measureSpill(sail, frame) + measureSpill(hull, frame)) * FORBIDDEN_WEIGHT,
+    () => sumOver(forbidden, clash) * FORBIDDEN_WEIGHT,
+    () => sumOver(taken, clash) * CROWDED_WEIGHT,
+    () => sumOver(shores, (shore) => measureSpill(hull, shore)),
+    () => sumOver(corners, clash) * CORNER_WEIGHT,
+    () =>
+      sumOver(
+        land,
+        (tile) => measureClash(hull, tile) + measureClash(sail, tile) * SAIL_OVER_LAND_WEIGHT,
+      ),
+    () =>
+      sumOver(
+        pieces,
+        (figure) => measureClash(sail, figure) * CROWDED_WEIGHT + measureClash(hull, figure),
+      ),
+    () => sumOver(tracePiers(), (pier) => measureClash(sail, pier)),
+    () =>
+      sumOver(traceWholePiers(), (pier) =>
+        sumOver(takenPiers, (other) => measureClash(pier, other)),
+      ) * CROSSED_PIER_WEIGHT,
+  ];
+  let strain = 0;
+  for (const cost of costs) {
+    strain += cost();
+    if (strain >= most) return strain;
+  }
+  return strain;
 }

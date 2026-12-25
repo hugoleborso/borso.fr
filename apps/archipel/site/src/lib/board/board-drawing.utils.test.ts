@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describeWake,
   formatAroundDiscs,
+  formatDiscSide,
   formatHex,
   formatLift,
+  formatLitEdges,
   formatPoints,
   formatVeil,
+  formatWalls,
   listGlyphSpots,
   readGlyphConcept,
-  readPortLook,
   readPortRate,
   readTileGradientId,
   roundForSvg,
@@ -56,12 +57,40 @@ describe('board-wide outlines', () => {
   it('covers the whole board less one round hole per number token', () => {
     expect(formatAroundDiscs([], 1)).toBe(COVER);
     expect(formatAroundDiscs([{ x: 2, y: 3 }], 0.5)).toBe(
-      `${COVER}M1.5 3a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z`,
+      `${COVER}M1.5 3a0.5 0.394 0 1 0 1 0a0.5 0.394 0 1 0 -1 0Z`,
     );
   });
 
   it('lifts a tile and grows it around its own centre', () => {
     expect(formatLift({ x: 2, y: 4 }, 0.1, 1.5)).toBe('translate(-1 -2.1) scale(1.5)');
+  });
+});
+
+describe('the thickness of what lies on the board', () => {
+  const HEX = [
+    { x: 0, y: -2 },
+    { x: 2, y: -1 },
+    { x: 2, y: 1 },
+    { x: 0, y: 2 },
+    { x: -2, y: 1 },
+    { x: -2, y: -1 },
+  ];
+
+  it('drops a wall from each of the two edges of a tile that face the eye', () => {
+    expect(formatWalls(HEX, 0.5)).toEqual({
+      left: '-2,1 0,2 0,2.5 -2,1.5',
+      right: '0,2 2,1 2,1.5 0,2.5',
+    });
+  });
+
+  it('lights the edges of a tile that face the light, from the lower left to the upper right', () => {
+    expect(formatLitEdges(HEX)).toBe('-2,1 -2,-1 0,-2 2,-1');
+  });
+
+  it('drops the side of a disc from its near half', () => {
+    expect(formatDiscSide({ x: 2, y: 3 }, 0.5, 0.25)).toBe(
+      'M1.5 3v0.25a0.5 0.394 0 0 0 1 0v-0.25Z',
+    );
   });
 });
 
@@ -73,28 +102,19 @@ describe('tile glyphs', () => {
   });
 
   it('spreads three glyphs around the number token', () => {
-    const [top, right, left] = listGlyphSpots({ x: 0, y: 0 }, 1);
+    const [top, right, left] = listGlyphSpots(1);
     expect(top?.at.y).toBeCloseTo(-0.5, PRECISION);
     expect(right?.at.x).toBeGreaterThan(0);
     expect(left?.at.x).toBeLessThan(0);
     expect([top?.degrees, right?.degrees, left?.degrees]).toEqual([0, 10, -10]);
-    expect(formatPoints(listGlyphSpots({ x: 1, y: 2 }, 3).map((spot) => spot.at))).toBe(
-      '1,0.5 2.455,2.84 -0.455,2.84',
+    expect(formatPoints(listGlyphSpots(3).map((spot) => spot.at))).toBe(
+      '0,-1.5 1.455,0.84 -1.455,0.84',
     );
   });
 });
 
 describe('ports', () => {
-  it('draws a wake as a curve that leaves the coin a little and ends on its corner', () => {
-    const wake = { control: { x: 0.1, y: 0.5 }, corner: { x: 0, y: 0 } };
-    expect(describeWake({ x: 0, y: 1 }, wake)).toBe('M0 0.94 Q0.1 0.5 0 0');
-    const slanted = { control: { x: 1.34, y: 4.12 }, corner: { x: 2, y: 5 } };
-    expect(describeWake({ x: 1, y: 3 }, slanted)).toBe('M1.06 3.12 Q1.34 4.12 2 5');
-  });
-
-  it('paints a resource port in its resource and a generic port in none', () => {
-    expect(readPortLook({ kind: 'resource', resource: 'brick' })).toBe('brick');
-    expect(readPortLook({ kind: 'generic' })).toBeNull();
+  it('trades two for one at a resource port and three for one at a generic one', () => {
     expect([
       readPortRate({ kind: 'resource', resource: 'ore' }),
       readPortRate({ kind: 'generic' }),

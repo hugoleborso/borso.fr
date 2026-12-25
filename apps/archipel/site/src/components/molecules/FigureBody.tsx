@@ -8,15 +8,16 @@ interface FigureBodyProps {
   readonly sprite: FigureSprite;
   readonly colour: PaintName | null;
   readonly at: Point;
+  readonly scale?: number;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function FigureBody({ sprite, colour, at }: FigureBodyProps) {
+export function FigureBody({ sprite, colour, at, scale }: FigureBodyProps) {
   return (
     <AtlasImage
       source={FIGURE_SHEETS.bodies}
       sheet={BODY_SHEET}
-      cut={cutFigureBody(sprite, colour, at)}
+      cut={cutFigureBody(sprite, colour, at, scale)}
     />
   );
 }

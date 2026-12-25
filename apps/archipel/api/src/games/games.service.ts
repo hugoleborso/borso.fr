@@ -98,12 +98,7 @@ export function reportStall(
   presence: Pick<Presence, 'connectedSeats' | 'absences'>,
   now: Date,
 ): void {
-  const stall = findStall(
-    seen.state,
-    { ...presence, callerSeat: null },
-    seen.records.at(-1)?.at ?? null,
-    now,
-  );
+  const stall = findStall(seen.state, { ...presence, callerSeat: null }, seen.records, now);
   if (stall !== null) {
     addWideEventFields({ 'game.is_stalled': true });
     reportGameFailure(stall, { gameCode: seen.game.code, revision: seen.state.revision });
@@ -127,11 +122,7 @@ export async function describeGame(
     rematchCode: loaded.game.rematchCode,
     groupId: loaded.game.groupId,
     seats,
-    state: withScheduledDeadlines(
-      loaded.state,
-      presence.absences,
-      loaded.records.at(-1)?.at ?? null,
-    ),
+    state: withScheduledDeadlines(loaded.state, presence.absences, loaded.records),
     records: loaded.records,
     viewer,
     connectedSeats: presence.connectedSeats,

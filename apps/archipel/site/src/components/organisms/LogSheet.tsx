@@ -7,7 +7,14 @@ interface LogSheetProps extends Omit<LogViewProps, 'pinned'> {
 }
 
 // @FollowsBlueprint organism-presentational
-export function LogSheet({ entries, reactions, seatOf, sentenceOf, onDismiss }: LogSheetProps) {
+export function LogSheet({
+  entries,
+  reactions,
+  ownColour,
+  seatOf,
+  sentenceOf,
+  onDismiss,
+}: LogSheetProps) {
   const { t } = useTranslation('log');
   return (
     <SheetPanel dim="medium" label={t('title')} onDismiss={onDismiss}>
@@ -15,6 +22,7 @@ export function LogSheet({ entries, reactions, seatOf, sentenceOf, onDismiss }: 
         entries={entries}
         pinned={null}
         reactions={reactions}
+        ownColour={ownColour}
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onDismiss={onDismiss}

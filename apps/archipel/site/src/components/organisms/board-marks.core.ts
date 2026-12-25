@@ -1,21 +1,20 @@
 import type { Action } from '@domain/action.types';
-import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
-import type {
-  BoardLayout,
-  EdgeLayout,
-  PortAnchor,
-  TileLayout,
-} from '@site/lib/board/board-layout.core';
+import type { Point } from '@site/lib/board/board-geometry.core';
+import type { BoardLayout, EdgeLayout, TileLayout } from '@site/lib/board/board-layout.core';
 import {
   type BoardAddress,
   type BoardTarget,
+  isBlockerMove,
   keyOfAddress,
 } from '@site/lib/board/board-targets.core';
 import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
 import type { PlacedFigures } from './board-figures.core';
-import { requireEdgeLayout, requireTileLayout, requireVertexPoint } from './board-places.core';
-
-const RADII_A_CHOSEN_TILE_REACHES = 2;
+import {
+  locateAddress,
+  requireEdgeLayout,
+  requireTileLayout,
+  requireVertexPoint,
+} from './board-places.core';
 
 export type TileTreatment = 'brass' | 'lamp';
 
@@ -50,6 +49,7 @@ export interface BoardMarks {
   readonly edges: readonly EdgeMark[];
   readonly discs: readonly DiscMark[];
   readonly rounds: readonly CornerMark[];
+  readonly hints: readonly CornerMark[];
   readonly isDimmed: boolean;
   readonly chosenKey: string | null;
 }
@@ -60,17 +60,13 @@ export interface MarksRequest {
   readonly targets: readonly BoardTarget[];
   readonly chosen: BoardAddress | null;
   readonly awaited: Action | null;
+  readonly areHints?: boolean;
 }
 
 interface MarkedSpot {
   readonly address: BoardAddress;
   readonly target: BoardTarget | null;
   readonly actions: readonly Action[];
-}
-
-function isBlockerMove(action: Action): boolean {
-  if (action.type === 'move-blocker') return true;
-  return action.type === 'play-progress-card' && action.card.kind === 'blocker-sweep';
 }
 
 // @FollowsBlueprint core-decision
@@ -97,7 +93,7 @@ export function readEdgeReach(isChosen: boolean, isOccupied: boolean): EdgeGlowR
 }
 
 export function placeMarks(request: MarksRequest): BoardMarks {
-  const { layout, figures, chosen } = request;
+  const { layout, figures, chosen, areHints = false } = request;
   const chosenKey = chosen === null ? null : keyOfAddress(chosen);
   const spriteAt = new Map(
     figures.standing.map((figure) => [keyOfAddress(figure.address), figure.sprite]),
@@ -109,9 +105,14 @@ export function placeMarks(request: MarksRequest): BoardMarks {
   const edges: EdgeMark[] = [];
   const discs: DiscMark[] = [];
   const rounds: CornerMark[] = [];
+  const hints: CornerMark[] = [];
   for (const { address, target, actions } of listMarkedSpots(request, chosenKey)) {
     const key = keyOfAddress(address);
     const mark = { key, target, isChosen: key === chosenKey };
+    if (areHints) {
+      hints.push({ ...mark, at: locateAddress(layout, address) });
+      continue;
+    }
     switch (address.kind) {
       case 'tile':
         tiles.push({
@@ -141,25 +142,8 @@ export function placeMarks(request: MarksRequest): BoardMarks {
     edges,
     discs,
     rounds,
+    hints,
     isDimmed: edges.length > 0 || tiles.some((mark) => mark.treatment === 'lamp'),
     chosenKey,
   };
-}
-
-// @FollowsBlueprint core-decision
-export function isPortCrossed(
-  { tile, sea }: Pick<PortAnchor, 'tile' | 'sea'>,
-  { tiles }: Pick<BoardMarks, 'tiles'>,
-  { blockers }: Pick<PlacedFigures, 'blockers'>,
-): boolean {
-  const key = keyOfAddress({ kind: 'tile', tile });
-  const isBlockerHere = blockers.some(({ address }) => keyOfAddress(address) === key);
-  return (
-    isBlockerHere ||
-    tiles.some(
-      ({ isChosen, tile: { centre } }) =>
-        isChosen &&
-        Math.hypot(centre.x - sea.x, centre.y - sea.y) < HEX_RADIUS * RADII_A_CHOSEN_TILE_REACHES,
-    )
-  );
 }

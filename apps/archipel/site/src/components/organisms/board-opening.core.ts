@@ -1,8 +1,8 @@
 import type { Point } from '@site/lib/board/board-geometry.core';
 import type { Bounds, BoardLayout } from '@site/lib/board/board-layout.core';
 import {
+  measurePortScale,
   measureSmallestFont,
-  measureTagScale,
   measureTokenRadius,
 } from '@site/lib/board/board-legibility.core';
 import { isWithin, type Shape, traceBox } from '@site/lib/board/board-shape.utils';
@@ -129,7 +129,7 @@ export function openBoard(
   const { opened, smallestFont, controls } = opening;
   const ports = standPorts(layout.ports, {
     frame: opened,
-    tagScale: measureTagScale(smallestFont),
+    scale: measurePortScale(smallestFont),
     tokenRadius: measureTokenRadius(smallestFont),
     keepsToItsTile: scene.drawsSea,
     landCentres: layout.landCentres,

@@ -54,6 +54,7 @@
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
         "test/**/*.ts",
+        "browser/**/*.browser.test.ts",
         "vitest.mutation.config.ts"
       ],
       "project": [
@@ -63,7 +64,8 @@
         "site/src/**/*.tsx",
         "site/src/**/*.css",
         "api/**/*.ts",
-        "test/**/*.ts"
+        "test/**/*.ts",
+        "browser/**/*.ts"
       ]
     },
     "apps/mois-des-darons": {

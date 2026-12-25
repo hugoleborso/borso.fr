@@ -26,7 +26,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { inSetup, viewOf } from './bot-game.test-utils';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
-import { chooseCasualMove } from './casual-bot.core';
+import { chooseGreedyMove } from './casual-bot.core';
 import {
   EXPERT_NODE_BUDGET,
   EXPERT_RUSH_NODE_BUDGET,
@@ -84,7 +84,7 @@ describe('searchOwnTurn', () => {
     expect(searchOwnTurn(viewOf(race, 0), 'merchant', EXPERT_NODE_BUDGET).value).toBe(WIN_VALUE);
     expect(playOwnTurn(race, chooseExpertMove).winner).toBe(0);
     expect(playOwnTurn(race, chooseSolidMove).winner).toBeNull();
-    expect(playOwnTurn(race, chooseCasualMove).winner).toBeNull();
+    expect(playOwnTurn(race, chooseGreedyMove).winner).toBeNull();
   });
 
   it('buys a card for the victory points the unseen deck may hold', () => {
@@ -337,7 +337,7 @@ describe('chooseExpertMove', () => {
     const table = { ...withBuilding(inSetup(makeMainPhase(0)), 0, 2), setup };
     const road = chooseExpertMove(viewOf(table, 0), 'merchant', NO_NOISE);
     expect(road).toEqual({ type: 'place-road', edge: listPathEdges(table, [2, 14])[0] });
-    expect(chooseCasualMove(viewOf(table, 0), 'merchant', NO_NOISE)).not.toEqual(road);
+    expect(chooseGreedyMove(viewOf(table, 0), 'merchant', NO_NOISE)).not.toEqual(road);
   });
 
   it('chases the blocker off its own tile with an active defender', () => {

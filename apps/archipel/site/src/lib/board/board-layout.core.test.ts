@@ -2,10 +2,13 @@ import type { Board } from '@domain/board/board.types';
 import { generateBoard } from '@domain/board/board-generation.core';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS, measureDistance, normalise } from './board-geometry.core';
-import { measureFigureReach } from './figure-atlas.core';
+import { MARK } from './board-proportions.utils';
+import { SEEN_DEPTH, unprojectGround } from './board-tilt.utils';
+import { measureFigureReach, outlineFigure } from './figure-atlas.core';
 import { type Bounds, layOutBoard, readTileLook } from './board-layout.core';
 
 const PRECISION = 9;
+const ROUNDING = 1e-9;
 
 function makeBoard(seatCount: 4 | 6, expansions: readonly 'sea'[]): Board {
   return generateBoard({ seatCount, expansions, mapLayout: 'generated', mapSeed: 'layout' });
@@ -40,13 +43,17 @@ describe('layOutBoard', () => {
     expect(seaBoard.tiles.some((tile) => tile.look === 'hidden' && tile.isLand)).toBe(true);
   });
 
-  it('lays every edge one corner spacing long', () => {
+  it('lays every edge one corner spacing long on the ground', () => {
     for (const seatCount of [4, 6] as const) {
       const board = makeBoard(seatCount, []);
       const layout = layOutBoard(board, false);
       for (const edge of layout.edges.values()) {
-        expect(measureDistance(edge.start, edge.end)).toBeCloseTo(HEX_RADIUS, PRECISION);
-        expect(measureDistance(edge.middle, edge.start)).toBeCloseTo(HEX_RADIUS / 2, PRECISION);
+        expect(measureDistance(unprojectGround(edge.start), unprojectGround(edge.end))).toBeCloseTo(
+          HEX_RADIUS,
+          PRECISION,
+        );
+        expect(edge.middle.x).toBeCloseTo((edge.start.x + edge.end.x) / 2, PRECISION);
+        expect(edge.middle.y).toBeCloseTo((edge.start.y + edge.end.y) / 2, PRECISION);
       }
     }
   });
@@ -62,15 +69,33 @@ describe('layOutBoard', () => {
       const across = drawn.map(({ x }) => x);
       const down = drawn.map(({ y }) => y);
       const right = Math.max(...across) + 0.5 + reach.right;
-      const bottom = Math.max(...down) + HEX_RADIUS + reach.bottom;
+      const near = Math.max(...down) + HEX_RADIUS * SEEN_DEPTH + reach.bottom;
+      const far = Math.min(...down) - HEX_RADIUS * SEEN_DEPTH + reach.top;
       expect(bounds.left).toBeCloseTo(Math.min(...across) - 0.5 + reach.left, PRECISION);
-      expect(bounds.top).toBeCloseTo(Math.min(...down) - HEX_RADIUS + reach.top, PRECISION);
       expect(bounds.left + bounds.width).toBeCloseTo(right, PRECISION);
-      expect(bounds.top + bounds.height).toBeCloseTo(bottom, PRECISION);
+      expect(bounds.top).toBeLessThanOrEqual(far + ROUNDING);
+      expect(bounds.top + bounds.height).toBeGreaterThanOrEqual(near - ROUNDING);
+      const portless = layOutBoard({ ...makeBoard(4, expansions), ports: [] }, drawsSea).bounds;
+      expect(portless.top).toBeCloseTo(far, PRECISION);
+      expect(portless.top + portless.height).toBeCloseTo(near, PRECISION);
     }
   });
 
-  it('points each port out to its sea tile and keeps the land centres for the tags', () => {
+  it('makes room above and below for a ship moored off the furthest port', () => {
+    const { bounds, ports } = layOutBoard(makeBoard(4, []), false);
+    const berths = ports.map(({ corners, outward }) => {
+      const beyond = outward.y > 0 ? MARK.port.berth.before : MARK.port.berth.behind;
+      const down = (corners[0].y + corners[1].y) / 2 + outward.y * SEEN_DEPTH * beyond;
+      return outlineFigure('port-ship', { x: 0, y: down });
+    });
+    expect(bounds.top).toBeCloseTo(Math.min(...berths.map(({ top }) => top)), PRECISION);
+    expect(bounds.top + bounds.height).toBeCloseTo(
+      Math.max(...berths.map(({ bottom }) => bottom)),
+      PRECISION,
+    );
+  });
+
+  it('points each port out to its sea tile and keeps the land centres for the ships', () => {
     const layout = layOutBoard(makeBoard(4, ['sea']), true);
     expect(layout.landCentres).toEqual(
       layout.tiles.filter((tile) => tile.isLand).map((tile) => tile.centre),
@@ -82,7 +107,7 @@ describe('layOutBoard', () => {
         y: (port.corners[0].y + port.corners[1].y) / 2,
       };
       expect(port.sea).toEqual(sea);
-      const expected = normalise({ x: sea.x - coast.x, y: sea.y - coast.y });
+      const expected = normalise(unprojectGround({ x: sea.x - coast.x, y: sea.y - coast.y }));
       expect(port.outward.x).toBeCloseTo(expected.x, PRECISION);
       expect(port.outward.y).toBeCloseTo(expected.y, PRECISION);
     }
@@ -92,7 +117,10 @@ describe('layOutBoard', () => {
     const layout = layOutBoard(makeBoard(4, []), false);
     for (const edge of layout.edges.values()) {
       const radians = (edge.degrees * Math.PI) / 180;
-      expect(edge.start.x + Math.cos(radians) * HEX_RADIUS).toBeCloseTo(edge.end.x, PRECISION);
+      expect(edge.start.x + Math.cos(radians) * measureDistance(edge.start, edge.end)).toBeCloseTo(
+        edge.end.x,
+        PRECISION,
+      );
     }
   });
 

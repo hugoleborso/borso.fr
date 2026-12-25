@@ -29,7 +29,7 @@ export function closeSession(socket: WebSocket): Promise<void> {
   });
 }
 
-export function createSender(socket: WebSocket): CdpSend {
+export function createSender(socket: Pick<WebSocket, 'send' | 'addEventListener'>): CdpSend {
   let nextId = 0;
   const waiting = new Map<number, (reply: CdpReply) => void>();
   socket.addEventListener('message', (message) => {
@@ -44,6 +44,8 @@ export function createSender(socket: WebSocket): CdpSend {
       socket.send(JSON.stringify({ id, method, params }));
     });
     if (reply.error !== undefined) throw new Error(`${method}: ${reply.error.message}`);
+    const thrown = reply.result?.exceptionDetails?.exception?.description;
+    if (thrown !== undefined) throw new Error(thrown.split('\n')[0]);
     return reply.result?.result?.value;
   };
 }

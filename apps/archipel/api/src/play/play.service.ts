@@ -28,7 +28,12 @@ import {
 import { GameError } from '../helpers/errors/game-error.types';
 import { endAbsences, readPresenceOf, watchHostHandover } from '../realtime/realtime.service';
 import { announceCommit, type Commit } from './commit-announcement.service';
-import { type ChosenEntry, drawWithPick, resolveDueEntry } from './bot-driver.core';
+import {
+  chooseForcedSteal,
+  type ChosenEntry,
+  drawWithPick,
+  resolveDueEntry,
+} from './bot-driver.core';
 import {
   MAXIMUM_DUE_RECORDS_PER_REQUEST,
   type Presence,
@@ -91,6 +96,17 @@ async function appendChosen(
   };
 }
 
+async function appendForcedSteal(
+  executor: DatabaseExecutor,
+  committed: Commit,
+  context: CommitContext,
+): Promise<Commit> {
+  const steal = chooseForcedSteal(committed.loaded.state);
+  if (steal === null) return committed;
+  const { loaded } = await appendChosen(executor, committed.loaded, steal, context);
+  return { ...committed, loaded };
+}
+
 async function commitOnce(
   executor: DatabaseExecutor,
   code: string,
@@ -106,7 +122,7 @@ async function commitOnce(
       const committed = await appendChosen(executor, loaded, chosen, context);
       if (committed.isApplied) {
         await context.onApplied?.(executor, committed);
-        return committed;
+        return await appendForcedSteal(executor, committed, context);
       }
       refusal ??= committed.refusal;
     }
@@ -234,15 +250,10 @@ export async function startGame(
 }
 
 const wakeDueWork =
-  (presence: Presence, now: Date, isChainingBots: boolean): ChooseEntries =>
+  (presence: Presence, now: Date): ChooseEntries =>
   async (_executor, loaded) =>
     await Promise.resolve(
-      selectDueWork(loaded.state, {
-        presence,
-        lastRecordAt: loaded.records.at(-1)?.at ?? null,
-        now,
-        isChainingBots,
-      }).map(
+      selectDueWork(loaded.state, { presence, records: loaded.records, now }).map(
         (work) => () =>
           resolveDueEntry(
             loaded.state,
@@ -265,7 +276,7 @@ export async function advanceGame(
     callerSeat: seat?.seatIndex ?? null,
   };
   const handover = watchHostHandover(code);
-  let committed = await commitEntry(code, wakeDueWork(presence, now, false), {
+  let committed = await commitEntry(code, wakeDueWork(presence, now), {
     revisionSeen,
     now,
     onApplied: handover.onApplied,
@@ -276,8 +287,7 @@ export async function advanceGame(
     committed.isApplied && appliedCount < MAXIMUM_DUE_RECORDS_PER_REQUEST;
     appliedCount += 1
   ) {
-    const isChainingBots = committed.actor?.kind === 'bot';
-    committed = await commitEntry(code, wakeDueWork(presence, now, isChainingBots), {
+    committed = await commitEntry(code, wakeDueWork(presence, now), {
       revisionSeen,
       now,
       previous: committed.loaded,

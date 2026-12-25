@@ -1,8 +1,9 @@
 import { clsx } from 'clsx';
 import type { PlayerColour } from '@domain/game-settings.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
-import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { AwardIcon } from '@site/components/molecules/AwardIcon';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 
 interface ScoreRowProps {
@@ -45,15 +46,15 @@ export function ScoreRow({
       <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
       <span className="text-row min-w-0 flex-1 leading-5 wrap-anywhere">{name}</span>
       <span className="text-label flex items-center gap-1">
-        <GameIcon concept="action.place-settlement" size={16} />
+        <ConceptIcon concept="action.place-settlement" colour={colour} size={16} />
         {settlementsBuilt}
-        <GameIcon concept="action.place-city" size={16} />
+        <ConceptIcon concept="action.place-city" colour={colour} size={16} />
         {citiesBuilt}
         {hasLongestRoad ? (
-          <GameIcon concept="award.longest-road" size={16} className="text-gold-deep" />
+          <AwardIcon concept="award.longest-road" colour={colour} size={16} />
         ) : null}
         {hasLargestArmy ? (
-          <GameIcon concept="award.largest-army" size={16} className="text-gold-deep" />
+          <AwardIcon concept="award.largest-army" colour={colour} size={16} />
         ) : null}
       </span>
       <PointsCoin points={points} size="score" />

@@ -64,6 +64,7 @@ export interface SceneRequest {
   readonly choice?: BoardTarget | null;
   readonly plans?: readonly PlannedBuild[];
   readonly awaited?: Action | null;
+  readonly areHints?: boolean;
 }
 
 function listPaintedTiles(tiles: readonly TileLayout[]): PaintedTileLayout[] {
@@ -143,6 +144,7 @@ export function composeBoardScene(
       targets,
       chosen: selectChosenSpot(movingFrom, choice, awaited),
       awaited,
+      areHints: request.areHints,
     }),
     merchant:
       merchant === null

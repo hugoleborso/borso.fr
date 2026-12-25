@@ -2,7 +2,9 @@ import type { ActionType, Refusal } from '@domain/action.types';
 import type { Commodity, Resource } from '@domain/board/board.types';
 import type { ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
+import type { BlockerKind } from '@domain/sea/sea.types';
 import type { GameIconName } from './game-icon-paths.core';
+import type { FigureConcept } from './figure-icons.core';
 import { TABLE_ICON_OF_CONCEPT, type TableConcept } from './table-icons.core';
 
 export const LUCIDE_ICON_NAMES = [
@@ -42,7 +44,6 @@ export const LUCIDE_ICON_NAMES = [
   'repeat',
   'rewind',
   'rotate-ccw',
-  'route',
   'sailboat',
   'scroll-text',
   'send',
@@ -78,7 +79,6 @@ type MarkerConcept =
   | 'city-wall'
   | 'metropolis'
   | 'merchant'
-  | 'port'
   | 'gold-field'
   | 'desert'
   | 'hidden-tile'
@@ -89,6 +89,7 @@ type MarkerConcept =
   | 'barbarians'
   | 'bot'
   | 'clock'
+  | 'turn'
   | 'harvest-sort'
   | 'menu'
   | 'reaction'
@@ -98,7 +99,7 @@ type MarkerConcept =
   | 'refuse'
   | 'undo';
 
-export type IconConcept =
+export type ShownConcept =
   | `resource.${Resource}`
   | `commodity.${Commodity}`
   | `development-card.${DevelopmentCardKind}`
@@ -108,7 +109,10 @@ export type IconConcept =
   | `action.${ActionType}`
   | `refusal.${Refusal}`
   | `marker.${MarkerConcept}`
+  | `piece.${BlockerKind}`
   | TableConcept;
+
+export type IconConcept = Exclude<ShownConcept, FigureConcept>;
 
 const game = (name: GameIconName): IconSource => ({ set: 'game-icons', name });
 const lucide = (name: LucideIconName): IconSource => ({ set: 'lucide', name });
@@ -156,11 +160,7 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'track.science': game('aqueduct'),
   'track.trade': game('coins-pile'),
   'track.politics': game('military-fort'),
-  'award.longest-road': game('road'),
   'award.largest-army': game('checked-shield'),
-  'action.place-settlement': game('house'),
-  'action.place-road': game('road'),
-  'action.place-city': game('castle'),
   'action.buy-development-card': game('card-random'),
   'action.play-development-card': game('card-play'),
   'action.roll': game('dice-six-faces-five'),
@@ -175,12 +175,8 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'action.end-turn': game('next-button'),
   'action.pass-build-window': lucide('skip-forward'),
   'action.vote-done': lucide('check'),
-  'action.place-ship': lucide('sailboat'),
-  'action.move-ship': lucide('sailboat'),
   'action.choose-gold': game('gold-nuggets'),
   'action.improve-city': game('upgrade'),
-  'action.build-city-wall': game('stone-wall'),
-  'action.build-defender': game('visored-helm'),
   'action.activate-defender': game('sword-brandish'),
   'action.promote-defender': game('medal'),
   'action.move-defender': lucide('move'),
@@ -197,7 +193,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'action.take-cards': lucide('arrow-down-left'),
   'action.take-progress-card': game('spy'),
   'action.remove-defender': game('broken-shield'),
-  'action.place-deserted-defender': game('visored-helm'),
   'refusal.wrong-phase': lucide('clock'),
   'refusal.not-your-turn': game('sands-of-time'),
   'refusal.seat-not-yours': lucide('user-x'),
@@ -210,7 +205,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'refusal.no-pieces-left': lucide('package-x'),
   'refusal.spot-taken': lucide('ban'),
   'refusal.spot-not-legal': lucide('ban'),
-  'refusal.distance-rule': game('house'),
   'refusal.not-connected-to-network': lucide('link-2-off'),
   'refusal.not-your-piece': lucide('user-x'),
   'refusal.blocker-must-move': game('cowled'),
@@ -226,34 +220,27 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'refusal.partner-has-not-accepted': game('hourglass'),
   'refusal.already-voted': lucide('check-check'),
   'refusal.not-coastal': game('anchor'),
-  'refusal.ship-not-movable': lucide('sailboat'),
   'refusal.pirate-blocks': game('rock'),
   'refusal.invalid-choice': lucide('ban'),
   'refusal.improvement-maxed': game('upgrade'),
-  'refusal.city-required': game('castle'),
-  'refusal.wall-limit-reached': game('stone-wall'),
-  'refusal.defender-not-allowed': game('visored-helm'),
-  'refusal.defender-inactive': game('visored-helm'),
   'refusal.defender-already-acted': game('sword-brandish'),
   'refusal.defender-level-maxed': game('medal'),
   'refusal.nothing-to-decide': lucide('x'),
   'marker.blocker': game('cowled'),
   'marker.pirate': game('rock'),
-  'marker.defender': game('visored-helm'),
   'marker.city-wall': game('stone-wall'),
   'marker.metropolis': game('castle'),
   'marker.merchant': game('wooden-sign'),
-  'marker.port': game('galleon'),
   'marker.gold-field': game('gold-nuggets'),
   'marker.desert': game('cactus'),
   'marker.hidden-tile': game('fog'),
   'marker.island-bonus': game('island'),
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),
-  'marker.road-length': lucide('route'),
   'marker.barbarians': game('drakkar'),
   'marker.bot': game('vintage-robot'),
   'marker.clock': game('sands-of-time'),
+  'marker.turn': lucide('play'),
   'marker.harvest-sort': game('podium-winner'),
   'marker.menu': lucide('menu'),
   'marker.reaction': lucide('smile-plus'),

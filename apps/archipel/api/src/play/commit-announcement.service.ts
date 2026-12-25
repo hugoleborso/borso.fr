@@ -1,4 +1,4 @@
-import type { Actor, Refusal } from '@domain/action.types';
+import type { ActionRecord, Actor, Refusal } from '@domain/action.types';
 import type { LoadedGame } from '../games/games.service';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
@@ -14,6 +14,10 @@ export interface Commit {
   readonly actor: Actor | null;
 }
 
+function listFreshRecords({ seen, loaded }: Commit): readonly ActionRecord[] {
+  return loaded.records.slice(seen.records.length);
+}
+
 function recordCommittedEvents({ game, records }: LoadedGame): void {
   const record = records.at(-1);
   if (record === undefined) return;
@@ -27,14 +31,14 @@ async function broadcastCommitted(committed: Commit): Promise<void> {
   const presence = await readPresenceOf(game.code);
   await broadcastGame(
     game.code,
-    withScheduledDeadlines(state, presence.absences, records.at(-1)?.at ?? null),
-    records.slice(-1),
+    withScheduledDeadlines(state, presence.absences, records),
+    listFreshRecords(committed),
   );
 }
 
 // @FollowsBlueprint service-orchestration
 export async function announceCommit(committed: Commit): Promise<void> {
-  countInWideEvent('play.records_applied', Number(committed.isApplied));
+  countInWideEvent('play.records_applied', listFreshRecords(committed).length);
   addWideEventFields({
     'play.actor': committed.actor?.kind,
     'play.refusal': committed.refusal,

@@ -11,7 +11,7 @@ export function ShipFoam({ at }: ShipFoamProps) {
   return (
     <ellipse
       cx={at.x}
-      cy={at.y + HEX_RADIUS * foam.drop}
+      cy={at.y}
       rx={HEX_RADIUS * foam.across}
       ry={HEX_RADIUS * foam.down}
       strokeWidth={HEX_RADIUS * foam.stroke}

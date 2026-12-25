@@ -1,3 +1,4 @@
+import type { ActionRecord } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Deadline, GameState, SeatController, TradeOffer } from '@domain/game-state.types';
 import {
@@ -10,8 +11,8 @@ import {
 import { makeRushGame, rollAt, secondsLater } from '@domain/rush/rush-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
 import {
-  BOT_THINK_MILLISECONDS,
   type DueContext,
+  findForcedSteal,
   findStall,
   isBotDriven,
   isFrozen,
@@ -24,6 +25,7 @@ import {
   STALL_THRESHOLD_MILLISECONDS,
   withScheduledDeadlines,
 } from './due-work.core';
+import { BOT_REST_MILLISECONDS } from './bot-pace.core';
 import { resolveDueEntry } from './bot-driver.core';
 import { applyEntry } from './record-draft.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
@@ -76,7 +78,19 @@ function inSetup(seat: SeatIndex): GameState {
 }
 
 function context(change: Partial<DueContext> = {}): DueContext {
-  return { presence: CONNECTED, lastRecordAt: null, now: NOW, isChainingBots: false, ...change };
+  return { presence: CONNECTED, records: [], now: NOW, ...change };
+}
+
+function playedAt(moment: string, change: Partial<ActionRecord> = {}): ActionRecord[] {
+  const placed: ActionRecord = {
+    revision: 1,
+    actor: { kind: 'seat', seat: 0 },
+    action: { type: 'place-road', edge: 0 },
+    outcome: null,
+    at: moment,
+    revisionSeen: 0,
+  };
+  return [{ ...placed, ...change }];
 }
 
 const ONE_MINUTE = 60;
@@ -94,14 +108,13 @@ function leaveUnanswered(
   played: PlayedRecord[] = [],
 ): GameState {
   let current = state;
-  let lastRecordAt = secondsLater(from);
+  let records = playedAt(secondsLater(from));
   for (let second = from; second <= from + seconds; second += 1) {
     const moment = secondsLater(second);
     const due = {
       presence: WHOLE_TABLE,
-      lastRecordAt,
+      records,
       now: new Date(moment),
-      isChainingBots: false,
     };
     for (const work of selectDueWork(current, due).slice(0, 1)) {
       const chosen = resolveDueEntry(current, work, WHOLE_TABLE.connectedSeats, () => 0);
@@ -114,7 +127,7 @@ function leaveUnanswered(
       if (drafted.kind === 'refused') throw new Error(`Refused ${drafted.refusal}`);
       played.push({ second, type: chosen.entry.type });
       current = drafted.state;
-      lastRecordAt = moment;
+      records = [...records, drafted.record];
     }
   }
   return current;
@@ -200,7 +213,7 @@ describe('listScheduledDeadlines', () => {
       1,
       BOT,
     );
-    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([
+    expect(listScheduledDeadlines(state, [], [])).toStrictEqual([
       { kind: 'turn-timer', seat: 2, at: EARLIEST },
       { kind: 'build-window', seat: 0, at: LATER },
     ]);
@@ -212,11 +225,11 @@ describe('listScheduledDeadlines', () => {
       2,
       BOT,
     );
-    expect(listScheduledDeadlines(state, [], MOMENT)).toStrictEqual([
-      { kind: 'bot-due', seat: 2, at: shift(MOMENT, BOT_THINK_MILLISECONDS) },
-      { kind: 'bot-due', seat: 1, at: shift(MOMENT, BOT_THINK_MILLISECONDS) },
+    expect(listScheduledDeadlines(state, [], playedAt(MOMENT))).toStrictEqual([
+      { kind: 'bot-due', seat: 2, at: shift(MOMENT, BOT_REST_MILLISECONDS) },
+      { kind: 'bot-due', seat: 1, at: shift(MOMENT, BOT_REST_MILLISECONDS) },
     ]);
-    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([]);
+    expect(listScheduledDeadlines(state, [], [])).toStrictEqual([]);
   });
 
   it('takes over an absent human seat one grace delay after it left, while the game runs', () => {
@@ -225,13 +238,11 @@ describe('listScheduledDeadlines', () => {
       { seat: 2, since: EARLIER },
       { seat: 1, since: EARLIEST },
     ];
-    expect(listScheduledDeadlines(state, absences, null)).toStrictEqual([
+    expect(listScheduledDeadlines(state, absences, [])).toStrictEqual([
       { kind: 'takeover', seat: 2, at: shift(EARLIER, TAKEOVER_GRACE_MILLISECONDS) },
     ]);
-    expect(listScheduledDeadlines({ ...state, phase: 'lobby' }, absences, null)).toStrictEqual([]);
-    expect(listScheduledDeadlines({ ...state, phase: 'finished' }, absences, null)).toStrictEqual(
-      [],
-    );
+    expect(listScheduledDeadlines({ ...state, phase: 'lobby' }, absences, [])).toStrictEqual([]);
+    expect(listScheduledDeadlines({ ...state, phase: 'finished' }, absences, [])).toStrictEqual([]);
   });
 
   it('expires an offer at the moment it carries', () => {
@@ -240,14 +251,14 @@ describe('listScheduledDeadlines', () => {
       phase: 'roll' as const,
       trades: [makeOffer({ id: 7, expiresAt: LATER }), makeOffer({ id: 8 })],
     };
-    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([
+    expect(listScheduledDeadlines(state, [], [])).toStrictEqual([
       { kind: 'trade-expiry', offer: 7, at: LATER },
     ]);
   });
 
   it('writes the scheduled deadlines into the state a view is built from', () => {
     const state = withDeadlines([{ kind: 'rush-roll', at: LATER }]);
-    expect(withScheduledDeadlines(state, [{ seat: 2, since: EARLIER }], null)).toStrictEqual({
+    expect(withScheduledDeadlines(state, [{ seat: 2, since: EARLIER }], [])).toStrictEqual({
       ...state,
       deadlines: [
         { kind: 'takeover', seat: 2, at: shift(EARLIER, TAKEOVER_GRACE_MILLISECONDS) },
@@ -298,18 +309,14 @@ describe('selectDueWork', () => {
     expect(selectDueWork(makeMainPhase(), context({ presence: recent }))).toStrictEqual([]);
   });
 
-  it('lets a bot play once its think time has passed, or at once while bots are chaining', () => {
+  it('lets a bot play once it has rested after the last move, and never in the same moment', () => {
     const state = controlledBy(makeMainPhase(1), 1, BOT);
-    const thought = shift(MOMENT, -BOT_THINK_MILLISECONDS);
-    expect(selectDueWork(state, context({ lastRecordAt: thought }))).toStrictEqual([
+    const rested = shift(MOMENT, -BOT_REST_MILLISECONDS);
+    expect(selectDueWork(state, context({ records: playedAt(rested) }))).toStrictEqual([
       { kind: 'bot', seat: 1 },
     ]);
-    expect(selectDueWork(state, context({ lastRecordAt: LATER }))).toStrictEqual([]);
-    expect(
-      selectDueWork(state, context({ lastRecordAt: LATER, isChainingBots: true })),
-    ).toStrictEqual([{ kind: 'bot', seat: 1 }]);
-    const waitingWindow = withDeadlines([{ kind: 'build-window', seat: 2, at: LATER }]);
-    expect(selectDueWork(waitingWindow, context({ isChainingBots: true }))).toStrictEqual([]);
+    const tooSoon = playedAt(shift(rested, 1), { actor: { kind: 'bot', seat: 1 } });
+    expect(selectDueWork(state, context({ records: tooSoon }))).toStrictEqual([]);
   });
 
   it('holds a bot whose offer a player has not answered, until the offer expires', () => {
@@ -318,38 +325,40 @@ describe('selectDueWork', () => {
       ...botTurn,
       trades: [makeOffer({ from: 1, recipients: [2, 3], expiresAt: LATER, ...change })],
     });
-    const chaining = context({ lastRecordAt: EARLIER, isChainingBots: true });
+    const rested = context({ records: playedAt(EARLIER) });
     const botPlays = [{ kind: 'bot', seat: 1 }];
 
-    expect(selectDueWork(withBotOffer(), chaining)).toStrictEqual([{ kind: 'bot', seat: 3 }]);
+    expect(selectDueWork(withBotOffer(), rested)).toStrictEqual([{ kind: 'bot', seat: 3 }]);
     const waiting = withBotOffer({ answers: [refusedBy(3)] });
-    expect(selectDueWork(waiting, chaining)).toStrictEqual([]);
-    expect(listScheduledDeadlines(waiting, [], EARLIER)).toStrictEqual([
+    expect(selectDueWork(waiting, rested)).toStrictEqual([]);
+    expect(listScheduledDeadlines(waiting, [], playedAt(EARLIER))).toStrictEqual([
       { kind: 'bot-due', seat: 1, at: LATER },
       { kind: 'trade-expiry', offer: 4, at: LATER },
     ]);
-    expect(selectDueWork(waiting, { ...chaining, now: new Date(LATER) })).toStrictEqual([
+    expect(selectDueWork(waiting, { ...rested, now: new Date(LATER) })).toStrictEqual([
       { kind: 'bot', seat: 1 },
       { kind: 'event', event: { type: 'offer-expired', offer: 4 } },
     ]);
     const answered = withBotOffer({ answers: [refusedBy(3), refusedBy(2)] });
-    expect(selectDueWork(answered, chaining)).toStrictEqual(botPlays);
+    expect(selectDueWork(answered, rested)).toStrictEqual(botPlays);
     const justLeft: Presence = { ...CONNECTED, absences: [{ seat: 2, since: MOMENT }] };
-    expect(selectDueWork(waiting, { ...chaining, presence: justLeft })).toStrictEqual([]);
+    expect(selectDueWork(waiting, { ...rested, presence: justLeft })).toStrictEqual([]);
     const takenOver = controlledBy(waiting, 2, ABSENT);
-    expect(selectDueWork(takenOver, chaining)).toStrictEqual([
-      { kind: 'bot', seat: 2 },
-      ...botPlays,
-    ]);
+    expect(selectDueWork(takenOver, rested)).toStrictEqual([{ kind: 'bot', seat: 2 }, ...botPlays]);
     const untimed = withBotOffer({ answers: [refusedBy(3)], expiresAt: null });
-    expect(selectDueWork(untimed, chaining)).toStrictEqual(botPlays);
+    expect(selectDueWork(untimed, rested)).toStrictEqual(botPlays);
   });
 
   it('leaves a bot free once its offer is answered, whatever another seat or an untimed offer waits for', () => {
     const table = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
-    const chaining = context({ lastRecordAt: MOMENT, isChainingBots: true });
-    const thoughtAt = shift(MOMENT, BOT_THINK_MILLISECONDS);
-    const waitingElsewhere = makeOffer({ id: 5, from: 3, recipients: [2], expiresAt: LATER });
+    const thoughtAt = shift(MOMENT, BOT_REST_MILLISECONDS);
+    const rested = context({ records: playedAt(MOMENT), now: new Date(thoughtAt) });
+    const waitingElsewhere = makeOffer({
+      id: 5,
+      from: 3,
+      recipients: [2],
+      expiresAt: shift(thoughtAt, 1),
+    });
     const answered = makeOffer({
       from: 1,
       recipients: [2],
@@ -363,8 +372,8 @@ describe('selectDueWork', () => {
       [waitingElsewhere, untimed],
     ]) {
       const state = { ...table, trades };
-      expect(selectDueWork(state, chaining)).toStrictEqual([{ kind: 'bot', seat: 1 }]);
-      expect(listScheduledDeadlines(state, [], MOMENT)).toContainEqual({
+      expect(selectDueWork(state, rested)).toStrictEqual([{ kind: 'bot', seat: 1 }]);
+      expect(listScheduledDeadlines(state, [], playedAt(MOMENT))).toContainEqual({
         kind: 'bot-due',
         seat: 1,
         at: thoughtAt,
@@ -372,25 +381,76 @@ describe('selectDueWork', () => {
     }
   });
 
+  it('holds a bot until its own offer expires, whatever the expiry of an older offer', () => {
+    const table = controlledBy(controlledBy(makeMainPhase(1), 1, BOT), 3, BOT);
+    const older = makeOffer({ from: 3, recipients: [2], expiresAt: LATER });
+    const own = makeOffer({ id: 5, from: 1, recipients: [2], expiresAt: shift(LATER, 1) });
+    const state = { ...table, trades: [older, own] };
+    expect(listScheduledDeadlines(state, [], playedAt(EARLIER))).toContainEqual({
+      kind: 'bot-due',
+      seat: 1,
+      at: shift(LATER, 1),
+    });
+  });
+
   it('lets a bot trade with the seat that accepted, before its offer expires on a silent player', () => {
     const table = withHand(withHand(makeMainPhase(1), 1, { wood: 1 }), 2, { ore: 1 });
     const accepted = { seat: 2, answer: { kind: 'accept' } } as const;
     const offer = makeOffer({ from: 1, recipients: [0, 2], answers: [accepted], expiresAt: LATER });
     const state = { ...controlledBy(table, 1, BOT), trades: [offer] };
-    const expired = context({ lastRecordAt: EARLIER, now: new Date(LATER) });
+    const expired = context({ records: playedAt(EARLIER), now: new Date(LATER) });
 
-    expect(selectDueWork(state, context({ lastRecordAt: EARLIER }))).toStrictEqual([]);
+    expect(selectDueWork(state, context({ records: playedAt(EARLIER) }))).toStrictEqual([]);
     const [first] = selectDueWork(state, expired);
     if (first === undefined) throw new RangeError('nothing is due once the offer expired');
     expect(resolveDueEntry(state, first, [0, 2], () => 0)).toMatchObject({
       entry: { type: 'confirm-trade', partner: 2 },
     });
-    const late = { ...expired, lastRecordAt: MOMENT };
+    const late = { ...expired, records: playedAt(MOMENT) };
     const bothAnswered = {
       ...state,
       trades: [{ ...offer, answers: [accepted, refusedBy(0)] }],
     };
     expect(selectDueWork(bothAnswered, late)[0]).toStrictEqual({ kind: 'bot', seat: 1 });
+  });
+
+  it('steals at once from the only victim, before any rest, and waits for a choice among several', () => {
+    const stealing = (victims: readonly SeatIndex[]): GameState => ({
+      ...makeMainPhase(0),
+      phase: 'awaiting-decisions',
+      pending: [{ kind: 'steal', seat: 0, victims }],
+    });
+    const records = playedAt(MOMENT);
+    expect(selectDueWork(stealing([2]), context({ records }))).toStrictEqual([
+      { kind: 'forced-steal' },
+    ]);
+    expect(listScheduledDeadlines(stealing([2]), [], records)).toStrictEqual([
+      { kind: 'forced-steal', seat: 0, at: MOMENT },
+    ]);
+    expect(listScheduledDeadlines(stealing([2]), [], [])).toStrictEqual([]);
+    expect(selectDueWork(stealing([1, 2]), context({ records }))).toStrictEqual([]);
+    expect(findForcedSteal(stealing([]))).toBeNull();
+    expect(findForcedSteal(makeMainPhase(0))).toBeNull();
+  });
+
+  it('plays the rush bot that moved least recently first, so no bot keeps the table', () => {
+    const rush = [1, 2, 3].reduce<GameState>(
+      (state, seat) => controlledBy(state, seat, BOT),
+      makeRushGame(),
+    );
+    const records = [1, 2].flatMap((seat) =>
+      playedAt(EARLIER, { revision: seat, actor: { kind: 'bot', seat } }),
+    );
+    const due = selectDueWork(withDeadlines([], rush), context({ records }));
+    expect(due.map((work) => work.kind === 'bot' && work.seat)).toStrictEqual([3, 1, 2]);
+    const classic: GameState = {
+      ...rush,
+      rush: null,
+      phase: 'build-window',
+      turn: { seat: 0, number: 1, hasRolled: true, buildWindow: { seat: 0, remaining: [1, 3] } },
+    };
+    const inTurnOrder = selectDueWork(withDeadlines([], classic), context({ records }));
+    expect(inTurnOrder.map((work) => work.kind === 'bot' && work.seat)).toStrictEqual([1, 3]);
   });
 
   it('does nothing when no human is connected and nobody seated asks', () => {
@@ -410,7 +470,7 @@ describe('selectDueWork', () => {
       { kind: 'event', event: { type: 'seat-taken-over', seat: 1, reason: 'turn-timer' } },
     ]);
     const taken = controlledBy(delayed, 1, TIMED_OUT);
-    expect(selectDueWork(taken, context({ lastRecordAt: EARLIER }))).toStrictEqual([
+    expect(selectDueWork(taken, context({ records: playedAt(EARLIER) }))).toStrictEqual([
       { kind: 'bot', seat: 1 },
     ]);
     const settled = controlledBy(withDeadlines([], { ...rush, pending: [] }), 1, TIMED_OUT);
@@ -460,10 +520,14 @@ describe('selectDueWork', () => {
   });
 
   it('gives each step of a decision no seven raised a whole delay too', () => {
-    const rich = changeSeat(makeRushGame({ pointTarget: 99 }), 1, { hand: { wood: 1 } });
+    const rich = withHand(withHand(makeRushGame({ pointTarget: 99 }), 1, { wood: 1 }), 2, {
+      wood: 1,
+    });
     const owing: GameState = {
       ...rich,
-      buildings: rich.board.vertices.map(({ id }) => ({ vertex: id, seat: 1, kind: 'settlement' })),
+      buildings: rich.board.vertices.flatMap(({ id }) =>
+        [1, 2].map((seat) => ({ vertex: id, seat, kind: 'settlement' as const })),
+      ),
       pending: [{ kind: 'move-blocker', seat: 3, blockers: ['blocker'] }],
     };
     const delayed = withDeadlines([{ kind: 'turn-timer', seat: 3, at: secondsLater(30) }], owing);
@@ -567,13 +631,8 @@ describe('findStall', () => {
   const afterMoment = (milliseconds: number) => new Date(Date.parse(MOMENT) + milliseconds);
 
   it('finds no stall at 60 s past a deadline, and a StalledGameError at 61 s naming it', () => {
-    expect(findStall(timed, CONNECTED, null, afterMoment(STALL_THRESHOLD_MILLISECONDS))).toBeNull();
-    const stall = findStall(
-      timed,
-      CONNECTED,
-      null,
-      afterMoment(STALL_THRESHOLD_MILLISECONDS + 1000),
-    );
+    expect(findStall(timed, CONNECTED, [], afterMoment(STALL_THRESHOLD_MILLISECONDS))).toBeNull();
+    const stall = findStall(timed, CONNECTED, [], afterMoment(STALL_THRESHOLD_MILLISECONDS + 1000));
     expect(stall).toBeInstanceOf(StalledGameError);
     expect(stall?.name).toBe('StalledGameError');
     expect(stall?.deadline).toStrictEqual({ kind: 'turn-timer', seat: 0, at: MOMENT });
@@ -585,9 +644,7 @@ describe('findStall', () => {
   it('finds no stall with no connected human, nor in a game that is not running', () => {
     const late = afterMoment(STALL_THRESHOLD_MILLISECONDS + 1000);
     const nobody: Presence = { connectedSeats: [], absences: [], callerSeat: 0 };
-    expect(findStall(timed, nobody, null, late)).toBeNull();
-    expect(
-      findStall(withDeadlines(timed.deadlines, makeLobby()), CONNECTED, null, late),
-    ).toBeNull();
+    expect(findStall(timed, nobody, [], late)).toBeNull();
+    expect(findStall(withDeadlines(timed.deadlines, makeLobby()), CONNECTED, [], late)).toBeNull();
   });
 });

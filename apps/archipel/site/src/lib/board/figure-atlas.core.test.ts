@@ -2,6 +2,7 @@ import { PAINT_NAMES } from '@site/styles/player-colours.utils';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
+import { measureRise } from './board-tilt.utils';
 import { traceShape } from './board-shape.utils';
 import {
   boxChosenDisc,
@@ -10,6 +11,7 @@ import {
   BODY_SHEET,
   cutFigureBody,
   cutFigureShadow,
+  frameFigures,
   type FigureSprite,
   measureDisc,
   measureFigureReach,
@@ -30,7 +32,7 @@ const SPRITES: readonly FigureSprite[] = [
   'idle-defender',
   'ship',
 ];
-const BLOCKERS = ['blocker', 'pirate'] as const;
+const UNOWNED = ['blocker', 'pirate', 'port-ship'] as const;
 const ORIGIN = { x: 0, y: 0 };
 const PIXEL_DIGITS = 3;
 
@@ -65,12 +67,12 @@ describe('the figure atlas', () => {
       PAINT_NAMES.map((colour) => readCell(cutFigureBody(sprite, colour, ORIGIN))),
     );
     expect(cells).toHaveLength(54);
-    const blockers = BLOCKERS.map((sprite) => readCell(cutFigureBody(sprite, null, ORIGIN)));
-    expect(areTiled([...cells, ...blockers], BODY_SHEET)).toBe(true);
+    const unowned = UNOWNED.map((sprite) => readCell(cutFigureBody(sprite, null, ORIGIN)));
+    expect(areTiled([...cells, ...unowned], BODY_SHEET)).toBe(true);
   });
 
   it('gives each figure one shadow cell inside the sheet, whatever the colour', () => {
-    const cells = [...SPRITES, ...BLOCKERS].map((sprite) =>
+    const cells = [...SPRITES, ...UNOWNED].map((sprite) =>
       readCell(cutFigureShadow(sprite, ORIGIN)),
     );
     expect(areTiled(cells, SHADOW_SHEET)).toBe(true);
@@ -85,27 +87,80 @@ describe('the figure atlas', () => {
 
   it('sets the body and the shadow around the foot of the figure, at the scale of each sheet', () => {
     const body = cutFigureBody('settlement', 'blue', { x: 2, y: 3 });
-    expect(body.viewBox).toBe('228 659 228 241');
-    expect(body.x).toBeCloseTo(2 - 114 / 480, PIXEL_DIGITS);
-    expect(body.y).toBeCloseTo(3 + 0.075 - 167 / 480, PIXEL_DIGITS);
-    expect(body.width).toBeCloseTo(228 / 480, PIXEL_DIGITS);
-    expect(body.height).toBeCloseTo(241 / 480, PIXEL_DIGITS);
+    expect(body.viewBox).toBe('208 537 208 218');
+    expect(body.x).toBeCloseTo(2 - 104 / 480, PIXEL_DIGITS);
+    expect(body.y).toBeCloseTo(3 - 151 / 480, PIXEL_DIGITS);
+    expect(body.width).toBeCloseTo(208 / 480, PIXEL_DIGITS);
+    expect(body.height).toBeCloseTo(218 / 480, PIXEL_DIGITS);
     const shadow = cutFigureShadow('settlement', { x: 2, y: 3 });
-    expect(shadow.viewBox).toBe('285 0 144 124');
-    expect(shadow.x).toBeCloseTo(2 - 55 / 160, PIXEL_DIGITS);
-    expect(shadow.y).toBeCloseTo(3 + 0.075 - 65 / 160, PIXEL_DIGITS);
-    expect(shadow.width).toBeCloseTo(144 / 160, PIXEL_DIGITS);
-    expect(shadow.height).toBeCloseTo(124 / 160, PIXEL_DIGITS);
+    expect(shadow.viewBox).toBe('285 0 135 119');
+    expect(shadow.x).toBeCloseTo(2 - 53 / 160, PIXEL_DIGITS);
+    expect(shadow.y).toBeCloseTo(3 - 60 / 160, PIXEL_DIGITS);
+    expect(shadow.width).toBeCloseTo(135 / 160, PIXEL_DIGITS);
+    expect(shadow.height).toBeCloseTo(119 / 160, PIXEL_DIGITS);
+  });
+
+  it('grows a body and its shadow around the foot, from the same cell of the sheet', () => {
+    const foot = { x: 2, y: 3 };
+    for (const [drawn, doubled] of [
+      [cutFigureBody('port-ship', null, foot), cutFigureBody('port-ship', null, foot, 2)],
+      [cutFigureShadow('port-ship', foot), cutFigureShadow('port-ship', foot, 2)],
+    ] as const) {
+      expect(doubled.viewBox).toBe(drawn.viewBox);
+      expect(doubled.x - 2).toBeCloseTo((drawn.x - 2) * 2, PIXEL_DIGITS);
+      expect(doubled.y - 3).toBeCloseTo((drawn.y - 3) * 2, PIXEL_DIGITS);
+      expect(doubled.width).toBeCloseTo(drawn.width * 2, PIXEL_DIGITS);
+      expect(doubled.height).toBeCloseTo(drawn.height * 2, PIXEL_DIGITS);
+    }
   });
 
   it('keeps every body around its foot, so no figure floats beside its spot', () => {
-    for (const sprite of [...SPRITES, ...BLOCKERS]) {
+    for (const sprite of [...SPRITES, ...UNOWNED]) {
       const cut = cutFigureBody(sprite, null, ORIGIN);
       expect(cut.x).toBeLessThan(0);
       expect(cut.x + cut.width).toBeGreaterThan(0);
       expect(cut.y).toBeLessThan(0);
       expect(cut.y + cut.height).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('frameFigures', () => {
+  it.each([
+    { sprite: 'road-rising', side: 240, left: -120, top: -85 - 43.5 },
+    { sprite: 'settlement', side: 218, left: -104 - 5, top: -151 },
+  ] as const)('centres $sprite in the square of its longer side', ({ sprite, side, left, top }) => {
+    const [x, y, width, height] = frameFigures([{ sprite, at: ORIGIN }])
+      .split(' ')
+      .map(Number);
+    expect(x).toBeCloseTo(left / 480, PIXEL_DIGITS);
+    expect(y).toBeCloseTo(top / 480, PIXEL_DIGITS);
+    expect([width, height]).toEqual([side / 480, side / 480]);
+  });
+
+  it('gives two joined roads a frame of two squares, so each keeps its size', () => {
+    const step = { x: 0.5, y: 0 };
+    const [x, y, width = 0, height = 0] = frameFigures([
+      { sprite: 'road-rising', at: ORIGIN },
+      { sprite: 'road-falling', at: step },
+    ])
+      .split(' ')
+      .map(Number);
+    expect(x).toBeCloseTo(-0.25, PIXEL_DIGITS);
+    expect(y).toBeCloseTo((-85 - 43.5) / 480, PIXEL_DIGITS);
+    expect(width).toBeCloseTo(1, PIXEL_DIGITS);
+    expect(height).toBeCloseTo(0.5, PIXEL_DIGITS);
+  });
+
+  it('frames figures above one another by the lowest and the highest', () => {
+    const [, y = 0, , height = 0] = frameFigures([
+      { sprite: 'settlement', at: { x: 0, y: 1 } },
+      { sprite: 'settlement', at: ORIGIN },
+    ])
+      .split(' ')
+      .map(Number);
+    expect(y).toBeCloseTo(-151 / 480, PIXEL_DIGITS);
+    expect(height).toBeCloseTo(1 + 218 / 480, PIXEL_DIGITS);
   });
 });
 
@@ -116,14 +171,14 @@ describe('outlineFigure', () => {
     const right = cut.x + cut.width;
     const bottom = cut.y + cut.height;
     const expected = [
-      [cut.x + 190 / 480, cut.y],
-      [right - 88 / 480, cut.y],
-      [right, cut.y + 88 / 480],
-      [right, bottom - 125 / 480],
-      [right - 125 / 480, bottom],
-      [cut.x + 66 / 480, bottom],
-      [cut.x, bottom - 66 / 480],
-      [cut.x, cut.y + 190 / 480],
+      [cut.x + 132 / 480, cut.y],
+      [right - 60 / 480, cut.y],
+      [right, cut.y + 60 / 480],
+      [right, bottom - 114 / 480],
+      [right - 114 / 480, bottom],
+      [cut.x + 61 / 480, bottom],
+      [cut.x, bottom - 61 / 480],
+      [cut.x, cut.y + 132 / 480],
     ];
     expect(points).toHaveLength(expected.length);
     for (const [index, [x = 0, y = 0]] of expected.entries()) {
@@ -135,14 +190,14 @@ describe('outlineFigure', () => {
 
 describe('boxChosenDisc', () => {
   it('boxes the disc under a chosen piece with its rim on top and its edge below', () => {
-    const { drop, rim, thickness } = MARK.disc;
+    const { rim, thickness } = MARK.disc;
     const { across, down } = measureDisc('city', true);
     const line = (HEX_RADIUS * rim) / 2;
     const box = traceShape(boxChosenDisc('city'));
     expect(box.right).toBeCloseTo(across + line, PIXEL_DIGITS);
     expect(box.left).toBeCloseTo(-across - line, PIXEL_DIGITS);
-    expect(box.top).toBeCloseTo(HEX_RADIUS * drop - down - line, PIXEL_DIGITS);
-    expect(box.bottom).toBeCloseTo(HEX_RADIUS * (drop + thickness) + down, PIXEL_DIGITS);
+    expect(box.top).toBeCloseTo(-down - line, PIXEL_DIGITS);
+    expect(box.bottom).toBeCloseTo(down + line + measureRise(HEX_RADIUS * thickness), PIXEL_DIGITS);
   });
 });
 
@@ -175,17 +230,17 @@ describe('measureFigureReach', () => {
 
   it('reaches around the widest brass disc of a chosen piece, its rim and its edge included', () => {
     const reach = measureFigureReach();
-    const { drop, rim, thickness, radius } = MARK.disc;
+    const { rim, thickness, radius } = MARK.disc;
     const { across, down } = measureDisc('walled-city', true);
     expect(across).toBeGreaterThan(HEX_RADIUS * radius['walled-city']);
     expect(measureDisc('walled-city', false).across).toBe(HEX_RADIUS * radius['walled-city']);
     expect(reach.right).toBeCloseTo(across + (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
     expect(reach.left).toBeCloseTo(-across - (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
-    expect(reach.bottom).toBeGreaterThanOrEqual(HEX_RADIUS * (drop + thickness) + down);
     expect(reach.bottom).toBeCloseTo(
-      outlineFigure('walled-city', ORIGIN).bottom + 0.04,
+      down + (HEX_RADIUS * rim) / 2 + measureRise(HEX_RADIUS * thickness),
       PIXEL_DIGITS,
     );
+    expect(reach.bottom).toBeGreaterThan(outlineFigure('walled-city', ORIGIN).bottom + 0.04);
   });
 });
 

@@ -240,5 +240,8 @@
     "longest-road": "longest road",
     "largest-army": "largest army",
     "merchant": "merchant"
+  },
+  "bank": {
+    "label": "Bank"
   }
 }

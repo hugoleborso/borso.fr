@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type BoardAddress,
@@ -247,14 +248,50 @@ function makeTarget(overrides: Partial<BoardTarget> & Pick<BoardTarget, 'actions
 }
 
 describe('decideTap', () => {
+  it('asks before a placement, even the only one of its spot, except to plan it', () => {
+    const target = makeTarget({ actions: [{ type: 'place-road', edge: 3 }] });
+    expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    expect(decideTap(target, 'hint')).toEqual({ kind: 'choose', target });
+    expect(decideTap(target, 'plan')).toEqual({ kind: 'act', action: target.actions[0] });
+    expect(decideTapOn(target, 'plan')).toEqual({ kind: 'act', action: target.actions[0] });
+  });
+
   it('plays the only action on a target', () => {
-    const action: Action = { type: 'place-road', edge: 3 };
+    const action: Action = { type: 'chase-blocker', defender: 3 };
     expect(decideTap(makeTarget({ actions: [action] }))).toEqual({
       kind: 'act',
       action,
     });
     const empty = makeTarget({ actions: [] });
     expect(decideTap(empty)).toEqual({ kind: 'choose', target: empty });
+  });
+
+  it('asks before any move of the robber or the pirate, whatever the manner', () => {
+    const moves: readonly Action[] = [
+      { type: 'move-blocker', blocker: 'blocker', tile: 3 },
+      { type: 'move-blocker', blocker: 'pirate', tile: 3 },
+      { type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 3 } },
+    ];
+    for (const action of moves) {
+      const target = makeTarget({ actions: [action] });
+      for (const manner of ['hint', 'place', 'plan'] as const) {
+        expect(decideTap(target, manner)).toEqual({ kind: 'choose', target });
+      }
+    }
+  });
+
+  it('asks before a card places the merchant, a wall or a city, and plays the others at once', () => {
+    const placing: readonly ProgressCardPlay[] = [
+      { kind: 'place-merchant', tile: 3 },
+      { kind: 'free-city-wall', vertex: 1 },
+      { kind: 'cheaper-city', vertex: 1 },
+    ];
+    for (const card of placing) {
+      const target = makeTarget({ actions: [{ type: 'play-progress-card', card }] });
+      expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    }
+    const removal: Action = { type: 'play-progress-card', card: { kind: 'remove-road', edge: 6 } };
+    expect(decideTap(makeTarget({ actions: [removal] }))).toEqual({ kind: 'act', action: removal });
   });
 
   it('asks for a choice when a target carries several actions', () => {
@@ -264,6 +301,13 @@ describe('decideTap', () => {
     ];
     const target = makeTarget({ actions });
     expect(decideTap(target)).toEqual({ kind: 'choose', target });
+    const defended = makeTarget({
+      actions: [
+        { type: 'activate-defender', vertex: 1 },
+        { type: 'promote-defender', vertex: 1 },
+      ],
+    });
+    expect(decideTap(defended)).toEqual({ kind: 'choose', target: defended });
   });
 
   it('asks for a choice on a spot that is also the start of a move', () => {
@@ -294,17 +338,18 @@ describe('decideTap', () => {
       kind: 'start-move',
       from: VERTEX_ONE,
     });
-    expect(decideTapOn(null)).toBeNull();
+    expect(decideTapOn(null)).toEqual({ kind: 'let-go' });
   });
 });
 
 describe('routeTap', () => {
-  it('hands each outcome to its own handler and ignores a tap on nothing', () => {
+  it('hands each outcome to its own handler a tap on nothing included', () => {
     const handlers = {
       act: vi.fn(),
       choose: vi.fn(),
       startMove: vi.fn(),
       cancelMove: vi.fn(),
+      letGo: vi.fn(),
     };
     const action: Action = { type: 'end-turn' };
     routeTap({ kind: 'act', action }, handlers);
@@ -312,11 +357,12 @@ describe('routeTap', () => {
     routeTap({ kind: 'choose', target }, handlers);
     routeTap({ kind: 'start-move', from: VERTEX_ONE }, handlers);
     routeTap({ kind: 'cancel-move' }, handlers);
-    routeTap(null, handlers);
+    routeTap({ kind: 'let-go' }, handlers);
     expect(handlers.act).toHaveBeenCalledWith(action);
     expect(handlers.choose).toHaveBeenCalledWith(target);
     expect(handlers.startMove).toHaveBeenCalledWith(VERTEX_ONE);
     expect(handlers.cancelMove).toHaveBeenCalledTimes(1);
+    expect(handlers.letGo).toHaveBeenCalledTimes(1);
   });
 });
 

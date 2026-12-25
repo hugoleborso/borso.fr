@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFixtureView } from './game-cache.test-utils';
 import {
   canLiftHandCards,
-  isPlacement,
+  selectPressManner,
   previewPlacement,
   selectAwaitedAction,
   projectHandCards,
@@ -23,6 +23,7 @@ import {
   selectSetupStepState,
   selectShownTypes,
 } from './game-hand.core';
+import { PLACEMENT_TYPES } from './board/board-targets.core';
 import { EMPTY_DRAFT } from './trade-draft.core';
 
 const TURN = { seat: 0, number: 5, hasRolled: true, buildWindow: null };
@@ -178,13 +179,6 @@ describe('selectHandStack', () => {
   });
 });
 
-describe('isPlacement', () => {
-  it('is true for an action that puts a piece on the board', () => {
-    expect(isPlacement({ type: 'place-road', edge: 11 })).toBe(true);
-    expect(isPlacement({ type: 'roll' })).toBe(false);
-  });
-});
-
 describe('selectShownTypes', () => {
   it('shows every target during setup', () => {
     expect(selectShownTypes(makeFixtureView(), 'road', null)).toBeNull();
@@ -199,11 +193,11 @@ describe('selectShownTypes', () => {
     expect([...(selectShownTypes(view, null, null) ?? [])]).toEqual(['move-blocker']);
   });
 
-  it('shows the chosen build only', () => {
+  it('shows the chosen build only, and every kind of placement with none chosen', () => {
     const view = makeFixtureView({ phase: 'main', setup: null, pending: [] });
     expect([...(selectShownTypes(view, 'city', null) ?? [])]).toEqual(['place-city']);
     expect([...(selectShownTypes(view, 'ship', null) ?? [])]).toEqual(['place-ship', 'move-ship']);
-    expect(selectShownTypes(view, null, null)?.size).toBe(0);
+    expect(selectShownTypes(view, null, null)).toEqual(PLACEMENT_TYPES);
   });
 
   it('shows the plays of the aimed progress card over any chosen build', () => {
@@ -234,7 +228,30 @@ describe('selectShownTypes', () => {
       setup: null,
       pending: [{ kind: 'choose-pillaged-city', seat: 2, cities: [3] }],
     });
-    expect(selectShownTypes(elsewhere, null, null)?.size).toBe(0);
+    expect(selectShownTypes(elsewhere, null, null)).toEqual(PLACEMENT_TYPES);
+  });
+});
+
+describe('selectPressManner', () => {
+  const idle = { isPlanning: false, chosenBuild: null, aimedCard: null };
+  const main = { phase: 'main', setup: null, pending: [] } as const;
+
+  it('hints at the spots while nothing is chosen, and plans outside the own turn', () => {
+    const view = makeFixtureView(main);
+    expect(selectPressManner(view, idle)).toBe('hint');
+    expect(selectPressManner(view, { ...idle, isPlanning: true })).toBe('plan');
+  });
+
+  it('lights the spots once a build, a card, a decision or the setup calls for one', () => {
+    const view = makeFixtureView(main);
+    expect(selectPressManner(view, { ...idle, chosenBuild: 'road' })).toBe('place');
+    expect(selectPressManner(view, { ...idle, aimedCard: 'blocker-sweep' })).toBe('place');
+    const owing = makeFixtureView({
+      ...main,
+      pending: [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
+    });
+    expect(selectPressManner(owing, idle)).toBe('place');
+    expect(selectPressManner(makeFixtureView(), idle)).toBe('place');
   });
 });
 
@@ -264,7 +281,7 @@ describe('selectDockMode', () => {
 
 describe('selectBottomMode', () => {
   it('keeps the trade modes and picks setup or build otherwise', () => {
-    expect(selectBottomMode('own-offer', true)).toBe('own-offer');
+    expect(selectBottomMode('own-offer', false)).toBe('build');
     expect(selectBottomMode('counter', false)).toBe('counter');
     expect(selectBottomMode('draft', false)).toBe('draft');
     expect(selectBottomMode('log', true)).toBe('setup');

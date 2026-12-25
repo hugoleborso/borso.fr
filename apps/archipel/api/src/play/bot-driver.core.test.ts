@@ -5,6 +5,7 @@ import { buildSeatView } from '@domain/views/seat-view.core';
 import { describe, expect, it } from 'vitest';
 import { decideBotAction } from '../bots/bot-policy.core';
 import {
+  chooseForcedSteal,
   decideDueBotMove,
   DRAW_RESOLUTION,
   drawWithPick,
@@ -92,5 +93,27 @@ describe('resolveDueEntry', () => {
       entry: decideDueBotMove(state, 1, [], noDraw),
     });
     expect(resolveDueEntry(state, { kind: 'bot', seat: 0 }, [], noDraw)).toBeNull();
+  });
+});
+
+function stealingAmong(victims: readonly number[]) {
+  return {
+    ...makeMainPhase(1),
+    pending: [{ kind: 'steal' as const, seat: 1, victims }],
+  };
+}
+
+describe('chooseForcedSteal', () => {
+  it('steals for the seat itself, as the bot when a bot plays it, and leaves a choice among several', () => {
+    const entry = { type: 'steal', victim: 2 };
+    expect(resolveDueEntry(stealingAmong([2]), { kind: 'forced-steal' }, [], noDraw)).toStrictEqual(
+      {
+        actor: { kind: 'seat', seat: 1 },
+        entry,
+      },
+    );
+    const taken = changeSeat(stealingAmong([2]), 1, { controller: ABSENT });
+    expect(chooseForcedSteal(taken)).toStrictEqual({ actor: { kind: 'bot', seat: 1 }, entry });
+    expect(chooseForcedSteal(stealingAmong([0, 2]))).toBeNull();
   });
 });

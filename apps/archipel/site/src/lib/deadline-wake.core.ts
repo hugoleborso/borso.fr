@@ -4,7 +4,9 @@ import { type ControlledTable, listTakeoverDeadlines } from '@domain/rules/deadl
 import type { SeatAbsence, TableSeat } from '@domain/views/live-message.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 
-export const WAKE_STAGGER_MILLISECONDS = 1_500;
+export const WAKE_STAGGER_MILLISECONDS = 600;
+export const WAKE_RETRY_MILLISECONDS = 1_000;
+export const MAXIMUM_WAKE_ATTEMPTS = 5;
 
 export interface WakeInput {
   readonly revision: number;
@@ -61,6 +63,27 @@ export function planWake(input: WakeInput): WakePlan | null {
   };
 }
 
-export function waitBeforeWake(plan: WakePlan, now: number): number {
-  return Math.max(0, plan.at - now);
+export interface WakeAttempts {
+  readonly key: string;
+  readonly count: number;
+  readonly lastAt: number;
+}
+
+export function countWake(
+  plan: WakePlan,
+  attempts: WakeAttempts | null,
+  now: number,
+): WakeAttempts {
+  const count = attempts?.key === plan.key ? attempts.count : 0;
+  return { key: plan.key, count: count + 1, lastAt: now };
+}
+
+export function waitBeforeWake(
+  plan: WakePlan,
+  attempts: WakeAttempts | null,
+  now: number,
+): number | null {
+  if (attempts?.key !== plan.key) return Math.max(0, plan.at - now);
+  if (attempts.count >= MAXIMUM_WAKE_ATTEMPTS) return null;
+  return Math.max(0, attempts.lastAt + attempts.count * WAKE_RETRY_MILLISECONDS - now);
 }

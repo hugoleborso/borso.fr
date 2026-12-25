@@ -1,3 +1,4 @@
+import type { Action } from '@domain/action.types';
 import type { VertexId } from '@domain/board/board.types';
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import type { BoardAddress, BoardReach } from './board-targets.core';
@@ -47,4 +48,14 @@ export function readProgressReach(card: ProgressCardPlay): BoardReach {
     default:
       return NONE;
   }
+}
+
+const PLACING_CARDS: ReadonlySet<ProgressCardPlay['kind']> = new Set<ProgressCardPlay['kind']>([
+  'place-merchant',
+  'free-city-wall',
+  'cheaper-city',
+]);
+
+export function isPlacingCard(action: Action): boolean {
+  return action.type === 'play-progress-card' && PLACING_CARDS.has(action.card.kind);
 }

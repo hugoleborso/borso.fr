@@ -7,6 +7,7 @@ import { parseTableEntryFrame } from '@domain/table-entry.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+import { MAXIMUM_WAKE_ATTEMPTS, WAKE_RETRY_MILLISECONDS } from './deadline-wake.core';
 import { useLiveGame } from './live-game.hook';
 import {
   ENTRY_TIMEOUT_MILLISECONDS,
@@ -16,10 +17,13 @@ import {
 } from './live-game.core';
 import { gameKeys } from './queries/game.queries';
 import { useShownReaction } from './reaction.store';
-import { playTableSounds } from './table-sound.adapter';
+import { loadTableSounds, playTableSounds } from './table-sound.adapter';
 import { pulseForTurn } from './vibration.adapter';
 
-vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
+vi.mock('./table-sound.adapter', () => ({
+  loadTableSounds: vi.fn(),
+  playTableSounds: vi.fn(),
+}));
 vi.mock('./vibration.adapter', () => ({ pulseForTurn: vi.fn() }));
 
 declare global {
@@ -268,9 +272,23 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache();
     seedCache(cache);
     mountProbe(SOCKET_URL);
-    const roll = { revision: 50, dice: [3, 4], eventDie: null, roller: 1 } as const;
-    seedCache({ ...cache, view: { ...cache.view, diceHistory: [roll] } });
+    seedCache({ ...cache, log: [recordAt(50)] });
     expect(vi.mocked(playTableSounds)).toHaveBeenLastCalledWith(['dice']);
+  });
+
+  it('loads the sounds only once the table has a game to show', () => {
+    vi.mocked(loadTableSounds).mockClear();
+    mountProbe(SOCKET_URL);
+    act(() => {
+      readClient().setQueryData(gameKeys.detail('OTHER'), makeFixtureCache({ code: 'OTHER' }));
+    });
+    expect(vi.mocked(loadTableSounds)).not.toHaveBeenCalled();
+    seedCache(makeFixtureCache());
+    expect(vi.mocked(loadTableSounds)).toHaveBeenCalled();
+    unmountProbe();
+    vi.mocked(loadTableSounds).mockClear();
+    mountProbe(SOCKET_URL);
+    expect(vi.mocked(loadTableSounds)).toHaveBeenCalledOnce();
   });
 
   it('leaves the cache empty when no game was fetched yet', () => {
@@ -542,7 +560,7 @@ describe('useLiveGame', () => {
     expect(FakeSocket.opened).toHaveLength(1);
   });
 
-  it('wakes the server once at the earliest deadline, after its own stagger', async () => {
+  it('wakes the server at the earliest deadline, then again a bounded number of times while nothing moves', async () => {
     const view = makeFixtureView({
       deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:10.000Z' }],
     });
@@ -553,7 +571,38 @@ describe('useLiveGame', () => {
     await advance(1);
     expect(listFetched('POST')).toEqual([`/api/games/${CODE}/advance`]);
     seedCache(makeFixtureCache({ view, connectedSeats: [0] }));
-    await advance(10_000);
+    await advance(WAKE_RETRY_MILLISECONDS - 1);
+    expect(listFetched('POST')).toHaveLength(1);
+    await advance(1);
+    expect(listFetched('POST')).toHaveLength(2);
+    await advance(60_000);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS);
+    seedCache(makeFixtureCache({ view: { ...view, revision: view.revision + 1 } }));
+    await advance(1);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS + 1);
+    unmountProbe();
+    await advance(60_000);
+    expect(listFetched('POST')).toHaveLength(MAXIMUM_WAKE_ATTEMPTS + 1);
+  });
+
+  it('wakes the server no more when the screen leaves before the wake is answered', async () => {
+    const view = makeFixtureView({
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:01.000Z' }],
+    });
+    seedCache(makeFixtureCache({ view, connectedSeats: [0, 1] }));
+    mountProbe(SOCKET_URL);
+    const wake: { answer: (response: Response) => void } = { answer: () => undefined };
+    fetchStub.mockImplementationOnce(
+      async () =>
+        await new Promise<Response>((resolve) => {
+          wake.answer = resolve;
+        }),
+    );
+    await advance(1_000);
+    expect(listFetched('POST')).toHaveLength(1);
+    unmountProbe();
+    wake.answer(new Response('{}', { status: 500 }));
+    await advance(60_000);
     expect(listFetched('POST')).toHaveLength(1);
   });
 

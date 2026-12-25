@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { formatPoints } from './board-drawing.utils';
-import { HEX_RADIUS, listHexCorners, measureDistance, type Point } from './board-geometry.core';
+import {
+  HEX_RADIUS,
+  listGroundHexCorners,
+  measureDistance,
+  type Point,
+} from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
+import { projectGround } from './board-tilt.utils';
 import { bendShore, formatShore, traceShore } from './board-shore.utils';
 
 const PRECISION = 9;
@@ -37,7 +43,7 @@ describe('bendShore', () => {
   });
 });
 
-const CORNERS = listHexCorners(CENTRE, HEX_RADIUS * MARK.shore.radius);
+const CORNERS = listGroundHexCorners(CENTRE, HEX_RADIUS * MARK.shore.radius);
 const SIDES = CORNERS.flatMap((start, side) => {
   const end = CORNERS[(side + 1) % CORNERS.length] ?? start;
   return Array.from({ length: MARK.shore.pointsPerSide }, (_, step) => ({
@@ -57,7 +63,7 @@ describe('traceShore', () => {
   });
 
   it('keeps sand in sight all round the tile, however the shore bends', () => {
-    const tileCorner = HEX_RADIUS * MARK.tile.side;
+    const tileCorner = HEX_RADIUS * MARK.tile.face;
     const flat = Math.cos(Math.PI / 6);
     const sand = (HEX_RADIUS * MARK.shore.band.sand) / 2;
     const nearest = Math.min(...traceShore(CENTRE).map((point) => measureDistance(point, CENTRE)));
@@ -71,5 +77,10 @@ describe('formatShore', () => {
       `M${formatPoints(traceShore(CENTRE))}ZM${formatPoints(traceShore(NEIGHBOUR))}Z`,
     );
     expect(formatShore([])).toBe('');
+  });
+
+  it('draws on the ground, under centres given as they are seen', () => {
+    const behind = { x: 0.5, y: 2 };
+    expect(formatShore([projectGround(behind)])).toBe(`M${formatPoints(traceShore(behind))}Z`);
   });
 });

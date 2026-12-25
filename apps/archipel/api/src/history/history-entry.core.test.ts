@@ -55,6 +55,16 @@ describe('a history entry', () => {
     expect(readSnapshot(JSON.stringify(FINISHED))).toStrictEqual(FINISHED);
   });
 
+  it('reads the snapshot of a game started before declined terms were kept', () => {
+    const { declinedTerms, ...older } = FINISHED;
+    expect(readSnapshot(JSON.stringify(older))).toStrictEqual({ ...older, declinedTerms: [] });
+    const kept = [{ seat: 1, give: { wood: 1 }, receive: { ore: 1 }, turn: 3 }];
+    expect(readSnapshot(JSON.stringify({ ...older, declinedTerms: kept })).declinedTerms).toEqual(
+      kept,
+    );
+    expect(declinedTerms).toBeInstanceOf(Array);
+  });
+
   it('refuses a snapshot that is not a game state', () => {
     for (const stored of [
       '"text"',

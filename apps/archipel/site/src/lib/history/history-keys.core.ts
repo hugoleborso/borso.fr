@@ -43,6 +43,12 @@ export const RESOURCE_KEY = {
   ore: 'stats.resource.ore',
 } as const satisfies Record<Resource, string>;
 
+export function selectMomentAward(
+  kind: MomentKind,
+): `award.${Exclude<MomentKind, 'victory'>}` | null {
+  return kind === 'victory' ? null : `award.${kind}`;
+}
+
 export const MOMENT_KIND_KEY = {
   'longest-road': 'summary.moment.longest-road',
   'largest-army': 'summary.moment.largest-army',

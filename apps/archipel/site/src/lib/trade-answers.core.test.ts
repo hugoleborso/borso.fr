@@ -56,10 +56,10 @@ describe('the answers to an offer', () => {
   });
 
   it('says which of the three answers was sent', () => {
-    const nothing = { counter: null, hasAccepted: false, hasRefused: false };
+    const nothing = { counter: null, hasAccepted: false };
     expect(readSentAnswer(null)).toEqual(nothing);
     expect(readSentAnswer(COUNTER)).toEqual({ ...nothing, counter: COUNTER });
     expect(readSentAnswer({ kind: 'accept' })).toEqual({ ...nothing, hasAccepted: true });
-    expect(readSentAnswer({ kind: 'refuse' })).toEqual({ ...nothing, hasRefused: true });
+    expect(readSentAnswer({ kind: 'refuse' })).toEqual(nothing);
   });
 });

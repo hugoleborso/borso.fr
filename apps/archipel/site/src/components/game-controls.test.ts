@@ -114,7 +114,7 @@ function sendsProgressPlay(play: ProgressCardPlay): Action | null {
 const DECISION_SAMPLES: { readonly [Kind in DecisionKind]: DecisionOf<Kind> } = {
   discard: { kind: 'discard', seat: SEAT, count: 1, cause: 'seven' },
   'move-blocker': { kind: 'move-blocker', seat: SEAT, blockers: ['blocker'] },
-  steal: { kind: 'steal', seat: SEAT, victims: [1] },
+  steal: { kind: 'steal', seat: SEAT, victims: [1, 2] },
   'choose-gold': { kind: 'choose-gold', seat: SEAT, count: 1 },
   'choose-pillaged-city': {
     kind: 'choose-pillaged-city',
