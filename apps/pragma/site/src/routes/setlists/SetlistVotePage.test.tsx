@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,6 +10,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { SetlistVotePage } from './SetlistVotePage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const SONGS = ['Take Five', 'So What'].map((title, index) => ({
@@ -49,13 +49,13 @@ function answerVoteApi(request: Request): Response {
 
 async function openVotePage(): Promise<HTMLElement> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}/vote`]}>
         <Routes>
           <Route path="/setlists/:setlistId/vote" element={<SetlistVotePage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   await screen.findByRole('tab', { name: 'My vote' });
   await screen.findByText('Take Five');

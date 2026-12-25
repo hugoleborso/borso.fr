@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +18,7 @@ vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
 }));
 import { serializePracticePosition } from './practice-mode.core';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const SESSION = {
   id: 'session-today',
@@ -111,14 +111,14 @@ function answerPracticeApi(request: Request): Response {
 
 function renderPracticeMode(queryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <MemoryRouter initialEntries={[`/sessions/${SESSION.id}/practice`]}>
         <Routes>
           <Route path="/sessions/:sessionId/practice" element={<PracticeModePage />} />
           <Route path="/sessions/:sessionId" element={<p>Session page</p>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 

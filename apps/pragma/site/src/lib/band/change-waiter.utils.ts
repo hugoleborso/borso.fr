@@ -1,5 +1,9 @@
 import type { ChangeOutcome } from './change-runner.setup';
 
+export class BandStoppedError extends Error {
+  override readonly name = 'BandStoppedError';
+}
+
 export interface BandChange {
   readonly kept: Promise<boolean>;
   readonly answered: Promise<unknown>;
@@ -30,7 +34,10 @@ function createDeferred(): Deferred {
 }
 
 // @FollowsBlueprint utils-pure-module
-export function createWaiter(onSettled: () => void): BandChange & { readonly waiter: Waiter } {
+export function createWaiter(
+  onSettled: () => void,
+  onStored: () => void,
+): BandChange & { readonly waiter: Waiter } {
   const keeping = createDeferred();
   const answering = createDeferred();
   const keep = (isOnDisk: boolean): void => keeping.resolve(isOnDisk);
@@ -48,7 +55,10 @@ export function createWaiter(onSettled: () => void): BandChange & { readonly wai
     kept: keeping.promise.then((isOnDisk) => isOnDisk === true),
     answered,
     waiter: {
-      keep,
+      keep: (isOnDisk) => {
+        keep(isOnDisk);
+        onStored();
+      },
       settle: (outcome) => {
         if (outcome.kind === 'accepted') answering.resolve(outcome.answer);
         else answering.reject(outcome.error);

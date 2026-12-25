@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
@@ -18,9 +17,9 @@ import {
   rememberSessionMember,
 } from './lib/session-marker.adapter';
 import { listTypedTexts } from './lib/typed-texts.core';
-import { readBody } from './one-missing-read.test-utils';
-
-vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
+import { BandProvider } from './lib/band/band-provider.test-utils';
+import { whenBandStarted } from './lib/band/band-start.test-utils';
+import { ADA, readBody } from './one-missing-read.test-utils';
 
 interface Form {
   readonly address: string;
@@ -153,7 +152,7 @@ describe('a form whose change the server refuses', () => {
     vi.stubGlobal('IntersectionObserver', SilentObserver);
     vi.stubGlobal('ResizeObserver', SilentObserver);
     rememberSessionMarker();
-    rememberSessionMember('11111111-1111-4111-8111-000000000001');
+    rememberSessionMember(ADA);
   });
 
   afterEach(async () => {
@@ -182,10 +181,11 @@ describe('a form whose change the server refuses', () => {
       });
       history.replaceState(null, '', address);
       render(
-        <QueryClientProvider client={createIsolatedQueryClient()}>
+        <BandProvider isSendingChanges client={createIsolatedQueryClient()} memberId={ADA}>
           <App />
-        </QueryClientProvider>,
+        </BandProvider>,
       );
+      await whenBandStarted();
       await settle();
       for (const name of open) {
         press(name);

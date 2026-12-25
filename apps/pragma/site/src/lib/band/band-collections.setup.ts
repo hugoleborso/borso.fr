@@ -3,6 +3,7 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { queryCollectionOptions, type QueryCollectionUtils } from '@tanstack/query-db-collection';
 import { type Collection, createCollection } from '@tanstack/react-db';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { reportStreaksReadFailed } from '../../observability/error-reporting.adapter';
 import { ApiError } from '../api.client';
 import { BAND_LISTS, type BandList } from './band-lists.setup';
 import {
@@ -108,7 +109,7 @@ function isRowOf<Row extends object>(value: object): value is Row {
   return Object.keys(value).length > 0;
 }
 
-function forgetEtag(queryClient: QueryClient, queryKey: QueryKey): void {
+export function forgetEtag(queryClient: QueryClient, queryKey: QueryKey): void {
   const query = queryClient.getQueryCache().find<KeptList<unknown>>({ queryKey, exact: true });
   const kept = query?.state.data;
   if (kept !== undefined) query?.setState({ data: { ...kept, etag: null } });
@@ -168,9 +169,11 @@ function openCollection<Row extends object>(
   name: BandCollectionName,
   list: BandList<Row>,
   readRows: (signal: AbortSignal) => Promise<KeptList<Row>>,
+  reportFailure?: (error: Error) => void,
 ): BandCollection<Row> {
   const queryKey = bandListKey(name);
-  queryClient.setQueryDefaults(queryKey, { persister: undefined });
+  const told = reportFailure === undefined ? {} : { reportFailure };
+  queryClient.setQueryDefaults(queryKey, { persister: undefined, meta: told });
   const collection = createCollection(
     queryCollectionOptions({
       id: name,
@@ -181,7 +184,7 @@ function openCollection<Row extends object>(
       getKey: list.keyOf,
       refetchOnMount: 'always',
       gcTime: Number.POSITIVE_INFINITY,
-      meta: { isReadAhead: true },
+      meta: { ...told, isReadAhead: true },
     }),
   );
   rowsByName.set(name, describeRows(queryClient, queryKey, list, collection));
@@ -195,13 +198,18 @@ function openCollection<Row extends object>(
 
 function openBandCollections(opening: Opening) {
   const { queryClient } = opening;
-  const open = <Row extends object>(name: BandCollectionName, list: BandList<Row>) =>
+  const open = <Row extends object>(
+    name: BandCollectionName,
+    list: BandList<Row>,
+    reportFailure?: (error: Error) => void,
+  ) =>
     openCollection(
       opening,
       name,
       list,
       async () =>
         await readList({ queryClient, queryKey: bandListKey(name), list, concertId: null }),
+      reportFailure,
     );
   const openRegistrations = <Row extends object>(list: BandList<Row>) =>
     openCollection(opening, 'registrations', list, async (signal) => {
@@ -241,7 +249,7 @@ function openBandCollections(opening: Opening) {
     fanWishes: open('fanWishes', BAND_LISTS.fanWishes),
     outreachTemplate: open('outreachTemplate', BAND_LISTS.outreachTemplate),
     me: open('me', BAND_LISTS.me),
-    streaks: open('streaks', BAND_LISTS.streaks),
+    streaks: open('streaks', BAND_LISTS.streaks, reportStreaksReadFailed),
     studies: open('studies', BAND_LISTS.studies),
     notificationPreferences: open('notificationPreferences', BAND_LISTS.notificationPreferences),
     assistantGrants: open('assistantGrants', BAND_LISTS.assistantGrants),

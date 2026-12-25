@@ -15,13 +15,11 @@ import {
 } from './queries.test-utils';
 import { sessionKeys } from './sessions.queries';
 import { setlistKeys } from './setlists.queries';
-import { songKeys } from './songs.queries';
 
 const NEXT_SESSION = { id: 'session-next', date: '2099-06-01T18:00:00.000Z' };
 const LATER_SESSION = { id: 'session-later', date: '2099-07-01T18:00:00.000Z' };
 
 const ANSWERS: Readonly<Record<string, unknown>> = {
-  '/api/songs': { songs: [] },
   '/api/setlists': { setlists: [] },
   '/api/sessions': { sessions: [LATER_SESSION, NEXT_SESSION] },
   '/api/sessions/session-next': { session: NEXT_SESSION },
@@ -30,14 +28,8 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/setlists/setlist-next/entries': { entries: [] },
   '/api/setlists/setlist-next/breaks': { breaks: [] },
   '/api/gear-items/session-next': { items: [] },
-  '/api/instruments': { instruments: [] },
-  '/api/me': { memberId: 'member-1' },
-  '/api/members': { members: [] },
   '/api/tasks': { tasks: [] },
-  '/api/transition-comments': { comments: [] },
 };
-
-const SHARED_PATHS = ['/api/instruments', '/api/me', '/api/members'];
 
 function readTwice(paths: readonly string[]): string[] {
   return paths.flatMap((path) => [path, path]);
@@ -93,7 +85,7 @@ describe('loading what a member reads offline', () => {
     vi.useRealTimers();
   });
 
-  it('reads the shared lists, then the next session, its gear, its setlists, and all a setlist shows', async () => {
+  it('reads the setlists and the tasks, then the next session, its gear, its setlists, and all a setlist shows', async () => {
     const queryClient = createSignedInQueryClient();
     stub = answerFrom(ANSWERS);
 
@@ -101,7 +93,6 @@ describe('loading what a member reads offline', () => {
 
     expect(listRequestedPaths(stub)).toEqual([
       '/api/gear-items/session-next',
-      ...SHARED_PATHS,
       '/api/sessions',
       '/api/sessions/session-next',
       '/api/setlists',
@@ -109,52 +100,13 @@ describe('loading what a member reads offline', () => {
       '/api/setlists/setlist-next',
       '/api/setlists/setlist-next/breaks',
       '/api/setlists/setlist-next/entries',
-      '/api/songs',
       '/api/tasks',
-      '/api/transition-comments',
     ]);
     expect(queryClient.getQueryData(setlistKeys.detail('setlist-next'))).toEqual({
       setlist: { id: 'setlist-next', name: 'Next' },
     });
     expect(queryClient.getQueryData(setlistKeys.entriesOf('setlist-next'))).toEqual({
       entries: [],
-    });
-  });
-
-  it('takes each song from the catalogue list and leaves alone a song written since', async () => {
-    const queryClient = createSignedInQueryClient();
-    queryClient.setQueryData(
-      songKeys.byId('song-held'),
-      { song: { id: 'song-held', title: 'A' } },
-      { updatedAt: Date.now() + 60_000 },
-    );
-    queryClient.setQueryData(
-      songKeys.byId('song-old'),
-      { song: { id: 'song-old', title: 'C' } },
-      { updatedAt: 1 },
-    );
-    stub = answerFrom({
-      ...ANSWERS,
-      '/api/songs': {
-        songs: [
-          { id: 'song-held', title: 'B' },
-          { id: 'song-old', title: 'D' },
-          { id: 'song-listed' },
-        ],
-      },
-    });
-
-    await openApp(queryClient);
-
-    expect(listRequestedPaths(stub)).not.toContainEqual(expect.stringMatching(/^\/api\/songs\//));
-    expect(queryClient.getQueryData(songKeys.byId('song-listed'))).toEqual({
-      song: { id: 'song-listed' },
-    });
-    expect(queryClient.getQueryData(songKeys.byId('song-held'))).toEqual({
-      song: { id: 'song-held', title: 'A' },
-    });
-    expect(queryClient.getQueryData(songKeys.byId('song-old'))).toEqual({
-      song: { id: 'song-old', title: 'D' },
     });
   });
 
@@ -231,14 +183,7 @@ describe('loading what a member reads offline', () => {
 
     await openApp(queryClient);
 
-    expect(listRequestedPaths(stub)).toEqual([
-      ...SHARED_PATHS,
-      '/api/sessions',
-      '/api/setlists',
-      '/api/songs',
-      '/api/tasks',
-      '/api/transition-comments',
-    ]);
+    expect(listRequestedPaths(stub)).toEqual(['/api/sessions', '/api/setlists', '/api/tasks']);
   });
 
   it('never probes the session itself, so a start with no probe answer sends nothing', async () => {
@@ -283,14 +228,11 @@ describe('loading what a member reads offline', () => {
     expect(listRequestedPaths(stub)).toEqual(
       readTwice([
         '/api/gear-items/session-next',
-        ...SHARED_PATHS,
         '/api/sessions',
         '/api/sessions/session-next',
         '/api/setlists',
         '/api/setlists/by-session/session-next',
-        '/api/songs',
         '/api/tasks',
-        '/api/transition-comments',
       ]),
     );
   });
@@ -303,7 +245,7 @@ describe('loading what a member reads offline', () => {
 
     const reads = queryClient.getQueryCache().findAll({ type: 'active' });
     const shown = reads.filter((read) => isShownOnScreen(read)).map((read) => read.queryKey);
-    expect(reads.length).toBeGreaterThan(SHARED_PATHS.length);
+    expect(reads.length).toBeGreaterThan(0);
     expect(shown).toEqual([]);
   });
 
@@ -314,14 +256,7 @@ describe('loading what a member reads offline', () => {
     await openApp(queryClient);
 
     expect(listRequestedPaths(stub)).toEqual(
-      readTwice([
-        ...SHARED_PATHS,
-        '/api/sessions',
-        '/api/setlists',
-        '/api/songs',
-        '/api/tasks',
-        '/api/transition-comments',
-      ]),
+      readTwice(['/api/sessions', '/api/setlists', '/api/tasks']),
     );
   });
 });

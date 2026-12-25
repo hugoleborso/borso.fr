@@ -3,6 +3,7 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import type { ApiRoot } from '@domain/stale-scope.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
+import { keepRefusalQuiet } from '../kept-refusal.store';
 import { NetworkDropError } from '../read-batch.core';
 import { selectWrittenRootsBehind } from '../queries/query-read-roots.core';
 import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
@@ -76,6 +77,7 @@ export interface ChangeAttempt {
   readonly mutations: readonly MutationToKeep[];
   readonly metadata: Record<string, unknown>;
   readonly whenDone: Promise<unknown>;
+  readonly isHeard: boolean;
   readonly settle: (outcome: ChangeOutcome) => void;
 }
 
@@ -173,6 +175,7 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       body,
       refusedAt: Date.now(),
     };
+    if (attempt.isHeard) keepRefusalQuiet(attempt.key);
     await refusals.add(refused);
     const error = new RefusedChangeError(refused, isSetAside);
     finish(attempt, { kind: 'refused', error }, new Set());

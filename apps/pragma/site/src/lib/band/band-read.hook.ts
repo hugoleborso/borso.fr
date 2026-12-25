@@ -1,11 +1,16 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { queryOptions, useQueries } from '@tanstack/react-query';
+import { ApiError } from '../api.client';
 import { bandListKey, isListRead, type KeptList } from './band-lists.core';
+
+const NOT_FOUND_STATUS = 404;
+const ROW_GONE = new ApiError(NOT_FOUND_STATUS, 'the row is not in its list', null);
 
 export interface BandRead<Rows> {
   readonly data: Rows | undefined;
   readonly isLoading: boolean;
   readonly errorUpdateCount: number;
+  readonly error: Error | null;
 }
 
 // @FollowsBlueprint hook-stateless-callback
@@ -25,5 +30,17 @@ export function useBandRead<Rows>(
     data: missing.length === 0 ? rows : undefined,
     isLoading: missing.some(({ isFetching }) => isFetching),
     errorUpdateCount: Math.max(0, ...missing.map((list) => list.errorUpdateCount)),
+    error: missing.find(({ error }) => error !== null)?.error ?? null,
   };
+}
+
+// @FollowsBlueprint hook-stateless-callback
+export function useBandRow<Row>(
+  names: readonly BandCollectionName[],
+  row: Row | undefined,
+  ownerId?: string,
+): BandRead<Row> {
+  const { data, ...read } = useBandRead(names, { row }, ownerId);
+  const isGone = data !== undefined && data.row === undefined;
+  return { ...read, data: data?.row, error: isGone ? ROW_GONE : read.error };
 }

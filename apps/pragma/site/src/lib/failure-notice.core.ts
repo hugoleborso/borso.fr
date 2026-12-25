@@ -1,5 +1,7 @@
 import type { ParseKeys } from 'i18next';
 import { KeptRefusalError } from './api.client';
+import { RefusedChangeError } from './band/change-runner.setup';
+import { BandStoppedError } from './band/change-waiter.utils';
 import { ChangeSetAsideError } from './change-set-aside.utils';
 import { isRecordGone } from './missing-record.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
@@ -67,7 +69,11 @@ export function listUnsaid(errors: unknown, said: SaidFailures): object[] {
 }
 
 export function readKeptRefusals(errors: readonly object[]): string[] {
-  return errors.flatMap((error) => (error instanceof KeptRefusalError ? error.refusalKey : []));
+  return errors.flatMap((error) =>
+    error instanceof KeptRefusalError || error instanceof RefusedChangeError
+      ? error.refusalKey
+      : [],
+  );
 }
 
 export interface WatchedRead {
@@ -116,9 +122,16 @@ export function selectUntoldChange(
   return selectUnkeptFailureKey(untold.error, 'common.writeFailed');
 }
 
+const ERRORS_TOLD_ELSEWHERE = [
+  ChangeSetAsideError,
+  KeptRefusalError,
+  RefusedChangeError,
+  BandStoppedError,
+  PasskeyPromptClosedError,
+] as const;
+
 function isLeftToTheNotice(error: unknown): boolean {
-  const isToldByOutbox = error instanceof ChangeSetAsideError || error instanceof KeptRefusalError;
-  return !isToldByOutbox && !(error instanceof PasskeyPromptClosedError);
+  return !ERRORS_TOLD_ELSEWHERE.some((told) => error instanceof told);
 }
 
 function rememberFailure(

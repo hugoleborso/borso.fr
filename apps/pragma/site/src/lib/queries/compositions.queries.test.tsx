@@ -18,7 +18,7 @@ import {
   stubFetch,
 } from './queries.test-utils';
 import { sketchKeys, type SketchRecord } from './sketches.queries';
-import { songKeys } from './songs.queries';
+import { bandListKey } from '../band/band-lists.core';
 
 const COMPOSITION: CompositionRecord = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -168,7 +168,7 @@ describe('the composition writes', () => {
 
   it('links the catalogue song in the list and the sketch, and refreshes the songs', async () => {
     const queryClient = seedCompositions();
-    queryClient.setQueryData(songKeys.list(), { songs: [] });
+    queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: [] });
     const catalogued = { ...COMPOSITION, songId: SONG_ID };
     stubTransport(() => Promise.resolve(jsonResponse({ composition: catalogued })));
     const { writes, tree } = mountWrites(queryClient);
@@ -177,7 +177,7 @@ describe('the composition writes', () => {
 
     expect(readList(queryClient)).toEqual([catalogued]);
     expect(readSketchComposition(queryClient, COMPOSITION.id)?.songId).toBe(SONG_ID);
-    expect(queryClient.getQueryState(songKeys.list())?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(bandListKey('songs'))?.isInvalidated).toBe(true);
     tree.unmount();
   });
 

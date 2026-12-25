@@ -10,10 +10,9 @@ import {
   jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
+import { BandProvider } from './lib/band/band-provider.test-utils';
 import { authKeys } from './lib/queries/auth.queries';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
-
-vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
 
 // @FollowsBlueprint test-component-render
 describe('the application shell', () => {
@@ -58,7 +57,7 @@ describe('the application shell', () => {
     );
     await waitFor(() => {
       const paths = stub.calls.map((call) => new URL(call.url).pathname);
-      expect(paths).toContain('/api/transition-comments');
+      expect(paths).toContain('/api/tasks');
     });
   });
 
@@ -173,9 +172,9 @@ describe('the application shell', () => {
         : Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: i18next.t('consent.allow') }));
     expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('common.needsNetwork'));
@@ -188,9 +187,9 @@ describe('the application shell', () => {
       Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const allow = await screen.findByRole('button', { name: i18next.t('consent.allow') });
     const original = i18next.language;

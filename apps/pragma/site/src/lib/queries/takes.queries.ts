@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
+import { readBand } from '../band/band.setup';
 import type { QueuedTake, SignedTakeUpload, TakeCreateBody } from '../take-queue.core';
 import type { TakeTransportResult } from '../take-queue.store';
 import {
@@ -19,7 +20,6 @@ import {
   shiftCommentCount,
 } from './takes.utils';
 import { settleTemporaryEntity } from './optimistic.utils';
-import { meKeys, type SignedInMember } from './me.queries';
 import { useSignedChartUrl } from './uploads.queries';
 import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
 import type { Identified } from './repeated-creation.core';
@@ -229,7 +229,7 @@ export function useCreateTakeComment() {
     onMutate: async (variables) => {
       const commentsKey = takeKeys.commentsOf(variables.takeId);
       await queryClient.cancelQueries({ queryKey: commentsKey });
-      const author = queryClient.getQueryData<SignedInMember | null>(meKeys.profile());
+      const [author] = readBand().collections.me.toArray;
       const comment: TakeCommentsResponse['comments'][number] = {
         id: variables.id,
         takeId: variables.takeId,

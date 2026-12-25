@@ -21,6 +21,7 @@ const UNTYPED_FIELDS_BY_REASON = {
   ],
   'identifiers of members and instruments': ['defaultLineup', 'lineupOverride'],
   'a date picked in a calendar': ['date', 'dueDate'],
+  'a moment the phone notes': ['createdAt', 'updatedAt'],
   'a secret': ['password', 'newPassword', 'token', 'address'],
 } as const;
 

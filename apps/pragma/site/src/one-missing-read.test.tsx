@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type BandCollectionName, READ_GROUPS } from '@domain/read-group.core';
+import { hashKey } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from './i18n/i18n.setup';
@@ -11,9 +12,11 @@ import {
   stubFetch,
 } from './lib/queries/queries.test-utils';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
-import { listAddresses, readBody } from './one-missing-read.test-utils';
-
-vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
+import { BandProvider } from './lib/band/band-provider.test-utils';
+import { whenBandStarted } from './lib/band/band-start.test-utils';
+import { bandListKey } from './lib/band/band-lists.core';
+import { isShownOnScreen } from './lib/failure-notice.core';
+import { ADA, listAddresses, readBody } from './one-missing-read.test-utils';
 
 const FIRST_VIEW = 'the page as it opens';
 const SETTLE_TURNS = 60;
@@ -127,6 +130,11 @@ function listLostWarnings(whole: ReadonlySet<string>, shown: ShownByView): reado
   ).map(({ warning }) => `lost: ${warning}`);
 }
 
+function findBandList(read: string): BandCollectionName | null {
+  const group = READ_GROUPS[read];
+  return group?.kind === 'on-the-phone' ? group.collection : null;
+}
+
 // @FollowsBlueprint test-component-render
 describe('a page with one read missing, while the others answer', () => {
   let stub: FetchStub | null = null;
@@ -142,12 +150,13 @@ describe('a page with one read missing, while the others answer', () => {
   });
 
   async function visit(address: string, failing: string | null) {
-    const reads = new Set<string>();
+    const requested: string[] = [];
+    const readByScreen = new Set<string>();
     const unanswered = new Set<string>();
     stub = stubFetch(async (request) => {
       const { pathname, search } = new URL(request.url);
       if (request.method !== 'GET') return jsonResponse({});
-      reads.add(`${pathname}${search}`);
+      requested.push(`${pathname}${search}`);
       if (`${pathname}${search}` === failing) return jsonResponse({ error: 'refused' }, 400);
       const body = readBody(pathname);
       if (body === undefined) unanswered.add(pathname);
@@ -156,15 +165,19 @@ describe('a page with one read missing, while the others answer', () => {
     history.replaceState(null, '', address);
     const client = createIsolatedQueryClient();
     render(
-      <QueryClientProvider client={client}>
+      <BandProvider client={client} memberId={ADA}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
+    await whenBandStarted();
     const settle = async (): Promise<void> => {
       let quietTurns = 0;
       for (let turn = 0; turn < SETTLE_TURNS && quietTurns < 3; turn += 1) {
         await act(() => new Promise((resolve) => setTimeout(resolve, 2)));
         quietTurns = client.isFetching() === 0 ? quietTurns + 1 : 0;
+      }
+      for (const query of client.getQueryCache().getAll()) {
+        if (isShownOnScreen(query)) readByScreen.add(query.queryHash);
       }
     };
     await settle();
@@ -179,7 +192,12 @@ describe('a page with one read missing, while the others answer', () => {
     }
     cleanup();
     stub.restore();
-    return { shown, reads, unanswered };
+    const isOfTheScreen = (read: string): boolean => {
+      const list = findBandList(read);
+      const isAskedTwice = requested.indexOf(read) !== requested.lastIndexOf(read);
+      return list === null || isAskedTwice || readByScreen.has(hashKey(bandListKey(list)));
+    };
+    return { shown, reads: new Set(requested.filter(isOfTheScreen)), unanswered };
   }
 
   const readsByAddress = new Map<string, ReadonlySet<string>>();

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +14,9 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
 import { setlistKeys } from '../../lib/queries/setlists.queries';
-import { songKeys } from '../../lib/queries/songs.queries';
 import { SetlistEditorPage } from './SetlistEditorPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { seedBandList } from '../../lib/band/band-start.test-utils';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const TAKE_FIVE_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
@@ -79,14 +79,14 @@ function isWrite({ method }: Request): boolean {
 
 function renderEditorPage(client = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={client}>
+    <BandProvider client={client}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
           <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -265,7 +265,7 @@ describe('the setlist editor page', () => {
     const client = createIsolatedQueryClient();
     client.setQueryData(setlistKeys.detail(SETLIST_ID), { setlist: SETLIST });
     client.setQueryData(setlistKeys.entriesOf(SETLIST_ID), { entries: ENTRIES });
-    client.setQueryData(songKeys.list(), { songs: SONGS });
+    seedBandList(client, 'songs', SONGS);
     const stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'gone' }, 404)));
     activeStubs.push(stub);
     renderEditorPage(client);

@@ -1,27 +1,31 @@
 /** @Feature auth */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import { forgetEtag } from '../band/band-collections.setup';
+import { bandListKey } from '../band/band-lists.core';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, readBand } from '../band/band.setup';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
 import { writeKeepingStaleness } from './cache-write.queries';
 import { replaceEntityById } from './optimistic.utils';
 
-const UNKNOWN_MEMBER_STATUS = 404;
 const ME_WRITE_SCOPE = { id: 'me-writes' } as const;
 
 export const meKeys = {
   all: ['me'] as const,
-  profile: () => [...meKeys.all, 'profile'] as const,
   passkeys: () => [...meKeys.all, 'passkeys'] as const,
 };
 
-type MeResponse = InferResponseType<typeof api.api.me.$get>;
 type PasskeysResponse = InferResponseType<typeof api.api.me.passkeys.$get>;
 
-export type SignedInMember = Extract<MeResponse, { memberId: string }>;
+export type SignedInMember = BandRow<'me'>;
 export type PasskeySummary = Extract<PasskeysResponse, { passkeys: unknown }>['passkeys'][number];
 
 const returnedPasskeySchema = z.object({
@@ -44,26 +48,16 @@ async function throwOnFailure(response: Response, label: string) {
   throw new ApiError(response.status, `${label} ${String(response.status)}`, failureBody);
 }
 
-// @FollowsBlueprint query-module
-export function signedInMemberQueryOptions() {
-  return queryOptions({
-    queryKey: meKeys.profile(),
-    queryFn: async (): Promise<SignedInMember | null> => {
-      const response = await api.api.me.$get();
-      const isUnknownMember = response.status === UNKNOWN_MEMBER_STATUS;
-      if (isUnknownMember) return null;
-      await throwOnFailure(response, 'me');
-      const body = await response.json();
-      return 'memberId' in body ? body : null;
-    },
-  });
-}
-
-// @FollowsBlueprint query-module
+// @FollowsBlueprint query-band-read
 export function useSignedInMember() {
-  return useQuery(signedInMemberQueryOptions());
+  const { collections } = readBand();
+  const { data: member } = useLiveQuery((query) =>
+    query.from({ member: collections.me }).findOne(),
+  );
+  return useBandRead(['me'], member);
 }
 
+// @FollowsBlueprint query-module
 export function usePasskeys() {
   return useQuery({
     queryKey: meKeys.passkeys(),
@@ -76,44 +70,24 @@ export function usePasskeys() {
   });
 }
 
+// @FollowsBlueprint query-band-change
 export function useSaveContactDetails() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (variables: { phone: string | null; email: string | null }) => {
-      const response = await api.api.me.contact.$put({ json: variables });
-      await throwOnFailure(response, 'contact');
-      return await response.json();
-    },
-    scope: ME_WRITE_SCOPE,
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey: meKeys.profile() });
-      const previous = queryClient.getQueryData<SignedInMember | null>(meKeys.profile());
-      writeKeepingStaleness<SignedInMember | null>(queryClient, meKeys.profile(), (member) =>
-        member === null || member === undefined ? member : { ...member, ...variables },
-      );
-      return { previous };
-    },
-    onError: (_error, _variables, context) => {
-      writeKeepingStaleness(queryClient, meKeys.profile(), context?.previous);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: meKeys.profile() });
-    },
-  });
+  const { collections, memberId } = readBand();
+  return useBandChange((contact: Pick<SignedInMember, 'phone' | 'email'>) =>
+    changeBand('saveContactDetails', () => {
+      collections.me.update(memberId, (member) => {
+        Object.assign(member, contact);
+      });
+    }),
+  );
 }
 
 export type CalendarFeedSummary = SignedInMember['calendarFeeds'][number];
 
-function withCalendarFeeds(
-  member: SignedInMember | null | undefined,
-  calendarFeeds: readonly CalendarFeedSummary[],
-): SignedInMember | null | undefined {
-  return member === null || member === undefined ? member : { ...member, calendarFeeds };
-}
-
 // @FollowsBlueprint query-settled-from-the-write-response
 export function useAddCalendarFeed() {
   const queryClient = useQueryClient();
+  const { collections, memberId } = readBand();
   return useMutation({
     mutationFn: async (variables: { address: string }) => {
       const response = await api.api.me['calendar-feeds'].$post({ json: variables });
@@ -122,32 +96,29 @@ export function useAddCalendarFeed() {
     },
     onSuccess: async (body) => {
       if (!('calendarFeeds' in body)) return;
-      writeKeepingStaleness<SignedInMember | null>(queryClient, meKeys.profile(), (member) =>
-        withCalendarFeeds(member, body.calendarFeeds),
-      );
+      await collections.me.utils.writeUpdate({ memberId, calendarFeeds: body.calendarFeeds });
+      forgetEtag(queryClient, bandListKey('me'));
       await queryClient.invalidateQueries({ queryKey: freeSlotsKeys.all });
     },
   });
 }
 
+// @FollowsBlueprint query-band-change
 export function useRemoveCalendarFeed() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (variables: { id: string }) => {
-      const response = await api.api.me['calendar-feeds'][':id'].$delete({
-        param: { id: variables.id },
-      });
-      await throwOnFailure(response, 'calendar-feed-remove');
-      return await response.json();
-    },
-    onSuccess: async (body) => {
-      if (!('calendarFeeds' in body)) return;
-      writeKeepingStaleness<SignedInMember | null>(queryClient, meKeys.profile(), (member) =>
-        withCalendarFeeds(member, body.calendarFeeds),
-      );
-      await queryClient.invalidateQueries({ queryKey: freeSlotsKeys.all });
-    },
-  });
+  const { collections, memberId } = readBand();
+  return useBandChange((removed: { readonly id: string }) =>
+    changeBand(
+      'removeCalendarFeed',
+      () => {
+        collections.me.update(memberId, (member) => {
+          Object.assign(member, {
+            calendarFeeds: member.calendarFeeds.filter(({ id }) => id !== removed.id),
+          });
+        });
+      },
+      removed,
+    ),
+  );
 }
 
 export function useChangePassword() {

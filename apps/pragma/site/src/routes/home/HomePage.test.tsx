@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,9 +10,10 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { streakKeys } from '../../lib/queries/streaks.queries';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { HomePage } from './HomePage';
+import { bandListKey } from '../../lib/band/band-lists.core';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
@@ -124,11 +125,11 @@ function answerHomeApi(sessions: readonly unknown[], streaksStatus = 200, streak
 
 function renderHomePage(queryClient: QueryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -246,7 +247,7 @@ describe('the home page', () => {
     const answer = answerHomeApi([NEXT_PRACTICE]);
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     renderHomePage();
-    const header = screen.getByRole('banner');
+    const header = await screen.findByRole('banner');
     const chip = await within(header).findByRole('button', {
       name: 'Your flame, 12 days. Band flame, 4 days.',
     });
@@ -272,7 +273,7 @@ describe('the home page', () => {
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     renderHomePage();
     expect(
-      await within(screen.getByRole('banner')).findByRole('button', {
+      await within(await screen.findByRole('banner')).findByRole('button', {
         name: 'Your flame, 1 day. Band flame, 1 day.',
       }),
     ).toBeTruthy();
@@ -283,7 +284,9 @@ describe('the home page', () => {
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     const queryClient = createIsolatedQueryClient();
     renderHomePage(queryClient);
-    await waitFor(() => expect(queryClient.getQueryState(streakKeys.all)?.status).toBe('error'));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(bandListKey('streaks'))?.status).toBe('error'),
+    );
     expect(await screen.findByRole('region', { name: 'Next session' })).toBeTruthy();
     await screen.findByRole('link', { name: 'Open the setlist' });
     expect(screen.queryByRole('button', { name: /flame/ })).toBe(null);

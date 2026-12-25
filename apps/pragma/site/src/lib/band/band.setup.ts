@@ -1,10 +1,12 @@
+import type { BandCollectionName } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { onServerAnswer } from '../api.client';
 import { createListeners } from '../listeners.utils';
-import { BAND_CHANGE_REQUESTS } from '../queries/change-requests.queries';
-import { signedInMemberQueryOptions } from '../queries/me.queries';
+import { BAND_CHANGE_REQUESTS, type BandChangeName } from '../queries/change-requests.queries';
+import { signedInMemberQueryOptions } from '../queries/signed-in-member.queries';
 import { hasSessionMarker, readSessionMember } from '../session-marker.adapter';
 import { type BandChanges, startBandChanges } from './band-changes.setup';
+import type { BandChange } from './change-waiter.utils';
 import { type BandCollections, startBandCollections } from './band-collections.setup';
 import { askToKeepStorage } from './band-rows.adapter';
 import { readTabLocks } from './change-leader.adapter';
@@ -12,8 +14,15 @@ import type { BandChangeRequests } from './change-runner.setup';
 import type { StorageFailure } from './change-storage.adapter';
 import { readBrowserDatabase } from './kept-records.adapter';
 import { handOverEarlierOutbox } from './earlier-outbox.setup';
+import { refuseChangeOfGoneRow } from './gone-row-change.setup';
 import { noteEachWholeRead } from './last-sync.setup';
+import { followBandRefusals } from './told-refusals.store';
 import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup';
+
+interface RowPatch {
+  readonly patch: object;
+  readonly draw: () => void;
+}
 
 export interface Band {
   readonly memberId: string;
@@ -66,6 +75,7 @@ function openBand(
   });
   const stopListening = onServerAnswer(changes.noteServerAnswer);
   const stopNoting = noteEachWholeRead(queryClient, memberId);
+  const stopTelling = followBandRefusals(refusals, memberId, requests);
   return {
     memberId,
     collections: opened.collections,
@@ -82,6 +92,7 @@ function openBand(
     close: async () => {
       stopListening();
       stopNoting();
+      stopTelling();
       const whenChangesStopped = changes.stop();
       opened.close();
       refusals.close();
@@ -154,4 +165,38 @@ export function readBand(): Band {
   const opened = phone.running?.opened;
   if (opened === null || opened === undefined) throw new Error('the band is not started');
   return opened;
+}
+
+export function changeBand(request: BandChangeName, show: () => void, input?: unknown): BandChange {
+  return readBand().changes.change({ request, show, input });
+}
+
+export async function whenNextBandChangeIsKept(): Promise<void> {
+  const changes = phone.running?.opened?.changes;
+  await (changes?.whenNextKept() ?? new Promise<never>(() => undefined));
+}
+
+export function changeBandRow(
+  request: BandChangeName,
+  collection: BandCollectionName,
+  key: string,
+  { patch, draw }: RowPatch,
+): BandChange {
+  const { collections, memberId, refusals } = readBand();
+  const isGone = !collections[collection].has(key);
+  if (isGone) {
+    const change = { request, collection, key, fields: { ...patch } };
+    return refuseChangeOfGoneRow(refusals, memberId, change);
+  }
+  return changeBand(request, draw);
+}
+
+export function dismissBandRefusal(key: string): void {
+  phone.running?.opened?.refusals.drop(key);
+}
+
+export function sendBandRefusalAgain(key: string): void {
+  const opened = phone.running?.opened;
+  const refused = opened?.refusals.collection.get(key);
+  if (refused !== undefined) void opened?.changes.sendAgain(refused);
 }

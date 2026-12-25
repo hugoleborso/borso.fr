@@ -41,7 +41,12 @@ describe('useBandRead', () => {
       await Promise.resolve();
     });
     await waitFor(() => {
-      expect(screen.current).toEqual({ data: ROWS, isLoading: false, errorUpdateCount: 0 });
+      expect(screen.current).toEqual({
+        data: ROWS,
+        isLoading: false,
+        errorUpdateCount: 0,
+        error: null,
+      });
     });
   });
 

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api.client';
-import { meKeys, usePasskeys, useRenamePasskey, useSignedInMember } from './me.queries';
+import { meKeys, usePasskeys, useRenamePasskey } from './me.queries';
+import { signedInMemberQueryOptions } from './signed-in-member.queries';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -50,39 +51,38 @@ describe('useRenamePasskey', () => {
 });
 
 function ProbeReads(): null {
-  useSignedInMember();
   usePasskeys();
   return null;
 }
 
 // @FollowsBlueprint test-query-hook
-describe('reading the signed-in member', () => {
+describe('reading the passkeys', () => {
   let stub: ReturnType<typeof stubFetch> | null = null;
   afterEach(() => stub?.restore());
 
-  async function readBothWith(status: number) {
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, status)));
+  it('is an error when the server fails, never an account without a passkey', async () => {
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
     const queryClient = createIsolatedQueryClient();
     const tree = mountWithClient(queryClient, <ProbeReads />);
     await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     tree.unmount();
-    return {
-      profile: queryClient.getQueryState(meKeys.profile()),
-      passkeys: queryClient.getQueryState(meKeys.passkeys()),
-    };
-  }
-
-  it('is an error when the server fails, never an account without a member or a passkey', async () => {
-    const { profile, passkeys } = await readBothWith(400);
-    expect(profile?.data).toBeUndefined();
-    expect(profile?.error).toBeInstanceOf(ApiError);
+    const passkeys = queryClient.getQueryState(meKeys.passkeys());
     expect(passkeys?.data).toBeUndefined();
     expect(passkeys?.error).toBeInstanceOf(ApiError);
   });
+});
 
-  it('is no member when the server knows none for this account', async () => {
-    const { profile } = await readBothWith(404);
-    expect(profile?.status).toBe('success');
-    expect(profile?.data).toBeNull();
+// @FollowsBlueprint test-query-hook
+describe('asking who the signed-in member is', () => {
+  let stub: ReturnType<typeof stubFetch> | null = null;
+  afterEach(() => stub?.restore());
+
+  it('is an error when the server fails, and no member when it knows none for this account', async () => {
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    const queryClient = createIsolatedQueryClient();
+    await expect(queryClient.query(signedInMemberQueryOptions())).rejects.toBeInstanceOf(ApiError);
+    stub.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'unknown-member' }, 404)));
+    await expect(queryClient.query(signedInMemberQueryOptions())).resolves.toBeNull();
   });
 });

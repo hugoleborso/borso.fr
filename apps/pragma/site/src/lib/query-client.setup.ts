@@ -18,7 +18,7 @@ import { limitRollback } from './rollback-limits.setup';
 import { MutationCacheInFiringOrder } from './mutation-order.setup';
 import { readAgainWhenLeftUnread, waitForKeptChanges } from './outbox-reads.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
-import { meKeys } from './queries/me.queries';
+import { signedInMemberKeys } from './queries/signed-in-member.queries';
 import { selectProfileMemberId } from './queries/offline-reading.utils';
 import {
   forgetSessionMarker,
@@ -116,7 +116,7 @@ export const queryCachePersistOptions = {
   },
 } satisfies PersistQueryClientProviderProps['persistOptions'];
 
-const PROFILE_QUERY_HASH = hashKey(meKeys.profile());
+const PROFILE_QUERY_HASH = hashKey(signedInMemberKeys.profile());
 
 queryClient.getQueryCache().subscribe((event) => {
   if (event.type !== 'added' && event.type !== 'updated') return;

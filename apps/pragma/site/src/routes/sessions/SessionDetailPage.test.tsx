@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import type { JSX } from 'react';
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,8 +14,9 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { memberKeys } from '../../lib/queries/members.queries';
 import { SessionDetailPage } from './SessionDetailPage';
+import { bandListKey } from '../../lib/band/band-lists.core';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const CONCERT = {
   id: 'aaaaaaaa-1111-4111-8111-111111111111',
@@ -121,14 +122,14 @@ function answerSessionApi(request: Request): Response {
 function renderSessionPage(search = ''): QueryClient {
   const queryClient = createIsolatedQueryClient();
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT.id}${search}`]}>
         <Routes>
           <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return queryClient;
 }
@@ -183,9 +184,9 @@ describe('the concert page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Attach an existing setlist' }));
     await screen.findByRole('dialog', { name: 'Attach a setlist' });
 
-    void queryClient.refetchQueries({ queryKey: memberKeys.list() });
+    void queryClient.refetchQueries({ queryKey: bandListKey('members') });
     await waitFor(() =>
-      expect(queryClient.getQueryState(memberKeys.list())?.fetchStatus).toBe('fetching'),
+      expect(queryClient.getQueryState(bandListKey('members'))?.fetchStatus).toBe('fetching'),
     );
     await flushTasks();
 
@@ -493,7 +494,7 @@ function ShownAddress(): JSX.Element {
 
 function renderPracticePage(search = ''): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${PRACTICE.id}${search}`]}>
         <Routes>
@@ -501,7 +502,7 @@ function renderPracticePage(search = ''): void {
           <Route path="/setlists/:setlistId/order" element={<ShownAddress />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -590,7 +591,7 @@ describe('the practice page', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Details' }));
     await screen.findByText('Prepared concert');
     const gearReads = (stub?.calls ?? []).filter((request) =>
-      new URL(request.url).pathname.startsWith('/api/gear-items'),
+      new URL(request.url).pathname.startsWith('/api/gear-items/'),
     );
     expect(gearReads).toStrictEqual([]);
   });

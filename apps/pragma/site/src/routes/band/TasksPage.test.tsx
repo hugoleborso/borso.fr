@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { TasksPage } from './TasksPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 const MEMBER = { id: 'member-1', firstName: 'Ada', color: '#c0392b' };
 const OTHER_MEMBER = { id: 'member-2', firstName: 'Bo', color: '#2d5fa0' };
@@ -44,15 +45,16 @@ const SIGNED_IN = {
   calendarFeeds: [],
 };
 
-function renderTasksPage(initialEntry = '/tasks'): void {
+async function renderTasksPage(initialEntry = '/tasks'): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[initialEntry]}>
         <TasksPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 function answerBandApi(request: Request): Response {
@@ -84,7 +86,7 @@ describe('the tasks page', () => {
   });
 
   it('opens on the signed-in member tasks only', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     const myTasks = await screen.findByRole('list', { name: 'My tasks' });
     await within(myTasks).findByText(EXISTING_TASK.title);
     expect(within(myTasks).queryByText(OTHER_TASK.title)).toBe(null);
@@ -99,14 +101,14 @@ describe('the tasks page', () => {
           : answerBandApi(request),
       ),
     );
-    renderTasksPage('/tasks?view=everyone');
+    await renderTasksPage('/tasks?view=everyone');
     await screen.findByRole('alert');
     await waitFor(() => expect(screen.queryAllByText('0')).toHaveLength(0));
     expect(document.body.textContent).not.toContain(OTHER_MEMBER.firstName);
   });
 
   it('shows one member at a time on Everyone, picked from the pinned row', async () => {
-    renderTasksPage('/tasks?view=everyone');
+    await renderTasksPage('/tasks?view=everyone');
     const header = screen.getByRole('heading', { level: 1, name: 'Tasks' }).closest('header');
     fireEvent.click(await within(header ?? document.body).findByRole('radio', { name: /^Bo/ }));
     expect(await screen.findByText(OTHER_TASK.title)).toBeTruthy();
@@ -119,14 +121,14 @@ describe('the tasks page', () => {
   });
 
   it('writes on each avatar how many tasks its member still has open', async () => {
-    renderTasksPage('/tasks?view=everyone');
+    await renderTasksPage('/tasks?view=everyone');
     expect(await screen.findByRole('radio', { name: 'Bo 2' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Ada 1' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Unclaimed 1' })).toBeTruthy();
   });
 
   it('switches to Everyone from the section tab', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     await screen.findByText(EXISTING_TASK.title);
     expect(screen.queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Everyone' }));
@@ -134,7 +136,7 @@ describe('the tasks page', () => {
   });
 
   it('carries New task as its one primary action and no quick add field', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     await screen.findByText(EXISTING_TASK.title);
     const primaries = document.querySelectorAll('[data-variant="primary"]');
     expect([...primaries].map((element) => element.textContent)).toEqual(['New task']);
@@ -142,7 +144,7 @@ describe('the tasks page', () => {
   });
 
   it('opens the full form in a sheet from the New task button, with the title field focused', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     fireEvent.click(await screen.findByRole('button', { name: 'New task' }));
     const sheet = screen.getByRole('dialog', { name: 'New task' });
     const titleField = within(sheet).getByLabelText('Title');
@@ -152,7 +154,7 @@ describe('the tasks page', () => {
   });
 
   it('opens the same sheet filled with the values of a tapped task', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     fireEvent.click(await screen.findByRole('button', { name: EXISTING_TASK.title }));
     const sheet = screen.getByRole('dialog', { name: 'Edit task' });
     expect(within(sheet).getByLabelText('Title')).toHaveProperty('value', EXISTING_TASK.title);
@@ -160,7 +162,7 @@ describe('the tasks page', () => {
   });
 
   it('saves a new task from the sheet', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     fireEvent.click(await screen.findByRole('button', { name: 'New task' }));
     const sheet = screen.getByRole('dialog', { name: 'New task' });
     fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Buy strings' } });
@@ -171,7 +173,7 @@ describe('the tasks page', () => {
   });
 
   it('pins the My tasks / Everyone tabs in a header that links back to Band', async () => {
-    renderTasksPage();
+    await renderTasksPage();
     await screen.findByRole('list', { name: 'My tasks' });
     const header = screen.getByRole('heading', { level: 1, name: 'Tasks' }).closest('header');
     expect(header?.classList.contains('fixed')).toBe(true);
@@ -190,7 +192,7 @@ describe('the tasks page', () => {
         request.method === 'PUT' ? jsonResponse({ error: 'refused' }, 404) : answerBandApi(request),
       ),
     );
-    renderTasksPage();
+    await renderTasksPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Book the rehearsal room' }));
     const sheet = screen.getByRole('dialog', { name: 'Edit task' });
     fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Book it' } });
@@ -211,7 +213,7 @@ describe('the tasks page', () => {
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
     stub?.restore();
     stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
-    renderTasksPage();
+    await renderTasksPage();
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The latest data could not be loaded. Check the connection.',
     );

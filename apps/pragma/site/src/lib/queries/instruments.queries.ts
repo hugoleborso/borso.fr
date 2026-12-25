@@ -1,22 +1,14 @@
 /** @Feature instruments */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
 import { DEFAULT_INSTRUMENT_POSITION, FALLBACK_INSTRUMENT_ICON } from '@domain/instrument.core';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
-import { reorderById, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import type { api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { Identified } from './repeated-creation.core';
 
-const INSTRUMENTS_WRITE_SCOPE = { id: 'instruments-writes' } as const;
-
-export const instrumentKeys = {
-  all: ['instruments'] as const,
-  list: () => [...instrumentKeys.all, 'list'] as const,
-};
-
-type InstrumentsListResponse = InferResponseType<typeof api.api.instruments.$get>;
-type InstrumentRow = InstrumentsListResponse['instruments'][number];
 type InstrumentCreateVariables = Identified<
   Parameters<typeof api.api.instruments.$post>[0]['json']
 >;
@@ -24,171 +16,78 @@ type InstrumentUpdateVariables = { id: string } & Parameters<
   (typeof api.api.instruments)[':id']['$put']
 >[0]['json'];
 
-async function listInstruments() {
-  const response = await api.api.instruments.$get();
-  if (!response.ok) throw new ApiError(response.status, `instruments ${response.status}`, null);
-  return response.json();
-}
-
-export function instrumentsListQueryOptions() {
-  return queryOptions({
-    queryKey: instrumentKeys.list(),
-    queryFn: listInstruments,
-  });
-}
-
+// @FollowsBlueprint query-band-read
 export function useInstrumentsList() {
-  return useQuery(instrumentsListQueryOptions());
+  const { collections } = readBand();
+  const { data: instruments } = useLiveQuery((query) =>
+    query
+      .from({ instrument: collections.instruments })
+      .orderBy(({ instrument }) => instrument.position)
+      .orderBy(({ instrument }) => instrument.name, { stringSort: 'locale' }),
+  );
+  return useBandRead(
+    ['instruments'],
+    useMemo(() => ({ instruments }), [instruments]),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useCreateInstrument() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSTRUMENTS_WRITE_SCOPE,
-    mutationKey: instrumentKeys.all,
-    mutationFn: async (variables: InstrumentCreateVariables) => {
-      const response = await api.api.instruments.$post({ json: variables });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `create ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = instrumentKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      const temporaryId = variables.id;
-      const inserted: InstrumentRow = {
+  const { instruments } = readBand().collections;
+  return useBandChange((variables: InstrumentCreateVariables) =>
+    changeBand('createInstrument', () => {
+      instruments.insert({
         ...variables,
-        id: temporaryId,
         icon: variables.icon ?? FALLBACK_INSTRUMENT_ICON,
         position: variables.position ?? DEFAULT_INSTRUMENT_POSITION,
         players: [],
-      };
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return { instruments: [...old.instruments, inserted] };
       });
-      return { previousList, temporaryId };
-    },
-    onSuccess: (data, _vars, context) => {
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, instrumentKeys.list(), (old) => {
-        if (old === undefined) return old;
-        return {
-          instruments: settleTemporaryEntity(old.instruments, context.temporaryId, data.instrument),
-        };
-      });
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
-    },
-  });
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateInstrument() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSTRUMENTS_WRITE_SCOPE,
-    mutationKey: instrumentKeys.all,
-    mutationFn: async (variables: InstrumentUpdateVariables) => {
-      const { id, ...rest } = variables;
-      const response = await api.api.instruments[':id'].$put({
-        param: { id },
-        json: rest,
-      });
-      if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = instrumentKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      const { id, ...patch } = variables;
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return {
-          instruments: replaceEntityById(old.instruments, id, (instrument) => ({
-            ...instrument,
-            ...patch,
-          })),
-        };
-      });
-      return { previousList };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { instruments } = readBand().collections;
+  return useBandChange(({ id, ...patch }: InstrumentUpdateVariables) =>
+    changeBandRow('updateInstrument', 'instruments', id, {
+      patch,
+      draw: () => {
+        instruments.update(id, (instrument) => {
+          Object.assign(instrument, patch);
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useReorderInstruments() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSTRUMENTS_WRITE_SCOPE,
-    mutationKey: instrumentKeys.all,
-    mutationFn: async (variables: { instrumentIds: string[] }) => {
-      const response = await api.api.instruments.order.$put({ json: variables });
-      if (!response.ok) throw new ApiError(response.status, `reorder ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = instrumentKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return { instruments: reorderById(old.instruments, variables.instrumentIds) };
-      });
-      return { previousList };
-    },
-    onSuccess: (data) => {
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, instrumentKeys.list(), {
-        instruments: data.instruments,
-      });
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { instruments } = readBand().collections;
+  return useBandChange((order: { readonly instrumentIds: readonly string[] }) =>
+    changeBand(
+      'reorderInstruments',
+      () => {
+        for (const [position, id] of order.instrumentIds.entries()) {
+          const isListed = instruments.has(id);
+          if (!isListed) continue;
+          instruments.update(id, (instrument) => {
+            Object.assign(instrument, { position });
+          });
+        }
+      },
+      order,
+    ),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteInstrument() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSTRUMENTS_WRITE_SCOPE,
-    mutationKey: instrumentKeys.all,
-    mutationFn: async (variables: { id: string }) => {
-      const response = await api.api.instruments[':id'].$delete({
-        param: { id: variables.id },
-      });
-      if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = instrumentKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      writeKeepingStaleness<InstrumentsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return {
-          instruments: old.instruments.filter((instrument) => instrument.id !== variables.id),
-        };
-      });
-      return { previousList };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, instrumentKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { instruments } = readBand().collections;
+  return useBandChange(({ id }: { readonly id: string }) =>
+    changeBand('deleteInstrument', () => {
+      const isListed = instruments.has(id);
+      if (isListed) instruments.delete(id);
+    }),
+  );
 }

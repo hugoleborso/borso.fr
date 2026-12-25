@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +15,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { SessionGearPage } from './SessionGearPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const CONCERT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const EARLIER_CONCERT_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
@@ -119,14 +119,14 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
 
 function renderGearPage(queryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT_ID}/gear`]}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 

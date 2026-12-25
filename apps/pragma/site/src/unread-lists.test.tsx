@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './components/organisms/FailureNotice';
-import { onlineManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import './i18n/i18n.setup';
-import { memberKeys } from './lib/queries/members.queries';
-import { meKeys } from './lib/queries/me.queries';
 import {
   createIsolatedQueryClient,
   type FetchStub,
@@ -17,7 +15,6 @@ import {
 import { sessionKeys } from './lib/queries/sessions.queries';
 import { votingKeys } from './lib/queries/voting.queries';
 import { setlistKeys } from './lib/queries/setlists.queries';
-import { songKeys } from './lib/queries/songs.queries';
 import { CompositionsPage } from './routes/compos/CompositionsPage';
 import { TasksPage } from './routes/band/TasksPage';
 import { CatalogPage } from './routes/catalog/CatalogPage';
@@ -51,6 +48,8 @@ import { SessionTasks } from './components/organisms/SessionTasks';
 import { SetlistSourcesPanel } from './components/organisms/SetlistSourcesPanel';
 import { SongTakes } from './components/organisms/SongTakes';
 import { TakeSheet } from './components/organisms/TakeSheet';
+import { BandProvider } from './lib/band/band-provider.test-utils';
+import { seedBandList, whenBandStarted } from './lib/band/band-start.test-utils';
 
 const READ_FAILED = 'The latest data could not be loaded. Check the connection.';
 const ROW_ID = '11111111-1111-4111-8111-111111111111';
@@ -83,8 +82,8 @@ const ignore = (): void => undefined;
 function keepPractice(queryClient: QueryClient): void {
   queryClient.setQueryData(sessionKeys.byId(ROW_ID), { session: PRACTICE });
   queryClient.setQueryData(sessionKeys.list(), { sessions: [PRACTICE] });
-  queryClient.setQueryData(memberKeys.list(), { members: [] });
-  queryClient.setQueryData(songKeys.list(), { songs: [] });
+  seedBandList(queryClient, 'members', []);
+  seedBandList(queryClient, 'songs', []);
 }
 
 function keepSetlist(queryClient: QueryClient): void {
@@ -140,25 +139,26 @@ function keepSong(queryClient: QueryClient): void {
     charts: [],
     links: [],
   };
-  queryClient.setQueryData(songKeys.byId(ROW_ID), { song });
+  seedBandList(queryClient, 'songs', [song]);
 }
 
-function renderOffline(
+async function renderOffline(
   screenElement: JSX.Element,
   keep: (queryClient: QueryClient) => void = ignore,
-): void {
+): Promise<void> {
   const queryClient = createIsolatedQueryClient();
   keep(queryClient);
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/${ROW_ID}?view=songs`]}>
         <Routes>
           <Route path={selectScreenPath(screenElement)} element={screenElement} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 const SETLIST_SCREENS: ReadonlySet<unknown> = new Set([
@@ -270,7 +270,7 @@ describe('a list that was never read, with no network', () => {
     ],
     ['concerts of the practice song picker', PRACTICE_SONGS_SHEET, 'No concert matches.'],
   ])('says so for the %s, never that there is nothing', async (_case, element, emptySentence) => {
-    renderOffline(element);
+    await renderOffline(element);
     expect(await screen.findAllByText(READ_FAILED)).toHaveLength(1);
     expect(document.body.textContent).not.toContain(emptySentence);
   });
@@ -291,12 +291,12 @@ describe('a list that was never read, with no network', () => {
       <HomePage />,
       (queryClient: QueryClient) => {
         queryClient.setQueryData(sessionKeys.list(), { sessions: [] });
-        queryClient.setQueryData(meKeys.profile(), { memberId: ROW_ID, firstName: 'Ada' });
+        seedBandList(queryClient, 'me', [{ memberId: ROW_ID, firstName: 'Ada' }]);
       },
       'No open task',
     ],
   ])('says so for the %s, on a record it holds', async (_case, element, keep, emptySentence) => {
-    renderOffline(element, keep);
+    await renderOffline(element, keep);
     expect((await screen.findAllByText(READ_FAILED)).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain(emptySentence);
   });
@@ -393,34 +393,34 @@ describe('a list that was never read, with no network', () => {
       ignore,
       'No instruments assigned',
     ],
-  ])('never says there is nothing for the %s', (_case, element, keep, emptySentence) => {
-    renderOffline(element, keep);
+  ])('never says there is nothing for the %s', async (_case, element, keep, emptySentence) => {
+    await renderOffline(element, keep);
     expect(document.body.textContent).not.toContain(emptySentence);
   });
 
-  it('never says there is nothing for the lineup of a setlist whose members are unread', () => {
-    renderOffline(<SetlistEditorPage />, (queryClient) => {
+  it('never says there is nothing for the lineup of a setlist whose members are unread', async () => {
+    await renderOffline(<SetlistEditorPage />, (queryClient) => {
       keepSetlistEntries(queryClient);
-      queryClient.setQueryData(songKeys.list(), { songs: [] });
+      seedBandList(queryClient, 'songs', []);
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
     expect(document.body.textContent).not.toContain('Nobody plays in this setlist');
   });
 
-  it('never says there is nothing for the tasks of everyone', () => {
-    renderOffline(<TasksPage />);
+  it('never says there is nothing for the tasks of everyone', async () => {
+    await renderOffline(<TasksPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Everyone' }));
     expect(document.body.textContent).not.toContain('Nothing on this list.');
   });
 
   it('says so for the mastery of the members on their page', async () => {
-    renderOffline(<MembersPage />);
+    await renderOffline(<MembersPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Mastery' }));
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
   });
 
   it('offers no song of a practice to save while the picked setlists are unread', async () => {
-    renderOffline(PRACTICE_SONGS_SHEET);
+    await renderOffline(PRACTICE_SONGS_SHEET);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
     expect(document.body.textContent).not.toContain('No song in the picked concerts and setlists.');
@@ -435,8 +435,8 @@ describe('a name that was never read', () => {
     onlineManager.setOnline(true);
   });
 
-  it('is never replaced by the id of the song in the results of a vote', () => {
-    renderOffline(<SetlistVotePage />, (queryClient) => {
+  it('is never replaced by the id of the song in the results of a vote', async () => {
+    await renderOffline(<SetlistVotePage />, (queryClient) => {
       keepVoteBoard(queryClient);
       queryClient.setQueryData<object>(votingKeys.board(ROW_ID), (board) => ({
         ...board,
@@ -463,12 +463,12 @@ describe('a list the server refuses to read', () => {
 
   it('never says that no vote is running', async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <FailureNotice />
         <MemoryRouter>
           <VotePage />
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     expect(await screen.findByRole('button', { name: 'Refresh' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('No vote is running');

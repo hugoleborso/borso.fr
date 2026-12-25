@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { startBand, stopBand } from '../band/band.setup';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { QueuedTake } from '../take-queue.core';
 import {
@@ -139,7 +140,14 @@ describe('useCreateTakeComment', () => {
       atSeconds: 102,
       createdAt: '2026-10-23T18:00:00.000Z',
     };
-    const stub = stubTransport(() => Promise.resolve(jsonResponse({ comment }, 201)));
+    const stub = stubTransport((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ comment }, 201)
+          : jsonResponse({ error: 'unread' }, 404),
+      ),
+    );
+    await startBand(queryClient, 'member-1');
     const slot = createMutateSlot<CreateComment>();
     const tree = mountWithClient(queryClient, <ProbeComment sink={slot.sink} />);
 
@@ -156,12 +164,13 @@ describe('useCreateTakeComment', () => {
     expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({
       takes: [{ ...NEWER, commentCount: 3 }],
     });
-    expect(await stub.calls[0]?.json()).toEqual({
+    expect(await stub.calls.find(({ method }) => method === 'POST')?.json()).toEqual({
       id: 'comment-1',
       body: comment.body,
       atSeconds: 102,
     });
     tree.unmount();
+    stopBand();
   });
 });
 

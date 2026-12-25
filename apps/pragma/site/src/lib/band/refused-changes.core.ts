@@ -58,6 +58,18 @@ export function readChangeMetadata(metadata: unknown): ChangeMetadata {
   return changeMetadataSchema.parse(metadata);
 }
 
+export function describeNewChange(memberId: string, madeAt: number, input?: unknown) {
+  return {
+    memberId,
+    madeAt,
+    serverErrors: 0,
+    tries: 0,
+    isOverdueReported: false,
+    things: [],
+    input,
+  } satisfies ChangeMetadata;
+}
+
 // @FollowsBlueprint core-projection
 export function describeMutations(mutations: readonly MutationToKeep[]): KeptMutation[] {
   return mutations.map(({ collection, type, key, original, modified, changes }) =>

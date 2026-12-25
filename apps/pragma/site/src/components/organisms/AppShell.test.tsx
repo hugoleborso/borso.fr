@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +13,8 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { BottomActions } from '../atoms/BottomActions';
 import { AppShell } from './AppShell';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 const SIGNED_IN = {
   memberId: 'member-1',
@@ -41,11 +42,11 @@ function stubWideScreen(): void {
 
 function renderAt(address: string): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[address]}>
         <AppShell />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -66,11 +67,11 @@ describe('the application shell', () => {
 
   it('writes the member’s name above the version, the avatar beside it silent to a screen reader', async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <MemoryRouter initialEntries={['/']}>
           <AppShell />
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const name = await screen.findByText('Gui');
     const card = screen.getByRole('link', { name: 'Gui Pragma · v0.1' });
@@ -78,14 +79,15 @@ describe('the application shell', () => {
     expect(card.textContent).toBe('GGuiPragma · v0.1');
   });
 
-  it('sizes a page that fits the screen on the height Safari leaves under its toolbar', () => {
+  it('sizes a page that fits the screen on the height Safari leaves under its toolbar', async () => {
     const { container } = render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <MemoryRouter initialEntries={['/']}>
           <AppShell />
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
+    await whenBandStarted();
     const shell = container.firstElementChild;
     expect(shell?.classList.contains('min-h-(--screen-height)')).toBe(true);
     expect(shell?.classList.contains('has-[[data-fits-screen]]:h-(--screen-height)')).toBe(true);
@@ -94,17 +96,18 @@ describe('the application shell', () => {
     expect(tokens).toContain('--screen-height: calc(100svh - var(--failure-notice-height, 0px));');
   });
 
-  it('leaves the room of the tab bar to the buttons of a page that fits, so its last line can scroll clear of them', () => {
+  it('leaves the room of the tab bar to the buttons of a page that fits, so its last line can scroll clear of them', async () => {
     const { container } = render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <MemoryRouter initialEntries={['/']}>
           <AppShell />
           <BottomActions>
             <button type="button">Save</button>
           </BottomActions>
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
+    await whenBandStarted();
     const main = container.querySelector('main');
     expect(main?.classList.contains('has-[[data-fits-screen]_[data-bottom-room]]:pb-0')).toBe(true);
     expect(main?.classList.contains('[&_:has([data-bottom-room])]:pb-0!')).toBe(true);

@@ -63,7 +63,7 @@ function declareList<Answer extends ListAnswer, Row extends object>({
   });
 }
 
-function joinKey(...parts: readonly string[]): string {
+export function joinKey(...parts: readonly string[]): string {
   return parts.join(KEY_SEPARATOR);
 }
 
@@ -254,3 +254,6 @@ export const BAND_LISTS = {
     keyOf: (row) => row.id,
   })({ nameField: 'clientName' }),
 };
+
+export type BandRow<Name extends BandCollectionName> =
+  (typeof BAND_LISTS)[Name] extends BandList<infer Row> ? Row : never;

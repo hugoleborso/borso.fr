@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +12,8 @@ import {
 import { BAND_CALENDAR_ID, bandCalendarSubscribeAddress } from '../../lib/band-calendar.utils';
 import { FindSlotPage } from './FindSlotPage';
 import { SessionsPage } from './SessionsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 const SLOTS = [
   { start: '2026-11-03T18:00:00.000Z', end: '2026-11-03T20:00:00.000Z' },
@@ -44,12 +45,13 @@ function answerApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-function renderAt(page: JSX.Element, path: string): void {
+async function renderAt(page: JSX.Element, path: string): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 // @FollowsBlueprint test-component-render
@@ -66,7 +68,7 @@ describe('finding a slot', () => {
   });
 
   it('is reached from one Find a slot link on Sessions, which no longer lists free slots', async () => {
-    renderAt(<SessionsPage />, '/sessions');
+    await renderAt(<SessionsPage />, '/sessions');
     const link = await screen.findByRole('link', { name: 'Find a slot' });
     expect(link.getAttribute('href')).toBe('/sessions/slots');
     expect(link.closest('header')).not.toBeNull();
@@ -75,7 +77,7 @@ describe('finding a slot', () => {
   });
 
   it('lists the free slots under a fixed header, with the missing calendars counted in it', async () => {
-    renderAt(<FindSlotPage />, '/sessions/slots');
+    await renderAt(<FindSlotPage />, '/sessions/slots');
     const header = screen.getByRole('heading', { level: 1, name: 'Find a slot' }).closest('header');
     if (header === null) throw new Error('no page header');
     expect(header.classList.contains('fixed')).toBe(true);
@@ -100,13 +102,13 @@ describe('finding a slot', () => {
           : answerApi(request),
       ),
     );
-    renderAt(<FindSlotPage />, '/sessions/slots');
+    await renderAt(<FindSlotPage />, '/sessions/slots');
     await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
     expect(screen.queryByRole('list', { name: 'Next free slots' })).toBeNull();
   });
 
-  it('offers a secondary subscription to the band calendar in its header', () => {
-    renderAt(<FindSlotPage />, '/sessions/slots');
+  it('offers a secondary subscription to the band calendar in its header', async () => {
+    await renderAt(<FindSlotPage />, '/sessions/slots');
     const header = screen.getByRole('heading', { level: 1, name: 'Find a slot' }).closest('header');
     if (header === null) throw new Error('no page header');
     const subscribe = within(header).getByRole('link', { name: 'Subscribe to the band calendar' });
@@ -115,7 +117,7 @@ describe('finding a slot', () => {
   });
 
   it('books a practice on a slot from the new session sheet', async () => {
-    renderAt(<FindSlotPage />, '/sessions/slots');
+    await renderAt(<FindSlotPage />, '/sessions/slots');
     const slots = await screen.findByRole('list', { name: 'Next free slots' });
     const [firstBooking] = within(slots).getAllByRole('button', { name: /^Book a practice/ });
     if (firstBooking === undefined) throw new Error('no slot to book');

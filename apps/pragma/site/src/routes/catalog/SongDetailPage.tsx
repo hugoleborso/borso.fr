@@ -23,7 +23,7 @@ const NO_ROWS: readonly never[] = [];
 export function SongDetailPage(): JSX.Element {
   const { t } = useTranslation();
   const { songId } = useParams<{ songId: string }>();
-  const songQuery = useSong(songId ?? '', songId !== undefined);
+  const songQuery = useSong(songId ?? '');
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
   const compositionsQuery = useCompositions();

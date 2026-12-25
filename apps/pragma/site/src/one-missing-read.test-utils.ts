@@ -1,4 +1,5 @@
 import appSource from './App.tsx?raw';
+import { EMPTY_BAND_ANSWERS } from './lib/band/fake-band-server.test-utils';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -11,7 +12,7 @@ function idOf(kind: number, row = 1): string {
   return `${String(kind).repeat(8)}-1111-4111-8111-${String(row).padStart(12, '0')}`;
 }
 
-const ADA = idOf(1, 1);
+export const ADA = idOf(1, 1);
 const BOB = idOf(1, 2);
 const BASS = idOf(2, 1);
 const DRUMS = idOf(2, 2);
@@ -178,8 +179,12 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     passkeys: [{ id: 'key-1', name: 'Phone', createdAt: isoIn(-9), lastUsedAt: null }],
   },
   '/api/members': { members: MEMBERS },
-  [`/api/members/${ADA}/instruments`]: { instruments: [INSTRUMENTS[0]] },
-  [`/api/members/${BOB}/instruments`]: { instruments: [INSTRUMENTS[1]] },
+  '/api/members/instruments': {
+    memberInstruments: [
+      { memberId: ADA, instrumentId: BASS },
+      { memberId: BOB, instrumentId: DRUMS },
+    ],
+  },
   '/api/bars': {
     bars: ['lead', 'contacted', 'booked', 'played', 'cold'].map((status, index) => ({
       id: idOf(1, 10 + index),
@@ -427,10 +432,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     ]),
   ),
   ...Object.fromEntries(
-    SONGS.flatMap((song) => [
-      [`/api/songs/${song.id}`, { song }],
-      [`/api/songs/${song.id}/preview`, { previewUrl: null }],
-    ]),
+    SONGS.flatMap((song) => [[`/api/songs/${song.id}/preview`, { previewUrl: null }]]),
   ),
 };
 
@@ -459,5 +461,5 @@ export function listAddresses(): readonly string[] {
 }
 
 export function readBody(path: string): object | undefined {
-  return BODY_BY_PATH[path];
+  return BODY_BY_PATH[path] ?? EMPTY_BAND_ANSWERS[path];
 }

@@ -45,7 +45,12 @@ export function SongEditPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefilledTitle = searchParams.get('title') ?? '';
   const isNew = songId === undefined || songId === 'new';
-  const songQuery = useSong(songId ?? '', !isNew);
+  const songQuery = useSong(songId ?? '');
+  const listedSong = songQuery.data?.song;
+  const [openedSong, setOpenedSong] = useState(listedSong);
+  const isNewlyListed = listedSong !== undefined && listedSong.id !== openedSong?.id;
+  if (isNewlyListed) setOpenedSong(listedSong);
+  const editedSong = listedSong ?? (openedSong?.id === songId ? openedSong : undefined);
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
   const updateSong = useUpdateSong();
@@ -84,16 +89,14 @@ export function SongEditPage(): JSX.Element {
 
   const defaultValues = useMemo<SongDraftState>(() => {
     if (isNew) return { ...BLANK_SONG_DRAFT, title: prefilledTitle };
-    if (songQuery.data?.song === undefined) return BLANK_SONG_DRAFT;
-    const loadedSong = singleSongSchema.safeParse({ song: songQuery.data.song });
+    if (editedSong === undefined) return BLANK_SONG_DRAFT;
+    const loadedSong = singleSongSchema.safeParse({ song: editedSong });
     if (!loadedSong.success) return BLANK_SONG_DRAFT;
     return songFromApi(loadedSong.data.song);
-  }, [isNew, songQuery.data, prefilledTitle]);
+  }, [isNew, editedSong, prefilledTitle]);
 
-  const formKey = isNew
-    ? `new:${prefilledTitle}`
-    : `${songId}:${songQuery.data?.song.id ?? 'loading'}`;
-  const songOutcome = isNew ? 'read' : selectReadOutcome([songQuery]);
+  const formKey = isNew ? `new:${prefilledTitle}` : `${songId}:${editedSong?.id ?? 'loading'}`;
+  const songOutcome = isNew || editedSong !== undefined ? 'read' : selectReadOutcome([songQuery]);
 
   const saveSong = async (value: SongDraftState): Promise<void> => {
     const body = payloadFromDraft(value);

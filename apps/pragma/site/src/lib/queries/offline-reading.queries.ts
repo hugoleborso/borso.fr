@@ -5,9 +5,6 @@ import { type QueryObserverOptions, useQueries } from '@tanstack/react-query';
 import { hasSessionMarker } from '../session-marker.adapter';
 import { useSessionProbe } from './auth.queries';
 import { gearChecklistQueryOptions } from './gear-items.queries';
-import { instrumentsListQueryOptions } from './instruments.queries';
-import { signedInMemberQueryOptions } from './me.queries';
-import { membersListQueryOptions } from './members.queries';
 import {
   type ListedSession,
   sessionQueryOptions,
@@ -21,9 +18,7 @@ import {
   setlistsListQueryOptions,
   setlistsOfSessionQueryOptions,
 } from './setlists.queries';
-import { songsListQueryOptions } from './songs.queries';
 import { tasksListQueryOptions } from './tasks.queries';
-import { transitionCommentsQueryOptions } from './transitions.queries';
 
 const READ_AHEAD = {
   refetchOnMount: 'always',
@@ -31,11 +26,6 @@ const READ_AHEAD = {
 } as const satisfies Pick<QueryObserverOptions, 'refetchOnMount' | 'meta'>;
 
 const SHARED_LISTS = [
-  { ...songsListQueryOptions(), ...READ_AHEAD },
-  { ...membersListQueryOptions(), ...READ_AHEAD },
-  { ...instrumentsListQueryOptions(), ...READ_AHEAD },
-  { ...signedInMemberQueryOptions(), ...READ_AHEAD },
-  { ...transitionCommentsQueryOptions(), ...READ_AHEAD },
   { ...setlistsListQueryOptions(), ...READ_AHEAD },
   { ...tasksListQueryOptions(), ...READ_AHEAD },
 ];

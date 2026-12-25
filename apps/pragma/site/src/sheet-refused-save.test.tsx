@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -23,6 +22,9 @@ import { BLANK_BAR_FORM } from './routes/bars/bar-form.core';
 import { ImprovementsPage } from './routes/improvements/ImprovementsPage';
 import { InstrumentsPage } from './routes/instruments/InstrumentsPage';
 import { MembersPage } from './routes/members/MembersPage';
+import { outbox } from './lib/api.client';
+import { BandProvider } from './lib/band/band-provider.test-utils';
+import { whenBandStarted } from './lib/band/band-start.test-utils';
 
 const REFUSED = 400;
 const STATUS_CODE_PATTERN = /\d{3}|unknown-error/;
@@ -72,7 +74,8 @@ const ENTRY = {
 const ANSWER_BY_PATH: Readonly<Record<string, unknown>> = {
   '/api/bars': { bars: [BAR] },
   '/api/members': { members: [MEMBER] },
-  [`/api/members/${MEMBER.id}/instruments`]: { instruments: [] },
+  '/api/members/instruments': { memberInstruments: [] },
+  '/api/mastery/defaults': { defaults: [] },
   '/api/instruments': { instruments: [INSTRUMENT] },
   '/api/improvements': { improvements: [IMPROVEMENT] },
   '/api/outreach/template': { body: null },
@@ -150,6 +153,7 @@ const SHEETS: readonly {
     drawn: <InstrumentsPage />,
     refuse: async () => {
       await openRow(/^Bass/);
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cello' } });
       press('Save');
     },
   },
@@ -267,19 +271,21 @@ describe('a refused save', () => {
     stub = stubFetch((request) => Promise.resolve(answerRefusingWrites(request)));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
+    await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
     vi.restoreAllMocks();
     stub?.restore();
   });
 
   it.each(SHEETS)('says so in words over the sheet of $sheet', async ({ drawn, refuse }) => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
         <FailureNotice />
         <MemoryRouter>{drawn}</MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
+    await whenBandStarted();
     await refuse();
     await waitFor(() => expect(document.querySelectorAll('[role=alert]')).toHaveLength(1), {
       timeout: 2000,

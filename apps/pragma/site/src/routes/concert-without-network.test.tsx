@@ -9,22 +9,25 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
+import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { bandRowsStorage } from '../lib/band/band-rows.adapter';
 import { bandListKey } from '../lib/band/band-lists.core';
-import { stopBand } from '../lib/band/band.setup';
+import { startBand, startSessionBand, stopBand } from '../lib/band/band.setup';
+import { EMPTY_BAND_ANSWERS } from '../lib/band/fake-band-server.test-utils';
 import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import { authKeys } from '../lib/queries/auth.queries';
 import { startOutbox } from '../lib/outbox.setup';
 import { useOfflineReading } from '../lib/queries/offline-reading.queries';
 import { type FetchStub, jsonResponse, stubFetch } from '../lib/queries/queries.test-utils';
 import { queryCachePersistOptions, queryClient } from '../lib/query-client.setup';
-import { rememberSessionMarker } from '../lib/session-marker.adapter';
+import { rememberSessionMarker, rememberSessionMember } from '../lib/session-marker.adapter';
 import { SessionDetailPage } from './sessions/SessionDetailPage';
 import { SessionGearPage } from './sessions/SessionGearPage';
 import { SetlistEditorPage } from './setlists/SetlistEditorPage';
 import { SetlistScenePage } from './setlists/SetlistScenePage';
 
 const SAVED_CACHE_KEY = 'pragma.query-cache';
+const MEMBER_ID = 'member-1';
 const CONCERT = {
   id: 'concert-1',
   kind: 'concert',
@@ -76,6 +79,7 @@ function buildEntry(id: string, songId: string, position: number) {
 }
 
 const ANSWERS: Readonly<Record<string, unknown>> = {
+  ...EMPTY_BAND_ANSWERS,
   '/api/me': { memberId: 'member-1', firstName: 'Anna', instrumentIds: ['bass'] },
   '/api/members': { members: [{ id: 'member-1', firstName: 'Anna', color: '#112233' }] },
   '/api/instruments': {
@@ -106,7 +110,15 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
     entries: [buildEntry('entry-1', 'song-1', 0), buildEntry('entry-2', 'song-2', 1)],
   },
   '/api/setlists/setlist-1/breaks': { breaks: [] },
+  '/api/concert-registrations/concerts/concert-1/registrations': { registrations: [] },
 };
+const EARLIER_READS = [
+  { queryKey: ['songs', 'list'], path: '/api/songs' },
+  { queryKey: ['members', 'list'], path: '/api/members' },
+  { queryKey: ['instruments', 'list'], path: '/api/instruments' },
+  { queryKey: ['transition-comments', 'list'], path: '/api/transition-comments' },
+  { queryKey: ['me', 'profile'], path: '/api/me' },
+];
 
 const network: { stub: FetchStub | null } = { stub: null };
 
@@ -121,6 +133,7 @@ function OpenApp(): null {
 
 async function openAppAtHome(): Promise<void> {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  await startBand(queryClient, MEMBER_ID);
   const app = render(
     <QueryClientProvider client={queryClient}>
       <OpenApp />
@@ -133,6 +146,7 @@ async function openAppAtHome(): Promise<void> {
 
 async function closeAndOpenAgain(build?: string): Promise<void> {
   await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+  stopBand();
   queryClient.clear();
   const saved = (await bandRowsStorage.getItem(SAVED_CACHE_KEY)) ?? '';
   const kept =
@@ -142,7 +156,12 @@ async function closeAndOpenAgain(build?: string): Promise<void> {
 }
 
 async function openNewVersionOverEarlierCopy(): Promise<void> {
+  for (const name of BAND_COLLECTION_NAMES) {
+    queryClient.removeQueries({ queryKey: bandListKey(name) });
+  }
+  for (const { queryKey, path } of EARLIER_READS) queryClient.setQueryData(queryKey, ANSWERS[path]);
   await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+  stopBand();
   queryClient.clear();
   const saved = (await bandRowsStorage.getItem(SAVED_CACHE_KEY)) ?? '';
   await bandRowsStorage.removeItem(SAVED_CACHE_KEY);
@@ -152,6 +171,7 @@ async function openNewVersionOverEarlierCopy(): Promise<void> {
 
 async function show(path: string): Promise<void> {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  await startBand(queryClient, MEMBER_ID);
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
@@ -192,16 +212,17 @@ describe('an evening at a concert with no network', () => {
     });
     localStorage.clear();
     rememberSessionMarker();
+    rememberSessionMember(MEMBER_ID);
     network.stub = stubFetch(answerFromServer);
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
     await openAppAtHome();
-    stopBand();
     network.stub.restore();
     network.stub = stubFetch(() => Promise.reject(new TypeError('network')));
   });
 
   afterEach(() => {
     cleanup();
+    stopBand();
     network.stub?.restore();
     queryClient.clear();
     localStorage.clear();
@@ -289,7 +310,11 @@ describe('an evening at a concert with no network', () => {
     network.stub = reads;
     startOutbox();
     render(
-      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={queryCachePersistOptions}
+        onSuccess={() => startSessionBand(queryClient)}
+      >
         <OpenApp />
       </PersistQueryClientProvider>,
     );

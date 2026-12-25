@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -18,6 +17,7 @@ vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
 }));
 import { tapSheetScrim } from '../molecules/sheet.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const SONG_A = 'superstition';
 const DRAFT = 'Enchainer sans pause';
@@ -25,7 +25,7 @@ const DRAFT = 'Enchainer sans pause';
 function renderModal(songBId: string, queryClient = createIsolatedQueryClient()) {
   const onClose = vi.fn();
   const view = render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider isSendingChanges client={queryClient}>
       <FailureNotice />
       <TransitionCommentModal
         songAId={SONG_A}
@@ -34,7 +34,7 @@ function renderModal(songBId: string, queryClient = createIsolatedQueryClient())
         songBTitle="Valerie"
         onClose={onClose}
       />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return { ...view, onClose, queryClient };
 }
@@ -43,9 +43,11 @@ function renderModal(songBId: string, queryClient = createIsolatedQueryClient())
 describe('a transition comment draft', () => {
   let stub: FetchStub | null = null;
   const savedComments: string[] = [];
+  const held: { comments: readonly unknown[] } = { comments: [] };
 
   beforeEach(() => {
     savedComments.length = 0;
+    held.comments = [];
     stub = stubFetch(async (request) => {
       if (request.method === 'PUT') {
         const body: unknown = await request.json();
@@ -54,11 +56,11 @@ describe('a transition comment draft', () => {
             ? String(body.comment)
             : '';
         savedComments.push(comment);
-        return jsonResponse({
-          comment: { songAId: SONG_A, songBId: 'respect', comment, updatedAt: '2026-10-27' },
-        });
+        const note = { songAId: SONG_A, songBId: 'respect', comment, updatedAt: '2026-10-27' };
+        held.comments = [note];
+        return jsonResponse(note);
       }
-      return jsonResponse({ comments: [] });
+      return jsonResponse(held);
     });
   });
 
@@ -91,7 +93,7 @@ describe('a transition comment draft', () => {
     const second = renderModal('respect', first.queryClient);
     expect(await screen.findByDisplayValue(DRAFT)).toBeTruthy();
     second.unmount();
-    first.queryClient.removeQueries();
+    held.comments = [];
     renderModal('respect', first.queryClient);
     expect(await screen.findByRole('textbox')).toHaveProperty('value', '');
   });
@@ -129,7 +131,7 @@ describe('a transition comment draft', () => {
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: DRAFT } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+      'The server refused a change. Setlists',
     );
     expect(onClose).not.toHaveBeenCalled();
   });

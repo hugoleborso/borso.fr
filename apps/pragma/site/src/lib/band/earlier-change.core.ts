@@ -121,6 +121,10 @@ function readFields(body: string | null): Record<string, unknown> {
   }
 }
 
+export function readEarlierFields({ body }: EarlierRequest): Record<string, unknown> {
+  return readFields(body);
+}
+
 // @FollowsBlueprint core-projection
 export function describeEarlierRow(
   { method, path, body }: EarlierRequest,

@@ -76,7 +76,7 @@ export function MembersPage(): JSX.Element {
     setSelected(null);
   };
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const selectedInstruments = useMemberInstruments(selected?.id ?? '', selected !== null);
+  const selectedInstruments = useMemberInstruments(selected?.id ?? '');
 
   const members = useMemo<readonly MemberRow[]>(
     () => membersQuery.data?.members ?? NO_MEMBERS,
@@ -89,12 +89,7 @@ export function MembersPage(): JSX.Element {
   const sortedMembers = useMemo(() => sortMembersByFirstName(members), [members]);
   const sortedInstruments = useMemo(() => sortInstrumentsByName(instruments), [instruments]);
 
-  const assignedInstrumentIds = useMemo<readonly string[]>(
-    () =>
-      selectedInstruments.data?.instruments.map((instrument) => instrument.id) ??
-      NO_ASSIGNED_INSTRUMENTS,
-    [selectedInstruments.data],
-  );
+  const assignedInstrumentIds = selectedInstruments.data?.instrumentIds ?? NO_ASSIGNED_INSTRUMENTS;
 
   const saveMember = (values: MemberFormValues): void => {
     const followUp = {

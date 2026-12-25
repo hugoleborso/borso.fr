@@ -1,5 +1,7 @@
+import { BAND_COLLECTION_NAMES, READ_GROUPS } from '@domain/read-group.core';
 import { expandReadRoots, WRITTEN_API_ROOTS } from '@domain/stale-scope.core';
 import { describe, expect, it } from 'vitest';
+import { bandListKey } from '../band/band-lists.core';
 import { QUERY_READ_ROOTS } from './query-read-roots.core';
 
 const QUERY_SOURCES: Record<string, unknown> = import.meta.glob('./*.queries.ts', {
@@ -65,10 +67,10 @@ function readQueryReads(keyRoot: string): readonly string[] {
 describe('the API roots each site query reads', () => {
   it('reads the key roots and API reads of every query module, through another module’s factory too', () => {
     const modules = readQueryModules();
-    expect(modules.find((module) => module.name === 'studies')).toStrictEqual({
-      name: 'studies',
-      keyRoots: ['studies'],
-      apiReads: ['studies'],
+    expect(modules.find((module) => module.name === 'free-slots')).toStrictEqual({
+      name: 'free-slots',
+      keyRoots: ['free-slots'],
+      apiReads: ['free-slots'],
     });
     expect(modules.find((module) => module.name === 'setlist-entries')?.keyRoots).toStrictEqual([
       'setlists',
@@ -79,7 +81,10 @@ describe('the API roots each site query reads', () => {
   });
 
   it('gives exactly the key roots the site caches under a row of read roots', () => {
-    const keyRoots = new Set(readQueryModules().flatMap((module) => module.keyRoots));
+    const keyRoots = new Set([
+      ...readQueryModules().flatMap((module) => module.keyRoots),
+      ...BAND_COLLECTION_NAMES.map((name) => bandListKey(name)[0]),
+    ]);
     expect(Object.keys(QUERY_READ_ROOTS).toSorted()).toStrictEqual([...keyRoots].toSorted());
   });
 
@@ -91,6 +96,17 @@ describe('the API roots each site query reads', () => {
           .map((apiRoot) => `${keyRoot} misses ${apiRoot} (read in ${module.name}.queries.ts)`),
       ),
     );
+    expect(unlisted).toStrictEqual([]);
+  });
+
+  it('lists under the key root of each list of the band the API root it is read from', () => {
+    const unlisted = Object.entries(READ_GROUPS).flatMap(([path, group]) => {
+      if (group.kind !== 'on-the-phone') return [];
+      const [keyRoot] = bandListKey(group.collection);
+      const apiRoot = path.split('/')[2];
+      const isListed = readQueryReads(keyRoot).some((listed) => listed === apiRoot);
+      return isListed ? [] : [`${keyRoot} misses ${path}`];
+    });
     expect(unlisted).toStrictEqual([]);
   });
 

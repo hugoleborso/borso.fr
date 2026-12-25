@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,10 +14,12 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { sketchKeys } from '../../lib/queries/sketches.queries';
 import { SketchPage } from './SketchPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const COMPOSITION_ID = '11111111-1111-4111-8111-111111111111';
 const SONG_ID = '22222222-2222-4222-8222-222222222222';
 const SERVER_ERROR_STATUS = 503;
+const SIGNED_IN = { memberId: 'member-1', firstName: 'Ada', calendarFeeds: [] };
 
 function compositionWith(songId: string | null) {
   return {
@@ -36,6 +38,7 @@ function answerApi(songId: string | null, catalogueStatus: number) {
         jsonResponse({ sketch: { composition: compositionWith(songId), lanes: [], clips: [] } }),
       );
     }
+    if (pathname === '/api/me') return Promise.resolve(jsonResponse(SIGNED_IN));
     if (pathname === '/api/inspirations') {
       return Promise.resolve(jsonResponse({ inspirations: [] }));
     }
@@ -50,14 +53,14 @@ function renderSketchPage(
   queryClient = createIsolatedQueryClient(),
 ): ReturnType<typeof createIsolatedQueryClient> {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
         <Routes>
           <Route path="/compos/:compositionId/sketch" element={<SketchPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return queryClient;
 }
@@ -118,7 +121,7 @@ describe('the sketch page', () => {
     await screen.findByRole('alert');
 
     songId = SONG_ID;
-    await queryClient.invalidateQueries();
+    await queryClient.invalidateQueries({ queryKey: sketchKeys.all });
 
     expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
   });
@@ -172,7 +175,7 @@ describe('the sketch page', () => {
         sketch: { composition: compositionWith(null), lanes: [], clips: [clip] },
       });
       renderSketchPage(queryClient);
-      expect(screen.getByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
       expect((await screen.findByRole('alert')).textContent).toBe(
         'The latest data could not be loaded. Check the connection.',
       );

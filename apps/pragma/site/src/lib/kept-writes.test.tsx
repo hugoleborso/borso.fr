@@ -382,12 +382,16 @@ describe('a change made on the tasks screen', () => {
   ])('never says that a new song was deleted, once late and %s', async (_answer, status) => {
     const { queryClient } = await openApp(database, server);
     const { useCreateSong, useSongPreview } = await import('./queries/songs.queries');
+    const band = await import('./band/band.setup');
     const { failureNoticeOf } = await import('./failure-notice.store');
     const handle = server.handle;
     const previews: number[] = [];
     let isCreated = false;
     server.handle = async (request) => {
       const isPreview = request.url.endsWith('/preview');
+      if (request.url.endsWith('/api/songs') && request.method === 'GET') {
+        return Response.json({ songs: isCreated ? [{ id: SONG_ID, title: 'New' }] : [] });
+      }
       if (request.method === 'GET' && !isPreview) return await handle(request);
       if (isPreview) {
         previews.push(isCreated ? 200 : 404);
@@ -397,6 +401,8 @@ describe('a change made on the tasks screen', () => {
       isCreated = status === 201;
       return Response.json({ song: { id: SONG_ID, title: 'New' } }, { status });
     };
+    void band.startBand(queryClient, 'member-1');
+    await settle(100);
     const said = new Set<string | null>();
     const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -409,7 +415,8 @@ describe('a change made on the tasks screen', () => {
       await settle(500);
       said.add(failureNoticeOf(queryClient).readFailedRead());
     }
-    expect(previews.length).toBeGreaterThan(0);
+    band.stopBand();
+    expect(previews).toEqual(status === 201 ? [200] : []);
     expect([...said]).toEqual([null]);
   });
 
@@ -418,8 +425,15 @@ describe('a change made on the tasks screen', () => {
     await import('../i18n/i18n.setup');
     const { useCreateSong } = await import('./queries/songs.queries');
     const { SongDetailPage } = await import('../routes/catalog/SongDetailPage');
+    const band = await import('./band/band.setup');
     server.handle = (request) =>
-      Promise.resolve(new Response(null, { status: request.method === 'GET' ? 404 : 400 }));
+      Promise.resolve(
+        request.url.endsWith('/api/songs') && request.method === 'GET'
+          ? Response.json({ songs: [] })
+          : new Response(null, { status: request.method === 'GET' ? 404 : 400 }),
+      );
+    void band.startBand(queryClient, 'member-1');
+    await settle(100);
     const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -436,6 +450,7 @@ describe('a change made on the tasks screen', () => {
       { wrapper },
     );
     await settle(3_000);
+    band.stopBand();
     expect(page.container.textContent).toContain('This song cannot be found.');
   });
 

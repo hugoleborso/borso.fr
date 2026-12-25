@@ -37,7 +37,7 @@ export interface FakeSong {
   readonly notes: string;
 }
 
-const EMPTY_ANSWERS: Readonly<Record<string, unknown>> = {
+export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/sessions': { sessions: [] },
   '/api/setlists': { setlists: [] },
   '/api/setlists/entries': { entries: [] },
@@ -72,7 +72,7 @@ const EMPTY_ANSWERS: Readonly<Record<string, unknown>> = {
 };
 
 export class FakeBandServer {
-  answers: Record<string, unknown> = { ...EMPTY_ANSWERS };
+  answers: Record<string, unknown> = { ...EMPTY_BAND_ANSWERS };
   songs: FakeSong[] = [
     { id: 'song-1', title: 'Creep', notes: '' },
     { id: 'song-2', title: 'Maniac', notes: '' },

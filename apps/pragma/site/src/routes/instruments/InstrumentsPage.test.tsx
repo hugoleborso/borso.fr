@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { InstrumentsPage } from './InstrumentsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const BASS = {
   id: 'instrument-bass',
@@ -38,12 +38,12 @@ function answerInstrumentsApi(request: Request): Response {
 
 function renderInstrumentsPage(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/instruments']}>
         <InstrumentsPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -128,14 +128,15 @@ describe('the instruments page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+      'The server refused a change. Instruments',
     );
-    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+    expect(screen.getByRole('alert').textContent).toBe('The server refused a change. Instruments');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 

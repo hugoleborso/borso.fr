@@ -15,7 +15,13 @@ import {
   ChangeWaitsError,
   createChangeRunner,
 } from './change-runner.setup';
-import { type BandChange, createWaiter, type Waiter } from './change-waiter.utils';
+import { createListeners, whenHeard } from '../listeners.utils';
+import {
+  type BandChange,
+  BandStoppedError,
+  createWaiter,
+  type Waiter,
+} from './change-waiter.utils';
 import { openChangeStorage, type StorageFailure } from './change-storage.adapter';
 import {
   type EarlierChange,
@@ -30,6 +36,7 @@ import {
   type ChangedThing,
   type ChangeMetadata,
   describeMutations,
+  describeNewChange,
   type KeptMutation,
   listThings,
   type RefusedChange,
@@ -55,6 +62,7 @@ export interface ChangeToMake {
 export interface BandChanges {
   readonly whenReady: () => Promise<void>;
   readonly change: (change: ChangeToMake) => BandChange;
+  readonly whenNextKept: () => Promise<void>;
   readonly listWaitingKeys: () => Promise<readonly string[]>;
   readonly canWriteOnDisk: () => boolean;
   readonly describeEarlierThings: (change: EarlierChange) => readonly ChangedThing[];
@@ -62,10 +70,6 @@ export interface BandChanges {
   readonly sendAgain: (refused: RefusedChange) => BandChange;
   readonly noteServerAnswer: () => void;
   readonly stop: () => Promise<void>;
-}
-
-export class BandStoppedError extends Error {
-  override readonly name = 'BandStoppedError';
 }
 
 const NOTHING_CHANGED: BandChange = {
@@ -86,7 +90,10 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   );
   const staying = handedOver.subscribeChanges(() => undefined);
   const waiters = new Map<string, Waiter>();
+  const heardKeys = new Set<string>();
   const leader = createChangeLeader(settings.locks);
+  const keptNumbers = createListeners<number>();
+  let lastNumber = 0;
   let wakeUp: ReturnType<typeof setTimeout> | undefined;
   let wasCut = false;
   let isStopped = false;
@@ -105,6 +112,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
             mutations: transaction.mutations,
             metadata: transaction.metadata,
             whenDone,
+            isHeard: heardKeys.has(idempotencyKey),
             settle: (outcome) => waiters.get(transaction.id)?.settle(outcome),
           });
         },
@@ -126,6 +134,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
         mutations,
         metadata: { ...metadata },
         whenDone: Promise.resolve(),
+        isHeard: false,
         settle: () => undefined,
       };
       void run(attempt).catch(() => undefined);
@@ -189,6 +198,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
           mutations,
           metadata: noted,
           whenDone: transaction.when('settled'),
+          isHeard: heardKeys.has(key),
           settle: waiter.settle,
         };
         await sendFromOtherTab(queryClient, async () => {
@@ -200,22 +210,22 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   }
 
   function make({ request, show, input, noted }: ChangeToMake, key: string): BandChange {
-    const metadata = {
-      memberId,
-      madeAt: Date.now(),
-      serverErrors: 0,
-      tries: 0,
-      isOverdueReported: false,
-      things: [],
-      input,
-      ...noted,
-    };
-    const { kept, answered, waiter } = createWaiter(() => waiters.delete(transaction.id));
+    const metadata = { ...describeNewChange(memberId, Date.now(), input), ...noted };
+    lastNumber += 1;
+    const number = lastNumber;
+    const { kept, answered, waiter } = createWaiter(
+      () => {
+        waiters.delete(transaction.id);
+        heardKeys.delete(key);
+      },
+      () => keptNumbers.emit(number),
+    );
     const transaction = openTransaction(request, key, metadata, waiter);
     const shown = transaction.mutate(show);
     const isNothingChanged = shown.mutations.length === 0;
     if (isNothingChanged) {
       void transaction.commit();
+      heardKeys.delete(key);
       return NOTHING_CHANGED;
     }
     const isNew = request !== HANDED_OVER;
@@ -240,7 +250,15 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
 
   return {
     whenReady: () => executor.waitForInit(),
-    change: (change) => make(change, crypto.randomUUID()),
+    change: (change) => {
+      const key = crypto.randomUUID();
+      heardKeys.add(key);
+      return make(change, key);
+    },
+    whenNextKept: async () => {
+      const lastBefore = lastNumber;
+      await whenHeard(keptNumbers, (number) => number > lastBefore);
+    },
     listWaitingKeys: async () => {
       const waiting = await executor.peekOutbox();
       return waiting.map(({ idempotencyKey }) => idempotencyKey);

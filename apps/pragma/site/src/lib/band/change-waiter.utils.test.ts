@@ -24,7 +24,7 @@ const REFUSED = {
 describe('createWaiter', () => {
   it('says the change is kept before the server answered', async () => {
     const onSettled = vi.fn();
-    const { kept, waiter } = createWaiter(onSettled);
+    const { kept, waiter } = createWaiter(onSettled, () => undefined);
     waiter.keep(true);
     await expect(kept).resolves.toBe(true);
     expect(onSettled).not.toHaveBeenCalled();
@@ -32,7 +32,7 @@ describe('createWaiter', () => {
 
   it('gives the answer of an accepted change', async () => {
     const onSettled = vi.fn();
-    const { kept, answered, waiter } = createWaiter(onSettled);
+    const { kept, answered, waiter } = createWaiter(onSettled, () => undefined);
     waiter.settle({ kind: 'accepted', answer: { id: 'song-1' } });
     await expect(answered).resolves.toEqual({ id: 'song-1' });
     await expect(kept).resolves.toBe(true);
@@ -40,7 +40,10 @@ describe('createWaiter', () => {
   });
 
   it('fails with the refusal, which names the change set aside', async () => {
-    const { answered, waiter } = createWaiter(() => undefined);
+    const { answered, waiter } = createWaiter(
+      () => undefined,
+      () => undefined,
+    );
     waiter.settle({ kind: 'refused', error: new RefusedChangeError(REFUSED, false) });
     await expect(answered).rejects.toMatchObject({
       status: 409,
@@ -51,7 +54,10 @@ describe('createWaiter', () => {
   });
 
   it('ends the wait of a change that never got an answer', async () => {
-    const { answered, kept, waiter } = createWaiter(() => undefined);
+    const { answered, kept, waiter } = createWaiter(
+      () => undefined,
+      () => undefined,
+    );
     waiter.fail(new Error('the band stopped'));
     await expect(answered).rejects.toThrow('the band stopped');
     await expect(kept).resolves.toBe(false);

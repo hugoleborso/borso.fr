@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a change of the band > keeps the names that are on the disk of the phones 1`] = `
+[
+  "createSong",
+  "updateSong",
+  "deleteSong",
+  "createInstrument",
+  "updateInstrument",
+  "reorderInstruments",
+  "deleteInstrument",
+  "createMember",
+  "updateMember",
+  "deleteMember",
+  "assignMemberInstruments",
+  "saveMasteryDefault",
+  "deleteMasteryDefault",
+  "saveTransitionNote",
+  "saveContactDetails",
+  "removeCalendarFeed",
+]
+`;
