@@ -107,6 +107,7 @@ describe('the application shell', () => {
     );
     const main = container.querySelector('main');
     expect(main?.classList.contains('has-[[data-fits-screen]_[data-bottom-room]]:pb-0')).toBe(true);
+    expect(main?.classList.contains('[&_:has([data-bottom-room])]:pb-0!')).toBe(true);
     const room = container.querySelector('[data-bottom-room]');
     expect(
       room?.classList.contains('in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))]'),

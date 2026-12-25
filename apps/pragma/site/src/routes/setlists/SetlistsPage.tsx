@@ -45,7 +45,7 @@ export function SetlistsPage(): JSX.Element {
   const isListShown = outcome === 'read' || rows.length > 0;
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader title={t('setlist.title')} />
 
       <ReadStatus outcome={outcome} />

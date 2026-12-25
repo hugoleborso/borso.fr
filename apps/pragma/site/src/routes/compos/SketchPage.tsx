@@ -59,7 +59,7 @@ export function SketchPage(): JSX.Element {
   const { composition } = sketch;
 
   return (
-    <section className="px-4 sm:px-9 pt-2 sm:pt-7 pb-20 max-w-[1280px]">
+    <section className="px-4 sm:px-9 pt-2 sm:pt-7 max-w-[1280px]">
       <PageHeader
         back={{ to: '/compos', label: t('compos.title') }}
         crumb={t('sketch.title')}

@@ -52,7 +52,7 @@ export function CompositionsPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('compos.title')} />
       <ReadStatus outcome={selectReadOutcome([list])}>
         {compositions.length > 0 ? null : <HintText tone="muted">{t('compos.empty')}</HintText>}

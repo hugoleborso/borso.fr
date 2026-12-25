@@ -102,7 +102,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 sm:gap-3 sm:px-9 sm:pt-7',
+        'flex max-w-3xl flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 short-screen:gap-1 short-screen:pt-1 sm:gap-3 sm:px-9 sm:pt-7',
         isFillingScreen ? FILLING_CLASS : null,
       )}
     >

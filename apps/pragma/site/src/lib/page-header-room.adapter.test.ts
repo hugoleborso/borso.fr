@@ -66,6 +66,17 @@ describe('reserveRoomForPageHeader', () => {
     expect(readRoom()).toBe('');
   });
 
+  it('writes the heights where the stylesheet reads them', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const releaseHeader = reserveRoomForPageHeader(headerOfHeight(HEADER_HEIGHT));
+    const releaseNotice = reserveRoomForFailureNotice(headerOfHeight(57));
+    const { style } = document.documentElement;
+    expect(style.getPropertyValue('--page-header-height')).toBe(`${HEADER_HEIGHT}px`);
+    expect(style.getPropertyValue('--failure-notice-height')).toBe('57px');
+    releaseNotice?.();
+    releaseHeader?.();
+  });
+
   it('keeps the room of the failure notice apart from the room of the header', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     const release = reserveRoomForFailureNotice(headerOfHeight(HEADER_HEIGHT));
@@ -89,44 +100,54 @@ describe('reserveRoomForPageHeader', () => {
     expect(scene.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
   });
 
-  it('lets a header that leaves the list no room scroll away, but not while one types in it', () => {
-    vi.stubGlobal('ResizeObserver', undefined);
+  describe('on a header that leaves the list no room', () => {
     const page = document.documentElement;
-    let screenHeight = 568;
-    vi.spyOn(page, 'clientHeight', 'get').mockImplementation(() => screenHeight);
     const isScrolledAway = (): boolean => page.hasAttribute(TALL_HEADER_ATTRIBUTE);
     const resizeTo = (height: number): void => {
-      screenHeight = height;
+      vi.spyOn(page, 'clientHeight', 'get').mockReturnValue(height);
       window.dispatchEvent(new Event('resize'));
     };
 
-    const header = headerOfHeight(300);
-    const field = document.createElement('input');
-    header.append(field);
-    const release = reserveRoomForPageHeader(header);
-    expect(isScrolledAway()).toBe(false);
-    const releaseNotice = reserveRoomForFailureNotice(headerOfHeight(57));
-    expect(isScrolledAway()).toBe(true);
-    releaseNotice?.();
-    expect(isScrolledAway()).toBe(false);
+    it('lets it scroll away, as soon as a notice or the screen takes the room', () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      resizeTo(568);
+      const release = reserveRoomForPageHeader(headerOfHeight(300));
+      expect(isScrolledAway()).toBe(false);
+      const releaseNotice = reserveRoomForFailureNotice(headerOfHeight(57));
+      expect(isScrolledAway()).toBe(true);
+      releaseNotice?.();
+      expect(isScrolledAway()).toBe(false);
 
-    field.focus();
-    resizeTo(300);
-    expect(isScrolledAway()).toBe(false);
-    field.blur();
-    expect(isScrolledAway()).toBe(true);
-    resizeTo(568);
-    expect(isScrolledAway()).toBe(false);
-    field.type = 'checkbox';
-    field.focus();
-    resizeTo(300);
-    expect(isScrolledAway()).toBe(true);
+      resizeTo(500);
+      expect(isScrolledAway()).toBe(true);
+      release?.();
+      expect(isScrolledAway()).toBe(false);
+      resizeTo(200);
+      expect(readRoom()).toBe('');
+    });
 
-    release?.();
-    expect(isScrolledAway()).toBe(false);
-    field.blur();
-    resizeTo(200);
-    expect(readRoom()).toBe('');
+    it('holds it in place while a keyboard is open, until the keyboard has left', () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      resizeTo(664);
+      const header = headerOfHeight(161);
+      const [first, second] = [document.createElement('input'), document.createElement('textarea')];
+      header.append(first, second);
+      const release = reserveRoomForPageHeader(header);
+
+      first.focus();
+      resizeTo(374);
+      expect(isScrolledAway()).toBe(false);
+      second.focus();
+      expect(isScrolledAway()).toBe(false);
+      second.blur();
+      expect(isScrolledAway()).toBe(false);
+      const releaseNotice = reserveRoomForFailureNotice(headerOfHeight(57));
+      expect(isScrolledAway()).toBe(false);
+      releaseNotice?.();
+      resizeTo(664);
+      expect(isScrolledAway()).toBe(false);
+      release?.();
+    });
   });
 
   it('keeps no room for a header that is on no page', () => {

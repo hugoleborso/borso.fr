@@ -1,6 +1,7 @@
 /** @Feature shell */
 
 import { hasRoomForList } from './page-header-room.utils';
+import { followWholeScreenHeight } from './whole-screen.adapter';
 
 export const HEADER_HEIGHT_PROPERTY = '--page-header-height';
 export const NOTICE_HEIGHT_PROPERTY = '--failure-notice-height';
@@ -9,22 +10,20 @@ export const TALL_HEADER_ATTRIBUTE = 'data-tall-header';
 type RoomKeeper = (element: HTMLElement | null) => (() => void) | undefined;
 
 const PAGE = 'html';
-const TYPED_FIELD = ':is(input:not([type=checkbox], [type=radio], [type=range]), textarea):focus';
 const SCENE_OR_PAGE = 'dialog, html';
+const readScreenHeight = followWholeScreenHeight();
 
 function readHeight(property: string): number {
   return Number.parseFloat(document.documentElement.style.getPropertyValue(property)) || 0;
 }
 
 function markTallHeader(): void {
-  if (document.querySelector(TYPED_FIELD) !== null) return;
-  const page = document.documentElement;
   const hasRoom = hasRoomForList({
     headerHeight: readHeight(HEADER_HEIGHT_PROPERTY),
     noticeHeight: readHeight(NOTICE_HEIGHT_PROPERTY),
-    screenHeight: page.clientHeight,
+    screenHeight: readScreenHeight(),
   });
-  page.toggleAttribute(TALL_HEADER_ATTRIBUTE, !hasRoom);
+  document.documentElement.toggleAttribute(TALL_HEADER_ATTRIBUTE, !hasRoom);
 }
 
 function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
@@ -42,11 +41,9 @@ function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
     const observer = canObserve ? new ResizeObserver(writeHeight) : null;
     observer?.observe(element, { box: 'border-box' });
     window.addEventListener('resize', writeHeight);
-    document.addEventListener('focusout', writeHeight);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', writeHeight);
-      document.removeEventListener('focusout', writeHeight);
       style.removeProperty(property);
       markTallHeader();
     };

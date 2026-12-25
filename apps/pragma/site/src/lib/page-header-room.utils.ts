@@ -14,3 +14,18 @@ export function hasRoomForList(heights: PinnedHeights): boolean {
   const room = heights.screenHeight - heights.noticeHeight - heights.headerHeight;
   return room >= LEAST_ROOM_UNDER_HEADER;
 }
+
+export interface ScreenSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function keepScreenWithoutKeyboard(
+  kept: ScreenSize,
+  current: ScreenSize,
+  isTyping: boolean,
+): ScreenSize {
+  const isShrunkByKeyboard =
+    isTyping && current.width === kept.width && current.height < kept.height;
+  return isShrunkByKeyboard ? kept : current;
+}
