@@ -1,8 +1,9 @@
 import { type DraftStatusChange, isDraftReady } from '@domain/draft-status.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import {
   removeBySlug,
   replaceBySlug,
@@ -27,68 +28,44 @@ export const draftKeys = {
 type DraftsResponse = InferResponseType<typeof api.api.drafts.$get, 200>;
 type TodayResponse = InferResponseType<typeof api.api.today.$get, 200>;
 
-interface DraftCacheSnapshot {
-  readonly previousList: DraftsResponse | undefined;
-  readonly previousOverview: TodayResponse | undefined;
-}
-
 async function overlayDraftStatus(
   queryClient: QueryClient,
   change: { readonly slug: string; readonly status: DraftStatusChange },
-): Promise<DraftCacheSnapshot> {
+) {
   const listKey = draftKeys.list();
   const overviewKey = todayKeys.overview();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<DraftsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return { items: setStatusBySlug(old.items, change.slug, change.status) };
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return { items: setStatusBySlug(old.items, change.slug, change.status) };
+    });
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined) return old;
+      const readyDraftCount = Math.max(
+        0,
+        old.readyDraftCount + selectReadyDraftCountDelta(change.status),
+      );
+      return { ...old, readyDraftCount };
+    });
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    const readyDraftCount = Math.max(
-      0,
-      old.readyDraftCount + selectReadyDraftCountDelta(change.status),
-    );
-    return { ...old, readyDraftCount };
-  });
-  return { previousList, previousOverview };
 }
 
-async function overlayDraftRemoval(
-  queryClient: QueryClient,
-  slug: string,
-): Promise<DraftCacheSnapshot> {
+async function overlayDraftRemoval(queryClient: QueryClient, slug: string) {
   const listKey = draftKeys.list();
   const overviewKey = todayKeys.overview();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<DraftsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  const removed = previousList?.items.find((draft) => draft.slug === slug);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return { items: removeBySlug(old.items, slug) };
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    const removed = queryClient
+      .getQueryData<DraftsResponse>(listKey)
+      ?.items.find((draft) => draft.slug === slug);
+    queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return { items: removeBySlug(old.items, slug) };
+    });
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
+      return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
+    });
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
-    return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
-  });
-  return { previousList, previousOverview };
-}
-
-function restoreDraftCaches(
-  queryClient: QueryClient,
-  snapshot: DraftCacheSnapshot | undefined,
-): void {
-  if (snapshot?.previousList !== undefined) {
-    queryClient.setQueryData(draftKeys.list(), snapshot.previousList);
-  }
-  if (snapshot?.previousOverview !== undefined) {
-    queryClient.setQueryData(todayKeys.overview(), snapshot.previousOverview);
-  }
 }
 
 // @FollowsBlueprint query-module
@@ -115,13 +92,7 @@ export function useChangeDraftStatus() {
         param: { slug: variables.slug },
         json: { status: variables.status },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `draft ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'draft');
       return await response.json();
     },
     onMutate: async (variables) => await overlayDraftStatus(queryClient, variables),
@@ -143,7 +114,7 @@ export function useChangeDraftStatus() {
     },
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'drafts.error');
-      restoreDraftCaches(queryClient, snapshot);
+      restoreCaches(queryClient, snapshot);
     },
   });
   return changeDraftStatus;
@@ -157,13 +128,7 @@ export function useDeleteDraft() {
     scope: DRAFTS_WRITE_SCOPE,
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.drafts[':slug'].$delete({ param: { slug: variables.slug } });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `draft deletion ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'draft deletion');
       return await response.json();
     },
     onMutate: async (variables) => await overlayDraftRemoval(queryClient, variables.slug),
@@ -172,7 +137,7 @@ export function useDeleteDraft() {
     },
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'drafts.delete.error');
-      restoreDraftCaches(queryClient, snapshot);
+      restoreCaches(queryClient, snapshot);
     },
   });
 }

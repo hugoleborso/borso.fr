@@ -3,9 +3,6 @@
 import {
   closestCenter,
   DndContext,
-  type DragEndEvent,
-  type DragOverEvent,
-  type DragStartEvent,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -26,6 +23,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
   arrangeByIds,
@@ -74,7 +72,7 @@ interface Lift {
 
 // @FollowsBlueprint organism-presentational
 export function SetlistOrderList({
-  rows,
+  rows: givenRows,
   pinnedArea,
   onReorder,
   onEnergyChange,
@@ -88,7 +86,11 @@ export function SetlistOrderList({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const rowIds = rows.map((row) => row.id);
+  const { shownIds: rowIds, drop } = useDroppedOrder(
+    givenRows.map((row) => row.id),
+    onReorder,
+  );
+  const rows = arrangeByIds(givenRows, rowIds);
   const songRows = rows.filter((row) => !isBreakLine(row));
   const curveIds = lift === null ? rowIds : projectOrder(rowIds, lift.liftedId, lift.targetId);
   const bars = buildEnergyBars(arrangeByIds(songRows, curveIds));
@@ -101,14 +103,6 @@ export function SetlistOrderList({
       ? null
       : t(TOTAL_DURATION_KEY[total.kind], { hours: total.hours, minutes: total.minutes }),
   ]);
-
-  const dropLiftedRow = (event: DragEndEvent): void => {
-    setLift(null);
-    const targetId = event.over === null ? null : String(event.over.id);
-    const dropped = projectOrder(rowIds, String(event.active.id), targetId);
-    if (dropped.every((id, index) => id === rowIds[index])) return;
-    onReorder(dropped);
-  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -126,16 +120,17 @@ export function SetlistOrderList({
         sensors={sensors}
         modifiers={DRAG_MODIFIERS}
         collisionDetection={closestCenter}
-        onDragStart={(event: DragStartEvent) =>
-          setLift({ liftedId: String(event.active.id), targetId: null })
-        }
-        onDragOver={(event: DragOverEvent) =>
+        onDragStart={(event) => setLift({ liftedId: String(event.active.id), targetId: null })}
+        onDragOver={(event) =>
           setLift({
             liftedId: String(event.active.id),
             targetId: event.over === null ? null : String(event.over.id),
           })
         }
-        onDragEnd={dropLiftedRow}
+        onDragEnd={(event) => {
+          setLift(null);
+          drop(event);
+        }}
         onDragCancel={() => setLift(null)}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>

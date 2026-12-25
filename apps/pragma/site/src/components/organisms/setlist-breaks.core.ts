@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { placeIdAfter } from '@domain/running-order.core';
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { OrderRow } from './SetlistOrderList';
 
@@ -73,21 +74,21 @@ export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
   );
 }
 
-export function restoreBreakPlacement<TBreak extends PlacedBreak>(
-  current: readonly TBreak[],
-  remembered: readonly PlacedBreak[],
-  restoredSongIndex: number,
-): TBreak[] {
-  const rememberedSongsBefore = new Map(
-    remembered.map((setlistBreak) => [setlistBreak.id, setlistBreak.songsBefore]),
+export interface RemovedItem {
+  readonly id: string;
+  readonly precedingIds: readonly string[];
+}
+
+export function listIdsBefore(
+  shownIds: readonly string[],
+  itemId: string,
+  removedEarlier: readonly RemovedItem[],
+): string[] {
+  const allIds = removedEarlier.reduceRight<readonly string[]>(
+    (ids, { id, precedingIds }) => (ids.includes(id) ? ids : placeIdAfter(ids, id, precedingIds)),
+    shownIds,
   );
-  return current.map((setlistBreak) => {
-    const songsBefore = rememberedSongsBefore.get(setlistBreak.id);
-    if (songsBefore !== undefined) return { ...setlistBreak, songsBefore };
-    return setlistBreak.songsBefore > restoredSongIndex
-      ? { ...setlistBreak, songsBefore: setlistBreak.songsBefore + 1 }
-      : setlistBreak;
-  });
+  return allIds.slice(0, allIds.indexOf(itemId));
 }
 
 export function selectBreakTitle(label: string, unnamedTitle: string): string {

@@ -1,6 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 import { readStoredDeviceId } from '../device-id.utils';
 import { readDeviceId } from './push.queries';
 
@@ -24,7 +24,7 @@ async function fetchFollowedRunners(editionSlug: string) {
     param: { edition: editionSlug },
     query: { deviceId },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -36,7 +36,7 @@ async function sendFollowChange(editionSlug: string, variables: ToggleFollowVari
   const response = variables.isFollowing
     ? await api.api.follows[':edition'][':runner'].$delete(request)
     : await api.api.follows[':edition'][':runner'].$put(request);
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 

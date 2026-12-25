@@ -1,10 +1,12 @@
 import {
   hashKey,
+  MutationCache,
   QueryCache,
   QueryClient,
   type QueryCacheNotifyEvent,
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
+import { keepLaterChanges } from '@borso/shared/query-cache/later-changes';
 import { api } from './api.client';
 import { showAppBadge } from './app-badge.adapter';
 import { todayKeys } from './queries/today.queries';
@@ -20,6 +22,10 @@ function endSessionOn(failure: unknown): void {
 
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: endSessionOn }),
+  mutationCache: new MutationCache({
+    onError: (_error, _variables, _context, mutation, { client }) =>
+      keepLaterChanges(mutation, client),
+  }),
   defaultOptions: {
     queries: { staleTime: DEFAULT_STALE_TIME_MS, retry: 1 },
     mutations: { retry: 0 },

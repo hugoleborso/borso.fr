@@ -1,4 +1,3 @@
-import { SKETCH_TAIL_SECONDS } from '@domain/sketch.core';
 import { describe, expect, it } from 'vitest';
 import {
   buildClipDragAnnouncements,
@@ -14,6 +13,7 @@ import {
   selectNewClipOffsetSeconds,
   selectNextLanePosition,
   selectPlayedPassage,
+  keepOnTimeline,
 } from './sketch-timeline.core';
 
 const COMPOSITION = {
@@ -64,7 +64,8 @@ describe('projectSketchTimeline', () => {
         ],
       },
     ]);
-    expect(timeline.widthPixels).toBe((22 + SKETCH_TAIL_SECONDS) * PIXELS_PER_SECOND);
+    expect(timeline.ticks.at(-1)?.seconds).toBe(50);
+    expect(timeline.widthPixels).toBe(60 * PIXELS_PER_SECOND);
   });
 
   it('marks the ruler every ten seconds from 0:00 to the end of the tail', () => {
@@ -88,8 +89,8 @@ describe('selectDroppedClip', () => {
     });
   });
 
-  it('keeps the lane when dropped outside every lane, and stops at 0:00', () => {
-    expect(selectDroppedClip(clip, -40 * PIXELS_PER_SECOND, null)).toEqual({
+  it('stops at 0:00', () => {
+    expect(selectDroppedClip(clip, -40 * PIXELS_PER_SECOND, 'lane-a')).toEqual({
       laneId: 'lane-a',
       offsetSeconds: 0,
     });
@@ -223,5 +224,51 @@ describe('buildClipDragAnnouncements', () => {
   it('says nothing for a clip or a lane the sketch no longer holds', () => {
     expect(announcements.onDragStart({ active: { id: 'gone' } })).toBeUndefined();
     expect(announcements.onDragOver({ active: clip, over: { id: 'lane-gone' } })).toBeUndefined();
+  });
+});
+
+function boxFrom(left: number, top: number, width: number, height: number) {
+  return { left, top, width, height, right: left + width, bottom: top + height };
+}
+
+describe('keepOnTimeline', () => {
+  const still = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  const timeline = boxFrom(150, 150, 200, 130);
+  const clip = boxFrom(200, 180, 100, 40);
+
+  it.each([
+    ['follows the finger inside', { x: -20, y: 50 }, { x: -20, y: 50 }],
+    ['stops at the top', { x: 0, y: -98 }, { x: 0, y: -30 }],
+    ['stops at the bottom', { x: 0, y: 200 }, { x: 0, y: 60 }],
+    ['keeps 44 px in view on the left', { x: -300, y: 0 }, { x: -106, y: 0 }],
+    ['keeps 44 px in view on the right', { x: 300, y: 0 }, { x: 106, y: 0 }],
+  ])('%s', (_name, travel, kept) => {
+    expect(
+      keepOnTimeline({
+        transform: { ...still, ...travel },
+        activeNodeRect: clip,
+        scrollableAncestorRects: [timeline],
+      }),
+    ).toEqual({ ...still, ...kept });
+  });
+
+  it('keeps the whole of a clip narrower than 44 px in view', () => {
+    const narrow = boxFrom(200, 180, 16, 40);
+    const kept = keepOnTimeline({
+      transform: { ...still, x: 300 },
+      activeNodeRect: narrow,
+      scrollableAncestorRects: [timeline],
+    });
+    expect(kept.x).toBe(134);
+  });
+
+  it.each([
+    ['clip', null, [timeline]],
+    ['timeline', clip, []],
+  ])('leaves the drag alone before the %s is measured', (_name, activeNodeRect, rects) => {
+    const far = { ...still, x: 500, y: 500 };
+    expect(
+      keepOnTimeline({ transform: far, activeNodeRect, scrollableAncestorRects: rects }),
+    ).toEqual(far);
   });
 });

@@ -10,6 +10,7 @@ triggers:
     - 'web clients require https redirect URIs'
     - 'is not linked to resource'
     - 'token not found'
+    - '"redirect":true,"url"'
 ---
 
 # Better Auth 1.7 differs from the servers it replaced
@@ -42,6 +43,12 @@ Each point below was measured by an agent of that pull request and logged in
   defaults, a refresh token carrying a resource answered `invalid_target`
   `client ... is not linked to resource(s)`, with or without a `resource`
   parameter.
+- **`/oauth/authorize` answers Node's `fetch` with JSON and not a redirect.**
+  `fetch` sends `sec-fetch-mode: cors`, so the answer is a 200 with
+  `{"redirect":true,"url":…}` and no `location`, where `curl` gets a 302. The
+  provider redirects only for `navigate` or an `accept` with `text/html`
+  (`authorize-*.mjs`, measured on Mois des darons on 2026-12-24). A script
+  reads `url` from the body.
 - **The code exchange reads the consent session by id.** Deleting the owner's
   `auth_session` once consent returns made 15 talos back-e2e tests answer 400
   at the exchange.

@@ -1,15 +1,6 @@
 /** @Feature instruments */
 
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { closestCenter, DndContext } from '@dnd-kit/core';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
@@ -23,13 +14,13 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { Icon } from '../atoms/Icon';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
+import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
+import { useDroppedOrder } from '../molecules/shown-drop.hook';
+import { arrangeByIds } from '../molecules/energy-curve.utils';
 import { ListRow } from '../molecules/ListRow';
 import { restrictToVerticalAxis } from './setlist-editor.utils';
 
 const DRAG_MODIFIERS = [restrictToVerticalAxis];
-const DRAG_ACTIVATION_DISTANCE_PX = 6;
-const DRAG_TOUCH_DELAY_MS = 200;
-const DRAG_TOUCH_TOLERANCE_PX = 8;
 const ROW_OPENING_BUTTON_CLASS = 'min-w-0 flex-1 gap-2.5 after:absolute after:inset-0';
 
 export interface InstrumentListRow {
@@ -105,38 +96,23 @@ export function InstrumentsList({
   onReorder,
   ...rowProps
 }: InstrumentsListProps): JSX.Element {
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: DRAG_TOUCH_DELAY_MS, tolerance: DRAG_TOUCH_TOLERANCE_PX },
-    }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
-  const commitDragReorder = (event: DragEndEvent): void => {
-    const { active, over } = event;
-    if (over === null || active.id === over.id) return;
-    const ordered = rows.map((row) => row.id);
-    const fromIndex = ordered.indexOf(String(active.id));
-    const toIndex = ordered.indexOf(String(over.id));
-    if (fromIndex === -1 || toIndex === -1) return;
-    const next = [...ordered];
-    const [moved] = next.splice(fromIndex, 1);
-    if (moved === undefined) return;
-    next.splice(toIndex, 0, moved);
-    onReorder(next);
-  };
+  const { shownIds, drop } = useDroppedOrder(
+    rows.map((row) => row.id),
+    onReorder,
+  );
 
   return (
     <DndContext
       sensors={sensors}
       modifiers={DRAG_MODIFIERS}
       collisionDetection={closestCenter}
-      onDragEnd={commitDragReorder}
+      onDragEnd={drop}
     >
-      <SortableContext items={rows.map((row) => row.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={shownIds} strategy={verticalListSortingStrategy}>
         <ul className="flex flex-col gap-1.5" aria-label={listLabel}>
-          {rows.map((row) => (
+          {arrangeByIds(rows, shownIds).map((row) => (
             <InstrumentRow key={row.id} row={row} {...rowProps} />
           ))}
         </ul>

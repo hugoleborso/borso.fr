@@ -3,7 +3,7 @@ import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
 import { didClaimSongWithin } from '../songs/songs.service';
-import { arrangeReorder, arrangeSongAt } from './setlist-break.core';
+import { arrangeReorder, arrangeReturnedSong, type SongPlace } from './setlist-break.core';
 import {
   deleteEntryWithin,
   type EntryInsertShape,
@@ -63,10 +63,10 @@ async function appendEntriesOnceWithin(
 async function placeEntryWithin(
   executor: DatabaseExecutor,
   entry: SetlistEntryRow,
-  index: number,
+  place: SongPlace,
 ): Promise<SetlistEntryRow> {
   const runningOrder = await listItemsWithin(executor, entry.setlistId);
-  const orderedIds = arrangeSongAt(runningOrder, entry.id, index);
+  const orderedIds = arrangeReturnedSong(runningOrder, entry.id, place);
   await writeItemOrderWithin(executor, runningOrder, orderedIds);
   return { ...entry, position: orderedIds.indexOf(entry.id) };
 }
@@ -82,7 +82,7 @@ export async function appendEntry(
   actor: WriteActor,
 ): Promise<AppendEntryOutcome> {
   addWideEventFields({ 'setlist.id': setlistId, 'song.id': input.songId });
-  const { index, ...newEntry } = input;
+  const { index, precedingIds, ...newEntry } = input;
   const { outcome, hasNewEntry } = await runInOneSetlistTransaction(
     async (executor): Promise<{ outcome: AppendEntryOutcome; hasNewEntry: boolean }> => {
       const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
@@ -92,8 +92,9 @@ export async function appendEntry(
       if (appended === null || entry === undefined) {
         return { outcome: { kind: 'id-taken' }, hasNewEntry: false };
       }
-      const isPlacedAtTheEnd = index === undefined || !appended.hasNewEntry;
-      const placed = isPlacedAtTheEnd ? entry : await placeEntryWithin(executor, entry, index);
+      const place = precedingIds ?? index;
+      const isPlacedAtTheEnd = place === undefined || !appended.hasNewEntry;
+      const placed = isPlacedAtTheEnd ? entry : await placeEntryWithin(executor, entry, place);
       return { outcome: { kind: 'ok', entry: placed }, hasNewEntry: appended.hasNewEntry };
     },
   );

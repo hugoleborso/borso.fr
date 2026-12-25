@@ -4,10 +4,10 @@ import {
   interleaveBreaks,
   isBreakLine,
   isSubmitKey,
+  listIdsBefore,
   listItemIds,
   type PlacedBreak,
   recountSongsBefore,
-  restoreBreakPlacement,
   selectBreakTitle,
   selectChangedLabel,
   selectInsertedBreakPosition,
@@ -162,28 +162,27 @@ describe('listItemIds', () => {
   });
 });
 
-describe('restoreBreakPlacement', () => {
-  const RESTORED_SONG_INDEX = 1;
-
-  it('puts a break the removal moved back where it stood before the removal', () => {
-    const afterRemoval = { ...INTERMISSION, songsBefore: 1 };
-
-    expect(restoreBreakPlacement([afterRemoval], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([
-      INTERMISSION,
-    ]);
-  });
-
-  it('moves a break added after the removed song one song later, and keeps one added before it', () => {
-    const addedAfter = { ...TUNING, songsBefore: 2 };
-    const addedBefore = { ...OPENING, songsBefore: 1 };
-
-    expect(
-      restoreBreakPlacement([addedBefore, addedAfter], [INTERMISSION], RESTORED_SONG_INDEX),
-    ).toEqual([addedBefore, { ...addedAfter, songsBefore: 3 }]);
-  });
-
-  it('drops a remembered break deleted before the undo', () => {
-    expect(restoreBreakPlacement([], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([]);
+describe('listIdsBefore', () => {
+  it.each([
+    ['nothing removed before', ['a', 'b', 'c'], [], ['a']],
+    ['the song before it already removed', ['b', 'c'], [{ id: 'a', precedingIds: [] }], ['a']],
+    [
+      'two songs before it already removed, the first one first',
+      ['b', 'c'],
+      [
+        { id: 'z', precedingIds: [] },
+        { id: 'a', precedingIds: ['z'] },
+      ],
+      ['z', 'a'],
+    ],
+    [
+      'a refused song moved since its removal',
+      ['b', 'c', 'a'],
+      [{ id: 'a', precedingIds: [] }],
+      [],
+    ],
+  ])('lists what stood before a song, with %s', (_name, shownIds, removedEarlier, before) => {
+    expect(listIdsBefore(shownIds, 'b', removedEarlier)).toEqual(before);
   });
 });
 

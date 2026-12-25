@@ -80,9 +80,9 @@ export function FeedBoard({
   return (
     <PageBody>
       <PageHeader title={t('screen.feed')} />
-      <div className="flex flex-col lg:grid lg:auto-rows-[5.5rem] lg:grid-flow-dense lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
+      <ul className="flex flex-col lg:grid lg:auto-rows-[5.5rem] lg:grid-flow-dense lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
         {groupByDay(successes).map(({ day, successes: declared }) => (
-          <section key={day} aria-labelledby={day} className="lg:contents">
+          <li key={day} aria-labelledby={day} className="lg:contents">
             <h2
               id={day}
               className="sticky top-0 z-10 bg-ink px-5 py-2.5 text-[0.9375rem] font-bold text-paper lg:sr-only"
@@ -105,9 +105,9 @@ export function FeedBoard({
                 );
               })}
             </ul>
-          </section>
+          </li>
         ))}
-      </div>
+      </ul>
       {opened === null ? null : (
         <ProofSheet
           success={opened}

@@ -1,7 +1,7 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PushBellAction, PushLocale } from '../../components/organisms/push-permission.core';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 import { readOrCreateDeviceId, readStoredDeviceId } from '../device-id.utils';
 import { subscribeBrowserToPush } from '../push-subscription.adapter';
 
@@ -26,7 +26,7 @@ export function readKnownDeviceId(): string | null {
 
 async function fetchPublicKey(): Promise<string> {
   const response = await api.api.push['public-key'].$get();
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return (await response.json()).publicKey;
 }
 
@@ -37,8 +37,7 @@ export function useDeviceSubscription(deviceId: string | null) {
       const response = await api.api.push.subscriptions[':deviceId'].$get({
         param: { deviceId: deviceId ?? '' },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: deviceId !== null,
@@ -47,7 +46,7 @@ export function useDeviceSubscription(deviceId: string | null) {
 
 async function removeDevice(deviceId: string) {
   const response = await api.api.push.subscriptions[':deviceId'].$delete({ param: { deviceId } });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -65,7 +64,7 @@ async function saveDevice(
       ...(wantsShotgunOpening === null ? {} : { wantsShotgunOpening }),
     },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 

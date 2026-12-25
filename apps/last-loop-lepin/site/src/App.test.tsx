@@ -8,7 +8,6 @@ import { i18next } from './i18n/i18n';
 vi.mock('./lib/api', () => ({
   api: {},
   apiUrl: (pathname: string) => pathname,
-  ApiError: class ApiError extends Error {},
 }));
 
 vi.mock('./lib/queries/editions', () => ({

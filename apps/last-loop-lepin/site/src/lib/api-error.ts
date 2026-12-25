@@ -8,3 +8,10 @@ export class ApiError extends Error {
     super(`API ${status}`);
   }
 }
+
+export async function readApiError(response: {
+  readonly status: number;
+  readonly json: () => Promise<unknown>;
+}): Promise<ApiError> {
+  return new ApiError(response.status, await response.json().catch(() => null));
+}

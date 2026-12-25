@@ -1,5 +1,7 @@
 /** @Feature sketches */
 
+import { clamp } from '../../lib/clamp.utils';
+import type { Modifier } from '@dnd-kit/core';
 import { selectTimelineLengthSeconds, snapOffsetSeconds } from '@domain/sketch.core';
 import { formatDuration } from '../../components/molecules/song-duration.utils';
 import type { SketchClipShape, SketchShape } from '../../lib/queries/sketch-cache.core';
@@ -7,6 +9,7 @@ import { DETAIL_SEPARATOR, formatPassageRange } from '../inspirations/inspiratio
 
 export const PIXELS_PER_SECOND = 8;
 export const RULER_TICK_SECONDS = 10;
+export const HELD_CLIP_SHOWN_PIXELS = 44;
 export const TAP_AFTER_DRAG_MILLISECONDS = 400;
 
 export interface PassageSource {
@@ -83,8 +86,10 @@ export function projectSketchTimeline(
     const passage = passageById.get(clip.inspirationId);
     return passage === undefined ? [] : [projectClip(clip, passage)];
   });
-  const lengthSeconds = selectTimelineLengthSeconds(
-    clips.map((clip) => clip.offsetSeconds + clip.widthPixels / PIXELS_PER_SECOND),
+  const ticks = listTicks(
+    selectTimelineLengthSeconds(
+      clips.map((clip) => clip.offsetSeconds + clip.widthPixels / PIXELS_PER_SECOND),
+    ),
   );
   return {
     lanes: sketch.lanes.map((lane) => ({
@@ -92,17 +97,16 @@ export function projectSketchTimeline(
       name: lane.name,
       clips: clips.filter((clip) => clip.laneId === lane.id),
     })),
-    ticks: listTicks(lengthSeconds),
-    widthPixels: toPixels(lengthSeconds),
+    ticks,
+    widthPixels: toPixels(ticks.length * RULER_TICK_SECONDS),
   };
 }
 
 export function selectDroppedClip(
   clip: ClipPosition,
   deltaXPixels: number,
-  overLaneId: string | null,
+  laneId: string,
 ): ClipPosition | null {
-  const laneId = overLaneId ?? clip.laneId;
   const offsetSeconds = snapOffsetSeconds(clip.offsetSeconds + deltaXPixels / PIXELS_PER_SECOND);
   if (laneId === clip.laneId && offsetSeconds === clip.offsetSeconds) return null;
   return { laneId, offsetSeconds };
@@ -226,5 +230,23 @@ export function buildClipDragAnnouncements(
         : announce('sketch.drag.over', active.id, over.id),
     onDragEnd: ({ active, over }) => announce('sketch.drag.dropped', active.id, over?.id ?? null),
     onDragCancel: ({ active }) => announce('sketch.drag.cancelled', active.id, null),
+  };
+}
+
+// @FollowsBlueprint core-decision
+export function keepOnTimeline({
+  transform,
+  activeNodeRect: clip,
+  scrollableAncestorRects: [timeline],
+}: Pick<
+  Parameters<Modifier>[0],
+  'transform' | 'activeNodeRect' | 'scrollableAncestorRects'
+>): ReturnType<Modifier> {
+  if (clip === null || timeline === undefined) return transform;
+  const shown = Math.min(clip.width, HELD_CLIP_SHOWN_PIXELS);
+  return {
+    ...transform,
+    x: clamp(transform.x, timeline.left + shown - clip.right, timeline.right - shown - clip.left),
+    y: clamp(transform.y, timeline.top - clip.top, timeline.bottom - clip.bottom),
   };
 }

@@ -1,6 +1,6 @@
 import type { FocusItem } from '@domain/focus.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
 import { FOCUS_SAVED_TOAST } from './mutation-toasts.core';
 import { nameFocus } from './named-texts.core';
@@ -49,13 +49,7 @@ export function useReplaceFocus() {
   return useMutation({
     mutationFn: async (variables: { items: FocusItem[] }) => {
       const response = await api.api.focus.$put({ json: variables });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `focus ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'focus');
       return await response.json();
     },
     onSuccess: (savedFocus) => {

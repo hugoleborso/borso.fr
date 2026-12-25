@@ -35,7 +35,8 @@ export const SCROLL_SCAN = `(() => {
     { name: 'sideways', key: 'X', content: 'scrollWidth', view: 'clientWidth', start: 'left', end: 'right', length: 'width' },
   ];
   const measureRows = (list, axis) => {
-    const boxes = [...list.children].map((row) => row.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+    const rowsOf = (row) => (getComputedStyle(row).display === 'contents' ? [...row.children].flatMap(rowsOf) : [row]);
+    const boxes = [...list.children].flatMap(rowsOf).map((row) => row.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
     if ([...list.children].some((row) => Number(row.getAttribute('aria-setsize')) > list.children.length)) return list.getBoundingClientRect()[axis.length];
     return boxes.length < 2 ? 0 : Math.max(...boxes.map((box) => box[axis.end])) - Math.min(...boxes.map((box) => box[axis.start]));
   };

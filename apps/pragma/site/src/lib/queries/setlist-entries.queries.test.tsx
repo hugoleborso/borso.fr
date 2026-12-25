@@ -65,7 +65,7 @@ describe('useRestoreSetlistEntry', () => {
     const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
 
     slot
-      .read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 1 })
+      .read()({ setlistId: SETLIST_ID, entry: REMOVED, precedingIds: ['a'] })
       .catch(() => undefined);
     await flushMicrotasks();
     expect(readOrder(queryClient)).toEqual(['a', 'removed', 'c']);
@@ -76,7 +76,7 @@ describe('useRestoreSetlistEntry', () => {
     expect(stub.calls).toHaveLength(1);
     expect(await stub.calls[0]?.clone().json()).toEqual({
       id: 'removed',
-      index: 1,
+      precedingIds: ['a'],
       songId: 'song-removed',
       energy: 3,
       keyOverride: 'Am',
@@ -98,7 +98,7 @@ describe('useRestoreSetlistEntry', () => {
     const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
 
     await slot
-      .read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 0 })
+      .read()({ setlistId: SETLIST_ID, entry: REMOVED, precedingIds: [] })
       .catch(() => undefined);
     await flushMicrotasks();
 

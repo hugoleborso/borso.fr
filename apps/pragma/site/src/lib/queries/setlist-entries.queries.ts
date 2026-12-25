@@ -16,7 +16,7 @@ import {
   buildEntryBatch,
   buildRestoredEntry,
   type EntriesCache,
-  insertEntryAt,
+  insertEntryAfter,
   type MinimalSetlistEntry,
   removeEntryById,
   reorderEntriesByIds,
@@ -219,7 +219,7 @@ export function useDeleteSetlistEntry() {
 export interface RestoreSetlistEntryVariables {
   readonly setlistId: string;
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
+  readonly precedingIds: readonly string[];
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -232,7 +232,7 @@ export function useRestoreSetlistEntry() {
       const { entry } = variables;
       const response = await api.api.setlists[':id'].entries.$post({
         param: { id: variables.setlistId },
-        json: buildRestoredEntry(entry, variables.index),
+        json: buildRestoredEntry(entry, variables.precedingIds),
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
@@ -247,7 +247,7 @@ export function useRestoreSetlistEntry() {
         writeKeepingStaleness<EntriesCache>(
           queryClient,
           key,
-          insertEntryAt(previous, variables.entry, variables.index),
+          insertEntryAfter(previous, variables.entry, variables.precedingIds),
         );
       }
       return { previous };
@@ -260,7 +260,7 @@ export function useRestoreSetlistEntry() {
         (cache) =>
           cache === undefined
             ? cache
-            : settleRestoredEntry(cache, variables.entry.id, data.restored, variables.index),
+            : settleRestoredEntry(cache, variables.entry.id, data.restored),
       );
     },
   });

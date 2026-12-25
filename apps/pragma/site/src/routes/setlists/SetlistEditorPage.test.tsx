@@ -124,6 +124,39 @@ describe('the setlist editor page', () => {
     );
   });
 
+  it('puts a song back after the one before it, whose removal was refused meanwhile', async () => {
+    const refusal = deferred<Response>();
+    const restored = vi.fn();
+    stubSetlistApi(async (write) => {
+      if (write.method === 'POST') restored(await write.clone().json());
+      if (write.method === 'POST') return jsonResponse({ entry: ENTRIES[1] }, 201);
+      const isFirstSong = write.url.endsWith(ENTRIES[0]?.id ?? '');
+      return isFirstSong ? await refusal.promise : jsonResponse({ ok: true });
+    });
+    renderEditorPage();
+    for (const title of ['Take Five', 'So What']) {
+      fireEvent.click(await screen.findByRole('button', { name: `More for ${title}` }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from the setlist' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: `More for ${title}` })).toBeNull(),
+      );
+    }
+    refusal.resolve(jsonResponse({ error: 'refused' }, 409));
+    await screen.findByRole('button', { name: 'More for Take Five' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(restored).toHaveBeenCalled());
+
+    expect(restored).toHaveBeenCalledWith(
+      expect.objectContaining({ precedingIds: [ENTRIES[0]?.id] }),
+    );
+    expect(
+      screen
+        .getAllByRole('button', { name: /^More for/u })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['More for Take Five', 'More for So What']);
+  });
+
   it('copies the running order with each key, and says so', async () => {
     const writeText = stubClipboard(vi.fn().mockResolvedValue(undefined));
     stubSetlistApi();

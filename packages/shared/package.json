@@ -27,6 +27,7 @@
     "./observability/thrown-value": "./observability/thrown-value.core.ts",
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
+    "./query-cache/later-changes": "./query-cache/later-changes.setup.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {
@@ -50,6 +51,7 @@
     "@sentry/aws-serverless": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@types/node": "catalog:",
     "@types/web-push": "catalog:",
     "@vitest/coverage-v8": "catalog:",

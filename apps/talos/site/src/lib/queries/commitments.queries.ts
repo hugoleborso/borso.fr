@@ -1,7 +1,8 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import { removeByPath } from './cache-updates.core';
 import { COMMITMENT_DELETED_TOAST } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
@@ -16,24 +17,6 @@ export const commitmentKeys = {
 };
 
 type CommitmentsResponse = InferResponseType<typeof api.api.commitments.$get, 200>;
-
-interface CommitmentCacheSnapshot {
-  readonly previousList: CommitmentsResponse | undefined;
-}
-
-async function overlayCommitmentRemoval(
-  queryClient: QueryClient,
-  path: string,
-): Promise<CommitmentCacheSnapshot> {
-  const listKey = commitmentKeys.open();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  const previousList = queryClient.getQueryData<CommitmentsResponse>(listKey);
-  queryClient.setQueryData<CommitmentsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return { items: removeByPath(old.items, path) };
-  });
-  return { previousList };
-}
 
 // @FollowsBlueprint query-module
 export function useOpenCommitments() {
@@ -60,16 +43,18 @@ export function useDeleteCommitment() {
       const response = await api.api.commitments[':path{.+}'].$delete({
         param: { path: variables.path },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `commitment deletion ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'commitment deletion');
       return await response.json();
     },
-    onMutate: async (variables) => await overlayCommitmentRemoval(queryClient, variables.path),
+    onMutate: async (variables) => {
+      const listKey = commitmentKeys.open();
+      return await writeOverSnapshot(queryClient, [listKey], () => {
+        queryClient.setQueryData<CommitmentsResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: removeByPath(old.items, variables.path) };
+        });
+      });
+    },
     onSuccess: () => {
       toasts.confirm(COMMITMENT_DELETED_TOAST);
       void queryClient.invalidateQueries({ queryKey: todayKeys.overview() });
@@ -77,9 +62,7 @@ export function useDeleteCommitment() {
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'commitments.delete.error');
       const isAlreadyGone = failure instanceof ApiError && failure.status === HTTP_NOT_FOUND;
-      if (!isAlreadyGone && snapshot?.previousList !== undefined) {
-        queryClient.setQueryData(commitmentKeys.open(), snapshot.previousList);
-      }
+      if (!isAlreadyGone) restoreCaches(queryClient, snapshot);
     },
   });
 }

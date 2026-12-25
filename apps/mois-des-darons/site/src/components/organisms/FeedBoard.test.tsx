@@ -64,6 +64,15 @@ afterEach(() => {
 
 // @FollowsBlueprint test-component-render
 describe('FeedBoard', () => {
+  it('draws the successes of every day in one list, the only thing that may scroll', () => {
+    const earlier = { ...SUCCESS, id: 's0', declaredAt: '2027-01-16T10:00:00.000Z' };
+    renderFeed({ successes: [SUCCESS, earlier] });
+
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+    const [feed] = screen.getAllByRole('list');
+    expect(feed?.children).toHaveLength(2);
+  });
+
   it('offers the refusal to an admin alone', async () => {
     renderFeed({});
     expect(screen.queryByRole('button')).toBeNull();

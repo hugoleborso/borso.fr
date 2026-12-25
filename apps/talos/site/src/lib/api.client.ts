@@ -34,3 +34,11 @@ export async function readFailureBody(response: {
 }): Promise<unknown> {
   return await response.json().catch(() => null);
 }
+
+export async function readApiError(
+  response: { readonly status: number; readonly json: () => Promise<unknown> },
+  label: string,
+): Promise<ApiError> {
+  const { status } = response;
+  return new ApiError(status, `${label} ${status}`, await readFailureBody(response));
+}
