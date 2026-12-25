@@ -165,6 +165,22 @@ describe('listTokenUtilityCandidates', () => {
     ).toEqual(['!rounded-pill', 'border-t-rule', 'hover:bg-surface', 'shadow-leaf', 'text-meta']);
   });
 
+  it('leaves out the box a resize observer measures, and no class of the same name', () => {
+    expect(listTokenUtilityCandidates("observe(header, { box: 'border-box' });")).toEqual([]);
+    expect(
+      listTokenUtilityCandidates("a({ box: 'border-box' }); b({ box: 'border-box' }, 'bg-paper')"),
+    ).toEqual(['bg-paper']);
+    for (const classes of [
+      "='border-box'",
+      "={'border-box'}",
+      "('border-box')",
+      "[ 'border-box' ]",
+    ]) {
+      expect(listTokenUtilityCandidates(classes)).toEqual(['border-box']);
+    }
+    expect(listTokenUtilityCandidates("('flex border-box')")).toEqual(['border-box']);
+  });
+
   it('reads gradient stops only in a source that draws a gradient', () => {
     expect(listTokenUtilityCandidates("const filters = ['to-learn', 'from-sm', 'via-x'];")).toEqual(
       [],

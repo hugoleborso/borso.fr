@@ -52,6 +52,17 @@
   }
 }
 
+@custom-variant header-scrolls-away {
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    @slot;
+  }
+  @media (width < 64rem) {
+    html[data-tall-header] & {
+      @slot;
+    }
+  }
+}
+
 @custom-variant phone-landscape {
   @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
     @slot;
@@ -239,6 +250,12 @@
 
   @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
     :root {
+      --below-page-header: var(--failure-notice-height, 0px);
+    }
+  }
+
+  @media (width < 64rem) {
+    :root[data-tall-header] {
       --below-page-header: var(--failure-notice-height, 0px);
     }
   }

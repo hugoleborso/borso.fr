@@ -6,6 +6,7 @@ import {
   reserveRoomForFailureNotice,
   reserveRoomForPageHeader,
   reserveRoomForSceneNotice,
+  TALL_HEADER_ATTRIBUTE,
 } from './page-header-room.adapter';
 
 const HEADER_HEIGHT = 132;
@@ -24,6 +25,7 @@ function readRoom(): string {
 describe('reserveRoomForPageHeader', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     document.body.replaceChildren();
     document.documentElement.style.removeProperty(HEADER_HEIGHT_PROPERTY);
   });
@@ -37,21 +39,23 @@ describe('reserveRoomForPageHeader', () => {
     expect(readRoom()).toBe('');
   });
 
-  it('follows the header when it grows, and frees the room once it leaves', () => {
+  it('follows the header when it grows, by its padding alone too, and frees the room once it leaves', () => {
     const resizeCallbacks: (() => void)[] = [];
     const disconnect = vi.fn();
+    const observe = vi.fn();
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
           resizeCallbacks.push(callback);
         }
-        observe = vi.fn();
+        observe = observe;
         disconnect = disconnect;
       },
     );
     const header = headerOfHeight(HEADER_HEIGHT);
     const release = reserveRoomForPageHeader(header);
+    expect(observe).toHaveBeenCalledWith(header, { box: 'border-box' });
 
     header.getBoundingClientRect = () => DOMRect.fromRect({ height: HEADER_HEIGHT + 40 });
     for (const callback of resizeCallbacks) callback();
@@ -83,6 +87,40 @@ describe('reserveRoomForPageHeader', () => {
     expect(document.documentElement.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
     release?.();
     expect(scene.style.getPropertyValue(NOTICE_HEIGHT_PROPERTY)).toBe('');
+  });
+
+  it('lets a header that leaves the list no room scroll away, but not while one types in it', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const page = document.documentElement;
+    let screenHeight = 568;
+    vi.spyOn(page, 'clientHeight', 'get').mockImplementation(() => screenHeight);
+    const isScrolledAway = (): boolean => page.hasAttribute(TALL_HEADER_ATTRIBUTE);
+    const resizeTo = (height: number): void => {
+      screenHeight = height;
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    const header = headerOfHeight(300);
+    const field = document.createElement('input');
+    header.append(field);
+    const release = reserveRoomForPageHeader(header);
+    expect(isScrolledAway()).toBe(false);
+    const releaseNotice = reserveRoomForFailureNotice(headerOfHeight(57));
+    expect(isScrolledAway()).toBe(true);
+    releaseNotice?.();
+    expect(isScrolledAway()).toBe(false);
+
+    field.focus();
+    resizeTo(300);
+    expect(isScrolledAway()).toBe(false);
+    field.blur();
+    resizeTo(301);
+    expect(isScrolledAway()).toBe(true);
+
+    release?.();
+    expect(isScrolledAway()).toBe(false);
+    resizeTo(200);
+    expect(readRoom()).toBe('');
   });
 
   it('keeps no room for a header that is on no page', () => {
