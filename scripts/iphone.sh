@@ -21,6 +21,9 @@
 #   eval <js expression>         its value is written in run.log
 #   shot <name>                  the whole screen, Safari's bars included
 #
+# `open` measures where the page sits on the glass, so to tap sideways, rotate first
+# and open after.
+#
 # A step that fails leaves failed-step-<n>.png, the steps after it still run, and
 # the script exits 1.
 #

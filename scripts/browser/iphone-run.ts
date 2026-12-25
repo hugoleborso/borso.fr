@@ -143,7 +143,15 @@ async function closeSafariTip(): Promise<void> {
   );
 }
 
+async function calibrateTapsOffThePage(): Promise<void> {
+  await call('POST', `${session}/execute/sync`, {
+    script: 'mobile: calibrateWebToRealCoordinatesTranslation',
+    args: [],
+  });
+}
+
 async function open(url: string): Promise<void> {
+  await calibrateTapsOffThePage();
   await call('POST', `${session}/url`, { url });
   await pause(SETTLE_MILLISECONDS);
   await closeSafariTip();
