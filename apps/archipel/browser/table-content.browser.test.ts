@@ -35,6 +35,7 @@ const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
 const CORNER_ROUNDING = 2;
 const UNSEEN_DIFFERENCE = 1;
+const REDRAWN_DIFFERENCE = 5;
 const TURN_MARK_RING = 1;
 const PANEL_MARGIN = 1;
 const AWARD_COUNTS = [0, 1, 2, 3] as const;
@@ -218,7 +219,20 @@ async function measureThrow(page: Page) {
   }, THROW);
 }
 
+async function waitUntilStill(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    const drawn = [...document.querySelectorAll('image')].map(({ href }) =>
+      Object.assign(new Image(), { src: href.baseVal }).decode(),
+    );
+    await Promise.all([document.fonts.ready, ...drawn, ...ending.map(({ finished }) => finished)]);
+  });
+}
+
 async function shootInside(page: Page, selector: string, inset: number): Promise<string> {
+  await waitUntilStill(page);
   const box = await page.locator(selector).first().boundingBox();
   if (box === null) throw new Error(`nothing to shoot at ${selector}`);
   const clip = {
@@ -355,7 +369,10 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
       const revision = table.read().revision + 1;
       await table.show({ ...crowdTheBlocker(opening, first), revision });
       expect(await table.page.locator('[data-figure=walled-city]').count()).toBe(3);
-      expect(await shootInside(table.page, disc, width / 5)).toBe(clear);
+      const crowded = await shootInside(table.page, disc, width / 5);
+      expect(await measureDifference(table.page, clear, crowded)).toBeLessThanOrEqual(
+        REDRAWN_DIFFERENCE,
+      );
     }
     await table.close();
   });

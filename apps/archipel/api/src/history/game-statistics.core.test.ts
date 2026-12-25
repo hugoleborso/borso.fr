@@ -6,7 +6,7 @@ import { readCount } from '@domain/rules/hand.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { countVictoryPoints } from '@domain/rules/victory.core';
 import { describe, expect, it } from 'vitest';
-import { makeBotSettings, playBotGame } from '../bots/bot-game.test-utils';
+import { type BotGame, makeBotSettings, playBotGameShowing } from '../bots/bot-game.test-utils';
 import {
   computeGameStatistics,
   countDice,
@@ -17,24 +17,46 @@ import {
   listNewMoments,
 } from './game-statistics.core';
 
+function countHeldAwards({ final }: BotGame): number {
+  return Object.values(final.awards).filter((holder) => holder !== null).length;
+}
+
+function hasEverHeldAnAward({ initial, records }: BotGame): boolean {
+  let state = initial;
+  return records.some((record) => {
+    state = reduceAll(state, [record]);
+    return state.awards.longestRoad !== null || state.awards.largestArmy !== null;
+  });
+}
+
+function hasPlayed(game: BotGame, type: ActionRecord['action']['type']): boolean {
+  return game.records.some(({ action }) => action.type === type);
+}
+
 const SETTINGS = makeBotSettings({ seatCount: 3, pointTarget: 6 });
-const GAME = playBotGame({
-  settings: SETTINGS,
-  profiles: [{ level: 'casual', style: 'builder' }],
-  seed: 1,
-  recordBudget: 2000,
-});
+const GAME = playBotGameShowing(
+  {
+    settings: SETTINGS,
+    profiles: [{ level: 'casual', style: 'builder' }],
+    seed: 1,
+    recordBudget: 2000,
+  },
+  (game) => !hasEverHeldAnAward(game) && hasPlayed(game, 'trade-with-bank'),
+);
 
 const LONG_SETTINGS = makeBotSettings({ seatCount: 4, pointTarget: 10 });
-const LONG_GAME = playBotGame({
-  settings: LONG_SETTINGS,
-  profiles: [
-    { level: 'casual', style: 'merchant' },
-    { level: 'casual', style: 'builder' },
-  ],
-  seed: 9,
-  recordBudget: 4000,
-});
+const LONG_GAME = playBotGameShowing(
+  {
+    settings: LONG_SETTINGS,
+    profiles: [
+      { level: 'casual', style: 'merchant' },
+      { level: 'casual', style: 'builder' },
+    ],
+    seed: 9,
+    recordBudget: 4000,
+  },
+  (game) => countHeldAwards(game) === 2 && hasPlayed(game, 'discard'),
+);
 
 function readShortStatistics() {
   return computeGameStatistics(SETTINGS, GAME.records);
