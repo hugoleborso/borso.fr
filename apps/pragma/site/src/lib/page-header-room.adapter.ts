@@ -1,21 +1,57 @@
 /** @Feature shell */
 
+import { hasRoomForList } from './page-header-room.utils';
+import { followWholeScreenHeight } from './whole-screen.adapter';
+
 export const HEADER_HEIGHT_PROPERTY = '--page-header-height';
+export const NOTICE_HEIGHT_PROPERTY = '--failure-notice-height';
+export const TALL_HEADER_ATTRIBUTE = 'data-tall-header';
+
+type RoomKeeper = (element: HTMLElement | null) => (() => void) | undefined;
+
+const PAGE = 'html';
+const SCENE_OR_PAGE = 'dialog, html';
+const readScreenHeight = followWholeScreenHeight();
+
+function readHeight(property: string): number {
+  return Number.parseFloat(document.documentElement.style.getPropertyValue(property)) || 0;
+}
+
+function markTallHeader(): void {
+  const hasRoom = hasRoomForList({
+    headerHeight: readHeight(HEADER_HEIGHT_PROPERTY),
+    noticeHeight: readHeight(NOTICE_HEIGHT_PROPERTY),
+    screenHeight: readScreenHeight(),
+  });
+  document.documentElement.toggleAttribute(TALL_HEADER_ATTRIBUTE, !hasRoom);
+}
+
+function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
+  return (element) => {
+    if (element === null) return undefined;
+    const holder = element.closest<HTMLElement>(holderSelector);
+    if (holder === null) return undefined;
+    const { style } = holder;
+    const writeHeight = (): void => {
+      style.setProperty(property, `${element.getBoundingClientRect().height}px`);
+      markTallHeader();
+    };
+    writeHeight();
+    const canObserve = typeof window.ResizeObserver === 'function';
+    const observer = canObserve ? new ResizeObserver(writeHeight) : null;
+    observer?.observe(element, { box: 'border-box' });
+    window.addEventListener('resize', writeHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', writeHeight);
+      style.removeProperty(property);
+      markTallHeader();
+    };
+  };
+}
 
 /** @DependsOnExternal browser-resize-observer */
 // @FollowsBlueprint ref-callback-browser-api
-export function reserveRoomForPageHeader(header: HTMLElement | null): (() => void) | undefined {
-  if (header === null) return undefined;
-  const rootStyle = header.ownerDocument.documentElement.style;
-  const writeHeight = (): void => {
-    rootStyle.setProperty(HEADER_HEIGHT_PROPERTY, `${header.getBoundingClientRect().height}px`);
-  };
-  writeHeight();
-  const canObserve = typeof window.ResizeObserver === 'function';
-  const observer = canObserve ? new ResizeObserver(writeHeight) : null;
-  observer?.observe(header);
-  return () => {
-    observer?.disconnect();
-    rootStyle.removeProperty(HEADER_HEIGHT_PROPERTY);
-  };
-}
+export const reserveRoomForPageHeader = keepRoomIn(HEADER_HEIGHT_PROPERTY, PAGE);
+export const reserveRoomForFailureNotice = keepRoomIn(NOTICE_HEIGHT_PROPERTY, PAGE);
+export const reserveRoomForSceneNotice = keepRoomIn(NOTICE_HEIGHT_PROPERTY, SCENE_OR_PAGE);

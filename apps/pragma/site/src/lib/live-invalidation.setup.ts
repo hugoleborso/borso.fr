@@ -10,12 +10,14 @@ import {
   type LiveConnectionEvent,
   selectInvalidationFilters,
 } from './live-invalidation.core';
-import { authKeys, type SessionProbeResult } from './queries/auth.queries';
+import { readMemberPresence } from './member-presence.setup';
+import { isSignedIn } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
 import { queryClient } from './query-client.setup';
 
 const VISIBLE = 'visible';
 const VISIBILITY_CHANGE_EVENT = 'visibilitychange';
+const CONNECTIVITY_EVENTS = ['online', 'offline'] as const;
 
 export interface LiveSocketListeners {
   readonly onOpen: () => void;
@@ -34,15 +36,15 @@ export interface LiveInvalidationSettings {
   readonly openSocket: (address: string, listeners: LiveSocketListeners) => LiveSocket;
   readonly isPageVisible: () => boolean;
   readonly onPageVisibilityChange: (listener: () => void) => void;
+  readonly isOnline: () => boolean;
+  readonly onConnectivityChange: (listener: () => void) => void;
+  readonly isMemberPresent: () => boolean;
+  readonly onPresenceChange: (listener: () => void) => void;
   readonly wait: (milliseconds: number, callback: () => void) => () => void;
 }
 
 export interface LiveInvalidation {
   readonly refresh: () => void;
-}
-
-function isSignedIn(client: QueryClient): boolean {
-  return client.getQueryData<SessionProbeResult>(authKeys.session())?.authenticated === true;
 }
 
 // @FollowsBlueprint machine-singleton
@@ -116,6 +118,8 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
       kind: 'conditions-changed',
       isSignedIn: isSignedIn(client),
       isPageVisible: settings.isPageVisible(),
+      isOnline: settings.isOnline(),
+      isMemberPresent: settings.isMemberPresent(),
     });
   }
 
@@ -124,6 +128,8 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
     dispatch({ kind: 'mutations-changed', isMutating: client.isMutating() > 0 });
   });
   settings.onPageVisibilityChange(refresh);
+  settings.onConnectivityChange(refresh);
+  settings.onPresenceChange(refresh);
 
   return { refresh };
 }
@@ -146,12 +152,21 @@ function listenToVisibility(listener: () => void): void {
   document.addEventListener(VISIBILITY_CHANGE_EVENT, listener);
 }
 
+function isBrowserOnline(): boolean {
+  return navigator.onLine;
+}
+
+function listenToConnectivity(listener: () => void): void {
+  for (const event of CONNECTIVITY_EVENTS) window.addEventListener(event, listener);
+}
+
 function waitInBrowser(milliseconds: number, callback: () => void): () => void {
   const timer = setTimeout(callback, milliseconds);
   return () => clearTimeout(timer);
 }
 
 export function startLiveInvalidation(): void {
+  const presence = readMemberPresence();
   createLiveInvalidation({
     queryClient,
     clientId: REALTIME_CLIENT_ID,
@@ -159,6 +174,10 @@ export function startLiveInvalidation(): void {
     openSocket: openBrowserSocket,
     isPageVisible: isDocumentVisible,
     onPageVisibilityChange: listenToVisibility,
+    isOnline: isBrowserOnline,
+    onConnectivityChange: listenToConnectivity,
+    isMemberPresent: presence.isPresent,
+    onPresenceChange: presence.onChange,
     wait: waitInBrowser,
   }).refresh();
 }

@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import { addPick } from './add-songs.core';
 
 export interface SourceSetlist {
@@ -37,8 +38,9 @@ export function poolSourceSongIds(
   setlists: readonly SourceSetlist[],
   setlistSongIds: readonly string[],
 ): string[] {
+  const setlistsById = indexRows(setlists);
   const pooled = pickedSetlistIds.flatMap(
-    (pickedId) => setlists.find((setlist) => setlist.id === pickedId)?.songIds ?? [],
+    (pickedId) => findKnown(setlistsById, pickedId)?.songIds ?? [],
   );
   return [...new Set(pooled)].filter((songId) => !setlistSongIds.includes(songId));
 }
@@ -47,7 +49,7 @@ export interface SourceSongRowsInput<Song extends { readonly id: string }> {
   readonly pickedSetlistIds: readonly string[];
   readonly setlists: readonly SourceSetlist[];
   readonly setlistSongIds: readonly string[];
-  readonly songsById: Readonly<Record<string, Song>>;
+  readonly songsById: RowsById<Song>;
   readonly pickedSongIds: readonly string[];
 }
 
@@ -61,7 +63,7 @@ export function buildSourceSongRows<Song extends { readonly id: string }>(
   input: SourceSongRowsInput<Song>,
 ): SourceSongRow<Song>[] {
   return poolSourceSongIds(input.pickedSetlistIds, input.setlists, input.setlistSongIds)
-    .map((songId) => input.songsById[songId])
+    .map((songId) => findKnown(input.songsById, songId))
     .filter((song) => song !== undefined)
     .map((song) => {
       const pickIndex = input.pickedSongIds.indexOf(song.id);

@@ -1,10 +1,13 @@
 import { DEFAULT_TARGET_SONG_COUNT } from '@domain/setlist-vote.core';
 /** @Feature setlist-voting */
 
+import { indexRows } from '../../lib/found-row.utils';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { followSaving } from '../../lib/outbox-saving.setup';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { composeClassName } from '../../components/atoms/class-name.utils';
@@ -32,8 +35,6 @@ import {
 import { readMemberPoints } from '../../lib/queries/voting.utils';
 import {
   DEFAULT_VOTE_PANEL,
-  indexMembersById,
-  indexSongsById,
   isBallotShown,
   isTallyShown,
   isVotingPageState,
@@ -45,13 +46,14 @@ import {
 } from './setlist-vote.core';
 import { DEFAULT_VOTE_MODE, isDeckMode, selectShuffledDeck, type VoteMode } from './vote-deck.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
-import { useNavigateTo } from '../../lib/navigation.hook';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistVotePage(): JSX.Element {
   const { t } = useTranslation();
   const { setlistId = '' } = useParams<{ setlistId: string }>();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const signedInMember = useSignedInMember();
   const memberId = signedInMember.data?.memberId ?? '';
   const board = useVoteBoard(setlistId);
@@ -83,15 +85,17 @@ export function SetlistVotePage(): JSX.Element {
 
   const targetSongCount = typedTarget ?? board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
   const isDeck = isDeckMode(voteMode);
-  const isBallotVisible = isBallotShown(isVoting, votePanel);
+  const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
   const isTallyVisible = isTallyShown(pageState, votePanel);
-  const isShowingClosing = pageState === 'closing' && proposal.data !== undefined;
+  const namesOutcome = selectReadOutcome([songs]);
+  const isShowingClosing =
+    pageState === 'closing' && proposal.data !== undefined && namesOutcome === 'read';
   const proposedSongIds = (proposal.data ?? []).map((tally) => tally.songId).join(',');
   const songList = songs.data?.songs ?? [];
   const deckSongs = selectShuffledDeck(songList, deckSeed);
   const boardData = board.data;
-  const songsById = indexSongsById(songList);
-  const membersById = indexMembersById(members.data?.members ?? []);
+  const songsById = indexRows(songs.data?.songs);
+  const membersById = indexRows(members.data?.members);
   const pointsBySongId = projectPointsBySongId(songList, (songId) =>
     boardData === undefined ? 0 : readMemberPoints(boardData, memberId, songId),
   );
@@ -109,10 +113,10 @@ export function SetlistVotePage(): JSX.Element {
   const closeOrReview = {
     'review-proposal': () => setIsClosingOpen(true),
     'lock-unchanged': () =>
-      setVoteStatus.mutate(
-        { status: 'locked', targetSongCount },
-        { onSuccess: () => navigateTo(`/setlists/${setlistId}`) },
-      ),
+      followSaving(setVoteStatus.mutateAsync({ status: 'locked', targetSongCount }), {
+        onSaved: () => returnTo(`/setlists/${setlistId}`),
+        onError: () => undefined,
+      }),
   } as const;
 
   const closeVoteButton = (
@@ -120,7 +124,6 @@ export function SetlistVotePage(): JSX.Element {
       icon="check"
       type="button"
       variant="primary"
-      disabled={setVoteStatus.isPending}
       onClick={() => closeOrReview[selectCloseIntent(board.data?.tallies.length ?? 0)]()}
     >
       {t('voting.openClosing')}
@@ -131,7 +134,6 @@ export function SetlistVotePage(): JSX.Element {
       icon="vote"
       type="button"
       variant="primary"
-      disabled={setVoteStatus.isPending}
       onClick={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
     >
       {t('voting.openVote')}
@@ -154,19 +156,22 @@ export function SetlistVotePage(): JSX.Element {
     'open-vote': null,
   } as const;
   const headerAction = selectVoteHeaderAction(pageState);
-  const stripAction = stripActionByKind[headerAction];
-  const displayedName = selectSetlistDisplayName(
-    setlist.data?.setlist.name ?? '',
-    t('voting.untitled'),
-  );
+  const stripAction = board.data === undefined ? null : stripActionByKind[headerAction];
+  const displayedName =
+    setlist.data === undefined
+      ? t('setlist.title')
+      : selectSetlistDisplayName(setlist.data.setlist.name, t('voting.untitled'));
 
   return (
     <section
       data-fits-screen={isCardAlone ? true : undefined}
-      className={composeClassName('flex flex-col gap-4', isCardAlone ? 'min-h-0 flex-1' : 'pb-8')}
+      className={composeClassName(
+        'flex flex-col gap-4',
+        isCardAlone ? 'min-h-0 flex-1 short-screen:gap-2' : 'pb-8',
+      )}
     >
       <PageHeader
-        className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mb-0"
+        className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mt-0 lg:mb-0"
         back={{ to: `/setlists/${setlistId}`, label: displayedName }}
         title={t('voting.pageTitle')}
         actions={headerExtraByKind[headerAction]}
@@ -201,10 +206,9 @@ export function SetlistVotePage(): JSX.Element {
               />
             </>
           ) : null}
-          {isTallyVisible ? (
+          {isTallyVisible && board.data !== undefined ? (
             <TargetSongCountField
               value={targetSongCount}
-              isPending={setVoteStatus.isPending}
               onChange={setTypedTarget}
               onCommit={() => setVoteStatus.mutate({ status: 'voting', targetSongCount })}
               isVoting={isVoting}
@@ -223,22 +227,18 @@ export function SetlistVotePage(): JSX.Element {
           isClosing={closeVote.isPending}
           onCancel={() => setIsClosingOpen(false)}
           onClose={(songIds) => {
-            closeVote.mutate(
-              { songIds },
-              {
-                onSuccess: () => {
-                  navigateTo(`/setlists/${setlistId}`);
-                },
-              },
-            );
+            followSaving(closeVote.mutateAsync({ songIds }), {
+              onSaved: () => returnTo(`/setlists/${setlistId}`),
+              onError: () => undefined,
+            });
           }}
         />
       ) : null}
 
-      {isBallotVisible && isDeck ? (
+      {isBallotVisible && isDeck && songs.data !== undefined ? (
         <>
           <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
-          <div className="min-h-0 flex-1 px-4 sm:px-9">
+          <div className="grow px-4 sm:px-9">
             <VoteDeck
               songs={deckSongs}
               cardIndex={cardIndex}
@@ -248,14 +248,14 @@ export function SetlistVotePage(): JSX.Element {
           </div>
         </>
       ) : null}
-      {isBallotVisible && !isDeck ? <VoteCatalog songs={songList} {...ballot} /> : null}
+      {isBallotVisible && !isDeck && songs.data !== undefined ? (
+        <VoteCatalog songs={songList} {...ballot} />
+      ) : null}
 
-      {isTallyVisible ? (
-        <VoteTally
-          tallies={board.data?.tallies ?? []}
-          songsById={songsById}
-          membersById={membersById}
-        />
+      {isTallyVisible && board.data !== undefined ? (
+        <ReadStatus outcome={namesOutcome}>
+          <VoteTally tallies={board.data.tallies} songsById={songsById} membersById={membersById} />
+        </ReadStatus>
       ) : null}
       {stripAction === null ? null : <BottomActions>{stripAction}</BottomActions>}
     </section>

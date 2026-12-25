@@ -1,12 +1,13 @@
 /** @Feature members */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { refreshReadsDerivedFrom, writeKeepingStaleness } from './cache-write.queries';
 import { instrumentKeys } from './instruments.queries';
 import { predictMemberRoster } from './member-roster.core';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import type { Identified } from './repeated-creation.core';
 
 const MEMBERS_WRITE_SCOPE = { id: 'members-writes' } as const;
 const MEMBERS_API_ROOT = 'members';
@@ -22,9 +23,9 @@ export const memberKeys = {
 type MembersListResponse = InferResponseType<typeof api.api.members.$get>;
 export type ListedMember = MembersListResponse['members'][number];
 type MemberRow = ListedMember;
-type MemberCreateVariables = Parameters<typeof api.api.members.$post>[0]['json'] & {
-  color: string;
-};
+type MemberCreateVariables = Identified<
+  Parameters<typeof api.api.members.$post>[0]['json'] & { color: string }
+>;
 type MemberUpdateVariables = { id: string } & Parameters<
   (typeof api.api.members)[':id']['$put']
 >[0]['json'];
@@ -37,8 +38,8 @@ type MemberInstrumentsResponse = InferResponseType<
 >;
 
 // @FollowsBlueprint query-module
-export function useMembersList() {
-  return useQuery({
+export function membersListQueryOptions() {
+  return queryOptions({
     queryKey: memberKeys.list(),
     queryFn: async () => {
       const response = await api.api.members.$get();
@@ -46,6 +47,11 @@ export function useMembersList() {
       return response.json();
     },
   });
+}
+
+// @FollowsBlueprint query-module
+export function useMembersList() {
+  return useQuery(membersListQueryOptions());
 }
 
 export function useMemberInstruments(memberId: string, isEnabled = true) {
@@ -80,7 +86,7 @@ export function useCreateMember() {
       const listKey = memberKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<MembersListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = variables.id;
       const inserted: MemberRow = {
         id: temporaryId,
         firstName: variables.firstName,

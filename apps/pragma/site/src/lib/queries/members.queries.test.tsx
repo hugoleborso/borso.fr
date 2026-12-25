@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { inspirationKeys } from './inspirations.queries';
 import { instrumentKeys } from './instruments.queries';
@@ -84,7 +85,7 @@ describe('members mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ firstName: 'Bob', color: '#123456' }).catch(() => undefined);
+    send({ id: 'member-b', firstName: 'Bob', color: '#123456' }).catch(() => undefined);
     await flushMicrotasks();
     expect(
       queryClient.getQueryData<OptimisticMembersList>(memberKeys.list())?.members,

@@ -2,6 +2,8 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type ConcertRegistrationEntry,
   useConcertRegistrations,
@@ -17,6 +19,7 @@ import { EmailAddress } from '../atoms/EmailAddress';
 import { Icon } from '../atoms/Icon';
 import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
 import {
@@ -195,19 +198,17 @@ export function ConcertRegistrationsCard({
             {t('sessions.drawWinners')}
           </Button>
         </div>
-        {drawErrorKey === null ? null : (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t(drawErrorKey)}
-          </p>
-        )}
-        {remove.isError ? (
-          <p className="m-0 text-meta text-danger" role="alert">
-            {t('sessions.registrationRemoveFailed')}
-          </p>
-        ) : null}
+        <FailureSentence error={draw.error}>
+          {drawErrorKey === null ? null : t(drawErrorKey)}
+        </FailureSentence>
+        <FailureSentence error={remove.error}>
+          {remove.isError ? t('sessions.registrationRemoveFailed') : null}
+        </FailureSentence>
       </PinnedControls>
       {registeredPeople.length === 0 ? (
-        <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
+        <ReadStatus outcome={selectReadOutcome([registrations])}>
+          <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
+        </ReadStatus>
       ) : null}
       {registeredPeople.length > 0 && shown.length === 0 ? (
         <p className="m-0 text-meta text-ink-soft">

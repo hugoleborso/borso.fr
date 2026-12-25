@@ -43,6 +43,25 @@ describe('writeKeepingStaleness', () => {
     expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(false);
   });
 
+  it('keeps an entry whose last read failed in error, still to be read again', async () => {
+    const queryClient = seed();
+    await queryClient
+      .query({
+        queryKey: LIST_KEY,
+        queryFn: () => Promise.reject(new Error('compositions 500')),
+      })
+      .catch(() => undefined);
+
+    writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
+
+    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Repro Y'] });
+    expect(queryClient.getQueryState(LIST_KEY)).toMatchObject({
+      isInvalidated: true,
+      status: 'error',
+      error: new Error('compositions 500'),
+    });
+  });
+
   it('marks the stale entry without refetching it', async () => {
     const queryClient = seed();
     await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });

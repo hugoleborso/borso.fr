@@ -1,10 +1,15 @@
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import {
+  buildExportPageUrl,
   buildExportRequestHeaders,
-  type ExportSummary,
-  exportObjectKey,
-  summariseExport,
+  describeRefusedPage,
+  exportFolder,
+  type ExportManifest,
+  exportManifestKey,
+  exportPageKey,
+  type ExportPageSummary,
+  summariseExportPage,
 } from './export-archive.core';
 import {
   addWideEventFields,
@@ -19,15 +24,20 @@ export interface ArchiveExportDependencies {
   readonly storeObject?: (bucket: string, key: string, body: string) => Promise<void>;
   readonly environment?: Readonly<Record<string, string | undefined>>;
   readonly now?: Date;
+  readonly remainingMilliseconds: number;
 }
 
-export interface ArchivedExport extends ExportSummary {
-  readonly objectKey: string;
+export interface ArchivedExport {
+  readonly manifestKey: string;
+  readonly pageCount: number;
+  readonly rowCount: number;
 }
 
 export class ExportArchiveError extends Error {
   override readonly name = 'ExportArchiveError';
 }
+
+const REPORTING_RESERVE_MILLISECONDS = 5_000;
 
 const CONFIGURATION_VARIABLES = ['EXPORT_BUCKET', 'EXPORT_URL', 'AGENT_TOKEN_PARAMETER'] as const;
 type ConfigurationVariable = (typeof CONFIGURATION_VARIABLES)[number];
@@ -47,9 +57,36 @@ function readConfiguration(
   };
 }
 
+interface FetchedPage extends ExportPageSummary {
+  readonly body: string;
+}
+
+async function fetchPage(
+  fetcher: ExportFetcher,
+  url: string,
+  request: RequestInit,
+  pageNumber: number,
+): Promise<FetchedPage> {
+  const { response, body } = await measureOutboundCall('talos_api', async () => {
+    const answered = await fetcher(url, request);
+    return { response: answered, body: await answered.text() };
+  });
+  addWideEventFields({ 'talos_api.status_code': response.status });
+  if (!response.ok) {
+    throw new ExportArchiveError(describeRefusedPage(pageNumber, response.status, body));
+  }
+  const summary = summariseExportPage(body);
+  if (summary === null) {
+    throw new ExportArchiveError(
+      `export page ${String(pageNumber)} is not { exportedAt, tables, next }`,
+    );
+  }
+  return { ...summary, body };
+}
+
 // @FollowsBlueprint adapter-external-service
 export async function archiveExport(
-  dependencies: ArchiveExportDependencies = {},
+  dependencies: ArchiveExportDependencies,
 ): Promise<ArchivedExport> {
   const configuration = readConfiguration(dependencies.environment ?? process.env);
   const readParameter = dependencies.readParameter ?? readSecureParameter;
@@ -58,27 +95,36 @@ export async function archiveExport(
     throw new ExportArchiveError(`${configuration.AGENT_TOKEN_PARAMETER} could not be read`);
   }
   const fetcher = dependencies.fetcher ?? fetch;
-  const response = await measureOutboundCall(
-    'talos_api',
-    async () =>
-      await fetcher(configuration.EXPORT_URL, {
-        method: 'GET',
-        headers: buildExportRequestHeaders(token),
-      }),
-  );
-  addWideEventFields({ 'talos_api.status_code': response.status });
-  if (!response.ok) throw new ExportArchiveError(`the export answered ${response.status}`);
-  const body = await response.text();
-  const summary = summariseExport(body);
-  if (summary === null)
-    throw new ExportArchiveError('the export body is not { exportedAt, tables }');
-  const objectKey = exportObjectKey(dependencies.now ?? new Date());
   const storeObject = dependencies.storeObject ?? putJsonObject;
-  await storeObject(configuration.EXPORT_BUCKET, objectKey, body);
+  const startedAt = dependencies.now ?? new Date();
+  const folder = exportFolder(startedAt);
+  const request: RequestInit = {
+    method: 'GET',
+    headers: buildExportRequestHeaders(token),
+    signal: AbortSignal.timeout(
+      Math.max(0, dependencies.remainingMilliseconds - REPORTING_RESERVE_MILLISECONDS),
+    ),
+  };
+  const pageKeys: string[] = [];
+  let rowCount = 0;
+  let cursor: string | null = null;
+  do {
+    const pageNumber: number = pageKeys.length + 1;
+    const url = buildExportPageUrl(configuration.EXPORT_URL, cursor);
+    const page: FetchedPage = await fetchPage(fetcher, url, request, pageNumber);
+    const pageKey = exportPageKey(folder, pageNumber);
+    await storeObject(configuration.EXPORT_BUCKET, pageKey, page.body);
+    pageKeys.push(pageKey);
+    rowCount += page.rowCount;
+    cursor = page.next;
+  } while (cursor !== null);
+  const manifest: ExportManifest = { exportedAt: startedAt.toISOString(), pageKeys, rowCount };
+  const manifestKey = exportManifestKey(folder);
+  await storeObject(configuration.EXPORT_BUCKET, manifestKey, JSON.stringify(manifest));
   addWideEventFields({
-    'export.object_key': objectKey,
-    'export.length': body.length,
-    'export.tables': summary.tableCount,
+    'export.object_key': manifestKey,
+    'export.pages': pageKeys.length,
+    'export.rows': rowCount,
   });
-  return { objectKey, ...summary };
+  return { manifestKey, pageCount: pageKeys.length, rowCount };
 }

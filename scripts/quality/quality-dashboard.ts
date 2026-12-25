@@ -150,6 +150,7 @@ function main(): void {
 
   mkdirSync(outputPath, { recursive: true });
   const datasets = new Map<string, readonly unknown[]>([
+    ['snapshot', [{ builtAt: clock.toISOString() }]],
     [
       'indicators',
       perRange.flatMap(({ range, indicators }) =>

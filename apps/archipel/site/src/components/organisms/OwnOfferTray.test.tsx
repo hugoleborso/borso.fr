@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import type { TradeOffer } from '@domain/game-state.types';
 import i18next from 'i18next';

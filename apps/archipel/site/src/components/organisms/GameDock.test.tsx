@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { TradeOffer } from '@domain/game-state.types';
 import { RESOURCES } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';

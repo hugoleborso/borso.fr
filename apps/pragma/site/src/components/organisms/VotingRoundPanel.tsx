@@ -2,6 +2,8 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type ReadOutcome, selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import {
   useConcertVoteState,
   useOpenRound,
@@ -10,6 +12,7 @@ import {
 import type { PoolEntryView } from '../../lib/queries/audience.utils';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { PinnedControls } from '../atoms/PinnedControls';
 import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StandingSongRow } from '../molecules/StandingSongRow';
@@ -18,6 +21,7 @@ import {
   buildShortVoteAddress,
   buildVoteAddress,
   hasAnyRoundOpened,
+  isRoundAlreadyOpen,
   type RoundOutcome,
   selectParticipation,
   selectRoundHistoryLines,
@@ -43,8 +47,11 @@ export function VotingRoundPanel({
   const voteState = useConcertVoteState(sessionId, null);
   const history = useRoundHistory(sessionId);
   const openRound = useOpenRound();
+  const isAlreadyOpen = isRoundAlreadyOpen(openRound.error);
   const [part, setPart] = useState<VotePart>('vote');
 
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a past round is only ever drawn, no sentence says there was none
+  const pastRounds = history.data?.rounds ?? [];
   const round = voteState.data?.state.round ?? null;
   const isRoundOpen = round?.isOpen === true;
   const voteAddress = buildVoteAddress(globalThis.location.origin, sessionId);
@@ -53,9 +60,11 @@ export function VotingRoundPanel({
     voteState.data?.state.ballotCount ?? 0,
     voteState.data?.state.capacity ?? null,
   );
-  const historyLines = selectRoundHistoryLines(history.data?.rounds ?? [], i18n.language);
+  const historyLines = selectRoundHistoryLines(pastRounds, i18n.language);
   const standing = voteState.data?.state.pool ?? [];
-  const isResultShown = hasAnyRoundOpened(round, history.data?.rounds.length ?? 0);
+  const outcome = selectReadOutcome([voteState]);
+  const isResultShown = hasAnyRoundOpened(round, pastRounds.length);
+  const isParticipationShown = isResultShown && outcome === 'read';
 
   const parts: readonly SectionTab<VotePart>[] = [
     { value: 'vote', label: t('audience.parts.vote'), icon: 'audience' },
@@ -79,7 +88,9 @@ export function VotingRoundPanel({
             closesAtEpochMs={new Date(round.closesAt).getTime()}
           />
         ) : (
-          <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+          <ReadStatus outcome={outcome}>
+            <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+          </ReadStatus>
         )}
         <Button
           variant={openRoundVariant}
@@ -89,12 +100,12 @@ export function VotingRoundPanel({
         >
           {t('audience.openRound')}
         </Button>
-        {openRound.error === null ? null : (
-          <p className="text-meta text-danger m-0" role="alert">
-            {t('audience.openRoundFailed')}
-          </p>
-        )}
-        {isResultShown ? (
+        {isAlreadyOpen ? (
+          <FailureSentence error={openRound.error}>
+            {t('audience.roundAlreadyOpen')}
+          </FailureSentence>
+        ) : null}
+        {isParticipationShown ? (
           <p className="text-meta text-ink-soft m-0">
             {participation.sharePercent === null
               ? t('audience.ballotsCast', { ballots: participation.ballotCount })
@@ -112,7 +123,7 @@ export function VotingRoundPanel({
         <p className="font-mono text-meta text-ink-soft m-0 break-all">{voteAddress}</p>
       </Card>
     ),
-    standing: <Standing entries={standing} />,
+    standing: <Standing entries={standing} outcome={outcome} />,
     rounds: (
       <ul aria-label={t('audience.parts.rounds')} className={LIST_CLASS}>
         {historyLines.map((line) => (
@@ -150,12 +161,17 @@ export function VotingRoundPanel({
 
 interface StandingProps {
   readonly entries: readonly PoolEntryView[];
+  readonly outcome: ReadOutcome;
 }
 
-function Standing({ entries }: StandingProps): JSX.Element {
+function Standing({ entries, outcome }: StandingProps): JSX.Element {
   const { t } = useTranslation();
   if (entries.length === 0) {
-    return <p className="text-meta text-ink-soft m-0">{t('audience.standingEmpty')}</p>;
+    return (
+      <ReadStatus outcome={outcome}>
+        <p className="text-meta text-ink-soft m-0">{t('audience.standingEmpty')}</p>
+      </ReadStatus>
+    );
   }
   return (
     <ul aria-label={t('audience.standingTitle')} className={LIST_CLASS}>

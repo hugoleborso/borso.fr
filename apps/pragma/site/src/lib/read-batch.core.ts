@@ -106,12 +106,6 @@ export function splitForRetry<Caller extends RetriedCaller>(
   };
 }
 
-export function hasRetriedCaller<Caller extends RetriedCaller>(
-  batch: readonly MergedRead<Caller>[],
-): boolean {
-  return batch.some((entry) => entry.callers.some((caller) => caller.hasRetried));
-}
-
 export function keepCallers<Caller>(
   merged: readonly MergedRead<Caller>[],
   isKept: (caller: Caller) => boolean,
@@ -200,6 +194,13 @@ export function isRefusedBatch(status: number): boolean {
 
 export function isRetryableStatus(status: number): boolean {
   return status === TOO_MANY_REQUESTS_STATUS || status >= FIRST_SERVER_ERROR_STATUS;
+}
+
+export class NetworkDropError extends Error {
+  override readonly name = 'NetworkDropError';
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
 }
 
 export function toAbortError(reason: unknown): Error {

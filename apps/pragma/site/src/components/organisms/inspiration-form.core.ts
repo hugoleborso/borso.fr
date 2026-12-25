@@ -8,7 +8,6 @@ import {
 } from '@domain/inspiration.core';
 import type { ParseKeys } from 'i18next';
 import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
-import type { InspirationRefusal } from '../../lib/queries/inspiration-refusal.core';
 import { shouldSearchMusicServiceFor } from '../../routes/catalog/add-song.core';
 
 export interface InspirationFormValues {
@@ -37,12 +36,6 @@ export const INSPIRATION_FORM_REFUSAL_KEY = {
   'end-not-after-start': 'inspirations.form.endNotAfterStart',
   'passage-too-long': 'inspirations.form.passageTooLong',
 } as const satisfies Readonly<Record<InspirationFormRefusal, ParseKeys>>;
-
-export const INSPIRATION_SAVE_FAILURE_KEY = {
-  'inspiration-in-use': 'inspirations.refusal.unknown',
-  'inspiration-not-found': 'inspirations.refusal.notFound',
-  unknown: 'inspirations.refusal.unknown',
-} as const satisfies Readonly<Record<InspirationRefusal['kind'], ParseKeys>>;
 
 export const INSPIRATION_FORM_STEPS = [
   { value: 'song', labelKey: 'inspirations.steps.song', icon: 'song' },

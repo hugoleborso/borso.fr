@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';

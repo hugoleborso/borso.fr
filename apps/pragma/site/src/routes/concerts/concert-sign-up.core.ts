@@ -68,24 +68,18 @@ export type FollowUpErrorKey =
   | 'concerts.followUpTokenRefused'
   | 'concerts.followUpTrackRefused'
   | 'concerts.followUpSearchUnavailable'
-  | 'concerts.rateLimited'
-  | 'concerts.followUpFailed';
+  | 'concerts.rateLimited';
 
 const FOLLOW_UP_ERROR_KEY_BY_REASON: ReadonlyMap<string, FollowUpErrorKey> = new Map([
   ['invalid-registration-token', 'concerts.followUpTokenRefused'],
-  ['unknown-member', 'concerts.followUpFailed'],
   ['unknown-track', 'concerts.followUpTrackRefused'],
   ['external-search-unavailable', 'concerts.followUpSearchUnavailable'],
   ['rate-limited', 'concerts.rateLimited'],
 ]);
 
 export function selectFollowUpErrorKey(error: unknown): FollowUpErrorKey | null {
-  if (error === null || error === undefined) return null;
-  const known =
-    error instanceof ApiError
-      ? findByRefusalReason(FOLLOW_UP_ERROR_KEY_BY_REASON, error.body)
-      : undefined;
-  return known ?? 'concerts.followUpFailed';
+  if (!(error instanceof ApiError)) return null;
+  return findByRefusalReason(FOLLOW_UP_ERROR_KEY_BY_REASON, error.body) ?? null;
 }
 
 const SERVER_FAILURE_STATUS = 500;
@@ -128,7 +122,7 @@ export function selectSignUpScreen(params: SignUpScreenParams): SignUpScreen {
   }
   const overlay = selectSettledOverlay(params.hasOpened, params.hasLeft);
   const isAnswerShown = overlay === null;
-  const error = params.status === 'error' && isAnswerShown ? selectSignUpError(params.error) : null;
+  const error = params.status === 'error' ? selectSignUpError(params.error) : null;
   return { overlay, error, isAnswerShown };
 }
 
@@ -157,8 +151,7 @@ export function selectWishSearchLine(outcome: SuggestionOutcome): SearchLine | n
 export const EMPTY_SIGN_UP: SignUpFormValues = { firstName: '', email: '' };
 
 export function isSignUpSheetShown(isRequested: boolean, screen: SignUpScreen): boolean {
-  if (screen.overlay !== null) return false;
-  return isRequested || screen.error !== null;
+  return screen.error !== null || (isRequested && screen.overlay === null);
 }
 
 export function selectErrorKeyAt(

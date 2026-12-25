@@ -77,6 +77,33 @@ if [ "$#" -gt 0 ]; then
     echo "$changed" | awk -v scope="${scope%/}" '$0 == scope || index($0, scope "/") == 1'
   done | sort -u)
 fi
+# A workspace's Stryker and Vitest configs are read by every run and listed by
+# no gated file, so a change to them alone dry-runs the workspace
+# (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
+# glob also mutates the files it newly selects, because a dry run scores nothing
+# (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
+# The shared Stryker files reach every workspace.
+if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
+  setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
+    sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
+else
+  setup_workspaces=$(echo "$changed" |
+    { grep -E '(^|/)(stryker\.config\.js|vitest[^/]*\.config\.[cm]?[jt]s)$' || true; } |
+    while read -r config; do
+      workspace=$(dirname "$config")
+      if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
+    done)
+fi
+setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
+
+dry_runs=$(echo "$setup_workspaces" | grep -c . || true)
+# The last shards take one dry run each and no file. Beside the files, archipel's
+# whole suite did not end in the ten minutes of its shard on PR #582.
+shards="${shard#*/}"
+file_shards=$((shards - dry_runs))
+[ "$file_shards" -lt 1 ] && file_shards=$shards
+dealt=0
+
 failed=()
 runs=0
 # Every changed gated file, whichever shard mutates it, as a path from the root,
@@ -120,13 +147,16 @@ run_mutation() {
 }
 
 # Deals the files from the largest down, back and forth, so shards weigh alike.
+# Each workspace starts at the shard after the last one served. Every one of
+# them started at the first shard on PR #582, which then ran nine workspaces.
 files_of_this_shard() {
   local directory="$1" files="$2"
   echo "$files" |
     while read -r file; do echo "$(wc -c < "$directory/$file") $file"; done |
     sort -k1,1nr -k2 |
-    awk -v shard="${shard%/*}" -v shards="${shard#*/}" '{
-      round = int((NR - 1) / shards); seat = (NR - 1) % shards
+    awk -v shard="${shard%/*}" -v shards="$file_shards" -v dealt="$dealt" '{
+      position = NR - 1 + dealt
+      round = int(position / shards); seat = position % shards
       if (round % 2 == 1) seat = shards - 1 - seat
       if (seat == shard - 1) print $2
     }' | sort
@@ -136,7 +166,7 @@ files_of_this_shard() {
 # its sibling source. Arguments: label, workspace, regex of gated paths inside
 # it, regex of the paths its tests can import, then pnpm's workspace flags.
 mutate_changed_in() {
-  local label="$1" directory="$2" gated="$3" scope="$4" files
+  local label="$1" directory="$2" gated="$3" scope="$4" files dealing
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
@@ -150,7 +180,9 @@ mutate_changed_in() {
     return
   fi
   mutated_by_shards=$(printf '%s\n%s\n' "$mutated_by_shards" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")")
+  dealing=$(echo "$files" | grep -c .)
   files=$(files_of_this_shard "$directory" "$files")
+  dealt=$((dealt + dealing))
   [ -z "$files" ] && return
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
@@ -167,30 +199,9 @@ for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort
   mutate_changed_in "packages-$package" "packages/$package" '\.(core|utils|adapter)\.ts$' "^packages/$package/" --filter "@borso/$package"
 done
 
-# A workspace's Stryker and Vitest configs are read by every run and listed by
-# no gated file, so a change to them alone dry-runs the workspace
-# (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
-# glob also mutates the files it newly selects, because a dry run scores nothing
-# (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
-# The shared Stryker files reach every workspace.
-if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
-  setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
-    sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
-else
-  setup_workspaces=$(echo "$changed" |
-    { grep -E '(^|/)(stryker\.config\.js|vitest[^/]*\.config\.[cm]?[jt]s)$' || true; } |
-    while read -r config; do
-      workspace=$(dirname "$config")
-      if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
-    done)
-fi
-setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
-
 if [ "$printing_shards" = true ]; then
   shards=$(((gated_bytes + SHARD_BYTES - 1) / SHARD_BYTES))
-  # A dry run splits no further, and all of them in one job took 15 of its 10 minutes.
-  dry_runs=$(echo "$setup_workspaces" | grep -c . || true)
-  [ "$shards" -lt "$dry_runs" ] && shards=$dry_runs
+  shards=$((shards + dry_runs))
   [ "$shards" -lt 1 ] && shards=1
   [ "$shards" -gt "$MOST_SHARDS" ] && shards=$MOST_SHARDS
   seq "$shards" | sed "s|.*|\"&/$shards\"|" | paste -sd, - | sed 's/.*/[&]/'
@@ -222,7 +233,7 @@ not_mutated_by_shards() {
     done |
     paste -sd, -
 }
-for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shards="${shard#*/}" 'NR % shards == shard % shards'); do
+for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shards="$shards" -v before="$((file_shards % shards))" '(NR + before) % shards == shard % shards'); do
   added=$(newly_mutated "$workspace")
   remaining=$(echo "$added" | not_mutated_by_shards "$workspace")
   if [ -n "$remaining" ]; then

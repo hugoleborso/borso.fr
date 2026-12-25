@@ -50,11 +50,11 @@ describe('sw.js, the worker that ships', () => {
     await worker.dispatch('install', {});
 
     expect([...(worker.caches.namedCaches.get(SHELL_CACHE)?.entries.keys() ?? [])]).toEqual([
-      '/',
-      '/index.html',
-      '/manifest.webmanifest',
       '/assets/index-Xz6wOtFh.js',
       '/assets/index-Ab12Cd34.css',
+      '/index.html',
+      '/',
+      '/manifest.webmanifest',
     ]);
   });
 
@@ -126,8 +126,10 @@ describe('sw.js, the worker that ships', () => {
 
     await worker.respondTo({ url: 'https://pragma.borso.fr/catalog', mode: 'navigate' });
 
-    const entryPoint = await worker.caches.match('/index.html');
-    expect(entryPoint?.body).toBe('<!doctype html><title>fresh</title>');
+    await vi.waitFor(async () => {
+      const entryPoint = await worker.caches.match('/index.html');
+      expect(entryPoint?.body).toBe('<!doctype html><title>fresh</title>');
+    });
   });
 
   it('sends an API read to the network even when a cache holds an older copy, so a saved setlist order is never answered from before the drags', async () => {
@@ -188,6 +190,119 @@ const TAKE_PUSH = {
   url: '/catalog/song-1?take=take-1',
   tag: 'take:take-1',
 };
+
+const PAGE_URL = `${ORIGIN}/setlists/setlist-1/scene`;
+const OLD_ENTRY = buildResponse('<script src="/assets/old.js"></script>', 'text/html');
+const NEW_ENTRY = buildResponse('<script src="/assets/new.js"></script>', 'text/html');
+const BUNDLE = buildResponse('export {}', 'text/javascript');
+
+function openAfterAnUpdate(answerAsset: () => Promise<FakeResponse>, page = NEW_ENTRY) {
+  const worker = loadServiceWorker((request) =>
+    typeof request === 'string' ? answerAsset() : Promise.resolve(page),
+  );
+  worker.caches.seed(SHELL_CACHE, '/index.html', OLD_ENTRY);
+  worker.caches.seed(SHELL_CACHE, '/assets/old.js', BUNDLE);
+  return worker;
+}
+
+describe('sw.js, opening the app in a concert hall', () => {
+  it('opens the new version once it is whole on the phone', async () => {
+    const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE));
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(NEW_ENTRY);
+
+    expect(await worker.caches.match('/index.html')).toBe(NEW_ENTRY);
+    expect(await worker.caches.match('/assets/new.js')).toBe(BUNDLE);
+  });
+
+  it.each([
+    ['is cut', () => Promise.reject(new TypeError('network'))],
+    ['fails', () => Promise.resolve(buildResponse('', 'text/javascript', 500))],
+    ['is answered by a page', () => Promise.resolve(OLD_ENTRY)],
+  ])('opens and keeps the version it has when the bundle of the new one %s', async (_c, answer) => {
+    const worker = openAfterAnUpdate(answer);
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(OLD_ENTRY);
+
+    expect(await worker.caches.match('/index.html')).toBe(OLD_ENTRY);
+  });
+
+  it('opens the version it has after three seconds without an answer', async () => {
+    vi.useFakeTimers();
+    const worker = loadServiceWorker(() => new Promise(() => undefined));
+    worker.caches.seed(SHELL_CACHE, '/index.html', OLD_ENTRY);
+    let opened: FakeResponse | undefined;
+    void worker.respondTo({ url: PAGE_URL, mode: 'navigate' }).then((page) => (opened = page));
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(opened).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+
+    expect(opened).toBe(OLD_ENTRY);
+  });
+
+  it('waits for the network when the phone holds no version yet', async () => {
+    const worker = loadServiceWorker((request) =>
+      typeof request === 'string'
+        ? Promise.reject(new TypeError('network'))
+        : Promise.resolve(NEW_ENTRY),
+    );
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(NEW_ENTRY);
+  });
+
+  it('stays alive after the three seconds, and keeps the version that arrived late', async () => {
+    vi.useFakeTimers();
+    const worker = loadServiceWorker(
+      (request) =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(typeof request === 'string' ? BUNDLE : NEW_ENTRY), 4_000);
+        }),
+    );
+    worker.caches.seed(SHELL_CACHE, '/index.html', OLD_ENTRY);
+    const opening = worker.respondTo({ url: PAGE_URL, mode: 'navigate' });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await opening).toBe(OLD_ENTRY);
+
+    let isWorkDone = false;
+    const finishing = worker.finishWork().then(() => {
+      isWorkDone = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isWorkDone).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await finishing;
+    vi.useRealTimers();
+
+    expect(await worker.caches.match('/index.html')).toBe(NEW_ENTRY);
+    expect(await worker.caches.match('/assets/new.js')).toBe(BUNDLE);
+  });
+
+  it('opens the version it has when the site answers 500', async () => {
+    const outage = buildResponse('<!doctype html>', 'text/html', 500);
+    const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE), outage);
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(OLD_ENTRY);
+  });
+
+  it('hands over a refusal without keeping it', async () => {
+    const refusal = buildResponse('<!doctype html>', 'text/html', 499);
+    const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE), refusal);
+
+    expect(await worker.respondTo({ url: PAGE_URL, mode: 'navigate' })).toBe(refusal);
+
+    expect(await worker.caches.match('/index.html')).toBe(OLD_ENTRY);
+  });
+
+  it.each(['/api/calendar.ics', '/oauth/authorize?client_id=a', '/mcp'])(
+    'leaves %s to the server, which is no page of the app',
+    async (path) => {
+      const worker = openAfterAnUpdate(() => Promise.resolve(BUNDLE));
+      expect(await worker.respondTo({ url: `${ORIGIN}${path}`, mode: 'navigate' })).toBeUndefined();
+    },
+  );
+});
 
 describe('sw.js, push notifications', () => {
   it('renders a take notification in English with its link and its group tag', async () => {

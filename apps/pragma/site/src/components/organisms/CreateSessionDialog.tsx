@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -16,6 +17,7 @@ import {
   filterFutureConcerts,
   selectInitialDateTimeLocal,
 } from './create-session-dialog.utils';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft';
 
@@ -23,7 +25,7 @@ interface CreateSessionDialogProps {
   readonly kind: 'concert' | 'practice';
   readonly onClose: () => void;
   readonly onCreated: (sessionId: string) => void;
-  readonly existingConcerts?: readonly ExistingConcert[];
+  readonly existingConcerts?: readonly ExistingConcert[] | undefined;
   readonly initialDate?: Date;
   readonly origin?: 'free_slot' | null;
 }
@@ -49,21 +51,27 @@ export function CreateSessionDialog({
   kind,
   onClose,
   onCreated,
-  existingConcerts = [],
+  existingConcerts,
   initialDate,
   origin = null,
 }: CreateSessionDialogProps): JSX.Element {
   const { t } = useTranslation();
   const createSession = useCreateSession();
+  const { id } = useNewRecordId();
 
   const initialDateLocal = useMemo(
     () => selectInitialDateTimeLocal(initialDate, new Date()),
     [initialDate],
   );
   const futureConcerts = useMemo(
-    () => filterFutureConcerts(existingConcerts, new Date()),
+    () => existingConcerts && filterFutureConcerts(existingConcerts, new Date()),
     [existingConcerts],
   );
+
+  const finishCreating = (): void => {
+    onCreated(id);
+    onClose();
+  };
 
   const concertForm = useForm({
     defaultValues: { dateLocal: initialDateLocal, venue: '', capacity: '0' },
@@ -71,16 +79,16 @@ export function CreateSessionDialog({
     onSubmit: async ({ value }) => {
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
-      const created = await createSession.mutateAsync({
-        kind: 'concert',
+      const session = {
+        id,
+        kind: 'concert' as const,
         date: iso,
         venue: value.venue.trim(),
         capacity:
           value.capacity === '' ? 0 : Math.min(CONCERT_CAPACITY_MAX, Number(value.capacity)),
         friendsCountPerMember: {},
-      });
-      onCreated(created.session.id);
-      onClose();
+      };
+      await whenSaved(lockFormDuring(createSession.mutateAsync(session)), finishCreating);
     },
   });
 
@@ -94,18 +102,16 @@ export function CreateSessionDialog({
     onSubmit: async ({ value }) => {
       const iso = dateTimeLocalToIso(value.dateLocal);
       if (iso === null) return;
-      const created = await createSession.mutateAsync({
-        kind: 'practice',
+      const session = {
+        id,
+        kind: 'practice' as const,
         date: iso,
         preparedConcertId: value.preparedConcertId,
         origin,
-      });
-      onCreated(created.session.id);
-      onClose();
+      };
+      await whenSaved(lockFormDuring(createSession.mutateAsync(session)), finishCreating);
     },
   });
-
-  const submitError = createSession.isError ? t('gear.writeFailed') : null;
 
   const formByKind: Readonly<Record<CreateSessionDialogProps['kind'], JSX.Element>> = {
     concert: (
@@ -114,7 +120,7 @@ export function CreateSessionDialog({
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void concertForm.handleSubmit();
+          void concertForm.handleSubmit().catch(() => undefined);
         }}
       >
         <label className={LABEL_CLASS} htmlFor="create-session-date-concert">
@@ -164,11 +170,6 @@ export function CreateSessionDialog({
             />
           )}
         </concertForm.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
-        )}
         <div className="flex gap-2 mt-2 justify-end">
           <concertForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting] as const}
@@ -178,11 +179,9 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting || createSession.isPending}
+                disabled={!canSubmit || isSubmitting}
               >
-                {createSession.isPending || isSubmitting
-                  ? t('common.loading')
-                  : t('sessions.create.submit')}
+                {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}
           </concertForm.Subscribe>
@@ -195,7 +194,7 @@ export function CreateSessionDialog({
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void practiceForm.handleSubmit();
+          void practiceForm.handleSubmit().catch(() => undefined);
         }}
       >
         <label className={LABEL_CLASS} htmlFor="create-session-date-practice">
@@ -213,30 +212,29 @@ export function CreateSessionDialog({
             />
           )}
         </practiceForm.Field>
-        <label className={LABEL_CLASS} htmlFor="create-session-prepared">
-          {t('sessions.preparedConcert')}
-        </label>
-        <practiceForm.Field name="preparedConcertId">
-          {(field) => (
-            <Select
-              id="create-session-prepared"
-              value={field.state.value ?? ''}
-              options={[
-                { value: '', label: t('sessions.noPreparedConcert') },
-                ...futureConcerts.map((concert) => ({
-                  value: concert.id,
-                  label: `${concert.venue ?? '—'} — ${new Date(concert.date).toLocaleString()}`,
-                })),
-              ]}
-              onSelect={(concertId) => field.handleChange(concertId === '' ? null : concertId)}
-              onBlur={field.handleBlur}
-            />
-          )}
-        </practiceForm.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
+        {futureConcerts === undefined ? null : (
+          <>
+            <label className={LABEL_CLASS} htmlFor="create-session-prepared">
+              {t('sessions.preparedConcert')}
+            </label>
+            <practiceForm.Field name="preparedConcertId">
+              {(field) => (
+                <Select
+                  id="create-session-prepared"
+                  value={field.state.value ?? ''}
+                  options={[
+                    { value: '', label: t('sessions.noPreparedConcert') },
+                    ...futureConcerts.map((concert) => ({
+                      value: concert.id,
+                      label: `${concert.venue ?? '—'} — ${new Date(concert.date).toLocaleString()}`,
+                    })),
+                  ]}
+                  onSelect={(concertId) => field.handleChange(concertId === '' ? null : concertId)}
+                  onBlur={field.handleBlur}
+                />
+              )}
+            </practiceForm.Field>
+          </>
         )}
         <div className="flex gap-2 mt-2 justify-end">
           <practiceForm.Subscribe
@@ -247,11 +245,9 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting || createSession.isPending}
+                disabled={!canSubmit || isSubmitting}
               >
-                {createSession.isPending || isSubmitting
-                  ? t('common.loading')
-                  : t('sessions.create.submit')}
+                {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}
           </practiceForm.Subscribe>

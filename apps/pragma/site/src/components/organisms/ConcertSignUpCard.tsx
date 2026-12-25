@@ -144,6 +144,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           initialValues={draft}
           emailErrorKey={selectErrorKeyAt(screen.error, 'email')}
           formErrorKey={selectErrorKeyAt(screen.error, 'form')}
+          error={signUp.error}
           onSubmit={submit}
           onClose={closeSignUp}
         />
@@ -151,6 +152,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
       {screen.overlay === null ? null : (
         <OpeningScreen
           phase={screen.overlay}
+          error={signUp.error}
           connectionNote={selectConnectionNote(isOnline)}
           onRetry={retry}
           onAnimationStart={() => setHasOpened(true)}

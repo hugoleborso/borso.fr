@@ -58,14 +58,13 @@ export function shouldSearchMusicServiceFor(
 export function buildNewSongPayload(draft: AddSongDraft): NewSongPayload {
   const named = { title: draft.title.trim(), artist: draft.artist.trim(), status: draft.status };
   const track = draft.pickedTrack;
-  if (track === null) return named;
   return {
     ...named,
-    album: track.album,
-    deezerTrackId: track.deezerTrackId,
-    deezerAlbumId: track.deezerAlbumId,
-    durationSeconds: track.durationSeconds,
-    isrcs: [...track.isrcs],
+    album: track?.album,
+    deezerTrackId: track?.deezerTrackId,
+    deezerAlbumId: track?.deezerAlbumId,
+    durationSeconds: track?.durationSeconds,
+    isrcs: track === null ? undefined : [...track.isrcs],
   };
 }
 

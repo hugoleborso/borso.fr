@@ -1,7 +1,10 @@
 /** @Feature takes */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTakesOfSession } from '../../lib/queries/takes.queries';
@@ -33,11 +36,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
 
   const serverTakes = takesQuery.data?.takes ?? NO_ROWS;
-  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
-  const songsById = useMemo(
-    () => new Map((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
-    [songsQuery.data],
-  );
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const queuedHere = useMemo(
     () => queued.map((entry) => entry.take).filter((take) => take.sessionId === sessionId),
     [queued, sessionId],
@@ -46,7 +45,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
     () =>
       groupTakesBySong(
         [...serverTakes, ...queuedHere],
-        (songId) => songsById.get(songId)?.title ?? '',
+        (songId) => findKnown(songsById, songId)?.title ?? '',
       ),
     [serverTakes, queuedHere, songsById],
   );
@@ -55,21 +54,14 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
 
   return (
     <section className="flex flex-col gap-3">
-      {takesQuery.isError ? (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-      {takesQuery.isLoading ? (
-        <p className="m-0 text-meta text-ink-soft italic">{t('common.loading')}</p>
-      ) : null}
-      {groups.length === 0 && !takesQuery.isLoading ? (
-        <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
-      ) : null}
-      {groups.length === 0 ? null : (
+      {groups.length === 0 ? (
+        <ReadStatus outcome={selectReadOutcome([takesQuery])}>
+          <p className="m-0 text-meta text-ink-soft">{t('sessions.noTakeYet')}</p>
+        </ReadStatus>
+      ) : (
         <ul aria-label={t('sessions.takesTitle')} className="m-0 flex list-none flex-col gap-3 p-0">
           {groups.map((group) => {
-            const song = songsById.get(group.songId);
+            const song = findKnown(songsById, group.songId);
             return (
               <li key={group.songId} className="flex flex-col gap-1.5">
                 {song === undefined ? null : <SongCard {...toSongCard(song, song.artist)} />}
@@ -80,12 +72,13 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
                     queuedHere,
                     group.songId,
                   )}
-                  sessions={sessions}
+                  sessions={sessionsQuery.data?.sessions}
                   selectedTakeId={selectedTakeId}
                   onSelect={(takeId) =>
                     setSelectedTakeId(toggleTakeSelection(selectedTakeId, takeId))
                   }
                   onRetry={(takeId) => void takeQueue.retry(takeId)}
+                  outcome="read"
                 />
               </li>
             );
@@ -96,7 +89,7 @@ export function SessionTakes({ sessionId }: SessionTakesProps): JSX.Element {
         <TakeSheet
           key={selectedTake.id}
           take={selectedTake}
-          songTitle={songsById.get(selectedTake.songId)?.title ?? t('takes.player.title')}
+          songTitle={findKnown(songsById, selectedTake.songId)?.title ?? t('takes.player.title')}
           onClose={closeTake}
         />
       )}

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -145,6 +146,7 @@ describe('the public vote page', () => {
     const container = tree?.container ?? document.body;
     const header = container.querySelector<HTMLElement>('[data-page-header]');
     expect(header?.classList.contains('sticky')).toBe(true);
+    expect(header?.classList.contains('fixed')).toBe(false);
     expect(container.querySelector('input[type=search]')).toBeNull();
     findButtonByText(header ?? container, 'Ask for something else')?.click();
     await flushMicrotasks();

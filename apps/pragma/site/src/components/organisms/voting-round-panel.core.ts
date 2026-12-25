@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { ApiError } from '../../lib/api.client';
 import { formatClockTime } from '../../lib/formatters.utils';
 
 const VOTE_PATH_PREFIX = '/vote/';
@@ -78,4 +79,10 @@ export function selectParticipation(
 // @FollowsBlueprint core-decision
 export function hasAnyRoundOpened(currentRound: object | null, pastRoundCount: number): boolean {
   return currentRound !== null || pastRoundCount > 0;
+}
+
+const ROUND_ALREADY_OPEN_STATUS = 409;
+
+export function isRoundAlreadyOpen(error: unknown): boolean {
+  return error instanceof ApiError && error.status === ROUND_ALREADY_OPEN_STATUS;
 }

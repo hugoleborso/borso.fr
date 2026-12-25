@@ -13,7 +13,7 @@ export interface SceneTransitionPreviewProps {
   readonly layout: SceneTransitionLayout;
   readonly nextTitle: string;
   readonly nextTonality: string | null;
-  readonly transition: SceneTransition;
+  readonly transition: SceneTransition | null;
   readonly note: string;
   readonly onOpen?: () => void;
   readonly cardRef?: Ref<HTMLElement>;
@@ -33,6 +33,7 @@ function PreviewBody({
   note,
 }: Omit<SceneTransitionPreviewProps, 'onOpen' | 'cardRef' | 'className'>): JSX.Element {
   const { t } = useTranslation();
+  const isRisky = transition?.isRisky === true;
   return (
     <>
       <span className="flex min-w-0 items-center gap-2">
@@ -47,7 +48,7 @@ function PreviewBody({
           <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
         )}
       </span>
-      {transition.isRisky ? (
+      {isRisky ? (
         <span className="flex items-center gap-1.5 text-stage-warn" data-transition-risky>
           <Icon name="warn" />
           <span className="text-label font-semibold tracking-wider uppercase">
@@ -55,7 +56,7 @@ function PreviewBody({
           </span>
         </span>
       ) : null}
-      <SceneTransitionLineup members={transition.members} />
+      {transition === null ? null : <SceneTransitionLineup members={transition.members} />}
       {note === '' ? null : (
         <span className="block whitespace-pre-wrap font-display text-body italic text-stage-ink">
           {note}
@@ -71,6 +72,7 @@ function StripLine({
   transition,
 }: Pick<SceneTransitionPreviewProps, 'nextTitle' | 'nextTonality' | 'transition'>): JSX.Element {
   const { t } = useTranslation();
+  const isRisky = transition?.isRisky === true;
   return (
     <span className="flex min-w-0 items-center gap-2">
       <Icon name="arrowR" className="shrink-0 text-stage-ink-dim" />
@@ -81,7 +83,7 @@ function StripLine({
       {nextTonality === null ? null : (
         <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
       )}
-      {transition.isRisky ? (
+      {isRisky ? (
         <Icon name="warn" className="shrink-0 text-stage-warn" data-transition-risky />
       ) : null}
     </span>

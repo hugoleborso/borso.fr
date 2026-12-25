@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { type GearHolding, nextGearHoldingAfterTap } from '@domain/gear-status.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,7 +40,7 @@ function HolderMark({
   readonly item: GearItemRecord;
   readonly members: readonly ListedMember[];
 }): JSX.Element {
-  const holder = members.find((member) => member.id === item.memberId);
+  const holder = findKnown(indexRows(members), item.memberId);
   if (holder === undefined) return <Icon name={GEAR_STATUS_ICON[item.status]} size="lg" />;
   return <MemberChip memberName={holder.firstName} memberColor={holder.color} size="md" />;
 }
@@ -60,7 +61,7 @@ export function GearChecklistSections({
   const { items } = checklist;
   const view = selectGearPageView(items, { filter, isMineOnly, memberId: signedInMemberId });
   const chips = selectGearFilterChips(view.counts, filter);
-  const signedInMember = members.find((member) => member.id === signedInMemberId);
+  const signedInMember = findKnown(indexRows(members), signedInMemberId);
   const copySource = selectOfferedCopySource(items.length, checklist.copySource);
 
   return (

@@ -2,10 +2,10 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import { useChangePassword } from '../../lib/queries/me.queries';
-import { selectLoginErrorMessageKey } from '../../routes/login.core';
+import { selectSignInRefusalKey } from '../../routes/login.core';
 import { Button } from '../atoms/Button';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
 import { PasswordChangeForm } from './PasswordChangeForm';
 
@@ -15,10 +15,10 @@ export function PasswordChangeAction(): JSX.Element {
   const changePassword = useChangePassword();
   const [isOpen, setIsOpen] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const refusalKey = selectSignInRefusalKey(changePassword.error);
   const open = (): void => {
     setPasswordMessage(null);
-    setPasswordError(null);
+    changePassword.reset();
     setIsOpen(true);
   };
   return (
@@ -34,17 +34,15 @@ export function PasswordChangeAction(): JSX.Element {
         >
           <PasswordChangeForm
             message={passwordMessage}
-            serverError={passwordError}
+            refusal={
+              refusalKey === null ? null : (
+                <FailureSentence error={changePassword.error}>{t(refusalKey)}</FailureSentence>
+              )
+            }
             onSubmit={async (values) => {
-              setPasswordError(null);
               setPasswordMessage(null);
-              try {
-                await changePassword.mutateAsync(values);
-                setPasswordMessage(t('account.passwordChanged'));
-              } catch (error) {
-                const status = error instanceof ApiError ? error.status : null;
-                setPasswordError(t(selectLoginErrorMessageKey(status)));
-              }
+              await changePassword.mutateAsync(values);
+              setPasswordMessage(t('account.passwordChanged'));
             }}
           />
         </Sheet>

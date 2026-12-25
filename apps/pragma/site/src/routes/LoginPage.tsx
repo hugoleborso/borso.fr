@@ -1,17 +1,19 @@
 /** @Feature auth */
 
-import type { JSX } from 'react';
+import type { ParseKeys } from 'i18next';
+import type { JSX, ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
 import { Card } from '../components/atoms/Card';
+import { FailureSentence } from '../components/molecules/FailureSentence';
 import { SignInForm } from '../components/organisms/SignInForm';
-import { ApiError } from '../lib/api.client';
+import { selectUnkeptFailureKey } from '../lib/needs-network.utils';
 import { useNavigateTo } from '../lib/navigation.hook';
 import { isPasskeySupported } from '../lib/passkey.adapter';
 import { useLogin, usePasskeyLogin } from '../lib/queries/auth.queries';
-import { selectLoginErrorMessageKey, selectPostLoginPath } from './login.core';
+import { selectPostLoginPath, selectSignInRefusalKey, UNKNOWN_LOGIN_ERROR_KEY } from './login.core';
 
 // @FollowsBlueprint route-detail-page
 export function LoginPage(): JSX.Element {
@@ -20,11 +22,19 @@ export function LoginPage(): JSX.Element {
   const location = useLocation();
   const login = useLogin();
   const passkeyLogin = usePasskeyLogin();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<ReactNode>(null);
   const hasPasskeySupport = isPasskeySupported();
 
+  const showRefusal = (error: unknown, refusalKey: ParseKeys): void => {
+    setRefusal(
+      <FailureSentence error={error}>
+        {t(selectUnkeptFailureKey(error, refusalKey))}
+      </FailureSentence>,
+    );
+  };
+
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-paper px-4 py-8">
+    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8">
       <Card className="w-full max-w-[420px] p-6 sm:p-8">
         <h1 className="font-display text-display sm:text-display leading-none tracking-[-0.015em] text-ink m-0 mb-1">
           {t('appName')}
@@ -33,15 +43,14 @@ export function LoginPage(): JSX.Element {
           {t('appWordmark')}
         </p>
         <SignInForm
-          serverError={serverError}
+          refusal={refusal}
           onSubmit={async (values) => {
-            setServerError(null);
+            setRefusal(null);
             try {
               await login.mutateAsync(values);
               navigateTo(selectPostLoginPath(location.state), { replace: true });
             } catch (error) {
-              const status = error instanceof ApiError ? error.status : null;
-              setServerError(t(selectLoginErrorMessageKey(status)));
+              showRefusal(error, selectSignInRefusalKey(error) ?? UNKNOWN_LOGIN_ERROR_KEY);
             }
           }}
         />
@@ -53,14 +62,12 @@ export function LoginPage(): JSX.Element {
             className="mt-3 w-full"
             disabled={passkeyLogin.isPending}
             onClick={() => {
-              setServerError(null);
+              setRefusal(null);
               passkeyLogin.mutate(undefined, {
                 onSuccess: () => {
                   navigateTo(selectPostLoginPath(location.state), { replace: true });
                 },
-                onError: () => {
-                  setServerError(t('auth.passkeyFailed'));
-                },
+                onError: (error) => showRefusal(error, 'auth.passkeyFailed'),
               });
             }}
           >

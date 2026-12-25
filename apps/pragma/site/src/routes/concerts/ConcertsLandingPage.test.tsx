@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { dehydrate, hydrate, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -161,10 +162,10 @@ describe('the public concert sign-up page', () => {
     const poster = await screen.findByAltText(/Le Pop-Up du Label/);
     const ticket = poster.closest('article');
     expect(ticket?.className).toContain(
-      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+      'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
     );
     expect(ticket?.className).toContain(
-      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+      'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
     );
     expect(ticket?.className).not.toContain('ticket-stacked:w-fit');
     expect(poster.className).toContain('aspect-[auto_210/297]');
@@ -173,10 +174,10 @@ describe('the public concert sign-up page', () => {
     expect(poster.className).not.toContain('object-contain');
     expect(poster.className).toContain('ticket-stacked:w-auto');
     expect(poster.className).toContain(
-      'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+      'max-md:ticket-stacked:max-h-[calc(var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))]',
     );
     expect(poster.className).toContain(
-      'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))]',
+      'md:ticket-stacked:max-h-[calc(var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))]',
     );
     expect(poster.className).toContain('ticket-split:h-full');
     expect(ticket?.dataset.ticketSplit).toBe('lg');

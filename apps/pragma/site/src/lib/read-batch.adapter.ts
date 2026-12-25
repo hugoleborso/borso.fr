@@ -1,10 +1,10 @@
-import { MOST_READS_IN_FLIGHT, READ_BATCH_PATH } from '@domain/read-batch.core';
+import { MOST_READS_IN_FLIGHT, READ_BATCH_PATH, type BatchedAnswer } from '@domain/read-batch.core';
 import {
-  hasRetriedCaller,
   isRefusedBatch,
   isRetryableStatus,
   keepCallers,
   mergeIdenticalReads,
+  NetworkDropError,
   pairAnswersWithReads,
   readContentType,
   splitForRetry,
@@ -51,6 +51,14 @@ const RETRY_DELAY_MS = 1000;
 
 function fetchFromPlatform(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   return globalThis.fetch(input, init);
+}
+
+async function readWholeAnswer(response: Response): Promise<BatchedAnswer> {
+  return {
+    status: response.status,
+    contentType: readContentType(response),
+    body: await response.text(),
+  };
 }
 
 function isStillWaiting(caller: Caller): boolean {
@@ -105,66 +113,56 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
         `${apiBase}${entry.read.path}`,
         toLoneReadInit(entry.read),
       );
-      const answer = {
-        status: response.status,
-        contentType: readContentType(response),
-        body: await response.text(),
-      };
+      const answer = await readWholeAnswer(response);
       retryOnce(
         answerOrRetry(entry, isRetryableStatus(answer.status), (caller) =>
           caller.resolve(toCallerResponse(answer)),
         ),
       );
     } catch (error) {
-      retryOnce(answerOrRetry(entry, true, (caller) => caller.reject(error)));
+      failBatch([entry], () => new NetworkDropError(error));
     }
   }
 
-  function failBatch(batch: readonly MergedRead<Caller>[], error: unknown): void {
+  function failBatch(batch: readonly MergedRead<Caller>[], buildError: () => Error): void {
     retryOnce(
-      batch.flatMap((entry) => answerOrRetry(entry, true, (caller) => caller.reject(error))),
+      batch.flatMap((entry) => answerOrRetry(entry, true, (caller) => caller.reject(buildError()))),
     );
   }
 
-  async function fetchBatch(batch: readonly MergedRead<Caller>[]): Promise<Response | null> {
+  async function fetchBatch(batch: readonly MergedRead<Caller>[]): Promise<BatchedAnswer | null> {
     try {
-      return await fetchResponse(
+      const response = await fetchResponse(
         `${apiBase}${READ_BATCH_PATH}`,
         toReadBatchInit(batch.map((entry) => entry.read)),
       );
+      const isRefused = isRefusedBatch(response.status);
+      if (isRefused) reportBatchFailure({ status: response.status, size: batch.length });
+      return await readWholeAnswer(response);
     } catch (error) {
-      const isGivenUp = hasRetriedCaller(batch);
-      if (isGivenUp) reportBatchFailure({ status: null, size: batch.length });
-      failBatch(batch, error);
+      failBatch(batch, () => new NetworkDropError(error));
       return null;
     }
   }
 
   async function sendBatch(batch: readonly MergedRead<Caller>[]): Promise<void> {
-    const size = batch.length;
-    const response = await fetchBatch(batch);
-    if (response === null) return;
-    try {
-      const isRefused = isRefusedBatch(response.status);
-      if (isRefused) {
-        reportBatchFailure({ status: response.status, size });
-        const failure = {
-          status: response.status,
-          contentType: readContentType(response),
-          body: await response.text(),
-        };
-        const isRetryable = isRetryableStatus(failure.status);
-        retryOnce(
-          batch.flatMap((entry) =>
-            answerOrRetry(entry, isRetryable, (caller) =>
-              caller.resolve(toCallerResponse(failure)),
-            ),
+    const batchAnswer = await fetchBatch(batch);
+    if (batchAnswer === null) return;
+    const isRefused = isRefusedBatch(batchAnswer.status);
+    if (isRefused) {
+      const isRetryable = isRetryableStatus(batchAnswer.status);
+      retryOnce(
+        batch.flatMap((entry) =>
+          answerOrRetry(entry, isRetryable, (caller) =>
+            caller.resolve(toCallerResponse(batchAnswer)),
           ),
-        );
-        return;
-      }
-      const pairs = pairAnswersWithReads(batch, await response.json());
-      if (pairs === null) throw new Error(MALFORMED_BATCH_ANSWER);
+        ),
+      );
+      return;
+    }
+    try {
+      const pairs = pairAnswersWithReads(batch, JSON.parse(batchAnswer.body));
+      if (pairs === null) throw new Error('unpaired answers');
       retryOnce(
         pairs.flatMap(([entry, answer]) =>
           answerOrRetry(entry, isRetryableStatus(answer.status), (caller) =>
@@ -173,8 +171,8 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
         ),
       );
     } catch (error) {
-      reportBatchFailure({ status: null, size });
-      failBatch(batch, error);
+      reportBatchFailure({ status: null, size: batch.length });
+      failBatch(batch, () => new Error(MALFORMED_BATCH_ANSWER, { cause: error }));
     }
   }
 

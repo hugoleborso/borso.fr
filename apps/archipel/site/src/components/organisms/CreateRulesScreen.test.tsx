@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { resetDraft } from '@site/lib/game-draft.store';
 import { composeScreenPath } from '@site/lib/navigation.core';

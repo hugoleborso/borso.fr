@@ -2,23 +2,30 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
+import { followAnswer } from '../../lib/outbox-saving.setup';
+import type { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
 import { OutreachTemplateSheet } from './OutreachTemplateSheet';
 
 export interface OutreachTemplateActionProps {
   readonly template: string;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly saving: ReturnType<typeof useSaveOutreachTemplate>;
 }
 
-// @FollowsBlueprint organism-query-owning
-export function OutreachTemplateAction({ template }: OutreachTemplateActionProps): JSX.Element {
+// @FollowsBlueprint organism-presentational
+export function OutreachTemplateAction({
+  template,
+  isOpen,
+  onOpenChange,
+  saving,
+}: OutreachTemplateActionProps): JSX.Element {
   const { t } = useTranslation();
-  const saveOutreachTemplate = useSaveOutreachTemplate();
-  const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const open = (): void => {
-    saveOutreachTemplate.reset();
-    setIsOpen(true);
+    setMessage(null);
+    onOpenChange(true);
   };
   return (
     <>
@@ -30,17 +37,15 @@ export function OutreachTemplateAction({ template }: OutreachTemplateActionProps
           key={template}
           template={template}
           message={message}
-          failure={saveOutreachTemplate.isError ? t('gear.writeFailed') : null}
-          onClose={() => setIsOpen(false)}
-          onSave={(body) =>
-            saveOutreachTemplate.mutate(
-              { body },
-              {
-                onSuccess: () => setMessage(t('bars.outreachTemplateSaved')),
-                onError: () => setMessage(null),
-              },
-            )
-          }
+          onClose={() => onOpenChange(false)}
+          onSave={(body) => {
+            setMessage(null);
+            followAnswer(saving.mutateAsync({ body }), {
+              onKept: () => setMessage(t('common.keptOnPhone')),
+              onAnswered: () => setMessage(t('bars.outreachTemplateSaved')),
+              onRefused: () => setMessage(null),
+            });
+          }}
         />
       ) : null}
     </>

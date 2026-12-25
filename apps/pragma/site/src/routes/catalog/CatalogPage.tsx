@@ -3,20 +3,20 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
 import { Chip } from '../../components/atoms/Chip';
-import { Icon } from '../../components/atoms/Icon';
 import { FilterMenu } from '../../components/molecules/FilterMenu';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
 import type { SongCardProps } from '../../components/organisms/SongCard';
-import { ApiError } from '../../lib/api.client';
 import { useFanWishSongIds } from '../../lib/queries/concert-registrations.queries';
+import { indexRows } from '../../lib/found-row.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
-import { useSongsList, useSongThatLostItsLastWrite } from '../../lib/queries/songs.queries';
+import { useSongsList } from '../../lib/queries/songs.queries';
 import { useStudiesOverview } from '../../lib/queries/studies.queries';
 import {
   buildCatalogFilterSearch,
@@ -68,23 +68,16 @@ export function CatalogPage(): JSX.Element {
   const fanWishesQuery = useFanWishSongIds(isFanWishes);
   const fanWishedSongIds = fanWishesQuery.data?.songIds ?? NO_ROWS;
 
-  const firstError = songsQuery.error ?? instrumentsQuery.error;
-  const errorMessage =
-    firstError instanceof ApiError ? firstError.message : firstError ? 'unknown-error' : null;
-  const isLoading = songsQuery.isLoading || instrumentsQuery.isLoading;
+  const listReads = [
+    songsQuery,
+    ...(isToLearn ? [overviewQuery] : []),
+    ...(isFanWishes ? [fanWishesQuery] : []),
+  ];
+  const isLoading = selectReadOutcome([songsQuery, instrumentsQuery]) === 'loading';
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
-  const failedWriteSongId = useSongThatLostItsLastWrite();
-  const titleOfSongThatLostItsWrite =
-    songs.find((song) => song.id === failedWriteSongId)?.title ?? null;
   const instrumentsById = useMemo(
-    () =>
-      new Map(
-        (instrumentsQuery.data?.instruments ?? NO_ROWS).map((instrument) => [
-          instrument.id,
-          instrument,
-        ]),
-      ),
+    () => indexRows(instrumentsQuery.data?.instruments),
     [instrumentsQuery.data],
   );
   const queue = overviewQuery.data?.queue ?? NO_ROWS;
@@ -109,6 +102,7 @@ export function CatalogPage(): JSX.Element {
   const chooseFilter = (next: CatalogFilter): void => {
     setSearchParams(buildCatalogFilterSearch(next), { replace: true });
   };
+  const isListEmpty = selectReadOutcome(listReads) === 'read' && cards.length === 0;
 
   return (
     <div className="max-w-3xl px-4 py-4 sm:px-9 sm:py-7 lg:max-w-[1280px]">
@@ -145,22 +139,8 @@ export function CatalogPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {errorMessage !== null && (
-        <p className="text-danger text-meta mb-4" role="alert">
-          {errorMessage}
-        </p>
-      )}
-      {titleOfSongThatLostItsWrite !== null && (
-        <p
-          className="text-danger text-meta mb-4 border border-danger/40 rounded-md px-3 py-2 flex items-center gap-2"
-          role="alert"
-        >
-          <Icon name="warn" size="sm" />
-          {t('catalog.lastWriteFailed', { title: titleOfSongThatLostItsWrite })}
-        </p>
-      )}
       {isLoading && <p className="text-ink-soft text-meta italic">{t('common.loading')}</p>}
-      {!isLoading && cards.length === 0 && (
+      {isListEmpty && !isLoading && (
         <p className="m-0 py-8 text-meta text-ink-soft italic">
           {t(selectCatalogEmptyMessageKey(search, filter))}
         </p>

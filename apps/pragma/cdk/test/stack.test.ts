@@ -9,6 +9,7 @@ import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { ABANDONED_CLAIM_SECONDS } from '@api/idempotent-writes/idempotent-writes.core';
 import { PRAGMA_REQUEST_HEADER_NAMES } from '@domain/request-headers.core';
 import { buildPragmaAppStack } from '../lib/stack.js';
 
@@ -177,6 +178,7 @@ describe('pragma read-only agent access (ADR-2026-10-25T0054)', () => {
       'auth_verification',
       'calendar_feed',
       'concert_registration',
+      'idempotent_write',
       'member_calendar_feed',
       'member_passkey',
       'push_subscription',
@@ -226,6 +228,7 @@ describe('pragma preview schema cloning', () => {
         'auth_verification',
         'calendar_feed',
         'concert_registration',
+        'idempotent_write',
         'member_calendar_feed',
         'member_passkey',
         'push_subscription',
@@ -245,6 +248,19 @@ describe('pragma app stack', () => {
       FunctionName: Match.stringLikeRegexp('api'),
       Timeout: 20,
     });
+  });
+
+  it('waits longer than the API may run before it takes a write for abandoned', () => {
+    const functions = synthAppStack('prod').findResources('AWS::Lambda::Function', {
+      Properties: { FunctionName: Match.stringLikeRegexp('api') },
+    });
+    const timeouts = Object.values(functions).map(
+      (resource) =>
+        z.object({ Properties: z.object({ Timeout: z.number() }) }).parse(resource).Properties
+          .Timeout,
+    );
+    expect(timeouts).not.toHaveLength(0);
+    expect(ABANDONED_CLAIM_SECONDS).toBeGreaterThan(Math.max(...timeouts));
   });
 
   it('declares no Secrets Manager resources — auth state lives in the DB (ADR-2026-05-19T1955)', () => {

@@ -1,9 +1,10 @@
+import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import { CALENDAR_FEEDS_PER_MEMBER_MAX } from '@domain/input-limits.core';
 import {
   isAddressFieldKeptOpen,
-  selectCalendarFeedErrorKey,
   selectCalendarFeedFormMode,
+  selectCalendarFeedRefusalKey,
 } from './calendar-feed-form.utils';
 
 describe('selectCalendarFeedFormMode', () => {
@@ -22,15 +23,20 @@ describe('selectCalendarFeedFormMode', () => {
   });
 });
 
-describe('selectCalendarFeedErrorKey', () => {
-  it('says the member holds too many calendars when the API answers 409', () => {
-    expect(selectCalendarFeedErrorKey(409)).toBe('account.calendarFeedsFull');
+describe('selectCalendarFeedRefusalKey', () => {
+  it.each([
+    ['too many calendars', new ApiError(409, 'feed 409', null), 'account.calendarFeedsFull'],
+    ['an unreadable address', new ApiError(400, 'feed 400', null), 'account.calendarFeedInvalid'],
+  ])('says %s in the card', (_case, error, key) => {
+    expect(selectCalendarFeedRefusalKey(error)).toBe(key);
   });
 
-  it('says the address cannot be read for any other failure', () => {
-    expect(selectCalendarFeedErrorKey(400)).toBe('account.calendarFeedInvalid');
-    expect(selectCalendarFeedErrorKey(null)).toBe('account.calendarFeedInvalid');
-  });
+  it.each([null, new Error('offline'), new ApiError(500, 'feed 500', null)])(
+    'leaves %s to the notice',
+    (error) => {
+      expect(selectCalendarFeedRefusalKey(error)).toBeNull();
+    },
+  );
 });
 
 describe('isAddressFieldKeptOpen', () => {

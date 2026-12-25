@@ -31,6 +31,11 @@ describe('passageKeySchema', () => {
     expect(passageKeySchema.safeParse({ ...KEY, stationId: '' }).success).toBe(false);
     expect(passageKeySchema.safeParse({ ...KEY, stationId: 'c'.repeat(41) }).success).toBe(false);
   });
+
+  it('refuses a loop the integer column cannot hold', () => {
+    expect(passageKeySchema.safeParse({ ...KEY, loopIndex: 2_147_483_647 }).success).toBe(true);
+    expect(passageKeySchema.safeParse({ ...KEY, loopIndex: 2_147_483_648 }).success).toBe(false);
+  });
 });
 
 // @FollowsBlueprint test-pure-unit

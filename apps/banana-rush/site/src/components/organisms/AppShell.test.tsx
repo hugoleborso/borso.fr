@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { switchLocale } from '@site/i18n/i18n.setup';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import { isLandTile } from '@domain/board/coast.core';
 import type { SeatView } from '@domain/views/seat-view.types';

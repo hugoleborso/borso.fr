@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { prepareStage } from '@site/lib/screen-stage.test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { Sheet } from './Sheet';

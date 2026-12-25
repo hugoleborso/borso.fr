@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import { DIE_FACES } from '@domain/rules/dice.core';
 import '@site/i18n/i18n.setup';

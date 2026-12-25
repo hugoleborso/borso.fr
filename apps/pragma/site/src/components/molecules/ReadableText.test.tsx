@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -38,7 +39,7 @@ describe('ReadableText', () => {
     render(<ReadableText name="Note" text={NOTE} fit="one-line-when-short" />);
     const { classList } = screen.getByText(NOTE);
     expect(classList.contains('line-clamp-2')).toBe(true);
-    expect(classList.contains('[@media(height<48rem)]:line-clamp-1')).toBe(true);
+    expect(classList.contains('compact-screen:line-clamp-1')).toBe(true);
   });
 
   it('shows the lines that fit in the room left, with no fixed count, if asked to', () => {

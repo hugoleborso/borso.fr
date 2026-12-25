@@ -3,6 +3,7 @@
 import { nextStatusAfterToggle } from '@domain/task-status.core';
 import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../../lib/queries/tasks.queries';
@@ -18,6 +19,7 @@ import {
   type TaskFormShape,
   type TaskShape,
 } from '../../routes/band/band-tasks.core';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface OpenTaskSheet {
   readonly draftKey: string;
@@ -28,8 +30,6 @@ export interface OpenTaskSheet {
 export interface TaskSheetController {
   readonly openSheet: OpenTaskSheet | null;
   readonly pendingDeletionId: string | null;
-  readonly sheetFailure: string | null;
-  readonly pageFailure: string | null;
   readonly openNewTask: (sessionId?: string | null) => void;
   readonly openTask: (task: TaskShape) => void;
   readonly toggleDone: (task: TaskShape) => void;
@@ -42,8 +42,8 @@ export interface TaskSheetController {
 
 // @FollowsBlueprint hook-stateful-helper
 export function useTaskSheet(): TaskSheetController {
-  const { t } = useTranslation();
   const createTask = useCreateTask();
+  const newTask = useNewRecordId();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const [openSheet, setOpenSheet] = useState<OpenTaskSheet | null>(null);
@@ -57,9 +57,12 @@ export function useTaskSheet(): TaskSheetController {
   const save = async (values: TaskFormShape): Promise<void> => {
     const taskWrite = payloadFromFormValues(values);
     if (taskWrite === null) return;
-    if (editedTaskId === null) await createTask.mutateAsync(taskWrite);
-    else await updateTask.mutateAsync({ id: editedTaskId, ...taskWrite });
-    close();
+    await whenSaved(
+      editedTaskId === null
+        ? lockFormDuring(createTask.mutateAsync({ id: newTask.id, ...taskWrite }))
+        : updateTask.mutateAsync({ id: editedTaskId, ...taskWrite }),
+      close,
+    );
   };
 
   const applyDeletionEffect = {
@@ -74,30 +77,19 @@ export function useTaskSheet(): TaskSheetController {
     setPendingDeletionId(null);
   };
 
-  const open = (sheet: OpenTaskSheet): void => {
-    createTask.reset();
-    updateTask.reset();
-    deleteTask.reset();
-    setOpenSheet(sheet);
-  };
-
-  const hasWriteFailed = createTask.isError || updateTask.isError || deleteTask.isError;
-  const failure = hasWriteFailed ? t('gear.writeFailed') : null;
-
   return {
     openSheet,
     pendingDeletionId,
-    sheetFailure: failure,
-    pageFailure: openSheet === null ? failure : null,
     openNewTask: (sessionId = null) => {
-      open({
+      newTask.renew();
+      setOpenSheet({
         draftKey: newTaskDraftKey(sessionId),
         values: blankTaskFormFor(sessionId),
         isEditing: false,
       });
     },
     openTask: (task) => {
-      open({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
+      setOpenSheet({ draftKey: task.id, values: formValuesFromTask(task), isEditing: true });
     },
     toggleDone: (task) => {
       updateTask.mutate({ id: task.id, status: nextStatusAfterToggle(task.status) });
@@ -121,7 +113,7 @@ export interface TaskRowLabels {
 }
 
 export function useTaskRowLabels(
-  songs: readonly { readonly id: string; readonly title: string }[],
+  songs: readonly { readonly id: string; readonly title: string }[] | undefined,
 ): TaskRowLabels {
   const { i18n } = useTranslation();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
@@ -137,12 +129,10 @@ export interface TaskSessionOption {
   readonly label: string;
 }
 
-const NO_SESSIONS: readonly never[] = [];
-
-export function useTaskSessionOptions(): readonly TaskSessionOption[] {
+export function useTaskSessionOptions(): readonly TaskSessionOption[] | undefined {
   const sessionsQuery = useSessionsList();
   const labelOf = useSessionLabel();
-  return (sessionsQuery.data?.sessions ?? NO_SESSIONS).map((session) => ({
+  return sessionsQuery.data?.sessions.map((session) => ({
     id: session.id,
     label: labelOf(session),
   }));

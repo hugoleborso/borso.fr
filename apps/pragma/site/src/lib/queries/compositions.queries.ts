@@ -72,14 +72,18 @@ function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefine
   writeKeepingStaleness(queryClient, compositionKeys.list(), snapshot.previousList);
 }
 
-function settleComposition(queryClient: QueryClient, composition: CompositionRecord): void {
-  settleList(queryClient, (compositions) =>
-    replaceEntityById(compositions, composition.id, () => composition),
-  );
+function settleOpenSketch(queryClient: QueryClient, composition: CompositionRecord): void {
   writeKeepingStaleness<SketchResponse>(queryClient, sketchKeys.detail(composition.id), (old) => {
     if (old === undefined) return old;
     return { sketch: settleCompositionInSketch(old.sketch, composition) };
   });
+}
+
+function settleComposition(queryClient: QueryClient, composition: CompositionRecord): void {
+  settleList(queryClient, (compositions) =>
+    replaceEntityById(compositions, composition.id, () => composition),
+  );
+  settleOpenSketch(queryClient, composition);
 }
 
 // @FollowsBlueprint query-module
@@ -118,6 +122,9 @@ export function useCreateComposition() {
         optimistic,
         ...compositions.filter((listed) => listed.id !== id),
       ]);
+      writeKeepingStaleness<SketchResponse>(queryClient, sketchKeys.detail(id), {
+        sketch: { composition: optimistic, lanes: [], clips: [] },
+      });
       return { ...snapshot, temporaryId: id };
     },
     onSuccess: (data, _variables, context) => {
@@ -125,13 +132,11 @@ export function useCreateComposition() {
       settleList(queryClient, (compositions) =>
         settleTemporaryEntity(compositions, context.temporaryId, data.composition),
       );
-      // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the sketch of the composition this request just created, whose id no stale message can have named yet
-      queryClient.setQueryData<SketchResponse>(sketchKeys.detail(data.composition.id), {
-        sketch: { composition: data.composition, lanes: [], clips: [] },
-      });
+      settleOpenSketch(queryClient, data.composition);
     },
-    onError: (_error, _variables, context) => {
+    onError: (_error, { id }, context) => {
       restoreList(queryClient, context);
+      queryClient.removeQueries({ queryKey: sketchKeys.detail(id) });
     },
   });
 }

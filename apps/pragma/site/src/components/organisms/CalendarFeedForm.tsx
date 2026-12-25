@@ -2,7 +2,7 @@
 
 import { CALENDAR_FEED_ADDRESS_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useState } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GOOGLE_CALENDAR_SETTINGS_ADDRESS } from '../../lib/calendar-guide.utils';
 import { readTextFromClipboard } from '../../lib/clipboard.adapter';
@@ -26,7 +26,7 @@ const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft fon
 export interface CalendarFeedFormProps {
   readonly feeds: readonly CalendarFeedSummary[];
   readonly message: string | null;
-  readonly error: string | null;
+  readonly refusal: ReactNode;
   readonly isRemoving: boolean;
   readonly onSave: (address: string) => Promise<CalendarFeedSaveOutcome>;
   readonly onRemove: (feedId: string) => void;
@@ -179,12 +179,6 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
       </Button>
     </div>
   );
-  const errorLine =
-    props.error === null ? null : (
-      <p className="text-danger text-meta m-0" role="alert">
-        {props.error}
-      </p>
-    );
   const fieldByMode: Readonly<Record<CalendarFeedFormMode, JSX.Element | null>> = {
     entering: <AddressField onSave={saveAndClose} />,
     adding: addButton,
@@ -215,7 +209,7 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
         >
           <div className="flex flex-col gap-3">
             <AddressField onSave={saveAndClose} />
-            {errorLine}
+            {props.refusal}
           </div>
         </Sheet>
       ) : null}
@@ -230,7 +224,7 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
           onCancel={() => setFeedToRemove(null)}
         />
       )}
-      {isAddressSheetOpen ? null : errorLine}
+      {isAddressSheetOpen ? null : props.refusal}
       {props.message === null ? null : (
         <p className="text-meta text-ink-soft m-0" role="status">
           {props.message}

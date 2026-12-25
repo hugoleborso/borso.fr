@@ -2,6 +2,7 @@
 
 import { bandDayOf } from '@domain/session-schedule.core';
 import type { Lineup } from '@domain/lineup.core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { type DatedSession, selectUpcomingConcerts } from '@domain/upcoming-concerts.core';
 import { sumKnownDurations } from '../../components/molecules/song-duration.utils';
 import {
@@ -28,7 +29,7 @@ export interface SetlistPreviewRow {
   readonly songId: string;
   readonly title: string;
   readonly deezerAlbumId: string | null;
-  readonly lineup: Readonly<Record<string, readonly string[]>>;
+  readonly lineup: Readonly<Record<string, readonly string[]>> | null;
 }
 
 export interface SetlistPreview {
@@ -44,11 +45,11 @@ function byPosition(left: PreviewEntry, right: PreviewEntry): number {
 // @FollowsBlueprint core-view-projection
 export function buildSetlistPreview(
   entries: readonly PreviewEntry[],
-  songsById: Readonly<Record<string, PreviewSong>>,
+  songsById: RowsById<PreviewSong>,
 ): SetlistPreview {
   const ordered = entries.toSorted(byPosition);
   const rows = ordered.slice(0, SETLIST_PREVIEW_SIZE).map((entry): SetlistPreviewRow => {
-    const song = songsById[entry.songId];
+    const song = findKnown(songsById, entry.songId);
     const lineup = compactLineup(lineupOf(entry, songsById));
     return {
       entryId: entry.id,
@@ -61,7 +62,7 @@ export function buildSetlistPreview(
   return {
     songCount: ordered.length,
     totalSeconds: sumKnownDurations(
-      ordered.map((entry) => songsById[entry.songId]?.durationSeconds),
+      ordered.map((entry) => findKnown(songsById, entry.songId)?.durationSeconds),
     ),
     rows,
   };

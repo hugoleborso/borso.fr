@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
@@ -42,6 +44,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
   const setlistsQuery = useSetlistsList();
   const sessionsQuery = useSessionsList();
   const allSetlists = setlistsQuery.data?.setlists ?? NO_ROWS;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- sessions only order the setlists, no sentence is about them
   const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const orderedIds = buildSetlistIndexRows(allSetlists, sessions).map((row) => row.id);
   const sourceSetlists = listSourceSetlists(allSetlists, orderedIds, props.setlistId);
@@ -83,7 +86,9 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
         ))}
         {sourceSetlists.length === 0 ? (
           <li className="px-1 py-4 text-meta text-ink-soft">
-            {t('setlist.addSongsNoSourceSetlist')}
+            <ReadStatus outcome={selectReadOutcome([setlistsQuery])}>
+              {t('setlist.addSongsNoSourceSetlist')}
+            </ReadStatus>
           </li>
         ) : null}
       </ul>

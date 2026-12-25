@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { type JSX } from 'react';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
@@ -102,9 +103,11 @@ describe('useStageFullScreen', () => {
     press('leave');
     const enterButton = screen.getByRole('button', { name: 'enter' });
     const touch = { bubbles: true, cancelable: true, detail: 1 };
-    const areLetThrough = ['pointerdown', 'click'].map((eventName) =>
-      enterButton.dispatchEvent(new MouseEvent(eventName, touch)),
-    );
+    const areLetThrough = ['pointerdown', 'click'].map((eventName) => {
+      const event = new MouseEvent(eventName, touch);
+      Object.defineProperty(event, 'timeStamp', { value: performance.now() });
+      return enterButton.dispatchEvent(event);
+    });
     expect(areLetThrough).toEqual([false, false]);
     expect(readAddress()).toBe(`false POP ${GEAR}`);
   });

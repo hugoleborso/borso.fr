@@ -9,6 +9,7 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import type { ImprovementVoteRecord } from './improvements.core';
 import { improvementTable, improvementVoteTable } from './improvements.schema';
 
@@ -32,6 +33,7 @@ export interface ImprovementPersistedShape {
 }
 
 interface ImprovementInsertShape extends ImprovementPersistedShape {
+  id: string | undefined;
   authorMemberId: string;
   createdAt: Date;
 }
@@ -81,11 +83,15 @@ export async function findImprovementById(id: string): Promise<ImprovementRow | 
   return rows[0] === undefined ? null : toImprovementRow(rows[0]);
 }
 
-export async function insertImprovement(values: ImprovementInsertShape): Promise<ImprovementRow> {
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertImprovement(
+  values: ImprovementInsertShape,
+): Promise<WrittenRow<ImprovementRow>> {
   const database = getDatabase();
   const [row] = await database
     .insert(improvementTable)
     .values({
+      id: values.id,
       title: values.title ?? '',
       details: values.details ?? '',
       status: values.status ?? DEFAULT_STATUS,
@@ -93,9 +99,12 @@ export async function insertImprovement(values: ImprovementInsertShape): Promise
       authorMemberId: values.authorMemberId,
       createdAt: values.createdAt,
     })
+    .onConflictDoNothing({ target: improvementTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return toImprovementRow(row);
+  return await selectWrittenRow(
+    row === undefined ? undefined : toImprovementRow(row),
+    async () => await findImprovementById(values.id ?? ''),
+  );
 }
 
 export async function updateImprovement(

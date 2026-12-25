@@ -21,7 +21,7 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
   return (
     <section
       aria-label={t('catalog.defaultLineup')}
-      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-start gap-1 sm:min-h-19 sm:items-center sm:gap-2"
+      className="grid max-h-fit min-h-14 grow basis-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-start gap-1 sm:min-h-19 sm:items-center sm:gap-2"
     >
       <h2 className="m-0 text-label tracking-wider uppercase text-ink-soft font-medium">
         {t('catalog.defaultLineup')}
@@ -43,7 +43,7 @@ export function SongLineupChips({ rows, onEdit }: SongLineupChipsProps): JSX.Ele
       ) : (
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- the lineup, the one list of a tab whose page does not scroll
-          className="m-0 flex max-h-full min-h-0 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain p-0 max-sm:row-start-2 sm:col-span-2 sm:gap-2"
+          className="m-0 flex max-h-full min-h-0 list-none flex-wrap gap-1.5 overflow-y-auto p-0 max-sm:row-start-2 sm:col-span-2 sm:gap-2"
         >
           {rows.map((row) => {
             const namedInWords = selectInstrumentIdsNamedInWords(

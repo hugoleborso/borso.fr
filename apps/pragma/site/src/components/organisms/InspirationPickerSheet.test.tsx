@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -11,6 +12,7 @@ describe('InspirationPickerSheet', () => {
     render(
       <InspirationPickerSheet
         inspirations={[]}
+        outcome="read"
         onPick={() => undefined}
         onCreate={() => undefined}
         onClose={() => undefined}

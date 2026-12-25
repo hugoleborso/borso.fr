@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action, ActionType } from '@domain/action.types';
 import type { GameState } from '@domain/game-state.types';
 import { act as play, withHand } from '@domain/rules/game-fixture.test-utils';

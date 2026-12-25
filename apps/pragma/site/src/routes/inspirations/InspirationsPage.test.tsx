@@ -1,14 +1,19 @@
+// @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
+import { outbox } from '../../lib/api.client';
+import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { InspirationsPage } from './InspirationsPage';
 
 const CALL_ME_MAYBE = {
@@ -54,6 +59,7 @@ function answerApi(request: Request): Response {
 function renderInspirationsPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/inspirations']}>
         <InspirationsPage />
       </MemoryRouter>
@@ -118,16 +124,45 @@ describe('the inspirations page', () => {
   });
 
   it('names the sketch that refuses the deletion and keeps the card', async () => {
+    rememberSessionMember('member-1');
+    onTestFinished(async () => {
+      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
+      forgetSessionMember();
+    });
     renderInspirationsPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Call Me Maybe' }));
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
     );
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toBe(
+      expect(screen.getByRole('alert').textContent).toContain(
         'Used by New 7. Remove its clips there first.',
       ),
     );
     expect(screen.getByRole('heading', { name: 'Call Me Maybe' })).toBeTruthy();
+  });
+
+  it('tells an edit refused because the inspiration is gone, though its sheet closed first', async () => {
+    rememberSessionMember('member-1');
+    onTestFinished(async () => {
+      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
+      forgetSessionMember();
+    });
+    const answer = deferred<Response>();
+    stub?.restore();
+    stub = stubFetch(async (request) =>
+      request.method === 'GET' ? answerApi(request) : await answer.promise,
+    );
+    renderInspirationsPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    answer.resolve(jsonResponse({ error: 'inspiration-not-found' }, 404));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This inspiration cannot be found.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Call Me Maybe');
   });
 });

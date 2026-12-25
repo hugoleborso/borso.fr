@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { RESOURCES } from '@domain/board/board.types';
 import '@site/i18n/i18n.setup';
 import i18next from 'i18next';

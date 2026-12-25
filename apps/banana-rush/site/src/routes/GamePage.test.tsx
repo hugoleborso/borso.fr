@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { switchLocale } from '@site/i18n/i18n.setup';
 import type { BroadcastGame, BroadcastOutcome } from '@site/lib/game-broadcast.core';
 import { saveSeat } from '@site/lib/player-session.store';

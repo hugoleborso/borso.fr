@@ -31,7 +31,6 @@ export interface ImprovementFormSheetProps {
   readonly isNew: boolean;
   readonly initialValues: ImprovementFormValues;
   readonly onSave: (values: ImprovementFormValues) => Promise<void>;
-  readonly failure: string | null;
   readonly onClose: () => void;
 }
 
@@ -42,7 +41,6 @@ export function ImprovementFormSheet({
   isNew,
   initialValues,
   onSave,
-  failure,
   onClose,
 }: ImprovementFormSheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -61,26 +59,27 @@ export function ImprovementFormSheet({
       title={sheetTitle}
       label={sheetTitle}
       onClose={onClose}
-      failure={failure}
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={!canSubmit || isSubmitting}
-            >
-              {isNew ? t('common.add') : t('common.save')}
-            </Button>
-          )}
-        </form.Subscribe>
+        <>
+          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
+            {([canSubmit, isSubmitting]) => (
+              <Button
+                icon="check"
+                type="submit"
+                variant="primary"
+                size="lg"
+                disabled={!canSubmit || isSubmitting}
+              >
+                {isNew ? t('common.add') : t('common.save')}
+              </Button>
+            )}
+          </form.Subscribe>
+        </>
       }
     >
       <div className="flex flex-col gap-3">

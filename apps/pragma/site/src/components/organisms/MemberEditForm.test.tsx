@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,8 @@ function renderForm(overrides: Partial<Parameters<typeof MemberEditForm>[0]> = {
     initialValues: BLANK_VALUES,
     instruments: INSTRUMENTS,
     assignedInstrumentIds,
+    areInstrumentsRead: true as const,
+    saveError: null,
     onSave,
     onCancel: vi.fn(),
     failure: null,

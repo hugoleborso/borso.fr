@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -29,6 +30,7 @@ describe('TakeList', () => {
       <TakeList
         page="song"
         rows={[LISTED_ROW]}
+        outcome="read"
         sessions={[PRACTICE_SESSION]}
         selectedTakeId={null}
         onSelect={vi.fn()}
@@ -48,6 +50,7 @@ describe('TakeList', () => {
       <TakeList
         page="session"
         rows={[LISTED_ROW]}
+        outcome="read"
         sessions={[PRACTICE_SESSION]}
         selectedTakeId={null}
         onSelect={vi.fn()}

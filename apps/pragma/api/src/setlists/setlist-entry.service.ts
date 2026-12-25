@@ -3,10 +3,12 @@ import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
 import { didClaimSongWithin } from '../songs/songs.service';
-import { arrangeReorder } from './setlist-break.core';
+import { arrangeReorder, arrangeSongAt } from './setlist-break.core';
 import {
   deleteEntryWithin,
+  type EntryInsertShape,
   insertEntryWithin,
+  listEntriesByIdsWithin,
   type SetlistEntryRow,
   updateEntry,
 } from './setlist-entry.repository';
@@ -28,7 +30,51 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 type EntryCreateInput = z.infer<typeof setlistEntryCreateSchema>;
 type EntryBatchCreateInput = z.infer<typeof setlistEntryBatchCreateSchema>;
 
-export type AppendEntryOutcome = { kind: 'ok'; entry: SetlistEntryRow } | { kind: 'not-found' };
+type NewEntry = Omit<EntryInsertShape, 'setlistId' | 'position'>;
+
+interface AppendedEntries {
+  readonly entries: SetlistEntryRow[];
+  readonly hasNewEntry: boolean;
+}
+
+async function appendEntriesOnceWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+  newEntries: readonly NewEntry[],
+): Promise<AppendedEntries | null> {
+  const givenIds = newEntries.flatMap((entry) => entry.id ?? []);
+  const known = await listEntriesByIdsWithin(executor, givenIds);
+  if (known.some((entry) => entry.setlistId !== setlistId)) return null;
+  const knownById = new Map(known.map((entry) => [entry.id, entry]));
+  const writtenEntries: SetlistEntryRow[] = [];
+  let position = await nextItemPositionWithin(executor, setlistId);
+  for (const newEntry of newEntries) {
+    const knownEntry = knownById.get(newEntry.id ?? '');
+    if (knownEntry === undefined) {
+      writtenEntries.push(await insertEntryWithin(executor, { ...newEntry, setlistId, position }));
+      position += 1;
+    } else {
+      writtenEntries.push(knownEntry);
+    }
+  }
+  return { entries: writtenEntries, hasNewEntry: known.length < newEntries.length };
+}
+
+async function placeEntryWithin(
+  executor: DatabaseExecutor,
+  entry: SetlistEntryRow,
+  index: number,
+): Promise<SetlistEntryRow> {
+  const runningOrder = await listItemsWithin(executor, entry.setlistId);
+  const orderedIds = arrangeSongAt(runningOrder, entry.id, index);
+  await writeItemOrderWithin(executor, runningOrder, orderedIds);
+  return { ...entry, position: orderedIds.indexOf(entry.id) };
+}
+
+export type AppendEntryOutcome =
+  | { kind: 'ok'; entry: SetlistEntryRow }
+  | { kind: 'not-found' }
+  | { kind: 'id-taken' };
 
 export async function appendEntry(
   setlistId: string,
@@ -36,29 +82,30 @@ export async function appendEntry(
   actor: WriteActor,
 ): Promise<AppendEntryOutcome> {
   addWideEventFields({ 'setlist.id': setlistId, 'song.id': input.songId });
-  const entry = await runInOneSetlistTransaction(async (executor) => {
-    const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
-    if (!isSetlistClaimed) return null;
-    return await insertEntryWithin(executor, {
-      setlistId,
-      songId: input.songId,
-      position: await nextItemPositionWithin(executor, setlistId),
-      energy: input.energy,
-      lineupOverride: input.lineupOverride,
-      keyOverride: input.keyOverride,
-      capo: input.capo,
-      notes: input.notes,
-    });
-  });
-  if (entry === null) return { kind: 'not-found' };
-  await notifySetlistChangedById(setlistId, actor);
-  return { kind: 'ok', entry };
+  const { index, ...newEntry } = input;
+  const { outcome, hasNewEntry } = await runInOneSetlistTransaction(
+    async (executor): Promise<{ outcome: AppendEntryOutcome; hasNewEntry: boolean }> => {
+      const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
+      if (!isSetlistClaimed) return { outcome: { kind: 'not-found' }, hasNewEntry: false };
+      const appended = await appendEntriesOnceWithin(executor, setlistId, [newEntry]);
+      const entry = appended?.entries[0];
+      if (appended === null || entry === undefined) {
+        return { outcome: { kind: 'id-taken' }, hasNewEntry: false };
+      }
+      const isPlacedAtTheEnd = index === undefined || !appended.hasNewEntry;
+      const placed = isPlacedAtTheEnd ? entry : await placeEntryWithin(executor, entry, index);
+      return { outcome: { kind: 'ok', entry: placed }, hasNewEntry: appended.hasNewEntry };
+    },
+  );
+  if (hasNewEntry) await notifySetlistChangedById(setlistId, actor);
+  return outcome;
 }
 
 export type AddEntriesOutcome =
   | { kind: 'ok'; entries: SetlistEntryRow[] }
   | { kind: 'not-found' }
-  | { kind: 'song-not-found' };
+  | { kind: 'song-not-found' }
+  | { kind: 'id-taken' };
 
 async function didClaimEverySongWithin(
   executor: DatabaseExecutor,
@@ -70,29 +117,13 @@ async function didClaimEverySongWithin(
   return true;
 }
 
-async function appendSongsWithin(
-  executor: DatabaseExecutor,
-  setlistId: string,
-  songIds: readonly string[],
-): Promise<SetlistEntryRow[]> {
-  const firstPosition = await nextItemPositionWithin(executor, setlistId);
-  const appended: SetlistEntryRow[] = [];
-  for (const [offset, songId] of songIds.entries()) {
-    appended.push(
-      await insertEntryWithin(executor, {
-        setlistId,
-        songId,
-        position: firstPosition + offset,
-        energy: null,
-        lineupOverride: null,
-        keyOverride: null,
-        capo: null,
-        notes: '',
-      }),
-    );
-  }
-  return appended;
-}
+const PLAIN_ENTRY = {
+  energy: null,
+  lineupOverride: null,
+  keyOverride: null,
+  capo: null,
+  notes: '',
+} as const;
 
 // @FollowsBlueprint service-crud-update
 export async function addEntries(
@@ -101,15 +132,27 @@ export async function addEntries(
   actor: WriteActor,
 ): Promise<AddEntriesOutcome> {
   addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_added': input.songIds.length });
-  const outcome = await runInOneSetlistTransaction(async (executor): Promise<AddEntriesOutcome> => {
-    const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
-    if (!isSetlistClaimed) return { kind: 'not-found' };
-    const isEverySongClaimed = await didClaimEverySongWithin(executor, input.songIds);
-    if (!isEverySongClaimed) return { kind: 'song-not-found' };
-    return { kind: 'ok', entries: await appendSongsWithin(executor, setlistId, input.songIds) };
-  });
-  if (outcome.kind !== 'ok') return outcome;
-  await notifySetlistChangedById(setlistId, actor);
+  const { outcome, hasNewEntry } = await runInOneSetlistTransaction(
+    async (executor): Promise<{ outcome: AddEntriesOutcome; hasNewEntry: boolean }> => {
+      const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
+      if (!isSetlistClaimed) return { outcome: { kind: 'not-found' }, hasNewEntry: false };
+      const isEverySongClaimed = await didClaimEverySongWithin(executor, input.songIds);
+      if (!isEverySongClaimed) return { outcome: { kind: 'song-not-found' }, hasNewEntry: false };
+      const appended = await appendEntriesOnceWithin(
+        executor,
+        setlistId,
+        input.songIds.map((songId, offset) => ({
+          ...PLAIN_ENTRY,
+          id: input.entryIds?.[offset],
+          songId,
+        })),
+      );
+      if (appended === null) return { outcome: { kind: 'id-taken' }, hasNewEntry: false };
+      const { entries } = appended;
+      return { outcome: { kind: 'ok', entries }, hasNewEntry: appended.hasNewEntry };
+    },
+  );
+  if (hasNewEntry) await notifySetlistChangedById(setlistId, actor);
   return outcome;
 }
 

@@ -1,9 +1,9 @@
 /** @Feature bars */
 
 import type { JSX } from 'react';
-import { useTranslation } from 'react-i18next';
 import { formatCapacity } from '../../lib/formatters.utils';
 import { ListRow } from '../molecules/ListRow';
+import { joinSummaryItems } from '../molecules/summary-line.utils';
 
 const DRAGGED_BAR_MIME = 'text/plain';
 
@@ -27,7 +27,6 @@ interface BarsKanbanProps<TStatus extends string> {
 
 // @FollowsBlueprint organism-presentational
 export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatus>): JSX.Element {
-  const { t } = useTranslation();
   return (
     <div className="grid min-h-0 flex-1 grid-cols-5 grid-rows-[minmax(0,1fr)] gap-3.5">
       {props.statuses.map((status) => (
@@ -66,8 +65,7 @@ export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatu
                     <div className="text-meta text-ink-soft mt-1.5">{card.contactName}</div>
                   )}
                   <div className="text-meta text-ink-soft mt-1">
-                    {card.ownerName ?? t('bars.ownerNone')}
-                    {card.moodLabel === null ? '' : ` · ${card.moodLabel}`}
+                    {joinSummaryItems([card.ownerName, card.moodLabel])}
                   </div>
                 </ListRow>
               </li>

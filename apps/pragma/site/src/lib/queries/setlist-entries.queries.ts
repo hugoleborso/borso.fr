@@ -7,24 +7,25 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { selectReadOutcome } from '../read-outcome.utils';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { setlistKeys } from './setlists.queries';
 import {
   appendOptimisticSongs,
   applyEntryPatch,
+  buildEntryBatch,
+  buildRestoredEntry,
   type EntriesCache,
   insertEntryAt,
   type MinimalSetlistEntry,
-  type OptimisticSongAppend,
-  placeEntryIdAt,
   removeEntryById,
   reorderEntriesByIds,
   settleAppendedEntries,
   settleRestoredEntry,
   toEntryPatch,
-  toWritableLineup,
 } from './setlists.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { readEntryAppends } from './entry-appends.store';
 
 interface OptimisticContext {
   readonly previous: EntriesCache | undefined;
@@ -89,14 +90,15 @@ export function useEntriesOfSetlists(setlistIds: readonly string[]) {
       entriesBySetlistId: Object.fromEntries(
         setlistIds.map((setlistId, index) => [setlistId, results[index]?.data?.entries ?? []]),
       ),
-      isLoading: results.some((result) => result.isLoading),
+      outcome: selectReadOutcome(results),
     }),
   });
 }
 
 export interface AddSetlistEntriesVariables {
+  readonly id: string;
   readonly setlistId: string;
-  readonly appends: readonly OptimisticSongAppend[];
+  readonly songIds: readonly string[];
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -108,7 +110,7 @@ export function useAddSetlistEntries() {
     mutationFn: async (variables: AddSetlistEntriesVariables) => {
       const response = await api.api.setlists[':id'].entries.batch.$post({
         param: { id: variables.setlistId },
-        json: { songIds: variables.appends.map((append) => append.songId) },
+        json: buildEntryBatch(readEntryAppends(variables.id, variables.songIds)),
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `add ${response.status}`, null);
@@ -122,7 +124,7 @@ export function useAddSetlistEntries() {
         writeKeepingStaleness<EntriesCache>(
           queryClient,
           key,
-          appendOptimisticSongs(previous, variables.appends),
+          appendOptimisticSongs(previous, readEntryAppends(variables.id, variables.songIds)),
         );
       }
       return { previous };
@@ -137,7 +139,9 @@ export function useAddSetlistEntries() {
             ? cache
             : settleAppendedEntries(
                 cache,
-                variables.appends.map((append) => append.temporaryId),
+                readEntryAppends(variables.id, variables.songIds).map(
+                  (append) => append.temporaryId,
+                ),
                 data.entries,
               ),
       );
@@ -218,21 +222,6 @@ export interface RestoreSetlistEntryVariables {
   readonly index: number;
 }
 
-async function placeRestoredEntry(
-  setlistId: string,
-  entryIds: readonly string[],
-  restoredId: string,
-  index: number,
-): Promise<number> {
-  const placedIds = placeEntryIdAt(entryIds, restoredId, index);
-  if (placedIds.at(-1) === restoredId) return placedIds.length - 1;
-  const response = await api.api.setlists[':id'].reorder.$put({
-    param: { id: setlistId },
-    json: { entryIds: placedIds },
-  });
-  return response.ok ? placedIds.indexOf(restoredId) : placedIds.length - 1;
-}
-
 // @FollowsBlueprint query-optimistic-insert
 export function useRestoreSetlistEntry() {
   const queryClient = useQueryClient();
@@ -243,28 +232,12 @@ export function useRestoreSetlistEntry() {
       const { entry } = variables;
       const response = await api.api.setlists[':id'].entries.$post({
         param: { id: variables.setlistId },
-        json: {
-          songId: entry.songId,
-          energy: entry.energy,
-          keyOverride: entry.keyOverride,
-          capo: entry.capo,
-          notes: entry.notes,
-          lineupOverride: toWritableLineup(entry.lineupOverride),
-        },
+        json: buildRestoredEntry(entry, variables.index),
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
       const { entry: restored } = await response.json();
-      const otherIds = (snapshotEntries(queryClient, variables.setlistId)?.entries ?? [])
-        .map((cached) => cached.id)
-        .filter((cachedId) => cachedId !== entry.id);
-      const index = await placeRestoredEntry(
-        variables.setlistId,
-        otherIds,
-        restored.id,
-        variables.index,
-      );
-      return { restored, index };
+      return { restored };
     },
     onMutate: async (variables): Promise<OptimisticContext> => {
       const key = setlistKeys.entriesOf(variables.setlistId);
@@ -287,7 +260,7 @@ export function useRestoreSetlistEntry() {
         (cache) =>
           cache === undefined
             ? cache
-            : settleRestoredEntry(cache, variables.entry.id, data.restored, data.index),
+            : settleRestoredEntry(cache, variables.entry.id, data.restored, variables.index),
       );
     },
   });

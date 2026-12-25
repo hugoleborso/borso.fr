@@ -1,4 +1,4 @@
-import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { uciFromSquare, uciPromotion, uciToSquare } from '@/openings/uciSquare.utils';
 
 export interface ReflexPosition {
@@ -13,6 +13,8 @@ export const MAXIMUM_REFLEX_COUNT = 6;
 const COLUMN_SEPARATOR = ',';
 const WORD_SEPARATOR = ' ';
 const CHECK_SAN_SUFFIXES = ['+', '#'];
+const CAPTURE_SAN_MARK = 'x';
+const PROMOTION_SAN_MARK = '=';
 const TURN_FIELD = 1;
 const EN_PASSANT_FIELD = 3;
 const NO_EN_PASSANT = '-';
@@ -26,6 +28,15 @@ const PIECE_VALUES: Record<PieceSymbol, number> = {
   k: Number.POSITIVE_INFINITY,
 };
 
+const PAWN_VALUE = PIECE_VALUES.p;
+const VALUE_BY_SAN_LETTER = new Map([
+  ['N', PIECE_VALUES.n],
+  ['B', PIECE_VALUES.b],
+  ['R', PIECE_VALUES.r],
+  ['Q', PIECE_VALUES.q],
+  ['K', PIECE_VALUES.k],
+]);
+
 const OPPONENT_COLOR: Record<Color, Color> = { w: 'b', b: 'w' };
 
 function splitWords(text: string): string[] {
@@ -38,32 +49,34 @@ function playUci(fen: string, uci: string): Chess {
   return game;
 }
 
-function listOpponentMoves(game: Chess): Move[] {
+function listOpponentMovesSan(game: Chess): string[] {
   const fields = game.fen().split(WORD_SEPARATOR);
   fields[TURN_FIELD] = OPPONENT_COLOR[game.turn()];
   fields[EN_PASSANT_FIELD] = NO_EN_PASSANT;
-  return new Chess(fields.join(WORD_SEPARATOR)).moves({ verbose: true });
+  return new Chess(fields.join(WORD_SEPARATOR)).moves();
 }
 
 function isInDanger(
   game: Chess,
   square: Square,
   piece: PieceSymbol,
-  opponentMoves: readonly Move[],
+  opponentMovesSan: readonly string[],
 ): boolean {
   const isDefended = game.isAttacked(square, game.turn());
-  return opponentMoves.some(
-    (move) => move.to === square && (!isDefended || PIECE_VALUES[move.piece] < PIECE_VALUES[piece]),
-  );
+  return opponentMovesSan.some((san) => {
+    const takerValue = VALUE_BY_SAN_LETTER.get(san.charAt(0)) ?? PAWN_VALUE;
+    const isTaking = san.includes(`${CAPTURE_SAN_MARK}${square}`);
+    return isTaking && (!isDefended || takerValue < PIECE_VALUES[piece]);
+  });
 }
 
 function listSquaresInDanger(game: Chess): string[] {
-  const opponentMoves = listOpponentMoves(game);
+  const opponentMovesSan = listOpponentMovesSan(game);
   return game
     .board()
     .flat()
     .filter((piece) => piece !== null)
-    .filter((piece) => isInDanger(game, piece.square, piece.type, opponentMoves))
+    .filter((piece) => isInDanger(game, piece.square, piece.type, opponentMovesSan))
     .map((piece) => piece.square)
     .toSorted();
 }
@@ -76,18 +89,14 @@ export function findReflexPosition(
 ): ReflexPosition | null {
   const game = playUci(fen, opponentMoveUci);
   if (game.isCheck()) return null;
-  const moves = game.moves({ verbose: true });
-  if (moves.some((move) => move.isPromotion())) return null;
+  const movesSan = game.moves();
+  if (movesSan.some((san) => san.includes(PROMOTION_SAN_MARK))) return null;
   return {
     puzzleId,
-    checksSan: moves
-      .map((move) => move.san)
+    checksSan: movesSan
       .filter((san) => CHECK_SAN_SUFFIXES.some((suffix) => san.endsWith(suffix)))
       .toSorted(),
-    capturesSan: moves
-      .filter((move) => move.isCapture() || move.isEnPassant())
-      .map((move) => move.san)
-      .toSorted(),
+    capturesSan: movesSan.filter((san) => san.includes(CAPTURE_SAN_MARK)).toSorted(),
     squaresInDanger: listSquaresInDanger(game),
   };
 }

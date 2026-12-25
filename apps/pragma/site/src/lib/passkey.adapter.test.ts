@@ -5,6 +5,7 @@ const startAuthentication = vi.fn();
 
 vi.mock('@simplewebauthn/browser', () => ({ startRegistration, startAuthentication }));
 
+const { PasskeyPromptClosedError } = await import('./passkey-prompt.utils');
 const { isPasskeySupported, startPasskeyEnrolment, startPasskeyLogin } =
   await import('./passkey.adapter');
 
@@ -30,6 +31,16 @@ describe('passkey.adapter', () => {
     expect(await startPasskeyLogin(OPTIONS)).toEqual({ id: 'assertion' });
     expect(startRegistration).toHaveBeenCalledWith({ optionsJSON: OPTIONS });
     expect(startAuthentication).toHaveBeenCalledWith({ optionsJSON: OPTIONS });
+  });
+
+  it('names an enrolment the member closed, and leaves any other error as it is', async () => {
+    startRegistration.mockRejectedValue(
+      Object.assign(new Error('closed'), { name: 'NotAllowedError' }),
+    );
+    await expect(startPasskeyEnrolment(OPTIONS)).rejects.toBeInstanceOf(PasskeyPromptClosedError);
+    const broken = new Error('broken');
+    startRegistration.mockRejectedValue(broken);
+    await expect(startPasskeyEnrolment(OPTIONS)).rejects.toBe(broken);
   });
 
   it('reports support from the presence of the browser credential API', () => {

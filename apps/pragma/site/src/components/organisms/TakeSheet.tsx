@@ -17,6 +17,10 @@ import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { ReadStatus } from '../molecules/ReadStatus';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { whenSaved } from '../../lib/outbox-saving.setup';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
@@ -62,6 +66,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
   const playbackQuery = useTakePlaybackUrl(take.objectKey);
   const commentsQuery = useTakeComments(take.id);
   const createComment = useCreateTakeComment();
+  const newComment = useNewRecordId();
   const deleteComment = useDeleteTakeComment();
   const deleteTake = useDeleteTake();
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -82,14 +87,20 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
     defaultValues: EMPTY_COMMENT,
     validators: { onChange: commentFormSchema, onSubmit: commentFormSchema },
     onSubmit: async ({ value, formApi }) => {
-      await createComment.mutateAsync({
-        takeId: take.id,
-        songId: take.songId,
-        body: value.body.trim(),
-        atSeconds: moment,
-      });
-      formApi.reset();
-      setMomentChoice(null);
+      await whenSaved(
+        createComment.mutateAsync({
+          id: newComment.id,
+          takeId: take.id,
+          songId: take.songId,
+          body: value.body.trim(),
+          atSeconds: moment,
+        }),
+        () => {
+          formApi.reset();
+          setMomentChoice(null);
+        },
+      );
+      newComment.renew();
     },
   });
 
@@ -123,12 +134,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
       subheader={
         <div className="flex flex-col gap-3 px-1.5">
           {playbackQuery.data === undefined ? (
-            <p
-              className="text-meta text-ink-soft italic m-0"
-              role={playbackQuery.isError ? 'alert' : 'status'}
-            >
-              {t(playbackQuery.isError ? 'takes.player.loadFailed' : 'common.loading')}
-            </p>
+            <ReadStatus outcome={selectReadOutcome([playbackQuery])} />
           ) : (
             // eslint-disable-next-line jsx-a11y/media-has-caption -- a rehearsal recording has no transcript to caption; the thread below is its only text
             <audio
@@ -187,7 +193,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
           onSubmit={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            void form.handleSubmit();
+            void form.handleSubmit().catch(() => undefined);
           }}
         >
           <form.Field name="body">
@@ -228,16 +234,13 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
               )}
             </form.Subscribe>
           </div>
-          {createComment.isError ? (
-            <p className="text-meta text-danger m-0" role="alert">
-              {t('takes.player.commentFailed')}
-            </p>
-          ) : null}
         </form>
       }
     >
       {comments.length === 0 ? (
-        <p className="text-meta text-ink-soft italic m-0">{t('takes.player.noComments')}</p>
+        <ReadStatus outcome={selectReadOutcome([commentsQuery])}>
+          <p className="text-meta text-ink-soft italic m-0">{t('takes.player.noComments')}</p>
+        </ReadStatus>
       ) : (
         <ul className="flex flex-col gap-2 m-0 p-0 list-none">
           {comments.map((comment) => {

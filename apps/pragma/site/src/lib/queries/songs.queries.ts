@@ -1,23 +1,14 @@
 /** @Feature songs */
 
-import {
-  queryOptions,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
+import { ApiError, api, isResponseSuccessful, outbox, readErrorBody } from '../api.client';
+import { applyKeptChanges } from '../kept-changes-over-read.core';
+import { isSongDetailBehindList } from './offline-reading.utils';
 import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
-import {
-  didLastSongWriteFail,
-  selectLastSongWriteError,
-  selectSongThatLostItsLastWrite,
-} from './song-write-failure.core';
-import { type LastSongWriteFailure, selectLastSongWriteFailure } from './song-save-refusal.core';
 import { writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 
@@ -50,10 +41,21 @@ type SongUpdateVariables = { id: string } & Parameters<
 export function songsListQueryOptions() {
   return queryOptions({
     queryKey: songKeys.list(),
-    queryFn: async () => {
+    queryFn: async ({ client, signal }) => {
+      const askedAt = Date.now();
       const response = await api.api.songs.$get();
       if (!response.ok) throw new ApiError(response.status, `songs ${response.status}`, null);
-      return response.json();
+      const waiting = outbox.listWaiting().filter((change) => change.root === 'songs');
+      const list = applyKeptChanges(await response.json(), waiting);
+      signal.throwIfAborted();
+      for (const song of list.songs) {
+        const isBehindList = isSongDetailBehindList(
+          client.getQueryState(songKeys.byId(song.id)),
+          askedAt,
+        );
+        if (isBehindList) writeKeepingStaleness(client, songKeys.byId(song.id), { song });
+      }
+      return list;
     },
   });
 }
@@ -119,7 +121,7 @@ export function useCreateSong() {
   return useMutation({
     scope: SONGS_WRITE_SCOPE,
     mutationKey: songKeys.all,
-    mutationFn: async (variables: SongCreateVariables) => {
+    mutationFn: async (variables: Identified<SongCreateVariables>) => {
       const response = await api.api.songs.$post({ json: variables });
       if (!isResponseSuccessful(response)) {
         throw new ApiError(
@@ -134,16 +136,13 @@ export function useCreateSong() {
       const listKey = songKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<SongsListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = variables.id;
+      const song = buildOptimisticSong(temporaryId, new Date().toISOString(), variables);
       writeKeepingStaleness<SongsListResponse>(queryClient, listKey, (old) => {
         if (old === undefined) return old;
-        return {
-          songs: [
-            buildOptimisticSong(temporaryId, new Date().toISOString(), variables),
-            ...old.songs,
-          ],
-        };
+        return { songs: [song, ...old.songs] };
       });
+      writeKeepingStaleness<SongByIdResponse>(queryClient, songKeys.byId(temporaryId), { song });
       return { previousList, temporaryId };
     },
     onSuccess: (data, _vars, context) => {
@@ -154,7 +153,8 @@ export function useCreateSong() {
       // eslint-disable-next-line borso/no-direct-query-cache-write -- seeds the detail of the song this request just created, whose id no stale message can have named yet
       queryClient.setQueryData<SongByIdResponse>(songKeys.byId(data.song.id), data);
     },
-    onError: (_err, _vars, context) => {
+    onError: (_err, variables, context) => {
+      queryClient.removeQueries({ queryKey: songKeys.byId(variables.id) });
       if (context?.previousList !== undefined) {
         writeKeepingStaleness(queryClient, songKeys.list(), context.previousList);
       }
@@ -224,29 +224,6 @@ export function useUpdateSong() {
         writeKeepingStaleness(queryClient, songKeys.byId(variables.id), context.previousById);
       }
     },
-  });
-}
-
-export function useLastSongWriteFailure(songId: string): LastSongWriteFailure {
-  const songWrites = useSongWrites();
-  return selectLastSongWriteFailure(
-    didLastSongWriteFail(songWrites, songId),
-    selectLastSongWriteError(songWrites, songId),
-  );
-}
-
-export function useSongThatLostItsLastWrite(): string | null {
-  return selectSongThatLostItsLastWrite(useSongWrites());
-}
-
-function useSongWrites() {
-  return useMutationState({
-    filters: { mutationKey: songKeys.all },
-    select: (mutation) => ({
-      variables: mutation.state.variables,
-      status: mutation.state.status,
-      error: mutation.state.error,
-    }),
   });
 }
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -102,7 +103,7 @@ describe('the Lineup grid', () => {
   it('keeps the heads of the members pinned over their columns while the songs scroll', () => {
     renderGrid();
     const heads = document.querySelector('[data-lineup-grid] > .sticky');
-    expect(heads?.classList.contains('top-(--page-header-height,0px)')).toBe(true);
+    expect(heads?.classList.contains('top-(--below-page-header)')).toBe(true);
     expect(heads?.querySelectorAll('button')).toHaveLength(GRID.columns.length);
     expect(heads?.querySelector('[data-lineup-row]')).toBeNull();
   });

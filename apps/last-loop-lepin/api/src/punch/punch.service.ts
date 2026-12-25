@@ -18,11 +18,11 @@ import {
   deleteAllEditionPunchesAndDidNotFinishes,
   deleteManualDidNotFinish,
   didClaimLoop,
+  didInsertManualDidNotFinish,
   findActivePunchForLoop,
   findPunchById,
   hasActivePunchOfRunner,
   hasManualDidNotFinishOfRunner,
-  insertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
   listPunchesForEdition,
@@ -35,6 +35,7 @@ import type { LoopPunch, ManualDidNotFinish } from './punch.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { EditionNotFoundError } from '../edition/edition.service';
 
 // @FollowsBlueprint named-domain-error
 export class PunchNotFoundError extends Error {
@@ -220,7 +221,9 @@ async function recordDidNotFinishOfRunnerInRace(didNotFinish: ManualDidNotFinish
       didNotFinish.runnerSlug,
     );
     if (runner === null) throw new PunchRejectedError('runner-not-in-race');
-    await insertManualDidNotFinish(executor, didNotFinish);
+    if (!(await didInsertManualDidNotFinish(executor, didNotFinish))) {
+      throw new PunchRejectedError('already-out');
+    }
   });
 }
 

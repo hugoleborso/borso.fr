@@ -49,6 +49,7 @@ const practiceFieldShape = {
 
 export const concertCreateSchema = z
   .object({
+    id: z.guid().optional(),
     ...concertFieldShape,
     friendsCountPerMember: concertFieldShape.friendsCountPerMember.default({}),
   })
@@ -56,6 +57,7 @@ export const concertCreateSchema = z
 
 export const practiceCreateSchema = z
   .object({
+    id: z.guid().optional(),
     ...practiceFieldShape,
     preparedConcertId: practiceFieldShape.preparedConcertId.default(null),
     origin: practiceFieldShape.origin.default(null),

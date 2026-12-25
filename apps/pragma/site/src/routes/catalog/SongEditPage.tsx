@@ -2,8 +2,12 @@
 
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
@@ -14,12 +18,7 @@ import {
   useSong,
   useUpdateSong,
 } from '../../lib/queries/songs.queries';
-import { selectMissingSongMessageKey } from './missing-song.core';
-import {
-  NO_SAVE_REFUSAL,
-  type SongSaveRefusal,
-  selectSongSaveRefusal,
-} from '../../lib/queries/song-save-refusal.core';
+import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 import { SongEditForm } from '../../components/organisms/SongEditForm';
 import {
   BLANK_SONG_DRAFT,
@@ -33,6 +32,7 @@ import {
   SONG_EDIT_SECTION_PARAM,
   type SongEditSection,
 } from './song-edit-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -41,20 +41,23 @@ export function SongEditPage(): JSX.Element {
   const { t } = useTranslation();
   const { songId } = useParams<{ songId: string }>();
   const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const [searchParams, setSearchParams] = useSearchParams();
   const prefilledTitle = searchParams.get('title') ?? '';
   const isNew = songId === undefined || songId === 'new';
   const songQuery = useSong(songId ?? '', !isNew);
   const createSong = useCreateSong();
+  const { id: newSongId } = useNewRecordId();
   const updateSong = useUpdateSong();
   const deleteSong = useDeleteSong();
-  const [saveRefusal, setSaveRefusal] = useState<SongSaveRefusal>(NO_SAVE_REFUSAL);
+  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
   const section = readSongEditSection(searchParams.get(SONG_EDIT_SECTION_PARAM));
   const lineupMembers = useMemo(
     () =>
+      // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
       (membersQuery.data?.members ?? NO_ROWS).map((member) => ({
         id: member.id,
         name: member.firstName,
@@ -64,6 +67,7 @@ export function SongEditPage(): JSX.Element {
   );
   const lineupInstruments = useMemo(
     () =>
+      // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
       (instrumentsQuery.data?.instruments ?? NO_ROWS).map((instrument) => ({
         id: instrument.id,
         name: instrument.name,
@@ -89,22 +93,22 @@ export function SongEditPage(): JSX.Element {
   const formKey = isNew
     ? `new:${prefilledTitle}`
     : `${songId}:${songQuery.data?.song.id ?? 'loading'}`;
-  const isLoading = !isNew && songQuery.isLoading;
-  const isEditingMissingSong = !isNew && !songQuery.isLoading && songQuery.data === undefined;
+  const songOutcome = isNew ? 'read' : selectReadOutcome([songQuery]);
 
   const saveSong = async (value: SongDraftState): Promise<void> => {
     const body = payloadFromDraft(value);
     if (body === null) return;
     try {
       if (isNew) {
-        const created = await createSong.mutateAsync(body);
-        navigateTo(`/catalog/${created.song.id}`, { replace: true });
+        await whenSaved(lockFormDuring(createSong.mutateAsync({ id: newSongId, ...body })), () =>
+          navigateTo(`/catalog/${newSongId}`, { replace: true }),
+        );
       } else {
         updateSong.mutate({ id: songId, ...body });
-        navigateTo(`/catalog/${songId}`);
+        returnTo(`/catalog/${songId}`);
       }
     } catch (error) {
-      setSaveRefusal(selectSongSaveRefusal(error));
+      setTakenTrack(selectTakenTrack(error));
     }
   };
 
@@ -114,17 +118,18 @@ export function SongEditPage(): JSX.Element {
     navigateTo('/catalog', { replace: true });
   };
 
-  if (isLoading) {
+  if (songOutcome === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
       </p>
     );
   }
-  if (isEditingMissingSong) {
+  if (songOutcome === 'unread') {
     return (
       <NotFoundNotice
-        message={t(selectMissingSongMessageKey(songQuery.error))}
+        message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />
@@ -145,7 +150,7 @@ export function SongEditPage(): JSX.Element {
       onDelete={removeSong}
       newLinkUrl={newLinkUrl}
       setNewLinkUrl={setNewLinkUrl}
-      refusal={saveRefusal}
+      takenTrack={takenTrack}
     />
   );
 }

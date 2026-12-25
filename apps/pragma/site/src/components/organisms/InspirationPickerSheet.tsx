@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { HintText } from '../atoms/HintText';
@@ -11,6 +13,7 @@ import type { InspirationCardView } from '../../routes/inspirations/inspirations
 
 export interface InspirationPickerSheetProps {
   readonly inspirations: readonly InspirationCardView[];
+  readonly outcome: ReadOutcome;
   readonly onPick: (inspirationId: string) => void;
   readonly onCreate: () => void;
   readonly onClose: () => void;
@@ -19,6 +22,7 @@ export interface InspirationPickerSheetProps {
 // @FollowsBlueprint organism-presentational
 export function InspirationPickerSheet({
   inspirations,
+  outcome,
   onPick,
   onCreate,
   onClose,
@@ -36,7 +40,9 @@ export function InspirationPickerSheet({
       }
     >
       {inspirations.length > 0 ? null : (
-        <HintText tone="muted">{t('sketch.emptyLibrary')}</HintText>
+        <ReadStatus outcome={outcome}>
+          <HintText tone="muted">{t('sketch.emptyLibrary')}</HintText>
+        </ReadStatus>
       )}
       <ul className="m-0 flex list-none flex-col p-0" aria-label={t('inspirations.title')}>
         {inspirations.map((inspiration) => (

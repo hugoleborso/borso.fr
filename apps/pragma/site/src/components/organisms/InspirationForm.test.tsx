@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,10 +120,9 @@ describe('the inspiration form', () => {
   });
 
   it('keeps the message of a refused save out of the part that scrolls', async () => {
-    renderForm().onSave.mockRejectedValue(new Error('offline'));
+    renderForm();
     type('Title', 'Call me');
-    type('YouTube link', 'https://youtu.be/dQw4w9WgXcQ');
-    type(/^End/, '64');
+    type('YouTube link', 'https://vimeo.com/1234');
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     const message = await screen.findByRole('alert');
     expect(message.closest('[data-sheet-body]')).toBeNull();

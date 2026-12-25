@@ -1,5 +1,8 @@
 /** @Feature auth */
 
+import { ApiError } from '../../lib/api.client';
+import { type ReadOutcome, type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
+
 const AUTHORIZATION_PARAMETER_NAMES = [
   'response_type',
   'client_id',
@@ -31,16 +34,19 @@ export function readSignedOAuthQuery(search: string): string {
   return search.startsWith(QUERY_MARK) ? search.slice(QUERY_MARK.length) : search;
 }
 
-export type ConsentView = 'loading' | 'invalid' | 'ready';
+const SERVER_FAILURE_STATUS = 500;
 
-export interface ConsentRequestState {
-  readonly isPending: boolean;
-  readonly isError: boolean;
+export function isRequestInvalid(error: unknown): boolean {
+  return error instanceof ApiError && error.status < SERVER_FAILURE_STATUS;
+}
+
+export type ConsentView = ReadOutcome | 'invalid';
+
+export interface ConsentRequestState extends ScreenRead {
+  readonly error: unknown;
 }
 
 // @FollowsBlueprint core-view-intent
 export function selectConsentView(request: ConsentRequestState): ConsentView {
-  if (request.isError) return 'invalid';
-  if (request.isPending) return 'loading';
-  return 'ready';
+  return isRequestInvalid(request.error) ? 'invalid' : selectReadOutcome([request]);
 }

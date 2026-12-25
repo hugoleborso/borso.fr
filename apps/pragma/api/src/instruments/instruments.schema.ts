@@ -23,6 +23,7 @@ export const instrumentIconSchema = z.enum(INSTRUMENT_ICONS);
 export const instrumentPositionSchema = z.number().int().min(0).max(INSTRUMENT_POSITION_MAX);
 
 export const createInstrumentSchema = z.object({
+  id: z.guid().optional(),
   name: instrumentNameSchema,
   family: instrumentFamilySchema,
   icon: instrumentIconSchema.optional(),

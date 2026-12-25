@@ -2,8 +2,11 @@
 
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
 import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
@@ -11,20 +14,19 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
 import { ChordChartViewer } from '../../components/organisms/ChordChartViewer';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { SceneControls } from '../../components/organisms/SceneControls';
 import {
   attachSceneScrollBody,
   startSceneAutoScroll,
   stopSceneAutoScroll,
 } from '../../lib/scene-scroll.adapter';
-import { useNavigateTo } from '../../lib/navigation.hook';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSong } from '../../lib/queries/songs.queries';
 import { selectChordProCharts, selectChordProText } from './chart-kind.utils';
 import { useChartSwitch } from './chart-switch.hook';
 import { selectHeldInstrumentIds } from './opening-chart.core';
-import { selectMissingSongMessageKey } from './missing-song.core';
 import { useScenePreferences } from '../../lib/scene-preferences.store';
 import { SCENE_BACK_PARAM, selectSceneExitPath } from './scene-view.core';
 
@@ -35,7 +37,7 @@ const NO_LINEUP = {};
 // @FollowsBlueprint route-detail-page
 export function SongScenePage(): JSX.Element {
   const { t } = useTranslation();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const { songId } = useParams<{ songId: string }>();
   const [searchParams] = useSearchParams();
   const songQuery = useSong(songId ?? '', songId !== undefined);
@@ -45,6 +47,7 @@ export function SongScenePage(): JSX.Element {
   const song = songQuery.data?.song ?? null;
   const signedInMember = useSignedInMember();
   const instrumentsQuery = useInstrumentsList();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- an unread instrument leaves its chart under the shared chart title
   const instruments = instrumentsQuery.data?.instruments ?? NO_INSTRUMENTS;
   const chordProCharts = selectChordProCharts(song?.charts ?? NO_CHARTS);
   const chartSwitch = useChartSwitch(
@@ -53,13 +56,14 @@ export function SongScenePage(): JSX.Element {
     'song-scene',
   );
 
-  if (songQuery.isLoading) {
+  if (selectReadOutcome([songQuery]) === 'loading') {
     return <p className="px-9 py-7 text-ink-soft italic text-meta">{t('common.loading')}</p>;
   }
   if (song === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSongMessageKey(songQuery.error))}
+        message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />
@@ -69,7 +73,7 @@ export function SongScenePage(): JSX.Element {
   const chordproText = selectChordProText(chordProCharts[chartSwitch.shownIndex]);
   const leaveScene = (): void => {
     stopSceneAutoScroll();
-    navigateTo(selectSceneExitPath(song.id, searchParams.get(SCENE_BACK_PARAM)));
+    returnTo(selectSceneExitPath(song.id, searchParams.get(SCENE_BACK_PARAM)));
   };
 
   const toggleAutoScroll = (): void => {
@@ -89,7 +93,8 @@ export function SongScenePage(): JSX.Element {
 
   return (
     <SceneStage label={song.title} onClose={leaveScene}>
-      <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-stage-line">
+      <FailureNotice place="in-scene" />
+      <header className="shrink-0 px-4 sm:px-10 pt-[calc(1rem+var(--top-inset))] pb-3 border-b border-stage-line">
         <SceneTitle title={song.title} />
         <ChordChartSwitcher
           charts={chordProCharts}

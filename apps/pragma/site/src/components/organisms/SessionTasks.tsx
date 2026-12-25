@@ -2,6 +2,8 @@
 
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { useTasksList } from '../../lib/queries/tasks.queries';
@@ -27,7 +29,8 @@ export function SessionTasks({ sessionId, pinnedArea }: SessionTasksProps): JSX.
   const songsQuery = useSongsList();
   const taskSheet = useTaskSheet();
 
-  const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
+  const songs = songsQuery.data?.songs;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a task names the member it finds and says nothing about the others
   const members = useMemo(() => membersQuery.data?.members ?? NO_ROWS, [membersQuery.data]);
   const sessionTasks = useMemo(
     () => selectTasksOfSession(tasksQuery.data?.tasks ?? NO_ROWS, sessionId),
@@ -47,13 +50,10 @@ export function SessionTasks({ sessionId, pinnedArea }: SessionTasksProps): JSX.
           {t('sessions.addTask')}
         </Button>
       </PinnedControls>
-      {taskSheet.pageFailure === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {taskSheet.pageFailure}
-        </p>
-      )}
       {sessionTasks.length === 0 ? (
-        <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
+        <ReadStatus outcome={selectReadOutcome([tasksQuery])}>
+          <p className="m-0 text-meta text-ink-soft">{t('sessions.noTaskYet')}</p>
+        </ReadStatus>
       ) : (
         <TaskList
           label={t('sessions.whoDoesWhat')}

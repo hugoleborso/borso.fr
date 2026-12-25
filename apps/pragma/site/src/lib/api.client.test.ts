@@ -5,9 +5,12 @@ import {
   api,
   onReadBatchFailed,
   onSessionEnded,
+  outbox,
   readTransport,
   REALTIME_CLIENT_ID,
 } from './api.client';
+import { ChangeSetAsideError } from './change-set-aside.utils';
+import { buildSetAsideAnswer } from './outbox.core';
 
 function readSentHeader(): string | null {
   const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
@@ -41,6 +44,38 @@ describe('the tab id on API calls', () => {
     await api.api.tasks.$get({ query: {} });
 
     expect(readSentHeader()).toBeNull();
+  });
+});
+
+describe('a write that is never kept', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fails as a cut of the network when no answer came', async () => {
+    const cut = new TypeError('Failed to fetch');
+    vi.stubGlobal('fetch', () => Promise.reject(cut));
+
+    await expect(
+      api.api.me.password.$put({ json: { currentPassword: 'old', newPassword: 'new' } }),
+    ).rejects.toMatchObject({ name: 'NetworkDropError', cause: cut });
+  });
+});
+
+const removeSong = () => api.api.songs[':id'].$delete({ param: { id: 'song-1' } });
+
+describe('a write the outbox kept', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fails with an error of its own once the outbox set it aside', async () => {
+    vi.spyOn(outbox, 'leave').mockReturnValue(Promise.resolve(buildSetAsideAnswer()));
+    await expect(removeSong()).rejects.toBeInstanceOf(ChangeSetAsideError);
+  });
+
+  it('gives back the answer of the server when it refused', async () => {
+    const refusal = Response.json({ error: 'not-found' }, { status: 404 });
+    vi.spyOn(outbox, 'leave').mockReturnValue(Promise.resolve(refusal));
+    expect((await removeSong()).status).toBe(404);
   });
 });
 

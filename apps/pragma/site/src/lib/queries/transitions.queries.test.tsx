@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import type { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
@@ -10,8 +12,12 @@ import {
 } from './queries.test-utils';
 import { transitionKeys, useSaveTransitionComment } from './transitions.queries';
 
-interface OptimisticPairCache {
-  comment: { songAId: string; songBId: string; comment: string; updatedAt: string };
+const OTHER_PAIR = { songAId: 'song-b', songBId: 'song-a', comment: 'The other way' };
+
+function readNotes(queryClient: QueryClient): readonly string[] | undefined {
+  return queryClient
+    .getQueryData<{ comments: { comment: string }[] }>(transitionKeys.list())
+    ?.comments.map(({ comment }) => comment);
 }
 
 interface ProbeProps<Mutate> {
@@ -34,9 +40,9 @@ describe('transitions mutation — optimistic update', () => {
     stub?.restore();
   });
 
-  it('useSaveTransitionComment commits the comment into the pair cache instantly', async () => {
+  it('useSaveTransitionComment commits the comment into the list instantly', async () => {
     const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(transitionKeys.byPair('song-a', 'song-b'), null);
+    queryClient.setQueryData(transitionKeys.list(), { comments: [OTHER_PAIR] });
     const pending = deferred<Response>();
     stub = stubFetch(() => pending.promise);
 
@@ -46,10 +52,7 @@ describe('transitions mutation — optimistic update', () => {
 
     send({ a: 'song-a', b: 'song-b', comment: 'Tight key change here' }).catch(() => undefined);
     await flushMicrotasks();
-    const midflight = queryClient.getQueryData<OptimisticPairCache | null>(
-      transitionKeys.byPair('song-a', 'song-b'),
-    );
-    expect(midflight?.comment.comment).toBe('Tight key change here');
+    expect(readNotes(queryClient)).toEqual(['The other way', 'Tight key change here']);
 
     pending.resolve(
       jsonResponse({ songAId: 'song-a', songBId: 'song-b', comment: 'Tight key change here' }),
@@ -58,9 +61,9 @@ describe('transitions mutation — optimistic update', () => {
     tree.unmount();
   });
 
-  it('useSaveTransitionComment rolls back to the previous null value on 500', async () => {
+  it('useSaveTransitionComment leaves the list as it was on 500', async () => {
     const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(transitionKeys.byPair('song-a', 'song-b'), null);
+    queryClient.setQueryData(transitionKeys.list(), { comments: [OTHER_PAIR] });
     const pending = deferred<Response>();
     stub = stubFetch(() => pending.promise);
 
@@ -72,11 +75,7 @@ describe('transitions mutation — optimistic update', () => {
     await flushMicrotasks();
     pending.resolve(jsonResponse({ error: 'boom' }, 500));
     await flushMicrotasks();
-    expect(
-      queryClient.getQueryData<OptimisticPairCache | null>(
-        transitionKeys.byPair('song-a', 'song-b'),
-      ),
-    ).toBeNull();
+    expect(readNotes(queryClient)).toEqual(['The other way']);
     tree.unmount();
   });
 });

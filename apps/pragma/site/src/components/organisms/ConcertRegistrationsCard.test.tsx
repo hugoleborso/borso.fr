@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -71,6 +73,7 @@ function renderPanel(
   activeStubs.push(fetchStub);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={pinnedArea} />
     </QueryClientProvider>,
   );
@@ -314,9 +317,10 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
     );
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Draw not confirmed. Look at the winners before trying again.',
-    );
+    expect(
+      await screen.findByText('Draw not confirmed. Look at the winners before trying again.'),
+    ).toBeTruthy();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(listedEmails()).toEqual(['max@example.com']);
     expect(screen.getByRole('button', { name: /^Winners\s*1$/ }).getAttribute('aria-pressed')).toBe(
       'false',
@@ -357,7 +361,8 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
     );
-    expect((await screen.findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
+    expect(await screen.findByText(REMOVAL_NOT_CONFIRMED)).toBeTruthy();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByText('lea@example.com')).toBeTruthy();
     await clickDraw();
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -84,6 +85,15 @@ describe('useEndFollowingStart', () => {
     expect(readField('End')).toBe('20/05/2027 00:00');
     await typeInSegment('Start', 'day', '22');
     expect(readField('Start')).toBe('22/05/2027 08:00');
+    expect(readField('End')).toBe('20/05/2027 00:00');
+  });
+
+  it('keeps an end typed by hand through each digit of a new start year', async () => {
+    render(<ScheduleProbe startsAt="2027-05-21T08:00" endsAt="2027-05-21T20:00" />);
+    await typeInSegment('End', 'day', '20');
+    await typeInSegment('End', 'hour', '0000');
+    await typeInSegment('Start', 'year', '2028');
+    expect(readField('Start')).toBe('21/05/2028 08:00');
     expect(readField('End')).toBe('20/05/2027 00:00');
   });
 

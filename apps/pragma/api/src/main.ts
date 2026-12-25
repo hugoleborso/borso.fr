@@ -12,6 +12,7 @@ import {
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
 import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { forgetOldWrites } from './idempotent-writes/idempotent-writes.service';
 import { runStreakReminder } from './streaks/streak-reminder.service';
 
 startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));
@@ -22,6 +23,7 @@ const httpHandler = handle(app);
 
 async function runScheduledStreakReminder(now: Date): Promise<void> {
   try {
+    await forgetOldWrites(now).catch(reportUnhandledError);
     await runStreakReminder(now);
   } catch (error) {
     reportUnhandledError(error);

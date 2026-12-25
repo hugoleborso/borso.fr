@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
+import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
 import { hasSentFileToPresignedUrl } from '../../lib/object-upload.adapter';
 import { useSignChartUpload } from '../../lib/queries/uploads.queries';
 import {
@@ -17,43 +17,54 @@ export interface ChartUploadResult {
   readonly objectKey: string;
 }
 
+export interface ChartUploadFailure {
+  readonly error: unknown;
+  readonly message: string;
+}
+
 export interface ChartUploadController {
   readonly isBusy: boolean;
-  readonly error: string | null;
+  readonly failure: ChartUploadFailure | null;
   readonly upload: (file: File) => Promise<ChartUploadResult | null>;
-  readonly clearError: () => void;
+  readonly clearFailure: () => void;
 }
 
 // @FollowsBlueprint hook-timer-owned-by-handlers
 export function useChartUpload(songId: string | undefined): ChartUploadController {
   const { t } = useTranslation();
   const sign = useSignChartUpload();
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ChartUploadFailure | null>(null);
 
   const upload = async (file: File): Promise<ChartUploadResult | null> => {
-    setError(null);
+    setFailure(null);
     const validated = validateChartFile(file);
     if (!validated.ok) {
-      setError(t(selectRejectionMessageKey(validated.reason), { maxMb: FILE_DROP_MAX_MEBIBYTES }));
+      setFailure({
+        error: null,
+        message: t(selectRejectionMessageKey(validated.reason), { maxMb: FILE_DROP_MAX_MEBIBYTES }),
+      });
       return null;
     }
     try {
       const signed = await sign.mutateAsync({
         contentType: validated.contentType,
         contentLength: file.size,
-        ...(songId === undefined ? {} : { songId }),
+        songId,
       });
       const hasSent = await hasSentFileToPresignedUrl(signed.uploadUrl, file);
       if (!hasSent) {
-        setError(t('catalog.uploadFailed'));
+        setFailure({ error: null, message: t('catalog.uploadFailed') });
         return null;
       }
       return { kind: validated.kind, objectKey: signed.objectKey };
-    } catch (uploadError) {
-      setError(uploadError instanceof ApiError ? uploadError.message : t('catalog.uploadFailed'));
+    } catch (error) {
+      setFailure({
+        error,
+        message: t(selectUnkeptFailureKey(error, 'catalog.uploadFailed')),
+      });
       return null;
     }
   };
 
-  return { isBusy: sign.isPending, error, upload, clearError: () => setError(null) };
+  return { isBusy: sign.isPending, failure, upload, clearFailure: () => setFailure(null) };
 }

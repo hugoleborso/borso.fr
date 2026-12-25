@@ -37,6 +37,7 @@ const improvementFieldShape = {
 };
 
 export const improvementCreateSchema = z.object({
+  id: z.guid().optional(),
   ...improvementFieldShape,
   details: improvementFieldShape.details.default(''),
   status: improvementFieldShape.status.default('idea'),

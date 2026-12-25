@@ -28,12 +28,13 @@ export default defineConfig({
   test: {
     forceRerunTriggers: FILES_THAT_RERUN_EVERY_TEST,
     coverage: coverageGate(),
+    maxWorkers: '100%',
     projects: [
       {
         resolve: { alias: workspaceAliases },
         test: {
           name: 'core',
-          environment: 'jsdom',
+          environment: 'node',
           globals: true,
           setupFiles: ['./site/src/test-setup.ts'],
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],

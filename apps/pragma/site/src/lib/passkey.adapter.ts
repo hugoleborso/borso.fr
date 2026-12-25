@@ -4,6 +4,7 @@
 
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { z } from 'zod';
+import { nameClosedPrompt } from './passkey-prompt.utils';
 
 type RegistrationOptions = Parameters<typeof startRegistration>[0]['optionsJSON'];
 type AuthenticationOptions = Parameters<typeof startAuthentication>[0]['optionsJSON'];
@@ -21,7 +22,11 @@ function isAuthenticationOptions(value: unknown): value is AuthenticationOptions
 // @FollowsBlueprint adapter-external-service
 export async function startPasskeyEnrolment(options: unknown): Promise<unknown> {
   if (!isRegistrationOptions(options)) throw new Error('passkey options were not understood');
-  return await startRegistration({ optionsJSON: options });
+  try {
+    return await startRegistration({ optionsJSON: options });
+  } catch (error) {
+    throw nameClosedPrompt(error);
+  }
 }
 
 export async function startPasskeyLogin(options: unknown): Promise<unknown> {

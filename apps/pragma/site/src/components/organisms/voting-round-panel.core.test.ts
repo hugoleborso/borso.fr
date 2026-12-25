@@ -1,7 +1,9 @@
+import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   buildShortVoteAddress,
   hasAnyRoundOpened,
+  isRoundAlreadyOpen,
   buildVoteAddress,
   selectParticipation,
   selectRoundHistoryLines,
@@ -163,5 +165,13 @@ describe('hasAnyRoundOpened', () => {
   it('is true while a round is open, and once one has been held', () => {
     expect(hasAnyRoundOpened({ id: 'round-1' }, 0)).toBe(true);
     expect(hasAnyRoundOpened(null, 1)).toBe(true);
+  });
+});
+
+describe('isRoundAlreadyOpen', () => {
+  it('reads a conflict as a round already open, and leaves any other failure to the notice', () => {
+    expect(isRoundAlreadyOpen(new ApiError(409, 'open-round 409', null))).toBe(true);
+    expect(isRoundAlreadyOpen(new ApiError(404, 'open-round 404', null))).toBe(false);
+    expect(isRoundAlreadyOpen(new Error('offline'))).toBe(false);
   });
 });

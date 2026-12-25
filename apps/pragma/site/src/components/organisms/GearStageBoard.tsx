@@ -1,6 +1,7 @@
 /** @Feature sessions */
 
-import { type JSX, type ReactNode, useState } from 'react';
+import { FailureNotice } from './FailureNotice';
+import { type JSX, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import stageCables from '../../assets/stage-cables.json';
@@ -52,7 +53,6 @@ export interface GearStageBoardProps {
   readonly back: PageHeaderBack;
   readonly pinnedArea: HTMLElement | null;
   readonly fullScreen: StageFullScreen;
-  readonly writeFailure: ReactNode;
   readonly settleSheetIn: (slot: HTMLElement | null) => void;
   readonly onChange: (change: Omit<GearItemChange, 'sessionId'>) => void;
   readonly onOpenSheet: (item: GearItemRecord | null) => void;
@@ -70,19 +70,19 @@ const BOARD_CLASS_BY_LAYOUT = {
 const STAGE_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',
   beside:
-    'sticky z-10 self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] stage-landscape:top-0 stage-landscape:h-svh',
+    'sticky z-10 self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-4.25rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-(--screen-height)',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const COLUMN_CLASS =
   'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
 const CARD_COLUMN_CLASS =
-  'sticky top-[calc(var(--page-header-height,0px)+1rem)] flex max-h-[calc(100svh-var(--page-header-height,0px)-4.25rem)] min-w-0 flex-col self-start';
+  'sticky top-[calc(var(--below-page-header)+1rem)] flex max-h-[calc(100svh-var(--below-page-header)-4.25rem)] min-w-0 flex-col self-start';
 const FULL_SCREEN_STAGE_CLASS =
   'flex min-h-0 min-w-0 flex-1 flex-col portrait:min-h-[calc(11.875rem+env(safe-area-inset-top))]';
 const FULL_SCREEN_CARD_CLASS =
   'flex max-h-3/5 min-h-0 flex-col bg-paper px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-ink ' +
   'landscape:max-h-none landscape:shrink-0 landscape:w-[calc(20rem+env(safe-area-inset-right))] landscape:pt-[calc(0.5rem+env(safe-area-inset-top))] landscape:pr-[calc(1rem+env(safe-area-inset-right))] landscape:lg:w-96';
 const PINNED_COLUMN_TOP_CLASS =
-  'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--page-header-height,0px) stage-landscape:top-0';
+  'sticky z-10 flex flex-col gap-3 bg-paper pb-2 lg:top-(--below-page-header) stage-landscape:top-(--failure-notice-height,0px)';
 const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
 
 // @FollowsBlueprint organism-presentational
@@ -267,14 +267,10 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
       />
       {isFullScreen ? (
         <SceneStage label={t('gear.stage.title')} onClose={fullScreen.leave}>
+          <FailureNotice place="in-scene" />
           <div className="group/full-screen flex min-h-0 flex-1 flex-col landscape:flex-row">
             <div ref={stageHost.settleIn} className={FULL_SCREEN_STAGE_CLASS} />
-            {card === null ? null : (
-              <div className={FULL_SCREEN_CARD_CLASS}>
-                <div className="empty:hidden *:p-0">{props.writeFailure}</div>
-                {card}
-              </div>
-            )}
+            {card === null ? null : <div className={FULL_SCREEN_CARD_CLASS}>{card}</div>}
           </div>
           <div ref={props.settleSheetIn} />
         </SceneStage>

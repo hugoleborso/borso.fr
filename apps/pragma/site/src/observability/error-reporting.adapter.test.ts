@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   recordTakeBreadcrumb,
+  reportKeptChangeAtRisk,
   reportReadBatchFailed,
   reportRenderFailure,
   reportEntryNoteSaveFailed,
@@ -12,6 +14,8 @@ import {
   startErrorReporting,
 } from './error-reporting.adapter';
 import { ApiError } from '../lib/api.client';
+import { describeAlert } from '../lib/outbox.core';
+import { NetworkDropError } from '../lib/read-batch.core';
 
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
 
@@ -180,8 +184,14 @@ describe('flame read failures', () => {
     vi.clearAllMocks();
   });
 
-  it('reports the failed read with its name', () => {
-    const failure = new Error('streaks 500');
+  it('leaves out a read the network dropped, which no code of ours can fix', () => {
+    sentry.captureException.mockClear();
+    reportStreaksReadFailed(new NetworkDropError(new TypeError('Load failed')));
+    expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('reports an answer it cannot read with its name', () => {
+    const failure = new SyntaxError('Unexpected token');
     sentry.captureException.mockClear();
     reportStreaksReadFailed(failure);
     expect(sentry.captureException.mock.calls).toStrictEqual([
@@ -218,7 +228,7 @@ describe('reportReadBatchFailed', () => {
     });
   });
 
-  it('reports a batch the network dropped with no status', () => {
+  it('reports a batch whose answer cannot be read with no status', () => {
     reportReadBatchFailed({ status: null, size: 2 });
 
     expect(sentry.captureMessage).toHaveBeenCalledWith('read-batch-failed', {
@@ -244,6 +254,68 @@ describe('screen placement', () => {
       level: 'error',
       tags: { 'screen.breach': 'tab-bar-off-visible-bottom' },
       extra: measurement,
+    });
+  });
+});
+
+describe('reportKeptChangeAtRisk', () => {
+  const change = {
+    key: 'secret-key',
+    memberId: 'secret-member',
+    root: 'tasks',
+    sequence: 1,
+    method: 'PUT',
+    path: '/api/tasks/secret-task',
+    body: '{"title":"secret words"}',
+    headers: {},
+    madeAt: 1,
+    state: 'waiting',
+    canSendAgain: false,
+    serverErrors: null,
+    isOverdueReported: false,
+  } as const;
+
+  beforeEach(() => sentry.captureMessage.mockClear());
+
+  it.each([
+    [
+      { kind: 'not-kept', change, error: new DOMException('secret', 'QuotaExceededError') },
+      'KeptChangeNotWritten',
+      'none',
+      'QuotaExceededError',
+    ],
+    [{ kind: 'refused', change, status: 409 }, 'KeptChangeRefusedAfterRestart', '409', 'none'],
+    [{ kind: 'overdue', change }, 'KeptChangeStillWaiting', 'none', 'none'],
+  ] as const)(
+    'reports %o without what was written nor who wrote it',
+    (cause, name, status, error) => {
+      reportKeptChangeAtRisk(describeAlert(cause));
+
+      expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
+        level: 'error',
+        tags: {
+          'outbox.root': 'tasks',
+          'outbox.method': 'PUT',
+          'outbox.status': status,
+          'outbox.error': error,
+        },
+      });
+      expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
+    },
+  );
+
+  it('reports that the kept changes could not be read', () => {
+    const error = new DOMException('secret', 'UnknownError');
+    reportKeptChangeAtRisk(describeAlert({ kind: 'not-read', error }));
+
+    expect(sentry.captureMessage).toHaveBeenCalledWith('KeptChangesNotRead', {
+      level: 'error',
+      tags: {
+        'outbox.root': 'none',
+        'outbox.method': 'none',
+        'outbox.status': 'none',
+        'outbox.error': 'UnknownError',
+      },
     });
   });
 });

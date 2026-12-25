@@ -10,10 +10,8 @@ import {
   retryingConflictAbortsOf,
 } from '@borso/shared/persistence/database/conflict-abort';
 import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { buildDsqlClientOptions, buildLocalClientOptions } from './client-options.core';
 import * as schema from './schema';
-
-const DSQL_PORT = 5432;
-const DSQL_DATABASE = 'postgres';
 
 const DATABASE_DEPENDENCY = 'database';
 
@@ -55,16 +53,7 @@ function readLocalConfig(): LocalConfig | null {
 
 function createDsqlClient(config: DatabaseConfig): Sql {
   const signer = new DsqlSigner({ hostname: config.endpoint, region: config.region });
-  return postgres({
-    host: config.endpoint,
-    port: DSQL_PORT,
-    database: DSQL_DATABASE,
-    user: config.roleName,
-    ssl: 'require',
-    password: () => signer.getDbConnectAuthToken(),
-    types: { bigint: postgres.BigInt },
-    connection: { search_path: config.schemaName },
-  });
+  return postgres(buildDsqlClientOptions(config, () => signer.getDbConnectAuthToken()));
 }
 
 async function waitFor(milliseconds: number): Promise<void> {
@@ -72,7 +61,7 @@ async function waitFor(milliseconds: number): Promise<void> {
 }
 
 function createLocalClient(config: LocalConfig): Sql {
-  return postgres(config.databaseUrl, { types: { bigint: postgres.BigInt } });
+  return postgres(config.databaseUrl, buildLocalClientOptions());
 }
 
 // @FollowsBlueprint database-client

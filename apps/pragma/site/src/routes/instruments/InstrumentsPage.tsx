@@ -1,12 +1,16 @@
 /** @Feature instruments */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { FALLBACK_INSTRUMENT_ICON, type InstrumentFamily } from '@domain/instrument.core';
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import {
   InstrumentFormSheet,
@@ -24,6 +28,7 @@ import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   selectInstrumentDeletionEffect,
 } from './instruments-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInstrument {
   readonly instrumentId: string | null;
@@ -42,6 +47,7 @@ export function InstrumentsPage(): JSX.Element {
   const { t } = useTranslation();
   const list = useInstrumentsList();
   const create = useCreateInstrument();
+  const newInstrument = useNewRecordId();
   const update = useUpdateInstrument();
   const remove = useDeleteInstrument();
   const reorder = useReorderInstruments();
@@ -50,12 +56,12 @@ export function InstrumentsPage(): JSX.Element {
 
   const saveInstrument = async (values: InstrumentFormValues): Promise<void> => {
     const instrumentId = edited?.instrumentId ?? null;
-    if (instrumentId === null) {
-      await create.mutateAsync(values);
-    } else {
-      await update.mutateAsync({ id: instrumentId, ...values });
-    }
-    setEdited(null);
+    await whenSaved(
+      instrumentId === null
+        ? lockFormDuring(create.mutateAsync({ id: newInstrument.id, ...values }))
+        : update.mutateAsync({ id: instrumentId, ...values }),
+      () => setEdited(null),
+    );
   };
 
   const instruments = useMemo(() => list.data?.instruments ?? NO_ROWS, [list.data]);
@@ -72,13 +78,12 @@ export function InstrumentsPage(): JSX.Element {
   );
 
   const openForm = (next: EditedInstrument): void => {
-    create.reset();
-    update.reset();
+    newInstrument.renew();
     setEdited(next);
   };
 
   const editInstrument = (instrumentId: string): void => {
-    const row = instruments.find((instrument) => instrument.id === instrumentId);
+    const row = findKnown(indexRows(instruments), instrumentId);
     if (row === undefined) return;
     openForm({
       instrumentId: row.id,
@@ -98,23 +103,10 @@ export function InstrumentsPage(): JSX.Element {
     ]();
   };
 
-  const writeFailure = t('gear.writeFailed');
-  const saveFailure = create.isError || update.isError ? writeFailure : null;
-  const rowFailure = remove.isError || reorder.isError ? writeFailure : null;
-  const loadFailure = list.isError ? t('common.loadFailed') : null;
-  const pageFailure = edited === null ? (loadFailure ?? saveFailure ?? rowFailure) : null;
-
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-3xl">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('instruments.title')} />
-      {pageFailure === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {pageFailure}
-        </p>
-      )}
-      {list.isLoading ? (
-        <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={selectReadOutcome([list])} />
       <InstrumentsList
         rows={rows}
         listLabel={t('instruments.title')}
@@ -132,7 +124,6 @@ export function InstrumentsPage(): JSX.Element {
           isNew={edited.instrumentId === null}
           initialValues={edited.values}
           onSave={saveInstrument}
-          failure={saveFailure}
           onClose={() => setEdited(null)}
         />
       )}

@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { buildTonalityLabel } from '../catalog/tonality-label.utils';
 
 export interface SceneEntryInput {
@@ -115,11 +116,11 @@ function selectPillState(index: number, currentIndex: number): ScenePillState {
 
 export function buildScenePills(
   entries: readonly SceneEntryInput[],
-  songsById: Readonly<Record<string, SceneSongInput | undefined>>,
+  songsById: RowsById<SceneSongInput>,
   currentIndex: number,
 ): readonly ScenePill[] {
   return entries.map((entry, index) => {
-    const song = songsById[entry.songId];
+    const song = findKnown(songsById, entry.songId);
     return {
       entryId: entry.id,
       ordinal: formatSceneOrdinal(index),

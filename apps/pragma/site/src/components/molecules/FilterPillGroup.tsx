@@ -7,7 +7,7 @@ export interface FilterPillOption<TValue extends string> {
   value: TValue;
   label: string;
   icon: IconName;
-  count: number;
+  count: number | null;
 }
 
 export interface FilterPillGroupProps<TValue extends string> {

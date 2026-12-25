@@ -20,11 +20,10 @@ describe('readInspirationRefusal', () => {
     expect(readInspirationRefusal(error)).toEqual({ kind: 'inspiration-not-found' });
   });
 
-  it('reads any other failure as unknown, a gateway page or a thrown error alike', () => {
-    expect(readInspirationRefusal(new ApiError(502, 'delete 502', '<html>'))).toEqual({
-      kind: 'unknown',
-    });
-    expect(readInspirationRefusal(new Error('offline'))).toEqual({ kind: 'unknown' });
+  it('leaves any other failure to the notice, a gateway page or a thrown error alike', () => {
+    for (const error of [new ApiError(502, 'delete 502', '<html>'), new Error('offline')]) {
+      expect(readInspirationRefusal(error)).toBeNull();
+    }
   });
 
   it('tells an inspiration another member deleted from any other refusal', () => {
@@ -32,5 +31,6 @@ describe('readInspirationRefusal', () => {
     const inUse = new ApiError(409, 'delete 409', { error: 'inspiration-in-use', sketches: [] });
     expect(isInspirationDeletedMeanwhile(deleted)).toBe(true);
     expect(isInspirationDeletedMeanwhile(inUse)).toBe(false);
+    expect(isInspirationDeletedMeanwhile(new Error('offline'))).toBe(false);
   });
 });

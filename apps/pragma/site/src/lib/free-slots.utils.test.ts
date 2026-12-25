@@ -26,7 +26,7 @@ describe('formatFreeSlot', () => {
 });
 
 describe('nameExclusions', () => {
-  it('names each excluded member, and a dash for one the list no longer holds', () => {
+  it('names each excluded member, and leaves out one it cannot name', () => {
     expect(
       nameExclusions(
         [
@@ -37,8 +37,16 @@ describe('nameExclusions', () => {
       ),
     ).toStrictEqual([
       { firstName: 'Léa', reason: 'no-calendar', calendarName: null, calendarPosition: null },
-      { firstName: '—', reason: 'unavailable', calendarName: 'Work', calendarPosition: 2 },
     ]);
+  });
+
+  it('names nobody while the members are unread', () => {
+    expect(
+      nameExclusions(
+        [{ memberId: 'a', reason: 'no-calendar', calendarName: null, calendarPosition: null }],
+        undefined,
+      ),
+    ).toEqual([]);
   });
 });
 

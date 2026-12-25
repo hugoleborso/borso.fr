@@ -21,7 +21,8 @@ export interface SceneStageProps {
 
 const STAGE_CLASS =
   'fixed inset-0 z-50 m-0 w-screen h-dvh max-w-none max-h-none border-0 bg-stage-bg ' +
-  'text-stage-ink overflow-hidden p-0 flex flex-col';
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- a screen too low for the header of a song scrolls the stage, whose bar stays in place
+  'text-stage-ink overflow-x-hidden overflow-y-auto overscroll-contain p-0 flex flex-col';
 
 // @FollowsBlueprint atom-plain
 export function SceneStage({ label, onClose, onKeyDown, children }: SceneStageProps): JSX.Element {

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -5,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { recordProductEvent } from '../../observability/product-event.adapter';
 import { HEADER_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
+import { recordProductEvent } from '../../observability/product-event.adapter';
 import { PracticeModePage } from './PracticeModePage';
 
 vi.mock('../../observability/product-event.adapter', () => ({
@@ -140,10 +142,15 @@ describe('practice mode', () => {
     vi.clearAllMocks();
   });
 
-  it('keeps room under its fixed header, so the title of the song is never behind it', async () => {
+  it('keeps room under its pinned header, so the title of the current song shows', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ height: 101 }),
+    );
     renderPracticeMode();
     await screen.findByRole('heading', { name: 'Superstition' });
-    expect(document.documentElement.style.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toBe('0px');
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue(HEADER_HEIGHT_PROPERTY)).toBe('101px');
+    vi.restoreAllMocks();
   });
 
   it('fits the screen, and scrolls its takes alone', async () => {
@@ -165,7 +172,7 @@ describe('practice mode', () => {
     ];
     for (const { classList } of notes) {
       expect(classList.contains('line-clamp-2')).toBe(true);
-      expect(classList.contains('[@media(height<48rem)]:line-clamp-1')).toBe(true);
+      expect(classList.contains('compact-screen:line-clamp-1')).toBe(true);
     }
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
     expect(takes.querySelector('.overflow-y-auto')?.classList.contains('min-h-15')).toBe(true);
@@ -180,8 +187,8 @@ describe('practice mode', () => {
     const note = await screen.findByText('Capo 2, then no drums');
     const notes = note.closest('.empty\\:hidden');
     expect(notes?.contains(await screen.findByText(/Hold the last chord/))).toBe(true);
-    expect(notes?.classList.contains('[@media(height<48rem)]:grid-flow-col')).toBe(true);
-    expect(notes?.classList.contains('[@media(height<48rem)]:auto-cols-fr')).toBe(true);
+    expect(notes?.classList.contains('compact-screen:grid-flow-col')).toBe(true);
+    expect(notes?.classList.contains('compact-screen:auto-cols-fr')).toBe(true);
   });
 
   it('writes the next song whole, under the takes', async () => {
@@ -214,6 +221,16 @@ describe('practice mode', () => {
     expect(stub?.calls.every((request) => request.method === 'GET')).toBe(true);
   });
 
+  it('shows Next song from its title, wherever the page was scrolled to', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+    await screen.findByRole('heading', { name: 'Valerie' });
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0 });
+  });
+
   it('writes the quick note to the setlist entry of the current song', async () => {
     renderPracticeMode();
     await screen.findByRole('heading', { name: 'Superstition' });
@@ -232,6 +249,47 @@ describe('practice mode', () => {
     expect(new URL(write.url).pathname).toBe(`/api/setlists/${SETLIST.id}/entries/entry-b`);
     expect(await write.clone().json()).toStrictEqual({ notes: 'Slower intro' });
   });
+
+  it('sends what was typed during a save once the note sheet is closed', async () => {
+    const firstAnswer = deferred<Response>();
+    const writes: Request[] = [];
+    stub?.restore();
+    stub = stubFetch(async (request) => {
+      if (request.method === 'GET') return answerPracticeApi(request);
+      writes.push(request.clone());
+      const isFirstSave = writes.length === 1;
+      return isFirstSave ? await firstAnswer.promise : jsonResponse({ entry: ENTRIES[0] });
+    });
+    renderPracticeMode();
+    fireEvent.click(await screen.findByRole('button', { name: 'Note' }));
+    const notes = await screen.findByLabelText('Notes');
+    fireEvent.change(notes, { target: { value: 'Slower' } });
+    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 3_000 });
+    fireEvent.change(notes, { target: { value: 'Slower intro' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    firstAnswer.resolve(jsonResponse({ entry: ENTRIES[0] }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(await writes[1]?.json()).toStrictEqual({ notes: 'Slower intro' });
+  });
+
+  it.each([
+    ['its song', () => ENTRIES.slice(1), 'Valerie'],
+    ['every song', () => [], /^Available on the day/],
+  ])(
+    'keeps the note sheet open over its text when another member removes %s',
+    async (_case, left, shownBehind) => {
+      const client = createIsolatedQueryClient();
+      renderPracticeMode(client);
+      fireEvent.click(await screen.findByRole('button', { name: 'Note' }));
+      const sheet = await screen.findByRole('dialog', { name: /Superstition/ });
+      fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Slower' } });
+      answered.entries = left();
+      await act(async () => await client.refetchQueries());
+      expect(await screen.findByText(shownBehind, { selector: 'section *' })).toBeTruthy();
+      expect(sheet.isConnected).toBe(true);
+      expect(screen.getByLabelText('Notes')).toHaveProperty('value', 'Slower');
+    },
+  );
 
   it('resumes on the song it was on after a reload the same day', async () => {
     const stored = serializePracticePosition(
@@ -278,7 +336,8 @@ describe('practice mode', () => {
   it('names the setlist of the current song when the practice plays several', async () => {
     answered.setlists = [FIRST_HALF, ENCORE];
     renderPracticeMode();
-    expect(await screen.findByRole('button', { name: 'Song 1 of 2 · First half' })).toBeTruthy();
+    const position = await screen.findByRole('button', { name: 'Song 1 of 2 · First half' });
+    expect(position.classList.contains('whitespace-normal')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
     expect(await screen.findByRole('button', { name: 'Song 2 of 2 · Encore' })).toBeTruthy();
   });

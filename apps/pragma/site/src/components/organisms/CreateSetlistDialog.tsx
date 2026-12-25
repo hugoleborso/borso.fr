@@ -5,10 +5,12 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft';
 
@@ -30,18 +32,19 @@ export function CreateSetlistDialog({
 }: CreateSetlistDialogProps): JSX.Element {
   const { t } = useTranslation();
   const createSetlist = useCreateSetlist();
+  const { id } = useNewRecordId();
 
   const form = useForm({
     defaultValues: { name: suggestedName },
     validators: { onChange: createSetlistFormSchema },
     onSubmit: async ({ value }) => {
-      const created = await createSetlist.mutateAsync({ name: value.name.trim(), sessionId });
-      onCreated(created.setlist.id);
-      onClose();
+      const setlist = { id, name: value.name.trim(), sessionId };
+      await whenSaved(lockFormDuring(createSetlist.mutateAsync(setlist)), () => {
+        onCreated(id);
+        onClose();
+      });
     },
   });
-
-  const submitError = createSetlist.isError ? t('setlist.failure.create') : null;
 
   return (
     <Sheet
@@ -52,7 +55,7 @@ export function CreateSetlistDialog({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
@@ -61,11 +64,9 @@ export function CreateSetlistDialog({
               type="submit"
               variant="primary"
               icon="plus"
-              disabled={!canSubmit || isSubmitting || createSetlist.isPending}
+              disabled={!canSubmit || isSubmitting}
             >
-              {createSetlist.isPending || isSubmitting
-                ? t('common.loading')
-                : t('setlist.create.submit')}
+              {isSubmitting ? t('common.loading') : t('setlist.create.submit')}
             </Button>
           )}
         </form.Subscribe>
@@ -88,11 +89,6 @@ export function CreateSetlistDialog({
             />
           )}
         </form.Field>
-        {submitError === null ? null : (
-          <p className="text-meta text-danger" role="alert">
-            {submitError}
-          </p>
-        )}
       </div>
     </Sheet>
   );

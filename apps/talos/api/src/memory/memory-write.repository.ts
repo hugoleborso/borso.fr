@@ -250,11 +250,28 @@ export async function insertEvent(
   await executor.insert(memoryEventTable).values(values);
 }
 
-export async function insertChangeBatch(
+// @FollowsBlueprint repository-write-refused-by-the-primary-key
+export async function didClaimChangeBatch(
   executor: MemoryExecutor,
   values: typeof memoryChangeBatchTable.$inferInsert,
+): Promise<boolean> {
+  const claimed = await executor
+    .insert(memoryChangeBatchTable)
+    .values(values)
+    .onConflictDoNothing()
+    .returning({ idempotencyKey: memoryChangeBatchTable.idempotencyKey });
+  return claimed.length > 0;
+}
+
+export async function updateChangeBatchResult(
+  executor: MemoryExecutor,
+  idempotencyKey: string,
+  result: string,
 ): Promise<void> {
-  await executor.insert(memoryChangeBatchTable).values(values);
+  await executor
+    .update(memoryChangeBatchTable)
+    .set({ result })
+    .where(eq(memoryChangeBatchTable.idempotencyKey, idempotencyKey));
 }
 
 function replaceWikilinkTarget(column: PgColumn, fromSlug: string, toSlug: string) {

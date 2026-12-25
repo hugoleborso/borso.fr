@@ -108,15 +108,21 @@ export async function createSetlist(
   input: SetlistCreateInput,
   actor: WriteActor,
 ): Promise<{ kind: 'ok'; setlist: SetlistRow } | { kind: 'session-not-found' }> {
-  const { sessionId } = input;
-  const setlist = await runInOneSetlistTransaction(async (executor) => {
-    const insertSetlist = async (): Promise<SetlistRow> =>
-      await insertSetlistWithin(executor, input.name, DEFAULT_SETLIST_KIND);
-    if (sessionId === null) return await insertSetlist();
-    return await attachToSessionWithin(executor, sessionId, insertSetlist);
+  const { id, name, sessionId } = input;
+  const written = await runInOneSetlistTransaction(async (executor) => {
+    const isSessionMissing =
+      sessionId !== null && !(await didClaimSessionWithin(executor, sessionId));
+    if (isSessionMissing) return null;
+    const inserted = await insertSetlistWithin(executor, { id, name, kind: DEFAULT_SETLIST_KIND });
+    if (sessionId !== null && inserted.isNew) {
+      await insertSessionLinkAtEndWithin(executor, sessionId, inserted.row.id);
+    }
+    return inserted;
   });
-  if (setlist === null) return { kind: 'session-not-found' };
+  if (written === null) return { kind: 'session-not-found' };
+  const setlist = written.row;
   addWideEventFields({ 'setlist.id': setlist.id, 'session.id': sessionId });
+  if (!written.isNew) return { kind: 'ok', setlist };
   await notifySetlistChanged(setlist, actor);
   return { kind: 'ok', setlist };
 }

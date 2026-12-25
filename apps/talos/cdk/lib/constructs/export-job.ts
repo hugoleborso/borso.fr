@@ -9,7 +9,7 @@ import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { Construct } from 'constructs';
 
 const AGENT_TOKEN_PARAMETER = '/talos/agent-token-build';
-const EXPORT_PATH = '/api/agent/export';
+const EXPORT_PATH = '/api/agent/export/page';
 const EXPORT_OBJECT_PATTERN = 'exports/*';
 const NONCURRENT_VERSION_RETENTION_DAYS = 90;
 const EXPORT_TIMEOUT_SECONDS = 60;
@@ -21,6 +21,7 @@ const NODE_BUILTIN_REQUIRE_SHIM_BANNER =
 export interface TalosExportJobProps {
   readonly domainName: string;
   readonly handlerEntry: string;
+  readonly errorReportingEnvironment: Readonly<Record<string, string>>;
 }
 
 export class TalosExportJob extends Construct {
@@ -52,6 +53,7 @@ export class TalosExportJob extends Construct {
         EXPORT_BUCKET: this.bucket.bucketName,
         EXPORT_URL: `https://${props.domainName}${EXPORT_PATH}`,
         AGENT_TOKEN_PARAMETER,
+        ...props.errorReportingEnvironment,
       },
       bundling: {
         minify: true,

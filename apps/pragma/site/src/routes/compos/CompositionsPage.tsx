@@ -5,6 +5,9 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
@@ -17,6 +20,7 @@ import {
   useCreateComposition,
 } from '../../lib/queries/compositions.queries';
 import { COMPOSITION_NUMBER_SLOT, selectNextCompositionNumber } from './compositions-page.core';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 const NO_COMPOSITIONS: readonly CompositionRecord[] = [];
 
@@ -26,6 +30,7 @@ export function CompositionsPage(): JSX.Element {
   const navigate = useNavigate();
   const list = useCompositions();
   const create = useCreateComposition();
+  const identifyCreation = useIdentifyCreation();
   const [isCreating, setIsCreating] = useState(false);
 
   const compositions = list.data?.compositions ?? NO_COMPOSITIONS;
@@ -37,23 +42,21 @@ export function CompositionsPage(): JSX.Element {
   });
 
   const createComposition = (title: string): void => {
-    const id = crypto.randomUUID();
+    const composition = identifyCreation({ title });
     setIsCreating(false);
-    create.mutate({ id, title }, { onSuccess: () => void navigate(`/compos/${id}/sketch`) });
+    followSaving(create.mutateAsync(composition), {
+      onSaved: () => void navigate(`/compos/${composition.id}/sketch`),
+      onError: () => undefined,
+      asker: 'page',
+    });
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('compos.title')} />
-      {create.isError ? (
-        <HintText tone="danger" role="alert">
-          {t('compos.createFailed')}
-        </HintText>
-      ) : null}
-      {list.isLoading ? <HintText tone="muted">{t('common.loading')}</HintText> : null}
-      {list.isLoading || compositions.length > 0 ? null : (
-        <HintText tone="muted">{t('compos.empty')}</HintText>
-      )}
+      <ReadStatus outcome={selectReadOutcome([list])}>
+        {compositions.length > 0 ? null : <HintText tone="muted">{t('compos.empty')}</HintText>}
+      </ReadStatus>
       <CompositionList compositions={compositions} />
       {isCreating ? (
         <NameSheet

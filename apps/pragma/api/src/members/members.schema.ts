@@ -49,6 +49,7 @@ export const memberContactSchema = z.object({
 });
 
 export const createMemberSchema = z.object({
+  id: z.guid().optional(),
   firstName: firstNameSchema,
   color: colorSchema.optional(),
   avatarS3Key: avatarS3KeySchema.optional(),

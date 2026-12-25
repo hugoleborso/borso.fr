@@ -3,11 +3,6 @@ import { LONG_BY_DESIGN, selectLongCopy } from '../../../../../scripts/pr/copy-l
 import en from './en.json';
 import fr from './fr.json';
 
-const LONG_UNTIL_THE_SAVE_REWORK = {
-  app: 'pragma',
-  keyPrefix: 'common.offlineHint',
-  because: 'the rework of how pragma saves rewrites this sentence',
-} as const;
 const REMOVED_KEYS = {
   auth: ['recoverIntro'],
   catalog: ['chartInstrumentsHint', 'commentsTitle'],
@@ -32,7 +27,7 @@ describe('the texts pragma ships', () => {
     ['en', en],
   ])('holds no text over 80 characters in %s', (locale, catalogue) => {
     const change = { path: `apps/pragma/${locale}.json`, before: {}, after: catalogue };
-    expect(selectLongCopy(change, [...LONG_BY_DESIGN, LONG_UNTIL_THE_SAVE_REWORK])).toEqual([]);
+    expect(selectLongCopy(change, LONG_BY_DESIGN)).toEqual([]);
   });
 
   it.each([

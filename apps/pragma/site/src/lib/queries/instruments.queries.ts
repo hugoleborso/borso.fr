@@ -1,11 +1,12 @@
 /** @Feature instruments */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { DEFAULT_INSTRUMENT_POSITION, FALLBACK_INSTRUMENT_ICON } from '@domain/instrument.core';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
 import { reorderById, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import type { Identified } from './repeated-creation.core';
 
 const INSTRUMENTS_WRITE_SCOPE = { id: 'instruments-writes' } as const;
 
@@ -16,7 +17,9 @@ export const instrumentKeys = {
 
 type InstrumentsListResponse = InferResponseType<typeof api.api.instruments.$get>;
 type InstrumentRow = InstrumentsListResponse['instruments'][number];
-type InstrumentCreateVariables = Parameters<typeof api.api.instruments.$post>[0]['json'];
+type InstrumentCreateVariables = Identified<
+  Parameters<typeof api.api.instruments.$post>[0]['json']
+>;
 type InstrumentUpdateVariables = { id: string } & Parameters<
   (typeof api.api.instruments)[':id']['$put']
 >[0]['json'];
@@ -27,11 +30,15 @@ async function listInstruments() {
   return response.json();
 }
 
-export function useInstrumentsList() {
-  return useQuery({
+export function instrumentsListQueryOptions() {
+  return queryOptions({
     queryKey: instrumentKeys.list(),
     queryFn: listInstruments,
   });
+}
+
+export function useInstrumentsList() {
+  return useQuery(instrumentsListQueryOptions());
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -50,7 +57,7 @@ export function useCreateInstrument() {
       const listKey = instrumentKeys.list();
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousList = queryClient.getQueryData<InstrumentsListResponse>(listKey);
-      const temporaryId = crypto.randomUUID();
+      const temporaryId = variables.id;
       const inserted: InstrumentRow = {
         ...variables,
         id: temporaryId,

@@ -3,8 +3,11 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -20,12 +23,10 @@ import {
 import { useInspirationsList } from '../../lib/queries/inspirations.queries';
 import { useSketch } from '../../lib/queries/sketches.queries';
 
-const NO_INSPIRATIONS: readonly never[] = [];
-
 // @FollowsBlueprint route-detail-page
 export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const returnTo = useReturnTo();
   const { compositionId } = useParams<{ compositionId: string }>();
   const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined);
   const inspirationsQuery = useInspirationsList();
@@ -36,9 +37,8 @@ export function SketchPage(): JSX.Element {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const sketch = sketchQuery.data?.sketch ?? null;
-  const inspirations = inspirationsQuery.data?.inspirations ?? NO_INSPIRATIONS;
 
-  if (sketchQuery.isLoading || inspirationsQuery.isLoading) {
+  if (selectReadOutcome([sketchQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -48,7 +48,8 @@ export function SketchPage(): JSX.Element {
   if (sketch === null) {
     return (
       <NotFoundNotice
-        message={t('sketch.notFound')}
+        message={sayWhenGone(sketchQuery.error, t('sketch.notFound'))}
+        error={sketchQuery.error}
         backTo="/compos"
         backLabel={t('compos.title')}
       />
@@ -58,7 +59,7 @@ export function SketchPage(): JSX.Element {
   const { composition } = sketch;
 
   return (
-    <section className="px-4 sm:px-9 pt-2 sm:pt-7 pb-20 max-w-[1280px]">
+    <section className="px-4 sm:px-9 pt-2 sm:pt-7 max-w-[1280px]">
       <PageHeader
         back={{ to: '/compos', label: t('compos.title') }}
         crumb={t('sketch.title')}
@@ -72,13 +73,12 @@ export function SketchPage(): JSX.Element {
           <SketchHeaderActions
             songId={composition.songId}
             isCataloguing={catalogue.isPending}
-            isCatalogueFailed={catalogue.isError}
             onRename={() => setIsRenaming(true)}
             onCatalogue={() => catalogue.mutate({ id: composition.id })}
           />
         }
       />
-      <SketchEditor sketch={sketch} inspirations={inspirations} />
+      <SketchEditor sketch={sketch} library={inspirationsQuery} />
       {isRenaming ? (
         <NameSheet
           sheetTitle={t('compos.rename')}
@@ -105,7 +105,7 @@ export function SketchPage(): JSX.Element {
           onConfirm={() => {
             remove.mutate({ id: composition.id });
             setIsDeleting(false);
-            void navigate('/compos');
+            returnTo('/compos');
           }}
           onCancel={() => setIsDeleting(false)}
         />

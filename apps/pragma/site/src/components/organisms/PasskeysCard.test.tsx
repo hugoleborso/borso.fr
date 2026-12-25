@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,6 +38,7 @@ function answerPasskeysApi(request: Request): Response {
 function renderCard(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <PasskeysCard />
     </QueryClientProvider>,
   );
@@ -69,6 +72,7 @@ describe('PasskeysCard', () => {
     passkeyBrowser.isPasskeySupported.mockReturnValue(false);
     const { container } = render(
       <QueryClientProvider client={createIsolatedQueryClient()}>
+        <FailureNotice />
         <PasskeysCard />
       </QueryClientProvider>,
     );
@@ -95,5 +99,19 @@ describe('PasskeysCard', () => {
     const rename = stub?.calls.find((request) => request.method === 'PATCH');
     expect(rename?.url).toContain('/api/me/passkeys/passkey-1');
     expect(await rename?.clone().json()).toEqual({ label: 'Work phone' });
+  });
+
+  it('says that quick sign-in needs the network when the request is cut', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      request.method === 'POST'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(answerPasskeysApi(request)),
+    );
+    renderCard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on quick sign-in' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This needs the network. Check the connection, then try again.',
+    );
   });
 });

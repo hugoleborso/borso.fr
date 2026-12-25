@@ -1,5 +1,9 @@
 /** @Feature shell */
 
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+
+export const PERSISTED_CACHE_KEY = 'pragma.query-cache';
+
 async function dropEveryCache(): Promise<void> {
   const keys = await caches.keys();
   await Promise.all(keys.map((key) => caches.delete(key)));
@@ -19,5 +23,6 @@ export function reload(): void {
 export async function discardCachesAndReload(): Promise<void> {
   await dropEveryCache().catch(() => undefined);
   await unregisterEveryWorker().catch(() => undefined);
+  deviceStorage.removeItem(PERSISTED_CACHE_KEY);
   reload();
 }

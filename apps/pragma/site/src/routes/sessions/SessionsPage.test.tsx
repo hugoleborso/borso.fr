@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -37,6 +39,7 @@ const EVENING_PRACTICE = {
 function renderSessionsPage(address = '/sessions'): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[address]}>
         <SessionsPage />
       </MemoryRouter>
@@ -132,5 +135,48 @@ describe('the sessions list', () => {
     renderSessionsPage('/sessions?when=past');
     expect(await screen.findByText('No past session.')).toBeTruthy();
     expect(listedSessionPaths()).toEqual([]);
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderSessionsPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
+  });
+
+  it('says in a sentence that a deletion was refused', async () => {
+    answerSessions();
+    renderSessionsPage();
+    const [firstDelete] = await screen.findAllByRole('button', { name: /delete/i });
+    if (firstDelete === undefined) throw new Error('no delete button');
+    fireEvent.click(firstDelete);
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+  });
+
+  it('says a refused creation in a sentence, over the dialog that stays open', async () => {
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : jsonResponse({ sessions: [] }),
+      ),
+    );
+    renderSessionsPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Practice' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Date & time'), {
+      target: { value: '2099-01-10T18:00' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
   });
 });

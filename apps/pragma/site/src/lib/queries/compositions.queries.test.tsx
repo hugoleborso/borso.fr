@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   type CompositionRecord,
@@ -88,7 +89,7 @@ function mountWrites(queryClient: QueryClientUnderTest) {
 
 // @FollowsBlueprint test-query-hook
 describe('the composition writes', () => {
-  it('lists a new composition at once and opens an empty sketch for it from the answer', async () => {
+  it('lists a new composition and opens its empty sketch at once, and keeps what was added to it when the answer comes', async () => {
     const queryClient = seedCompositions();
     const pending = deferred<Response>();
     stubTransport(() => pending.promise);
@@ -101,12 +102,19 @@ describe('the composition writes', () => {
       'Composition 2',
       'Composition 1',
     ]);
+    expect(queryClient.getQueryData(sketchKeys.detail(NEW_ID))).toMatchObject({
+      sketch: { composition: { id: NEW_ID, title: 'Composition 2' }, lanes: [], clips: [] },
+    });
 
+    const lane = { id: 'lane-1', name: 'Bass', position: 0 };
+    queryClient.setQueryData<{ sketch: object }>(sketchKeys.detail(NEW_ID), (old) => ({
+      sketch: { ...old?.sketch, lanes: [lane] },
+    }));
     pending.resolve(jsonResponse({ composition: created }, 201));
     await creation;
     expect(readList(queryClient)).toEqual([created, COMPOSITION]);
     expect(queryClient.getQueryData(sketchKeys.detail(NEW_ID))).toEqual({
-      sketch: { composition: created, lanes: [], clips: [] },
+      sketch: { composition: created, lanes: [lane], clips: [] },
     });
     tree.unmount();
   });
@@ -121,6 +129,7 @@ describe('the composition writes', () => {
       .catch(() => undefined);
 
     expect(readList(queryClient)).toEqual([COMPOSITION]);
+    expect(queryClient.getQueryData(sketchKeys.detail(NEW_ID))).toBeUndefined();
     tree.unmount();
   });
 

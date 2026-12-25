@@ -8,6 +8,7 @@ import { RoundAction } from '../atoms/RoundAction';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { ReadableText } from '../molecules/ReadableText';
 import type { LineupColumnView } from '../molecules/lineup-slots.core';
+import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 
 export interface PracticeCurrentSongProps {
   readonly title: string;
@@ -22,10 +23,15 @@ export interface PracticeCurrentSongProps {
   readonly onOpenNote: () => void;
 }
 
+const LOW_SCREEN_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
+  regular: 'short-screen:text-title',
+  long: 'short-screen:text-body short-screen:leading-tight',
+  longest: '',
+};
 const DETAIL_SEPARATOR = ' · ';
 const NOTES_CLASS =
-  'flex flex-col gap-2 empty:hidden sm:gap-3 [@media(height<48rem)]:grid ' +
-  '[@media(height<48rem)]:auto-cols-fr [@media(height<48rem)]:grid-flow-col';
+  'flex flex-col gap-2 empty:hidden sm:gap-3 compact-screen:grid ' +
+  'compact-screen:auto-cols-fr compact-screen:grid-flow-col';
 
 // @FollowsBlueprint organism-presentational
 export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Element {
@@ -35,11 +41,22 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
     props.capo === null ? null : t('setlist.capoValue', { capo: props.capo }),
   ].filter((part) => part !== null);
   return (
-    <section className="flex shrink-0 flex-col gap-2 sm:gap-3" aria-label={props.title}>
+    <section
+      className="flex shrink-0 flex-col gap-2 sm:gap-3 short-screen:gap-1"
+      aria-label={props.title}
+    >
       <div className="flex items-center gap-3">
-        <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sheet" />
+        <AlbumCover
+          title={props.title}
+          deezerAlbumId={props.deezerAlbumId}
+          size="sheet"
+          className="short-screen:size-14"
+        />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <PageTitle title={props.title} />
+          <PageTitle
+            title={props.title}
+            className={LOW_SCREEN_TITLE_CLASS_BY_SIZE[selectTitleSize(props.title)]}
+          />
           <p className="m-0 break-words text-meta text-ink-soft">
             {props.artist}
             {keyParts.length === 0 ? null : (

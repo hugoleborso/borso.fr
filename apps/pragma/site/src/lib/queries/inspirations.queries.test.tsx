@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
@@ -84,7 +85,8 @@ describe('useCreateInspiration', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
 
     const creation = slot.read()({
-      inspiration: { id: NEW_ID, ...FIELDS },
+      id: NEW_ID,
+      fields: FIELDS,
       author: { memberId: 'member-1', firstName: 'Hugo' },
     });
     await flushMicrotasks();
