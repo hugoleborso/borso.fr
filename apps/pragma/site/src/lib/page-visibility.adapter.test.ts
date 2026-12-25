@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { whenPageIsVisible } from './page-visibility.adapter';
+import { watchShown, whenPageIsVisible } from './page-visibility.adapter';
 
 function buildHost(visibilityState: DocumentVisibilityState) {
   const events = new EventTarget();
@@ -38,5 +38,14 @@ describe('whenPageIsVisible', () => {
     turn('visible');
     expect(onVisible).toHaveBeenCalledTimes(1);
     expect(onLeft).not.toHaveBeenCalled();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('watchShown', () => {
+  it('has nothing to watch while the element is not on the page', () => {
+    const onShown = vi.fn();
+    expect(watchShown(onShown)(null)).toBeUndefined();
+    expect(onShown).not.toHaveBeenCalled();
   });
 });

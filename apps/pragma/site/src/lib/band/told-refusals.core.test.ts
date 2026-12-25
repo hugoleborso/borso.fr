@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HANDED_OVER } from './earlier-change.core';
 import { buildRefusedChange, CHANGE_METADATA } from './refused-changes.test-utils';
 import type { RefusedChange } from './refused-changes.core';
-import { describeToldRefusal, type WrittenRoot } from './told-refusals.core';
+import { describeToldRefusal, sortTold, type WrittenRoot } from './told-refusals.core';
 
 function tell(refused: RefusedChange, written: WrittenRoot) {
   return describeToldRefusal(refused, { written, deletedThing: null });
@@ -112,5 +112,16 @@ describe('describeToldRefusal', () => {
       canSendAgain: false,
       typedTexts: ['So What'],
     });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('sortTold', () => {
+  it('tells the oldest refusal first', () => {
+    const [late, early] = [5, 3].map((refusedAt) =>
+      tell(buildRefusedChange({ refusedAt }), 'songs'),
+    );
+    if (late === undefined || early === undefined) throw new Error('nothing was told');
+    expect(sortTold([late, early])).toEqual([early, late]);
   });
 });

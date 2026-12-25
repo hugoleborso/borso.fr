@@ -5,6 +5,7 @@ import {
   describeMutations,
   type KeptMutation,
   listThings,
+  nameSubject,
   nameThing,
   readChangeMetadata,
   readRefusedChanges,
@@ -122,6 +123,7 @@ describe('listThings', () => {
     const broken = { ...band, describe: () => ({ links: {}, nameField: null, namedBy: 'songId' }) };
     const thing = { collection: 'takes', key: 't', row: { songId: 'song-1' } } as const;
     expect(nameThing(thing, broken)).toBeNull();
+    expect(nameThing({ ...thing, row: { songId: null } }, BAND)).toBeNull();
   });
 
   it('leaves the name empty when the field holds no text', () => {
@@ -187,4 +189,15 @@ describe('selectAnsweredFields', () => {
       expect(selectAnsweredFields(body, row, isSameRow)).toEqual({});
     },
   );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('nameSubject', () => {
+  it('names the row of the change and leaves what it depends on', () => {
+    const things = listThings(
+      { collection: 'takes', key: 'take-1', row: { songId: 'song-1' } },
+      BAND,
+    );
+    expect(nameSubject(things, 'Karma').map(({ name }) => name)).toEqual(['Karma', 'Creep']);
+  });
 });

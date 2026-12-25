@@ -33,5 +33,5 @@ export function selectDeletedThing(
     return (presence === 'gone' || isAnsweredGone) && !isNeverCreated(thing, refusals);
   });
   const isNeeded = gone.some((thing) => requiresThing(refused, thing));
-  return isNeeded ? (gone.at(-1) ?? null) : null;
+  return gone.findLast(() => isNeeded) ?? null;
 }

@@ -28,6 +28,17 @@ describe('openBandRowsStorage', () => {
     expect(await storage.getItem('rows')).toBe('the band');
   });
 
+  it('says that a copy is saved once it is on the disk, and nothing when the disk refuses it', async () => {
+    const database = createFakeRecordDatabase('key');
+    const onSaved = vi.fn();
+    const storage = openBandRowsStorage(database, onSaved);
+    await storage.setItem('rows', 'the band');
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+    await storage.setItem('rows', 'the band, later');
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
   it('saves again after a sign-out removed the copy it could not read', async () => {
     const database = createFakeRecordDatabase('key');
     const storage = openBandRowsStorage(database);
