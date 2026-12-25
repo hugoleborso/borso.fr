@@ -1,0 +1,23 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/pragma/the-whole-band-without-network/spec/spec.md",
+  "stage": "implement",
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  },
+  "slices": [
+    "Whole-band reads and read groups in the API",
+    "Setlist order merged, unchanged lists spared, waits recorded in the API",
+    "Band foundation on the site: collections, rows and changes on disk",
+    "Hand-over of the earlier outbox and the earlier copy",
+    "Songs, instruments, members, mastery, transition notes, profile, streaks and studies",
+    "Sessions, setlists, entries, breaks, votes, gear, tasks and practice songs",
+    "Compositions, sketches, inspirations, improvements, bars, band links and outreach",
+    "Takes, comments, announcements, registrations, notification preferences and assistant grants",
+    "Old outbox removed, live invalidation simplified, documents updated",
+    "Messages: refused and deleted changes, the banner, the Sentry alerts",
+    "Greyed controls that need the network",
+    "Offline walk, tests of the merged spec, two members end to end"
+  ]
+}
