@@ -164,6 +164,24 @@ describe('useSetlistBreakActions', () => {
     tree.unmount();
   });
 
+  it('keeps the break after its returned song when an older reading answers late', async () => {
+    const lateReading = deferred<Response>();
+    stub = stubFetch(() => lateReading.promise);
+    const { queryClient, showEntries, slot, tree } = openSetlist(['a', 'b', 'c'], [INTERMISSION]);
+    const precedingIds = slot.read().rememberPlace('b');
+    slot.read().withdrawSong(1);
+    showEntries(['a', 'c']);
+    const reading = queryClient.refetchQueries({ queryKey: setlistKeys.breaksOf(SETLIST_ID) });
+
+    slot.read().returnSong('b', precedingIds);
+    lateReading.resolve(jsonResponse({ breaks: [{ ...INTERMISSION, songsBefore: 1 }] }));
+    await reading;
+    await flushTasks();
+
+    expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(2);
+    tree.unmount();
+  });
+
   it('sends no order when a setlist without breaks is already in order', async () => {
     stub = stubFetch(async () => jsonResponse({ breaks: [] }));
     const { slot, tree } = openSetlist(['a', 'b'], []);

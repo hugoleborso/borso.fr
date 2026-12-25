@@ -1,7 +1,7 @@
 import type { TodoListName } from '@domain/todo-list.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readApiError, isResponseSuccessful, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError, isResponseSuccessful } from '../api.client';
 import { toIsoDay } from '../calendar-day.utils';
 import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import {
@@ -61,10 +61,7 @@ export function useCreateTodo(list: TodoListName) {
     scope: TODOS_WRITE_SCOPE,
     mutationFn: async (variables: TodoCreation) => {
       const response = await selectTodoEndpoint(list).$post({ json: variables });
-      const { status } = response;
-      if (!isResponseSuccessful(response)) {
-        throw new ApiError(status, `todo ${status}`, await readFailureBody(response));
-      }
+      if (!isResponseSuccessful(response)) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
@@ -150,10 +147,7 @@ export function useRestoreTodo(list: TodoListName) {
       const response = await selectTodoEndpoint(list).restorations.$post({
         json: { line: variables.line, position: variables.position },
       });
-      const { status } = response;
-      if (!isResponseSuccessful(response)) {
-        throw new ApiError(status, `todo ${status}`, await readFailureBody(response));
-      }
+      if (!isResponseSuccessful(response)) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onSuccess: (restoredTodo, variables) => {

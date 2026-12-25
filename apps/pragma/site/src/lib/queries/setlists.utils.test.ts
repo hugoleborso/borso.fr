@@ -381,22 +381,21 @@ describe('insertEntryAt', () => {
 });
 
 describe('settleRestoredEntry', () => {
-  it('swaps the placeholder for the stored entry at its index', () => {
+  it('takes the stored entry in at the place it has now', () => {
     const cache: EntriesCache = {
-      entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'old' }), makeEntry({ id: 'c' })],
+      entries: [makeEntry({ id: 'b', position: 0 }), makeEntry({ id: 'c', position: 1 })],
     };
-    const settledCache = settleRestoredEntry(
-      cache,
-      'old',
-      makeEntry({ id: 'new', notes: 'kept' }),
-      1,
-    );
-    expect(settledCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
-      ['a', 0],
-      ['new', 1],
-      ['c', 2],
+    const stored = makeEntry({ id: 'b', position: 1, notes: 'kept' });
+    const settledCache = settleRestoredEntry(cache, 'b', stored);
+    expect(settledCache.entries.map(({ id, position, notes }) => [id, position, notes])).toEqual([
+      ['b', 0, 'kept'],
+      ['c', 1, ''],
     ]);
-    expect(settledCache.entries[1]?.notes).toBe('kept');
+  });
+
+  it('leaves out an entry removed again since', () => {
+    const cache: EntriesCache = { entries: [makeEntry({ id: 'a' })] };
+    expect(settleRestoredEntry(cache, 'b', makeEntry({ id: 'b' }))).toEqual(cache);
   });
 });
 

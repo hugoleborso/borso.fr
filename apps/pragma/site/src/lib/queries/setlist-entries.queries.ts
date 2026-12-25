@@ -260,7 +260,7 @@ export function useRestoreSetlistEntry() {
         (cache) =>
           cache === undefined
             ? cache
-            : settleRestoredEntry(cache, variables.entry.id, data.restored, variables.index),
+            : settleRestoredEntry(cache, variables.entry.id, data.restored),
       );
     },
   });

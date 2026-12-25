@@ -121,6 +121,25 @@ describe('keepLaterChanges', () => {
     expect(client.getQueryState(OTHER_KEY)?.isInvalidated).toBe(false);
   });
 
+  it('reads again a value the later change had brought back to what it was', async () => {
+    const client = createClient();
+    const count = (step: number, send: () => Promise<unknown>) => {
+      const previous = client.getQueryData<number>(OTHER_KEY);
+      const observer = new MutationObserver(client, {
+        scope: { id: 'list-writes' },
+        mutationFn: send,
+        onMutate: () => client.setQueryData<number>(OTHER_KEY, (old = 0) => old + step),
+        onError: () => client.setQueryData(OTHER_KEY, previous),
+      });
+      return observer.mutate().catch(() => undefined);
+    };
+    client.setQueryData(OTHER_KEY, 2);
+
+    await Promise.all([count(1, refuse), count(-1, accept)]);
+
+    await vi.waitFor(() => expect(client.getQueryState(OTHER_KEY)?.isInvalidated).toBe(true));
+  });
+
   it('reads again after a third change that cut the reading short', async () => {
     const client = createClient();
     client.setQueryData(LIST_KEY, ['first', 'second', 'third']);

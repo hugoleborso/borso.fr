@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { replaceEntityById } from './optimistic.utils';
 import { type Lineup, normalizeLineup, type StoredLineup } from '@domain/lineup.core';
 
 export interface MinimalSetlistEntry {
@@ -221,9 +222,13 @@ export function settleRestoredEntry<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   placeholderId: string,
   restored: TEntry,
-  index: number,
 ): EntriesCache<TEntry> {
-  return insertEntryAt(removeEntryById(cache, placeholderId), restored, index);
+  return {
+    entries: replaceEntityById(cache.entries, placeholderId, ({ position }) => ({
+      ...restored,
+      position,
+    })),
+  };
 }
 
 // @FollowsBlueprint utils-pure-module

@@ -186,6 +186,7 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     move: (breaks: readonly SetlistBreak[]) => SetlistBreak[],
   ): (() => void) => {
     const key = setlistKeys.breaksOf(setlistId);
+    void queryClient.cancelQueries({ queryKey: key });
     const previous = queryClient.getQueryData<BreaksCache>(key);
     if (previous === undefined) return () => undefined;
     writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });

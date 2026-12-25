@@ -41,7 +41,8 @@ export function keepLaterChanges(
       const shown = queries.map((query) => ({ query, state: query.state }));
       const rollback = onError(...refusal);
       const rolledBack = shown.filter(
-        ({ query, state }) => state.data !== undefined && state.data !== query.state.data,
+        ({ query, state }) =>
+          state.data !== undefined && state.dataUpdateCount !== query.state.dataUpdateCount,
       );
       for (const { query, state } of rolledBack) {
         const { fetchStatus, fetchMeta } = query.state;

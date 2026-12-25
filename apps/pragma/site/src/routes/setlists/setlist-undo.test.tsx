@@ -175,7 +175,20 @@ describe('the undo of a song removal', () => {
 
     refusal.resolve(jsonResponse({ error: 'refused' }, 409));
     await screen.findByText(REFUSED_CHANGE);
+    expect(screen.queryByText(/“Two” removed/u)).not.toBeNull();
 
     expect(readShownItems()).toEqual(['this break', 'Three']);
+  });
+
+  it('stops offering the undo of a removal the server refused', async () => {
+    const refusal = deferred<Response>();
+    await openSetlist(createServer(async () => await refusal.promise));
+    await removeSong('One');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeNull();
+
+    refusal.resolve(jsonResponse({ error: 'refused' }, 409));
+    await screen.findByText(REFUSED_CHANGE);
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
   });
 });

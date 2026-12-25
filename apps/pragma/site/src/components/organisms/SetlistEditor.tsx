@@ -168,16 +168,18 @@ export function SetlistEditor({
     if (entry === undefined) return;
     const precedingIds = breakActions.rememberPlace(entryId);
     const undoBreaks = breakActions.withdrawSong(index);
-    removeEntry.mutateAsync({ setlistId, entryId }).catch(undoBreaks);
-    removal.present({
-      entry,
-      precedingIds,
-      title: findKnown(songsById, entry.songId)?.title ?? '',
+    const title = findKnown(songsById, entry.songId)?.title ?? '';
+    const removed = { entry, precedingIds, title };
+    removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
+      undoBreaks();
+      removal.withdraw(removed);
     });
+    removal.present(removed);
   };
 
-  const undoRemoval = ({ entry, precedingIds }: RemovedEntry): void => {
-    removal.withdraw();
+  const undoRemoval = (removed: RemovedEntry): void => {
+    const { entry, precedingIds } = removed;
+    removal.withdraw(removed);
     const index = setlistEntries.findLastIndex(({ id }) => precedingIds.includes(id)) + 1;
     const { takeBreaksBack, sendOrder, settleOrder } = breakActions.returnSong(
       entry.id,
