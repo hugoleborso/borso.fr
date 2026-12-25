@@ -10,6 +10,7 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 1000;
+const CALIBRATION_ATTEMPTS = 5;
 const BRING_IN_SIGHT_SCRIPT = `((element) => {
   const isInSight = () => {
     const box = element.getBoundingClientRect();
@@ -143,11 +144,17 @@ async function closeSafariTip(): Promise<void> {
   );
 }
 
-async function calibrateTapsOffThePage(): Promise<void> {
-  await call('POST', `${session}/execute/sync`, {
-    script: 'mobile: calibrateWebToRealCoordinatesTranslation',
-    args: [],
-  });
+async function calibrateTapsOffThePage(attemptsLeft = CALIBRATION_ATTEMPTS): Promise<void> {
+  try {
+    await call('POST', `${session}/execute/sync`, {
+      script: 'mobile: calibrateWebToRealCoordinatesTranslation',
+      args: [],
+    });
+  } catch (error) {
+    if (attemptsLeft === 1) throw error;
+    await pause(SETTLE_MILLISECONDS);
+    await calibrateTapsOffThePage(attemptsLeft - 1);
+  }
 }
 
 async function open(url: string): Promise<void> {
