@@ -124,6 +124,11 @@ Held by: `trade.core.test.ts` › trades commodities between seats once the city
 Held by: `turn-flow.core.test.ts` › passes the dice clockwise and closes every open offer
 - In classic, an offer a bot makes to a player expires alone after a fixed delay. No other offer does.
 Held by: `trade.core.test.ts` › closes by itself an offer a bot makes to a player on its turn, and no other offer
+- The state keeps the exchange a player declined, once, with its turn, and forgets it when
+  that player accepts it.
+Held by: `trade.core.test.ts` › keeps what a player declined with the turn, once per exchange, and forgets it once they accept
+- The state keeps nothing a bot declined.
+Held by: `trade.core.test.ts` › keeps nothing a bot declined, nor a player who accepts
 
 ## Build window
 

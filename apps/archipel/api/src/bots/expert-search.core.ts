@@ -12,7 +12,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS, type StyleWeights } from './bot-styles.core';
 import { readOwnPublicState, readOwnSeat } from './bot-view.core';
-import { chooseCasualMove } from './casual-bot.core';
+import { chooseGreedyMove } from './casual-bot.core';
 import { projectExpertAction } from './expert-projection.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { choosePlannedOpening } from './opening.core';
@@ -211,5 +211,5 @@ export function chooseExpertMove(view: SeatView, style: BotStyle, draw: RandomDr
       findWinningMove(view, style) ?? playBuildingPhase(view, style, draw, projectExpertAction)
     );
   }
-  return choosePlannedOpening(view, draw) ?? chooseCasualMove(view, style, draw);
+  return choosePlannedOpening(view, draw) ?? chooseGreedyMove(view, style, draw);
 }

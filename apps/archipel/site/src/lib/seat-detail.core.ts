@@ -1,4 +1,4 @@
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { PanelState } from './game-screen.core';
 import { type HeldAward, listHeldAwards } from './held-awards.core';
 
@@ -14,7 +14,7 @@ type DetailLabelKey =
   | HeldAward['sheetKey'];
 
 export interface DetailCell {
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
   readonly labelKey: DetailLabelKey;
   readonly value: number;
   readonly isGold?: boolean;

@@ -18,12 +18,12 @@ import {
 } from '../../../test/game-utils';
 import { disconnect, enterTable } from '../../../test/socket-utils';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
-import { BOT_THINK_MILLISECONDS } from './due-work.core';
+import { BOT_REST_MILLISECONDS } from './bot-pace.core';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
 
 const START_MOMENT = new Date('2026-12-20T10:00:00.000Z');
-const WAKE_STEP_MILLISECONDS = BOT_THINK_MILLISECONDS + 1000;
+const WAKE_STEP_MILLISECONDS = BOT_REST_MILLISECONDS + 1000;
 const WAKE_BUDGET = 900;
 const LONG_GAME_TIMEOUT = 240_000;
 const HIGHEST_POINT_TARGET = 20;
@@ -221,6 +221,7 @@ describe('a game played by bots alone through advance (back-e2e)', () => {
         },
         seed: 15,
         wanted,
+        beforeLeaving: settleBesideHiddenTile,
       });
       expect(listMissing(rows, wanted)).toStrictEqual([]);
     },

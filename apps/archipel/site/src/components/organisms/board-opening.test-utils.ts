@@ -2,28 +2,33 @@ import type { Expansion, GameSettings, SeatCount } from '@domain/game-settings.t
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { HEX_RADIUS, measureDistance } from '@site/lib/board/board-geometry.core';
-import { measureTokenRadius, SMALLEST_TEXT_PIXELS } from '@site/lib/board/board-legibility.core';
+import {
+  measureNumeralFont,
+  measureTokenRadius,
+  SMALLEST_TEXT_PIXELS,
+} from '@site/lib/board/board-legibility.core';
+import { traceWholePiers } from '@site/lib/board/board-pier.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { layOutSail } from '@site/lib/board/board-port.utils';
+import { SEEN_DEPTH, unprojectGround } from '@site/lib/board/board-tilt.utils';
 import {
   measureClash,
   measureSpill,
   type Shape,
   traceBox,
-  traceDisc,
+  traceGroundDisc,
 } from '@site/lib/board/board-shape.utils';
 import { readTokenLook } from '@site/lib/board/board-token.utils';
-import { traceWakes } from '@site/lib/board/board-wake.utils';
-import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
+import { outlineFigure, type StandingSprite } from '@site/lib/board/figure-atlas.core';
 import {
   type PortLayout,
-  traceCoin,
-  traceCornerDot,
+  traceCornerRoom,
   traceFrame,
-  traceTag,
+  traceHull,
+  traceSail,
   traceTile,
 } from '@site/lib/board/port-placing.core';
 import { driveFixtureGame } from './board-fixtures.core';
-import { outlinePieces } from './board-obstacles.core';
 import { measureControlKeepOuts, openBoard, type OpenedBoard } from './board-opening.core';
 import { type BoardScene, composeBoardScene } from './board-scene.core';
 import type { Viewport } from './board-viewport.core';
@@ -66,11 +71,26 @@ const FRAMES_READ_IN_THE_APP = {
   ],
 } as const;
 
-const SMALLEST_SCALE_A_PORT_FITS_WHOLE = 25;
-const SMALLEST_SCALE_A_PORT_NEARLY_FITS = 20;
+const RATE_WIDTH_IN_FONTS = 1.45;
 const INVISIBLE_PIXELS = 0.1;
-const NEARLY_FITTING_PIXELS = 3.5;
-export const RINGED_TILE_PIXELS = 1.1;
+const MOST_COVERED_PIXELS = [
+  {
+    fromScale: 30,
+    ofNumber: 0.5,
+    ofRate: 4.3,
+    ofFrame: INVISIBLE_PIXELS,
+    ofCorner: 12.5,
+    ofBoard: 8,
+  },
+  { fromScale: 25, ofNumber: 3.6, ofRate: 4.3, ofFrame: 6, ofCorner: 12.5, ofBoard: 8 },
+] as const;
+const TOO_SMALL_TO_CLEAR = {
+  ofNumber: Infinity,
+  ofRate: Infinity,
+  ofFrame: Infinity,
+  ofCorner: Infinity,
+  ofBoard: Infinity,
+};
 
 export function listFrames(settings: {
   readonly expansions: readonly Expansion[];
@@ -116,77 +136,101 @@ function listCutTiles(scene: BoardScene, frame: Shape): string[] {
 function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: number): string[] {
   const { smallestFont, ports } = opening;
   const radius = measureTokenRadius(smallestFont);
+  const describeFont = (font: number) => `a text of ${font * pixelsPerUnit}`;
   const isSmall = (font: number) => font * pixelsPerUnit < SMALLEST_TEXT_PIXELS - ROUNDING;
   const numbers = scene.layout.tiles.flatMap(({ numberToken }) =>
-    numberToken === null ? [] : [Math.max(radius * readTokenLook(numberToken).font, smallestFont)],
+    numberToken === null
+      ? []
+      : [
+          SEEN_DEPTH *
+            Math.max(radius * readTokenLook(numberToken).font, measureNumeralFont(smallestFont)),
+        ],
   );
-  const rates = ports.map(({ tagScale }) => HEX_RADIUS * MARK.port.tagFont * tagScale);
-  return [...numbers, ...rates].filter(isSmall).map((font) => `a text of ${font * pixelsPerUnit}`);
+  const rates = ports.map((port) => layOutSail(port, smallestFont).rate.font);
+  const unread = ports.filter((port) => layOutSail(port, smallestFont).sign.height <= 0);
+  return [
+    ...[...numbers, ...rates].filter(isSmall).map(describeFont),
+    ...unread.map(({ tile }) => `the port of tile ${tile} has no room for its resource`),
+  ];
 }
 
-function readAllowance(pixelsPerUnit: number, crowding: number): number {
-  if (pixelsPerUnit >= SMALLEST_SCALE_A_PORT_FITS_WHOLE) return crowding;
-  if (pixelsPerUnit >= SMALLEST_SCALE_A_PORT_NEARLY_FITS) return NEARLY_FITTING_PIXELS;
-  return Infinity;
+function readAllowance(pixelsPerUnit: number) {
+  return (
+    MOST_COVERED_PIXELS.find(({ fromScale }) => pixelsPerUnit >= fromScale) ?? TOO_SMALL_TO_CLEAR
+  );
 }
 
 function findDeepest(shapes: readonly Shape[], measure: (shape: Shape) => number): number {
   return Math.max(0, ...shapes.map(measure));
 }
 
-function listPortFaults(
-  scene: BoardScene,
-  opening: OpenedBoard,
-  viewport: Viewport,
-  crowding: number,
-): string[] {
+export function traceRate(port: PortLayout, smallestFont: number): Shape {
+  const { at, font } = layOutSail(port, smallestFont).rate;
+  return traceBox({
+    centre: at,
+    width: font * RATE_WIDTH_IN_FONTS,
+    height: font * MARK.port.digitHeight,
+  });
+}
+
+export function listOutlinesBefore({ figures }: BoardScene, { ship }: PortLayout): Shape[] {
+  return [...figures.standing, ...figures.blockers]
+    .filter(({ at }) => at.y > ship.y)
+    .map((figure) => outlineFigure(figure.sprite, figure.at));
+}
+
+function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewport): string[] {
   const { opened, smallestFont, ports } = opening;
   const { landCentres } = scene.layout;
   const pixelsPerUnit = viewport.width / opened.width;
-  const allowance = readAllowance(pixelsPerUnit, crowding);
+  const allowance = readAllowance(pixelsPerUnit);
   const frame = traceFrame(opened);
   const tokenRadius = measureTokenRadius(smallestFont);
-  const numbers = landCentres.map((centre) => traceDisc(centre, tokenRadius));
+  const numbers = landCentres.map((centre) => traceGroundDisc(centre, tokenRadius));
   const controls = measureControlKeepOuts(opened, viewport);
   const land = landCentres.map(traceTile);
-  const dots = ports.flatMap((port) => port.corners.map(traceCornerDot));
-  const pieces = outlinePieces(scene);
+  const corners = ports.flatMap((port) => port.corners.map(traceCornerRoom));
   return ports.flatMap((port: PortLayout, index) => {
-    const tag = traceTag(port);
-    const coin = traceCoin(port);
-    const others = ports.slice(index + 1).flatMap((other) => [traceTag(other), traceCoin(other)]);
+    const sail = traceSail(port);
+    const hull = traceHull(port);
+    const others = ports.slice(index + 1).flatMap((other) => [traceSail(other), traceHull(other)]);
     const clashOnto = (shapes: readonly Shape[]) =>
-      findDeepest(shapes, (shape) => Math.max(measureClash(tag, shape), measureClash(coin, shape)));
-    const spillFrom = (hull: Shape) => Math.max(measureSpill(tag, hull), measureSpill(coin, hull));
+      findDeepest(shapes, (shape) =>
+        Math.max(measureClash(sail, shape), measureClash(hull, shape)),
+      );
     const depths = {
-      'leaves the frame': { depth: spillFrom(frame), most: INVISIBLE_PIXELS },
-      'covers a number': { depth: clashOnto(numbers), most: INVISIBLE_PIXELS },
+      'leaves the frame': {
+        depth: Math.max(measureSpill(sail, frame), measureSpill(hull, frame)),
+        most: allowance.ofFrame,
+      },
+      'covers a number': { depth: clashOnto(numbers), most: allowance.ofNumber },
       'lies under a control': { depth: clashOnto(controls), most: INVISIBLE_PIXELS },
-      'covers another port': { depth: clashOnto(others), most: allowance },
-      'leaves its sea tile': {
-        depth: scene.drawsSea ? spillFrom(traceTile(port.sea)) : 0,
-        most: allowance,
+      'covers another port': { depth: clashOnto(others), most: allowance.ofBoard },
+      'crosses the piers of another port': {
+        depth: findDeepest(traceWholePiers(port), (pier) =>
+          findDeepest(ports.slice(index + 1).flatMap(traceWholePiers), (other) =>
+            measureClash(pier, other),
+          ),
+        ),
+        most: INVISIBLE_PIXELS,
       },
-      'lies on land': { depth: clashOnto(land), most: allowance },
-      'covers a corner dot': { depth: clashOnto(dots), most: allowance },
-      'covers the end of a wake': {
-        depth: findDeepest(traceWakes(port), (wake) => measureClash(tag, wake)),
-        most: allowance,
+      'has its hull on land': {
+        depth: findDeepest(land, (tile) => measureClash(hull, tile)),
+        most: allowance.ofBoard,
       },
+      'covers a corner it serves': { depth: clashOnto(corners), most: allowance.ofCorner },
       'has its rate under a piece': {
-        depth: findDeepest(pieces, (figure) => measureClash(tag, figure)),
-        most: allowance,
+        depth: findDeepest(listOutlinesBefore(scene, port), (outline) =>
+          measureClash(traceRate(port, smallestFont), outline),
+        ),
+        most: allowance.ofRate,
       },
     };
-    const isApart = measureClash(tag, coin) === 0;
-    return [
-      ...(isApart ? [`port ${index} has its rate apart from its coin`] : []),
-      ...Object.entries(depths).flatMap(([fault, { depth, most }]) =>
-        depth * pixelsPerUnit > most
-          ? [`port ${index} ${fault} by ${(depth * pixelsPerUnit).toFixed(2)} px`]
-          : [],
-      ),
-    ];
+    return Object.entries(depths).flatMap(([fault, { depth, most }]) =>
+      depth * pixelsPerUnit > most
+        ? [`port ${index} ${fault} by ${(depth * pixelsPerUnit).toFixed(2)} px`]
+        : [],
+    );
   });
 }
 
@@ -199,11 +243,7 @@ function listHiddenNumbers(scene: BoardScene, opening: OpenedBoard, viewport: Vi
     .map(() => 'a number lies under a control');
 }
 
-export function listFaults(
-  scene: BoardScene,
-  viewport: Viewport,
-  crowding = INVISIBLE_PIXELS,
-): string[] {
+export function listFaults(scene: BoardScene, viewport: Viewport): string[] {
   const opening = openBoard(scene, viewport);
   const { opened } = opening;
   const pixelsPerUnit = viewport.width / opened.width;
@@ -213,7 +253,7 @@ export function listFaults(
     ...listHiddenNumbers(scene, opening, viewport),
     ...listCutTiles(scene, traceFrame(opened)),
     ...listSmallTexts(scene, opening, pixelsPerUnit),
-    ...listPortFaults(scene, opening, viewport, crowding),
+    ...listPortFaults(scene, opening, viewport),
   ].map((fault) => `${viewport.width} x ${viewport.height}: ${fault}`);
 }
 
@@ -223,5 +263,8 @@ export function isOnTheDrawnBoard(
 ): boolean {
   return scene.layout.tiles
     .filter((tile) => scene.drawsSea || tile.isLand)
-    .some(({ centre }) => measureDistance(centre, point) < HEX_RADIUS + ROUNDING);
+    .some(
+      ({ centre }) =>
+        measureDistance(unprojectGround(centre), unprojectGround(point)) < HEX_RADIUS + ROUNDING,
+    );
 }

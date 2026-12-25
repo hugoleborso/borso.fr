@@ -15,8 +15,9 @@ interface ResourceCardProps {
   readonly size?: 'hand' | 'small';
 }
 
+const ICON_CLASS = { hand: 'lg:size-9', small: '' } as const;
 const ICON_SIZE = { hand: 28, small: 20 } as const;
-const FACE_SIZE = { hand: 'h-12 w-full', small: 'h-10 w-full' } as const;
+const FACE_SIZE = { hand: 'h-12 w-full lg:h-16', small: 'h-10 w-full' } as const;
 
 // @FollowsBlueprint molecule-presentational
 export function ResourceCard({
@@ -44,7 +45,11 @@ export function ResourceCard({
         </span>
       )}
       <CardFace colour={card} isDimmed={isDimmed} isRaised={isRaised} className={FACE_SIZE[size]}>
-        <GameIcon concept={selectCardConcept(card)} size={ICON_SIZE[size]} />
+        <GameIcon
+          concept={selectCardConcept(card)}
+          size={ICON_SIZE[size]}
+          className={ICON_CLASS[size]}
+        />
       </CardFace>
       {count === null ? null : (
         <span className="absolute right-0 -bottom-1.5">

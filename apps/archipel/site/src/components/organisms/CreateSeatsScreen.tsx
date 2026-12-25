@@ -56,10 +56,7 @@ export function CreateSeatsScreen() {
         aside={<StepDots count={2} current={1} />}
       />
       <div className="flex flex-1 flex-col gap-[5px]">
-        <div
-          className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 pr-2 pl-1.5"
-          style={{ borderLeft: `5px solid ${hostPaint.body}` }}
-        >
+        <div className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 pr-2 pl-2.5">
           <ColourDisc fill={hostPaint.body} ink={hostPaint.ink} size={40}>
             <GameIcon concept="ui.host" size={20} />
           </ColourDisc>

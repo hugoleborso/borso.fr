@@ -2,6 +2,8 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import type { CitiesPublicState, SeaPublicState, SeatView } from '@domain/views/seat-view.types';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { projectGround } from '@site/lib/board/board-tilt.utils';
+import type { PortLayout } from '@site/lib/board/port-placing.core';
 import type { BoardLayout, PortAnchor, TileLayout } from '@site/lib/board/board-layout.core';
 import { type BoardAddress, keyOfAddress } from '@site/lib/board/board-targets.core';
 import {
@@ -78,10 +80,7 @@ function layRoad(layout: BoardLayout, edge: number, start: FigureStart): PlacedF
 }
 
 export function placeBlocker(tile: TileLayout): Point {
-  const { centre, numberToken } = tile;
-  if (numberToken === null) return centre;
-  const { across, up } = MARK.blocker;
-  return { x: centre.x + HEX_RADIUS * across, y: centre.y - HEX_RADIUS * up };
+  return { x: tile.centre.x, y: tile.centre.y + HEX_RADIUS * MARK.blocker.down };
 }
 
 export function placePirate(tile: TileLayout, ports: readonly PortAnchor[]): Point {
@@ -92,7 +91,7 @@ export function placePirate(tile: TileLayout, ports: readonly PortAnchor[]): Poi
   const isCoastBelow = port.outward.y < -LEVEL_COAST;
   return {
     x: centre.x + HEX_RADIUS * across,
-    y: centre.y + HEX_RADIUS * (isCoastBelow ? below : -above),
+    y: centre.y + projectGround({ x: 0, y: HEX_RADIUS * (isCoastBelow ? below : -above) }).y,
   };
 }
 
@@ -149,6 +148,20 @@ export function placeFigures(request: FiguresRequest): PlacedFigures {
 
 export function listUpright(figures: PlacedFigures): readonly PlacedFigure[] {
   return sortFarToNear<FigureSprite>([...figures.standing, ...figures.blockers]);
+}
+
+export type Upright =
+  | { readonly kind: 'figure'; readonly at: Point; readonly figure: PlacedFigure }
+  | { readonly kind: 'port'; readonly at: Point; readonly port: PortLayout };
+
+export function listFarToNear(
+  figures: readonly PlacedFigure[],
+  ports: readonly PortLayout[],
+): readonly Upright[] {
+  return [
+    ...figures.map((figure) => ({ kind: 'figure' as const, at: figure.at, figure })),
+    ...ports.map((port) => ({ kind: 'port' as const, at: port.ship, port })),
+  ].toSorted((left, right) => left.at.y - right.at.y);
 }
 
 export function listAfloat(figures: PlacedFigures): readonly PlacedFigure[] {

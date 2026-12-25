@@ -1,4 +1,5 @@
 import { HEX_RADIUS, measureDistance, type Point } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH, unprojectGround } from '@site/lib/board/board-tilt.utils';
 import type { Bounds } from '@site/lib/board/board-layout.core';
 
 export interface Viewport {
@@ -35,12 +36,17 @@ export function clientToBoard(client: Point, bounds: Bounds, viewport: Viewport)
   };
 }
 
-export function measureTapReach(pixelsPerUnit: number): number {
-  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / pixelsPerUnit, HEX_RADIUS);
+export function boardToViewport(spot: Point, bounds: Bounds, viewport: Viewport): Point {
+  const fit = computeFit(bounds, viewport);
+  return {
+    x: fit.offsetX + (spot.x - bounds.left) * fit.pixelsPerUnit,
+    y: fit.offsetY + (spot.y - bounds.top) * fit.pixelsPerUnit,
+  };
 }
 
-export function measureCornerSpacingPixels(pixelsPerUnit: number): number {
-  return HEX_RADIUS * pixelsPerUnit;
+export function measureTapReach(pixelsPerUnit: number, leastReach = HEX_RADIUS): number {
+  const shallowest = pixelsPerUnit * SEEN_DEPTH;
+  return Math.max(MINIMUM_TAP_TARGET_PIXELS / HALF / shallowest, leastReach);
 }
 
 export function pickNearest<TCandidate>(
@@ -66,12 +72,13 @@ export function pickTappedTarget<TTarget extends { readonly at: Point }>(
   viewport: Viewport,
   bounds: Bounds,
   targets: readonly TTarget[],
+  leastReach?: number,
 ): TTarget | null {
-  const reach = measureTapReach(computeFit(bounds, viewport).pixelsPerUnit);
+  const reach = measureTapReach(computeFit(bounds, viewport).pixelsPerUnit, leastReach);
   return pickNearest(
-    clientToBoard(client, bounds, viewport),
+    unprojectGround(clientToBoard(client, bounds, viewport)),
     targets,
-    (target) => target.at,
+    (target) => unprojectGround(target.at),
     reach,
   );
 }

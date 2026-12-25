@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TABLE } from './game-cache.test-utils';
 import {
+  countWake,
+  MAXIMUM_WAKE_ATTEMPTS,
   planWake,
   selectWakeRank,
+  WAKE_RETRY_MILLISECONDS,
   WAKE_STAGGER_MILLISECONDS,
   type WakeInput,
   waitBeforeWake,
@@ -61,9 +64,22 @@ describe('planWake', () => {
 });
 
 describe('waitBeforeWake', () => {
+  const PLAN = { key: 'k', revision: 1, at: Date.parse(LATE) };
+
   it('waits until the plan, never less than nothing', () => {
-    const plan = { key: 'k', revision: 1, at: Date.parse(LATE) };
-    expect(waitBeforeWake(plan, Date.parse(EARLY))).toBe(60_000);
-    expect(waitBeforeWake(plan, Date.parse(LATE) + 5)).toBe(0);
+    expect(waitBeforeWake(PLAN, null, Date.parse(EARLY))).toBe(60_000);
+    expect(waitBeforeWake(PLAN, null, PLAN.at + 5)).toBe(0);
+    const other = countWake({ ...PLAN, key: 'other' }, null, PLAN.at);
+    expect(waitBeforeWake(PLAN, other, PLAN.at + 5)).toBe(0);
+  });
+
+  it('tries a wake that changed nothing again, later each time, and gives up after the last attempt', () => {
+    let attempts = countWake(PLAN, null, PLAN.at);
+    expect(waitBeforeWake(PLAN, attempts, PLAN.at)).toBe(WAKE_RETRY_MILLISECONDS);
+    attempts = countWake(PLAN, attempts, PLAN.at);
+    expect(waitBeforeWake(PLAN, attempts, PLAN.at)).toBe(2 * WAKE_RETRY_MILLISECONDS);
+    expect(waitBeforeWake(PLAN, attempts, PLAN.at + 60_000)).toBe(0);
+    while (attempts.count < MAXIMUM_WAKE_ATTEMPTS) attempts = countWake(PLAN, attempts, PLAN.at);
+    expect(waitBeforeWake(PLAN, attempts, PLAN.at)).toBeNull();
   });
 });

@@ -134,8 +134,16 @@ export interface TradeOffer {
   readonly expiresAt: string | null;
 }
 
+export interface DeclinedTerms {
+  readonly seat: SeatIndex;
+  readonly give: HandCardCounts;
+  readonly receive: HandCardCounts;
+  readonly turn: number;
+}
+
 export type Deadline =
   | { readonly kind: 'rush-roll'; readonly at: string }
+  | { readonly kind: 'forced-steal'; readonly seat: SeatIndex; readonly at: string }
   | { readonly kind: 'bot-due'; readonly seat: SeatIndex; readonly at: string }
   | { readonly kind: 'takeover'; readonly seat: SeatIndex; readonly at: string }
   | { readonly kind: 'build-window'; readonly seat: SeatIndex; readonly at: string }
@@ -184,6 +192,7 @@ export interface GameState {
   readonly bank: HandCardCounts;
   readonly awards: AwardState;
   readonly trades: readonly TradeOffer[];
+  readonly declinedTerms: readonly DeclinedTerms[];
   readonly pending: readonly PendingDecision[];
   readonly sea: SeaState | null;
   readonly cities: CitiesState | null;

@@ -78,13 +78,25 @@ export function selectActiveSeat(view: SeatView): SeatIndex | null {
   return view.turn.buildWindow?.seat ?? view.turn.seat;
 }
 
-function selectOwnOffer(view: SeatView): TradeOffer | null {
+export function selectOwnOffer(view: SeatView): TradeOffer | null {
   const own = selectOwnSeat(view);
   return view.trades.find((offer) => offer.from === own) ?? null;
 }
 
+export function isSettledAlone(decision: PendingDecision): boolean {
+  return decision.kind === 'steal' && decision.victims.length === 1;
+}
+
 function isAwaitedBy(pending: readonly PendingDecision[], seat: SeatIndex | null): boolean {
-  return pending.some((decision) => 'seat' in decision && decision.seat === seat);
+  return pending.some(
+    (decision) => 'seat' in decision && decision.seat === seat && !isSettledAlone(decision),
+  );
+}
+
+function isAnswerOwed(trades: readonly TradeOffer[], seat: SeatIndex): boolean {
+  return trades.some(
+    (offer) => offer.recipients.includes(seat) && readAnswer(offer, seat) === null,
+  );
 }
 
 function readTakeoverLevel(controller: SeatController): BotLevel | null {
@@ -119,7 +131,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
       roadLength: seat.roadLength,
       supply: seat.supply,
       isActive: seat.seat === active,
-      isAwaited: isAwaitedBy(view.pending, seat.seat),
+      isAwaited: isAwaitedBy(view.pending, seat.seat) || isAnswerOwed(view.trades, seat.seat),
       answer:
         ownOffer?.recipients.includes(seat.seat) === true
           ? (readAnswer(ownOffer, seat.seat)?.kind ?? 'waiting')
@@ -195,7 +207,10 @@ export function selectTradeMoment(view: SeatView): TradeMoment {
   const ownOffer = selectOwnOffer(view);
   if (ownOffer !== null) return { kind: 'own-offer', offer: ownOffer };
   if (view.rush !== null) return { kind: 'none' };
-  const incoming = view.trades.find((offer) => offer.recipients.some((seat) => seat === own));
+  const incoming = view.trades.find(
+    (offer) =>
+      offer.recipients.some((seat) => seat === own) && readAnswer(offer, own)?.kind !== 'refuse',
+  );
   return incoming === undefined ? { kind: 'none' } : { kind: 'incoming-offer', offer: incoming };
 }
 
@@ -286,17 +301,7 @@ export function selectStealDecision(
   view: SeatView,
 ): Extract<OwnDecision, { kind: 'steal' }> | null {
   const decision = selectOwnDecision(view);
-  return decision?.kind === 'steal' ? decision : null;
-}
-
-const PANELS_PER_ROW = 3;
-const SPECTATOR_PANELS_PER_ROW = 2;
-const SPECTATOR_SQUARE_TABLE = 4;
-
-export function selectPanelsPerRow(panelCount: number, isSpectating: boolean): number {
-  return isSpectating && panelCount === SPECTATOR_SQUARE_TABLE
-    ? SPECTATOR_PANELS_PER_ROW
-    : PANELS_PER_ROW;
+  return decision?.kind === 'steal' && !isSettledAlone(decision) ? decision : null;
 }
 
 export interface SeatColours {

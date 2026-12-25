@@ -6,7 +6,7 @@ import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import { requireSeat } from '@domain/rules/game-access.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { decideBotAction } from '../bots/bot-policy.core';
-import type { DueWork } from './due-work.core';
+import { type DueWork, findForcedSteal, isBotDriven } from './due-work.core';
 import type { PickIndex } from './outcome-draw.core';
 
 export const DRAW_RESOLUTION = 4_294_967_296;
@@ -47,6 +47,14 @@ export interface ChosenEntry {
   readonly entry: Action | ServerEvent;
 }
 
+export function chooseForcedSteal(state: GameState): ChosenEntry | null {
+  const steal = findForcedSteal(state);
+  if (steal === null) return null;
+  const { seat, victim } = steal;
+  const kind = isBotDriven(requireSeat(state, seat).controller) ? 'bot' : 'seat';
+  return { actor: { kind, seat }, entry: { type: 'steal', victim } };
+}
+
 export function resolveDueEntry(
   state: GameState,
   work: DueWork,
@@ -54,6 +62,7 @@ export function resolveDueEntry(
   draw: RandomDraw,
 ): ChosenEntry | null {
   if (work.kind === 'event') return { actor: { kind: 'clock' }, entry: work.event };
+  if (work.kind === 'forced-steal') return chooseForcedSteal(state);
   const action = decideDueBotMove(state, work.seat, connectedSeats, draw);
   return action === null ? null : { actor: { kind: 'bot', seat: work.seat }, entry: action };
 }

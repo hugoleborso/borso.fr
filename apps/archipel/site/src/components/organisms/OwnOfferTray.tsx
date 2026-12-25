@@ -1,26 +1,86 @@
+import type { HandCard } from '@domain/board/board.types';
+import type { SeatIndex } from '@domain/game-settings.types';
 import type { TradeOffer } from '@domain/game-state.types';
-import { TermsLine } from '@site/components/molecules/TermsLine';
+import { IconButton } from '@site/components/molecules/IconButton';
+import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton';
 import { TradeTray } from '@site/components/organisms/TradeTray';
+import { projectOfferAnswers } from '@site/lib/game-hand.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
-import { hasCounter } from '@site/lib/trade-answers.core';
+import type { SeatPaint } from '@site/styles/player-colours.utils';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface OwnOfferTrayProps {
   readonly offer: TradeOffer;
+  readonly isSending: boolean;
+  readonly nameOf: (seat: SeatIndex) => string;
+  readonly paintOf: (seat: SeatIndex) => SeatPaint | null;
+  readonly onCycleReceived: (card: HandCard) => void;
+  readonly onDropGiven: (card: HandCard) => void;
+  readonly onWithdraw: () => void;
+  readonly onConfirmWith: (seat: SeatIndex) => void;
 }
 
+const MOST_ANSWERS_PER_ROW = 3;
+
 // @FollowsBlueprint organism-presentational
-export function OwnOfferTray({ offer }: OwnOfferTrayProps) {
+export function OwnOfferTray({
+  offer,
+  isSending,
+  nameOf,
+  paintOf,
+  onCycleReceived,
+  onDropGiven,
+  onWithdraw,
+  onConfirmWith,
+}: OwnOfferTrayProps) {
   const { t } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
-  const isCountered = hasCounter(offer);
-  if (!isCountered) return <TradeTray received={offer.receive} given={offer.give} />;
+  const answers = projectOfferAnswers(offer);
   return (
-    <div
-      className="bg-parchment-light rounded-panel shadow-tile flex shrink-0 px-2 py-1.5"
-      data-testid="own-terms"
-    >
-      <TermsLine terms={offer} label={t('trade.ownOffer', spokenTerms(offer))} />
-    </div>
+    <TradeTray
+      label={t('trade.ownOffer', spokenTerms(offer))}
+      received={offer.receive}
+      given={offer.give}
+      onCycleReceived={onCycleReceived}
+      onDropGiven={onDropGiven}
+      hasDropSlot={false}
+      aside={
+        <IconButton
+          concept="marker.refuse"
+          label={t('trade.withdraw')}
+          tone="stop"
+          size="round"
+          isDisabled={isSending}
+          onPress={onWithdraw}
+        />
+      }
+      footer={
+        <div
+          className={clsx(
+            'grid gap-1',
+            answers.length > MOST_ANSWERS_PER_ROW ? 'grid-cols-3' : 'auto-cols-fr grid-flow-col',
+          )}
+        >
+          {answers.map((answer) => (
+            <OfferAnswerButton
+              key={answer.seat}
+              answer={answer}
+              name={nameOf(answer.seat)}
+              paint={paintOf(answer.seat)}
+              label={
+                answer.counter === null
+                  ? t('trade.confirmWith', { name: nameOf(answer.seat) })
+                  : t('trade.confirmCounterWith', {
+                      name: nameOf(answer.seat),
+                      ...spokenTerms(answer.counter),
+                    })
+              }
+              onPress={() => onConfirmWith(answer.seat)}
+            />
+          ))}
+        </div>
+      }
+    />
   );
 }

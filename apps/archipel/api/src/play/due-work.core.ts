@@ -1,4 +1,4 @@
-import type { ServerEvent } from '@domain/action.types';
+import type { ActionRecord, ServerEvent } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Deadline, GameState, SeatController, TradeOffer } from '@domain/game-state.types';
 import { requireBuildWindow, requireSeat } from '@domain/rules/game-access.core';
@@ -6,14 +6,15 @@ import { listTakeoverDeadlines } from '@domain/rules/deadline.core';
 import { isRushRunning } from '@domain/rush/rush-clock.core';
 import { selectSetupSeat } from '@domain/rules/setup.core';
 import type { SeatAbsence } from '@domain/views/live-message.types';
+import { selectBotMoment, sortByOldestMove } from './bot-pace.core';
 
 export const MAXIMUM_DUE_RECORDS_PER_REQUEST = 12;
-export const BOT_THINK_MILLISECONDS = 2000;
 export const STALL_THRESHOLD_MILLISECONDS = 60_000;
 
 export type DueWork =
   | { readonly kind: 'event'; readonly event: ServerEvent }
-  | { readonly kind: 'bot'; readonly seat: SeatIndex };
+  | { readonly kind: 'bot'; readonly seat: SeatIndex }
+  | { readonly kind: 'forced-steal' };
 
 export interface Presence {
   readonly connectedSeats: readonly SeatIndex[];
@@ -23,17 +24,12 @@ export interface Presence {
 
 export interface DueContext {
   readonly presence: Presence;
-  readonly lastRecordAt: string | null;
+  readonly records: readonly ActionRecord[];
   readonly now: Date;
-  readonly isChainingBots: boolean;
 }
 
 const RESTING_PHASES: ReadonlySet<GameState['phase']> = new Set(['lobby', 'finished']);
 const TRADING_PHASES: ReadonlySet<GameState['phase']> = new Set(['main', 'rush-live']);
-
-function later(moment: string, milliseconds: number): string {
-  return new Date(Date.parse(moment) + milliseconds).toISOString();
-}
 
 function readController(state: GameState, seat: SeatIndex): SeatController {
   return requireSeat(state, seat).controller;
@@ -84,29 +80,44 @@ function isWaitingForAPlayer(state: GameState, offer: TradeOffer): boolean {
   );
 }
 
-function isHeldByItsOffer(state: GameState, seat: SeatIndex): boolean {
-  return state.trades.some(
-    (offer) => offer.from === seat && offer.expiresAt !== null && isWaitingForAPlayer(state, offer),
-  );
+function fitToOwnOffer(state: GameState, seat: SeatIndex, restedAt: string): string {
+  const offer = state.trades.find((candidate) => candidate.from === seat);
+  if (offer === undefined) return restedAt;
+  const { expiresAt } = offer;
+  if (expiresAt === null) return restedAt;
+  if (isWaitingForAPlayer(state, offer)) return expiresAt;
+  return new Date(Math.min(Date.parse(restedAt), Date.parse(expiresAt))).toISOString();
 }
 
-function computeBotMoment(state: GameState, seat: SeatIndex, thoughtAt: string): string {
-  const expiresAt = state.trades.find((offer) => offer.from === seat)?.expiresAt ?? null;
-  if (expiresAt === null) return thoughtAt;
-  if (isHeldByItsOffer(state, seat)) return expiresAt;
-  return new Date(Math.min(Date.parse(thoughtAt), Date.parse(expiresAt))).toISOString();
+function listBotDeadlines(state: GameState, records: readonly ActionRecord[]): Deadline[] {
+  const bots = listOwingSeats(state).filter((seat) => isBotDriven(readController(state, seat)));
+  const queue = state.phase === 'rush-live' ? sortByOldestMove(bots, records) : bots;
+  return queue.flatMap((seat): Deadline[] => {
+    const restedAt = selectBotMoment(state, records, seat);
+    return restedAt === null
+      ? []
+      : [{ kind: 'bot-due', seat, at: fitToOwnOffer(state, seat, restedAt) }];
+  });
 }
 
-function listBotDeadlines(state: GameState, lastRecordAt: string | null): Deadline[] {
-  if (lastRecordAt === null) return [];
-  const thoughtAt = later(lastRecordAt, BOT_THINK_MILLISECONDS);
-  return listOwingSeats(state)
-    .filter((seat) => isBotDriven(readController(state, seat)))
-    .map((seat): Deadline => ({
-      kind: 'bot-due',
-      seat,
-      at: computeBotMoment(state, seat, thoughtAt),
-    }));
+export interface ForcedSteal {
+  readonly seat: SeatIndex;
+  readonly victim: SeatIndex;
+}
+
+export function findForcedSteal(state: GameState): ForcedSteal | null {
+  const steal = state.pending.find((decision) => decision.kind === 'steal');
+  if (steal === undefined) return null;
+  const [victim, ...others] = steal.victims;
+  return victim === undefined || others.length > 0 ? null : { seat: steal.seat, victim };
+}
+
+function listStealDeadlines(state: GameState, records: readonly ActionRecord[]): Deadline[] {
+  const steal = findForcedSteal(state);
+  const last = records.at(-1);
+  return steal === null || last === undefined
+    ? []
+    : [{ kind: 'forced-steal', seat: steal.seat, at: last.at }];
 }
 
 function listOfferDeadlines(state: GameState): Deadline[] {
@@ -124,11 +135,12 @@ function isLiveDeadline(state: GameState, deadline: Deadline): boolean {
 export function listScheduledDeadlines(
   state: GameState,
   absences: readonly SeatAbsence[],
-  lastRecordAt: string | null,
+  records: readonly ActionRecord[],
 ): Deadline[] {
   return [
+    ...listStealDeadlines(state, records),
     ...state.deadlines.filter((deadline) => isLiveDeadline(state, deadline)),
-    ...listBotDeadlines(state, lastRecordAt),
+    ...listBotDeadlines(state, records),
     ...listTakeoverDeadlines(state, absences),
     ...listOfferDeadlines(state),
   ].toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at));
@@ -154,6 +166,8 @@ function readDeadlineWork(state: GameState, deadline: Deadline): DueWork {
       return { kind: 'event', event: { type: 'offer-expired', offer: deadline.offer } };
     case 'bot-due':
       return { kind: 'bot', seat: deadline.seat };
+    case 'forced-steal':
+      return { kind: 'forced-steal' };
   }
 }
 
@@ -177,20 +191,14 @@ function listResumptions(state: GameState): DueWork[] {
     }));
 }
 
-function isDue(state: GameState, deadline: Deadline, context: DueContext): boolean {
-  if (Date.parse(deadline.at) <= context.now.getTime()) return true;
-  if (deadline.kind !== 'bot-due' || !context.isChainingBots) return false;
-  return !isHeldByItsOffer(state, deadline.seat);
-}
-
 export function isFrozen(presence: Presence): boolean {
   return presence.connectedSeats.length === 0 && presence.callerSeat === null;
 }
 
 export function selectDueWork(state: GameState, context: DueContext): DueWork[] {
   if (isFrozen(context.presence)) return [];
-  const due = listScheduledDeadlines(state, context.presence.absences, context.lastRecordAt)
-    .filter((deadline) => isDue(state, deadline, context))
+  const due = listScheduledDeadlines(state, context.presence.absences, context.records)
+    .filter((deadline) => Date.parse(deadline.at) <= context.now.getTime())
     .map((deadline) => readDeadlineWork(state, deadline));
   return [...listResumptions(state), ...due];
 }
@@ -203,9 +211,9 @@ export function selectResumption(state: GameState, seat: SeatIndex): ServerEvent
 export function withScheduledDeadlines(
   state: GameState,
   absences: readonly SeatAbsence[],
-  lastRecordAt: string | null,
+  records: readonly ActionRecord[],
 ): GameState {
-  return { ...state, deadlines: listScheduledDeadlines(state, absences, lastRecordAt) };
+  return { ...state, deadlines: listScheduledDeadlines(state, absences, records) };
 }
 
 export class StalledGameError extends Error {
@@ -222,11 +230,11 @@ export class StalledGameError extends Error {
 export function findStall(
   state: GameState,
   presence: Presence,
-  lastRecordAt: string | null,
+  records: readonly ActionRecord[],
   now: Date,
 ): StalledGameError | null {
   if (RESTING_PHASES.has(state.phase) || presence.connectedSeats.length === 0) return null;
-  const stalled = listScheduledDeadlines(state, presence.absences, lastRecordAt).find(
+  const stalled = listScheduledDeadlines(state, presence.absences, records).find(
     (deadline) => now.getTime() - Date.parse(deadline.at) > STALL_THRESHOLD_MILLISECONDS,
   );
   return stalled === undefined ? null : new StalledGameError(stalled, now);

@@ -1,10 +1,16 @@
 import type { Refusal } from '../action.types';
 import type { HandCardCounts } from '../board/board.types';
 import type { SeatIndex } from '../game-settings.types';
-import type { GameState, OfferId, TradeAnswer, TradeOffer } from '../game-state.types';
+import type {
+  DeclinedTerms,
+  GameState,
+  OfferId,
+  TradeAnswer,
+  TradeOffer,
+} from '../game-state.types';
 import { moveCardsBetweenSeats, moveCardsFromBank, moveCardsToBank } from './build-cost.core';
 import { addSeconds } from './deadline.core';
-import { isSeatAtTable, refuseTurnAction, requireSeat } from './game-access.core';
+import { isSeatAtTable, refuseTurnAction, requireSeat, requireTurn } from './game-access.core';
 import {
   countCards,
   HAND_CARDS,
@@ -151,6 +157,30 @@ export function removeOffer(state: GameState, offer: OfferId): GameState {
   return { ...state, trades: state.trades.filter((trade) => trade.id !== offer) };
 }
 
+function hasSameCards(first: HandCardCounts, second: HandCardCounts): boolean {
+  return HAND_CARDS.every((card) => readCount(first, card) > 0 === readCount(second, card) > 0);
+}
+
+export function isSameExchange(first: TradeTerms, second: TradeTerms): boolean {
+  return hasSameCards(first.give, second.give) && hasSameCards(first.receive, second.receive);
+}
+
+function rememberAnswer(
+  state: GameState,
+  seat: SeatIndex,
+  { give, receive }: TradeOffer,
+  answer: TradeAnswer,
+): DeclinedTerms[] {
+  const others = state.declinedTerms.filter(
+    (declined) => declined.seat !== seat || !isSameExchange(declined, { give, receive }),
+  );
+  const isDeclinedByPlayer =
+    answer.kind === 'refuse' && requireSeat(state, seat).controller.kind === 'human';
+  return isDeclinedByPlayer
+    ? [...others, { seat, give, receive, turn: requireTurn(state).number }]
+    : others;
+}
+
 export function prepareAnswer(
   state: GameState,
   seat: SeatIndex,
@@ -166,6 +196,7 @@ export function prepareAnswer(
     return {
       ...state,
       trades: state.trades.map((trade) => (trade.id === offer ? answered : trade)),
+      declinedTerms: rememberAnswer(state, seat, open, answer),
     };
   });
 }

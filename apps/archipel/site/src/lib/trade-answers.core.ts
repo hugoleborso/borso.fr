@@ -25,13 +25,11 @@ export function isLongCounter({ give, receive }: TradeTerms): boolean {
 export interface SentAnswer {
   readonly counter: TradeTerms | null;
   readonly hasAccepted: boolean;
-  readonly hasRefused: boolean;
 }
 
 export function readSentAnswer(answer: TradeAnswer | null): SentAnswer {
   return {
     counter: answer?.kind === 'counter' ? answer : null,
     hasAccepted: answer?.kind === 'accept',
-    hasRefused: answer?.kind === 'refuse',
   };
 }

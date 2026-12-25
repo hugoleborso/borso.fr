@@ -42,8 +42,8 @@ lint-rules/                 the custom rules, one file each
 There is no per-application lint configuration. The root file reaches every
 workspace, each application's `lint` script runs oxlint from the root against
 its own folder, and an application-specific exception is an `overrides` entry
-in the root file — e.g. the one that lets `borsouvertures` say `piece`. One
-file is the point: a rule cannot be quietly relaxed in a corner.
+in the root file, such as Talos's list of further French words. One file is the
+point: a rule cannot be quietly relaxed in a corner.
 
 Every custom rule ships with a `RuleTester` suite, because a lint rule that
 misfires costs more than the rule saves. The suites run on oxlint's
@@ -140,6 +140,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-circle-in-non-uniform-svg`                   | a dantotsu, kept from the Biome plugins                    |
 | `borso/no-flex-one-in-auto-height-dialog`              | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-scroll-container-on-main`                    | a dantotsu, [08](./08-styling.md)                          |
+| `borso/no-one-sided-stripe`                            | [08](./08-styling.md)                                      |
 | `borso/no-vertical-scroll-container`                   | [05](./05-frontend-architecture.md), [08](./08-styling.md) |
 
 Six of the rules above came across from the Biome grit plugins, which are

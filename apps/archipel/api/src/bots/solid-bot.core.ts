@@ -5,7 +5,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
 import { planBuild } from './build-plan.core';
-import { chooseCasualMove, listEndingMoves, selectBestMove } from './casual-bot.core';
+import { chooseGreedyMove, listEndingMoves, selectBestMove } from './casual-bot.core';
 import type { Projector } from './bot-decision.core';
 import { projectSolidAction } from './expansion-value.core';
 import { scoreGreedyValue } from './greedy-value.core';
@@ -61,5 +61,5 @@ export function playBuildingPhase(
 // @FollowsBlueprint core-decision
 export function chooseSolidMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
   if (isBuildingPhase(view)) return playBuildingPhase(view, style, draw, projectSolidAction);
-  return chooseHarvestOpening(view, draw) ?? chooseCasualMove(view, style, draw);
+  return chooseHarvestOpening(view, draw) ?? chooseGreedyMove(view, style, draw);
 }

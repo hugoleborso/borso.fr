@@ -1,4 +1,5 @@
 import type { Point } from './board-geometry.core';
+import { projectGround } from './board-tilt.utils';
 
 export interface Side {
   readonly normal: Point;
@@ -29,6 +30,7 @@ export interface Trims {
 }
 
 const HALF = 2;
+const ORIGIN: Point = { x: 0, y: 0 };
 const NO_TRIMS: Trims = { topLeft: 0, topRight: 0, bottomLeft: 0, bottomRight: 0 };
 const ROUND_CORNER_TRIM = HALF - Math.SQRT2;
 
@@ -83,6 +85,29 @@ export function traceShape(points: readonly Point[]): Shape {
   };
 }
 
+export function moveShape(shape: Shape, shift: Point): Shape {
+  let points: readonly Point[] | undefined;
+  let sides: readonly Side[] | undefined;
+  return {
+    get points() {
+      points ??= shape.points.map(({ x, y }) => ({ x: x + shift.x, y: y + shift.y }));
+      return points;
+    },
+    normals: shape.normals,
+    left: shape.left + shift.x,
+    right: shape.right + shift.x,
+    top: shape.top + shift.y,
+    bottom: shape.bottom + shift.y,
+    get sides() {
+      sides ??= shape.sides.map(({ normal, reach }) => ({
+        normal,
+        reach: reach + normal.x * shift.x + normal.y * shift.y,
+      }));
+      return sides;
+    },
+  };
+}
+
 export function traceTrimmedBox({ centre, width, height }: Box, trims: Trims): Shape {
   const left = centre.x - width / HALF;
   const top = centre.y - height / HALF;
@@ -117,6 +142,15 @@ export function traceRoundedBox(box: Box, radius: number): Shape {
 export function traceDisc(centre: Point, radius: number): Shape {
   const side = radius * HALF;
   return traceRoundedBox({ centre, width: side, height: side }, radius);
+}
+
+export function traceGroundDisc(centre: Point, radius: number): Shape {
+  return traceShape(
+    traceDisc(ORIGIN, radius).points.map((point) => {
+      const { x, y } = projectGround(point);
+      return { x: centre.x + x, y: centre.y + y };
+    }),
+  );
 }
 
 export function isWithin({ x, y }: Point, reach: number, shape: Shape): boolean {
@@ -155,18 +189,4 @@ export function measureSpill(shape: Shape, hull: Shape): number {
   for (const { normal, reach } of hull.sides)
     spill = Math.max(spill, measureReach(shape.points, normal.x, normal.y) - reach);
   return spill;
-}
-
-export function measureRoom(shapeAtOrigin: Shape, hull: Shape): Side[] {
-  return hull.sides.map(({ normal, reach }) => ({
-    normal,
-    reach: reach - measureReach(shapeAtOrigin.points, normal.x, normal.y),
-  }));
-}
-
-export function measureOverrun({ x, y }: Point, room: readonly Side[]): number {
-  let overrun = 0;
-  for (const { normal, reach } of room)
-    overrun = Math.max(overrun, x * normal.x + y * normal.y - reach);
-  return overrun;
 }

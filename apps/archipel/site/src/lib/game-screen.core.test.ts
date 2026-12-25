@@ -27,7 +27,6 @@ import {
   selectOwnDecision,
   selectBlockerMover,
   selectOwnSeat,
-  selectPanelsPerRow,
   selectSetupProgress,
   selectStealDecision,
   selectTradeMoment,
@@ -300,19 +299,54 @@ describe('selectOwnDecision', () => {
     ).toBeNull();
   });
 
+  it('asks nothing for a steal from the only seat there is to rob, and awaits nobody', () => {
+    const view = makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] });
+    expect(selectStealDecision(view)).toBeNull();
+    const [own] = projectPanels(makeFixtureCache({ view }));
+    expect(own?.isAwaited).toBe(false);
+  });
+
+  it('awaits a seat until it has answered the offer made to it', () => {
+    const offer = makeOffer({
+      from: 0,
+      recipients: [1, 2],
+      answers: [{ seat: 2, answer: { kind: 'accept' } }],
+    });
+    const panels = projectPanels(makeFixtureCache({ view: makeFixtureView({ trades: [offer] }) }));
+    expect(panels.filter((panel) => panel.isAwaited).map((panel) => panel.seat)).toEqual([1]);
+  });
+
   it('pulls the discard and the steal apart', () => {
     const discard = makeFixtureView({
       pending: [{ kind: 'discard', seat: 0, count: 4, cause: 'seven' }],
     });
-    const steal = makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] });
+    const steal = makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1, 2] }] });
     expect(selectDiscardDecision(discard)?.count).toBe(4);
     expect(selectDiscardDecision(steal)).toBeNull();
-    expect(selectStealDecision(steal)?.victims).toEqual([1]);
+    expect(selectStealDecision(steal)?.victims).toEqual([1, 2]);
     expect(selectStealDecision(discard)).toBeNull();
   });
 });
 
+function answeredBy(kind: 'accept' | 'refuse') {
+  return makeOffer({
+    id: 2,
+    from: 1,
+    recipients: [0, 2],
+    answers: [{ seat: 0, answer: { kind } }],
+  });
+}
+
+function readMoment(kind: 'accept' | 'refuse') {
+  return selectTradeMoment(makeFixtureView({ trades: [answeredBy(kind)] })).kind;
+}
+
 describe('selectTradeMoment', () => {
+  it('leaves out an offer the viewer refused, and keeps one it accepted', () => {
+    expect(readMoment('refuse')).toBe('none');
+    expect(readMoment('accept')).toBe('incoming-offer');
+  });
+
   it('shows nothing to a spectator', () => {
     expect(
       selectTradeMoment(makeFixtureView({ trades: [makeOffer()] }, { kind: 'spectator' })),
@@ -471,14 +505,6 @@ describe('listRobbablePanels', () => {
     expect(
       listRobbablePanels(projectPanels(makeFixtureCache()), [1, 3]).map((panel) => panel.seat),
     ).toEqual([1, 3]);
-  });
-});
-
-describe('selectPanelsPerRow', () => {
-  it('shows a spectator a square of four panels and three per row otherwise', () => {
-    expect(selectPanelsPerRow(4, true)).toBe(2);
-    expect(selectPanelsPerRow(4, false)).toBe(3);
-    expect(selectPanelsPerRow(5, true)).toBe(3);
   });
 });
 

@@ -31,12 +31,6 @@ interface ProgressCardSheetProps {
   readonly onDismiss: () => void;
 }
 
-const TRACK_BORDER = {
-  science: 'border-track-science',
-  trade: 'border-track-trade',
-  politics: 'border-track-politics',
-} as const;
-
 // @FollowsBlueprint organism-presentational
 export function ProgressCardSheet({
   cards,
@@ -86,10 +80,13 @@ export function ProgressCardSheet({
             <CardFace
               colour="progress"
               isRaised={card.kind === chosen}
-              className={clsx('h-20 w-full border-b-8', TRACK_BORDER[card.track], {
+              className={clsx('h-20 w-full', {
                 'saturate-50': card.plays.length === 0,
               })}
             >
+              <span className="absolute top-1 left-1">
+                <GameIcon concept={`track.${card.track}`} size={16} />
+              </span>
               <GameIcon concept={`progress-card.${card.kind}`} size={30} />
             </CardFace>
             <span className="absolute right-0 -bottom-1.5">

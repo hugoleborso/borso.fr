@@ -7,6 +7,7 @@ import {
   projectCentre,
   stepFrom,
 } from '@domain/board/hex-grid.core';
+import { projectGround } from './board-tilt.utils';
 
 export interface Point {
   readonly x: number;
@@ -27,13 +28,22 @@ const HEX_RADIUS_SQUARED_INVERSE = 3;
 const CORNER_TOLERANCE = 1e-6;
 
 export const HEX_RADIUS = 1 / Math.sqrt(HEX_RADIUS_SQUARED_INVERSE);
+export const HEX_HALF_WIDTH = 0.5;
 
 // @FollowsBlueprint utils-geometry
-export function listHexCorners(centre: Point, radius: number): Point[] {
+export function listGroundHexCorners(centre: Point, radius: number): Point[] {
   return Array.from({ length: CORNERS_PER_HEX }, (_, index) => {
     const angle =
       ((FIRST_CORNER_DEGREES + DEGREES_PER_CORNER * index) * Math.PI) / HALF_TURN_DEGREES;
     return { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) };
+  });
+}
+
+// @FollowsBlueprint utils-geometry
+export function listHexCorners(centre: Point, radius: number): Point[] {
+  return listGroundHexCorners({ x: 0, y: 0 }, radius).map((corner) => {
+    const { x, y } = projectGround(corner);
+    return { x: centre.x + x, y: centre.y + y };
   });
 }
 
@@ -168,8 +178,12 @@ export function resolveVertexTriples(
   );
 }
 
+export function projectTileCentre(coordinate: HexCoordinate): Point {
+  return projectGround(projectCentre(coordinate));
+}
+
 export function projectCorner(triple: readonly HexCoordinate[]): Point {
-  return averagePoints(triple.map(projectCentre));
+  return averagePoints(triple.map(projectTileCentre));
 }
 
 export function placeVertices(

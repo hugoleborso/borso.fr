@@ -24,9 +24,14 @@ describe('MARK', () => {
     expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
   });
 
+  it('gives the tiles and the number tokens a thickness the light tells apart', () => {
+    expect(MARK.tile.thickness).toBeGreaterThan(MARK.token.thickness);
+    expect(MARK.token.thickness).toBeGreaterThan(0);
+    expect(MARK.tile.rightWallTone).toBeLessThan(MARK.tile.leftWallTone);
+  });
+
   it('keeps every tile layer inside the sand', () => {
-    expect(MARK.tile.side).toBeLessThan(MARK.shore.radius);
-    expect(MARK.tile.face).toBeLessThan(MARK.tile.side);
+    expect(MARK.tile.face).toBeLessThan(MARK.shore.radius);
     expect(MARK.tile.innerLine).toBeLessThan(MARK.tile.face);
   });
 });

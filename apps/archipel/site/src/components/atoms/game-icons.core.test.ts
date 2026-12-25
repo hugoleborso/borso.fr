@@ -12,7 +12,7 @@ describe('listGameIconNames', () => {
     const names = listGameIconNames();
     expect(names).toEqual([...new Set(names)].toSorted());
     expect(names).toContain('pine-tree');
-    expect(names).toContain('galleon');
+    expect(names).toContain('ram-profile');
   });
 
   it('leaves out the Lucide glyphs', () => {

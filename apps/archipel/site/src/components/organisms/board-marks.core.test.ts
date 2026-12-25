@@ -1,11 +1,9 @@
 import type { Action } from '@domain/action.types';
 import { describe, expect, it } from 'vitest';
-import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import type { BoardAddress, BoardTarget } from '@site/lib/board/board-targets.core';
 import { listBoardTargets } from '@site/lib/board/board-targets.core';
 import { buildFixtureView } from './board-fixtures.core';
-import { isPortCrossed, placeMarks, readEdgeReach, readTileTreatment } from './board-marks.core';
-import { requireTileLayout } from './board-places.core';
+import { placeMarks, readEdgeReach, readTileTreatment } from './board-marks.core';
 import { composeBoardScene } from './board-scene.core';
 
 const view = buildFixtureView('base', 'midgame');
@@ -64,12 +62,33 @@ describe('readEdgeReach', () => {
 });
 
 describe('placeMarks', () => {
+  it('hints at every spot of a placement, whatever can be built there, and dims nothing', () => {
+    const builds: readonly Action[] = [
+      { type: 'place-road', edge: FREE_EDGE },
+      { type: 'place-ship', edge: TAKEN_EDGE },
+      { type: 'build-defender', vertex: FREE_VERTEX },
+      { type: 'build-city-wall', vertex: TAKEN_VERTEX },
+    ];
+    const targets = listBoardTargets(builds, null, null);
+    const request = { layout, figures, targets, chosen: null, awaited: null, areHints: true };
+    expect(placeMarks(request)).toEqual({
+      ...mark([]),
+      hints: [
+        [`edge:${FREE_EDGE}`, layout.edges.get(FREE_EDGE)?.middle],
+        [`edge:${TAKEN_EDGE}`, layout.edges.get(TAKEN_EDGE)?.middle],
+        [`vertex:${FREE_VERTEX}`, layout.vertices.get(FREE_VERTEX)],
+        [`vertex:${TAKEN_VERTEX}`, layout.vertices.get(TAKEN_VERTEX)],
+      ].map(([key, at], index) => ({ key, at, target: targets[index], isChosen: false })),
+    });
+  });
+
   it('draws no mark and dims nothing when nothing can be touched', () => {
     expect(mark([])).toEqual({
       tiles: [],
       edges: [],
       discs: [],
       rounds: [],
+      hints: [],
       isDimmed: false,
       chosenKey: null,
     });
@@ -177,49 +196,5 @@ describe('placeMarks', () => {
     expect(mark([], { kind: 'tile', tile: 3 })).toMatchObject({
       tiles: [{ target: null, treatment: 'brass' }],
     });
-  });
-});
-
-function portAway(away: number) {
-  return { tile: -1, sea: { x: away, y: 0 } };
-}
-
-describe('isPortCrossed', () => {
-  const tileOf = (tile: number) => requireTileLayout(layout, tile);
-  const portOn = (tile: number) => ({ tile, sea: tileOf(tile).centre });
-  const [port] = layout.ports;
-  const servedTile = layout.tiles.find(
-    ({ id, look, centre }) =>
-      look !== 'sea' &&
-      id !== view.blocker &&
-      port !== undefined &&
-      Math.hypot(centre.x - port.sea.x, centre.y - port.sea.y) < 2 * HEX_RADIUS,
-  );
-
-  it('crosses the port of a hex a blocker stands on, and no other while nothing is chosen', () => {
-    const marks = mark([ROBBER], null);
-    expect(isPortCrossed(portOn(view.blocker), marks, figures)).toBe(true);
-    expect(isPortCrossed(portOn(3), marks, figures)).toBe(false);
-  });
-
-  it('crosses the port of the chosen hex and those beside it, and none further away', () => {
-    if (port === undefined || servedTile === undefined) throw new Error('no served tile');
-    const elsewhere: Action = { ...ROBBER, tile: view.blocker };
-    const marks = mark([elsewhere], { kind: 'tile', tile: servedTile.id });
-    const none = { blockers: [] };
-    const crossed = layout.ports.filter((anchor) => isPortCrossed(anchor, marks, none));
-    expect(isPortCrossed(portOn(servedTile.id), marks, none)).toBe(true);
-    expect(crossed).toContain(port);
-    expect(crossed.length).toBeLessThan(layout.ports.length);
-  });
-
-  it('reaches the row of hexes around the chosen one, and stops short of the next', () => {
-    const chosen = mark([], { kind: 'tile', tile: 3 }).tiles;
-    const marks = {
-      tiles: chosen.map((one) => ({ ...one, tile: { ...one.tile, centre: { x: 0, y: 0 } } })),
-    };
-    const none = { blockers: [] };
-    expect(isPortCrossed(portAway(Math.sqrt(3) * HEX_RADIUS), marks, none)).toBe(true);
-    expect(isPortCrossed(portAway(2 * HEX_RADIUS), marks, none)).toBe(false);
   });
 });

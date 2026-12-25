@@ -1,16 +1,16 @@
-import { GameIcon } from '@site/components/atoms/GameIcon';
+import type { PlayerColour } from '@domain/game-settings.types';
+import { AwardIcon } from '@site/components/molecules/AwardIcon';
 import type { HeldAward } from '@site/lib/held-awards.core';
 
 interface HeldAwardIconsProps {
   readonly awards: readonly HeldAward[];
+  readonly colour: PlayerColour | null;
   readonly size: number;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function HeldAwardIcons({ awards, size }: HeldAwardIconsProps) {
+export function HeldAwardIcons({ awards, colour, size }: HeldAwardIconsProps) {
   return awards.map(({ concept }) => (
-    <span key={concept} data-award={concept}>
-      <GameIcon concept={concept} size={size} className="text-gold-deep" />
-    </span>
+    <AwardIcon key={concept} concept={concept} colour={colour} size={size} />
   ));
 }

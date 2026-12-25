@@ -42,6 +42,7 @@ interface GameSheetsProps {
   readonly awayLines: readonly LogEntry[];
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
+  readonly bank: ReactNode;
   readonly shouldOfferResume: boolean;
   readonly timeAway: ReactNode;
   readonly isResuming: boolean;
@@ -95,6 +96,7 @@ export function GameSheets(props: GameSheetsProps) {
         <LogSheet
           entries={props.logLines}
           reactions={props.reactions}
+          ownColour={ownPanel?.colour ?? null}
           seatOf={props.seatOf}
           sentenceOf={props.sentenceOf}
           onDismiss={close}
@@ -123,6 +125,7 @@ export function GameSheets(props: GameSheetsProps) {
       {isOwnSeatOpen && ownPanel !== null ? (
         <SheetPanel dim="light" label={t('panel.ownTitle')} onDismiss={close}>
           <SeatDetail panel={ownPanel} name={props.nameOf(ownPanel.seat)} />
+          {props.bank}
         </SheetPanel>
       ) : null}
       {isReactionWheelOpen ? (

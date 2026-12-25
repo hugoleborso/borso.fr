@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scoreHarvest } from '@domain/board/harvest-score.core';
 import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action } from '@domain/action.types';
 import type { BotStyle } from '@domain/game-settings.types';
@@ -14,7 +15,7 @@ import {
 } from '@domain/rules/game-fixture.test-utils';
 import { makeSeaMain, withShips } from '@domain/sea/sea-fixture.test-utils';
 import { inSetup, viewOf } from './bot-game.test-utils';
-import { chooseCasualMove } from './casual-bot.core';
+import { chooseGreedyMove } from './casual-bot.core';
 import { chooseSolidMove } from './solid-bot.core';
 
 const NO_NOISE = (): number => 0;
@@ -61,7 +62,7 @@ describe('chooseSolidMove', () => {
       receive: { wheat: 1 },
     });
     expect(countCities(playOwnTurn(ready, chooseSolidMove))).toBe(1);
-    expect(countCities(playOwnTurn(ready, chooseCasualMove))).toBe(0);
+    expect(countCities(playOwnTurn(ready, chooseGreedyMove))).toBe(0);
   });
 
   it('builds what it can afford rather than plan around it', () => {
@@ -123,7 +124,7 @@ describe('chooseSolidMove', () => {
       from: 36,
       to: 35,
     });
-    expect(chooseCasualMove(viewOf(sailing, 0), 'merchant', NO_NOISE)).toEqual({
+    expect(chooseGreedyMove(viewOf(sailing, 0), 'merchant', NO_NOISE)).toEqual({
       type: 'end-turn',
     });
   });
@@ -142,10 +143,9 @@ describe('chooseSolidMove', () => {
       type: 'place-settlement',
       vertex: WHEAT_CORNER,
     });
-    expect(chooseCasualMove(opening, 'cautious', NO_NOISE)).toEqual({
-      type: 'place-settlement',
-      vertex: WOOD_CORNER,
-    });
+    expect(scoreHarvest(opening.board, WOOD_CORNER)).toBe(
+      scoreHarvest(opening.board, WHEAT_CORNER),
+    );
   });
 
   it('takes the longest road rather than settle one more corner', () => {
@@ -157,7 +157,7 @@ describe('chooseSolidMove', () => {
     );
     const ready = withHand(roads, 0, { wood: 1, brick: 1, wheat: 1, wool: 1 });
     expect(chooseSolidMove(viewOf(ready, 0), 'merchant', NO_NOISE)?.type).toBe('place-road');
-    expect(chooseCasualMove(viewOf(ready, 0), 'merchant', NO_NOISE)?.type).toBe('place-settlement');
+    expect(chooseGreedyMove(viewOf(ready, 0), 'merchant', NO_NOISE)?.type).toBe('place-settlement');
   });
 
   it('plays the setup road and the roll as an Amateur', () => {
@@ -169,7 +169,7 @@ describe('chooseSolidMove', () => {
     };
     const paving = viewOf({ ...withBuilding(inSetup(makeMainPhase(0)), 0, RICH_CORNER), setup }, 0);
     expect(chooseSolidMove(paving, 'merchant', NO_NOISE)).toEqual(
-      chooseCasualMove(paving, 'merchant', NO_NOISE),
+      chooseGreedyMove(paving, 'merchant', NO_NOISE),
     );
     const rolling: GameState = {
       ...makeMainPhase(0),

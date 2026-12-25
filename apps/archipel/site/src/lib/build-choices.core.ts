@@ -6,14 +6,14 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
 import { SHIP_COST } from '@domain/sea/ship.core';
 import type { SeatView } from '@domain/views/seat-view.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import { selectOwnSeat } from './game-screen.core';
 
 export type BuildChoice = Purchase | 'ship' | 'city-wall' | 'defender';
 
 export interface BuildTileState {
   readonly choice: BuildChoice;
-  readonly concept: IconConcept;
+  readonly concept: ShownConcept;
   readonly cost: HandCardCounts;
   readonly isAvailable: boolean;
   readonly left: number | null;
@@ -36,7 +36,7 @@ export const BUILD_ACTIONS: Readonly<Record<BuildChoice, readonly ActionType[]>>
   ],
 };
 
-const BUILD_CONCEPTS: Readonly<Record<BuildChoice, IconConcept>> = {
+const BUILD_CONCEPTS: Readonly<Record<BuildChoice, ShownConcept>> = {
   road: 'action.place-road',
   ship: 'action.place-ship',
   settlement: 'action.place-settlement',

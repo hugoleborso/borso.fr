@@ -36,8 +36,12 @@ The wide table is the running game, played or watched, on a window at least
    row of a cities game is above them.
 7. The one-line log strip is gone, because the log is open. The buttons beside
    it (skip, cancel, reactions) stay, at the right end of the row of the hand.
-8. The confirm bar and the trade tray, when shown, take a line of their own
-   between the board and the hand. A rush offer stays above the board.
+   Since [the table-feel spec](../../table-feel/spec/spec.md), only the
+   reactions button is there. Skip and cancel float over the board.
+8. Replaced by behaviours 10, 12 and 13 of
+   [the table-feel spec](../../table-feel/spec/spec.md). The confirm bar, the
+   trade tray and a rush offer float over the edge of the board, so nothing
+   changes its size.
 9. Narrowing or widening the window across 1024 px switches the layout at once
    and keeps the trade draft, the chosen build and the pending action.
 10. The page never scrolls, at 1024 x 768, 1280 x 720 and 1440 x 900, in a
@@ -54,6 +58,8 @@ The wide table is the running game, played or watched, on a window at least
 ## Decisions taken
 
 - The menu keeps its log button on the wide table. It opens the same sheet.
+- The table-feel spec adds the bank to the right column, and larger cards,
+  build icons and round buttons from 1024 px.
 - The reactions button is always in the row of the hand on the wide table, even
   while a confirm bar or a trade tray hides it on the phone.
 - Every size keeps the same actions. The wide table adds no rule, no route and

@@ -1,5 +1,6 @@
 import { RESOURCES } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { AwardIcon } from '@site/components/molecules/AwardIcon';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
@@ -51,7 +52,7 @@ function AwardLine({
     holder === null ? undefined : answer.seats.find((candidate) => candidate.seat === holder.seat);
   return (
     <li className="flex min-h-11 items-center gap-2">
-      <GameIcon concept={`award.${award}`} size={22} />
+      <AwardIcon concept={`award.${award}`} colour={seat?.colour ?? null} size={22} />
       <span className="flex-1">{t(AWARD_KEY[award])}</span>
       {holder === null || seat === undefined ? (
         <span className="text-ink-soft">{t('stats.award.none')}</span>

@@ -11,6 +11,7 @@ import type {
   AwardState,
   Building,
   Deadline,
+  DeclinedTerms,
   DevelopmentCardCounts,
   DiceRoll,
   PendingDecision,
@@ -100,6 +101,7 @@ export interface SeatView {
   readonly bank: HandCardCounts;
   readonly awards: AwardState;
   readonly trades: readonly TradeOffer[];
+  readonly declinedTerms: readonly DeclinedTerms[];
   readonly pending: readonly PendingDecision[];
   readonly sea: SeaPublicState | null;
   readonly cities: CitiesPublicState | null;

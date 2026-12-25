@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSocketAddress, isLogBehind, isPageShown, shouldWake } from './live-game.core';
+import { buildSocketAddress, isLogBehind, isPageShown } from './live-game.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('buildSocketAddress', () => {
@@ -20,13 +20,6 @@ describe('isPageShown', () => {
   it('is true only while the page is visible', () => {
     expect(isPageShown('visible')).toBe(true);
     expect(isPageShown('hidden')).toBe(false);
-  });
-});
-
-describe('shouldWake', () => {
-  it('wakes for a new plan only', () => {
-    expect(shouldWake('3:turn', null)).toBe(true);
-    expect(shouldWake('3:turn', '3:turn')).toBe(false);
   });
 });
 

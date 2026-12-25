@@ -8,7 +8,7 @@ import type {
   RevealedTile,
   ServerEvent,
 } from '@domain/action.types';
-import { type NumberToken, TERRAINS, type Terrain } from '@domain/board/board.types';
+import { type NumberToken, TERRAINS } from '@domain/board/board.types';
 import { EVENT_DIE_SIDES } from '@domain/cities/cities-setup.core';
 import {
   type ImprovementTrack,
@@ -20,6 +20,7 @@ import type { DicePair, DieFace } from '@domain/dice.types';
 import type { BotProfile, GameSettings, SeatIndex } from '@domain/game-settings.types';
 import { DEVELOPMENT_CARDS, type GameState, type SeatController } from '@domain/game-state.types';
 import { reduceRecord } from '@domain/reduce.core';
+import { listCopies } from '@domain/rules/game-fixture.test-utils';
 import { HAND_CARDS, readCount } from '@domain/rules/hand.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { selectSetupSeat } from '@domain/rules/setup.core';
@@ -31,6 +32,7 @@ import { decideBotAction } from './bot-policy.core';
 export const MOMENT = '2026-12-20T10:00:00.000Z';
 
 const DIE_SIDES = 6;
+const SEEDS_TRIED = 20;
 
 // @FollowsBlueprint test-fixtures-object-mother
 export function makeBotSettings(overrides: Partial<GameSettings> = {}): GameSettings {
@@ -74,9 +76,7 @@ function drawProgressCards(
 ): readonly ProgressCardDraw[] {
   if (face === 'barbarians' || state.cities === null) return [];
   const deck = state.cities.progressDecks[face];
-  const cards = PROGRESS_CARDS[face].flatMap((card: ProgressCardKind) =>
-    Array.from({ length: readCount(deck, card) }, () => card),
-  );
+  const cards = listCopies(PROGRESS_CARDS[face], deck);
   const drawers = listProgressDrawers(state, face, readRedDie(dice));
   return drawers
     .slice(0, cards.length)
@@ -118,9 +118,7 @@ function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): 
     tiles: RevealedTile[];
   }>(
     (walk, tile) => {
-      const faces = TERRAINS.flatMap((terrain) =>
-        Array.from({ length: readCount(walk.pool.terrains, terrain) }, (): Terrain => terrain),
-      );
+      const faces = listCopies(TERRAINS, walk.pool.terrains);
       const terrain = pick(faces, draw) ?? 'sea';
       const isProducing = terrain !== 'sea' && terrain !== 'desert';
       const numberToken: NumberToken | null = isProducing
@@ -143,10 +141,7 @@ function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): 
 }
 
 function drawStolenCard(state: GameState, victim: SeatIndex, draw: RandomDraw): RandomOutcome {
-  const hand = state.seats[victim]?.hand ?? {};
-  const cards = HAND_CARDS.flatMap((card) =>
-    Array.from({ length: readCount(hand, card) }, () => card),
-  );
+  const cards = listCopies(HAND_CARDS, state.seats[victim]?.hand ?? {});
   return { stolenCards: [{ victim, card: pick(cards, draw) ?? 'wood' }] };
 }
 
@@ -156,10 +151,7 @@ function drawReward(
   track: ImprovementTrack,
   draw: RandomDraw,
 ): RandomOutcome {
-  const deck = state.cities?.progressDecks[track] ?? {};
-  const cards = PROGRESS_CARDS[track].flatMap((card: ProgressCardKind) =>
-    Array.from({ length: readCount(deck, card) }, () => card),
-  );
+  const cards = listCopies(PROGRESS_CARDS[track], state.cities?.progressDecks[track] ?? {});
   return {
     progressCards: [{ seat, card: pick(cards, draw) ?? 'double-wheat' }],
   };
@@ -177,9 +169,7 @@ export function drawOutcome(
     case 'roll':
       return drawRoll(state, draw);
     case 'buy-development-card': {
-      const deck = DEVELOPMENT_CARDS.flatMap((card) =>
-        Array.from({ length: readCount(state.decks.developmentCards, card) }, () => card),
-      );
+      const deck = listCopies(DEVELOPMENT_CARDS, state.decks.developmentCards);
       return { developmentCard: pick(deck, draw) ?? 'knight' };
     }
     case 'steal':
@@ -305,6 +295,17 @@ export function playBotGame(options: BotGameOptions): BotGame {
     if (state.phase !== 'rush-live') idle = new Set();
   }
   return { initial, records, final: state };
+}
+
+export function playBotGameShowing(
+  options: BotGameOptions,
+  isShown: (game: BotGame) => boolean,
+): BotGame {
+  for (let tried = 0; tried < SEEDS_TRIED; tried += 1) {
+    const game = playBotGame({ ...options, seed: options.seed + tried });
+    if (isShown(game)) return game;
+  }
+  throw new Error(`None of ${SEEDS_TRIED} bot games from seed ${options.seed} shows the case`);
 }
 
 export function viewOf(state: GameState, seat: SeatIndex): SeatView {
