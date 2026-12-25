@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -38,6 +40,7 @@ function answerSongsApi(request: Request): Response {
 function renderPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/catalog/add?title=get+luck']}>
         <Routes>
           <Route path="/catalog/add" element={<AddSongPage />} />
@@ -107,5 +110,22 @@ describe('the Add a song page', () => {
         deezerAlbumId: '6575789',
       });
     });
+  });
+
+  it('says a refused creation in a sentence', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'POST'
+          ? jsonResponse({ error: 'refused' }, 400)
+          : answerSongsApi(request),
+      ),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
   });
 });

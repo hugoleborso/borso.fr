@@ -1,5 +1,8 @@
 /** @Feature shell */
 
+import { debounce } from './debounce.utils';
+import { SETTLE_DELAY_MS, visibleSpanOf } from './screen-placement.core';
+
 export const BOTTOM_GAP_PROPERTY = '--visual-viewport-bottom-gap';
 
 export interface VisibleArea extends EventTarget {
@@ -19,15 +22,19 @@ export function pinBottomBarsToVisualViewport(host: ViewportHost = window): void
   const visualViewport = host.visualViewport;
   if (visualViewport === null) return;
   const writeBottomGap = (): void => {
-    const keyboardHeight = Math.max(host.innerHeight - visualViewport.height, 0);
-    const scrolledOverKeyboard = Math.min(Math.max(visualViewport.offsetTop, 0), keyboardHeight);
-    const bottomGap = host.innerHeight - scrolledOverKeyboard - visualViewport.height;
+    const visible = visibleSpanOf(visualViewport, host.innerHeight);
+    const bottomGap = visible === null ? 0 : host.innerHeight - visible.bottom;
     host.document.documentElement.style.setProperty(BOTTOM_GAP_PROPERTY, `${bottomGap}px`);
   };
+  const writeOnceSettled = debounce(writeBottomGap, SETTLE_DELAY_MS);
+  const followVisibleArea = (): void => {
+    writeBottomGap();
+    writeOnceSettled();
+  };
   writeBottomGap();
-  visualViewport.addEventListener('resize', writeBottomGap);
-  visualViewport.addEventListener('scroll', writeBottomGap);
-  host.addEventListener('resize', writeBottomGap);
-  host.addEventListener('pageshow', writeBottomGap);
-  host.document.addEventListener('visibilitychange', writeBottomGap);
+  visualViewport.addEventListener('resize', followVisibleArea);
+  visualViewport.addEventListener('scroll', followVisibleArea);
+  host.addEventListener('resize', followVisibleArea);
+  host.addEventListener('pageshow', followVisibleArea);
+  host.document.addEventListener('visibilitychange', followVisibleArea);
 }

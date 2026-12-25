@@ -24,6 +24,7 @@ import {
   insertTaskWithin,
   listTasks,
   runInOneTaskTransaction,
+  type TaskInsertShape,
   type TaskPersistedShape,
   type TaskRow,
   updateTaskWithin,
@@ -43,8 +44,9 @@ export type TaskCreateOutcome = { kind: 'ok'; task: TaskRow } | TaskLinkRefusal;
 
 export type TaskWriteOutcome = TaskCreateOutcome | { kind: 'empty' } | { kind: 'not-found' };
 
-function valuesFromCreate(input: TaskCreateInput): TaskPersistedShape {
+function valuesFromCreate(input: TaskCreateInput): TaskInsertShape {
   return {
+    id: input.id,
     title: input.title,
     notes: input.notes,
     status: input.status,
@@ -97,11 +99,14 @@ export async function getTasksSortedByUrgency(): Promise<readonly TaskRow[]> {
 
 export async function createTask(input: TaskCreateInput): Promise<TaskCreateOutcome> {
   const values = valuesFromCreate(input);
-  const outcome = await runInOneTaskTransaction(async (executor): Promise<TaskCreateOutcome> => {
-    const refusal = await findLinkRefusalWithin(executor, values);
-    if (refusal !== null) return refusal;
-    return { kind: 'ok', task: await insertTaskWithin(executor, values) };
-  });
+  const { outcome, isNew } = await runInOneTaskTransaction(
+    async (executor): Promise<{ outcome: TaskCreateOutcome; isNew: boolean }> => {
+      const refusal = await findLinkRefusalWithin(executor, values);
+      if (refusal !== null) return { outcome: refusal, isNew: false };
+      const written = await insertTaskWithin(executor, values);
+      return { outcome: { kind: 'ok', task: written.row }, isNew: written.isNew };
+    },
+  );
   const taskId = outcome.kind === 'ok' ? outcome.task.id : undefined;
   addWideEventFields({
     'task.id': taskId,
@@ -109,6 +114,7 @@ export async function createTask(input: TaskCreateInput): Promise<TaskCreateOutc
     'song.id': values.songId,
     'session.id': values.sessionId,
   });
+  if (!isNew) return outcome;
   const createdEvent = describeTaskCreatedEvent(outcome);
   if (createdEvent !== null) recordProductEvent({ ...createdEvent });
   return outcome;

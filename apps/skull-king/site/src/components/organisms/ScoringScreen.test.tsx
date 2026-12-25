@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { getNamed, makeFixtureGame, prepareStage, press } from '@site/lib/screen-stage.test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScoringScreen } from './ScoringScreen';

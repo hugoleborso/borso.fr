@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readReviewLog } from './review-log.store';
 import { SYNC_CURSOR_STORAGE_KEY } from './sync-cursor.utils';

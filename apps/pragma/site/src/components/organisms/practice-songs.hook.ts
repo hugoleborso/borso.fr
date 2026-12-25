@@ -1,9 +1,11 @@
 /** @Feature sessions */
 
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
-import { useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
+import { selectOwnSetlistId, useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
 import { useEntriesOfSetlists } from '../../lib/queries/setlist-entries.queries';
 import { type LabelledSession, useSessionLabel } from '../../lib/session-label.hook';
 import {
@@ -14,13 +16,14 @@ import {
 } from '../../routes/sessions/practice-songs.core';
 import { buildOrderAddressFromSession } from '../../routes/setlists/setlist-order.core';
 import type { PracticeListedSong } from './PracticeSongList';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 const NO_SETLIST_IDS: readonly string[] = [];
 
 export interface PracticeSongs<TSong extends PracticeListedSong> {
   readonly entriesBySetlistId: Readonly<Record<string, readonly PracticeSongsEntry[]>>;
-  readonly isLoading: boolean;
-  readonly songsById: Readonly<Record<string, TSong>>;
+  readonly outcome: ReadOutcome;
+  readonly songsById: RowsById<TSong>;
   readonly songIds: readonly string[];
   readonly songs: readonly TSong[];
 }
@@ -28,29 +31,25 @@ export interface PracticeSongs<TSong extends PracticeListedSong> {
 export function usePracticeSongs<TSong extends PracticeListedSong>(
   isPractice: boolean,
   setlists: readonly { readonly id: string }[],
-  songs: readonly TSong[],
+  songs: readonly TSong[] | undefined,
 ): PracticeSongs<TSong> {
   const practiceEntries = useEntriesOfSetlists(
     isPractice ? setlists.map((setlist) => setlist.id) : NO_SETLIST_IDS,
   );
-  const songsById = useMemo(
-    () => Object.fromEntries(songs.map((song) => [song.id, song])),
-    [songs],
-  );
+  const songsById = useMemo(() => indexRows(songs), [songs]);
   const songIds = listPracticeSongIds(setlists, practiceEntries.entriesBySetlistId);
   return {
     entriesBySetlistId: practiceEntries.entriesBySetlistId,
-    isLoading: practiceEntries.isLoading,
+    outcome: practiceEntries.outcome,
     songsById,
     songIds,
-    songs: songIds.flatMap((songId) => songsById[songId] ?? []),
+    songs: songIds.flatMap((songId) => findKnown(songsById, songId) ?? []),
   };
 }
 
 export interface OrderPracticeSongs {
   readonly order: () => void;
   readonly isPending: boolean;
-  readonly failure: string | null;
 }
 
 export function useOrderPracticeSongs(
@@ -58,34 +57,30 @@ export function useOrderPracticeSongs(
   practiceSetlists: readonly PooledSetlist[],
   practiceSongs: Pick<PracticeSongs<PracticeListedSong>, 'entriesBySetlistId' | 'songIds'>,
 ): OrderPracticeSongs {
-  const { t } = useTranslation();
   const navigateTo = useNavigateTo();
   const labelOf = useSessionLabel();
   const saveSongs = useSavePracticeSongs();
+  const identifyCreation = useIdentifyCreation();
   const order = (): void => {
-    saveSongs.mutate(
-      {
+    const variables = identifyCreation({
+      practiceId: practice.id,
+      setlistName: labelOf(practice),
+      plan: planPracticeSongsSave({
         practiceId: practice.id,
-        setlistName: labelOf(practice),
-        plan: planPracticeSongsSave({
-          practiceId: practice.id,
-          practiceSetlists,
-          entriesBySetlistId: practiceSongs.entriesBySetlistId,
-          tickedSongIds: practiceSongs.songIds,
-        }),
+        practiceSetlists,
+        entriesBySetlistId: practiceSongs.entriesBySetlistId,
+        tickedSongIds: practiceSongs.songIds,
+      }),
+    });
+    followSaving(saveSongs.mutateAsync(variables), {
+      onSaved: () => {
+        const ownSetlistId = selectOwnSetlistId(variables);
+        if (ownSetlistId !== null) {
+          navigateTo(buildOrderAddressFromSession(ownSetlistId, practice.id));
+        }
       },
-      {
-        onSuccess: (ownSetlistId) => {
-          if (ownSetlistId !== null) {
-            navigateTo(buildOrderAddressFromSession(ownSetlistId, practice.id));
-          }
-        },
-      },
-    );
+      onError: () => undefined,
+    });
   };
-  return {
-    order,
-    isPending: saveSongs.isPending,
-    failure: saveSongs.isError ? t('sessions.practiceSongs.failure') : null,
-  };
+  return { order, isPending: saveSongs.isPending };
 }

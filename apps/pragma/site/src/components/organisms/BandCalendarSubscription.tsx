@@ -19,6 +19,7 @@ export interface BandCalendarSubscriptionProps {
   readonly platform?: CalendarPlatform;
 }
 
+const LABEL_WRAPS_CLASS = 'max-w-full py-1 text-left whitespace-normal';
 const SUBSCRIBE_ADDRESS = bandCalendarSubscribeAddress(BAND_CALENDAR_ID);
 
 function OpenInGoogleLink({ label }: { readonly label: string }): JSX.Element {
@@ -26,6 +27,7 @@ function OpenInGoogleLink({ label }: { readonly label: string }): JSX.Element {
     <ButtonAnchor
       href={SUBSCRIBE_ADDRESS}
       variant="secondary"
+      className={LABEL_WRAPS_CLASS}
       mark={<Icon name="calendar" size="md" />}
     >
       {label}
@@ -43,7 +45,12 @@ export function BandCalendarSubscription(props: BandCalendarSubscriptionProps): 
   }
   return (
     <>
-      <Button variant="secondary" icon="calendar" onClick={() => setIsGuideOpen(true)}>
+      <Button
+        variant="secondary"
+        icon="calendar"
+        className={LABEL_WRAPS_CLASS}
+        onClick={() => setIsGuideOpen(true)}
+      >
         {t('freeSlots.bandCalendar.subscribe')}
       </Button>
       {isGuideOpen ? (

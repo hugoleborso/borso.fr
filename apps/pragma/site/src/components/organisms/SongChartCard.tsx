@@ -24,6 +24,7 @@ import {
   type InstrumentToggleOption,
   InstrumentToggleGroup,
 } from '../molecules/InstrumentToggleGroup';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { useChartUpload } from './chart-upload.hook';
 import { FileDrop } from './FileDrop';
 import { SongChordPreview } from './SongChordPreview';
@@ -65,7 +66,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
   const labelId = `${CHART_LABEL_ID_PREFIX}-${String(props.index)}`;
 
   const showText = (text: string): void => {
-    chartUpload.clearError();
+    chartUpload.clearFailure();
     props.onChange({ kind: 'chordpro' });
     props.onChordproChange(text);
   };
@@ -196,10 +197,10 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
       {chartUpload.isBusy ? (
         <p className="m-0 text-meta text-ink-soft">{t('catalog.uploadInProgress')}</p>
       ) : null}
-      {chartUpload.error === null ? null : (
-        <p className="m-0 text-meta text-danger" role="alert">
-          {chartUpload.error}
-        </p>
+      {chartUpload.failure === null ? null : (
+        <FailureSentence error={chartUpload.failure.error}>
+          {chartUpload.failure.message}
+        </FailureSentence>
       )}
       {isChartChosen ? <SongChartEditor {...props} /> : null}
     </section>

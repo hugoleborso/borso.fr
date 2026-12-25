@@ -62,7 +62,12 @@ async function enablePushOnThisDevice(): Promise<SavedPushSubscription> {
   return subscription;
 }
 
-// @FollowsBlueprint query-pessimistic-mutation
+/**
+ * @Blueprint query-pessimistic-mutation
+ * @BlueprintName Pessimistic Mutation
+ * @BlueprintUsage Use for a write whose result the client cannot predict, such as an insert the caller reads an identifier back from.
+ * @BlueprintDescription Holds no `onMutate` and no rollback, and writes the row the response carries into the affected keys in `onSuccess`, so the caller sees the record it just created without a second read the write's own answer already contains. The header states why the optimistic path is refused here, which is the part a reader needs, because the absence of a snapshot otherwise looks like an omission rather than a decision.
+ */
 export function useEnablePush() {
   const queryClient = useQueryClient();
   return useMutation({

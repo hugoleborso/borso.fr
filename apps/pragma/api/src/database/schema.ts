@@ -31,6 +31,7 @@ export { concertRegistrationTable } from '../concert-registrations/concert-regis
 export { compositionTable } from '../compositions/compositions.schema';
 export { gearItemTable } from '../gear-items/gear-items.schema';
 export { calendarFeedTable } from '../calendar-feeds/calendar-feeds.schema';
+export { idempotentWriteTable } from '../idempotent-writes/idempotent-writes.schema';
 export { improvementTable, improvementVoteTable } from '../improvements/improvements.schema';
 export { inspirationTable } from '../inspirations/inspirations.schema';
 export { instrumentTable } from '../instruments/instruments.schema';

@@ -176,8 +176,8 @@ describe('the reads of one tick', () => {
     tab.waitOutRetryDelay();
     tab.request(1).fail(offline);
 
-    await expect(probe).rejects.toBe(offline);
-    await expect(list).rejects.toBe(offline);
+    await expect(probe).rejects.toMatchObject({ name: 'NetworkDropError', cause: offline });
+    await expect(list).rejects.toMatchObject({ name: 'NetworkDropError', cause: offline });
   });
 });
 
@@ -362,13 +362,36 @@ describe('a batch that fails on its retry too', () => {
     ]);
   });
 
-  it('rejects every caller when the network drops twice, and reports the second drop only', async () => {
+  it('rejects every caller when the network drops twice, and reports neither drop', async () => {
     const offline = new TypeError('Failed to fetch');
     const { tab, songs, profile } = await failTwice((request) => request.fail(offline));
 
-    await expect(songs).rejects.toBe(offline);
-    await expect(profile).rejects.toBe(offline);
-    expect(tab.failures).toStrictEqual([{ status: null, size: 2 }]);
+    await expect(songs).rejects.toMatchObject({ name: 'NetworkDropError', cause: offline });
+    await expect(profile).rejects.toMatchObject({ name: 'NetworkDropError', cause: offline });
+    expect(tab.failures).toStrictEqual([]);
+  });
+
+  it.each([
+    ['an answered batch', 200, []],
+    [
+      'a refused batch',
+      503,
+      [
+        { status: 503, size: 2 },
+        { status: 503, size: 2 },
+      ],
+    ],
+  ])('reports only the status when the network cuts the body of %s', async (_, status, reports) => {
+    const { tab, songs, profile } = await failTwice((request) => {
+      const cutBody = new ReadableStream({
+        start: (controller) => controller.error(new TypeError('network error')),
+      });
+      request.answer(new Response(cutBody, { status }));
+    });
+
+    await expect(songs).rejects.toThrow('network error');
+    await expect(profile).rejects.toThrow('network error');
+    expect(tab.failures).toStrictEqual(reports);
   });
 
   it('rejects every caller when the answer is not JSON, and reports it', async () => {
@@ -376,8 +399,14 @@ describe('a batch that fails on its retry too', () => {
       request.answer(new Response('oops', { status: 200 })),
     );
 
-    await expect(songs).rejects.toThrow(SyntaxError);
-    await expect(profile).rejects.toThrow(SyntaxError);
+    await expect(songs).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: expect.any(SyntaxError),
+    });
+    await expect(profile).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: expect.any(SyntaxError),
+    });
     expect(tab.failures).toStrictEqual([
       { status: null, size: 2 },
       { status: null, size: 2 },
@@ -389,7 +418,10 @@ describe('a batch that fails on its retry too', () => {
       request.answer(new Response(JSON.stringify({ answers: [] }), { status: 200 })),
     );
 
-    await expect(songs).rejects.toThrow('read-batch-malformed');
+    await expect(songs).rejects.toMatchObject({
+      message: 'read-batch-malformed',
+      cause: { message: 'unpaired answers' },
+    });
     await expect(profile).rejects.toThrow('read-batch-malformed');
     expect(tab.failures).toHaveLength(2);
   });

@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useIsOnline } from './online-status.hook';
 
 declare global {
@@ -58,5 +60,20 @@ describe('useIsOnline', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(readStatus()).toBe('online');
+  });
+
+  it('stops reading the browser status once unmounted', () => {
+    const { unmount } = render(<OnlineProbe />);
+    unmount();
+    const readOnLine = vi.fn(() => true);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: readOnLine });
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+    expect(readOnLine).not.toHaveBeenCalled();
+  });
+
+  it('counts as online on the server, whatever the browser says', () => {
+    setNavigatorOnline(false);
+    expect(renderToStaticMarkup(<OnlineProbe />)).toContain('online');
   });
 });

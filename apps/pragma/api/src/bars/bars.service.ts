@@ -88,7 +88,7 @@ export async function createBar(input: BarCreateInput): Promise<BarCreateOutcome
   const outcome = await runInOneBarTransaction(async (executor): Promise<BarCreateOutcome> => {
     const isOwnerMissing = await isOwnerMissingWithin(executor, values.ownerMemberId);
     if (isOwnerMissing) return { kind: 'assignee-not-found' };
-    return { kind: 'ok', bar: await insertBarWithin(executor, values) };
+    return { kind: 'ok', bar: await insertBarWithin(executor, { id: input.id, ...values }) };
   });
   const barId = outcome.kind === 'ok' ? outcome.bar.id : undefined;
   addWideEventFields({ 'bar.id': barId, 'bar.status': values.status });

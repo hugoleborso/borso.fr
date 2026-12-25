@@ -339,7 +339,9 @@ meanings each. None of that is visible from any one file.
 - `reviewer` checks that each test named under a rule asserts that rule, because
   a title can match while the test checks something else.
 - `reviewer` checks the half of the verb table the rule above cannot reach: that
-  a `find…` returns `null` rather than a sentinel, that a `get…` throws,
+  a `find…` returns `null` rather than a sentinel, except `findRow`, whose
+  `'unread'` and `'gone'` are two absences `06-data-fetching.md` tells apart, that
+  a `get…` throws,
   and that a `build…`, `project…` or `select…` returns what its verb says. Those
   are claims about behaviour, not about the shape of the annotation.
 - `reviewer` checks that a boolean name is not negated, because `isNotReady`

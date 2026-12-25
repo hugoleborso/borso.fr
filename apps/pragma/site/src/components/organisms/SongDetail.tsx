@@ -6,12 +6,7 @@ import { isDeviceIos } from '../../lib/display-mode.adapter';
 import { selectSongListenLinks } from '../../lib/listen-links.utils';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
-import {
-  type SongRecord,
-  useLastSongWriteFailure,
-  useSongPreview,
-  useUpdateSong,
-} from '../../lib/queries/songs.queries';
+import { type SongRecord, useSongPreview, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useTakesOfSong } from '../../lib/queries/takes.queries';
 import { selectHeldInstrumentIds } from '../../routes/catalog/opening-chart.core';
 import { describeSetlistsOfSong } from '../../routes/catalog/song-page.core';
@@ -31,8 +26,6 @@ import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
-import { Icon } from '../atoms/Icon';
-import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { LineupEditor, type LineupRecord } from '../molecules/LineupEditor';
 import { toLineupPayload } from '../molecules/lineup-editor.core';
 import { ListenRow } from '../molecules/ListenRow';
@@ -54,7 +47,7 @@ export interface SongDetailProps {
   readonly members: readonly LineupMember[];
   readonly instruments: readonly LineupInstrument[];
   readonly lineupRows: readonly SongLineupRow[];
-  readonly hasSideLoadFailed: boolean;
+  readonly isLineupRead: boolean;
   readonly selectedTakeId: string | null;
   readonly onSelectTake: (takeId: string | null) => void;
   readonly tab: SongPageTab;
@@ -72,7 +65,6 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   const { song, members, instruments } = props;
   const { t } = useTranslation();
   const updateSong = useUpdateSong();
-  const lastWriteFailure = useLastSongWriteFailure(song.id);
   const setlistsQuery = useSetlistsList();
   const previewQuery = useSongPreview(song.id, song.deezerTrackId !== null);
   const takesQuery = useTakesOfSong(song.id);
@@ -110,7 +102,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col gap-2 px-4 pt-2 sm:gap-3 sm:px-9 sm:pt-7',
+        'flex max-w-3xl flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 max-sm:short-screen:gap-1 max-sm:short-screen:pt-1 sm:gap-3 sm:px-9 sm:pt-7',
         isFillingScreen ? FILLING_CLASS : null,
       )}
     >
@@ -124,31 +116,11 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
         />
       </SongDetailHeader>
 
-      {props.hasSideLoadFailed ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-
-      {lastWriteFailure.takenTrack === null ? null : (
-        <DeezerTrackTakenNotice takenTrack={lastWriteFailure.takenTrack} />
-      )}
-
-      {lastWriteFailure.isGenericFailureShown ? (
-        <p
-          className="text-danger text-meta border border-danger/40 rounded-md px-3 py-2 flex items-center gap-2"
-          role="alert"
-        >
-          <Icon name="warn" size="sm" />
-          {t('catalog.lastSaveFailed')}
-        </p>
-      ) : null}
-
       <div
         role="tabpanel"
         className={composeClassName(
           'flex flex-col gap-1.5 sm:gap-3',
-          isFillingScreen ? FILLING_CLASS : null,
+          isFillingScreen ? 'grow' : null,
         )}
       >
         {
@@ -166,9 +138,16 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                     onChange={(level) => updateSong.mutate({ id: song.id, baseEnergy: level })}
                   />
                 </Card>
-                <SongLineupChips rows={props.lineupRows} onEdit={() => setLineupEditorOpen(true)} />
+                {props.isLineupRead ? (
+                  <SongLineupChips
+                    rows={props.lineupRows}
+                    onEdit={() => setLineupEditorOpen(true)}
+                  />
+                ) : null}
                 <div className="flex shrink-0 items-center justify-between gap-2">
-                  <SongSetlistsLine line={setlistsLine} />
+                  {setlistsQuery.data === undefined ? null : (
+                    <SongSetlistsLine line={setlistsLine} />
+                  )}
                   {props.compositionId === null ? null : (
                     <ButtonLink
                       to={`/compos/${props.compositionId}/sketch`}
@@ -191,7 +170,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 instruments={instruments}
                 heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
                 surface="song"
-                previewClassName="min-h-24 flex-1"
+                previewClassName="min-h-40 computer-with-strip:min-h-38 grow basis-0"
                 action={
                   <ButtonLink
                     to={`/catalog/${song.id}/scene`}

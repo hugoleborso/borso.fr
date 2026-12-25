@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../../lib/free-slots.utils';
 import { useFreeSlots } from '../../lib/queries/free-slots.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { PinnedControls } from '../atoms/PinnedControls';
@@ -34,7 +36,6 @@ interface ViewProps {
   readonly onBook: (start: Date) => void;
 }
 
-const NO_MEMBERS: readonly { id: string; firstName: string }[] = [];
 const NO_SLOTS: readonly FreeSlot[] = [];
 
 function MissingCalendars({
@@ -129,37 +130,32 @@ const VIEW_COMPONENT: Readonly<Record<FreeSlotsView, (props: ViewProps) => JSX.E
 
 // @FollowsBlueprint organism-query-owning
 export function FreeSlotsPanel({ pinnedArea, onBook }: FreeSlotsPanelProps): JSX.Element {
-  const { t } = useTranslation();
   const freeSlotsQuery = useFreeSlots();
   const membersQuery = useMembersList();
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
-  const members = membersQuery.data?.members ?? NO_MEMBERS;
-  const exclusions = nameExclusions(freeSlotsQuery.data?.excludedMembers ?? [], members);
+  const members = membersQuery.data?.members;
+  const excludedMembers = freeSlotsQuery.data?.excludedMembers ?? [];
+  const reads = excludedMembers.length === 0 ? [freeSlotsQuery] : [freeSlotsQuery, membersQuery];
+  const exclusions = nameExclusions(excludedMembers, members);
   const view = selectFreeSlotsView({
     isLoaded: freeSlotsQuery.data !== undefined,
     slotCount: slots.length,
-    exclusions,
-    memberCount: members.length,
+    exclusions: excludedMembers,
+    memberCount: members?.length ?? 0,
   });
   const View = VIEW_COMPONENT[view];
   const isCountShown = exclusions.length > 0 && view !== 'no-calendar-at-all';
 
   return (
     <div className="flex flex-col gap-2">
-      {freeSlotsQuery.isError ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('freeSlots.error')}
-        </p>
-      ) : (
-        <>
-          {isCountShown ? (
-            <PinnedControls area={pinnedArea}>
-              <MissingCalendars exclusions={exclusions} />
-            </PinnedControls>
-          ) : null}
-          <View slots={slots} onBook={onBook} />
-        </>
-      )}
+      <ReadStatus outcome={selectReadOutcome(reads)}>
+        {isCountShown ? (
+          <PinnedControls area={pinnedArea}>
+            <MissingCalendars exclusions={exclusions} />
+          </PinnedControls>
+        ) : null}
+        <View slots={slots} onBook={onBook} />
+      </ReadStatus>
     </div>
   );
 }

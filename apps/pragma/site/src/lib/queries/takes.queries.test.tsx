@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { QueuedTake } from '../take-queue.core';
 import {
@@ -142,14 +143,24 @@ describe('useCreateTakeComment', () => {
     const slot = createMutateSlot<CreateComment>();
     const tree = mountWithClient(queryClient, <ProbeComment sink={slot.sink} />);
 
-    await slot.read()({ takeId: 'b', songId: SONG_ID, body: comment.body, atSeconds: 102 });
+    await slot.read()({
+      id: 'comment-1',
+      takeId: 'b',
+      songId: SONG_ID,
+      body: comment.body,
+      atSeconds: 102,
+    });
     await flushMicrotasks();
 
     expect(queryClient.getQueryData(takeKeys.commentsOf('b'))).toEqual({ comments: [comment] });
     expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({
       takes: [{ ...NEWER, commentCount: 3 }],
     });
-    expect(await stub.calls[0]?.json()).toEqual({ body: comment.body, atSeconds: 102 });
+    expect(await stub.calls[0]?.json()).toEqual({
+      id: 'comment-1',
+      body: comment.body,
+      atSeconds: 102,
+    });
     tree.unmount();
   });
 });

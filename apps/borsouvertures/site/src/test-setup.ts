@@ -1,6 +1,10 @@
-import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-afterEach(() => {
-  cleanup();
-});
+const HAS_A_PAGE = typeof document !== 'undefined';
+
+if (HAS_A_PAGE) {
+  const { cleanup } = await import('@testing-library/react');
+  afterEach(() => {
+    cleanup();
+  });
+}

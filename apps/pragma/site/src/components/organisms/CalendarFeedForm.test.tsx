@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -21,7 +22,7 @@ function renderForm(options: RenderOptions = {}): void {
     <CalendarFeedForm
       feeds={options.feeds ?? []}
       message={null}
-      error={null}
+      refusal={null}
       isRemoving={false}
       onSave={options.onSave ?? (async () => await Promise.resolve('saved' as const))}
       onRemove={options.onRemove ?? (() => undefined)}

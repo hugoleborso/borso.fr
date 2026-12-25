@@ -117,7 +117,8 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 | POST | `/sql` | `{ query: string }` | `{ columns: string[], rows: unknown[][], truncated: boolean }`. Only one statement, must start with `SELECT` or `WITH` (after comments/whitespace), refused if it contains `;` outside the end, or any of `insert update delete drop alter create grant revoke truncate copy call do set` as a keyword; run inside a `READ ONLY` transaction; 500 rows max; 10 s timeout (client side abort if the server cannot set one). 400 `{ error }` on refusal or SQL error (message of the database) |
 | POST | `/changes` | see §6 | see §6 |
 | GET | `/lint` | | `{ issues: { code, slug, message }[] }`: codes `missing-closeness`, `broken-link` (a `[[…]]` in a body or a relation target that resolves to nothing), `unknown-verb`, `since-after-until`, `stale-relation` (`seen` older than 180 days), `overdue-commitment` (open, due < today), `todo-commitment-mismatch` (todo done but its commitment open, or the reverse), `orphan-page` (entity with no relation and no incoming link) |
-| GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included. Gzipped when the client sends `Accept-Encoding: gzip`, which it must: the raw export outgrows the 6 MB Lambda response limit |
+| GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included, while the memory fits in one page. Past that, a 400 that names `/export/page`, because a Lambda cannot answer more than 6 MB |
+| GET | `/export/page` | `after?` | `{ exportedAt, tables, next }`, about 2 MiB of rows, or one row when that row alone is larger. `next` is the `after` of the following page, URL-encoded, and null on the last one. A table's rows are its rows of every page, one after the other. The pages are not read at one instant |
 | GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown |
 | GET | `/state?key=` | | `{ key, value }`; 404 when unknown |
 
@@ -138,7 +139,9 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 - 500 operations max per call; the client splits larger batches. The service applies them in order, in transactions of at most 2,500 rows each; all-or-nothing **per call** when the call fits in one transaction, otherwise per chunk, and the response says which chunks applied.
 - Validation is Zod, before any write: one invalid operation rejects the whole call with 400 `{ error, operationIndex, issues }`.
 - Secret guard: any string field matching the secret patterns (`ghp_`, `github_pat_`, `\bsk-[A-Za-z0-9]{16,}` (so a word such as `Spendesk-…` passes), `xox[bap]-`, `AKIA[0-9A-Z]{16}`, `-----BEGIN`, a `password:` / `mot de passe:` followed by a value) rejects the call with 400.
-- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" \| "deleted" }[], chunks: { from, to, committed: boolean }[] }`.
+- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" \| "deleted" }[], chunks: { from, to, committed: boolean }[], error?: string }`.
+- `error` is there only when a later transaction of the call failed or the run stopped before its end. The operations of each chunk with `committed: true` are written, those of the others are not. The key is spent: sent again, it answers the same with `replayed: true` and writes nothing. Send the operations of the chunks not committed under a new key.
+- 429 `{ error }` when the key belongs to a call that may still be running (it started less than 30 s ago). Nothing is written by this answer. Send the same call again, with the same key, to read its result.
 
 Operations (`op` field; other fields camelCase):
 
@@ -197,7 +200,7 @@ Configuration: `TALOS_API_URL` (default `https://talos.borso.fr/api/agent`), `TA
 | `talos.py document <slug>` / `talos.py etat <cle>` | GET /document, /state | content / JSON |
 | `talos.py preference <theme>` | GET /document?slug=preferences/<theme> | content |
 | `talos.py lint` | GET /lint | one line per issue; exit 1 when any |
-| `talos.py export [--sortie fichier]` | GET /export | JSON |
+| `talos.py export [--sortie fichier]` | GET /export/page until `next` is null | JSON, the rows of every page gathered by table |
 
 Errors: network errors are retried 3 times with backoff (1 s, 3 s, 9 s) on connection errors, 429, 502, 503, 504; never on 4xx. Any final failure prints `talos.py : <commande> a échoué : <HTTP status> <error>` on stderr and exits non-zero (1; 2 for `contexte`). A write never fails silently.
 

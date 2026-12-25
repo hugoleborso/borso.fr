@@ -16,7 +16,7 @@ export type SetlistEntryRow = Omit<SetlistEntryRawRow, 'lineupOverride'> & {
   lineupOverride: LineupOverride | null;
 };
 
-export type EntryInsertShape = Omit<SetlistEntryRow, 'id'>;
+export type EntryInsertShape = Omit<SetlistEntryRow, 'id'> & { readonly id?: string | undefined };
 
 // @FollowsBlueprint repository-projection
 const ENTRY_PROJECTION = {
@@ -56,6 +56,7 @@ type EntryUpdateEncoded = Partial<EntryInsertEncoded>;
 
 function encodeEntryInsert(values: EntryInsertShape): EntryInsertEncoded {
   return {
+    id: values.id,
     setlistId: values.setlistId,
     songId: values.songId,
     position: values.position,
@@ -155,6 +156,18 @@ export async function listEntryPositionsWithin(
     .select({ id: setlistEntryTable.id, position: setlistEntryTable.position })
     .from(setlistEntryTable)
     .where(eq(setlistEntryTable.setlistId, setlistId));
+}
+
+export async function listEntriesByIdsWithin(
+  executor: DatabaseExecutor,
+  entryIds: readonly string[],
+): Promise<SetlistEntryRow[]> {
+  if (entryIds.length === 0) return [];
+  const rows = await executor
+    .select(ENTRY_PROJECTION)
+    .from(setlistEntryTable)
+    .where(inArray(setlistEntryTable.id, [...entryIds]));
+  return rows.map((row) => rowToEntry(row));
 }
 
 export async function insertEntryWithin(

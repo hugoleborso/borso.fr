@@ -5,18 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
-import { composeClassName } from '../../components/atoms/class-name.utils';
-import { PINNED_HEADER_CLASS } from '../../components/molecules/PageHeader';
+import { PinnedHeader } from '../../components/molecules/PinnedHeader';
 import { Sheet } from '../../components/molecules/Sheet';
 import { VoteCountdown } from '../../components/molecules/VoteCountdown';
 import { AudienceVoteList } from '../../components/organisms/AudienceVoteList';
 import { SuggestSongField } from '../../components/organisms/SuggestSongField';
 import { useBallot, useConcertVoteState, useLiveConcert } from '../../lib/queries/audience.queries';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { resolveShortAddress } from './live-concert.core';
 
 function VoteShell({ children }: { readonly children: JSX.Element }): JSX.Element {
   return (
-    <main className="min-h-dvh bg-paper px-4 py-8 sm:px-8 sm:py-12">
+    <main className="min-h-(--screen-height) bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8 sm:px-8 sm:pt-[calc(3rem+var(--top-inset))] sm:pb-12">
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">{children}</div>
     </main>
   );
@@ -26,7 +26,7 @@ function LiveConcertGate(): JSX.Element {
   const { t } = useTranslation();
   const live = useLiveConcert(true);
   const resolution = resolveShortAddress({
-    isResolving: live.isPending,
+    isResolving: selectReadOutcome([live]) === 'loading',
     liveSessionId: live.data?.sessionId,
   });
   if (resolution.kind === 'redirect') return <Navigate to={resolution.path} replace />;
@@ -40,7 +40,9 @@ function LiveConcertGate(): JSX.Element {
   return (
     <VoteShell>
       <Card className="flex flex-col gap-3">
-        <p className="text-ink m-0">{t('audience.noConcertLive')}</p>
+        {live.data === undefined ? null : (
+          <p className="text-ink m-0">{t('audience.noConcertLive')}</p>
+        )}
         <Button icon="refresh" variant="secondary" onClick={() => void live.refetch()}>
           {t('audience.refresh')}
         </Button>
@@ -61,13 +63,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
   return (
     <VoteShell>
       <div className="flex flex-col gap-6">
-        <header
-          data-page-header
-          className={composeClassName(
-            PINNED_HEADER_CLASS,
-            'sticky -mx-4 -mt-[calc(0.5rem+env(safe-area-inset-top))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0',
-          )}
-        >
+        <PinnedHeader className="sticky header-scrolls-away:static -mx-4 -mt-[calc(0.5rem+var(--top-inset))] mb-0 flex flex-col gap-1 sm:-mx-9 sm:mb-0 lg:mb-0">
           <span className="text-label font-medium uppercase tracking-[0.16em] text-ink-soft">
             {t('audience.pageCrumb')}
           </span>
@@ -87,7 +83,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
               />
             </div>
           ) : null}
-        </header>
+        </PinnedHeader>
 
         {isRoundOpen ? (
           <AudienceVoteList
@@ -99,7 +95,9 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
           />
         ) : (
           <Card className="flex flex-col gap-3">
-            <p className="text-ink m-0">{t('audience.noRoundOpen')}</p>
+            {voteState.data === undefined ? null : (
+              <p className="text-ink m-0">{t('audience.noRoundOpen')}</p>
+            )}
             <Button icon="refresh" variant="secondary" onClick={() => void voteState.refetch()}>
               {t('audience.refresh')}
             </Button>

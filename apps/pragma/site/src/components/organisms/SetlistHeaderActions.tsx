@@ -4,6 +4,7 @@ import type { SetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSetlist, useRenameSetlist } from '../../lib/queries/setlists.queries';
 import { useSetVoteStatus } from '../../lib/queries/voting.queries';
@@ -46,7 +47,10 @@ export function SetlistHeaderActions({
   const voteActionByStatus = {
     voting: goToVote,
     locked: () =>
-      setVoteStatus.mutate({ status: 'voting', targetSongCount: null }, { onSuccess: goToVote }),
+      followSaving(setVoteStatus.mutateAsync({ status: 'voting', targetSongCount: null }), {
+        onSaved: goToVote,
+        onError: () => undefined,
+      }),
   } as const satisfies Readonly<Record<SetlistStatus, () => void>>;
   const [draftName, setDraftName] = useState<string | null>(null);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
@@ -59,7 +63,11 @@ export function SetlistHeaderActions({
 
   const confirmDeletion = (): void => {
     setIsConfirmingDeletion(false);
-    deleteSetlist.mutate({ setlistId }, { onSuccess: onDeleted });
+    followSaving(deleteSetlist.mutateAsync({ setlistId }), {
+      onSaved: onDeleted,
+      onError: () => undefined,
+      asker: 'page',
+    });
   };
 
   return (
@@ -119,33 +127,12 @@ export function SetlistHeaderActions({
             aria-label={t('setlist.rename.label')}
             className="flex-1 min-w-0"
           />
-          <Button
-            icon="check"
-            variant="secondary"
-            onClick={saveName}
-            disabled={renameSetlist.isPending}
-          >
+          <Button icon="check" variant="secondary" onClick={saveName}>
             {t('setlist.rename.save')}
           </Button>
           <IconButton icon="close" label={t('common.cancel')} onClick={() => setDraftName(null)} />
         </div>
       )}
-
-      {renameSetlist.isError ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('setlist.failure.rename')}
-        </p>
-      ) : null}
-      {setVoteStatus.isError ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('setlist.failure.openVote')}
-        </p>
-      ) : null}
-      {deleteSetlist.isError ? (
-        <p className="text-danger text-meta" role="alert">
-          {t('setlist.failure.delete')}
-        </p>
-      ) : null}
 
       {isConfirmingDeletion ? (
         <ConfirmDialog

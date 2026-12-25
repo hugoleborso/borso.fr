@@ -53,7 +53,6 @@ const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medi
 const FIELDS_CLASS =
   'flex flex-col gap-4.5 [@media(height<32rem)]:grid [@media(height<32rem)]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
 const FIELD_GROUP_CLASS = 'flex min-w-0 flex-col gap-2.5';
-const SAVE_FAILED_KEY: ParseKeys = 'gear.saveFailed';
 const REFUSAL_KEY: Readonly<Record<GearLabelRefusal, ParseKeys>> = {
   empty: 'gear.refusal.empty',
   'too-long': 'gear.refusal.tooLong',
@@ -106,15 +105,11 @@ export function GearItemSheet({
       const refusal = selectGearLabelRefusal(value.label);
       setMessageKey(refusal === null ? null : REFUSAL_KEY[refusal]);
       if (refusal !== null) return;
-      try {
-        await onSave({
-          label: value.label.trim(),
-          holding: readGearHoldingChoice(value.holderChoice),
-          stageObject: readChannelChoice(value.channelChoice, draft.stageObject),
-        });
-      } catch {
-        setMessageKey(SAVE_FAILED_KEY);
-      }
+      await onSave({
+        label: value.label.trim(),
+        holding: readGearHoldingChoice(value.holderChoice),
+        stageObject: readChannelChoice(value.channelChoice, draft.stageObject),
+      });
     },
   });
   const deleteItem = async (remove: () => Promise<void>): Promise<void> => {
@@ -122,7 +117,6 @@ export function GearItemSheet({
     try {
       await remove();
     } catch {
-      setMessageKey(SAVE_FAILED_KEY);
       setIsDeleting(false);
     }
   };
@@ -136,7 +130,7 @@ export function GearItemSheet({
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => undefined);
       }}
       footer={
         <>

@@ -85,17 +85,7 @@ export function selectImprovementDeletionEffect(
   return selectedImprovementId === deletedImprovementId ? 'clear-form' : 'keep-form';
 }
 
-export type WriteFailureStatus = number | null;
-
-const UNKNOWN_ERROR_MESSAGE_KEY: ParseKeys = 'improvements.errorUnknown';
-
-const ERROR_MESSAGE_KEY_BY_STATUS = new Map<WriteFailureStatus, ParseKeys>([
-  [400, 'improvements.errorRefused'],
-  [401, 'improvements.errorSignedOut'],
-  [404, 'improvements.errorGone'],
-]);
-
-// @FollowsBlueprint core-label-key
-export function selectErrorMessageKey(status: WriteFailureStatus): ParseKeys {
-  return ERROR_MESSAGE_KEY_BY_STATUS.get(status) ?? UNKNOWN_ERROR_MESSAGE_KEY;
+// @FollowsBlueprint core-projection
+export function formatFilterLabel(label: string, count: number | null): string {
+  return count === null ? label : `${label} (${count})`;
 }

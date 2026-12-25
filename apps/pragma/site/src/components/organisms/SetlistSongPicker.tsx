@@ -1,11 +1,14 @@
 /** @Feature setlists */
 
+import { indexRows } from '../../lib/found-row.utils';
+import { dropFailure } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
 import { debounce } from '../../lib/debounce.utils';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';
-import { selectSongSaveRefusal } from '../../lib/queries/song-save-refusal.core';
+import { selectTakenTrack } from '../../lib/queries/song-save-refusal.core';
 import {
   type ExternalSongHit,
   useCreateSong,
@@ -14,15 +17,15 @@ import {
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
+import { AddSongsRowList } from './AddSongsRowList';
 import { AddSongsSearchBar } from './AddSongsSearchBar';
-import { PickableSongRow } from '../molecules/PickableSongRow';
 import { SectionTabs } from '../molecules/SectionTabs';
 import { SongSearchHits } from '../molecules/SongSearchHits';
 import { Sheet } from '../molecules/Sheet';
+import { FailureSentence } from '../molecules/FailureSentence';
 import type { SongStatus } from '@domain/song-status.core';
 import {
   type AddSongsFilter,
-  type AddSongsRow,
   addPick,
   buildAddSongsRows,
   DEFAULT_ADD_SONGS_FILTER,
@@ -31,6 +34,8 @@ import {
   togglePick,
 } from './add-songs.core';
 import { SetlistSourcesPanel } from './SetlistSourcesPanel';
+import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface PickerSong {
   readonly id: string;
@@ -45,6 +50,7 @@ export interface SetlistSongPickerProps {
   readonly setlistId: string;
   readonly setlistName: string;
   readonly songs: readonly PickerSong[];
+  readonly areSongsRead: boolean;
   readonly setlistSongIds: readonly string[];
   readonly onClose: () => void;
   readonly onAdded?: () => void;
@@ -61,12 +67,6 @@ const NO_PICKED_SETLIST: readonly string[] = [];
 
 const NEW_SONG_STATUS: SongStatus = 'idea';
 const SEARCH_DEBOUNCE_MS = 400;
-const POSITION_DIGITS = 2;
-
-type PickerFailureKey =
-  | 'setlist.failure.addSongs'
-  | 'setlist.addSongsCreateFailed'
-  | 'setlist.addSongsServiceUnavailable';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistSongPicker(props: SetlistSongPickerProps): JSX.Element | null {
@@ -78,6 +78,7 @@ function SetlistSongPickerContent({
   setlistId,
   setlistName,
   songs,
+  areSongsRead,
   setlistSongIds,
   onClose,
   onAdded = onClose,
@@ -87,15 +88,14 @@ function SetlistSongPickerContent({
   const [query, setQuery] = useState('');
   const [searchedTitle, setSearchedTitle] = useState('');
   const [filter, setFilter] = useState<AddSongsFilter>(DEFAULT_ADD_SONGS_FILTER);
-  const [failureKey, setFailureKey] = useState<PickerFailureKey | null>(null);
   const [source, setSource] = useState<PickerSource>('catalogue');
   const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_PICKED_SETLIST);
-  const songsById = useMemo(
-    () => Object.fromEntries(songs.map((song) => [song.id, song])),
-    [songs],
-  );
+  const songsById = useMemo(() => indexRows(songs), [songs]);
   const createSong = useCreateSong();
+  const [isCreatingSong, setIsCreatingSong] = useState(false);
   const addEntries = useAddSetlistEntries();
+  const identifyCreation = useIdentifyCreation();
+  const batch = useNewRecordId();
   const publishSearchedTitle = useMemo(
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
@@ -123,35 +123,29 @@ function SetlistSongPickerContent({
     rowCount: rows.length,
     isSearchingService,
   });
-  const describeRow = (row: AddSongsRow<PickerSong>): string =>
-    row.positionInSetlist === null
-      ? row.song.artist
-      : t('setlist.addSongsAlreadyIn', {
-          position: String(row.positionInSetlist).padStart(POSITION_DIGITS, '0'),
-        });
-  const isBusy = createSong.isPending || addEntries.isPending;
-  const shownFailureKey =
-    failureKey ??
-    (isSearchingService && search.error !== null ? 'setlist.addSongsServiceUnavailable' : null);
+  const isBusy = isCreatingSong || addEntries.isPending;
+  const isServiceUnavailable = isSearchingService && search.error !== null;
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
     publishSearchedTitle(nextQuery.trim());
   };
 
-  const checkCreatedSong = async (input: Parameters<typeof createSong.mutateAsync>[0]) => {
-    setFailureKey(null);
+  const checkCreatedSong = async (
+    fields: Omit<Parameters<typeof createSong.mutateAsync>[0], 'id'>,
+  ) => {
+    const song = identifyCreation(fields);
+    setIsCreatingSong(true);
     try {
-      const created = await createSong.mutateAsync(input);
-      draft.revise((picked) => addPick(picked, created.song.id));
+      await whenAnsweredOrKept(createSong.mutateAsync(song));
+      draft.revise((picked) => addPick(picked, song.id));
     } catch (error) {
-      const refusal = selectSongSaveRefusal(error);
-      if (refusal.takenTrack === null) {
-        setFailureKey('setlist.addSongsCreateFailed');
-        return;
-      }
-      const takenSongId = refusal.takenTrack.songId;
-      draft.revise((picked) => addPick(picked, takenSongId));
+      const takenTrack = selectTakenTrack(error);
+      if (takenTrack === null) return;
+      dropFailure(error);
+      draft.revise((picked) => addPick(picked, takenTrack.songId));
+    } finally {
+      setIsCreatingSong(false);
     }
   };
 
@@ -169,26 +163,21 @@ function SetlistSongPickerContent({
   };
 
   const addPickedSongs = (): void => {
-    setFailureKey(null);
     const pickCount = draft.pickedSongIds.length;
-    addEntries.mutate(
-      {
+    followSaving(
+      addEntries.mutateAsync({
+        id: batch.id,
         setlistId,
-        appends: draft.pickedSongIds.map((songId) => ({
-          songId,
-          temporaryId: crypto.randomUUID(),
-        })),
-      },
+        songIds: draft.pickedSongIds,
+      }),
       {
-        onSuccess: () => {
+        onSavedAnywhere: () => {
           recordProductEvent('setlist_songs_added', { count: pickCount });
           draft.discard();
-          onAdded();
+          batch.renew();
         },
-        onError: () => {
-          reportSetlistBatchAddFailed(setlistId);
-          setFailureKey('setlist.failure.addSongs');
-        },
+        onSaved: onAdded,
+        onError: () => reportSetlistBatchAddFailed(setlistId),
       },
     );
   };
@@ -206,27 +195,15 @@ function SetlistSongPickerContent({
       ),
       body: (
         <>
-          <ul className="m-0 flex list-none flex-col p-0">
-            {rows.map((row) => (
-              <li key={row.song.id}>
-                <PickableSongRow
-                  title={row.song.title}
-                  detail={describeRow(row)}
-                  deezerAlbumId={row.song.deezerAlbumId}
-                  pickNumber={row.pickNumber}
-                  isAlreadyIn={row.positionInSetlist !== null}
-                  isDisabled={isBusy}
-                  onToggle={() => {
-                    draft.revise((picked) => togglePick(picked, row.song.id));
-                    changeQuery('');
-                  }}
-                />
-              </li>
-            ))}
-            {emptyMessageKey === null ? null : (
-              <li className="px-1 py-4 text-meta text-ink-soft">{t(emptyMessageKey)}</li>
-            )}
-          </ul>
+          <AddSongsRowList
+            rows={rows}
+            emptyMessageKey={areSongsRead ? emptyMessageKey : null}
+            isDisabled={isBusy}
+            onToggle={(songId) => {
+              draft.revise((picked) => togglePick(picked, songId));
+              changeQuery('');
+            }}
+          />
           {isSearchingService ? (
             <SongSearchHits
               typedTitle={query.trim()}
@@ -268,7 +245,6 @@ function SetlistSongPickerContent({
       title={t('setlist.addSongsTitle', { name: setlistName })}
       label={t('setlist.addSongsTitle', { name: setlistName })}
       onClose={onClose}
-      failure={shownFailureKey === null ? null : t(shownFailureKey)}
       subheader={
         <div className="flex flex-col gap-2">
           <SectionTabs
@@ -295,6 +271,11 @@ function SetlistSongPickerContent({
         </Button>
       }
     >
+      {isServiceUnavailable ? (
+        <FailureSentence error={search.error} className="mb-2 rounded-md bg-danger-soft px-3 py-2">
+          {t('setlist.addSongsServiceUnavailable')}
+        </FailureSentence>
+      ) : null}
       {shownSource.body}
     </Sheet>
   );

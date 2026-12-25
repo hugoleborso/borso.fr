@@ -1,6 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { deferred } from '../../lib/queries/queries.test-utils';
 import { pressEscapeInSheet, tapSheetScrim } from '../molecules/sheet.test-utils';
 import { TaskForm, type TaskFormValues } from './TaskForm';
 
@@ -35,7 +37,6 @@ function renderTaskForm(
     <TaskForm
       draftKey={draftKey}
       values={values}
-      failure={null}
       isEditing={draftKey !== 'new'}
       members={members}
       songs={SONGS}
@@ -81,6 +82,22 @@ describe('the task sheet links', () => {
       (option) => option.textContent,
     );
     expect(options).toEqual(['No song', 'Psycho Killer', 'Runaway Sun']);
+  });
+
+  it('offers no song and no session field while their lists are unread', () => {
+    render(
+      <TaskForm
+        draftKey="task-unread"
+        values={{ ...BLANK, songId: 'song-cover' }}
+        isEditing
+        members={[]}
+        songs={undefined}
+        sessions={undefined}
+        onSubmit={async () => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(document.body.textContent).not.toMatch(/No song|No session/);
   });
 
   it('puts the linked song and the linked session on one row', () => {
@@ -147,6 +164,48 @@ describe('a task sheet draft', () => {
     first.unmount();
     renderTaskForm('new');
     expect(readTitle()).toBe('');
+  });
+
+  it('keeps what is typed while the save is on its way, closed before or after the answer', async () => {
+    for (const isClosedFirst of [true, false]) {
+      const saving = deferred<undefined>();
+      const key = `task-typed-${String(isClosedFirst)}`;
+      const first = renderTaskForm(key, { ...BLANK, title: 'Server title' });
+      first.onSubmit.mockReturnValueOnce(saving.promise);
+      typeTitle('Sent');
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(first.onSubmit).toHaveBeenCalled());
+      typeTitle('Sent, and more');
+      if (isClosedFirst) closeByEscape();
+      await act(async () => {
+        saving.resolve(undefined);
+        await saving.promise;
+      });
+      if (!isClosedFirst) closeByEscape();
+      first.unmount();
+      renderTaskForm(key, { ...BLANK, title: 'Sent' });
+      expect(readTitle()).toBe('Sent, and more');
+      cleanup();
+    }
+  });
+
+  it('keeps a choice made during the save when the sheet closes by itself', async () => {
+    const saving = deferred<undefined>();
+    const first = renderTaskForm('task-choice', { ...BLANK, title: 'Server title' });
+    first.onSubmit.mockReturnValueOnce(saving.promise);
+    typeTitle('Sent');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(first.onSubmit).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'in progress' }));
+    first.unmount();
+    await act(async () => {
+      saving.resolve(undefined);
+      await saving.promise;
+    });
+    renderTaskForm('task-choice');
+    expect(screen.getByRole('button', { name: 'in progress' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   it('belongs to one task: an edited task closed does not fill another one', () => {

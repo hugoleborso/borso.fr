@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -109,11 +112,16 @@ vi.mock('../../lib/queries/members.queries', () => ({
 }));
 
 vi.mock('../../lib/queries/transitions.queries', () => ({
-  useTransitionComment: (songAId: string, songBId: string) => ({
-    data:
-      songAId === 'song-1' && songBId === 'song-2'
-        ? { comment: { songAId, songBId, comment: 'Tom swaps to the bass while the drums vamp' } }
-        : null,
+  useTransitionCommentsList: () => ({
+    data: {
+      comments: [
+        {
+          songAId: 'song-1',
+          songBId: 'song-2',
+          comment: 'Tom swaps to the bass while the drums vamp',
+        },
+      ],
+    },
   }),
 }));
 
@@ -260,12 +268,14 @@ describe('SetlistScenePage', () => {
   function renderScene(): void {
     act(() => {
       root.render(
-        <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
-          <Routes>
-            <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
-            <Route path="/setlists/:setlistId" element={<p>editor</p>} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
+            <Routes>
+              <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
+              <Route path="/setlists/:setlistId" element={<p>editor</p>} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
     });
   }
@@ -292,7 +302,7 @@ describe('SetlistScenePage', () => {
 
   it('keeps its header below the status bar of a phone with a notch', () => {
     expect(container.querySelector('dialog header')?.className).toContain(
-      'pt-[calc(1rem+env(safe-area-inset-top))]',
+      'pt-[calc(1rem+var(--top-inset))]',
     );
   });
 
@@ -512,11 +522,13 @@ describe('SetlistScenePage with an empty set', () => {
     root = createRoot(container);
     act(() => {
       root.render(
-        <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
-          <Routes>
-            <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
+            <Routes>
+              <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
     });
   });
@@ -543,11 +555,13 @@ describe('SetlistScenePage with no setlist in hand', () => {
     root = createRoot(container);
     act(() => {
       root.render(
-        <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
-          <Routes>
-            <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <MemoryRouter initialEntries={['/setlists/set-1/scene']}>
+            <Routes>
+              <Route path="/setlists/:setlistId/scene" element={<SetlistScenePage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
     });
   }
@@ -558,13 +572,11 @@ describe('SetlistScenePage with no setlist in hand', () => {
     setlistReads.length = 0;
   });
 
-  it('says the page cannot be loaded, not that the setlist is gone, when the read is paused offline', () => {
+  it('offers the way back, never that the setlist is gone, when the read is paused offline', () => {
     renderScene({ data: undefined, isLoading: false, error: null });
 
-    expect(container.querySelector('[role=alert]')?.textContent).toBe(
-      'This page could not be loaded. Check the connection, then try again.',
-    );
-    expect(container.textContent).not.toContain('This setlist no longer exists.');
+    expect(container.querySelector('a[href="/setlists"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('This setlist cannot be found.');
   });
 
   it('says the setlist is gone when the API answered 404', () => {
@@ -574,6 +586,6 @@ describe('SetlistScenePage with no setlist in hand', () => {
       error: new ApiError(404, 'setlist 404', null),
     });
 
-    expect(container.textContent).toContain('This setlist no longer exists.');
+    expect(container.textContent).toContain('This setlist cannot be found.');
   });
 });

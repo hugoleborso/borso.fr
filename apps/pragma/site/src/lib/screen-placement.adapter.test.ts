@@ -1,9 +1,7 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type BreachReporter,
-  SETTLE_DELAY_MS,
-  watchScreenPlacement,
-} from './screen-placement.adapter';
+import { type BreachReporter, watchScreenPlacement } from './screen-placement.adapter';
+import { SETTLE_DELAY_MS } from './screen-placement.core';
 
 const SCREEN_HEIGHT = 800;
 const KEYBOARD_TOP = 500;
@@ -81,11 +79,31 @@ describe('watchScreenPlacement', () => {
     mountTabBar(744, 800);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
+    area.height = KEYBOARD_TOP;
     area.offsetTop = 60;
     area.dispatchEvent(new Event('scroll'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-    expect(report).toHaveBeenCalledWith('tab-bar-off-visible-bottom', expect.anything());
+    expect(report).toHaveBeenCalledWith(
+      'tab-bar-off-visible-bottom',
+      expect.objectContaining({ visible: { top: 60, bottom: KEYBOARD_TOP + 60 } }),
+    );
+  });
+
+  it.each([
+    ['a page bouncing past its bottom', 38, SCREEN_HEIGHT],
+    ['a page bouncing past its top', -64, SCREEN_HEIGHT],
+    ['a negative visible height', 186, -136],
+  ])('reports nothing from %s', (_measurement, offsetTop, height) => {
+    const area = visibleArea(SCREEN_HEIGHT);
+    mountTabBar(744, 800);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+
+    Object.assign(area, { offsetTop, height });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
   });
 
   it('reports nothing while the tab bar rests on the visible bottom', () => {

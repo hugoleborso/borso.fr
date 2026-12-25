@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -71,11 +74,13 @@ describe('SongScenePage', () => {
   function renderScene(): void {
     act(() => {
       root.render(
-        <MemoryRouter initialEntries={['/catalog/song-1/scene']}>
-          <Routes>
-            <Route path="/catalog/:songId/scene" element={<SongScenePage />} />
-          </Routes>
-        </MemoryRouter>,
+        <QueryClientProvider client={createIsolatedQueryClient()}>
+          <MemoryRouter initialEntries={['/catalog/song-1/scene']}>
+            <Routes>
+              <Route path="/catalog/:songId/scene" element={<SongScenePage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
     });
   }
@@ -109,7 +114,7 @@ describe('SongScenePage', () => {
   it('keeps its header below the status bar of a phone with a notch', () => {
     expect(container.querySelector('dialog h2')?.textContent).toBe('Take Five');
     expect(container.querySelector('dialog header')?.className).toContain(
-      'pt-[calc(1rem+env(safe-area-inset-top))]',
+      'pt-[calc(1rem+var(--top-inset))]',
     );
   });
 

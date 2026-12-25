@@ -1,6 +1,6 @@
 /** @Feature setlist-voting */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
 import { setlistKeys } from './setlists.queries';
 import { applyScoreToBoard, type VoteBoard } from './voting.utils';
@@ -101,6 +101,33 @@ export function useClosingProposal(setlistId: string, isEnabled: boolean) {
   });
 }
 
+interface VoteStatusContext {
+  readonly board: VoteBoard | undefined;
+}
+
+async function showVoteStatus(
+  queryClient: QueryClient,
+  setlistId: string,
+  change: Partial<Pick<VoteBoard, 'status' | 'targetSongCount'>>,
+): Promise<VoteStatusContext> {
+  const boardKey = votingKeys.board(setlistId);
+  await queryClient.cancelQueries({ queryKey: boardKey });
+  const board = queryClient.getQueryData<VoteBoard>(boardKey);
+  if (board !== undefined)
+    writeKeepingStaleness<VoteBoard>(queryClient, boardKey, { ...board, ...change });
+  return { board };
+}
+
+function restoreVoteStatus(
+  queryClient: QueryClient,
+  setlistId: string,
+  context: VoteStatusContext | undefined,
+): void {
+  if (context?.board === undefined) return;
+  writeKeepingStaleness<VoteBoard>(queryClient, votingKeys.board(setlistId), context.board);
+}
+
+// @FollowsBlueprint query-optimistic-mutation
 export function useSetVoteStatus(setlistId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -115,6 +142,13 @@ export function useSetVoteStatus(setlistId: string) {
       await throwOnFailure(response, 'vote-status');
       return await response.json();
     },
+    scope: VOTING_WRITE_SCOPE,
+    onMutate: ({ status, targetSongCount }) =>
+      showVoteStatus(queryClient, setlistId, {
+        status,
+        ...(targetSongCount === null ? {} : { targetSongCount }),
+      }),
+    onError: (_error, _variables, context) => restoreVoteStatus(queryClient, setlistId, context),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: votingKeys.board(setlistId) }),
@@ -124,6 +158,7 @@ export function useSetVoteStatus(setlistId: string) {
   });
 }
 
+// @FollowsBlueprint query-optimistic-mutation
 export function useCloseVote(setlistId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -135,6 +170,9 @@ export function useCloseVote(setlistId: string) {
       await throwOnFailure(response, 'close');
       return await response.json();
     },
+    scope: VOTING_WRITE_SCOPE,
+    onMutate: () => showVoteStatus(queryClient, setlistId, { status: 'locked' }),
+    onError: (_error, _variables, context) => restoreVoteStatus(queryClient, setlistId, context),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: votingKeys.all }),

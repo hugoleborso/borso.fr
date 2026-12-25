@@ -2,6 +2,8 @@
 
 import type { JSX } from 'react';
 import { useMemo } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
@@ -11,7 +13,6 @@ import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSong } from '../../lib/queries/songs.queries';
 import { selectCompositionOfSong } from '../compos/compositions-page.core';
-import { selectMissingSongMessageKey } from './missing-song.core';
 import { buildSongLineupRows } from './song-lineup.core';
 import { readSongPageTab, SONG_VIEW_TAB_PARAM, type SongPageTab } from './song-view-tab.core';
 import { useTakeSelection } from './take-selection.hook';
@@ -46,8 +47,6 @@ export function SongDetailPage(): JSX.Element {
     () => instrumentsQuery.data?.instruments ?? NO_ROWS,
     [instrumentsQuery.data],
   );
-  const isLoading = songQuery.isLoading || membersQuery.isLoading || instrumentsQuery.isLoading;
-  const hasSideLoadFailed = (membersQuery.error ?? instrumentsQuery.error) !== null;
 
   const lineupRows = useMemo(
     () => buildSongLineupRows(song?.defaultLineup ?? {}, members, instruments),
@@ -55,11 +54,12 @@ export function SongDetailPage(): JSX.Element {
   );
 
   const linkingComposition = selectCompositionOfSong(
+    // eslint-disable-next-line borso/no-default-on-unread-data -- the sketch link is drawn when found, no sentence says there is none
     compositionsQuery.data?.compositions ?? NO_ROWS,
     songId ?? '',
   );
 
-  if (isLoading) {
+  if (selectReadOutcome([songQuery]) === 'loading') {
     return (
       <p className="px-4 sm:px-9 py-4 sm:py-7 text-ink-soft italic text-meta">
         {t('common.loading')}
@@ -69,7 +69,8 @@ export function SongDetailPage(): JSX.Element {
   if (song === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSongMessageKey(songQuery.error))}
+        message={sayWhenGone(songQuery.error, t('catalog.songNotFound'))}
+        error={songQuery.error}
         backTo="/catalog"
         backLabel={t('catalog.backToCatalog')}
       />
@@ -82,7 +83,7 @@ export function SongDetailPage(): JSX.Element {
       members={members}
       instruments={instruments}
       lineupRows={lineupRows}
-      hasSideLoadFailed={hasSideLoadFailed}
+      isLineupRead={membersQuery.data !== undefined && instrumentsQuery.data !== undefined}
       selectedTakeId={selectedTakeId}
       onSelectTake={selectTake}
       tab={tab}

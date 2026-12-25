@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Point } from '@site/lib/board/board-geometry.core';
 import type { Bounds } from '@site/lib/board/board-layout.core';
 import { act } from 'react';

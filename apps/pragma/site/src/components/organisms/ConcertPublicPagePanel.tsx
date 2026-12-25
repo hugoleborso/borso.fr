@@ -17,7 +17,7 @@ import {
   type PosterRefusalKey,
   PRIZE_LABEL_MAX_LENGTH,
   PUBLIC_MESSAGE_MAX_LENGTH,
-  selectPublicPageSaveErrorKey,
+  PosterRefusal,
 } from '../../routes/concerts/concert-public-page.core';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -29,6 +29,7 @@ import { PreviewImage } from '../atoms/PreviewImage';
 import { Textarea } from '../atoms/Textarea';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { SegmentedChoice } from '../molecules/SegmentedChoice';
 import { VisitorQrCodeAction } from './VisitorQrCodeAction';
 
@@ -59,17 +60,11 @@ interface AnnouncementValues {
 interface AnnouncementFormProps {
   readonly initialValues: AnnouncementValues;
   readonly isSaving: boolean;
-  readonly failure: string | null;
   readonly onSave: (values: AnnouncementValues) => void;
 }
 
 // @FollowsBlueprint route-form
-function AnnouncementForm({
-  initialValues,
-  isSaving,
-  failure,
-  onSave,
-}: AnnouncementFormProps): JSX.Element {
+function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: initialValues,
@@ -134,11 +129,6 @@ function AnnouncementForm({
             </Button>
           )}
         </form.Subscribe>
-        {failure === null ? null : (
-          <p className="m-0 min-w-0 text-label text-danger" role="alert">
-            {failure}
-          </p>
-        )}
       </div>
     </form>
   );
@@ -150,19 +140,16 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   const announcement = useConcertAnnouncement(sessionId);
   const save = useSaveConcertAnnouncement();
   const [part, setPart] = useState<PublicPagePart>('poster');
-  const [posterRefusal, setPosterRefusal] = useState<PosterRefusalKey | null>(null);
+  const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
+  const posterRefusal =
+    fileRefusal ?? (save.error instanceof PosterRefusal ? save.error.refusalKey : null);
   const posterUrl = announcement.data?.posterUrl ?? null;
-  const saveErrorKey = selectPublicPageSaveErrorKey(save.error);
-  const saveFailure = saveErrorKey === null ? null : t(saveErrorKey);
-  const isAnnouncementShown = part === 'announcement';
-  const announcementFailure = isAnnouncementShown ? saveFailure : null;
-  const posterFailure = isAnnouncementShown ? null : saveFailure;
 
   const choosePoster = (files: FileList | null): void => {
     const file = files?.[0];
     if (file === undefined) return;
     const refusalKey = findPosterFileRefusal(file.type, file.size);
-    setPosterRefusal(refusalKey);
+    setFileRefusal(refusalKey);
     if (refusalKey !== null) return;
     save.mutate({ sessionId, poster: file });
   };
@@ -171,7 +158,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
 
   const removePoster = (): void => {
     setIsConfirmingPosterRemoval(false);
-    setPosterRefusal(null);
+    setFileRefusal(null);
     save.mutate({ sessionId, poster: null });
   };
 
@@ -241,16 +228,9 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               </div>
             </div>
             {posterRefusal === null ? null : (
-              <p className="m-0 text-meta text-danger" role="alert">
-                {t(posterRefusal)}
-              </p>
+              <FailureSentence error={save.error}>{t(posterRefusal)}</FailureSentence>
             )}
           </Card>
-          {posterFailure === null ? null : (
-            <p className="m-0 text-meta text-danger" role="alert">
-              {posterFailure}
-            </p>
-          )}
         </div>
       </div>
 
@@ -269,7 +249,6 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 message: announcement.data.message ?? '',
               }}
               isSaving={save.isPending}
-              failure={announcementFailure}
               onSave={saveAnnouncement}
             />
           )}

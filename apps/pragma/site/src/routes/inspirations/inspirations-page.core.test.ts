@@ -63,12 +63,9 @@ describe('the refused deletion', () => {
     ).toEqual({ key: 'inspirations.refusal.inUse', sketchTitles: 'New 7, New 8' });
   });
 
-  it('says when another member deleted it first, or when the reason is unknown', () => {
-    expect(selectDeletionRefusalMessage({ kind: 'inspiration-not-found' }).key).toBe(
-      'inspirations.refusal.notFound',
-    );
-    expect(selectDeletionRefusalMessage({ kind: 'unknown' })).toEqual({
-      key: 'inspirations.refusal.unknown',
+  it('says when another member deleted it first', () => {
+    expect(selectDeletionRefusalMessage({ kind: 'inspiration-not-found' })).toEqual({
+      key: 'inspirations.refusal.notFound',
       sketchTitles: '',
     });
   });

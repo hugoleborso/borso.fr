@@ -3,12 +3,13 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { Button } from '../../components/atoms/Button';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { CreateSetlistDialog } from '../../components/organisms/CreateSetlistDialog';
 import { SetlistCatalogList } from '../../components/organisms/SetlistCatalogList';
-import { ApiError } from '../../lib/api.client';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
@@ -40,28 +41,17 @@ export function SetlistsPage(): JSX.Element {
     [setlistsQuery.data, sessionsQuery.data],
   );
 
-  const isLoading = setlistsQuery.isLoading || sessionsQuery.isLoading;
-  const error =
-    setlistsQuery.error instanceof ApiError
-      ? setlistsQuery.error.message
-      : sessionsQuery.error instanceof ApiError
-        ? sessionsQuery.error.message
-        : null;
+  const outcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
+  const isListShown = outcome === 'read' || rows.length > 0;
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader title={t('setlist.title')} />
 
-      {error === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {error}
-        </p>
-      )}
-      {isLoading ? (
-        <p className="text-ink-soft italic text-meta">{t('common.loading')}</p>
-      ) : (
-        <SetlistCatalogList rows={rows} />
-      )}
+      <ReadStatus outcome={outcome} />
+      {isListShown ? (
+        <SetlistCatalogList rows={rows} areSessionsRead={sessionsQuery.data !== undefined} />
+      ) : null}
 
       {isCreating ? (
         <CreateSetlistDialog

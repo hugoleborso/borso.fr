@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -17,6 +18,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { SessionGearPage } from './SessionGearPage';
 
 const scene = vi.hoisted(() => ({
@@ -93,6 +95,7 @@ function BackGesture(): JSX.Element {
 function renderAt(entry: string): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={['/sessions', entry]} initialIndex={1}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
@@ -282,7 +285,7 @@ describe('the stage of the gear page in full screen', () => {
     answer.resolve(jsonResponse({ error: 'boom' }, 500));
     const stageAgain = await screen.findByRole('dialog', { name: 'Stage in 3D' });
     expect(within(stageAgain).getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
-    expect(await within(sheet).findByRole('alert')).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'SM58');
   });
 
@@ -300,7 +303,7 @@ describe('the stage of the gear page in full screen', () => {
     const stage = await screen.findByRole('dialog', { name: 'Stage in 3D' });
     expect(within(stage).getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
     answer.resolve(jsonResponse({ error: 'boom' }, 500));
-    expect(await within(sheet).findByRole('alert')).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Stage in 3D' })).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'SM58');

@@ -4,6 +4,7 @@ import {
   hasMovedBeyondTolerance,
   LONG_PRESS_DELAY_MS,
   type PointerPoint,
+  type SwipeDirection,
   selectCommittedSwipe,
   selectSwipeOffset,
 } from './press-gesture.core';
@@ -47,7 +48,10 @@ export function usePressGesture({
 }: PressGestureOptions): PressGesture {
   const swipeDirections = { right: onSwipeRight !== undefined, left: onSwipeLeft !== undefined };
   const isSwipeOffered = swipeDirections.right || swipeDirections.left;
-  const swipeHandlers = { right: onSwipeRight, left: onSwipeLeft };
+  const swipeHandlers = new Map<SwipeDirection | null, (() => void) | undefined>([
+    ['right', onSwipeRight],
+    ['left', onSwipeLeft],
+  ]);
   const startRef = useRef<PointerPoint | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasMovedRef = useRef(false);
@@ -88,8 +92,7 @@ export function usePressGesture({
         if (isSwipeOffered) setSwipeOffset(selectSwipeOffset(start, current, swipeDirections));
       },
       onPointerUp: () => {
-        const committed = selectCommittedSwipe(swipeOffset);
-        const swipe = committed === null ? undefined : swipeHandlers[committed];
+        const swipe = swipeHandlers.get(selectCommittedSwipe(swipeOffset));
         if (swipe !== undefined) fire(swipe);
         else if (hasMovedRef.current) swallowTrailingClick();
         reset();

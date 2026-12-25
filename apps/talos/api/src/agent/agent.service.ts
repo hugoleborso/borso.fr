@@ -2,12 +2,15 @@ import { TalosError } from '../helpers/errors/talos-error.types';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
 import { applyChanges, type ChangeCaller } from '../memory/memory-changes.service';
 import type { ChangeRequest } from '../memory/memory-changes.schema';
+import type { ExportCursor } from '../memory/memory-export.core';
 import { readMemoryPage } from '../memory/memory-page.service';
 import {
   composeMemoryContext,
   exportMemory,
   lintMemory,
+  openMemoryConnection,
   readMemoryDocument,
+  readMemoryExportPage,
   readMemoryState,
   readMemoryStatus,
   readNeighbours,
@@ -18,10 +21,7 @@ import {
 import { AGENT_TOKEN_NAMES, type AgentTokenName, selectAgentTokenName } from './agent-token.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
-// @FollowsBlueprint service-orchestration
-export async function authorizeAgent(
-  authorizationHeader: string | undefined,
-): Promise<AgentTokenName> {
+async function identifyAgent(authorizationHeader: string | undefined): Promise<AgentTokenName> {
   const configured = await Promise.all(
     AGENT_TOKEN_NAMES.map(async (name) => ({
       name,
@@ -31,6 +31,17 @@ export async function authorizeAgent(
   const tokenName = selectAgentTokenName(authorizationHeader ?? '', configured);
   if (tokenName === null) throw new TalosError('invalid-agent-token');
   addWideEventFields({ 'agent.token_name': tokenName });
+  return tokenName;
+}
+
+// @FollowsBlueprint service-orchestration
+export async function authorizeAgent(
+  authorizationHeader: string | undefined,
+): Promise<AgentTokenName> {
+  const [tokenName] = await Promise.all([
+    identifyAgent(authorizationHeader),
+    openMemoryConnection(),
+  ]);
   return tokenName;
 }
 
@@ -59,6 +70,10 @@ export async function lintAgentMemory() {
 
 export async function exportAgentMemory() {
   return await exportMemory(new Date());
+}
+
+export async function readAgentExportPage(cursor: ExportCursor) {
+  return await readMemoryExportPage(cursor, new Date());
 }
 
 export async function searchAgentMemory(query: string, limit: number) {

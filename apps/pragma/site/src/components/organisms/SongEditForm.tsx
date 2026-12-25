@@ -33,7 +33,7 @@ import {
   toggleLineupInstrument,
 } from '../../routes/catalog/song-edit-page.core';
 import { SongEditHeader } from './SongEditHeader';
-import type { SongSaveRefusal } from '../../lib/queries/song-save-refusal.core';
+import type { TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
 
 interface SongEditFormProps {
   readonly isNew: boolean;
@@ -47,7 +47,7 @@ interface SongEditFormProps {
   readonly onDelete: () => void;
   readonly newLinkUrl: string;
   readonly setNewLinkUrl: (value: string) => void;
-  readonly refusal: SongSaveRefusal;
+  readonly takenTrack: TakenDeezerTrack | null;
 }
 
 const SONG_EDIT_FORM_ID = 'song-edit-form';
@@ -66,7 +66,7 @@ export function SongEditForm({
   onDelete,
   newLinkUrl,
   setNewLinkUrl,
-  refusal,
+  takenTrack,
 }: SongEditFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
@@ -291,7 +291,7 @@ export function SongEditForm({
             isSaveDisabled={!canSubmit || isSubmitting}
             section={section}
             onSectionChange={onSectionChange}
-            refusal={refusal}
+            takenTrack={takenTrack}
           />
         )}
       </form.Subscribe>

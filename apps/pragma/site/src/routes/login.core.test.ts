@@ -1,10 +1,10 @@
+import { ApiError } from '../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_POST_LOGIN_PATH,
-  selectRecoverErrorMessageKey,
-  selectLoginErrorMessageKey,
   selectPostLoginPath,
-  UNKNOWN_LOGIN_ERROR_KEY,
+  selectRecoveryRefusalKey,
+  selectSignInRefusalKey,
 } from './login.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -28,37 +28,34 @@ describe('selectPostLoginPath', () => {
   });
 });
 
-describe('selectLoginErrorMessageKey', () => {
-  it('names the three failures the sign-in flow plans for', () => {
-    expect(selectLoginErrorMessageKey(429)).toBe('auth.rateLimited');
-    expect(selectLoginErrorMessageKey(401)).toBe('auth.invalidPassword');
-    expect(selectLoginErrorMessageKey(503)).toBe('auth.notBootstrapped');
+const UNPLANNED = [null, new Error('offline'), new ApiError(500, 'login 500', null)];
+
+describe('selectSignInRefusalKey', () => {
+  it.each([
+    [429, 'auth.rateLimited'],
+    [401, 'auth.invalidPassword'],
+    [503, 'auth.notBootstrapped'],
+  ])('names the failure the sign-in flow plans for on a %i', (status, key) => {
+    const refusal = new ApiError(status, 'login', null);
+    expect(selectSignInRefusalKey(refusal)).toBe(key);
   });
 
-  it('falls back to the unknown message for any other status', () => {
-    expect(selectLoginErrorMessageKey(500)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
-    expect(selectLoginErrorMessageKey(200)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
-  });
-
-  it('reads a failure with no status at all as unknown', () => {
-    expect(selectLoginErrorMessageKey(null)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
+  it.each(UNPLANNED)('has no words of its own for %s', (error) => {
+    expect(selectSignInRefusalKey(error)).toBeNull();
   });
 });
 
-describe('selectRecoverErrorMessageKey', () => {
-  it('names the three failures the recovery flow plans for', () => {
-    expect(selectRecoverErrorMessageKey(429)).toBe('auth.recoveryRateLimited');
-    expect(selectRecoverErrorMessageKey(401)).toBe('auth.invalidRecovery');
-    expect(selectRecoverErrorMessageKey(503)).toBe('auth.notBootstrapped');
+describe('selectRecoveryRefusalKey', () => {
+  it.each([
+    [429, 'auth.recoveryRateLimited'],
+    [401, 'auth.invalidRecovery'],
+    [503, 'auth.notBootstrapped'],
+  ])('names the failure the recovery flow plans for on a %i', (status, key) => {
+    const refusal = new ApiError(status, 'recover', null);
+    expect(selectRecoveryRefusalKey(refusal)).toBe(key);
   });
 
-  it('says an hour where the sign-in copy says a few minutes', () => {
-    expect(selectRecoverErrorMessageKey(429)).not.toBe(selectLoginErrorMessageKey(429));
-  });
-
-  it('reads every other status as unknown', () => {
-    expect(selectRecoverErrorMessageKey(500)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
-    expect(selectRecoverErrorMessageKey(200)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
-    expect(selectRecoverErrorMessageKey(null)).toBe(UNKNOWN_LOGIN_ERROR_KEY);
+  it.each(UNPLANNED)('leaves %s to the notice', (error) => {
+    expect(selectRecoveryRefusalKey(error)).toBeNull();
   });
 });

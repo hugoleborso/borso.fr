@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { FlameWeekDay } from '@domain/practice-flame.core';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';

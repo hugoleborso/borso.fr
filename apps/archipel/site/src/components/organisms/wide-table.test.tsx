@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Action } from '@domain/action.types';
 import { makeCitiesMain, withCitiesSeat } from '@domain/cities/cities-fixture.test-utils';
 import { buildSeatView } from '@domain/views/seat-view.core';

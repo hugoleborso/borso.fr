@@ -1,10 +1,14 @@
 /** @Feature setlists */
 
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { isSetlistVoting, resolveSetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
+import { sayWhenGone } from '../../lib/missing-record.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -13,7 +17,6 @@ import { SetlistHeaderActions } from '../../components/organisms/SetlistHeaderAc
 import { SetlistViewTabs } from '../../components/molecules/SetlistViewTabs';
 import { VoteInProgressBanner } from '../../components/molecules/VoteInProgressBanner';
 import { formatSessionDate } from '../../lib/formatters.utils';
-import { useNavigateTo } from '../../lib/navigation.hook';
 import { MEMBER_FILTER_PARAM } from '../../lib/next-concert.core';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
@@ -33,7 +36,6 @@ import {
   selectSetlistView,
   type SetlistView,
 } from './setlist-view.core';
-import { selectMissingSetlistMessageKey } from './missing-setlist.core';
 
 const NO_ROWS: readonly never[] = [];
 const LINE_SEPARATOR = ' · ';
@@ -58,24 +60,23 @@ export function SetlistEditorPage(): JSX.Element {
 
 function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const navigateTo = useNavigateTo();
+  const returnTo = useReturnTo();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const setlistQuery = useSetlist(setlistId);
   const entriesQuery = useSetlistEntries(setlistId);
   const songsQuery = useSongsList();
   const signedInMember = useSignedInMember();
-  const sessions = useSetlistSessions(setlistId);
+  const sessions = useSetlistSessions(setlistId) ?? NO_ROWS;
   const [searchParams, setSearchParams] = useSearchParams();
   const setlist = setlistQuery.data?.setlist ?? null;
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
 
-  const songsById = useMemo(
-    () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
-    [songsQuery.data],
-  );
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const header = buildSetlistHeader({
     sessions,
-    durationsInSeconds: setlistEntries.map((entry) => songsById[entry.songId]?.durationSeconds),
+    durationsInSeconds: setlistEntries.map(
+      (entry) => findKnown(songsById, entry.songId)?.durationSeconds,
+    ),
     now: new Date(nowEpochMs),
   });
   const viewChoice = selectSetlistView({
@@ -99,7 +100,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   };
   const copyFeedback = copyOrder.feedback;
 
-  if (setlistQuery.isLoading) {
+  if (selectReadOutcome([setlistQuery]) === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -110,7 +111,8 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   if (setlist === null) {
     return (
       <NotFoundNotice
-        message={t(selectMissingSetlistMessageKey(setlistQuery.error))}
+        message={sayWhenGone(setlistQuery.error, t('setlist.notFound'))}
+        error={setlistQuery.error}
         backTo="/setlists"
         backLabel={t('setlist.title')}
       />
@@ -130,7 +132,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const parentLabel = parent === null ? null : parentParts.join(LINE_SEPARATOR);
   const summaryLine = joinSummaryItems([
     ...parentParts,
-    t('setlist.songCount', { count: header.songCount }),
+    entriesQuery.data === undefined ? null : t('setlist.songCount', { count: header.songCount }),
     header.total === null
       ? null
       : t(TOTAL_DURATION_KEY[header.total.kind], {
@@ -154,7 +156,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
             status={resolveSetlistStatus(setlist.status)}
             isConcert={sessions.some((session) => session.kind === 'concert')}
             onCopyOrder={copyOrder.copy}
-            onDeleted={() => navigateTo('/setlists')}
+            onDeleted={() => returnTo('/setlists')}
           />
         }
       >

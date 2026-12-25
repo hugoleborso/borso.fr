@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   useReorderSetlist,
@@ -53,17 +54,13 @@ describe('useRestoreSetlistEntry', () => {
     stub = null;
   });
 
-  it('puts the entry back with its note and lineup, then moves it to its old place', async () => {
+  it('puts the entry back at its old place with its note and lineup, in one request', async () => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
       entries: [makeEntry('a', 0), makeEntry('c', 1)],
     });
     const created = deferred<Response>();
-    stub = stubFetch(async (request) =>
-      request.method === 'POST'
-        ? created.promise
-        : jsonResponse({ id: SETLIST_ID, entryIds: ['a', 'new', 'c'] }),
-    );
+    stub = stubFetch(async () => created.promise);
     const slot = createMutateSlot<RestoreMutate>();
     const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
 
@@ -73,11 +70,13 @@ describe('useRestoreSetlistEntry', () => {
     await flushMicrotasks();
     expect(readOrder(queryClient)).toEqual(['a', 'removed', 'c']);
 
-    created.resolve(jsonResponse({ entry: { ...makeEntry('new', 2, 'slow down') } }, 201));
+    created.resolve(jsonResponse({ entry: { ...makeEntry('removed', 1, 'slow down') } }, 201));
     await flushMicrotasks();
 
-    const [post, reorder] = stub.calls;
-    expect(await post?.clone().json()).toEqual({
+    expect(stub.calls).toHaveLength(1);
+    expect(await stub.calls[0]?.clone().json()).toEqual({
+      id: 'removed',
+      index: 1,
       songId: 'song-removed',
       energy: 3,
       keyOverride: 'Am',
@@ -85,46 +84,7 @@ describe('useRestoreSetlistEntry', () => {
       notes: 'slow down',
       lineupOverride: { member: ['guitar'] },
     });
-    expect(reorder?.method).toBe('PUT');
-    expect(await reorder?.clone().json()).toEqual({ entryIds: ['a', 'new', 'c'] });
-    expect(readOrder(queryClient)).toEqual(['a', 'new', 'c']);
-    tree.unmount();
-  });
-
-  it('sends no reorder when the entry was the last one', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
-      entries: [makeEntry('a', 0)],
-    });
-    stub = stubFetch(async () => jsonResponse({ entry: makeEntry('new', 1) }, 201));
-    const slot = createMutateSlot<RestoreMutate>();
-    const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
-
-    await slot.read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 1 });
-    await flushMicrotasks();
-
-    expect(stub.calls).toHaveLength(1);
-    expect(readOrder(queryClient)).toEqual(['a', 'new']);
-    tree.unmount();
-  });
-
-  it('leaves the entry at the end when the reorder is refused', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
-      entries: [makeEntry('a', 0), makeEntry('c', 1)],
-    });
-    stub = stubFetch(async (request) =>
-      request.method === 'POST'
-        ? jsonResponse({ entry: makeEntry('new', 2) }, 201)
-        : jsonResponse({ error: 'reorder-stale' }, 409),
-    );
-    const slot = createMutateSlot<RestoreMutate>();
-    const tree = mountWithClient(queryClient, <ProbeRestore sink={slot.sink} />);
-
-    await slot.read()({ setlistId: SETLIST_ID, entry: REMOVED, index: 0 });
-    await flushMicrotasks();
-
-    expect(readOrder(queryClient)).toEqual(['a', 'c', 'new']);
+    expect(readOrder(queryClient)).toEqual(['a', 'removed', 'c']);
     tree.unmount();
   });
 

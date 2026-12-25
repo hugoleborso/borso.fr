@@ -3,15 +3,19 @@
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { followSaving } from '../../lib/outbox-saving.setup';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Sheet } from '../molecules/Sheet';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { useTransitionDraft } from '../../lib/transition-draft.store';
 import {
   useSaveTransitionComment,
-  useTransitionComment,
+  useTransitionCommentsList,
 } from '../../lib/queries/transitions.queries';
+import { findTransitionNote } from '../../lib/queries/transitions.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 
 const TRANSITION_NOTE_ROWS = 3;
 
@@ -32,36 +36,38 @@ export function TransitionCommentModal({
   onClose,
 }: TransitionCommentModalProps): JSX.Element {
   const { t } = useTranslation();
-  const existing = useTransitionComment(songAId, songBId);
+  const notes = useTransitionCommentsList();
   const save = useSaveTransitionComment();
   const kept = useTransitionDraft(songAId, songBId);
 
-  const draft = kept.text ?? existing.data?.comment.comment ?? '';
+  const saved =
+    notes.data === undefined ? null : findTransitionNote(notes.data.comments, songAId, songBId);
+  const draft = kept.text ?? saved;
 
   const saveComment = (): void => {
-    save.mutate(
-      { a: songAId, b: songBId, comment: draft },
-      {
-        onSuccess: () => {
-          recordProductEvent('transition_comment_saved');
-          kept.discard();
-          onClose();
-        },
+    if (draft === null) return;
+    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
+      onSavedAnywhere: () => {
+        recordProductEvent('transition_comment_saved');
+        kept.forgetSent(draft);
       },
-    );
+      onSaved: onClose,
+      onError: () => undefined,
+    });
   };
-
-  const loadFailure = existing.isError ? t('common.loadFailed') : null;
-  const failure = save.isError ? t('gear.writeFailed') : loadFailure;
 
   return (
     <Sheet
       title={t('setlist.transitionCommentTitle')}
       label={t('setlist.transitionCommentTitle')}
       onClose={onClose}
-      failure={failure}
       footer={
-        <Button icon="check" variant="primary" onClick={saveComment} disabled={save.isPending}>
+        <Button
+          icon="check"
+          variant="primary"
+          onClick={saveComment}
+          disabled={draft === null || save.isPending}
+        >
           {t('common.save')}
         </Button>
       }
@@ -70,19 +76,19 @@ export function TransitionCommentModal({
         <p className="m-0 mb-4 text-meta text-ink-soft">
           {songATitle} <span className="text-ink-faint">▸</span> {songBTitle}
         </p>
-        {existing.isLoading ? (
-          <p className="m-0 mb-2 text-meta text-ink-soft">{t('common.loading')}</p>
-        ) : null}
-        <AutoGrowTextarea
-          size="md"
-          value={draft}
-          onChange={(event) => kept.keep(event.target.value)}
-          readOnly={existing.isLoading}
-          aria-label={t('setlist.transitionCommentTitle')}
-          rows={TRANSITION_NOTE_ROWS}
-          maxLength={TRANSITION_COMMENT_MAX_LENGTH}
-          className="font-display italic"
-        />
+        {draft === null ? (
+          <ReadStatus outcome={selectReadOutcome([notes])} />
+        ) : (
+          <AutoGrowTextarea
+            size="md"
+            value={draft}
+            onChange={(event) => kept.keep(event.target.value)}
+            aria-label={t('setlist.transitionCommentTitle')}
+            rows={TRANSITION_NOTE_ROWS}
+            maxLength={TRANSITION_COMMENT_MAX_LENGTH}
+            className="font-display italic"
+          />
+        )}
       </div>
     </Sheet>
   );

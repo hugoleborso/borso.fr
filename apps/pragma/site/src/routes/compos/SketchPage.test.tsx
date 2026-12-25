@@ -1,14 +1,18 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { sketchKeys } from '../../lib/queries/sketches.queries';
 import { SketchPage } from './SketchPage';
 
 const COMPOSITION_ID = '11111111-1111-4111-8111-111111111111';
@@ -42,10 +46,12 @@ function answerApi(songId: string | null, catalogueStatus: number) {
   };
 }
 
-function renderSketchPage(): ReturnType<typeof createIsolatedQueryClient> {
-  const queryClient = createIsolatedQueryClient();
+function renderSketchPage(
+  queryClient = createIsolatedQueryClient(),
+): ReturnType<typeof createIsolatedQueryClient> {
   render(
     <QueryClientProvider client={queryClient}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
         <Routes>
           <Route path="/compos/:compositionId/sketch" element={<SketchPage />} />
@@ -54,6 +60,12 @@ function renderSketchPage(): ReturnType<typeof createIsolatedQueryClient> {
     </QueryClientProvider>,
   );
   return queryClient;
+}
+
+class SilentPlayer {
+  destroy(): void {
+    return undefined;
+  }
 }
 
 // @FollowsBlueprint test-component-render
@@ -90,7 +102,7 @@ describe('the sketch page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add to catalogue' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The composition was not added to the catalogue. Try again.',
+      'The change could not be saved. Try again.',
     );
     expect(screen.getByRole('button', { name: 'Add to catalogue' })).toHaveProperty(
       'disabled',
@@ -98,7 +110,7 @@ describe('the sketch page', () => {
     );
   });
 
-  it("drops the failure once another member's catalogue links the composition", async () => {
+  it("opens the song once another member's catalogue links the composition, after a failed add", async () => {
     let songId: string | null = null;
     stub = stubFetch((request) => answerApi(songId, SERVER_ERROR_STATUS)(request));
     const queryClient = renderSketchPage();
@@ -109,6 +121,68 @@ describe('the sketch page', () => {
     await queryClient.invalidateQueries();
 
     expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('places a new inspiration on its lane even when the member leaves before the server answers', async () => {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    vi.stubGlobal('YT', { Player: SilentPlayer });
+    const creation = deferred<Response>();
+    const clipPaths: string[] = [];
+    const lane = { id: 'lane-1', name: 'Voice', position: 0 };
+    stub = stubFetch(async (request) => {
+      const { pathname } = new URL(request.url);
+      if (request.method === 'GET') {
+        return pathname === `/api/sketches/${COMPOSITION_ID}`
+          ? jsonResponse({
+              sketch: { composition: compositionWith(null), lanes: [lane], clips: [] },
+            })
+          : answerApi(null, SERVER_ERROR_STATUS)(request);
+      }
+      if (pathname === '/api/inspirations') return await creation.promise;
+      clipPaths.push(pathname);
+      return jsonResponse({}, 201);
+    });
+    renderSketchPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a clip to Voice' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New inspiration' }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Naima' } });
+    fireEvent.change(screen.getByLabelText('YouTube link'), {
+      target: { value: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+    fireEvent.change(screen.getByLabelText(/^End/), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(stub?.calls.some((request) => request.method === 'POST')).toBe(true),
+    );
+    cleanup();
+    creation.resolve(jsonResponse({ inspiration: { id: 'inspiration-1' } }, 201));
+    await waitFor(() => expect(clipPaths).toHaveLength(1));
+    expect(clipPaths[0]).toContain('/clips');
+    vi.unstubAllGlobals();
+  });
+
+  describe('with no network', () => {
+    beforeEach(() => onlineManager.setOnline(false));
+    afterEach(() => onlineManager.setOnline(true));
+
+    it('opens a composition it holds, and says that the library of its clips could not be loaded', async () => {
+      const queryClient = createIsolatedQueryClient();
+      const clip = { id: 'clip-1', laneId: 'lane-1', inspirationId: 'unread', offsetSeconds: 0 };
+      queryClient.setQueryData(sketchKeys.detail(COMPOSITION_ID), {
+        sketch: { composition: compositionWith(null), lanes: [], clips: [clip] },
+      });
+      renderSketchPage(queryClient);
+      expect(screen.getByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The latest data could not be loaded. Check the connection.',
+      );
+    });
+
+    it('says the page could not be loaded, not that the composition is gone', async () => {
+      renderSketchPage();
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The latest data could not be loaded. Check the connection.',
+      );
+    });
   });
 });

@@ -1,9 +1,18 @@
+// @vitest-environment jsdom
+import { FailureNotice } from './FailureNotice';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import type { JSX } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
-import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
+import {
+  createIsolatedQueryClient,
+  deferred,
+  type FetchStub,
+  jsonResponse,
+  stubFetch,
+} from '../../lib/queries/queries.test-utils';
 import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { SetlistEntrySheet, type SetlistEntrySheetProps } from './SetlistEntrySheet';
@@ -54,7 +63,6 @@ function buildProps(overrides: Partial<SetlistEntrySheetProps> = {}): SetlistEnt
       { id: 'guitar', name: 'Guitar', icon: 'guitar', position: 2 },
     ],
     focus: 'info',
-    failure: null,
     signedInMember: { memberId: 'tom' },
     onSave: async () => ({}),
     onUpdate: () => undefined,
@@ -68,6 +76,7 @@ function buildProps(overrides: Partial<SetlistEntrySheetProps> = {}): SetlistEnt
 function renderSheet(props: SetlistEntrySheetProps): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter>
         <SetlistEntrySheet {...props} />
       </MemoryRouter>
@@ -77,8 +86,24 @@ function renderSheet(props: SetlistEntrySheetProps): void {
 
 // @FollowsBlueprint test-component-render
 describe('the entry sheet', () => {
+  let server: FetchStub | null = null;
+
+  function answerNotes(...answers: readonly Response[]): void {
+    const queued = [...answers];
+    server = stubFetch(async () => queued.shift() ?? jsonResponse({ entry: {} }));
+  }
+
+  async function readSentNotes(): Promise<readonly unknown[]> {
+    const writes = (server?.calls ?? []).filter((request) => request.method !== 'GET');
+    return await Promise.all(
+      writes.map(async (request): Promise<unknown> => await request.clone().json()),
+    );
+  }
+
   afterEach(() => {
     cleanup();
+    server?.restore();
+    server = null;
     vi.useRealTimers();
     vi.clearAllMocks();
   });
@@ -161,25 +186,22 @@ describe('the entry sheet', () => {
 
   it('saves the note after a pause and says so', async () => {
     vi.useFakeTimers();
-    const onSave = vi.fn(async () => ({}));
-    renderSheet(buildProps({ onSave }));
+    answerNotes();
+    renderSheet(buildProps());
     fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), {
       target: { value: 'Finir sur le refrain' },
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
     });
-    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { notes: 'Finir sur le refrain' });
+    expect(await readSentNotes()).toEqual([{ notes: 'Finir sur le refrain' }]);
     expect(screen.getByText('Saved')).toBeTruthy();
     expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith('entry_note_saved');
   });
 
   it('keeps the text, says Not saved and retries when a save fails', async () => {
-    const onSave = vi
-      .fn<SetlistEntrySheetProps['onSave']>()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue({});
-    renderSheet(buildProps({ onSave }));
+    answerNotes(jsonResponse({ error: 'invalid' }, 422));
+    renderSheet(buildProps());
     const notes = screen.getByRole('textbox', { name: 'Notes' });
     fireEvent.change(notes, { target: { value: 'Tempo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -188,21 +210,48 @@ describe('the entry sheet', () => {
     });
     expect(reportEntryNoteSaveFailed).toHaveBeenCalledWith('setlist-1');
     expect(screen.getByDisplayValue('Tempo')).toBe(notes);
+    expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => {
-      expect(onSave).toHaveBeenCalledTimes(2);
-    });
+    await screen.findByText('Saved');
+    expect(await readSentNotes()).toEqual([{ notes: 'Tempo' }, { notes: 'Tempo' }]);
   });
 
-  it('saves the full note when closed before the pause ends', () => {
-    const onSave = vi.fn(async () => ({}));
+  it('leaves the refusal of a note to the notice once the sheet is gone', async () => {
+    const answer = deferred<Response>();
+    server = stubFetch(() => answer.promise);
+    const client = createIsolatedQueryClient();
+    const showSheet = (isOpen: boolean): JSX.Element => (
+      <QueryClientProvider client={client}>
+        <FailureNotice />
+        <MemoryRouter>{isOpen ? <SetlistEntrySheet {...buildProps()} /> : null}</MemoryRouter>
+      </QueryClientProvider>
+    );
+    const view = render(showSheet(true));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), {
+      target: { value: 'Tempo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => {
+      expect(server?.calls.length).toBe(1);
+    });
+    view.rerender(showSheet(false));
+    answer.resolve(jsonResponse({ error: 'invalid' }, 422));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The change could not be saved. Try again.',
+    );
+  });
+
+  it('saves the full note when closed before the pause ends', async () => {
+    answerNotes();
     const onClose = vi.fn();
-    renderSheet(buildProps({ onSave, onClose }));
+    renderSheet(buildProps({ onClose }));
     const notes = screen.getByRole('textbox', { name: 'Notes' });
     fireEvent.change(notes, { target: { value: 'F' } });
     fireEvent.change(notes, { target: { value: 'Finir sur le refrain' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { notes: 'Finir sur le refrain' });
+    await waitFor(async () => {
+      expect(await readSentNotes()).toEqual([{ notes: 'Finir sur le refrain' }]);
+    });
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -216,6 +265,16 @@ describe('the entry sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onSave).toHaveBeenCalledWith('entry-1', { keyOverride: null });
     expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null });
+  });
+
+  it('sends a refused key once, though the sheet closes after it', async () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn(async () => await Promise.reject(new Error('refused')));
+    renderSheet(buildProps({ onSave }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: 'Dm' } });
+    await act(async () => await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { keyOverride: 'Dm' });
   });
 
   it('changes tonight’s lineup inline and resets it to the song’s lineup', () => {
@@ -271,19 +330,16 @@ describe('the entry sheet', () => {
       onUpdate,
       song: { ...buildProps().song, defaultLineup: {} },
     });
-    const view = render(
-      <MemoryRouter>
-        <SetlistEntrySheet {...props} />
-      </MemoryRouter>,
+    const client = createIsolatedQueryClient();
+    const showSheet = (song: SetlistEntrySheetProps['song']): JSX.Element => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <SetlistEntrySheet {...props} song={song} />
+        </MemoryRouter>
+      </QueryClientProvider>
     );
-    view.rerender(
-      <MemoryRouter>
-        <SetlistEntrySheet
-          {...props}
-          song={{ ...props.song, defaultLineup: { tom: ['bass'], lea: [] } }}
-        />
-      </MemoryRouter>,
-    );
+    const view = render(showSheet(props.song));
+    view.rerender(showSheet({ ...props.song, defaultLineup: { tom: ['bass'], lea: [] } }));
     const leaChips = screen.getByRole('group', { name: 'Léa — Instruments' });
     fireEvent.click(Array.from(leaChips.querySelectorAll('button'))[1] ?? leaChips);
     expect(onSaveSongLineup).toHaveBeenCalledWith({ tom: ['bass'], lea: ['guitar'] });
@@ -324,15 +380,17 @@ describe('the entry sheet', () => {
     expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null });
   });
 
-  it('records a take after saving, without opening a second sheet itself', () => {
-    const onSave = vi.fn(async () => ({}));
+  it('records a take after saving, without opening a second sheet itself', async () => {
+    answerNotes();
     const onRecordTake = vi.fn();
-    renderSheet(buildProps({ onSave, onRecordTake }));
+    renderSheet(buildProps({ onRecordTake }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), {
       target: { value: 'Tempo' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record a take' }));
-    expect(onSave).toHaveBeenCalledWith('entry-1', { notes: 'Tempo' });
+    await waitFor(async () => {
+      expect(await readSentNotes()).toEqual([{ notes: 'Tempo' }]);
+    });
     expect(onRecordTake).toHaveBeenCalledOnce();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });

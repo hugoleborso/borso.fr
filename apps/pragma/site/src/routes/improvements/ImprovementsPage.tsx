@@ -3,6 +3,8 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { Badge } from '../../components/atoms/Badge';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -19,7 +21,6 @@ import {
   ImprovementFormSheet,
   type ImprovementFormValues,
 } from '../../components/organisms/ImprovementFormSheet';
-import { ApiError } from '../../lib/api.client';
 import {
   type ImprovementRow,
   useCreateImprovement,
@@ -36,12 +37,12 @@ import {
   type ImprovementStatus,
   type StatusFilter,
   filterByStatus,
-  type WriteFailureStatus,
+  formatFilterLabel,
   readStatus,
-  selectErrorMessageKey,
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
 } from './improvements-page.core';
+import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedImprovement {
   readonly improvementId: string | null;
@@ -67,6 +68,7 @@ export function ImprovementsPage(): JSX.Element {
   const { t } = useTranslation();
   const list = useImprovementsList();
   const create = useCreateImprovement();
+  const newImprovement = useNewRecordId();
   const update = useUpdateImprovement();
   const remove = useDeleteImprovement();
   const vote = useVoteOnImprovement();
@@ -74,20 +76,19 @@ export function ImprovementsPage(): JSX.Element {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(DEFAULT_STATUS_FILTER);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
-  const saveImprovement = async (values: ImprovementFormValues): Promise<void> => {
-    const improvementId = edited?.improvementId ?? null;
-    if (improvementId === null) {
-      await create.mutateAsync(values);
-    } else {
-      await update.mutateAsync({ id: improvementId, ...values });
-    }
-    setEdited(null);
+  const openForm = (improvement: EditedImprovement): void => {
+    newImprovement.renew();
+    setEdited(improvement);
   };
 
-  const openForm = (next: EditedImprovement): void => {
-    create.reset();
-    update.reset();
-    setEdited(next);
+  const saveImprovement = async (values: ImprovementFormValues): Promise<void> => {
+    const improvementId = edited?.improvementId ?? null;
+    await whenSaved(
+      improvementId === null
+        ? lockFormDuring(create.mutateAsync({ id: newImprovement.id, ...values }))
+        : update.mutateAsync({ id: improvementId, ...values }),
+      () => setEdited(null),
+    );
   };
 
   const editImprovement = (row: ImprovementRow): void => {
@@ -116,44 +117,43 @@ export function ImprovementsPage(): JSX.Element {
 
   const improvements = list.data?.improvements ?? [];
   const visibleImprovements = filterByStatus(improvements, statusFilter);
-  const describeFailure = (error: unknown): string | null => {
-    if (error === null) return null;
-    const failureStatus: WriteFailureStatus = error instanceof ApiError ? error.status : null;
-    return t(selectErrorMessageKey(failureStatus));
-  };
-  const saveError = create.error ?? update.error;
-  const pageFailure =
-    edited === null ? describeFailure(list.error ?? saveError ?? remove.error ?? vote.error) : null;
+
+  const outcome = selectReadOutcome([list]);
+  const isLoading = outcome === 'loading';
+  const isRead = outcome === 'read';
+  const isKnownEmpty = isRead && visibleImprovements.length === 0;
+  const countOf = (filter: StatusFilter): number | null =>
+    isRead ? filterByStatus(improvements, filter).length : null;
 
   const filterOptions = [
     {
       value: OPEN_STATUSES,
       label: t('improvements.filterOpen'),
       icon: 'tasks' as const,
-      count: filterByStatus(improvements, OPEN_STATUSES).length,
+      count: countOf(OPEN_STATUSES),
     },
     {
       value: ALL_STATUSES,
       label: t('common.all'),
       icon: 'catalog' as const,
-      count: improvements.length,
+      count: countOf(ALL_STATUSES),
     },
     ...IMPROVEMENT_STATUSES.map((status) => ({
       value: status,
       label: t(selectStatusLabelKey(status)),
       icon: IMPROVEMENT_STATUS_ICON[status],
-      count: filterByStatus(improvements, status).length,
+      count: countOf(status),
     })),
   ];
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 pb-20 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
       <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('improvements.title')}>
         <div className="sm:hidden">
           <FilterMenu
             options={filterOptions.map((option) => ({
               value: option.value,
-              label: `${option.label} (${String(option.count)})`,
+              label: formatFilterLabel(option.label, option.count),
             }))}
             value={statusFilter}
             onChange={setStatusFilter}
@@ -166,16 +166,11 @@ export function ImprovementsPage(): JSX.Element {
           className="max-sm:hidden"
         />
       </PageHeader>
-      {pageFailure === null ? null : (
-        <p className="text-danger text-meta mb-3" role="alert">
-          {pageFailure}
-        </p>
-      )}
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
-        {list.isLoading ? (
+        {isLoading ? (
           <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
         ) : null}
-        {visibleImprovements.length === 0 && !list.isLoading ? (
+        {isKnownEmpty ? (
           <li className="text-ink-soft italic text-meta">{t('improvements.empty')}</li>
         ) : null}
         {visibleImprovements.map((row) => (
@@ -233,7 +228,6 @@ export function ImprovementsPage(): JSX.Element {
           isNew={edited.improvementId === null}
           initialValues={edited.values}
           onSave={saveImprovement}
-          failure={describeFailure(saveError)}
           onClose={() => setEdited(null)}
         />
       )}

@@ -23,6 +23,7 @@ describe('recovery.adapter', () => {
   describe('discardCachesAndReload', () => {
     it('deletes every cache and unregisters every worker before reloading', async () => {
       const reloadSpy = stubLocationReload();
+      const removeItem = vi.fn();
       const deleteCache = vi.fn().mockResolvedValue(true);
       vi.stubGlobal('caches', {
         keys: vi.fn().mockResolvedValue(['pragma-v3-shell', 'pragma-v3-data']),
@@ -38,8 +39,11 @@ describe('recovery.adapter', () => {
         },
       });
 
+      vi.stubGlobal('window', { localStorage: { removeItem } });
+
       await discardCachesAndReload();
 
+      expect(removeItem.mock.calls).toEqual([['pragma.query-cache']]);
       expect(deleteCache.mock.calls).toEqual([['pragma-v3-shell'], ['pragma-v3-data']]);
       expect(firstUnregister).toHaveBeenCalledTimes(1);
       expect(secondUnregister).toHaveBeenCalledTimes(1);

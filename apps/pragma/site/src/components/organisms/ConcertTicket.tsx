@@ -58,16 +58,16 @@ const POSTER_PART_CLASS =
 const STACKED_WIDTH_CLASS = {
   loading: {
     ticket:
-      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
-      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+      'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
+      'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
     poster: 'ticket-stacked:w-full',
   },
   loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
 } as const;
 const POSTER_IMAGE_CLASS =
   'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
-  'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))] ' +
-  'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'max-md:ticket-stacked:max-h-[calc(var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'md:ticket-stacked:max-h-[calc(var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))] ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
@@ -100,7 +100,7 @@ const LOOK_BY_LAYOUT = {
       'flex flex-col gap-3.5 bg-stage-bg px-5.5 pt-5.5 pb-3.5 text-stage-ink ' +
       OPENING_CLASS +
       ' ' +
-      'ticket-split:min-h-140 ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
+      'ticket-split:min-h-[calc(35rem-var(--failure-notice-height,0px))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
     dayRow:
       'flex items-center gap-4 ticket-split:flex-col ticket-split:items-start ticket-split:gap-6',
     day: 'text-ticket-day-hero ticket-split:text-ticket-day-giant',

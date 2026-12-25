@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -58,5 +59,12 @@ describe('StageItemCard', () => {
     expect(screen.getByRole('combobox')).toBeTruthy();
     expect(screen.getByRole('checkbox')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  it('does not say that nobody has an object whose holder it cannot name', () => {
+    renderCard({ ...LIGHTS, stageObject: 'lead-voice-mic', status: 'have', memberId: 'member-1' });
+    const holder = screen.getByRole<HTMLSelectElement>('combobox');
+    expect(holder.value).toBe('member-1');
+    expect(holder.selectedOptions[0]?.textContent).toBe('');
   });
 });

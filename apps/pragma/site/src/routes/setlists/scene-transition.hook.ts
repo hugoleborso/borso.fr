@@ -1,8 +1,10 @@
 /** @Feature setlists */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
 import { useMembersList } from '../../lib/queries/members.queries';
-import { useTransitionComment } from '../../lib/queries/transitions.queries';
+import { useTransitionCommentsList } from '../../lib/queries/transitions.queries';
+import { findTransitionNote } from '../../lib/queries/transitions.utils';
 import {
   buildSceneHeadline,
   type SceneEntryInput,
@@ -26,43 +28,47 @@ interface TransitionSongInput extends SceneSongInput {
 export interface SceneTransitionPreviewInput {
   readonly song: TransitionSongInput | undefined;
   readonly nextEntry: TransitionEntryInput | undefined;
-  readonly songsById: Readonly<Record<string, TransitionSongInput | undefined>>;
+  readonly songsById: RowsById<TransitionSongInput>;
   readonly currentLineup: Lineup;
-  readonly instruments: readonly SceneTransitionInstrumentInput[];
+  readonly instruments: readonly SceneTransitionInstrumentInput[] | undefined;
 }
 
 export interface SceneTransitionPreviewContent {
   readonly nextTitle: string;
   readonly nextTonality: string | null;
-  readonly transition: SceneTransition;
+  readonly transition: SceneTransition | null;
   readonly note: string;
 }
 
 const NO_MEMBERS: readonly never[] = [];
+const NO_COMMENTS: readonly never[] = [];
 
 // @FollowsBlueprint query-module
 export function useSceneTransitionPreview(
   input: SceneTransitionPreviewInput,
 ): SceneTransitionPreviewContent | null {
   const membersQuery = useMembersList();
-  const { song, nextEntry } = input;
-  const nextSong = nextEntry === undefined ? undefined : input.songsById[nextEntry.songId];
-  const commentQuery = useTransitionComment(
-    song?.id ?? '',
-    nextSong?.id ?? '',
-    song !== undefined && nextSong !== undefined,
-  );
+  const { song, nextEntry, instruments } = input;
+  const nextSong =
+    nextEntry === undefined ? undefined : findKnown(input.songsById, nextEntry.songId);
+  const commentsQuery = useTransitionCommentsList();
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, there is no next song without a next entry
   if (nextEntry === undefined || nextSong === undefined) return null;
   const headline = buildSceneHeadline(nextEntry, nextSong);
   return {
     nextTitle: nextSong.title,
     nextTonality: headline.tonalityLabel,
-    transition: buildSceneTransition({
-      currentLineup: input.currentLineup,
-      nextLineup: resolveLineup(nextSong.defaultLineup, nextEntry.lineupOverride ?? null),
-      members: membersQuery.data?.members ?? NO_MEMBERS,
-      instruments: input.instruments,
-    }),
-    note: commentQuery.data?.comment.comment ?? '',
+    transition:
+      instruments === undefined
+        ? null
+        : buildSceneTransition({
+            currentLineup: input.currentLineup,
+            nextLineup: resolveLineup(nextSong.defaultLineup, nextEntry.lineupOverride ?? null),
+            // eslint-disable-next-line borso/no-default-on-unread-data -- a transition draws the members it knows, and its risk is read from the lineups
+            members: membersQuery.data?.members ?? NO_MEMBERS,
+            instruments,
+          }),
+    // eslint-disable-next-line borso/no-default-on-unread-data -- an unread note is not drawn, and no sentence says there is none
+    note: findTransitionNote(commentsQuery.data?.comments ?? NO_COMMENTS, song?.id, nextSong.id),
   };
 }

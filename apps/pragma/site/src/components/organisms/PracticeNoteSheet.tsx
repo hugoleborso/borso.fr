@@ -1,14 +1,12 @@
 /** @Feature practice-mode */
 
-import { type JSX, useState } from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
-import { useLatestTextSave } from '../molecules/latest-text-save.hook';
-import { selectTextSaveDisplay } from '../molecules/latest-text-save.utils';
 import { SetlistEntryNotesField } from '../molecules/SetlistEntryNotesField';
 import { useSetlistEntryForm } from '../molecules/setlist-entry-form.hook';
 import { Sheet } from '../molecules/Sheet';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
+import { useEntryNoteSave } from './entry-note-save.hook';
 
 export interface PracticeNoteEntry {
   readonly id: string;
@@ -21,7 +19,6 @@ export interface PracticeNoteSheetProps {
   readonly setlistId: string;
   readonly entry: PracticeNoteEntry;
   readonly songTitle: string;
-  readonly onSaveNote: (text: string) => Promise<unknown>;
   readonly onClose: () => void;
 }
 
@@ -29,19 +26,15 @@ export interface PracticeNoteSheetProps {
 export function PracticeNoteSheet(props: PracticeNoteSheetProps): JSX.Element {
   const { t } = useTranslation();
   const { entry } = props;
-  const [hasTypedNote, setHasTypedNote] = useState(false);
   const form = useSetlistEntryForm({
     keyOverride: entry.keyOverride ?? '',
     capo: entry.capo === null ? '' : String(entry.capo),
     notes: entry.notes,
   });
-  const notesSave = useLatestTextSave({
+  const notesSave = useEntryNoteSave({
+    setlistId: props.setlistId,
+    entryId: entry.id,
     savedText: entry.notes,
-    save: (text) =>
-      props.onSaveNote(text).catch((error: unknown) => {
-        reportEntryNoteSaveFailed(props.setlistId);
-        throw error;
-      }),
   });
   const close = (): void => {
     notesSave.flush();
@@ -52,17 +45,11 @@ export function PracticeNoteSheet(props: PracticeNoteSheetProps): JSX.Element {
   return (
     <Sheet title={title} label={title} onClose={close}>
       <div className="flex flex-col gap-1">
-        <SetlistEntryNotesField
-          form={form}
-          isFocusedOnOpen
-          onType={(text) => {
-            setHasTypedNote(true);
-            notesSave.type(text);
-          }}
-        />
+        <SetlistEntryNotesField form={form} isFocusedOnOpen onType={notesSave.type} />
         <TextSaveStatus
-          display={selectTextSaveDisplay(notesSave.status, hasTypedNote)}
-          onRetry={notesSave.flush}
+          display={notesSave.display}
+          error={notesSave.error}
+          onRetry={notesSave.retry}
         />
       </div>
     </Sheet>

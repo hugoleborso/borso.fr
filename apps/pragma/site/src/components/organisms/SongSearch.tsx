@@ -2,12 +2,12 @@
 
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../lib/api.client';
 import { debounce } from '../../lib/debounce.utils';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
 
 const DEBOUNCE_MS = 1000;
@@ -37,9 +37,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
   const search = useSongSearch(debouncedQuery);
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
-  const error =
-    search.error instanceof ApiError ? search.error.message : search.error ? 'search-failed' : null;
-  const hasSearched = debouncedQuery.length > 0 && !isLoading && error === null;
+  const hasSearched = debouncedQuery.length > 0 && !isLoading && search.error === null;
 
   return (
     <div className={composeClassName('flex flex-col gap-2', className)}>
@@ -57,10 +55,8 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
         />
       </div>
       {isLoading ? <p className="text-meta text-ink-soft italic">{t('common.loading')}</p> : null}
-      {error === null ? null : (
-        <p className="text-meta text-danger" role="alert">
-          {error}
-        </p>
+      {search.error === null ? null : (
+        <FailureSentence error={search.error}>{t('common.searchFailed')}</FailureSentence>
       )}
       {hits.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 rounded-md border border-rule bg-leaf p-1">

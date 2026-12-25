@@ -21,3 +21,12 @@ export function clearDraft<TDraft>(drafts: SheetDrafts<TDraft>, key: string): Sh
   next.delete(key);
   return next;
 }
+
+export function settleDraft<TDraft>(
+  drafts: SheetDrafts<TDraft>,
+  key: string,
+  { sent, latest }: { readonly sent: TDraft; readonly latest: TDraft },
+): SheetDrafts<TDraft> {
+  if (takeDraft(drafts, key) !== sent) return drafts;
+  return latest === sent ? clearDraft(drafts, key) : putDraft(drafts, key, latest);
+}

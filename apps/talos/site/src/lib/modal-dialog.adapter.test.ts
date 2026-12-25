@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeAll, describe, expect, it } from 'vitest';
 import { markAsDialogInitialFocus, openAsModalDialog } from './modal-dialog.adapter';
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { makeFixtureView } from '@site/lib/game-cache.test-utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';

@@ -3,6 +3,10 @@
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { findKnown, indexRows } from '../../lib/found-row.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
+import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -14,7 +18,7 @@ import {
   useUpdateSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
 import type { MinimalSetlistEntry } from '../../lib/queries/setlists.utils';
-import { useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
+import { type SongRecord, useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useTransitionCommentsList } from '../../lib/queries/transitions.queries';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
@@ -30,7 +34,7 @@ import { type EntrySheetFocus, SetlistEntrySheet } from './SetlistEntrySheet';
 import { SetlistViewContent, type SetlistViewName } from './SetlistViewContent';
 import { SetlistSongPicker } from './SetlistSongPicker';
 import { useSetlistBreakActions } from './setlist-breaks.hook';
-import { indexById, toEntrySheetSong } from './setlist-editor.utils';
+import { toEntrySheetSong } from './setlist-editor.utils';
 import { describeHeldInstrumentsByEntryId, filterEntriesForMember } from './setlist-filter.core';
 import { TransitionCommentModal } from './TransitionCommentModal';
 import { buildTransitionViews, indexTransitionComments } from './transition-view.core';
@@ -52,7 +56,9 @@ interface TransitionPair {
 }
 
 interface OpenEntry {
-  readonly entryId: string;
+  readonly entry: MinimalSetlistEntry;
+  readonly song: SongRecord;
+  readonly position: number;
   readonly focus: EntrySheetFocus;
 }
 
@@ -65,14 +71,6 @@ interface RemovedEntry {
 
 const NO_ROWS: readonly never[] = [];
 const UNDO_WINDOW_MS = 6_000;
-
-type SetlistFailureKey =
-  | 'setlist.failure.load'
-  | 'setlist.failure.remove'
-  | 'setlist.failure.restore'
-  | 'setlist.failure.update'
-  | 'setlist.failure.songDefaults'
-  | 'setlist.failure.break';
 
 // @FollowsBlueprint organism-query-owning
 export function SetlistEditor({
@@ -97,7 +95,6 @@ export function SetlistEditor({
   const signedInMember = useSignedInMember();
 
   const [transitionEditing, setTransitionEditing] = useState<TransitionPair | null>(null);
-  const [failureKey, setFailureKey] = useState<SetlistFailureKey | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openEntry, setOpenEntry] = useState<OpenEntry | null>(null);
 
@@ -109,8 +106,8 @@ export function SetlistEditor({
   );
   const members = useMemo(() => membersQuery.data?.members ?? NO_ROWS, [membersQuery.data]);
 
-  const songsById = useMemo(() => indexById(songs), [songs]);
-  const membersById = useMemo(() => indexById(members), [members]);
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
+  const membersById = useMemo(() => indexRows(membersQuery.data?.members), [membersQuery.data]);
   const lineupMembers = useMemo(
     () => members.map((member) => ({ id: member.id, name: member.firstName, color: member.color })),
     [members],
@@ -121,15 +118,18 @@ export function SetlistEditor({
       buildTransitionViews({
         entries: setlistEntries,
         songsById,
-        instruments,
+        instruments: instrumentsQuery.data?.instruments,
         membersById,
-        instrumentsById: indexById(instruments),
+        instrumentsById: indexRows(instrumentsQuery.data?.instruments),
       }),
-    [setlistEntries, songsById, instruments, membersById],
+    [setlistEntries, songsById, instrumentsQuery.data, membersById],
   );
 
   const transitionNotesByPair = useMemo(
-    () => indexTransitionComments(commentsQuery.data?.comments ?? NO_ROWS),
+    () =>
+      commentsQuery.data === undefined
+        ? undefined
+        : indexTransitionComments(commentsQuery.data.comments),
     [commentsQuery.data],
   );
 
@@ -143,77 +143,78 @@ export function SetlistEditor({
     [filtered, instruments],
   );
   const lineupChangesByEntryId = useMemo(
-    () => indexLineupChangesTonight({ entries: setlistEntries, songsById, members, instruments }),
-    [setlistEntries, songsById, members, instruments],
+    () =>
+      indexLineupChangesTonight({
+        entries: setlistEntries,
+        songsById,
+        members,
+        instruments: instrumentsQuery.data?.instruments,
+      }),
+    [setlistEntries, songsById, members, instrumentsQuery.data],
   );
   const lineupGrid = useMemo(
     () => buildLineupGrid({ entries: setlistEntries, songsById, members, instruments }),
     [setlistEntries, songsById, members, instruments],
   );
 
-  const failWith = (key: SetlistFailureKey) => (): void => setFailureKey(key);
-  const breakActions = useSetlistBreakActions(setlistId, failWith('setlist.failure.break'));
-
-  const showEntry = (next: OpenEntry): void => {
-    setFailureKey(null);
-    setOpenEntry(next);
-  };
-
-  const saveSongLineup = (songId: string, defaultLineup: Record<string, string[]>): void => {
-    setFailureKey(null);
-    updateSong.mutate(
-      { id: songId, defaultLineup },
-      { onError: failWith('setlist.failure.songDefaults') },
-    );
-  };
+  const breakActions = useSetlistBreakActions(setlistId);
 
   const updateSetlistEntry = (entryId: string, patch: SetlistEntryPatch): void => {
-    setFailureKey(null);
-    updateEntry.mutate(
-      { setlistId, entryId, ...patch },
-      { onError: failWith('setlist.failure.update') },
-    );
+    updateEntry.mutate({ setlistId, entryId, ...patch });
   };
 
   const removeSetlistEntry = (entryId: string): void => {
     const index = setlistEntries.findIndex((entry) => entry.id === entryId);
     const entry = setlistEntries[index];
     if (entry === undefined) return;
-    const failRemoval = breakActions.withdrawSong(index, failWith('setlist.failure.remove'));
-    removeEntry.mutate({ setlistId, entryId }, { onError: failRemoval });
+    const undoBreaks = breakActions.withdrawSong(index);
+    removeEntry.mutate({ setlistId, entryId }, { onError: undoBreaks });
     const putBreaksBack = breakActions.rememberPlacement(index);
-    removal.present({ entry, index, title: songsById[entry.songId]?.title ?? '', putBreaksBack });
+    removal.present({
+      entry,
+      index,
+      title: findKnown(songsById, entry.songId)?.title ?? '',
+      putBreaksBack,
+    });
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {
     removal.withdraw();
-    restoreEntry.mutate(
-      { setlistId, entry: removed.entry, index: removed.index },
-      { onError: failWith('setlist.failure.restore'), onSuccess: removed.putBreaksBack },
+    followSaving(
+      restoreEntry.mutateAsync({ setlistId, entry: removed.entry, index: removed.index }),
+      {
+        onError: () => undefined,
+        onSaved: () => undefined,
+        onSavedAnywhere: removed.putBreaksBack,
+      },
     );
   };
 
-  const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<unknown> =>
-    updateEntry.mutateAsync({ setlistId, entryId, ...patch });
+  const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>
+    whenAnsweredOrKept(updateEntry.mutateAsync({ setlistId, entryId, ...patch }));
 
-  if (entriesQuery.isLoading) {
-    return <p className="text-meta text-ink-soft italic">{t('common.loading')}</p>;
-  }
+  const outcome = selectReadOutcome([entriesQuery, songsQuery]);
+  if (outcome !== 'read') return <ReadStatus outcome={outcome} />;
 
-  const displayFailureKey =
-    failureKey ?? (entriesQuery.error === null ? null : 'setlist.failure.load');
   const offeredRemoval = removal.offered;
-  const openedIndex =
-    openEntry === null ? -1 : setlistEntries.findIndex((entry) => entry.id === openEntry.entryId);
-  const openedEntry = setlistEntries[openedIndex];
-  const openedSong = openedEntry === undefined ? undefined : songsById[openedEntry.songId];
+  const findEntry = (entryId: string): Omit<OpenEntry, 'focus'> | null => {
+    const index = setlistEntries.findIndex(({ id }) => id === entryId);
+    const entry = setlistEntries[index];
+    const song = entry === undefined ? undefined : findKnown(songsById, entry.songId);
+    return entry === undefined || song === undefined ? null : { entry, song, position: index + 1 };
+  };
+  const openSheet = (entryId: string, focus: EntrySheetFocus): void => {
+    const found = findEntry(entryId);
+    if (found !== null) setOpenEntry({ ...found, focus });
+  };
+  const opened = openEntry === null ? null : (findEntry(openEntry.entry.id) ?? openEntry);
 
   const entriesList = (
     <SetlistEntriesList
       entries={setlistEntries}
       visibleEntries={filtered.visibleEntries}
       songsById={songsById}
-      transitionViews={transitionViews}
+      transitionViews={breakActions.listProps.breaks === undefined ? NO_ROWS : transitionViews}
       transitionNotesByPair={transitionNotesByPair}
       inFilteredMode={view === 'my-part'}
       heldInstrumentsByEntryId={heldInstrumentsByEntryId}
@@ -222,7 +223,7 @@ export function SetlistEditor({
       knownMemberIds={knownMemberIds}
       lineupChangesByEntryId={lineupChangesByEntryId}
       onAddSongs={() => setPickerOpen(true)}
-      onOpen={(entryId) => showEntry({ entryId, focus: 'info' })}
+      onOpen={(entryId) => openSheet(entryId, 'info')}
       onRemove={removeSetlistEntry}
       onOpenTransition={(songAId, songBId) => setTransitionEditing({ songAId, songBId })}
       {...breakActions.listProps}
@@ -231,18 +232,14 @@ export function SetlistEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      {displayFailureKey === null || openEntry !== null ? null : (
-        <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-meta text-danger" role="alert">
-          {t(displayFailureKey)}
-        </p>
-      )}
       <SetlistViewContent
         view={view}
         entriesList={entriesList}
         memberEntryIds={filtered.visibleEntries.map((entry) => entry.id)}
-        shownMember={shownMemberId === null ? undefined : membersById[shownMemberId]}
+        shownMember={shownMemberId === null ? undefined : findKnown(membersById, shownMemberId)}
         lineupGrid={lineupGrid}
-        onOpenLineupCell={(entryId) => showEntry({ entryId, focus: 'lineup' })}
+        lineupOutcome={selectReadOutcome([membersQuery, instrumentsQuery])}
+        onOpenLineupCell={(entryId) => openSheet(entryId, 'lineup')}
         onOpenMember={onSelectMember}
       />
       <BottomActions>
@@ -263,7 +260,7 @@ export function SetlistEditor({
           className="max-sm:px-3"
           onClick={() => setPickerOpen(true)}
         >
-          {t('setlist.addSongs')}
+          {t('setlist.addSongsBesideOrder')}
         </Button>
       </BottomActions>
       <SetlistSongPicker
@@ -271,6 +268,7 @@ export function SetlistEditor({
         setlistId={setlistId}
         setlistName={setlistName}
         songs={songs}
+        areSongsRead={songsQuery.data !== undefined}
         setlistSongIds={setlistEntries.map((entry) => entry.songId)}
         onClose={() => setPickerOpen(false)}
       />
@@ -278,18 +276,18 @@ export function SetlistEditor({
         <TransitionCommentModal
           songAId={transitionEditing.songAId}
           songBId={transitionEditing.songBId}
-          songATitle={songsById[transitionEditing.songAId]?.title ?? ''}
-          songBTitle={songsById[transitionEditing.songBId]?.title ?? ''}
+          songATitle={findKnown(songsById, transitionEditing.songAId)?.title ?? ''}
+          songBTitle={findKnown(songsById, transitionEditing.songBId)?.title ?? ''}
           onClose={() => setTransitionEditing(null)}
         />
       )}
-      {openEntry === null || openedEntry === undefined || openedSong === undefined ? null : (
+      {openEntry === null || opened === null ? null : (
         <SetlistEntrySheet
-          key={openedEntry.id}
+          key={opened.entry.id}
           setlistId={setlistId}
-          entry={openedEntry}
-          song={toEntrySheetSong(openedSong)}
-          position={openedIndex + 1}
+          entry={opened.entry}
+          song={toEntrySheetSong(opened.song)}
+          position={opened.position}
           songCount={setlistEntries.length}
           members={members}
           instruments={instruments}
@@ -297,13 +295,14 @@ export function SetlistEditor({
           signedInMember={signedInMember.data}
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
-          onSaveSongLineup={(lineup) => saveSongLineup(openedEntry.songId, lineup)}
-          failure={failureKey === null ? null : t(failureKey)}
+          onSaveSongLineup={(lineup) =>
+            updateSong.mutate({ id: opened.entry.songId, defaultLineup: lineup })
+          }
           onRecordTake={() => {
             setOpenEntry(null);
             void recording.start({
-              songId: openedEntry.songId,
-              songTitle: openedSong.title,
+              songId: opened.entry.songId,
+              songTitle: opened.song.title,
               sessionId: null,
             });
           }}

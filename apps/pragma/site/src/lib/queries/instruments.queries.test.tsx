@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   instrumentKeys,
@@ -76,7 +77,7 @@ describe('instruments mutations — optimistic updates', () => {
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
     const send = slot.read();
 
-    send({ name: 'Bass', family: 'harmonic' }).catch(() => undefined);
+    send({ id: 'instr-b', name: 'Bass', family: 'harmonic' }).catch(() => undefined);
     await flushMicrotasks();
     expect(
       queryClient.getQueryData<OptimisticListShape>(instrumentKeys.list())?.instruments,
@@ -169,7 +170,7 @@ describe('instruments mutations — optimistic updates', () => {
     const slot = createMutateSlot<ReturnType<typeof useCreateInstrument>['mutateAsync']>();
     const tree = mountWithClient(queryClient, <ProbeCreate sink={slot.sink} />);
 
-    await slot.read()({ name: 'Bass', family: 'harmonic' });
+    await slot.read()({ id: 'instr-b', name: 'Bass', family: 'harmonic' });
     await flushMicrotasks();
 
     const instruments = queryClient.getQueryData<OptimisticListShape>(

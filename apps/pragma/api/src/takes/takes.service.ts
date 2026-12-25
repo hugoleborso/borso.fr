@@ -201,7 +201,13 @@ export async function getCommentsOfTake(takeId: string): Promise<TakeCommentsOut
 }
 
 type CommentRecording =
-  | { readonly kind: 'recorded'; readonly take: ClaimedTake; readonly comment: TakeCommentView }
+  | {
+      readonly kind: 'recorded';
+      readonly take: ClaimedTake;
+      readonly comment: TakeCommentView;
+      readonly isNewComment: boolean;
+    }
+  | { readonly kind: 'id-taken' }
   | { readonly kind: 'take-not-found' }
   | { readonly kind: 'moment-past-end' };
 
@@ -216,14 +222,16 @@ async function recordComment(
     if (!isMomentWithinTake(input.atSeconds, take.durationSeconds)) {
       return { kind: 'moment-past-end' };
     }
-    const comment = await insertCommentWithin(executor, {
+    const { row: comment, isNew } = await insertCommentWithin(executor, {
+      id: input.id,
       takeId,
       memberId: command.memberId,
       body: input.body,
       atSeconds: input.atSeconds,
       createdAt: command.now,
     });
-    return { kind: 'recorded', take, comment };
+    if (comment.takeId !== takeId) return { kind: 'id-taken' };
+    return { kind: 'recorded', take, comment, isNewComment: isNew };
   });
 }
 
@@ -235,6 +243,7 @@ export async function createTakeComment(
   addWideEventFields({ 'take.id': takeId });
   const recording = await recordComment(takeId, input, command);
   if (recording.kind !== 'recorded') return recording;
+  if (!recording.isNewComment) return { kind: 'ok', comment: recording.comment };
   recordProductEvent({ event: 'take_comment_created', hasMoment: input.atSeconds !== null });
   await notifyBandAboutTake('take-comment-created', recording.take, command);
   return { kind: 'ok', comment: recording.comment };

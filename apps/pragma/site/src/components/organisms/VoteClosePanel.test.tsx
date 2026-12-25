@@ -1,11 +1,13 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { indexRows } from '../../lib/found-row.utils';
 import { VoteClosePanel } from './VoteClosePanel';
 
 const SONGS = ['One', 'Two', 'Three'].map((title) => ({ id: title, title, artist: 'Band' }));
-const SONGS_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+const SONGS_BY_ID = indexRows(SONGS);
 
 // @FollowsBlueprint test-component-render
 describe('VoteClosePanel', () => {
@@ -66,5 +68,21 @@ describe('VoteClosePanel', () => {
     expect(screen.getByRole('list').closest('.sm\\:px-9')).not.toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
     expect(screen.getByText('Two').classList.contains('break-words')).toBe(true);
+  });
+
+  it('leaves a finger on a row to the scroll of the list, and drags by the grip alone', () => {
+    render(
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={SONGS_BY_ID}
+        addableSongs={SONGS}
+        targetSongCount={1}
+        isClosing={false}
+        onClose={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('listitem').className).not.toContain('touch-none');
+    expect(screen.getByLabelText('Reorder').className).toContain('touch-none');
   });
 });

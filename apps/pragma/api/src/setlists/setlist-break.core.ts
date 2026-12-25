@@ -28,6 +28,17 @@ export function mergeSetlistItems(
   return [...songs, ...breakItems].toSorted(compareItems);
 }
 
+function withBreaksInTheirSlots(
+  items: readonly SetlistItem[],
+  songIds: readonly string[],
+): string[] {
+  const arranged = [...songIds];
+  for (const [slot, item] of items.entries()) {
+    if (item.kind === 'break') arranged.splice(slot, 0, item.id);
+  }
+  return arranged;
+}
+
 // @FollowsBlueprint core-decision
 export function arrangeReorder(
   items: readonly SetlistItem[],
@@ -37,11 +48,19 @@ export function arrangeReorder(
   if (isReorderOfTheSameIds(itemIds, requestedIds)) return [...requestedIds];
   const songIds = items.filter((item) => item.kind === 'song').map((item) => item.id);
   if (!isReorderOfTheSameIds(songIds, requestedIds)) return null;
-  const arranged = [...requestedIds];
-  for (const [slot, item] of items.entries()) {
-    if (item.kind === 'break') arranged.splice(slot, 0, item.id);
-  }
-  return arranged;
+  return withBreaksInTheirSlots(items, requestedIds);
+}
+
+// @FollowsBlueprint core-decision
+export function arrangeSongAt(
+  items: readonly SetlistItem[],
+  songEntryId: string,
+  index: number,
+): string[] {
+  const otherSongIds = items
+    .filter((item) => item.kind === 'song' && item.id !== songEntryId)
+    .map((item) => item.id);
+  return withBreaksInTheirSlots(items, otherSongIds.toSpliced(index, 0, songEntryId));
 }
 
 // @FollowsBlueprint core-decision

@@ -15,8 +15,10 @@ import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
   queryCachePersistOptions,
   queryClient,
-  startOfflineReading,
+  readAgainWhenMemberReturns,
 } from './lib/query-client.setup';
+import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
+import { startOutbox } from './lib/outbox.setup';
 import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
@@ -24,11 +26,14 @@ import { pinBottomBarsToVisualViewport } from './lib/visual-viewport.adapter';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
 registerServiceWorker();
+startOutbox();
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();
+readAgainWhenMemberReturns();
 pinBottomBarsToVisualViewport();
 keepFocusedFieldAboveKeyboard();
+holdLayoutThroughPress();
 watchScreenPlacement();
 
 /**
@@ -45,11 +50,7 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={queryCachePersistOptions}
-        onSuccess={startOfflineReading}
-      >
+      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
         <App />
       </PersistQueryClientProvider>
     </AppErrorBoundary>

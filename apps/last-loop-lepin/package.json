@@ -42,7 +42,7 @@
     "@tanstack/react-query": "catalog:",
     "clsx": "catalog:",
     "drizzle-orm": "catalog:",
-    "google-auth-library": "11.4.0",
+    "google-auth-library": "11.4.1",
     "hono": "catalog:",
     "i18next": "catalog:",
     "leaflet": "1.9.4",

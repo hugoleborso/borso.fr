@@ -5,6 +5,7 @@ import type {
   HeldInstrument,
   BandInstrument,
 } from '../../components/organisms/setlist-filter.core';
+import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import { type ChartKindTag, extractChartKind } from './chart-kind.utils';
 
 export const CATALOG_FILTERS = [
@@ -106,10 +107,10 @@ export function selectSongsToLearn<Song extends CatalogSong & { readonly id: str
   queue: readonly QueuedStudy[],
   query: string,
 ): SongToLearn<Song>[] {
-  const songsById = new Map(songs.map((song) => [song.id, song]));
+  const songsById = indexRows(songs);
   const bySongId = new Map<string, SongToLearn<Song>>();
   for (const study of queue) {
-    const song = songsById.get(study.songId);
+    const song = findKnown(songsById, study.songId);
     if (song === undefined || study.isReady === true || !isMatchingSearch(song, query)) continue;
     const known = bySongId.get(study.songId);
     bySongId.set(study.songId, {
@@ -176,10 +177,10 @@ function describeLowestScore(lowestScore: number | null, isAfterGlyphs: boolean)
 // @FollowsBlueprint core-view-projection
 export function describeSongToLearn(
   entry: SongToLearn<unknown>,
-  instrumentsById: ReadonlyMap<string, LearnedInstrument>,
+  instrumentsById: RowsById<LearnedInstrument>,
 ): SongToLearnDetail {
   const learned = entry.instrumentIds.flatMap((instrumentId) => {
-    const instrument = instrumentsById.get(instrumentId);
+    const instrument = findKnown(instrumentsById, instrumentId);
     return instrument === undefined ? [] : [instrument];
   });
   const namedInWords = selectInstrumentIdsNamedInWords(learned);

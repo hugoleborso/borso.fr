@@ -2,6 +2,7 @@
 
 import type { InstrumentFamily, InstrumentIcon } from '@domain/instrument.core';
 import { type Lineup, instrumentsHeldBy, resolveLineup } from '@domain/lineup.core';
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { IconName } from '../atoms/Icon';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 
@@ -32,7 +33,7 @@ export interface LineupGridSong {
 
 export interface LineupGridInput {
   readonly entries: readonly LineupGridEntry[];
-  readonly songsById: Readonly<Record<string, LineupGridSong>>;
+  readonly songsById: RowsById<LineupGridSong>;
   readonly members: readonly LineupGridMember[];
   readonly instruments: readonly LineupGridInstrument[];
 }
@@ -80,11 +81,11 @@ function byPositionThenName(left: LineupGridInstrument, right: LineupGridInstrum
   return left.name.localeCompare(right.name);
 }
 
-function resolveEntryLineup(
-  entry: LineupGridEntry,
-  songsById: Readonly<Record<string, LineupGridSong>>,
-): Lineup {
-  return resolveLineup(songsById[entry.songId]?.defaultLineup ?? {}, entry.lineupOverride);
+function resolveEntryLineup(entry: LineupGridEntry, songsById: RowsById<LineupGridSong>): Lineup {
+  return resolveLineup(
+    findKnown(songsById, entry.songId)?.defaultLineup ?? {},
+    entry.lineupOverride,
+  );
 }
 
 const VOCAL_FAMILY: InstrumentFamily = 'vocal';
@@ -187,7 +188,7 @@ export function buildLineupGrid(input: LineupGridInput): LineupGrid {
     return {
       entryId: entry.id,
       position: index + 1,
-      title: input.songsById[entry.songId]?.title ?? '',
+      title: findKnown(input.songsById, entry.songId)?.title ?? '',
       cells,
       changeCount,
       isCompact: index > 0 && changeCount === 0,

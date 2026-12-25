@@ -10,6 +10,7 @@ import {
   restoreBreakPlacement,
   selectBreakTitle,
   selectChangedLabel,
+  selectInsertedBreakPosition,
   toOrderRows,
   withdrawSongFromBreaks,
 } from './setlist-breaks.core';
@@ -97,7 +98,7 @@ describe('break labels', () => {
 });
 
 describe('toOrderRows', () => {
-  it('names each song from the catalogue, each break by its label, and an unknown song by its id', () => {
+  it('names each song from the catalogue, each break by its label, and an unknown song by nothing', () => {
     const rows = toOrderRows(
       interleaveBreaks(
         [
@@ -133,7 +134,7 @@ describe('toOrderRows', () => {
       {
         id: 'e2',
         kind: 'song',
-        title: '01234567',
+        title: '',
         durationSeconds: null,
         entryEnergy: null,
         songEnergy: null,
@@ -183,5 +184,21 @@ describe('restoreBreakPlacement', () => {
 
   it('drops a remembered break deleted before the undo', () => {
     expect(restoreBreakPlacement([], [INTERMISSION], RESTORED_SONG_INDEX)).toEqual([]);
+  });
+});
+
+describe('selectInsertedBreakPosition', () => {
+  it('puts a new break right after its song, before the breaks already there', () => {
+    const inserted = {
+      ...TUNING,
+      id: 'new',
+      position: selectInsertedBreakPosition([OPENING, INTERMISSION, TUNING], 2),
+    };
+    const grouped = groupBreaksBySongsBefore([OPENING, INTERMISSION, TUNING, inserted]);
+    expect(grouped.get(2)?.map((setlistBreak) => setlistBreak.id)).toEqual(['new', 'p2', 'p1']);
+  });
+
+  it('takes the place after the song when no break is there', () => {
+    expect(selectInsertedBreakPosition([OPENING], 3)).toBe(3);
   });
 });

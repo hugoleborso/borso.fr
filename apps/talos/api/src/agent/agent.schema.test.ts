@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   contextQuerySchema,
+  exportPageQuerySchema,
   neighboursQuerySchema,
   pathQuerySchema,
   searchQuerySchema,
@@ -25,6 +26,16 @@ describe('agent query schemas', () => {
     expect(neighboursQuerySchema.parse({ slug: 'a' })).toEqual({ slug: 'a', depth: 1 });
     expect(neighboursQuerySchema.safeParse({ slug: 'a', depth: '4' }).success).toBe(false);
     expect(pathQuerySchema.safeParse({ from: 'a', to: 'b', date: '2026-10' }).success).toBe(false);
+  });
+
+  it('starts the export at its first table, or after the row a cursor names', () => {
+    expect(exportPageQuerySchema.parse({})).toEqual({
+      after: { tableName: 'memory_entity', afterKey: [] },
+    });
+    expect(exportPageQuerySchema.parse({ after: '["memory_event","e1"]' })).toEqual({
+      after: { tableName: 'memory_event', afterKey: ['e1'] },
+    });
+    expect(exportPageQuerySchema.safeParse({ after: '["passkey"]' }).success).toBe(false);
   });
 
   it('requires a query and a key', () => {

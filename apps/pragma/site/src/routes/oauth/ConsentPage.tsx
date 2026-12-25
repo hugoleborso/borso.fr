@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { Button } from '../../components/atoms/Button';
 import { Card } from '../../components/atoms/Card';
+import { FailureSentence } from '../../components/molecules/FailureSentence';
 import {
   type ConsentDecision,
   useConsentDescription,
@@ -53,11 +54,6 @@ function ConsentQuestion(props: ConsentQuestionProps): JSX.Element {
           {t('consent.allow')}
         </Button>
       </div>
-      {decideConsent.isError ? (
-        <p role="alert" className="mt-3 text-meta text-danger">
-          {t('consent.failed')}
-        </p>
-      ) : null}
     </>
   );
 }
@@ -73,11 +69,10 @@ export function ConsentPage(): JSX.Element {
   const VIEW_BY_CONSENT_STATE = {
     loading: () => <p className="text-meta text-ink-soft m-0">{t('common.loading')}</p>,
     invalid: () => (
-      <p role="alert" className="text-meta text-danger m-0">
-        {t('consent.invalid')}
-      </p>
+      <FailureSentence error={description.error}>{t('consent.invalid')}</FailureSentence>
     ),
-    ready: () => (
+    unread: () => null,
+    read: () => (
       <ConsentQuestion
         oauthQuery={readSignedOAuthQuery(location.search)}
         clientName={description.data?.clientName ?? ''}
@@ -85,10 +80,9 @@ export function ConsentPage(): JSX.Element {
       />
     ),
   } as const;
-  const View = VIEW_BY_CONSENT_STATE[view];
 
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-paper px-4 py-8">
+    <main className="min-h-(--screen-height) flex items-center justify-center bg-paper px-4 pt-[calc(2rem+var(--top-inset))] pb-8">
       <Card className="w-full max-w-[480px] p-6 sm:p-8">
         <p className="text-label tracking-[0.18em] uppercase text-ink-soft m-0 mb-2">
           {t('appName')}
@@ -96,7 +90,7 @@ export function ConsentPage(): JSX.Element {
         <h1 className="font-display text-display leading-none tracking-[-0.015em] text-ink m-0 mb-5">
           {t('consent.title')}
         </h1>
-        <View />
+        {VIEW_BY_CONSENT_STATE[view]()}
       </Card>
     </main>
   );

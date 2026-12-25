@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { playCombinationGame } from '@domain/combinations/combination-game.test-utils';
 import type { GameState } from '@domain/game-state.types';

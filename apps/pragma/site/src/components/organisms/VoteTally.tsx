@@ -1,9 +1,9 @@
 /** @Feature setlist-voting */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongTally } from '../../lib/queries/voting.utils';
-import { MEMBER_LOADING_COLOR } from '../atoms/member-palette.utils';
 import { PointsBadge } from '../atoms/PointsBadge';
 import { MemberChip } from '../molecules/MemberChip';
 
@@ -21,11 +21,9 @@ export interface TallySong {
 
 export interface VoteTallyProps {
   readonly tallies: readonly SongTally[];
-  readonly songsById: ReadonlyMap<string, TallySong>;
-  readonly membersById: ReadonlyMap<string, TallyMember>;
+  readonly songsById: RowsById<TallySong>;
+  readonly membersById: RowsById<TallyMember>;
 }
-
-const UNKNOWN_MEMBER_COLOR = MEMBER_LOADING_COLOR;
 
 // @FollowsBlueprint organism-presentational
 export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): JSX.Element {
@@ -42,24 +40,27 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
         >
           <span className="w-6 text-right tabular-nums text-ink-soft">{rank + 1}</span>
           <div className="min-w-0 flex-1 basis-36">
-            <p className="text-ink m-0 break-words">
-              {songsById.get(tally.songId)?.title ?? tally.songId}
-            </p>
+            <p className="text-ink m-0 break-words">{findKnown(songsById, tally.songId)?.title}</p>
             <p className="text-meta text-ink-soft m-0 break-words">
-              {songsById.get(tally.songId)?.artist ?? ''}
+              {findKnown(songsById, tally.songId)?.artist}
             </p>
           </div>
           <div className="flex items-center gap-1">
-            {Object.entries(tally.pointsByMember).map(([memberId, points]) => (
-              <span key={memberId} className="flex items-center gap-1">
-                <MemberChip
-                  memberName={membersById.get(memberId)?.firstName ?? '?'}
-                  memberColor={membersById.get(memberId)?.color ?? UNKNOWN_MEMBER_COLOR}
-                  size="xs"
-                />
-                <span className="text-meta tabular-nums text-ink-soft">{points}</span>
-              </span>
-            ))}
+            {Object.entries(tally.pointsByMember).map(([memberId, points]) => {
+              const member = findKnown(membersById, memberId);
+              return (
+                <span key={memberId} className="flex items-center gap-1">
+                  {member === undefined ? null : (
+                    <MemberChip
+                      memberName={member.firstName}
+                      memberColor={member.color}
+                      size="xs"
+                    />
+                  )}
+                  <span className="text-meta tabular-nums text-ink-soft">{points}</span>
+                </span>
+              );
+            })}
           </div>
           <PointsBadge points={tally.points} />
         </li>

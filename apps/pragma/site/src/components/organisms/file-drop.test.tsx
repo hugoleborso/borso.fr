@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileDrop } from './FileDrop';
 import '../../i18n/i18n.setup';
+import { jsonResponse, stubFetch } from '../../lib/queries/queries.test-utils';
 
 function withQueryClient(children: ReactNode): ReactNode {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -84,5 +86,23 @@ describe('FileDrop — Remove button', () => {
       );
     });
     expect(findRemoveButton(container)).toBeNull();
+  });
+
+  it('says in a sentence that the upload failed when the server refuses to sign it', async () => {
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    act(() => root.render(withQueryClient(<FileDrop onUploaded={vi.fn()} />)));
+    const input = container.querySelector('input[type=file]');
+    if (input === null) throw new Error('no file field');
+    const photo = new File(['photo'], 'chart.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [photo] });
+    act(() => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role=alert]')?.textContent).toBe(
+        'Upload failed. Please try again.',
+      ),
+    );
+    stub.restore();
   });
 });

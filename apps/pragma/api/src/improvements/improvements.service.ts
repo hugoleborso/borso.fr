@@ -49,7 +49,8 @@ export async function createImprovement(
   authorMemberId: string,
   now: Date,
 ): Promise<ImprovementView> {
-  const row = await insertImprovement({
+  const { row, isNew } = await insertImprovement({
+    id: input.id,
     title: input.title,
     details: input.details,
     status: input.status,
@@ -58,6 +59,7 @@ export async function createImprovement(
     createdAt: now,
   });
   addWideEventFields({ 'improvement.id': row.id, 'improvement.kind': row.kind });
+  if (!isNew) return await withTally(row, authorMemberId);
   return { ...row, voteCount: 0, votedByViewer: false };
 }
 

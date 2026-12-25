@@ -1,21 +1,20 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render as renderAlone, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
+import { KeptRefusalError, outbox } from '../../lib/api.client';
+import { createIsolatedQueryClient, deferred } from '../../lib/queries/queries.test-utils';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
-interface MutateOptions {
-  readonly onSuccess?: () => void;
-  readonly onError?: () => void;
-}
-
 const batch = vi.hoisted(() => ({
-  mutate: vi.fn<(variables: unknown, options: MutateOptions) => void>(),
+  mutateAsync: vi.fn<(variables: unknown) => Promise<unknown>>(() => Promise.resolve()),
 }));
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useAddSetlistEntries: () => ({ mutate: batch.mutate, isPending: false }),
+  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPending: false }),
 }));
 
 const songSearch = vi.hoisted(() => ({
@@ -25,8 +24,12 @@ const songSearch = vi.hoisted(() => ({
   })),
 }));
 
+const songCreation = vi.hoisted(() => ({
+  mutateAsync: vi.fn<(input: object) => Promise<unknown>>(() => Promise.resolve()),
+}));
+
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useCreateSong: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPending: false }),
   useSongSearch: songSearch.useSongSearch,
 }));
 
@@ -74,6 +77,7 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
     open: true,
     setlistId: `setlist-${crypto.randomUUID()}`,
     setlistName: 'Set principal',
+    areSongsRead: true,
     songs: [
       {
         id: 'dreams',
@@ -101,6 +105,11 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
     onClose: () => undefined,
     ...overrides,
   };
+}
+
+function render(picker: JSX.Element) {
+  const client = createIsolatedQueryClient();
+  return renderAlone(<QueryClientProvider client={client}>{picker}</QueryClientProvider>);
 }
 
 function checkbox(title: string): HTMLElement {
@@ -135,15 +144,13 @@ describe('the Add songs sheet', () => {
     expect(checkbox('Dreams').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(checkbox('Jolene'));
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('false');
-    expect(batch.mutate).not.toHaveBeenCalled();
+    expect(batch.mutateAsync).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    expect(batch.mutate).toHaveBeenCalledWith(
-      {
-        setlistId: expect.stringMatching(/^setlist-/),
-        appends: [{ songId: 'dreams', temporaryId: expect.any(String) }],
-      },
-      expect.anything(),
-    );
+    expect(batch.mutateAsync).toHaveBeenCalledWith({
+      setlistId: expect.stringMatching(/^setlist-/),
+      id: expect.any(String),
+      songIds: ['dreams'],
+    });
   });
 
   it('empties the search after a pick, so the next title is typed straight away', () => {
@@ -164,29 +171,37 @@ describe('the Add songs sheet', () => {
     expect(alreadyIn.hasAttribute('disabled')).toBe(true);
   });
 
-  it('keeps the sheet open with the picks and an error line when the add fails', () => {
+  it('keeps the sheet open with the picks when the add fails', async () => {
+    batch.mutateAsync.mockRejectedValueOnce(new Error('add 404'));
     const onClose = vi.fn();
     const props = buildProps({ onClose });
     render(<SetlistSongPicker {...props} />);
     fireEvent.click(checkbox('Jolene'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    const [, options] = batch.mutate.mock.calls[0] ?? [];
-    act(() => options?.onError?.());
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).not.toHaveBeenCalled();
     expect(reportSetlistBatchAddFailed).toHaveBeenCalledWith(props.setlistId);
-    expect(screen.getByRole('alert').textContent).toContain('The songs were not added');
-    expect(screen.getByRole('alert').closest('[data-sheet-body]')).toBeNull();
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 
-  it('closes once the songs are added and counts how many one tap added', () => {
+  it('sends the same batch again under the same id after a failure', async () => {
+    batch.mutateAsync.mockRejectedValueOnce(new Error('add 404'));
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.click(checkbox('Jolene'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    const [first, second] = batch.mutateAsync.mock.calls.map(([variables]) => variables);
+    expect(second).toEqual(first);
+  });
+
+  it('closes once the songs are added and counts how many one tap added', async () => {
     const onClose = vi.fn();
     render(<SetlistSongPicker {...buildProps({ onClose })} />);
     fireEvent.click(checkbox('Jolene'));
     fireEvent.click(checkbox('Dreams'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 songs' }));
-    const [, options] = batch.mutate.mock.calls[0] ?? [];
-    act(() => options?.onSuccess?.());
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).toHaveBeenCalledOnce();
     expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith('setlist_songs_added', { count: 2 });
   });
@@ -197,6 +212,47 @@ describe('the Add songs sheet', () => {
     expect(screen.getByRole('button', { name: /New song as an idea/ })).toBeTruthy();
   });
 
+  it('ticks the song it created even when the sheet was closed before the answer', async () => {
+    const creation = deferred<undefined>();
+    let createdId = '';
+    songCreation.mutateAsync.mockImplementationOnce((input) => {
+      createdId = String(Reflect.get(input, 'id'));
+      return creation.promise;
+    });
+    const props = buildProps();
+    render(<SetlistSongPicker {...props} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    fireEvent.click(screen.getByRole('button', { name: /New song as an idea/ }));
+    cleanup();
+    await act(async () => {
+      creation.resolve(undefined);
+      await creation.promise;
+    });
+    const created = {
+      id: createdId,
+      title: 'Psycho Chicken',
+      artist: 'The Fools',
+      status: 'idea',
+      deezerAlbumId: null,
+    } as const;
+    render(<SetlistSongPicker {...props} songs={[...props.songs, created]} />);
+    expect(checkbox('Psycho Chicken').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('drops the refusal of a track the catalogue holds, and ticks the song that holds it', async () => {
+    const dismiss = vi.spyOn(outbox, 'dismissRefusal').mockResolvedValue();
+    const taken = { error: 'deezer-track-taken', songId: 'jolene', songTitle: 'Jolene' };
+    songCreation.mutateAsync.mockRejectedValueOnce(new KeptRefusalError('key-1', 409, taken));
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    fireEvent.click(screen.getByRole('button', { name: /New song as an idea/ }));
+    await act(async () => await vi.advanceTimersByTimeAsync(0));
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith('key-1');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
+    dismiss.mockRestore();
+  });
+
   it('picks the songs of ticked setlists, and adds only those left ticked', () => {
     render(<SetlistSongPicker {...buildProps()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Setlists' }));
@@ -205,13 +261,11 @@ describe('the Add songs sheet', () => {
     expect(screen.queryByRole('checkbox', { name: /^Hey Ya!/ })).toBeNull();
     fireEvent.click(checkbox('Dreams'));
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
-    expect(batch.mutate).toHaveBeenCalledWith(
-      {
-        setlistId: expect.stringMatching(/^setlist-/),
-        appends: [{ songId: 'jolene', temporaryId: expect.any(String) }],
-      },
-      expect.anything(),
-    );
+    expect(batch.mutateAsync).toHaveBeenCalledWith({
+      setlistId: expect.stringMatching(/^setlist-/),
+      id: expect.any(String),
+      songIds: ['jolene'],
+    });
   });
 
   it('unpicks the songs of a setlist once it is unticked', () => {

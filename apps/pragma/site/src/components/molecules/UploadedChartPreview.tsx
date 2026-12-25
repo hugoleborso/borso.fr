@@ -1,16 +1,16 @@
 /** @Feature songs */
 
 import type { JSX } from 'react';
-import { useTranslation } from 'react-i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { DocumentFrame } from '../atoms/DocumentFrame';
-import { HintText } from '../atoms/HintText';
 import { PreviewImage } from '../atoms/PreviewImage';
+import { ReadStatus } from './ReadStatus';
 
 export interface UploadedChartPreviewProps {
   readonly kind: 'pdf' | 'image';
   readonly objectKey: string;
   readonly signedPreviewUrl: string | null;
-  readonly errorMessage: string | null;
+  readonly outcome: ReadOutcome;
 }
 
 const DOCUMENT_CLASS = 'w-full h-[720px] border border-rule rounded-md';
@@ -22,20 +22,9 @@ export function UploadedChartPreview({
   kind,
   objectKey,
   signedPreviewUrl,
-  errorMessage,
+  outcome,
 }: UploadedChartPreviewProps): JSX.Element {
-  const { t } = useTranslation();
-
-  if (errorMessage !== null) {
-    return (
-      <HintText tone="danger" role="alert">
-        {errorMessage}
-      </HintText>
-    );
-  }
-  if (signedPreviewUrl === null) {
-    return <HintText tone="muted">{t('common.loading')}</HintText>;
-  }
+  if (signedPreviewUrl === null) return <ReadStatus outcome={outcome} />;
   if (kind === 'pdf') {
     return <DocumentFrame source={signedPreviewUrl} title={objectKey} className={DOCUMENT_CLASS} />;
   }

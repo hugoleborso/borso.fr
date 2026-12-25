@@ -10,6 +10,7 @@ import noArbitraryTailwindValue from './no-arbitrary-tailwind-value.js';
 import noApiDeclarationRepeatedInSite from './no-api-declaration-repeated-in-site.js';
 import noApiImportInSite from './no-api-import-in-site.js';
 import noArrayMethodsInControllers from './no-array-methods-in-controllers.js';
+import noBareRowLookup from './no-bare-row-lookup.js';
 import noCircleInNonUniformSvg from './no-circle-in-non-uniform-svg.js';
 import noClientSuppliedAddressHeader from './no-client-supplied-address-header.js';
 import noComments from './no-comments.js';
@@ -18,6 +19,7 @@ import noComponentsOutsideBuckets from './no-components-outside-buckets.js';
 import noControllerImportsOutsideService from './no-controller-imports-outside-service.js';
 import noCrossSliceRepositoryImports from './no-cross-slice-repository-imports.js';
 import noDatabaseClientOutsideRepository from './no-database-client-outside-repository.js';
+import noDefaultOnUnreadData from './no-default-on-unread-data.js';
 import noDirectApiFetchInSite from './no-direct-api-fetch-in-site.js';
 import noDirectQueryCacheWrite from './no-direct-query-cache-write.js';
 import noDiscardedAwaitBeforeNavigation from './no-discarded-await-before-navigation.js';
@@ -69,6 +71,7 @@ export const borsoPlugin = {
     'no-api-declaration-repeated-in-site': noApiDeclarationRepeatedInSite,
     'no-api-import-in-site': noApiImportInSite,
     'no-array-methods-in-controllers': noArrayMethodsInControllers,
+    'no-bare-row-lookup': noBareRowLookup,
     'no-circle-in-non-uniform-svg': noCircleInNonUniformSvg,
     'no-client-supplied-address-header': noClientSuppliedAddressHeader,
     'no-comments': noComments,
@@ -77,6 +80,7 @@ export const borsoPlugin = {
     'no-controller-imports-outside-service': noControllerImportsOutsideService,
     'no-cross-slice-repository-imports': noCrossSliceRepositoryImports,
     'no-database-client-outside-repository': noDatabaseClientOutsideRepository,
+    'no-default-on-unread-data': noDefaultOnUnreadData,
     'no-direct-api-fetch-in-site': noDirectApiFetchInSite,
     'no-direct-query-cache-write': noDirectQueryCacheWrite,
     'no-discarded-await-before-navigation': noDiscardedAwaitBeforeNavigation,

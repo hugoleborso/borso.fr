@@ -3,6 +3,9 @@
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { indexRows } from '../../lib/found-row.utils';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../molecules/ReadStatus';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
@@ -14,7 +17,6 @@ import { buildLineupColumn } from '../molecules/lineup-slots.core';
 import { Menu, type MenuItem } from '../molecules/Menu';
 import { describeTotalDuration } from '../molecules/song-duration.utils';
 import { joinSummaryItems } from '../molecules/summary-line.utils';
-import { indexById } from './setlist-editor.utils';
 
 export interface SessionSetlistPreviewProps {
   readonly setlistId: string;
@@ -40,14 +42,18 @@ export function SessionSetlistPreview({
   const membersQuery = useMembersList();
   const instrumentsQuery = useInstrumentsList();
 
-  const songsById = useMemo(() => indexById(songsQuery.data?.songs ?? NO_ROWS), [songsQuery.data]);
+  const outcome = selectReadOutcome([entriesQuery, songsQuery]);
+  const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
   const preview = useMemo(
     () => buildSetlistPreview(entriesQuery.data?.entries ?? NO_ROWS, songsById),
     [entriesQuery.data, songsById],
   );
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
   const members = membersQuery.data?.members ?? NO_ROWS;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a lineup draws the members and instruments it knows, and its no-lineup sentence reads the lineup
   const instruments = instrumentsQuery.data?.instruments ?? NO_ROWS;
   const total = preview.totalSeconds === null ? null : describeTotalDuration(preview.totalSeconds);
+  const shownRows = outcome === 'read' ? preview.rows : NO_ROWS;
   const summary = joinSummaryItems([
     t('setlist.songCount', { count: preview.songCount }),
     total === null
@@ -63,13 +69,15 @@ export function SessionSetlistPreview({
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 text-ink no-underline"
         >
           <span className="break-words font-display text-title">{setlistName}</span>
-          <span className="text-meta text-ink-soft">{summary}</span>
+          <ReadStatus outcome={outcome}>
+            <span className="text-meta text-ink-soft">{summary}</span>
+          </ReadStatus>
         </Link>
         <Menu label={t('sessions.setlistActions', { name: setlistName })} items={menuItems} />
       </div>
-      {preview.rows.length === 0 ? null : (
+      {shownRows.length === 0 ? null : (
         <ul className="m-0 flex list-none flex-col divide-y divide-rule border-t border-rule p-0">
-          {preview.rows.map((row) => (
+          {shownRows.map((row) => (
             <li key={row.entryId} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <AlbumCover title={row.title} deezerAlbumId={row.deezerAlbumId} size="sm" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

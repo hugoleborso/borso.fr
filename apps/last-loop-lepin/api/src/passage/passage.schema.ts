@@ -1,5 +1,6 @@
 import { integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
 import { editionSlugSchema } from '../edition/edition.schema';
 import { runnerSlugSchema } from '../runner/runner.schema';
@@ -50,12 +51,12 @@ const stationIdSchema = z
 export const passageKeySchema = z.object({
   editionSlug: editionSlugSchema,
   runnerSlug: runnerSlugSchema,
-  loopIndex: z.number().int().positive(),
+  loopIndex: z.int32().positive(),
   stationId: stationIdSchema,
 });
 
 export const recordPassageInputSchema = passageKeySchema.extend({
-  passedAt: z.iso.datetime({ offset: true }).optional(),
+  passedAt: storedInstantSchema.optional(),
 });
 
 export const editionPassagesParamSchema = z.object({ editionSlug: editionSlugSchema });

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { DEFAULT_TASK_STATUS, TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { taskTable } from './tasks.schema';
 
@@ -12,6 +13,8 @@ type TaskTableRow = typeof taskTable.$inferSelect;
 export type TaskRow = Omit<TaskTableRow, 'status'> & { status: TaskStatus };
 
 export type TaskPersistedShape = Partial<Omit<TaskRow, 'id'>>;
+
+export type TaskInsertShape = Partial<TaskRow>;
 
 // @FollowsBlueprint repository-projection
 const PROJECTION = {
@@ -42,13 +45,24 @@ export async function listTasks(): Promise<TaskRow[]> {
   return rows.map(toTaskRow);
 }
 
+async function findTaskWithin(executor: DatabaseExecutor, id: string): Promise<TaskRow | null> {
+  const [row] = await executor
+    .select(PROJECTION)
+    .from(taskTable)
+    .where(eq(taskTable.id, id))
+    .limit(1);
+  return row === undefined ? null : toTaskRow(row);
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
 export async function insertTaskWithin(
   executor: DatabaseExecutor,
-  values: TaskPersistedShape,
-): Promise<TaskRow> {
+  values: TaskInsertShape,
+): Promise<WrittenRow<TaskRow>> {
   const [row] = await executor
     .insert(taskTable)
     .values({
+      id: values.id,
       title: values.title ?? '',
       notes: values.notes ?? '',
       status: values.status ?? DEFAULT_TASK_STATUS,
@@ -57,9 +71,12 @@ export async function insertTaskWithin(
       sessionId: values.sessionId ?? null,
       dueDate: values.dueDate ?? null,
     })
+    .onConflictDoNothing({ target: taskTable.id })
     .returning(PROJECTION);
-  if (row === undefined) throw new Error('insert returned no row');
-  return toTaskRow(row);
+  return await selectWrittenRow(
+    row === undefined ? undefined : toTaskRow(row),
+    async () => await findTaskWithin(executor, values.id ?? ''),
+  );
 }
 
 export async function updateTaskWithin(

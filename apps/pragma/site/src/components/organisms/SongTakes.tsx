@@ -1,7 +1,7 @@
 /** @Feature takes */
 
 import { type JSX, useMemo, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useTakesOfSong } from '../../lib/queries/takes.queries';
 import { takeQueue } from '../../lib/take-queue.setup';
@@ -25,13 +25,11 @@ export function SongTakes({
   selectedTakeId,
   onSelectTake,
 }: SongTakesProps): JSX.Element {
-  const { t } = useTranslation();
   const takesQuery = useTakesOfSong(songId);
   const sessionsQuery = useSessionsList();
   const queued = useSyncExternalStore(takeQueue.subscribe, takeQueue.read, takeQueue.readOnServer);
 
   const serverTakes = takesQuery.data?.takes ?? NO_ROWS;
-  const sessions = sessionsQuery.data?.sessions ?? NO_ROWS;
   const rows = useMemo(
     () =>
       mergePendingTakes(
@@ -41,27 +39,20 @@ export function SongTakes({
       ),
     [serverTakes, queued, songId],
   );
+  const outcome = selectReadOutcome([takesQuery]);
   const selectedTake = serverTakes.find((take) => take.id === selectedTakeId) ?? null;
 
   return (
     <>
-      {takesQuery.isError ? (
-        <p className="text-danger text-meta m-0 mb-2" role="alert">
-          {t('common.loadFailed')}
-        </p>
-      ) : null}
-      {takesQuery.isLoading ? (
-        <p className="text-ink-soft italic text-meta m-0">{t('common.loading')}</p>
-      ) : (
-        <TakeList
-          page="song"
-          rows={rows}
-          sessions={sessions}
-          selectedTakeId={selectedTakeId}
-          onSelect={onSelectTake}
-          onRetry={(takeId) => void takeQueue.retry(takeId)}
-        />
-      )}
+      <TakeList
+        page="song"
+        rows={rows}
+        sessions={sessionsQuery.data?.sessions}
+        selectedTakeId={selectedTakeId}
+        onSelect={onSelectTake}
+        onRetry={(takeId) => void takeQueue.retry(takeId)}
+        outcome={outcome}
+      />
       {selectedTake === null ? null : (
         <TakeSheet
           key={selectedTake.id}

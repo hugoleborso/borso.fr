@@ -5,6 +5,8 @@ import type { JSX } from 'react';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -90,7 +92,7 @@ export function HomePage(): JSX.Element {
   const setlist = setlistsQuery.data?.setlists[0] ?? null;
   const entriesQuery = useSetlistEntries(setlist?.id ?? '', setlist !== null);
   const memberId = signedInMember.data?.memberId ?? null;
-  const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
+  const songs = songsQuery.data?.songs;
   const rowLabels = useTaskRowLabels(songs);
   const sessionSongCount = (setlistsQuery.data?.setlists ?? NO_ROWS).reduce(
     (total, summary) => total + summary.songCount,
@@ -101,8 +103,10 @@ export function HomePage(): JSX.Element {
     () =>
       buildHomeView({
         setlist,
+        // eslint-disable-next-line borso/no-default-on-unread-data -- entries are only drawn, and their total is hidden when none is known
         entries: entriesQuery.data?.entries ?? NO_ROWS,
         songs,
+        // eslint-disable-next-line borso/no-default-on-unread-data -- an unread instrument leaves its song without a glyph, and no sentence says so
         instruments: instrumentsQuery.data?.instruments ?? NO_ROWS,
         tasks: tasksQuery.data?.tasks ?? NO_ROWS,
         memberId,
@@ -122,8 +126,9 @@ export function HomePage(): JSX.Element {
   const totalLabel = (label: TotalDurationLabel): string =>
     t(TOTAL_DURATION_KEY[label.kind], { hours: label.hours, minutes: label.minutes });
 
+  const sessionsOutcome = selectReadOutcome([sessionsQuery]);
   const primaryAction = selectHomePrimaryAction({
-    isLoading: sessionsQuery.isLoading,
+    isLoading: sessionsOutcome !== 'read',
     nextSessionId: nextSession?.id ?? null,
     setlistId: setlist?.id ?? null,
     isPracticeModeOffered:
@@ -165,7 +170,9 @@ export function HomePage(): JSX.Element {
         <div className="flex flex-col gap-2">
           {isHeldInstrumentListShown ? null : <Overline>{t('home.yourTasks')}</Overline>}
           {view.memberTasks.length === 0 ? (
-            <p className="m-0 text-meta text-ink-soft">{t('home.noOpenTask')}</p>
+            <ReadStatus outcome={selectReadOutcome([tasksQuery, signedInMember])}>
+              <p className="m-0 text-meta text-ink-soft">{t('home.noOpenTask')}</p>
+            </ReadStatus>
           ) : (
             <TaskList
               label={t('home.yourTasks')}
@@ -181,11 +188,11 @@ export function HomePage(): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[640px] flex-col gap-5 px-4 py-4 sm:px-9 sm:py-7">
+    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 sm:px-9 sm:py-7">
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}
-        className="mb-0 sm:mb-0"
+        className="mb-0 lg:mb-0"
         actions={
           <>
             {streaks === undefined ? null : (
@@ -213,6 +220,7 @@ export function HomePage(): JSX.Element {
               sessionPath={`/sessions/${nextSession.id}`}
               venue={nextSession.venue}
               setlistName={setlist?.name ?? null}
+              setlistOutcome={selectReadOutcome([setlistsQuery])}
               songCount={setlist?.songCount ?? null}
               totalLabel={
                 view.totalSeconds === null
@@ -243,9 +251,7 @@ export function HomePage(): JSX.Element {
           </div>
         )}
       </PageHeader>
-      {sessionsQuery.isLoading ? (
-        <p className="m-0 text-meta italic text-ink-soft">{t('common.loading')}</p>
-      ) : null}
+      <ReadStatus outcome={sessionsOutcome} />
 
       {primaryAction.isNewSessionOffered ? (
         <EmptyState icon="sessions">{t('home.noSessionAhead')}</EmptyState>
@@ -254,6 +260,7 @@ export function HomePage(): JSX.Element {
 
       <TaskSheetHost
         controller={taskSheet}
+        // eslint-disable-next-line borso/no-default-on-unread-data -- the form presses no name for an assignee it does not know
         members={membersQuery.data?.members ?? NO_ROWS}
         songs={songs}
       />

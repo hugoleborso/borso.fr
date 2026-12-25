@@ -135,6 +135,8 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-french-identifiers`                          | [01](./01-naming.md)                                       |
 | `borso/no-step-named-value`                            | [01](./01-naming.md)                                       |
 | `borso/no-discarded-await-before-navigation`           | a dantotsu, [06](./06-data-fetching.md)                    |
+| `borso/no-bare-row-lookup`                             | [06](./06-data-fetching.md)                                |
+| `borso/no-default-on-unread-data`                      | [06](./06-data-fetching.md)                                |
 | `borso/no-circle-in-non-uniform-svg`                   | a dantotsu, kept from the Biome plugins                    |
 | `borso/no-flex-one-in-auto-height-dialog`              | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-scroll-container-on-main`                    | a dantotsu, [08](./08-styling.md)                          |

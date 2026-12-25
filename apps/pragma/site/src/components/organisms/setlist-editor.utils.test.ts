@@ -3,7 +3,6 @@ import {
   compactLineup,
   listOrphanMemberIds,
   formatSetlistOrder,
-  indexById,
   instrumentFamilyMap,
   lineupOf,
   restrictToVerticalAxis,
@@ -112,12 +111,17 @@ describe('lineupOf', () => {
     expect(lineup).toEqual({ m1: ['iX'] });
   });
 
-  it('returns an empty record when the song is missing', () => {
-    expect(lineupOf({ songId: 's-missing', lineupOverride: null }, {})).toEqual({});
+  it('has no lineup to give for a song it does not know', () => {
+    expect(lineupOf({ songId: 's-missing', lineupOverride: null }, {})).toBeNull();
+    expect(lineupOf({ songId: 's1', lineupOverride: { m1: ['i1'] } }, undefined)).toBeNull();
   });
 });
 
 describe('compactLineup', () => {
+  it('keeps a lineup nobody knows unknown', () => {
+    expect(compactLineup(null)).toBeNull();
+  });
+
   it('drops the members holding nothing', () => {
     expect(compactLineup({ m1: ['i1'], m2: [] })).toEqual({ m1: ['i1'] });
   });
@@ -215,8 +219,20 @@ describe('formatSetlistOrder', () => {
     );
   });
 
-  it('renders a placeholder for a missing song id', () => {
-    expect(formatSetlistOrder([{ songId: 'gone', keyOverride: null }], songsById)).toBe('1. ?');
+  it('leaves out a song it does not know, and keeps the places of the others', () => {
+    expect(
+      formatSetlistOrder(
+        [
+          { songId: 'gone', keyOverride: null },
+          { songId: 's3', keyOverride: null },
+        ],
+        songsById,
+      ),
+    ).toBe('2. Untuned — Nobody');
+  });
+
+  it('has nothing to copy while the songs are unread', () => {
+    expect(formatSetlistOrder([{ songId: 's3', keyOverride: null }], undefined)).toBeNull();
   });
 });
 
@@ -240,14 +256,6 @@ describe('restrictToVerticalAxis', () => {
       scaleX: 1,
       scaleY: 1,
     });
-  });
-});
-
-describe('indexById', () => {
-  it('keys each row by its id', () => {
-    const first = { id: 'a', name: 'A' };
-    const second = { id: 'b', name: 'B' };
-    expect(indexById([first, second])).toEqual({ a: first, b: second });
   });
 });
 

@@ -14,12 +14,11 @@ export interface TimedOffer<TValue> {
  */
 export function useTimedOffer<TValue>(durationMs: number): TimedOffer<TValue> {
   const [offered, setOffered] = useState<TValue | null>(null);
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const clearPending = (): void => {
-    if (pendingTimer.current === null) return;
     clearTimeout(pendingTimer.current);
-    pendingTimer.current = null;
+    pendingTimer.current = undefined;
   };
 
   return {
@@ -28,7 +27,7 @@ export function useTimedOffer<TValue>(durationMs: number): TimedOffer<TValue> {
       clearPending();
       setOffered(value);
       pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = null;
+        pendingTimer.current = undefined;
         setOffered(null);
       }, durationMs);
     },

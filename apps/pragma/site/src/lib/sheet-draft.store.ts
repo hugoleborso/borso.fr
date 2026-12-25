@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { clearDraft, putDraft, type SheetDrafts, takeDraft } from './sheet-draft.utils';
+import {
+  clearDraft,
+  putDraft,
+  settleDraft,
+  type SheetDrafts,
+  takeDraft,
+} from './sheet-draft.utils';
 
 type Listener = () => void;
 
@@ -8,6 +14,7 @@ export interface SheetDraft<TDraft> {
   readonly keep: (draft: TDraft) => void;
   readonly revise: (change: (kept: TDraft | null) => TDraft) => void;
   readonly discard: () => void;
+  readonly settle: (sent: TDraft, latest: TDraft) => void;
 }
 
 export type SheetDraftHook<TDraft> = (key: string) => SheetDraft<TDraft>;
@@ -41,6 +48,9 @@ export function createSheetDraftStore<TDraft>(): SheetDraftHook<TDraft> {
       },
       discard: () => {
         publish(clearDraft(store.drafts, key));
+      },
+      settle: (sent, latest) => {
+        publish(settleDraft(store.drafts, key, { sent, latest }));
       },
     };
   };

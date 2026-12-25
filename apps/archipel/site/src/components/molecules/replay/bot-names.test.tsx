@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { GroupGameItem } from '@site/components/molecules/groups/GroupGameItem';
 import i18next from 'i18next';

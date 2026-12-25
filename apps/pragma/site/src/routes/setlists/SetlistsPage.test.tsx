@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
@@ -5,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
 
 vi.mock('../../lib/queries/setlists.queries', () => ({
-  useSetlistsList: () => ({ data: { setlists: [] }, isLoading: false, error: null }),
+  useSetlistsList: () => ({
+    data: { setlists: [] },
+    isLoading: false,
+    error: null,
+  }),
 }));
 
 vi.mock('../../lib/queries/sessions.queries', () => ({
@@ -29,6 +34,10 @@ describe('SetlistsPage', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
+    renderPage();
+  });
+
+  function renderPage(): void {
     act(() => {
       root.render(
         <MemoryRouter initialEntries={['/setlists']}>
@@ -36,7 +45,7 @@ describe('SetlistsPage', () => {
         </MemoryRouter>,
       );
     });
-  });
+  }
 
   afterEach(() => {
     act(() => root.unmount());

@@ -10,6 +10,7 @@ interface ReleasableLock {
 interface ScreenLockHolder {
   readonly holdWhileAttached: (element: HTMLElement | null) => void;
   readonly release: () => void;
+  readonly isHeld: () => boolean;
 }
 
 function report(error: unknown): void {
@@ -37,8 +38,8 @@ function createScreenLockHolder(): ScreenLockHolder {
         release();
         return;
       }
-      if (!('wakeLock' in navigator)) return;
       holdingFor = element;
+      if (!('wakeLock' in navigator)) return;
       navigator.wakeLock
         .request(SCREEN_LOCK)
         .then((sentinel) => {
@@ -51,6 +52,7 @@ function createScreenLockHolder(): ScreenLockHolder {
         .catch(report);
     },
     release,
+    isHeld: () => holdingFor !== null,
   };
 }
 
@@ -61,3 +63,5 @@ const screenLock = createScreenLockHolder();
 export const holdScreenAwakeWhileAttached = screenLock.holdWhileAttached;
 
 export const releaseScreenLock = screenLock.release;
+
+export const isScreenHeldAwake = screenLock.isHeld;

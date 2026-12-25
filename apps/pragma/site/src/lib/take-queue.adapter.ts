@@ -5,7 +5,10 @@
 
 import { TAKE_CONTENT_TYPES, TAKE_SOURCES } from '@domain/take-upload.core';
 import { z } from 'zod';
+import { type DatabaseFactoryLike, openRecordStore } from './indexed-records.adapter';
 import { isQuotaExceededError, type QueuedTake } from './take-queue.core';
+
+export type { DatabaseFactoryLike };
 
 export interface QueuedTakeEntry {
   readonly take: QueuedTake;
@@ -23,39 +26,7 @@ export interface TakeQueueStorage {
   readonly remove: (takeId: string) => Promise<void>;
 }
 
-interface RequestLike<Result> {
-  readonly result: Result;
-  readonly error: DOMException | null;
-  addEventListener(type: 'success' | 'error', listener: () => void): void;
-}
-
-interface ObjectStoreLike {
-  put(value: unknown): unknown;
-  delete(key: string): unknown;
-  getAll(): RequestLike<unknown[]>;
-}
-
-interface TransactionLike {
-  readonly error: DOMException | null;
-  objectStore(name: string): ObjectStoreLike;
-  addEventListener(type: 'complete' | 'error' | 'abort', listener: () => void): void;
-}
-
-interface DatabaseLike {
-  createObjectStore(name: string, options: { keyPath: string }): unknown;
-  transaction(name: string, mode: IDBTransactionMode): TransactionLike;
-}
-
-interface OpenRequestLike extends RequestLike<DatabaseLike> {
-  addEventListener(type: 'success' | 'error' | 'upgradeneeded', listener: () => void): void;
-}
-
-export interface DatabaseFactoryLike {
-  open(name: string, version: number): OpenRequestLike;
-}
-
 const DATABASE_NAME = 'pragma-takes';
-const DATABASE_VERSION = 1;
 const STORE_NAME = 'queued-takes';
 const KEY_PATH = 'id';
 
@@ -89,67 +60,26 @@ function toEntry(record: unknown): QueuedTakeEntry[] {
   return [{ take, audio }];
 }
 
-function openDatabase(factory: DatabaseFactoryLike): Promise<DatabaseLike> {
-  return new Promise((resolve, reject) => {
-    const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
-    request.addEventListener('upgradeneeded', () => {
-      request.result.createObjectStore(STORE_NAME, { keyPath: KEY_PATH });
-    });
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () =>
-      reject(request.error ?? new Error('indexeddb-open-failed')),
-    );
-  });
-}
-
-function awaitTransaction(transaction: TransactionLike): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const fail = (): void => reject(transaction.error ?? new Error('indexeddb-write-failed'));
-    transaction.addEventListener('complete', () => resolve());
-    transaction.addEventListener('error', fail);
-    transaction.addEventListener('abort', fail);
-  });
-}
-
-function awaitRecords(request: RequestLike<unknown[]>): Promise<unknown[]> {
-  return new Promise((resolve, reject) => {
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () =>
-      reject(request.error ?? new Error('indexeddb-read-failed')),
-    );
-  });
-}
-
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
 export function openTakeQueueStorage(factory: DatabaseFactoryLike): TakeQueueStorage {
-  let opened: Promise<DatabaseLike> | null = null;
-  const database = (): Promise<DatabaseLike> => {
-    opened ??= openDatabase(factory);
-    return opened;
-  };
+  const records = openRecordStore(factory, {
+    databaseName: DATABASE_NAME,
+    storeName: STORE_NAME,
+    keyPath: KEY_PATH,
+  });
 
   return {
-    list: async () => {
-      const store = (await database()).transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME);
-      const records = await awaitRecords(store.getAll());
-      return records.flatMap(toEntry);
-    },
+    list: async () => (await records.list()).flatMap(toEntry),
     save: async (entry) => {
       try {
-        const transaction = (await database()).transaction(STORE_NAME, 'readwrite');
-        transaction.objectStore(STORE_NAME).put(toStoredRecord(entry));
-        await awaitTransaction(transaction);
+        await records.put(toStoredRecord(entry));
         return { kind: 'queued' };
       } catch (error) {
         const isDeviceFull = isQuotaExceededError(error);
         return isDeviceFull ? { kind: 'quota-exceeded', error } : { kind: 'failed', error };
       }
     },
-    remove: async (takeId) => {
-      const transaction = (await database()).transaction(STORE_NAME, 'readwrite');
-      transaction.objectStore(STORE_NAME).delete(takeId);
-      await awaitTransaction(transaction);
-    },
+    remove: records.remove,
   };
 }
 

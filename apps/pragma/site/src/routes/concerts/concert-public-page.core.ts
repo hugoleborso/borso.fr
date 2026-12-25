@@ -59,13 +59,6 @@ export class PosterRefusal extends Error {
   }
 }
 
-export type PublicPageSaveErrorKey = PosterRefusalKey | 'sessions.publicPageSaveFailed';
-
-export function selectPublicPageSaveErrorKey(error: unknown): PublicPageSaveErrorKey | null {
-  if (error === null) return null;
-  return error instanceof PosterRefusal ? error.refusalKey : 'sessions.publicPageSaveFailed';
-}
-
 export function normaliseMessage(message: string): string | null {
   const trimmed = message.trim();
   return trimmed.length === 0 ? null : trimmed;

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -45,6 +47,7 @@ const SIGNED_IN = {
 function renderTasksPage(initialEntry = '/tasks'): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
+      <FailureNotice />
       <MemoryRouter initialEntries={[initialEntry]}>
         <TasksPage />
       </MemoryRouter>
@@ -85,6 +88,21 @@ describe('the tasks page', () => {
     const myTasks = await screen.findByRole('list', { name: 'My tasks' });
     await within(myTasks).findByText(EXISTING_TASK.title);
     expect(within(myTasks).queryByText(OTHER_TASK.title)).toBe(null);
+  });
+
+  it('counts no task of anyone on Everyone when the tasks alone could not be read', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.url.includes('/api/tasks')
+          ? new Response(null, { status: 503 })
+          : answerBandApi(request),
+      ),
+    );
+    renderTasksPage('/tasks?view=everyone');
+    await screen.findByRole('alert');
+    await waitFor(() => expect(screen.queryAllByText('0')).toHaveLength(0));
+    expect(document.body.textContent).not.toContain(OTHER_MEMBER.firstName);
   });
 
   it('shows one member at a time on Everyone, picked from the pinned row', async () => {
@@ -163,5 +181,39 @@ describe('the tasks page', () => {
         .getByRole('link', { name: 'Band' })
         .getAttribute('href'),
     ).toBe('/band');
+  });
+
+  it('says a refused save once, over its open sheet, until the member closes it', async () => {
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        request.method === 'PUT' ? jsonResponse({ error: 'refused' }, 404) : answerBandApi(request),
+      ),
+    );
+    renderTasksPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Book the rehearsal room' }));
+    const sheet = screen.getByRole('dialog', { name: 'Edit task' });
+    fireEvent.change(within(sheet).getByLabelText('Title'), { target: { value: 'Book it' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.getByText('The change could not be saved. Try again.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    await waitFor(() =>
+      expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull(),
+    );
+  });
+
+  it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
+    renderTasksPage();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The latest data could not be loaded. Check the connection.',
+    );
   });
 });

@@ -1,5 +1,6 @@
 /** @Feature practice-mode */
 
+import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { Lineup } from '@domain/lineup.core';
 import { bandDayOf } from '@domain/session-schedule.core';
 import { z } from 'zod';
@@ -179,7 +180,7 @@ export interface PracticeScreenInput {
   readonly songs: readonly PracticeSong[];
   readonly index: number;
   readonly entriesById: Readonly<Record<string, PracticeScreenEntry>>;
-  readonly songsById: Readonly<Record<string, SetlistEditorSong>>;
+  readonly songsById: RowsById<SetlistEditorSong>;
   readonly transitionNotesByPair: Readonly<Record<string, string>>;
 }
 
@@ -190,7 +191,7 @@ export interface PracticeCurrentView {
   readonly artist: string;
   readonly deezerAlbumId: string | null;
   readonly keyLabel: string | null;
-  readonly lineup: Readonly<Record<string, readonly string[]>>;
+  readonly lineup: Readonly<Record<string, readonly string[]>> | null;
   readonly transitionNote: string;
 }
 
@@ -208,10 +209,10 @@ export interface PracticeScreen {
 
 function describeNext(
   position: PracticePosition,
-  songsById: Readonly<Record<string, SetlistEditorSong>>,
+  songsById: RowsById<SetlistEditorSong>,
 ): PracticeNextView | null {
   if (position.next === null) return null;
-  const song = songsById[position.next.songId];
+  const song = findKnown(songsById, position.next.songId);
   return {
     title: song?.title ?? '',
     artist: song?.artist ?? '',
@@ -223,9 +224,26 @@ const LINE_SEPARATOR = ' · ';
 
 export function formatPracticeNextLine(next: PracticeNextView | null): string | null {
   if (next === null) return null;
-  return [next.title, next.artist, next.setlistName]
-    .filter((part) => part !== null && part.length > 0)
-    .join(LINE_SEPARATOR);
+  const parts = [next.title, next.artist, next.setlistName].filter(
+    (part) => part !== null && part.length > 0,
+  );
+  return parts.length === 0 ? null : parts.join(LINE_SEPARATOR);
+}
+
+interface PracticeSongTitle extends Pick<PracticeSong, 'entryId' | 'setlistName'> {
+  readonly title: string;
+}
+
+// @FollowsBlueprint core-view-projection
+export function listPracticeSongTitles(
+  songs: readonly PracticeSong[],
+  songsById: PracticeScreenInput['songsById'],
+): readonly PracticeSongTitle[] {
+  return songs.map(({ entryId, songId, setlistName }) => ({
+    entryId,
+    title: findKnown(songsById, songId)?.title ?? '',
+    setlistName,
+  }));
 }
 
 // @FollowsBlueprint core-view-projection-joining-two-lists
@@ -235,7 +253,7 @@ export function buildPracticeScreen(input: PracticeScreenInput): PracticeScreen 
   if (position.current === null) return { position, current: null, next };
   const entry = input.entriesById[position.current.entryId];
   if (entry === undefined) return { position, current: null, next };
-  const song = input.songsById[entry.songId];
+  const song = findKnown(input.songsById, entry.songId);
   const transitionNote =
     position.next === null
       ? ''

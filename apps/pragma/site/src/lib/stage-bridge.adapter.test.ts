@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStageBridge } from './stage-bridge.adapter';

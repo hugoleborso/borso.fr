@@ -14,11 +14,10 @@ function playSeededGame(seed: number): string[] {
   let state = seed;
   while (moves.length < 120 && !board.isGameOver()) {
     state = (state * 48_271) % 2_147_483_647;
-    const legalMoves = board.moves({ verbose: true });
-    const move = legalMoves[state % legalMoves.length];
-    if (move === undefined) break;
-    board.move(move);
-    moves.push(move.lan);
+    const legalMovesSan = board.moves();
+    const moveSan = legalMovesSan[state % legalMovesSan.length];
+    if (moveSan === undefined) break;
+    moves.push(board.move(moveSan).lan);
   }
   return moves;
 }

@@ -38,7 +38,10 @@ The `back-e2e` project runs the API against a real Postgres started by
 [`scripts/local-postgres.sh`](../../scripts/local-postgres.sh), which needs no
 Docker, so the gate runs anywhere.
 
-The `site` project runs component tests in jsdom with Testing Library.
+The `core` project runs in Node. A test that needs a page opens with
+`// @vitest-environment jsdom`, as every component test does, and one that
+forgets it fails with `document is not defined`. Building jsdom costs each file
+about half a second, more than most pure files take to run.
 
 A front-end-only application (`borso-fr`) defines no projects
 at all — one `include` covers its whole suite, because it has no service to

@@ -8,10 +8,14 @@ import { SetlistSummaryRow } from '../molecules/SetlistSummaryRow';
 
 interface SetlistCatalogListProps {
   readonly rows: readonly SetlistIndexRow<IndexSession>[];
+  readonly areSessionsRead: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SetlistCatalogList({ rows }: SetlistCatalogListProps): JSX.Element {
+export function SetlistCatalogList({
+  rows,
+  areSessionsRead,
+}: SetlistCatalogListProps): JSX.Element {
   const { t, i18n } = useTranslation();
 
   if (rows.length === 0) {
@@ -27,7 +31,11 @@ export function SetlistCatalogList({ rows }: SetlistCatalogListProps): JSX.Eleme
             name={row.name}
             isVoting={row.isVoting}
             songCount={row.songCount}
-            sessionsLabel={describeSessions(row.sessions, i18n.language, t('setlist.noSession'))}
+            sessionsLabel={
+              areSessionsRead
+                ? describeSessions(row.sessions, i18n.language, t('setlist.noSession'))
+                : null
+            }
           />
         </li>
       ))}

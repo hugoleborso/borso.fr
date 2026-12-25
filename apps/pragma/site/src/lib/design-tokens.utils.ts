@@ -103,11 +103,15 @@ export function readUtilityName(token: string): string {
 
 const GRADIENT_STOP_ROOT = /^-?(?:from|via|to)-/u;
 const GRADIENT_BACKGROUND = /\bbg-(?:linear|radial|conic|gradient)\b/u;
+const OBSERVED_BOX_OPTION = /(?<=\bbox: [^',\n]*(?:\((?:[^'()\n]|\([^'()\n]*\))*)?)'border-box'/u;
 
 export function listTokenUtilityCandidates(source: string): string[] {
   const hasGradient = GRADIENT_BACKGROUND.test(source);
   const candidates = new Set<string>();
-  for (const match of source.matchAll(CLASS_TOKEN)) {
+  const matches = source
+    .split(OBSERVED_BOX_OPTION)
+    .flatMap((part) => [...part.matchAll(CLASS_TOKEN)]);
+  for (const match of matches) {
     const token = match[0];
     const utility = readUtilityName(token);
     if (!TOKEN_UTILITY_ROOT.test(utility)) continue;

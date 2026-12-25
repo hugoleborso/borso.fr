@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import { projectPanels } from '@site/lib/game-screen.core';

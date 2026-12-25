@@ -5,7 +5,7 @@ import { getDatabase } from '../database/client';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
-import { insertManualDidNotFinish, insertPunch } from '../punch/punch.repository';
+import { didInsertManualDidNotFinish, insertPunch } from '../punch/punch.repository';
 import { didInsertRunner } from '../runner/runner.repository';
 
 const standingsResponseSchema = z.object({
@@ -206,7 +206,7 @@ describe('ranking controller', () => {
     });
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:50:00+02:00'));
     await insertPunch(getDatabase(), voided);
-    await insertManualDidNotFinish(getDatabase(), {
+    await didInsertManualDidNotFinish(getDatabase(), {
       editionSlug: 'lepin-2026',
       runnerSlug: 'bob',
       outAtLoop: 1,

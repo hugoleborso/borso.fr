@@ -160,7 +160,7 @@ const songBaseSchema = z.object({
   notes: songFieldShape.notes.default(''),
 });
 
-export const songCreateInputSchema = songBaseSchema;
+export const songCreateInputSchema = songBaseSchema.extend({ id: z.guid().optional() });
 export const songUpdateInputSchema = z.object(songFieldShape).partial();
 export const songIdParamSchema = z.object({ id: z.guid() });
 export const songReferenceToolInputSchema = z.object({ song: referenceSchema });
@@ -170,7 +170,7 @@ export const songFindToolInputSchema = z.object({
   status: z.enum(SONG_STATUSES).optional(),
   ...pageInputShape,
 });
-export const songCreateFieldsSchema = songCreateInputSchema.omit({
+export const songCreateFieldsSchema = songBaseSchema.omit({
   defaultLineup: true,
   charts: true,
 });
