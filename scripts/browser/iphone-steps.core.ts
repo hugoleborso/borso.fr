@@ -4,12 +4,15 @@ const SHOT_NAME = /^[\w-]+$/u;
 type Orientation = (typeof ORIENTATIONS)[number];
 
 export type IphoneStep =
-  | { readonly verb: 'open' | 'tap' | 'type' | 'eval' | 'shot'; readonly argument: string }
+  | {
+      readonly verb: 'open' | 'tap' | 'press' | 'type' | 'eval' | 'shot';
+      readonly argument: string;
+    }
   | { readonly verb: 'rotate'; readonly orientation: Orientation }
   | { readonly verb: 'pause'; readonly milliseconds: number };
 
-function isTextVerb(verb: string): verb is 'open' | 'tap' | 'type' | 'eval' {
-  return ['open', 'tap', 'type', 'eval'].includes(verb);
+function isTextVerb(verb: string): verb is 'open' | 'tap' | 'press' | 'type' | 'eval' {
+  return ['open', 'tap', 'press', 'type', 'eval'].includes(verb);
 }
 
 function parseStep(line: string): IphoneStep {

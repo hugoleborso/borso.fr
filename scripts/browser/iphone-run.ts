@@ -91,10 +91,25 @@ async function getNativeElement(predicate: string): Promise<string> {
   return `${session}/element/${String(readField(element, ELEMENT_KEY))}`;
 }
 
+const clickNative = (element: string) => call('POST', `${element}/click`);
+
+async function pressNative(label: string): Promise<void> {
+  await inNativeContext(async () => {
+    const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
+    const button = `type == 'XCUIElementTypeButton' AND label == ${JSON.stringify(label)}`;
+    for (;;) {
+      const element = await getNativeElement(button).catch(() => null);
+      if (element !== null) return clickNative(element);
+      if (Date.now() > deadline) throw new Error(`no native button is labelled ${label}`);
+      await pause(POLL_MILLISECONDS);
+    }
+  });
+}
+
 async function closeSafariTip(): Promise<void> {
   await inNativeContext(() =>
     getNativeElement(TIP_CLOSE_BUTTON)
-      .then((button) => call('POST', `${button}/click`))
+      .then(clickNative)
       .catch(() => {
         log('no Safari tip to close');
       }),
@@ -119,6 +134,8 @@ async function run(step: IphoneStep): Promise<unknown> {
       return call('POST', `${session}/url`, { url: step.argument });
     case 'tap':
       return call('POST', `${session}/element/${await getTarget(step.argument)}/click`);
+    case 'press':
+      return pressNative(step.argument);
     case 'type':
       return typeText(step.argument);
     case 'eval':

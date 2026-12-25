@@ -15,6 +15,7 @@
 #   open <url>
 #   tap <target>
 #   type <text>                  into the focused field, with the real keyboard up
+#   press <label>                a button of iOS itself, such as Not Now on its Save Password prompt
 #   rotate landscape|portrait
 #   pause <ms>
 #   eval <js expression>         its value is written in run.log
