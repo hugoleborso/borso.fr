@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { isBandDataQuery } from '../../components/organisms/session-gate.core';
 import { ApiError, api, outbox } from '../api.client';
+import { startSessionBand } from '../band/band.setup';
 import { startPasskeyLogin } from '../passkey.adapter';
 import {
   forgetSessionMarker,
@@ -91,6 +92,7 @@ function openSession(
     authenticated: true,
   });
   outbox.resume();
+  startSessionBand(queryClient);
 }
 
 function readSignedInMember(body: object): { readonly memberId: string } {

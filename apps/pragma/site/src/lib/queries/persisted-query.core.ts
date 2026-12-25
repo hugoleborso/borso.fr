@@ -1,7 +1,11 @@
 import type { DehydratedState, QueryKey } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
+import { readBandListName } from '../band/band-lists.core';
+import { AUTH_QUERY_ROOT } from '../../components/organisms/session-gate.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
+
+export const OTHER_READS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SONG_PREVIEW_ROOT = songKeys.preview('').slice(0, -1);
 const REMEMBERED_REGISTRATION_ROOT = concertRegistrationKeys.remembered('').slice(0, -1);
@@ -39,15 +43,29 @@ function reopenQuery(query: KeptQuery, isSameBuild: boolean): KeptQuery {
   };
 }
 
+function isKeptUntilSignOut(queryKey: QueryKey): boolean {
+  return queryKey[0] === AUTH_QUERY_ROOT || readBandListName(queryKey) !== null;
+}
+
+function isStillKept({ queryKey, state }: KeptQuery, now: number): boolean {
+  return isKeptUntilSignOut(queryKey) || now - state.dataUpdatedAt <= OTHER_READS_MAX_AGE_MS;
+}
+
 // @FollowsBlueprint core-decision
-export function reopenKeptReads(kept: PersistedClient, build: string): PersistedClient {
+export function reopenKeptReads(
+  kept: PersistedClient,
+  build: string,
+  now: number,
+): PersistedClient {
   const isSameBuild = kept.buster === build;
   return {
     ...kept,
     buster: build,
     clientState: {
       ...kept.clientState,
-      queries: kept.clientState.queries.map((query) => reopenQuery(query, isSameBuild)),
+      queries: kept.clientState.queries
+        .filter((query) => isStillKept(query, now))
+        .map((query) => reopenQuery(query, isSameBuild)),
     },
   };
 }

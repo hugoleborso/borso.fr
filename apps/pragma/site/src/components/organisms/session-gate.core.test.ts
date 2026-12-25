@@ -3,6 +3,7 @@ import {
   type CachedQuery,
   isBandDataQuery,
   isOpeningExit,
+  isReopening,
   selectConnectionNote,
   selectOpeningOverlay,
   selectOpeningWait,
@@ -75,28 +76,44 @@ describe('selectOpeningWait', () => {
 // @FollowsBlueprint test-pure-unit
 describe('selectSessionGateState', () => {
   it('asks for a sign-in when the browser holds no marker, whatever the cache holds', () => {
-    expect(selectSessionGateState(false, true, 'band-data')).toBe('sign-in-required');
-    expect(selectSessionGateState(false, undefined, 'reading')).toBe('sign-in-required');
+    expect(selectSessionGateState(false, true, 'band-data', 'started')).toBe('sign-in-required');
+    expect(selectSessionGateState(false, undefined, 'reading', 'started')).toBe('sign-in-required');
   });
 
   it('asks for a sign-in when the probe answers 401', () => {
-    expect(selectSessionGateState(true, false, 'band-data')).toBe('sign-in-required');
-    expect(selectSessionGateState(true, false, 'reading')).toBe('sign-in-required');
+    expect(selectSessionGateState(true, false, 'band-data', 'started')).toBe('sign-in-required');
+    expect(selectSessionGateState(true, false, 'reading', 'started')).toBe('sign-in-required');
   });
 
   it('grants the cached screen at once, before the probe answers', () => {
-    expect(selectSessionGateState(true, undefined, 'band-data')).toBe('granted');
-    expect(selectSessionGateState(true, true, 'band-data')).toBe('granted');
+    expect(selectSessionGateState(true, undefined, 'band-data', 'started')).toBe('granted');
+    expect(selectSessionGateState(true, true, 'band-data', 'started')).toBe('granted');
   });
 
   it('opens behind the mark while the first reads are on their way', () => {
-    expect(selectSessionGateState(true, undefined, 'reading')).toBe('opening');
-    expect(selectSessionGateState(true, true, 'not-started')).toBe('opening');
+    expect(selectSessionGateState(true, undefined, 'reading', 'started')).toBe('opening');
+    expect(selectSessionGateState(true, true, 'not-started', 'started')).toBe('opening');
+  });
+
+  it('waits for the band behind a kept screen, and says nothing else of a wait or a failure', () => {
+    expect(selectSessionGateState(true, true, 'band-data', 'starting')).toBe('opening');
+    expect(selectSessionGateState(true, true, 'band-data', 'stopped')).toBe('opening');
+    expect(selectSessionGateState(true, true, 'failed', 'starting')).toBe('opening-failed');
   });
 
   it('shows the failure when the first reads gave up, the probe included', () => {
-    expect(selectSessionGateState(true, undefined, 'failed')).toBe('opening-failed');
-    expect(selectSessionGateState(true, true, 'failed')).toBe('opening-failed');
+    expect(selectSessionGateState(true, undefined, 'failed', 'started')).toBe('opening-failed');
+    expect(selectSessionGateState(true, true, 'failed', 'started')).toBe('opening-failed');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isReopening', () => {
+  it('covers the kept screen only while its band starts from the disk', () => {
+    expect(isReopening('band-data', 'starting')).toBe(true);
+    expect(isReopening('band-data', 'started')).toBe(false);
+    expect(isReopening('band-data', 'stopped')).toBe(false);
+    expect(isReopening('reading', 'starting')).toBe(false);
   });
 });
 

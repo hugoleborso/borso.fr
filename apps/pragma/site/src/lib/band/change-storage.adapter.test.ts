@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import { openChangeStorage, type StorageFailure } from './change-storage.adapter';
+
+function openStorage(memberId = 'anna', database = createFakeRecordDatabase('key')) {
+  const report = vi.fn<(failure: StorageFailure) => void>();
+  const onStored = vi.fn<(key: string) => void>();
+  const storage = openChangeStorage({ factory: database, memberId, report, onStored });
+  return { database, storage, report, onStored };
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('openChangeStorage', () => {
+  it('gives the changes back in the order they were made, after a restart', async () => {
+    const { database, storage, onStored } = openStorage();
+    await storage.set('tx:b', 'first');
+    await storage.set('tx:a', 'second');
+    await storage.set('tx:b', 'first, tried once');
+    const reopened = openStorage('anna', database);
+    expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a']);
+    expect(await reopened.storage.get('tx:b')).toBe('first, tried once');
+    expect(onStored.mock.calls).toEqual([['tx:b'], ['tx:a'], ['tx:b']]);
+    await reopened.storage.set('tx:0', 'third');
+    expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a', 'tx:0']);
+  });
+
+  it('never shows the changes of another member of the same phone, and keeps them', async () => {
+    const { database, storage } = openStorage();
+    await storage.set('tx:a', 'of Anna');
+    const other = openStorage('ben', database);
+    expect(await other.storage.keys()).toEqual([]);
+    expect(await other.storage.get('tx:a')).toBeNull();
+    await other.storage.clear();
+    expect(database.rows.size).toBe(1);
+  });
+
+  it('forgets a change that left', async () => {
+    const { database, storage } = openStorage();
+    await storage.set('tx:a', 'one');
+    await storage.set('tx:b', 'two');
+    await storage.delete('tx:a');
+    expect(await storage.get('tx:a')).toBeNull();
+    expect([...database.rows.keys()]).toEqual(['tx:b']);
+    await storage.clear();
+    expect(database.rows.size).toBe(0);
+  });
+
+  it('writes a change although the system closed the connection under it', async () => {
+    const { database, storage, report } = openStorage();
+    await storage.set('tx:a', 'one');
+    database.closeConnections();
+    await storage.set('tx:b', 'two');
+    expect([...database.rows.keys()]).toEqual(['tx:a', 'tx:b']);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('keeps a change in memory and says so when the disk refuses it, until a later write holds', async () => {
+    const { database, storage, report, onStored } = openStorage();
+    const error = new DOMException('full', 'QuotaExceededError');
+    database.fail({ write: error });
+    await storage.set('tx:a', 'one');
+    expect(report.mock.calls).toEqual([[{ kind: 'not-kept', key: 'tx:a', error }]]);
+    expect(onStored).toHaveBeenCalledWith('tx:a');
+    expect(await storage.keys()).toEqual(['tx:a']);
+    expect(await storage.get('tx:a')).toBe('one');
+    database.fail({});
+    await storage.set('tx:a', 'one, tried once');
+    expect([...database.rows.keys()]).toEqual(['tx:a']);
+    database.rows.clear();
+    expect(await storage.keys()).toEqual([]);
+  });
+
+  it('says that the disk could not be read, and goes on with what it knows', async () => {
+    const { database, storage, report } = openStorage();
+    await storage.set('tx:a', 'one');
+    const error = new DOMException('broken', 'UnknownError');
+    database.fail({ read: error });
+    expect(await storage.keys()).toEqual(['tx:a']);
+    expect(report.mock.calls).toEqual([[{ kind: 'not-read', key: null, error }]]);
+  });
+});

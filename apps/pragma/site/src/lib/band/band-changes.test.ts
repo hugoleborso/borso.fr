@@ -1,0 +1,299 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import { type FetchStub, jsonResponse, stubFetch } from '../queries/queries.test-utils';
+import { createBandClient, openPhone } from './band.test-utils';
+import { FakeBandServer, MEMBER_ID } from './fake-band-server.test-utils';
+import { bandListKey } from './band-lists.core';
+import type { TabLocks } from './change-leader.adapter';
+
+const DAY_MS = 86_400_000;
+const OPENED_AT = new Date('2026-12-25T20:00:00.000Z');
+
+type Phone = Awaited<ReturnType<typeof openPhone>>;
+
+const LOCK_HELD_BY_ANOTHER_TAB: TabLocks = {
+  request: async (_name, options, hold) => {
+    if (options.ifAvailable === true) {
+      await hold(null);
+      return;
+    }
+    await new Promise((_resolve, reject) => {
+      options.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+    });
+  },
+};
+
+function pass(milliseconds: number): Promise<void> {
+  return act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
+}
+
+// @FollowsBlueprint test-query-hook
+describe('the changes of the band', () => {
+  let server: FakeBandServer;
+  let network: FetchStub;
+  let phone: Phone;
+
+  async function open(settings?: Parameters<typeof openPhone>[0]): Promise<Phone> {
+    phone = await openPhone(settings);
+    await vi.waitFor(() => expect(phone.opened.collections.songs.isReady()).toBe(true));
+    return phone;
+  }
+
+  async function reopen(settings: Parameters<typeof openPhone>[0] = {}): Promise<Phone> {
+    const { database, queryClient } = phone;
+    const kept = queryClient.getQueryData(bandListKey('songs'));
+    await phone.close();
+    const next = createBandClient();
+    next.setQueryData(bandListKey('songs'), kept);
+    return await open({ database, queryClient: next, ...settings });
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ now: OPENED_AT, shouldAdvanceTime: true });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    server = new FakeBandServer();
+    network = stubFetch(server.answer);
+  });
+
+  afterEach(async () => {
+    await phone.close();
+    network.restore();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('sends only the fields that changed, once, with the key and the wait', async () => {
+    await open();
+    const { answered } = phone.editSong('song-1', { title: 'Karma', notes: '' });
+    expect(phone.listTitles()).toEqual(['Karma', 'Maniac']);
+    await expect(answered).resolves.toMatchObject({ song: { title: 'Karma' } });
+    expect(server.sent).toEqual([
+      {
+        method: 'PUT',
+        id: 'song-1',
+        body: { title: 'Karma' },
+        key: expect.stringMatching(/^[\da-f-]{36}$/),
+        tries: '1',
+        waited: expect.stringMatching(/^\d+$/),
+      },
+    ]);
+    expect(phone.database.rows.size).toBe(0);
+    expect(phone.listTitles()).toEqual(['Karma', 'Maniac']);
+  });
+
+  it('sends nothing for a form saved with nothing changed', async () => {
+    await open();
+    await expect(phone.editSong('song-1', { title: 'Creep' }).answered).resolves.toBeNull();
+    expect(server.sent).toEqual([]);
+  });
+
+  it('finds a change made on the first render on the disk', async () => {
+    server.isCut = true;
+    phone = await openPhone();
+    phone.queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: server.songs });
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    expect(phone.database.rows.size).toBe(1);
+  });
+
+  it('shows the changes made with no network after a restart, and sends each once in order when it returns', async () => {
+    await open();
+    server.isCut = true;
+    phone.editSong('song-1', { title: 'One' });
+    phone.editSong('song-1', { title: 'Two' });
+    await phone.editSong('song-2', { notes: 'slow' }).kept;
+    await reopen();
+    expect(phone.listTitles()).toEqual(['Maniac', 'Two']);
+    server.isCut = false;
+    globalThis.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(phone.database.rows.size).toBe(0));
+    expect(server.sent.map(({ id, body }) => [id, body])).toEqual([
+      ['song-1', { title: 'One' }],
+      ['song-1', { title: 'Two' }],
+      ['song-2', { notes: 'slow' }],
+    ]);
+    expect(new Set(server.sent.map(({ key }) => key)).size).toBe(3);
+    await pass(1_000);
+    expect(phone.listTitles()).toEqual(['Maniac', 'Two']);
+  });
+
+  it('leaves as soon as the server answers anything after a cut', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    await pass(40_000);
+    server.isCut = false;
+    phone.changes.noteServerAnswer();
+    await vi.waitFor(() => expect(server.sent).toHaveLength(1), { timeout: 500 });
+  });
+
+  it('sets a change aside after eight answers of 500 in about two minutes, however many cuts came before, and the next one leaves', async () => {
+    await open();
+    server.isCut = true;
+    const refused = phone
+      .editSong('song-1', { title: 'Broken' })
+      .answered.catch((error: unknown) => error);
+    const behind = phone.editSong('song-2', { title: 'Behind' }).answered;
+    for (let cut = 0; cut < 10; cut += 1) {
+      await pass(100);
+      globalThis.dispatchEvent(new Event('online'));
+    }
+    await pass(100);
+    server.isCut = false;
+    server.brokenSongs.set('song-1', 500);
+    const startedAt = Date.now();
+    globalThis.dispatchEvent(new Event('online'));
+    await pass(120_000);
+    expect(server.sent.filter(({ id }) => id === 'song-1')).toHaveLength(7);
+    await pass(15_000);
+    expect(await refused).toMatchObject({ status: 500, isSetAside: true });
+    await behind;
+    expect(Date.now() - startedAt).toBeLessThan(136_000);
+    expect(server.sent.filter(({ id }) => id === 'song-1')).toHaveLength(8);
+    expect(phone.listTitles()).toEqual(['Behind', 'Creep']);
+    expect(phone.refusals.listOf(MEMBER_ID)).toMatchObject([
+      {
+        request: 'editSong',
+        status: 500,
+        mutations: [{ collection: 'songs', key: 'song-1', changes: { title: 'Broken' } }],
+        metadata: { things: [{ collection: 'songs', key: 'song-1', name: 'Broken' }] },
+      },
+    ]);
+  });
+
+  it('counts the answers of 500 across a restart', async () => {
+    await open();
+    server.brokenSongs.set('song-1', 500);
+    void phone.editSong('song-1', { title: 'Broken' }).kept;
+    await pass(3_500);
+    expect(server.sent).toHaveLength(3);
+    await reopen();
+    await pass(130_000);
+    expect(server.sent).toHaveLength(8);
+    expect(phone.refusals.listOf(MEMBER_ID)).toHaveLength(1);
+  });
+
+  it('writes a refused change aside, takes it off the screen and lets the next one leave', async () => {
+    await open();
+    server.brokenSongs.set('song-1', 409);
+    const refused = phone.editSong('song-1', { title: 'Taken' }).answered;
+    const next = phone.editSong('song-2', { title: 'Next' }).answered;
+    await expect(refused).rejects.toMatchObject({
+      status: 409,
+      body: { error: 'broken' },
+      isSetAside: false,
+    });
+    await next;
+    expect(phone.listTitles()).toEqual(['Creep', 'Next']);
+    expect(phone.refusals.listOf(MEMBER_ID)).toHaveLength(1);
+  });
+
+  it('forgets a refusal once the same field was changed with success', async () => {
+    await open();
+    server.brokenSongs.set('song-1', 409);
+    await expect(phone.editSong('song-1', { title: 'Taken' }).answered).rejects.toThrow();
+    server.brokenSongs.clear();
+    await phone.editSong('song-1', { title: 'Free' }).answered;
+    expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it.each([
+    [409, 'a new key', false],
+    [500, 'the same key, since it may have been applied', true],
+  ])('sends a change refused with %i again with %s', async (status, _case, isSameKey) => {
+    await open();
+    server.brokenSongs.set('song-1', status);
+    phone.editSong('song-1', { title: 'Karma' }).answered.catch(() => undefined);
+    await pass(130_000);
+    const [refusal] = phone.refusals.listOf(MEMBER_ID);
+    if (refusal === undefined) throw new Error('nothing was refused');
+    server.brokenSongs.clear();
+    await phone.changes.sendAgain(refusal).answered;
+    expect(server.sent.at(-1)?.key === refusal.key).toBe(isSameKey);
+    expect(phone.listTitles()).toEqual(['Karma', 'Maniac']);
+    expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it('removes a deleted row, and brings it back when the deletion is refused', async () => {
+    await open();
+    await phone.deleteSong('song-2').answered;
+    expect(phone.listTitles()).toEqual(['Creep']);
+    server.brokenSongs.set('song-1', 409);
+    await expect(phone.deleteSong('song-1').answered).rejects.toThrow();
+    expect(phone.listTitles()).toEqual(['Creep']);
+  });
+
+  it('does not send a change older than fourteen days, and shows it as refused', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Old' }).kept;
+    await phone.queryClient.cancelQueries();
+    vi.setSystemTime(OPENED_AT.getTime() + 14 * DAY_MS + 60_000);
+    server.isCut = false;
+    await reopen();
+    await vi.waitFor(() => expect(phone.refusals.listOf(MEMBER_ID)).toHaveLength(1));
+    await vi.waitFor(() => expect(phone.database.rows.size).toBe(0));
+    expect(server.sent).toEqual([]);
+  });
+
+  it('keeps a change while its member is signed out', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    server.isCut = false;
+    await reopen({ readMemberId: () => null });
+    await pass(10_000);
+    expect(server.sent).toEqual([]);
+    expect(phone.database.rows.size).toBe(1);
+  });
+
+  it('keeps a change when the session turns out to be over', async () => {
+    await open();
+    network.restore();
+    network = stubFetch(() =>
+      Promise.resolve(jsonResponse({ error: 'session-invalid', reason: 'expired' }, 401)),
+    );
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    await pass(2_000);
+    expect(phone.database.rows.size).toBe(1);
+    expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it('writes aside a change whose request this version no longer knows, instead of losing it', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    server.isCut = false;
+    await reopen({ requests: {} });
+    await vi.waitFor(() =>
+      expect(phone.refusals.listOf(MEMBER_ID)).toMatchObject([{ request: 'editSong' }]),
+    );
+  });
+
+  it('says that the disk did not keep a change, and still sends it', async () => {
+    const database = createFakeRecordDatabase('key');
+    await open({ database });
+    database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+    await phone.editSong('song-1', { title: 'Karma' }).answered;
+    expect(server.sent).toHaveLength(1);
+    expect(phone.failures[0]).toMatchObject({ kind: 'not-kept' });
+  });
+
+  it('waits in memory in a tab that does not lead, then leaves once in order', async () => {
+    await open({ locks: LOCK_HELD_BY_ANOTHER_TAB });
+    server.isCut = true;
+    const first = phone.editSong('song-1', { title: 'One' }).answered;
+    const second = phone.editSong('song-1', { title: 'Two' }).answered;
+    await pass(5_000);
+    expect(phone.listTitles()).toEqual(['Maniac', 'Two']);
+    expect(phone.database.rows.size).toBe(0);
+    server.isCut = false;
+    await pass(60_000);
+    await Promise.all([first, second]);
+    expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }, { title: 'Two' }]);
+  });
+});

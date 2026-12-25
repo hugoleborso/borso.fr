@@ -1,5 +1,6 @@
 /** @Feature shell */
 
+import { bandRowsStorage } from './band/band-rows.adapter';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 
 export const PERSISTED_CACHE_KEY = 'pragma.query-cache';
@@ -14,6 +15,11 @@ async function unregisterEveryWorker(): Promise<void> {
   await Promise.all(registrations.map((registration) => registration.unregister()));
 }
 
+export async function discardKeptReads(): Promise<void> {
+  deviceStorage.removeItem(PERSISTED_CACHE_KEY);
+  await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+}
+
 // @FollowsBlueprint browser-clipboard-write
 export function reload(): void {
   globalThis.location.reload();
@@ -23,6 +29,6 @@ export function reload(): void {
 export async function discardCachesAndReload(): Promise<void> {
   await dropEveryCache().catch(() => undefined);
   await unregisterEveryWorker().catch(() => undefined);
-  deviceStorage.removeItem(PERSISTED_CACHE_KEY);
+  await discardKeptReads();
   reload();
 }

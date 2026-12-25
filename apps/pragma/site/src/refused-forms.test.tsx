@@ -20,6 +20,8 @@ import {
 import { listTypedTexts } from './lib/typed-texts.core';
 import { readBody } from './one-missing-read.test-utils';
 
+vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
+
 interface Form {
   readonly address: string;
   readonly open?: readonly string[];

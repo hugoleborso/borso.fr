@@ -11,6 +11,7 @@ import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
 import { captureInstallPrompt } from './lib/install-prompt.adapter';
+import { startSessionBand } from './lib/band/band.setup';
 import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
   queryCachePersistOptions,
@@ -36,6 +37,10 @@ keepFocusedFieldAboveKeyboard();
 holdLayoutThroughPress();
 watchScreenPlacement();
 
+function openBand(): void {
+  startSessionBand(queryClient);
+}
+
 /**
  * @Blueprint site-entrypoint
  * @BlueprintName Site Entry Point
@@ -50,7 +55,12 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={queryCachePersistOptions}
+        onSuccess={openBand}
+        onError={openBand}
+      >
         <App />
       </PersistQueryClientProvider>
     </AppErrorBoundary>

@@ -13,6 +13,8 @@ import {
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 import { listAddresses, readBody } from './one-missing-read.test-utils';
 
+vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
+
 const FIRST_VIEW = 'the page as it opens';
 const SETTLE_TURNS = 60;
 const ALWAYS_TRUE: ReadonlySet<string> = new Set([

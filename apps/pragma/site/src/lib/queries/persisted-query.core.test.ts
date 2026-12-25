@@ -1,8 +1,17 @@
 import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { isQueryKeyPersisted, isQueryPersisted, reopenKeptReads } from './persisted-query.core';
+import { bandListKey } from '../band/band-lists.core';
+import { authKeys } from './auth.queries';
+import {
+  isQueryKeyPersisted,
+  isQueryPersisted,
+  OTHER_READS_MAX_AGE_MS,
+  reopenKeptReads,
+} from './persisted-query.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
+
+const DAY_MS = 86_400_000;
 
 // @FollowsBlueprint test-pure-unit
 describe('isQueryKeyPersisted', () => {
@@ -64,7 +73,7 @@ async function keepReads(build: string) {
     })
     .catch(() => undefined);
   const clientState = dehydrate(client, { shouldDehydrateQuery: isQueryPersisted });
-  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build);
+  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build, Date.now());
 }
 
 describe('reopenKeptReads', () => {
@@ -89,6 +98,23 @@ describe('reopenKeptReads', () => {
     expect(reopened.clientState.queries.map(({ state }) => state.isInvalidated)).toEqual([
       true,
       true,
+    ]);
+  });
+
+  it('keeps the lists of the band and the session until sign-out, and any other read seven days', () => {
+    const client = new QueryClient();
+    const now = Date.now();
+    const readAt = (age: number) => ({ updatedAt: now - age });
+    client.setQueryData(bandListKey('songs'), { etag: null, rows: [] }, readAt(400 * DAY_MS));
+    client.setQueryData(authKeys.session(), { authenticated: true }, readAt(400 * DAY_MS));
+    client.setQueryData(concertRegistrationKeys.upcoming(), {}, readAt(OTHER_READS_MAX_AGE_MS));
+    client.setQueryData(songKeys.byId('old'), {}, readAt(8 * DAY_MS));
+    const clientState = dehydrate(client);
+    const reopened = reopenKeptReads({ timestamp: 7, buster: 'a', clientState }, 'a', now);
+    expect(reopened.clientState.queries.map(({ queryKey }) => queryKey)).toEqual([
+      bandListKey('songs'),
+      authKeys.session(),
+      concertRegistrationKeys.upcoming(),
     ]);
   });
 });

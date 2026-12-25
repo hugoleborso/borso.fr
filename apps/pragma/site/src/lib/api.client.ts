@@ -3,6 +3,7 @@ import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { hc } from 'hono/client';
 import { createDeviceNotes } from './device-notes.utils';
+import { createListeners } from './listeners.utils';
 import { readKeptRefusalKey } from './kept-refusal.store';
 import { isWriteMethod } from './live-invalidation.core';
 import { readBrowserOutboxStorage, runInOneTab } from './outbox.adapter';
@@ -105,9 +106,14 @@ function endSession(): void {
   outbox.releaseCallers();
 }
 
+const serverAnswers = createListeners<Response>();
+
+export const onServerAnswer = serverAnswers.add;
+
 async function sendToServer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await readTransport.send(input, init);
   outbox.noteServerAnswer();
+  serverAnswers.emit(response);
   return response;
 }
 
@@ -161,6 +167,20 @@ export const outbox = createOutbox({
     Response.json(buildEndedSessionBody(), { status: UNAUTHORISED_STATUS }),
 });
 
+async function sendWatchingSessionEnd(
+  input: RequestInfo | URL,
+  signedInit: RequestInit | undefined,
+): Promise<Response> {
+  const response = await sendUnkept(input, signedInit);
+  const isSessionEnded = await isSessionEndedBy(response);
+  if (isSessionEnded) endSession();
+  return response;
+}
+
+async function sendBandChange(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  return await sendWatchingSessionEnd(input, signWrite(init));
+}
+
 export async function fetchWatchingSessionEnd(
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -178,10 +198,7 @@ export async function fetchWatchingSessionEnd(
     }
     return answer;
   }
-  const response = await sendUnkept(input, signedInit);
-  const isSessionEnded = await isSessionEndedBy(response);
-  if (isSessionEnded) endSession();
-  return response;
+  return await sendWatchingSessionEnd(input, signedInit);
 }
 
 /**
@@ -193,6 +210,11 @@ export async function fetchWatchingSessionEnd(
 export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
   fetch: fetchWatchingSessionEnd,
+});
+
+export const bandChangeApi = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+  init: { credentials: 'include' },
+  fetch: sendBandChange,
 });
 
 export function isResponseSuccessful<TResponse extends { readonly ok: boolean }>(

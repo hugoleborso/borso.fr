@@ -3,7 +3,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { READ_BATCH_PATH } from '@domain/read-batch.core';
 import '../../i18n/i18n.setup';
 import { api } from '../../lib/api.client';
@@ -20,8 +20,13 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { authKeys } from '../../lib/queries/auth.queries';
 import { rememberSessionMarker } from '../../lib/session-marker.adapter';
+import type { BandStatus } from '../../lib/band/band.setup';
 import { RequireSession } from './RequireSession';
 import { AUTH_QUERY_ROOT, isBandDataQuery } from './session-gate.core';
+
+const band = vi.hoisted((): { status: BandStatus } => ({ status: 'started' }));
+
+vi.mock('../../lib/band/band-status.hook', () => ({ useBandStatus: () => band.status }));
 
 const SONGS_KEY = ['songs', 'list'] as const;
 const LOADING_EN = 'Tuning up…';
@@ -101,6 +106,7 @@ describe('RequireSession', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    band.status = 'started';
     queryClient = createIsolatedQueryClient();
   });
 
@@ -184,6 +190,23 @@ describe('RequireSession', () => {
     expect(document.querySelector('[data-testid=songs]')?.textContent).toBe('songs: 2');
     await flushTasks();
   });
+
+  it.each([
+    ['starting', 'restoring'],
+    ['stopped', 'opening'],
+  ] as const)(
+    'mounts no route over a kept screen while the band is %s, since a change made then is not on the disk',
+    async (status, phase) => {
+      rememberSessionMarker();
+      band.status = status;
+      queryClient.setQueryData(SONGS_KEY, 2);
+      fetchStub = stubFetch(() => Promise.resolve(jsonResponse([])));
+      tree = mountWithClient(queryClient, <GatedApp />);
+      expect(readOverlay()?.dataset.openingPhase).toBe(phase);
+      expect(document.querySelector('[data-testid=songs]')).toBeNull();
+      await flushTasks();
+    },
+  );
 
   it('sends the member to sign in when the probe answers 401', async () => {
     rememberSessionMarker();

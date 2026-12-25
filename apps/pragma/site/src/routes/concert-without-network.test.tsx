@@ -7,8 +7,11 @@ import {
 } from '@tanstack/react-query-persist-client';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
+import { bandRowsStorage } from '../lib/band/band-rows.adapter';
+import { stopBand } from '../lib/band/band.setup';
+import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import { authKeys } from '../lib/queries/auth.queries';
 import { startOutbox } from '../lib/outbox.setup';
 import { useOfflineReading } from '../lib/queries/offline-reading.queries';
@@ -130,10 +133,10 @@ async function openAppAtHome(): Promise<void> {
 async function closeAndOpenAgain(build?: string): Promise<void> {
   await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
   queryClient.clear();
-  const saved = localStorage.getItem(SAVED_CACHE_KEY) ?? '';
+  const saved = (await bandRowsStorage.getItem(SAVED_CACHE_KEY)) ?? '';
   const kept =
     build === undefined ? saved : saved.replace('"buster":"test"', `"buster":"${build}"`);
-  localStorage.setItem(SAVED_CACHE_KEY, kept);
+  await bandRowsStorage.setItem(SAVED_CACHE_KEY, kept);
   await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
 }
 
@@ -164,6 +167,12 @@ function listReadsWithNothingToShow(): string[] {
 
 // @FollowsBlueprint test-query-hook
 describe('an evening at a concert with no network', () => {
+  beforeAll(async () => {
+    vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
+    await bandRowsStorage.getItem(SAVED_CACHE_KEY);
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(async () => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
       configurable: true,
@@ -176,6 +185,7 @@ describe('an evening at a concert with no network', () => {
     network.stub = stubFetch(answerFromServer);
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
     await openAppAtHome();
+    stopBand();
     network.stub.restore();
     network.stub = stubFetch(() => Promise.reject(new TypeError('network')));
   });

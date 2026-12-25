@@ -13,6 +13,8 @@ import {
 import { authKeys } from './lib/queries/auth.queries';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 
+vi.mock('./lib/band/band-status.hook', () => ({ useBandStatus: () => 'started' }));
+
 // @FollowsBlueprint test-component-render
 describe('the application shell', () => {
   let fetchStub: ReturnType<typeof stubFetch> | null = null;

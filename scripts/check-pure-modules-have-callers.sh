@@ -41,7 +41,6 @@ ALLOWED_TEST_ONLY_PATTERN_REASON="test-only by design: asserts en/fr catalogue p
 declare -A ALLOWED_TEST_ONLY=(
   [apps/last-loop-lepin/api/src/runner/runner.core.ts]="deliberately dormant: validateRunnerDraft waits on the relay-format decision, see PR #46"
   [apps/last-loop-lepin/site/src/lib/request-position.utils.ts]="never wired: the self-punch flow reads geolocation without it"
-  [apps/pragma/domain/read-group.core.ts]="test-only until the site builds its collections from these names: asserts that every read route is kept on the phone or is a written exception. Remove this line with that import"
 )
 
 # The index, minus the files deleted from the working tree and not yet staged,
