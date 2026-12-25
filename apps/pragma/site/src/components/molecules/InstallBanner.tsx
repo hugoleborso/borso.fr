@@ -17,7 +17,7 @@ export function InstallBanner({ onShowWalkthrough, onDismiss }: InstallBannerPro
     <aside
       data-top-strip
       aria-label={t('install.title')}
-      className="flex items-center gap-1 sm:gap-2 pl-4 pr-1 py-1 bg-accent-soft text-ink border-b border-rule text-meta"
+      className="flex items-center gap-1 sm:gap-2 pl-4 pr-1 py-1 sm:py-0 bg-accent-soft text-ink border-b border-rule text-meta"
     >
       <Icon name="install" size="sm" className="text-accent-strong max-sm:hidden" />
       <span className="flex-1 min-w-0 max-sm:text-label">{t('install.banner')}</span>
