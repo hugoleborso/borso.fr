@@ -1,6 +1,7 @@
 import { onReadBatchFailed } from '../lib/api.client';
-import { onStorageFailure } from '../lib/band/band.setup';
+import { onBandAlert, onStorageFailure } from '../lib/band/band.setup';
 import {
+  reportBandAlert,
   reportChangeStorageFailed,
   reportReadBatchFailed,
   startErrorReporting,
@@ -11,3 +12,4 @@ import { readErrorReportingInputs } from './error-reporting.environment';
 startErrorReporting(selectBrowserReportingSettings(readErrorReportingInputs()));
 onReadBatchFailed(reportReadBatchFailed);
 onStorageFailure(reportChangeStorageFailed);
+onBandAlert(reportBandAlert);

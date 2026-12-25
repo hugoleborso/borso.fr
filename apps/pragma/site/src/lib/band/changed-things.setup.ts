@@ -9,6 +9,8 @@ import {
   type KeptMutation,
   listThings,
   type MutationToKeep,
+  nameSubject,
+  nameThing,
 } from './refused-changes.core';
 
 export type NamedRow = Pick<ChangedThing, 'collection' | 'key'>;
@@ -18,6 +20,7 @@ export interface ThingFinder {
     about: NamedRow | undefined,
     mutations: readonly MutationToKeep[],
   ) => readonly ChangedThing[];
+  readonly nameLeftRow: (row: NamedRow) => string | null;
   readonly describeEarlierThings: (change: EarlierChange) => readonly ChangedThing[];
 }
 
@@ -29,9 +32,10 @@ export function createThingFinder({ rowsByName }: OpenedCollections): ThingFinde
   };
 
   function describeThings(subject: KeptMutation): readonly ChangedThing[] {
-    const { collection, key, type } = subject;
-    const row = type === 'delete' ? subject.original : subject.modified;
-    return listThings({ collection, key, row }, band);
+    const { collection, key, type, original, modified } = subject;
+    const row = type === 'delete' ? original : modified;
+    const name = nameThing({ collection, key, row: { ...row, ...original } }, band);
+    return nameSubject(listThings({ collection, key, row }, band), name);
   }
 
   return {
@@ -42,6 +46,8 @@ export function createThingFinder({ rowsByName }: OpenedCollections): ThingFinde
       const [things = []] = describeMutations(mutations).map(describeThings);
       return things;
     },
+    nameLeftRow: ({ collection, key }) =>
+      nameThing({ collection, key, row: rowsByName.get(collection)?.findLeft(key) }, band),
     describeEarlierThings: (change) =>
       listNamedKeys(change).reduce<readonly ChangedThing[]>((things, key) => {
         const collection = BAND_COLLECTION_NAMES.find((name) => band.findRow(name, key));

@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { HANDED_OVER } from './earlier-change.core';
 import { buildRefusedChange, CHANGE_METADATA } from './refused-changes.test-utils';
-import { describeToldRefusal } from './told-refusals.core';
+import type { RefusedChange } from './refused-changes.core';
+import { describeToldRefusal, type WrittenRoot } from './told-refusals.core';
+
+function tell(refused: RefusedChange, written: WrittenRoot) {
+  return describeToldRefusal(refused, { written, deletedThing: null });
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('describeToldRefusal', () => {
   it('tells the words typed in the fields that changed, and what the server said', () => {
-    expect(describeToldRefusal(buildRefusedChange(), 'songs')).toEqual({
+    expect(tell(buildRefusedChange(), 'songs')).toEqual({
       key: 'key-1',
+      refusedAt: 2,
+      deleted: null,
       root: 'songs',
       createdId: undefined,
       isDeletion: false,
@@ -25,7 +32,7 @@ describe('describeToldRefusal', () => {
     const refused = buildRefusedChange({
       mutations: [{ ...update, type: 'insert', changes: created }],
     });
-    expect(describeToldRefusal(refused, 'songs')).toMatchObject({
+    expect(tell(refused, 'songs')).toMatchObject({
       createdId: 'song-1',
       typedTexts: ['So What'],
     });
@@ -38,7 +45,7 @@ describe('describeToldRefusal', () => {
       mutations: [{ ...update, type: 'delete', changes: {} }],
       status: 500,
     });
-    expect(describeToldRefusal(refused, 'songs')).toMatchObject({
+    expect(tell(refused, 'songs')).toMatchObject({
       isDeletion: true,
       canSendAgain: true,
       typedTexts: [],
@@ -47,7 +54,7 @@ describe('describeToldRefusal', () => {
 
   it('reads what a request asked apart from its rows, before the rows', () => {
     const refused = buildRefusedChange({ metadata: { ...CHANGE_METADATA, input: { score: 7 } } });
-    expect(describeToldRefusal(refused, 'mastery')).toMatchObject({
+    expect(tell(refused, 'mastery')).toMatchObject({
       typedTexts: [],
       typedNumbers: [{ name: 'score', values: [7] }],
     });
@@ -66,7 +73,7 @@ describe('describeToldRefusal', () => {
       metadata: { ...CHANGE_METADATA, input },
       mutations: [],
     });
-    expect(describeToldRefusal(refused, () => 'tasks')).toMatchObject({
+    expect(tell(refused, () => 'tasks')).toMatchObject({
       root: 'tasks',
       isDeletion: false,
       typedTexts: ['Strings'],
@@ -86,14 +93,24 @@ describe('describeToldRefusal', () => {
       metadata: { ...CHANGE_METADATA, input },
       mutations: [],
     });
-    expect(describeToldRefusal(refused, () => 'tasks')).toMatchObject({
+    expect(tell(refused, () => 'tasks')).toMatchObject({
       isDeletion: true,
       typedTexts: [],
     });
   });
 
   it('has no section for a request this version no longer knows', () => {
-    expect(describeToldRefusal(buildRefusedChange(), undefined).root).toBe('');
-    expect(describeToldRefusal(buildRefusedChange(), () => null).root).toBe('');
+    expect(tell(buildRefusedChange(), undefined).root).toBe('');
+    expect(tell(buildRefusedChange(), () => null).root).toBe('');
+  });
+  it('names the thing that was deleted and its section, and never offers to send again', () => {
+    const deletedThing = { collection: 'setlistEntries', key: 'entry-1', name: 'Creep' } as const;
+    const context = { written: 'songs', deletedThing } as const;
+    expect(describeToldRefusal(buildRefusedChange({ status: 500 }), context)).toMatchObject({
+      deleted: { name: 'Creep' },
+      root: 'setlists',
+      canSendAgain: false,
+      typedTexts: ['So What'],
+    });
   });
 });

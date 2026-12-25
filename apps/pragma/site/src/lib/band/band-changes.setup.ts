@@ -25,6 +25,8 @@ import { openChangeStorage, type StorageFailure } from './change-storage.adapter
 import { type EarlierChange, HANDED_OVER, selectEarlierRequest } from './earlier-change.core';
 import { HANDED_OVER_REQUEST } from './earlier-request.setup';
 import { sendFromOtherTab } from './other-tab-send.setup';
+import { openTabNews } from './tab-news.adapter';
+import { createWaitingChanges } from './waiting-changes.setup';
 import {
   type ChangedThing,
   type ChangeMetadata,
@@ -56,6 +58,8 @@ export interface BandChanges {
   readonly change: (change: ChangeToMake) => BandChange;
   readonly whenNextKept: () => Promise<void>;
   readonly listWaitingKeys: () => Promise<readonly string[]>;
+  readonly countWaiting: (isOnline: boolean) => number;
+  readonly onWaitingChange: (listener: () => void) => () => void;
   readonly canWriteOnDisk: () => boolean;
   readonly describeEarlierThings: (change: EarlierChange) => readonly ChangedThing[];
   readonly handOver: (change: EarlierChange) => BandChange;
@@ -73,6 +77,10 @@ const NOTHING_CHANGED: BandChange = {
 export function startBandChanges(settings: BandChangesSettings): BandChanges {
   const { queryClient, memberId, opened, refusals } = settings;
   const requests = { ...settings.requests, [HANDED_OVER]: HANDED_OVER_REQUEST };
+  const waiting = createWaitingChanges(
+    new Set([...Object.keys(opened.collections), HANDED_OVER]),
+    settings.report,
+  );
   const { describeEarlierThings, listThingsBehind } = createThingFinder(opened);
   const run = createChangeRunner({ ...settings, requests });
   const rowless = createCollection(
@@ -92,6 +100,18 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   let nextWakeAt = 0;
   let isStopped = false;
 
+  const storage = openChangeStorage({
+    factory: settings.factory,
+    memberId,
+    report: settings.report,
+    onStored: (key, isOnDisk) => waiters.get(key.slice(STORED_KEY_PREFIX.length))?.keep(isOnDisk),
+    onListed: waiting.noteStored,
+    onWritten: () => tabNews.tell(),
+  });
+  const tabNews = openTabNews(() => {
+    if (!executor.isOfflineEnabled) void storage.keys();
+  });
+
   const executor = startOfflineExecutor({
     collections: { ...opened.collections, [HANDED_OVER]: rowless },
     mutationFns: Object.fromEntries(
@@ -107,17 +127,13 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
             metadata: transaction.metadata,
             whenDone,
             isHeard: heardKeys.has(idempotencyKey),
+            isRestored: request === HANDED_OVER || !waiters.has(transaction.id),
             settle: (outcome) => waiters.get(transaction.id)?.settle(outcome),
           });
         },
       ]),
     ),
-    storage: openChangeStorage({
-      factory: settings.factory,
-      memberId,
-      report: settings.report,
-      onStored: (key, isOnDisk) => waiters.get(key.slice(STORED_KEY_PREFIX.length))?.keep(isOnDisk),
-    }),
+    storage,
     leaderElection: leader,
     jitter: false,
     shouldRetry: () => true,
@@ -129,6 +145,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
         metadata: { ...metadata },
         whenDone: Promise.resolve(),
         isHeard: false,
+        isRestored: true,
         settle: () => undefined,
       };
       void run(attempt).catch(() => undefined);
@@ -174,6 +191,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
           metadata: noted,
           whenDone: transaction.when('settled'),
           isHeard: heardKeys.has(key),
+          isRestored: false,
           settle: waiter.settle,
         };
         await sendFromOtherTab(queryClient, async () => {
@@ -191,6 +209,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     const { kept, answered, waiter } = createWaiter(
       () => {
         waiters.delete(transaction.id);
+        waiting.forgetMade(transaction.id);
         heardKeys.delete(key);
       },
       () => keptNumbers.emit(number),
@@ -208,6 +227,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       Object.assign(shown.metadata, { things: listThingsBehind(about, shown.mutations) });
     }
     waiters.set(transaction.id, waiter);
+    waiting.noteMade(transaction.id, metadata.madeAt);
     shown.when('settled').catch(waiter.fail);
     transaction.commit().catch(waiter.fail);
     return { kept, answered };
@@ -218,7 +238,12 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   }
 
   return {
-    whenReady: () => executor.waitForInit(),
+    whenReady: async () => {
+      await executor.waitForInit();
+      if (!executor.isOfflineEnabled) await storage.keys();
+    },
+    countWaiting: waiting.count,
+    onWaitingChange: waiting.onChange,
     change: (change) => {
       const key = crypto.randomUUID();
       heardKeys.add(key);
@@ -229,8 +254,8 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       await whenHeard(keptNumbers, (number) => number > lastBefore);
     },
     listWaitingKeys: async () => {
-      const waiting = await executor.peekOutbox();
-      return waiting.map(({ idempotencyKey }) => idempotencyKey);
+      const stored = await executor.peekOutbox();
+      return stored.map(({ idempotencyKey }) => idempotencyKey);
     },
     canWriteOnDisk: () => executor.isOfflineEnabled,
     describeEarlierThings,
@@ -274,6 +299,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       isStopped = true;
       clearTimeout(wakeUp);
       executor.dispose();
+      tabNews.close();
       staying.unsubscribe();
       void rowless.cleanup({ dependents: true }).catch(() => undefined);
       for (const waiter of waiters.values()) waiter.fail(new BandStoppedError('the band stopped'));

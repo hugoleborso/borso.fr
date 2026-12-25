@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import type { BandAlert } from './band-alert.core';
 import { startBandChanges } from './band-changes.setup';
 import { startBandCollections } from './band-collections.setup';
 import type { BandChangeRequests } from './change-runner.setup';
@@ -27,6 +28,7 @@ export async function openPhone({
   requests = TEST_CHANGES,
 }: PhoneSettings = {}) {
   const failures: StorageFailure[] = [];
+  const alerts: BandAlert[] = [];
   const opened = startBandCollections(queryClient);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
@@ -36,6 +38,7 @@ export async function openPhone({
     opened,
     requests,
     refusals,
+    alert: (alert) => alerts.push(alert),
     factory: database,
     locks,
     report: (failure) => failures.push(failure),
@@ -49,6 +52,7 @@ export async function openPhone({
     refusals,
     changes,
     failures,
+    alerts,
     listTitles: () => songs.toArray.map(({ title }) => title).toSorted(),
     editSong: (id: string, fields: Partial<FakeSong>) =>
       changes.change({

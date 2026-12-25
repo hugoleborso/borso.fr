@@ -225,6 +225,11 @@ const PHASES_EXPECTING: Readonly<
   'message-received': new Set(['open']),
 };
 
+// @FollowsBlueprint core-decision
+export function isConnectionLost(before: LiveConnectionState, after: LiveConnectionState): boolean {
+  return before.phase === 'open' && after.phase !== 'open';
+}
+
 // @FollowsBlueprint core-client-state-machine
 export function advanceLiveConnection(
   state: LiveConnectionState,

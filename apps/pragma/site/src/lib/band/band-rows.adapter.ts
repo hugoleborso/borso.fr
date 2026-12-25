@@ -1,6 +1,7 @@
 /** @DependsOnExternal browser-indexeddb */
 
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import { createListeners } from '../listeners.utils';
 import { openKeptRecords, readBrowserDatabase } from './kept-records.adapter';
 import { findSavedText } from './kept-records.core';
 
@@ -13,7 +14,10 @@ export interface BandRowsStorage {
 }
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
-export function openBandRowsStorage(factory: DatabaseFactoryLike | undefined): BandRowsStorage {
+export function openBandRowsStorage(
+  factory: DatabaseFactoryLike | undefined,
+  onSaved: () => void = () => undefined,
+): BandRowsStorage {
   const records = openKeptRecords(factory, RECORDS);
   let isUnread = false;
   return {
@@ -24,7 +28,9 @@ export function openBandRowsStorage(factory: DatabaseFactoryLike | undefined): B
     },
     setItem: async (key, text) => {
       if (isUnread) return;
-      await records.put({ key, text });
+      const outcome = await records.put({ key, text });
+      const isSaved = outcome.kind === 'done';
+      if (isSaved) onSaved();
     },
     removeItem: async (key) => {
       await records.remove(key);
@@ -33,10 +39,14 @@ export function openBandRowsStorage(factory: DatabaseFactoryLike | undefined): B
   };
 }
 
+const savings = createListeners<null>();
+
+export const onBandRowsSaved = savings.add;
+
 const device: { storage?: BandRowsStorage } = {};
 
 function openOnce(): BandRowsStorage {
-  device.storage ??= openBandRowsStorage(readBrowserDatabase());
+  device.storage ??= openBandRowsStorage(readBrowserDatabase(), () => savings.emit(null));
   return device.storage;
 }
 

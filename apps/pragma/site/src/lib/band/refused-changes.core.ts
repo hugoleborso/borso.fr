@@ -95,6 +95,7 @@ export interface BandDescription {
   readonly describe: (collection: BandCollectionName) => {
     readonly links: Readonly<Record<string, BandCollectionName | undefined>>;
     readonly nameField: string | null;
+    readonly namedBy: string | null;
   };
 }
 
@@ -110,11 +111,29 @@ function listLinked(row: object, links: Readonly<Record<string, BandCollectionNa
   });
 }
 
-function isSameThing(
+export function isSameThing(
   left: Pick<ChangedThing, 'collection' | 'key'>,
   right: Pick<ChangedThing, 'collection' | 'key'>,
 ): boolean {
   return left.collection === right.collection && left.key === right.key;
+}
+
+export function nameThing(
+  { collection, row }: ThingToDescribe,
+  band: BandDescription,
+): string | null {
+  const { links, nameField, namedBy } = band.describe(collection);
+  if (row === undefined) return null;
+  if (nameField !== null) return readText(row, nameField);
+  const naming = namedBy === null ? undefined : links[namedBy];
+  const key = namedBy === null ? null : readText(row, namedBy);
+  if (naming === undefined || key === null) return null;
+  return nameThing({ collection: naming, key, row: band.findRow(naming, key) }, band);
+}
+
+// @FollowsBlueprint core-projection
+export function nameSubject(things: readonly ChangedThing[], name: string | null): ChangedThing[] {
+  return things.map((thing, index) => (index === 0 ? { ...thing, name } : thing));
 }
 
 // @FollowsBlueprint core-projection
@@ -124,8 +143,8 @@ export function listThings(
   known: readonly ChangedThing[] = [],
 ): readonly ChangedThing[] {
   if (known.some((thing) => isSameThing(thing, { collection, key }))) return known;
-  const { links, nameField } = band.describe(collection);
-  const name = row === undefined || nameField === null ? null : readText(row, nameField);
+  const { links } = band.describe(collection);
+  const name = nameThing({ collection, key, row }, band);
   const linked = row === undefined ? [] : listLinked(row, links);
   return linked.reduce<readonly ChangedThing[]>(
     (things, link) =>

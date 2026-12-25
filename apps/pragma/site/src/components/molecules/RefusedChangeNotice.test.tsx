@@ -8,6 +8,8 @@ import { RefusedChanges } from './RefusedChanges';
 
 const REFUSAL = {
   key: 'key-1',
+  refusedAt: 1,
+  deleted: null,
   root: 'tasks',
   isDeletion: false,
   typedTexts: ['Strings', 'Two sets'],
@@ -22,7 +24,12 @@ describe('the notice of a refused change', () => {
   it('says what was refused, and names the control that drops the change', () => {
     const onDismiss = vi.fn();
     const { container } = render(
-      <RefusedChangeNotice change={REFUSAL} onDismiss={onDismiss} onSendAgain={() => undefined} />,
+      <RefusedChangeNotice
+        change={REFUSAL}
+        onDismiss={onDismiss}
+        onSendAgain={() => undefined}
+        onShown={() => undefined}
+      />,
     );
     expect(container.textContent).toContain('The server refused a change.');
     expect(container.textContent).toContain('Tasks · Strings\nTwo sets');
@@ -38,6 +45,7 @@ describe('the notice of a refused change', () => {
         change={{ ...REFUSAL, typedTexts: [], canSendAgain: true }}
         onDismiss={() => undefined}
         onSendAgain={onSendAgain}
+        onShown={() => undefined}
       />,
     );
     expect(container.textContent).toContain('A change was not saved.');
@@ -53,6 +61,7 @@ describe('the notice of a refused change', () => {
         change={deletion}
         onDismiss={() => undefined}
         onSendAgain={() => undefined}
+        onShown={() => undefined}
       />,
     );
     expect(container.textContent).toContain('Tasks · Delete');
@@ -67,6 +76,7 @@ describe('the notice of a refused change', () => {
       <RefusedChangeNotice
         change={{ ...REFUSAL, typedNumbers }}
         onSendAgain={vi.fn()}
+        onShown={() => undefined}
         onDismiss={vi.fn()}
       />,
     );
@@ -80,6 +90,7 @@ describe('the notice of a refused change', () => {
         refused={[{ ...REFUSAL, isDeletion: true, typedTexts: [] }]}
         onDismiss={onDismiss}
         onSendAgain={() => undefined}
+        onShown={() => undefined}
       />,
     );
     expect(screen.getByRole('alert').textContent).toContain('Tasks · Delete');
@@ -95,6 +106,7 @@ describe('the notice of a refused change', () => {
         refused={[{ ...REFUSAL, isDeletion: true, typedTexts: [], canSendAgain: true }]}
         onDismiss={() => undefined}
         onSendAgain={onSendAgain}
+        onShown={() => undefined}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
@@ -137,6 +149,7 @@ describe('the notice of a refused change', () => {
           refused={[change]}
           onDismiss={() => undefined}
           onSendAgain={() => undefined}
+          onShown={() => undefined}
         />
       </MemoryRouter>,
     );
@@ -144,4 +157,41 @@ describe('the notice of a refused change', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(document.body.textContent.split(reason)).toHaveLength(2);
   });
+  it.each([
+    ['an edit', false, ['So What'], 'A change was not saved. Deleted: Songs · Creep'],
+    ['a deletion', true, [], 'Already deleted: Songs · Creep'],
+  ] as const)(
+    'names what somebody else deleted under %s, notes it is shown, and only closes',
+    (_case, isDeletion, typedTexts, sentence) => {
+      const onShown = vi.fn();
+      const deleted = {
+        ...REFUSAL,
+        root: 'songs',
+        isDeletion,
+        typedTexts,
+        deleted: { name: 'Creep' },
+      };
+      const controls = { onShown, onDismiss: vi.fn(), onSendAgain: vi.fn() };
+      const refusedWith = { error: 'inspiration-not-found' };
+      const { rerender } = render(
+        <RefusedChanges refused={[{ ...deleted, refusedWith }]} {...controls} />,
+      );
+      expect(screen.getByRole('alert').textContent).toBe(sentence);
+      expect(onShown).toHaveBeenCalledWith('key-1');
+      onShown.mockClear();
+      const others = [
+        { ...deleted, key: 'key-2' },
+        { ...REFUSAL, key: 'key-3' },
+      ];
+      rerender(<RefusedChanges refused={others} {...controls} />);
+      expect(onShown).not.toHaveBeenCalled();
+      const unfold = screen.queryByRole('button', { expanded: false });
+      if (unfold !== null) fireEvent.click(unfold);
+      expect(document.body.textContent).toContain(sentence);
+      expect(onShown.mock.calls.every(([key]) => key === 'key-2')).toBe(true);
+      expect(onShown).toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+      expect(controls.onDismiss).toHaveBeenCalledExactlyOnceWith('key-2');
+    },
+  );
 });

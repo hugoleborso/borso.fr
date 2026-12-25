@@ -567,6 +567,18 @@ Lives in: `site/src/lib/band/change-verdict.core.ts` (`judgeAnswer`), `site/src/
 Not to be confused with: a refused write, which the API answered with a no, or
 which waited more than fourteen days. The member can only drop it.
 
+## Deleted thing
+
+What a refused **kept write** needed and the band no longer holds: its own row, or
+a row it names, such as the lane of a clip or the song of a setlist entry. The
+notice names it and shows what was typed. The message leaves the disk once a
+visible page showed it, and the screen when the member closes it.
+
+Lives in: `site/src/lib/band/deleted-things.core.ts`, `site/src/lib/band/told-refusals.store.ts`
+
+Not to be confused with: a thing the server refused to create, which was never
+there to delete.
+
 ## VAPID key pair
 
 The key pair a stage signs every push with, and whose public half a device

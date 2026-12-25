@@ -28,7 +28,7 @@ export function RefusedChangeActions(props: RefusedChangeActionsProps): JSX.Elem
       ) : null}
       <IconButton
         icon="close"
-        label={t('common.dropChange')}
+        label={t(change.deleted === null ? 'common.dropChange' : 'common.closeFailure')}
         onClick={() => props.onDismiss(change.key)}
       />
     </div>

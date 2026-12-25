@@ -50,6 +50,8 @@ function answerApi(request: Request): Response {
   }
   if (pathname === '/api/improvements')
     return jsonResponse({ improvements: [DARK_MODE, CRASH_ON_RELOAD, SHIPPED_PLACEHOLDER] });
+  if (pathname === '/api/members')
+    return jsonResponse({ members: [{ id: 'member-1', firstName: 'Ada' }] });
   return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 

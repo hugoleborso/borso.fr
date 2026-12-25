@@ -1,6 +1,7 @@
 /** @Feature shell */
 
 import { bandRowsStorage } from './band/band-rows.adapter';
+import { forgetHeldLists } from './band/held-lists.adapter';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 
 export const PERSISTED_CACHE_KEY = 'pragma.query-cache';
@@ -17,6 +18,7 @@ async function unregisterEveryWorker(): Promise<void> {
 
 export async function discardKeptReads(): Promise<void> {
   deviceStorage.removeItem(PERSISTED_CACHE_KEY);
+  forgetHeldLists();
   await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
 }
 

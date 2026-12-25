@@ -5,6 +5,7 @@ import {
   describeMutations,
   type KeptMutation,
   listThings,
+  nameThing,
   readChangeMetadata,
   readRefusedChanges,
   type RefusedChange,
@@ -80,17 +81,19 @@ const ROWS: Partial<Record<BandCollectionName, Record<string, object>>> = {
 };
 
 const DESCRIPTIONS: Partial<Record<BandCollectionName, ReturnType<BandDescription['describe']>>> = {
-  takeComments: { links: { takeId: 'takes' }, nameField: null },
+  takeComments: { links: { takeId: 'takes' }, nameField: null, namedBy: 'takeId' },
   takes: {
     links: { songId: 'songs', sessionId: 'sessions', memberId: undefined },
     nameField: null,
+    namedBy: 'songId',
   },
-  songs: { links: { twinId: 'songs' }, nameField: 'title' },
+  songs: { links: { twinId: 'songs' }, nameField: 'title', namedBy: null },
 };
 
 const BAND: BandDescription = {
   findRow: (collection, key) => ROWS[collection]?.[key],
-  describe: (collection) => DESCRIPTIONS[collection] ?? { links: {}, nameField: 'name' },
+  describe: (collection) =>
+    DESCRIPTIONS[collection] ?? { links: {}, nameField: 'name', namedBy: null },
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -98,8 +101,8 @@ describe('listThings', () => {
   it('follows the links in turn, from a comment to its take and to the song of that take', () => {
     const row = { takeId: 'take-1', body: 'too fast' };
     expect(listThings({ collection: 'takeComments', key: 'comment-1', row }, BAND)).toEqual([
-      { collection: 'takeComments', key: 'comment-1', name: null },
-      { collection: 'takes', key: 'take-1', name: null },
+      { collection: 'takeComments', key: 'comment-1', name: 'Creep' },
+      { collection: 'takes', key: 'take-1', name: 'Creep' },
       { collection: 'songs', key: 'song-1', name: 'Creep' },
     ]);
   });
@@ -111,6 +114,14 @@ describe('listThings', () => {
       key: 'gone',
       name: null,
     });
+  });
+
+  it('leaves the name empty when nothing says which thing names it', () => {
+    const band = { ...BAND, describe: () => ({ links: {}, nameField: null, namedBy: null }) };
+    expect(nameThing({ collection: 'streaks', key: 'only', row: {} }, band)).toBeNull();
+    const broken = { ...band, describe: () => ({ links: {}, nameField: null, namedBy: 'songId' }) };
+    const thing = { collection: 'takes', key: 't', row: { songId: 'song-1' } } as const;
+    expect(nameThing(thing, broken)).toBeNull();
   });
 
   it('leaves the name empty when the field holds no text', () => {

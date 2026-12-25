@@ -1,3 +1,4 @@
+import { watchShown } from '../../lib/page-visibility.adapter';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -28,9 +29,15 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
   const lines = refused.map((change) => (
     <RefusedChangeNotice key={change.key} change={change} isToldAbove={isAlone} {...controls} />
   ));
-  const isReasonTold = isAlone && hasRefusalReason(first.refusedWith);
+  const isReasonTold = isAlone && first.deleted === null && hasRefusalReason(first.refusedWith);
   return (
-    <div>
+    <div
+      ref={
+        isAlone && first.deleted !== null
+          ? watchShown(() => controls.onShown(first.key))
+          : undefined
+      }
+    >
       <div className="flex items-center gap-2 pr-1 pl-4">
         <p role="alert" className="m-0 min-w-0 flex-1 py-2">
           {isReasonTold ? (

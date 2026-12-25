@@ -433,7 +433,8 @@ describe('song page', () => {
     await act(async () => await client.invalidateQueries({ queryKey: songKeys.all }));
     expect(screen.getByLabelText('Title')).toHaveProperty('value', 'Lucky');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await screen.findByText(/The server refused a change/);
+    const told = await screen.findByText(/A change was not saved. Deleted:/);
+    expect(told.textContent).toContain(`Songs · ${SONG.title}`);
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Lucky');
     expect(stub.calls.some(({ method }) => method === 'PUT')).toBe(false);

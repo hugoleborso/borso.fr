@@ -13,10 +13,13 @@ import { ApiError } from '../api.client';
 import { BAND_LISTS, type BandList } from './band-lists.setup';
 import {
   bandListKey,
+  type BandRows,
+  judgePresence,
   type KeptList,
   type KeptSession,
   selectNextConcertId,
 } from './band-lists.core';
+import { rememberLeftRows } from './left-rows.utils';
 import { type KeptMutation, selectAnsweredFields } from './refused-changes.core';
 
 const NOT_MODIFIED_STATUS = 304;
@@ -96,13 +99,6 @@ async function readList<Row extends object>({
   return { etag: reading.etag, rows: reading.rows };
 }
 
-export interface BandRows {
-  readonly find: (key: string) => object | undefined;
-  readonly show: (mutation: KeptMutation) => void;
-  readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
-  readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
-}
-
 interface Opening {
   readonly queryClient: QueryClient;
   readonly closings: (() => void)[];
@@ -126,7 +122,7 @@ function describeRows<Row extends object>(
   list: BandList<Row>,
   collection: BandCollection<Row>,
   confirmedChanges: ConfirmedChanges,
-): BandRows {
+): Omit<BandRows, 'findLeft'> {
   const readKept = () => queryClient.getQueryData<KeptList<Row>>(queryKey);
   const findKept = (key: string): Row | undefined =>
     readKept()?.rows.find((row) => list.keyOf(row) === key);
@@ -164,6 +160,7 @@ function describeRows<Row extends object>(
     if (isRow) collection.insert(modified);
   };
   return {
+    presenceOf: (key) => judgePresence(readKept(), findKept(key) !== undefined),
     find: (key) => collection.get(key),
     show,
     confirm: async (mutation, answer) => {
@@ -206,8 +203,10 @@ function openCollection<Row extends object>(
       meta: { ...told, isReadAhead: true },
     }),
   );
-  rowsByName.set(name, describeRows(queryClient, queryKey, list, collection, confirmedChanges));
-  const staying = collection.subscribeChanges(() => undefined);
+  const { findLeft, noteChanges } = rememberLeftRows(list.keyOf);
+  const rows = describeRows(queryClient, queryKey, list, collection, confirmedChanges);
+  rowsByName.set(name, { ...rows, findLeft });
+  const staying = collection.subscribeChanges(noteChanges);
   closings.push(() => {
     staying.unsubscribe();
     void collection.cleanup({ dependents: true }).catch(() => undefined);

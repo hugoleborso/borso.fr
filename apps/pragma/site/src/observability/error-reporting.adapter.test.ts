@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   recordTakeBreadcrumb,
+  reportBandAlert,
   reportChangeStorageFailed,
   reportReadBatchFailed,
   reportRenderFailure,
@@ -19,7 +20,9 @@ import { NetworkDropError } from '../lib/read-batch.core';
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
 
 const sentry = vi.hoisted(() => ({
-  init: vi.fn(),
+  makeBrowserOfflineTransport: vi.fn(() => Object),
+  makeFetchTransport: 'fetch-transport',
+  init: vi.fn<(settings: unknown) => void>(),
   captureReactException: vi.fn(),
   captureMessage: vi.fn(),
   captureException: vi.fn(),
@@ -89,6 +92,7 @@ describe('startErrorReporting', () => {
         httpBodies: [],
         urlQueryParams: false,
       },
+      transport: expect.any(Function),
       tracesSampleRate: 1,
       tracePropagationTargets: [API_ONLY],
       integrations: [ROUTER_TRACING],
@@ -101,6 +105,24 @@ describe('startErrorReporting', () => {
         matchRoutes: expect.any(Function),
       }),
     );
+  });
+});
+
+describe('a report raised with no network', () => {
+  it('waits on the phone and leaves at a later opening, and leaves the place to no trace', () => {
+    displayStandalone(false);
+    startErrorReporting({
+      dsn: DSN,
+      environment: 'prod',
+      tracesSampleRate: 1,
+      tracePropagationTargets: [],
+    });
+    const settings: unknown = sentry.init.mock.lastCall?.[0];
+    const { flushAtStartup, shouldStore, url } = Object(settings).transport({ url: 'sentry' });
+    expect(sentry.makeBrowserOfflineTransport).toHaveBeenCalledWith('fetch-transport');
+    expect({ flushAtStartup, url }).toEqual({ flushAtStartup: true, url: 'sentry' });
+    expect(shouldStore([{}, [[{ type: 'event' }, {}]]])).toBe(true);
+    expect(shouldStore([{}, [[{ type: 'transaction' }, {}]]])).toBe(false);
   });
 });
 
@@ -272,5 +294,36 @@ describe('a disk that fails under the changes of a member', () => {
       tags: { 'change.error': 'QuotaExceededError' },
     });
     expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
+  });
+});
+
+describe('data of the band at risk', () => {
+  beforeEach(() => sentry.captureMessage.mockClear());
+
+  it.each([
+    [
+      { kind: 'set-aside', request: 'updateSong', status: 500 },
+      'KeptChangeSetAside',
+      { 'change.request': 'updateSong', 'change.status': '500' },
+    ],
+    [
+      { kind: 'refused-after-restart', request: 'updateSong', status: 409 },
+      'KeptChangeRefusedAfterRestart',
+      { 'change.request': 'updateSong', 'change.status': '409' },
+    ],
+    [
+      { kind: 'overdue', request: 'updateSong' },
+      'KeptChangeStillWaiting',
+      { 'change.request': 'updateSong', 'change.status': 'none' },
+    ],
+    [
+      { kind: 'opened-empty', collections: ['songs', 'tasks'] },
+      'BandListsOpenedEmpty',
+      { 'band.lists': 'songs tasks' },
+    ],
+    [{ kind: 'opened-empty', collections: [] }, 'BandListsOpenedEmpty', { 'band.lists': 'none' }],
+  ] as const)('reports %o', (alert, name, tags) => {
+    reportBandAlert(alert);
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(name, { level: 'error', tags });
   });
 });

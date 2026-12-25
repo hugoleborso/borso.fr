@@ -67,14 +67,21 @@ export function selectNumberLabelKey(
 export type RefusalSentenceKey =
   | 'common.changesRefused'
   | 'common.changeNotSaved'
-  | 'common.changeRefused';
+  | 'common.changeRefused'
+  | 'common.alreadyDeleted'
+  | 'common.changeOnDeleted';
 
 // @FollowsBlueprint core-label-key
 export function selectRefusalSentenceKey(
-  { canSendAgain }: Pick<ToldRefusal, 'canSendAgain'>,
+  {
+    canSendAgain,
+    deleted,
+    isDeletion,
+  }: Pick<ToldRefusal, 'canSendAgain' | 'deleted' | 'isDeletion'>,
   isAlone: boolean,
 ): RefusalSentenceKey {
   if (!isAlone) return 'common.changesRefused';
+  if (deleted !== null) return isDeletion ? 'common.alreadyDeleted' : 'common.changeOnDeleted';
   return canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused';
 }
 

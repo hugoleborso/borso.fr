@@ -1,6 +1,13 @@
 import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { describe, expect, it } from 'vitest';
-import { bandListKey, isListRead, readBandListName, selectNextConcertId } from './band-lists.core';
+import {
+  bandListKey,
+  isBandListRead,
+  isListRead,
+  judgePresence,
+  readBandListName,
+  selectNextConcertId,
+} from './band-lists.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('bandListKey', () => {
@@ -61,5 +68,32 @@ describe('selectNextConcertId', () => {
     ['2026-12-25T23:01:00.000Z', null],
   ])('keeps the concert of the day until midnight in Paris: at %s', (now, expected) => {
     expect(selectNextConcertId([rehearsal, concert], new Date(now))).toBe(expected);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isBandListRead', () => {
+  const query = { queryKey: bandListKey('songs') };
+  it('holds for a list of the band that was just read or written, and nothing else', () => {
+    const action = { type: 'success' };
+    expect(isBandListRead({ type: 'updated', query, action })).toBe(true);
+    expect(isBandListRead({ type: 'updated', query, action: { type: 'fetch' } })).toBe(false);
+    expect(isBandListRead({ type: 'added', query })).toBe(false);
+    const other = { queryKey: ['auth', 'session'] };
+    expect(isBandListRead({ type: 'updated', query: other, action })).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('judgePresence', () => {
+  const whole = { etag: null, rows: [] };
+  it.each([
+    ['held', whole, true],
+    ['gone', whole, false],
+    ['out-of-view', { ...whole, sessionId: 'concert-1' }, false],
+    ['unknown', { ...whole, onlyOf: ['setlist-1'] }, false],
+    ['unknown', undefined, false],
+  ])('answers %s', (presence, list, isHeld) => {
+    expect(judgePresence(list, isHeld)).toBe(presence);
   });
 });

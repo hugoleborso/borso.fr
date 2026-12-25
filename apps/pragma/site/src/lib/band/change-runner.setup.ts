@@ -7,6 +7,7 @@ import { keepRefusalQuiet } from '../kept-refusal.store';
 import { NetworkDropError } from '../read-batch.core';
 import { selectWrittenRootsBehind } from '../queries/query-read-roots.core';
 import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
+import { type BandAlert, isOverdue, selectRefusalAlert } from './band-alert.core';
 import type { OpenedCollections } from './band-collections.setup';
 import { readBandListName } from './band-lists.core';
 import {
@@ -79,6 +80,7 @@ export interface ChangeAttempt {
   readonly metadata: Record<string, unknown>;
   readonly whenDone: Promise<unknown>;
   readonly isHeard: boolean;
+  readonly isRestored: boolean;
   readonly settle: (outcome: ChangeOutcome) => void;
 }
 
@@ -93,6 +95,7 @@ export interface ChangeRunnerSettings {
   readonly opened: Pick<OpenedCollections, 'rowsByName'>;
   readonly requests: BandChangeRequests;
   readonly refusals: RefusedChanges;
+  readonly alert: (alert: BandAlert) => void;
 }
 
 export type RunChange = (attempt: ChangeAttempt) => Promise<void>;
@@ -134,37 +137,50 @@ async function sendOrWait(
   }
 }
 
+interface AnsweredLists {
+  readonly upToDate: ReadonlySet<BandCollectionName>;
+  readonly inDoubt: ReadonlySet<BandCollectionName>;
+}
+
+interface Refusal {
+  readonly status: number;
+  readonly body: unknown;
+  readonly isSetAside: boolean;
+  readonly isNeverSent?: boolean;
+}
+
+const NO_LISTS: ReadonlySet<BandCollectionName> = new Set();
+
 // @FollowsBlueprint machine-singleton
 export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
   const { queryClient, memberId, opened, requests, refusals } = settings;
 
-  function readAgain(written: string, upToDate: ReadonlySet<BandCollectionName>): void {
+  function readAgain(written: string | null, { upToDate, inDoubt }: AnsweredLists): void {
     void queryClient.invalidateQueries({
       predicate: ({ queryKey }) => {
         const name = readBandListName(queryKey);
+        const isInDoubt = name !== null && inDoubt.has(name);
         const isUpToDate = name !== null && upToDate.has(name);
-        return !isUpToDate && selectWrittenRootsBehind(queryKey[0]).includes(written);
+        const isWritten =
+          written !== null && selectWrittenRootsBehind(queryKey[0]).includes(written);
+        return isInDoubt || (!isUpToDate && isWritten);
       },
     });
   }
 
-  function finish(
-    attempt: ChangeAttempt,
-    outcome: ChangeOutcome,
-    upToDate: ReadonlySet<BandCollectionName>,
-  ): void {
+  function finish(attempt: ChangeAttempt, outcome: ChangeOutcome, lists: AnsweredLists): void {
     const tell = (): void => {
       attempt.settle(outcome);
       const written = requests[attempt.request]?.written ?? null;
       const root = typeof written === 'function' ? written(attempt.metadata.input) : written;
-      if (root !== null) readAgain(root, upToDate);
+      readAgain(root, lists);
     };
     void attempt.whenDone.then(tell, tell);
   }
 
   async function refuse(
     attempt: ChangeAttempt,
-    { status, body, isSetAside }: { status: number; body: unknown; isSetAside: boolean },
+    { status, body, isSetAside, isNeverSent = false }: Refusal,
   ): Promise<void> {
     const metadata = readChangeMetadata(attempt.metadata);
     const refused: RefusedChange = {
@@ -179,8 +195,12 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     };
     if (attempt.isHeard) keepRefusalQuiet(attempt.key);
     await refusals.add(refused);
+    const { request, isRestored } = attempt;
+    const alert = selectRefusalAlert({ request, status, isRestored, isNeverSent });
+    if (alert !== null) settings.alert(alert);
     const error = new RefusedChangeError(refused, isSetAside);
-    finish(attempt, { kind: 'refused', error }, new Set());
+    const inDoubt = new Set(metadata.things.map(({ collection }) => collection));
+    finish(attempt, { kind: 'refused', error }, { upToDate: NO_LISTS, inDoubt });
   }
 
   async function accept(
@@ -189,6 +209,12 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     { madeAt }: ChangeMetadata,
     answer: unknown,
   ): Promise<void> {
+    const [subject] = changedRows;
+    const replaced =
+      subject === undefined
+        ? []
+        : selectReplacedRefusals(refusals.listOf(memberId), { memberId, madeAt, subject });
+    for (const { key } of replaced) refusals.drop(key);
     const upToDate = new Set<BandCollectionName>();
     const isHandedOver = attempt.request === HANDED_OVER;
     for (const mutation of isHandedOver ? [] : changedRows) {
@@ -202,22 +228,26 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       else upToDate.delete(mutation.collection);
     }
     for (const name of requests[attempt.request]?.movesMoreRowsOf ?? []) upToDate.delete(name);
-    const [subject] = changedRows;
-    const replaced =
-      subject === undefined
-        ? []
-        : selectReplacedRefusals(refusals.listOf(memberId), { memberId, madeAt, subject });
-    for (const { key } of replaced) refusals.drop(key);
-    finish(attempt, { kind: 'accepted', answer }, upToDate);
+    finish(attempt, { kind: 'accepted', answer }, { upToDate, inDoubt: NO_LISTS });
   }
 
   return async (attempt) => {
     const isOwnSession = settings.readMemberId() === memberId;
     if (!isOwnSession) throw new ChangeWaitsError(false);
     const metadata = readChangeMetadata(attempt.metadata);
+    const isNewlyOverdue = !metadata.isOverdueReported && isOverdue(metadata.madeAt, Date.now());
+    if (isNewlyOverdue) {
+      settings.alert({ kind: 'overdue', request: attempt.request });
+      Object.assign(attempt.metadata, { isOverdueReported: true });
+    }
     const isTooOld = isExpired(metadata.madeAt, Date.now());
     if (isTooOld) {
-      await refuse(attempt, { status: EXPIRED_STATUS, body: null, isSetAside: true });
+      await refuse(attempt, {
+        status: EXPIRED_STATUS,
+        body: null,
+        isSetAside: true,
+        isNeverSent: true,
+      });
       return;
     }
     const earlier = readHandedOver(attempt.request, metadata.input);

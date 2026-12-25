@@ -23,6 +23,7 @@ export interface BandList<Row extends object> {
   readonly keyOf: (row: Row) => string;
   readonly links: Links<Row>;
   readonly nameField: (keyof Row & string) | null;
+  readonly namedBy: (keyof Row & string) | null;
 }
 
 interface Declaration<Answer extends ListAnswer, Row extends object> {
@@ -34,6 +35,7 @@ interface Declaration<Answer extends ListAnswer, Row extends object> {
 interface Description<Row> {
   readonly links?: Links<Row>;
   readonly nameField?: keyof Row & string;
+  readonly namedBy?: keyof Row & string;
 }
 
 const ETAG_HEADER = 'etag';
@@ -45,10 +47,11 @@ function declareList<Answer extends ListAnswer, Row extends object>({
   rowsOf,
   keyOf,
 }: Declaration<Answer, Row>): DescribeList<Row> {
-  return ({ links = {}, nameField } = {}) => ({
+  return ({ links = {}, nameField, namedBy } = {}) => ({
     keyOf,
     links,
     nameField: nameField ?? null,
+    namedBy: namedBy ?? null,
     read: async (options, concertId) => {
       const answer = await ask(options, concertId);
       if (!answer.ok) {
@@ -85,7 +88,7 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api.setlists.entries.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).entries,
     keyOf: (row) => row.id,
-  })({ links: { setlistId: 'setlists', songId: 'songs' } }),
+  })({ links: { setlistId: 'setlists', songId: 'songs' }, namedBy: 'songId' }),
   setlistBreaks: declareList({
     ask: async (options) => await api.api.setlists.breaks.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).breaks,
@@ -95,7 +98,7 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api.setlists.votes.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).votes,
     keyOf: (vote) => joinKey(vote.setlistId, vote.memberId, vote.songId),
-  })({ links: { setlistId: 'setlists', memberId: 'members', songId: 'songs' } }),
+  })({ links: { setlistId: 'setlists', memberId: 'members', songId: 'songs' }, namedBy: 'songId' }),
   songs: declareList({
     ask: async (options) => await api.api.songs.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).songs,
@@ -105,7 +108,7 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api['transition-comments'].$get({}, options),
     rowsOf: async (answer) => (await answer.json()).comments,
     keyOf: (note) => joinKey(note.songAId, note.songBId),
-  })({ links: { songAId: 'songs', songBId: 'songs' } }),
+  })({ links: { songAId: 'songs', songBId: 'songs' }, namedBy: 'songAId' }),
   members: declareList({
     ask: async (options) => await api.api.members.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).members,
@@ -115,7 +118,7 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api.members.instruments.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).memberInstruments,
     keyOf: (played) => joinKey(played.memberId, played.instrumentId),
-  })({ links: { memberId: 'members', instrumentId: 'instruments' } }),
+  })({ links: { memberId: 'members', instrumentId: 'instruments' }, namedBy: 'instrumentId' }),
   instruments: declareList({
     ask: async (options) => await api.api.instruments.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).instruments,
@@ -125,18 +128,24 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api.mastery.defaults.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).defaults,
     keyOf: (score) => joinKey(score.memberId, score.instrumentId),
-  })({ links: { memberId: 'members', instrumentId: 'instruments' } }),
+  })({ links: { memberId: 'members', instrumentId: 'instruments' }, namedBy: 'instrumentId' }),
   masteryOverrides: declareList({
     ask: async (options) => await api.api.mastery.overrides.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).overrides,
     keyOf: (score) => joinKey(score.memberId, score.instrumentId, score.songId),
-  })({ links: { memberId: 'members', instrumentId: 'instruments', songId: 'songs' } }),
+  })({
+    links: { memberId: 'members', instrumentId: 'instruments', songId: 'songs' },
+    namedBy: 'songId',
+  }),
   masteryChanges: declareList({
     ask: async (options) => await api.api.mastery.history.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).changes,
     keyOf: (change) =>
       joinKey(change.memberId, change.instrumentId, change.songId, change.changedAt),
-  })({ links: { memberId: 'members', instrumentId: 'instruments', songId: 'songs' } }),
+  })({
+    links: { memberId: 'members', instrumentId: 'instruments', songId: 'songs' },
+    namedBy: 'songId',
+  }),
   gearItems: declareList({
     ask: async (options) => await api.api['gear-items'].$get({}, options),
     rowsOf: async (answer) => (await answer.json()).items,
@@ -164,7 +173,7 @@ export const BAND_LISTS = {
     ask: async (options) => await api.api.sketches.clips.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).clips,
     keyOf: (row) => row.id,
-  })({ links: { laneId: 'sketchLanes', inspirationId: 'inspirations' } }),
+  })({ links: { laneId: 'sketchLanes', inspirationId: 'inspirations' }, namedBy: 'inspirationId' }),
   inspirations: declareList({
     ask: async (options) => await api.api.inspirations.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).inspirations,
@@ -192,17 +201,17 @@ export const BAND_LISTS = {
       return 'takes' in body ? body.takes : [];
     },
     keyOf: (row) => row.id,
-  })({ links: { songId: 'songs', sessionId: 'sessions', memberId: 'members' } }),
+  })({ links: { songId: 'songs', sessionId: 'sessions', memberId: 'members' }, namedBy: 'songId' }),
   takeComments: declareList({
     ask: async (options) => await api.api.takes.comments.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).comments,
     keyOf: (row) => row.id,
-  })({ links: { takeId: 'takes', memberId: 'members' } }),
+  })({ links: { takeId: 'takes', memberId: 'members' }, namedBy: 'takeId' }),
   announcements: declareList({
     ask: async (options) => await registrationsApi.announcements.$get({}, options),
     rowsOf: async (answer) => (await answer.json()).announcements,
     keyOf: (announcement) => announcement.sessionId,
-  })({ links: { sessionId: 'sessions' } }),
+  })({ links: { sessionId: 'sessions' }, namedBy: 'sessionId' }),
   registrations: declareList({
     ask: async (options, sessionId) =>
       await registrationsApi.concerts[':sessionId'].registrations.$get(
@@ -219,7 +228,7 @@ export const BAND_LISTS = {
     ask: async (options) => await registrationsApi['fan-wishes'].$get({}, options),
     rowsOf: async (answer) => (await answer.json()).songIds.map((songId) => ({ songId })),
     keyOf: (wish) => wish.songId,
-  })({ links: { songId: 'songs' } }),
+  })({ links: { songId: 'songs' }, namedBy: 'songId' }),
   outreachTemplate: declareList({
     ask: async (options) => await api.api.outreach.template.$get({}, options),
     rowsOf: async (answer) => [await answer.json()],

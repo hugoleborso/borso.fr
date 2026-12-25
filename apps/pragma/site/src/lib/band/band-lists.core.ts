@@ -2,6 +2,7 @@ import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-gro
 import { selectNextSession } from '@domain/session-schedule.core';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import type { QUERY_READ_ROOTS } from '../queries/query-read-roots.core';
+import type { KeptMutation } from './refused-changes.core';
 
 export interface KeptList<Row> {
   readonly etag: string | null;
@@ -73,6 +74,36 @@ export function isListRead(
   if (sessionId !== undefined) return owners === sessionId;
   if (onlyOf === undefined) return true;
   return owners !== undefined && [owners].flat().every((ownerId) => onlyOf.includes(ownerId));
+}
+
+export interface BandRows {
+  readonly presenceOf: (key: string) => RowPresence;
+  readonly find: (key: string) => object | undefined;
+  readonly findLeft: (key: string) => object | undefined;
+  readonly show: (mutation: KeptMutation) => void;
+  readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
+  readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
+}
+
+export interface CacheNews {
+  readonly type: string;
+  readonly query: { readonly queryKey: readonly unknown[] };
+  readonly action?: { readonly type: string };
+}
+
+// @FollowsBlueprint core-decision
+export function isBandListRead({ type, query, action }: CacheNews): boolean {
+  const isRead = type === 'updated' && action?.type === 'success';
+  return isRead && readBandListName(query.queryKey) !== null;
+}
+
+export type RowPresence = 'held' | 'gone' | 'out-of-view' | 'unknown';
+
+// @FollowsBlueprint core-decision
+export function judgePresence(list: KeptList<unknown> | undefined, isHeld: boolean): RowPresence {
+  if (list === undefined || list.onlyOf !== undefined) return 'unknown';
+  if (isHeld) return 'held';
+  return list.sessionId === undefined ? 'gone' : 'out-of-view';
 }
 
 export function readBandListName(queryKey: readonly unknown[]): BandCollectionName | null {

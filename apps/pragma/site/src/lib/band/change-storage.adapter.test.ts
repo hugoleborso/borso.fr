@@ -5,8 +5,12 @@ import { openChangeStorage, type StorageFailure } from './change-storage.adapter
 function openStorage(memberId = 'anna', database = createFakeRecordDatabase('key')) {
   const report = vi.fn<(failure: StorageFailure) => void>();
   const onStored = vi.fn<(key: string, isOnDisk: boolean) => void>();
-  const storage = openChangeStorage({ factory: database, memberId, report, onStored });
-  return { database, storage, report, onStored };
+  const onListed = vi.fn<(records: readonly { readonly key: string }[]) => void>();
+  const onWritten = vi.fn<() => void>();
+  const settings = { factory: database, memberId, report, onStored, onListed, onWritten };
+  const storage = openChangeStorage(settings);
+  const listed = () => onListed.mock.lastCall?.[0].map(({ key }) => key);
+  return { database, storage, report, onStored, onWritten, listed };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -36,6 +40,30 @@ describe('openChangeStorage', () => {
     expect(await other.storage.get('tx:a')).toBeNull();
     await other.storage.clear();
     expect(database.rows.size).toBe(1);
+  });
+
+  it('lists the changes each time they change, and tells a write once it is over', async () => {
+    const { database, storage, onWritten, listed } = openStorage();
+    const writing = storage.set('tx:a', 'one');
+    expect(listed()).toEqual(['tx:a']);
+    expect(onWritten).not.toHaveBeenCalled();
+    await writing;
+    expect(onWritten).toHaveBeenCalledTimes(1);
+    const other = openStorage('anna', database);
+    await other.storage.keys();
+    expect(other.listed()).toEqual(['tx:a']);
+    expect(other.onWritten).not.toHaveBeenCalled();
+    await storage.delete('tx:a');
+    expect(listed()).toEqual([]);
+    expect(onWritten).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports once a change the disk keeps refusing', async () => {
+    const { database, storage, report } = openStorage();
+    database.fail({ write: new DOMException('full', 'QuotaExceededError') });
+    await storage.set('tx:a', 'one');
+    await storage.set('tx:a', 'one, tried once');
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
   it('forgets a change that left', async () => {

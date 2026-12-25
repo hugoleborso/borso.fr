@@ -47,7 +47,7 @@ describe('recovery.adapter', () => {
 
       await discardCachesAndReload();
 
-      expect(removeItem.mock.calls).toEqual([['pragma.query-cache']]);
+      expect(removeItem.mock.calls).toEqual([['pragma.query-cache'], ['pragma.held-lists']]);
       expect(await bandRowsStorage.getItem('pragma.query-cache')).toBeNull();
       expect(deleteCache.mock.calls).toEqual([['pragma-v3-shell'], ['pragma-v3-data']]);
       expect(firstUnregister).toHaveBeenCalledTimes(1);

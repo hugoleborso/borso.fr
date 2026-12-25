@@ -6,7 +6,7 @@ import { BAND_CHANGE_REQUESTS, type BandChangeName } from '../queries/change-req
 import { signedInMemberQueryOptions } from '../queries/signed-in-member.queries';
 import { hasSessionMarker, readSessionMember } from '../session-marker.adapter';
 import { type BandChanges, startBandChanges } from './band-changes.setup';
-import type { NamedRow } from './changed-things.setup';
+import { createThingFinder, type NamedRow } from './changed-things.setup';
 import type { BandChange } from './change-waiter.utils';
 import { type BandCollections, startBandCollections } from './band-collections.setup';
 import { askToKeepStorage } from './band-rows.adapter';
@@ -16,7 +16,11 @@ import type { StorageFailure } from './change-storage.adapter';
 import { readBrowserDatabase } from './kept-records.adapter';
 import { handOverEarlierOutbox } from './earlier-outbox.setup';
 import { refuseChangeOfGoneRow } from './gone-row-change.setup';
-import { noteEachWholeRead } from './last-sync.setup';
+import { type BandAlert } from './band-alert.core';
+import { forgetHeldLists } from './held-lists.adapter';
+import { watchHeldLists } from './held-lists.setup';
+import { readLastSync } from './last-sync.adapter';
+import { noteEachSync } from './last-sync.setup';
 import { followBandRefusals } from './told-refusals.store';
 import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup';
 
@@ -36,6 +40,10 @@ export interface Band {
 export type BandStatus = 'stopped' | 'starting' | 'started';
 
 interface OpenedBand extends Band {
+  readonly noteRefusalShown: (key: string) => void;
+  readonly dismissRefusal: (key: string) => void;
+  readonly noteStillInSync: () => void;
+  readonly nameLeftRow: (row: NamedRow) => string | null;
   readonly keepAnswered: (collection: BandCollectionName, rows: readonly object[]) => Promise<void>;
   readonly handOver: () => Promise<void>;
   readonly close: () => Promise<void>;
@@ -49,6 +57,8 @@ interface Running {
 }
 
 const news = createListeners<BandStatus>();
+const waitingNews = createListeners<null>();
+const alerts = createListeners<BandAlert>();
 const storageFailures = createListeners<StorageFailure>();
 const phone: { running: Running | null; whenClosed: Promise<void> } = {
   running: null,
@@ -57,12 +67,16 @@ const phone: { running: Running | null; whenClosed: Promise<void> } = {
 
 export const onBandStatusChange = news.add;
 export const onStorageFailure = storageFailures.add;
+export const onBandAlert = alerts.add;
+export const raiseBandAlert = alerts.emit;
+export const onWaitingCountChange = waitingNews.add;
 
 function openBand(
   queryClient: QueryClient,
   memberId: string,
   requests: BandChangeRequests,
 ): OpenedBand {
+  const stopWatchingLists = watchHeldLists(queryClient, alerts.emit);
   const opened = startBandCollections(queryClient);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
@@ -72,18 +86,30 @@ function openBand(
     opened,
     requests,
     refusals,
+    alert: alerts.emit,
     factory: readBrowserDatabase(),
     locks: readTabLocks(),
     report: storageFailures.emit,
   });
   const stopListening = onServerAnswer(changes.noteServerAnswer);
-  const stopNoting = noteEachWholeRead(queryClient, memberId);
-  const stopTelling = followBandRefusals(refusals, memberId, requests);
+  const syncNotes = noteEachSync(queryClient, memberId);
+  const stopCounting = changes.onWaitingChange(() => waitingNews.emit(null));
+  const telling = followBandRefusals({
+    queryClient,
+    refusals,
+    memberId,
+    requests,
+    rowsByName: opened.rowsByName,
+  });
   return {
     memberId,
     collections: opened.collections,
     changes,
     refusals,
+    noteRefusalShown: telling.noteShown,
+    dismissRefusal: telling.dismiss,
+    noteStillInSync: syncNotes.noteStillInSync,
+    nameLeftRow: createThingFinder(opened).nameLeftRow,
     keepAnswered: async (collection, rows) =>
       await opened.rowsByName.get(collection)?.keepAnswered(rows),
     handOver: async () =>
@@ -96,11 +122,15 @@ function openBand(
       }),
     close: async () => {
       stopListening();
-      stopNoting();
-      stopTelling();
+      stopWatchingLists();
+      forgetHeldLists();
+      syncNotes.stop();
+      telling.stop();
       const whenChangesStopped = changes.stop();
       opened.close();
       refusals.close();
+      stopCounting();
+      waitingNews.emit(null);
       await whenChangesStopped;
     },
   };
@@ -201,14 +231,32 @@ export function changeBandRow(
   const { collections, memberId, refusals } = readBand();
   const isGone = !collections[collection].has(key);
   if (isGone) {
-    const change = { request, collection, key, fields: { ...patch } };
+    const name = phone.running?.opened?.nameLeftRow({ collection, key }) ?? null;
+    const change = { request, collection, key, name, fields: { ...patch } };
     return refuseChangeOfGoneRow(refusals, memberId, change);
   }
   return changeBand(request, draw, input);
 }
 
 export function dismissBandRefusal(key: string): void {
-  phone.running?.opened?.refusals.drop(key);
+  phone.running?.opened?.dismissRefusal(key);
+}
+
+export function noteBandRefusalShown(key: string): void {
+  phone.running?.opened?.noteRefusalShown(key);
+}
+
+export function noteBandStillInSync(): void {
+  phone.running?.opened?.noteStillInSync();
+}
+
+export function countWaitingBandChanges(isOnline: boolean): number {
+  return phone.running?.opened?.changes.countWaiting(isOnline) ?? 0;
+}
+
+export function readBandLastSync(): number | null {
+  const memberId = readSessionMember();
+  return memberId === null ? null : (readLastSync(memberId)?.getTime() ?? null);
 }
 
 export function sendBandRefusalAgain(key: string): void {

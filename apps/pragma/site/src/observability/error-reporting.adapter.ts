@@ -11,6 +11,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { ApiError } from '../lib/api.client';
+import type { BandAlert } from '../lib/band/band-alert.core';
 import type { StorageFailure } from '../lib/band/change-storage.adapter';
 import type { ReadBatchFailure } from '../lib/read-batch.adapter';
 import { NetworkDropError } from '../lib/read-batch.core';
@@ -23,6 +24,10 @@ import type { ErrorReportingSettings } from './error-reporting.core';
 
 type ReportingOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
 
+type OfflineTransport = ReturnType<typeof Sentry.makeBrowserOfflineTransport>;
+type TransportOptions = Parameters<OfflineTransport>[0];
+type ShouldStore = NonNullable<TransportOptions['shouldStore']>;
+
 const PRIVATE_DATA_COLLECTION: ReportingOptions['dataCollection'] = {
   userInfo: false,
   cookies: false,
@@ -34,6 +39,17 @@ const PRIVATE_DATA_COLLECTION: ReportingOptions['dataCollection'] = {
 const SHARED_PROJECT_APP_TAGS = { app: 'pragma' } as const;
 
 const STANDALONE_DISPLAY_QUERY = '(display-mode: standalone)';
+
+const REPORT_ITEM = 'event';
+
+function isReport([, items]: Parameters<ShouldStore>[0]): boolean {
+  return items.some(([{ type }]) => type === REPORT_ITEM);
+}
+
+function sendOnceOnline(options: TransportOptions): ReturnType<OfflineTransport> {
+  const openTransport = Sentry.makeBrowserOfflineTransport(Sentry.makeFetchTransport);
+  return openTransport({ ...options, flushAtStartup: true, shouldStore: isReport });
+}
 
 function readDisplayMode(): 'standalone' | 'browser' {
   const isStandalone = window.matchMedia(STANDALONE_DISPLAY_QUERY).matches;
@@ -48,6 +64,7 @@ export function startErrorReporting(settings: ErrorReportingSettings | undefined
     environment: settings.environment,
     initialScope: { tags: { ...SHARED_PROJECT_APP_TAGS, 'display.mode': readDisplayMode() } },
     dataCollection: PRIVATE_DATA_COLLECTION,
+    transport: sendOnceOnline,
     tracesSampleRate: settings.tracesSampleRate,
     tracePropagationTargets: [...settings.tracePropagationTargets],
     integrations: [
@@ -144,6 +161,26 @@ export function reportChangeStorageFailed({ kind, error }: StorageFailure): void
   Sentry.captureMessage(CHANGE_STORAGE_FAILED[kind], {
     level: 'error',
     tags: { 'change.error': readErrorName(error) },
+  });
+}
+
+const BAND_ALERT = {
+  'set-aside': 'KeptChangeSetAside',
+  'refused-after-restart': 'KeptChangeRefusedAfterRestart',
+  overdue: 'KeptChangeStillWaiting',
+  'opened-empty': 'BandListsOpenedEmpty',
+} as const satisfies Record<BandAlert['kind'], string>;
+
+export function reportBandAlert(alert: BandAlert): void {
+  const isAboutLists = alert.kind === 'opened-empty';
+  Sentry.captureMessage(BAND_ALERT[alert.kind], {
+    level: 'error',
+    tags: isAboutLists
+      ? { 'band.lists': alert.collections.join(' ') || NO_STATUS }
+      : {
+          'change.request': alert.request,
+          'change.status': String('status' in alert ? alert.status : NO_STATUS),
+        },
   });
 }
 

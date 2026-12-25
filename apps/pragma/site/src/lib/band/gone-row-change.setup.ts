@@ -11,6 +11,7 @@ export interface ChangeOfGoneRow {
   readonly request: string;
   readonly collection: BandCollectionName;
   readonly key: string;
+  readonly name: string | null;
   readonly fields: Record<string, unknown>;
 }
 
@@ -18,7 +19,7 @@ export interface ChangeOfGoneRow {
 export function refuseChangeOfGoneRow(
   refusals: RefusedChanges,
   memberId: string,
-  { request, collection, key, fields }: ChangeOfGoneRow,
+  { request, collection, key, name, fields }: ChangeOfGoneRow,
 ): BandChange {
   const madeAt = Date.now();
   const refused: RefusedChange = {
@@ -27,7 +28,7 @@ export function refuseChangeOfGoneRow(
     request,
     metadata: {
       ...describeNewChange(memberId, madeAt),
-      things: [{ collection, key, name: null }],
+      things: [{ collection, key, name }],
     },
     mutations: [
       { collection, type: 'update', key, original: {}, modified: fields, changes: fields },

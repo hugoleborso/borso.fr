@@ -190,7 +190,7 @@ describe('the changes of the band', () => {
         request: 'editSong',
         status: 500,
         mutations: [{ collection: 'songs', key: 'song-1', changes: { title: 'Broken' } }],
-        metadata: { things: [{ collection: 'songs', key: 'song-1', name: 'Broken' }] },
+        metadata: { things: [{ collection: 'songs', key: 'song-1', name: 'Creep' }] },
       },
     ]);
   });
@@ -360,5 +360,103 @@ describe('the changes of the band', () => {
     await pass(60_000);
     await Promise.all([first, second]);
     expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }, { title: 'Two' }]);
+  });
+  it('counts what waits, at once offline and after two seconds online, until it has left', async () => {
+    await open();
+    const news = vi.fn();
+    phone.changes.onWaitingChange(news);
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'Karma' }).kept;
+    expect(phone.changes.countWaiting(false)).toBe(1);
+    expect(phone.changes.countWaiting(true)).toBe(0);
+    news.mockClear();
+    await pass(2_100);
+    expect(news).toHaveBeenCalled();
+    expect(phone.changes.countWaiting(true)).toBe(1);
+    await reopen();
+    expect(phone.changes.countWaiting(true)).toBe(1);
+    server.isCut = false;
+    await pass(20_000);
+    expect(server.sent).toHaveLength(1);
+    expect(phone.changes.countWaiting(false)).toBe(0);
+  });
+
+  it('counts in a tab that does not lead its own changes and those another tab wrote on the disk', async () => {
+    server.isCut = true;
+    const leading = await openPhone();
+    leading.queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: server.songs });
+    await leading.editSong('song-1', { title: 'One' }).kept;
+    phone = await openPhone({ database: leading.database, locks: LOCK_HELD_BY_ANOTHER_TAB });
+    expect(phone.changes.countWaiting(false)).toBe(1);
+    phone.queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: server.songs });
+    phone.editSong('song-2', { title: 'Two' });
+    expect(phone.changes.countWaiting(false)).toBe(2);
+    await leading.editSong('song-1', { title: 'Three' }).kept;
+    await vi.waitFor(() => expect(phone.changes.countWaiting(false)).toBe(3));
+    await leading.close();
+  });
+
+  it('reports a change this version cannot read, and does not count it', async () => {
+    const database = createFakeRecordDatabase('key');
+    const text = JSON.stringify({
+      id: '1',
+      metadata: { madeAt: 1 },
+      mutations: [{ collectionId: 'tunes' }],
+    });
+    database.rows.set('tx:1', { key: 'tx:1', memberId: MEMBER_ID, sequence: 1, text });
+    await open({ database });
+    expect(phone.changes.countWaiting(false)).toBe(0);
+    expect(phone.failures).toMatchObject([{ kind: 'not-read', key: 'tx:1' }]);
+    expect(database.rows.size).toBe(1);
+  });
+
+  describe('raise an alert', () => {
+    it('for a change set aside, and none for a cut that lost nothing', async () => {
+      await open();
+      server.isCut = true;
+      const saved = phone.editSong('song-2', { title: 'Saved' }).answered;
+      await pass(5_000);
+      server.isCut = false;
+      server.brokenSongs.set('song-1', 500);
+      phone.editSong('song-1', { title: 'Broken' }).answered.catch(() => undefined);
+      globalThis.dispatchEvent(new Event('online'));
+      await saved;
+      expect(phone.alerts).toEqual([]);
+      await pass(130_000);
+      expect(phone.alerts).toEqual([{ kind: 'set-aside', request: 'editSong', status: 500 }]);
+    });
+
+    it('for a change refused after a restart, and none for one refused under the eyes of the member', async () => {
+      await open();
+      server.brokenSongs.set('song-1', 409);
+      await expect(phone.editSong('song-1', { title: 'Taken' }).answered).rejects.toThrow();
+      expect(phone.alerts).toEqual([]);
+      server.isCut = true;
+      await phone.editSong('song-1', { title: 'Taken' }).kept;
+      server.isCut = false;
+      await reopen();
+      await vi.waitFor(() =>
+        expect(phone.alerts).toEqual([
+          { kind: 'refused-after-restart', request: 'editSong', status: 409 },
+        ]),
+      );
+    });
+
+    it('once for a change that waits for more than a day, across a restart', async () => {
+      await open();
+      server.isCut = true;
+      await phone.editSong('song-1', { title: 'Karma' }).kept;
+      await phone.queryClient.cancelQueries();
+      vi.setSystemTime(OPENED_AT.getTime() + DAY_MS + 60_000);
+      await reopen();
+      const overdue = { kind: 'overdue', request: 'editSong' };
+      await vi.waitFor(() => expect(phone.alerts).toEqual([overdue]));
+      await pass(10_000);
+      expect(phone.alerts).toEqual([overdue]);
+      server.isCut = false;
+      await reopen();
+      await vi.waitFor(() => expect(phone.database.rows.size).toBe(0));
+      expect(phone.alerts).toEqual([]);
+    });
   });
 });
