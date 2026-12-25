@@ -127,7 +127,7 @@ Quote the code for each row. An existing write path the diff only touches still 
 
 ## Procedure
 
-1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Copy it to `work_dir` first and copy it back before the next probe, and delete any probe file before you report.
+1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Copy it to `work_dir` first and copy it back before the next probe, and delete any probe file before you report. A `console.log` in a passing test prints only with `--reporter=default`.
 2. **Resolve the diff** for the round, then walk categories A to E.
 3. **Check every FAIL row for its failing case and its type.** Move a row with no failing case to Notes.
 4. **Write the report** to `report_path` once, complete, as your last step. The main session copies it out of your worktree and commits it.

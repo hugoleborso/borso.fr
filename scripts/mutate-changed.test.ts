@@ -63,9 +63,9 @@ function createRepository() {
         encoding: 'utf8',
       }),
     );
-  const mutateChanged = (exitOfEachStrykerCall = 0, shard = '1/1') => {
+  const mutateChanged = (exitOfEachStrykerCall = 0, shard = '1/1', scopes: string[] = []) => {
     writeFileSync(join(directory, '.pnpm-calls'), '');
-    const result = spawnSync(MUTATE_CHANGED_SCRIPT, ['main'], {
+    const result = spawnSync(MUTATE_CHANGED_SCRIPT, ['main', ...scopes], {
       cwd: directory,
       env: {
         ...environment,
@@ -81,13 +81,14 @@ function createRepository() {
   mkdirSync(join(directory, '.fake-bin'));
   writeFileSync(join(directory, '.fake-bin', 'pnpm'), FAKE_PNPM);
   chmodSync(join(directory, '.fake-bin', 'pnpm'), 0o755);
-  writeFileSync(join(directory, '.gitignore'), '.fake-bin/\n.pnpm-calls\n');
+  writeFileSync(join(directory, '.gitignore'), '.fake-bin/\n.pnpm-calls\nreports/\n');
   writeFiles(WORKSPACE_FILES);
   runGit('init', '-q', '-b', 'main');
   runGit('add', '-A');
   runGit('commit', '-q', '-m', 'base');
   runGit('checkout', '-q', '-b', 'feature');
-  return { writeFiles, readShards, mutateChanged };
+  const pathOf = (path: string): string => join(directory, path);
+  return { writeFiles, readShards, mutateChanged, pathOf };
 }
 
 afterEach(() => {
@@ -260,5 +261,34 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
       ['domain/score.core.ts'],
       ['site/src/menu.core.ts'],
     ]);
+  });
+});
+
+describe('mutate-changed.sh on a file graded before', () => {
+  const TESTED_SOURCE = 'apps/web/site/src/copy.hook.ts';
+  const TEST = { 'apps/web/site/src/copy.hook.test.tsx': 'export {};\n' };
+
+  it('grades a source given by its path when only its test changed', () => {
+    const repository = createRepository();
+    repository.writeFiles(TEST);
+
+    const { calls } = repository.mutateChanged(0, '1/1', [TESTED_SOURCE]);
+
+    expect(calls).toEqual([expect.stringMatching(/--mutate site\/src\/copy\.hook\.ts$/)]);
+  });
+
+  it('hands Stryker the kills of the last run and no other verdict', () => {
+    const repository = createRepository();
+    repository.writeFiles(TEST);
+    const [first = ''] = repository.mutateChanged().calls;
+    const report = `apps/web/${/--incrementalFile (\S+)/.exec(first)?.[1] ?? ''}`;
+    const mutants = ['Killed', 'Survived', 'NoCoverage'].map((status) => ({ status }));
+    repository.writeFiles({ [report]: JSON.stringify({ files: { 'copy.hook.ts': { mutants } } }) });
+
+    repository.mutateChanged();
+
+    expect(JSON.parse(readFileSync(repository.pathOf(report), 'utf8'))).toEqual({
+      files: { 'copy.hook.ts': { mutants: [{ status: 'Killed' }] } },
+    });
   });
 });

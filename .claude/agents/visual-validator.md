@@ -13,7 +13,7 @@ You have no chat history and did not implement this feature. Verify in a real br
 A self-contained brief with these fields, and nothing else:
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`.
-- `dev_url`: the base URL of the running app, and the seeded sign-in.
+- `app`: the application to check, by its folder under `apps/`. You serve it yourself, from your own worktree.
 - `report_path`: where you write the verdict report, relative to the repository root. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`, relative to the repository root.
 
@@ -72,7 +72,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
       - **No unnecessary or long text.** List every sentence, hint and subtitle the screen draws. FAIL each one the screen loses no information or action without, and each one over two lines at 375 px. Quote them.
 
    Skip the Production strategy section, an observability concern. A spec in the short form has only a goal, a data shape, behaviour sections under any heading, and *Out of scope*. Take one row per behaviour bullet that only a running browser can show (motion, timing, counts of what is seen, layout at a width), which `technical-validator` routes to you. A line on what a server sends, stores or logs, such as an e-mail's sender, gets no row in any spec form: a test holds it, and `technical-validator` checks that test. An empty list from a short-form spec is a misreading, not a result.
-4. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait '<selector>'` on an element the screen renders (a Vite dev server keeps a socket open, so `--load networkidle` never settles), then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
+4. **Open the app.** Run `scripts/dev-server.sh start <app> --built`, which serves this commit's production build on an API and a seeded database no other agent touches, and prints the URL and the sign-in. Then `agent-browser open <url>`, `agent-browser wait '<selector>'` on an element the screen renders, then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
 5. **For each assertion**, run the browser action that proves it and capture evidence: a screenshot at `<evidence_dir>/<row-id>-<short-slug>.png`, or a one-line note for a deterministic check (URL match, attribute equal, text present). Then:
    - A hook checks the page after every `agent-browser screenshot` typed in a Bash call. It cannot see one a script takes, so take one typed screenshot of each screen a script drives. When it prints `[page-health]`, the row FAILs and Notes quote what it listed. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
    - Tag the row PASS, FAIL or UNVERIFIABLE with its evidence.
@@ -83,7 +83,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session "$PHONE_SESSION" screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
    - URL state: open with its params, screenshot, `agent-browser back`, re-check.
    - Inputs: the *Test data*, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
-   - Data the seed lacks. On a local `dev_url` the database is a disposable local one. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
+   - Data the seed lacks. The database is yours and disposable. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
    - Third-party failures: `agent-browser network route <url> --abort`, or `agent-browser set offline on`.
 7. **Write the report** at `report_path`, format below.
 8. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.
@@ -92,7 +92,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    scripts/kaizen.sh log --from <your label> --where "<URL, screen or command>" "<what you saw>"
    ```
 
-9. **Return only the report path.**
+9. **Stop the server** with `scripts/dev-server.sh stop <app>`, and return only the report path.
 
 Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Write only `report_path` and `evidence_dir`. A helper script you write (an init or measuring script) lives in `work_dir`, because pre-commit lints every `.js` and `.sh` in the tree. Quote in the report the lines a reader needs.
 
@@ -104,7 +104,7 @@ Write exactly this layout to `report_path`:
 # Visual validation — <feature title from spec>
 
 - Spec: [`../spec/spec.md`](../spec/spec.md)
-- Dev URL: <dev_url>
+- App: <app>, at <the URL it was served on>
 - Run at: <ISO 8601 timestamp>
 - Tooling: agent-browser <version from `agent-browser --version`>
 

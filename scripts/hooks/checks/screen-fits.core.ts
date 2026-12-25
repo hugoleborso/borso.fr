@@ -4,6 +4,7 @@ import { listBrowserFlagsBeforeScreenshots } from './screenshot-page-health.core
 
 const BROWSER = 'agent-browser';
 const SCROLL_SCAN = `(() => {
+  if (innerWidth < 375 || innerHeight < 667) return '[]';
   const LISTS = 'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table]';
   const ROOT = document.scrollingElement;
   const scrolls = (value) => value === 'auto' || value === 'scroll';
@@ -34,7 +35,7 @@ const SCROLL_SCAN = `(() => {
     if (element === ROOT ? isLocked(axis.key) : !scrolls(getComputedStyle(element)['overflow' + axis.key])) return [];
     const lists = element === ROOT && axis.key === 'X' ? [] : [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
     const rows = Math.max(0, ...[...(element.matches(LISTS) ? [element] : []), ...lists].map((list) => measureRows(list, axis)));
-    if (content - rows <= view) return [];
+    if (content - rows <= view && rows * 2 >= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
   const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));

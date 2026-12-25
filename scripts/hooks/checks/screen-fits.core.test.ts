@@ -78,7 +78,11 @@ const VIEW_PX = 667;
 const PAGE_PX = 6141;
 const LIST_PX = 5632;
 
-function scanPageHolding(rows: readonly DrawnRow[]): unknown {
+function scanPageHolding(
+  rows: readonly DrawnRow[],
+  pagePx = PAGE_PX,
+  windowSize = { innerWidth: 375, innerHeight: VIEW_PX },
+): unknown {
   const scans: string[] = [];
   const { world } = createWorld('"[]"');
   screenFits.run(buildInput('agent-browser screenshot /tmp/a.png'), {
@@ -89,7 +93,7 @@ function scanPageHolding(rows: readonly DrawnRow[]): unknown {
     },
   });
   const root = {
-    scrollHeight: PAGE_PX,
+    scrollHeight: pagePx,
     clientHeight: VIEW_PX,
     scrollWidth: 375,
     clientWidth: 375,
@@ -107,6 +111,7 @@ function scanPageHolding(rows: readonly DrawnRow[]): unknown {
     })),
   };
   const answer: unknown = runInNewContext(scans[0] ?? '', {
+    ...windowSize,
     document: { scrollingElement: root, body: { querySelectorAll: () => [] } },
     getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
   });
@@ -130,6 +135,24 @@ describe('the scan, on a page that holds one list', () => {
     expect(
       scanPageHolding(HALF_DRAWN.map((row) => (setSize === undefined ? row : { ...row, setSize }))),
     ).toEqual(['the page scrolls down: 6141 px in 667 px, 2816 px of it one list']);
+  });
+
+  const SHORT_LIST = [
+    { top: 0, bottom: 44 },
+    { top: 44, bottom: 88 },
+  ];
+
+  it('reports a page whose short list only happens to be as tall as the overflow', () => {
+    expect(scanPageHolding(SHORT_LIST, 676)).toEqual([
+      'the page scrolls down: 676 px in 667 px, 88 px of it one list',
+    ]);
+  });
+
+  it.each([
+    ['held sideways', { innerWidth: 667, innerHeight: 375 }],
+    ['narrower than 375 px', { innerWidth: 320, innerHeight: 667 }],
+  ])('says nothing on a phone %s, where the rule asks only that all is reached', (_shape, size) => {
+    expect(scanPageHolding(SHORT_LIST, 676, size)).toEqual([]);
   });
 
   it('counts nothing for a list of a single row', () => {
