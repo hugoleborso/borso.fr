@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
-import { outbox } from './lib/api.client';
 import { buildBody, listKeptRoutes } from '../../test/kept-routes-utils';
 import {
   createIsolatedQueryClient,
@@ -68,7 +67,6 @@ const FORMS: readonly Form[] = [
   { address: '/account' },
 ];
 const WHY_NOT_WALKED: Readonly<Record<string, string>> = {
-  'PATCH /api/me/passkeys/:passkeyId': 'its sheet opens only after a phone creates a passkey',
   'POST /api/setlists/:id/entries': 'puts back a removed song, with nothing to type',
   'POST /api/setlists/:id/breaks': 'adds a break with no label yet',
   'PATCH /api/takes/:id/comments/:commentId': 'no screen edits a comment',
@@ -155,9 +153,8 @@ describe('a form whose change the server refuses', () => {
     rememberSessionMember(ADA);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     cleanup();
-    await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
     forgetSessionMember();
     stub?.restore();
     vi.unstubAllGlobals();

@@ -180,20 +180,16 @@ export function useCastVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
       writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'cast'),
       );
-      return { previousState };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
+    onError: (_error, variables) => {
+      writeKeepingStaleness<ConcertStateCache>(
+        queryClient,
+        audienceKeys.state(variables.sessionId),
+        (shown) => applyVoteToState(shown, variables.songId, 'retract'),
+      );
     },
   });
 }
@@ -221,20 +217,16 @@ export function useRetractVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
       writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'retract'),
       );
-      return { previousState };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
+    onError: (_error, variables) => {
+      writeKeepingStaleness<ConcertStateCache>(
+        queryClient,
+        audienceKeys.state(variables.sessionId),
+        (shown) => applyVoteToState(shown, variables.songId, 'cast'),
+      );
     },
   });
 }

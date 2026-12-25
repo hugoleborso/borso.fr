@@ -6,7 +6,7 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';

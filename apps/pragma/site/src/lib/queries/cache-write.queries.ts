@@ -21,3 +21,13 @@ export function writeKeepingStaleness<Data>(
   if (wasStale) query.invalidate();
   if (failure !== null) query?.setState(failure);
 }
+
+export function rollBackWrite(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  previous: unknown,
+): void {
+  writeKeepingStaleness<unknown>(queryClient, queryKey, (shown: unknown) =>
+    shown === undefined ? shown : previous,
+  );
+}

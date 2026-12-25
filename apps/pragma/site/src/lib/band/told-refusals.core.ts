@@ -8,11 +8,11 @@ const SET_ASIDE_STATUS = 500;
 export interface ToldRefusal {
   readonly key: string;
   readonly root: string;
-  readonly createdId: string | undefined;
+  readonly createdId?: string | undefined;
   readonly isDeletion: boolean;
   readonly typedTexts: readonly string[];
   readonly typedNumbers: readonly TypedNumbers[];
-  readonly refusedWith: unknown;
+  readonly refusedWith?: unknown;
   readonly canSendAgain: boolean;
 }
 

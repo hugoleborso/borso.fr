@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
+import { followSaving, lockFormDuring } from '../../lib/saving-follow-up.setup';
 import { Avatar } from '../../components/atoms/Avatar';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';

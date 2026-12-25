@@ -3,12 +3,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { dismissBandRefusal, sendBandRefusalAgain } from '../../lib/band/band.setup';
 import {
-  dismissRefusal,
   failureNoticeOf,
   hasSceneNotice,
   readToldRefusals,
-  sendRefusalAgain,
   standInForPageNotice,
   subscribeFailures,
 } from '../../lib/failure-notice.store';
@@ -71,8 +70,8 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
           )}
           <RefusedChanges
             refused={refused}
-            onSendAgain={sendRefusalAgain}
-            onDismiss={dismissRefusal}
+            onSendAgain={sendBandRefusalAgain}
+            onDismiss={dismissBandRefusal}
           />
           {failedChangeKey === null ? null : (
             <div className="flex items-center gap-2 pr-1 pl-4">

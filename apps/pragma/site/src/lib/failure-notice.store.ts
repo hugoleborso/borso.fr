@@ -5,11 +5,9 @@ import {
   type QueryCacheNotifyEvent,
   type QueryClient,
 } from '@tanstack/react-query';
-import { outbox } from './api.client';
-import { dismissBandRefusal, sendBandRefusalAgain } from './band/band.setup';
+import { dismissBandRefusal } from './band/band.setup';
 import type { ToldRefusal } from './band/told-refusals.core';
 import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.store';
-import type { RefusedChange } from './outbox.core';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
 import {
   type ChangeOutcome,
@@ -68,11 +66,9 @@ function tellListeners(): void {
 
 export function subscribeFailures(listener: () => void): () => void {
   listeners.add(listener);
-  const leaveOutbox = outbox.subscribe(listener);
   const leaveBand = onBandRefusalsChange(listener);
   return () => {
     listeners.delete(listener);
-    leaveOutbox();
     leaveBand();
   };
 }
@@ -99,30 +95,14 @@ export function claimFailures(sentence: object, errors: unknown): () => void {
 export function dropFailure(error: unknown): void {
   const dropped = listUnsaid(error, NOTHING_SAID);
   for (const failure of dropped) saidChanges.add(failure);
-  for (const key of readKeptRefusals(dropped)) dismissRefusal(key);
+  for (const key of readKeptRefusals(dropped)) dismissBandRefusal(key);
   tellListenersNow();
 }
 
-export function dismissRefusal(key: string): void {
-  void outbox.dismissRefusal(key);
-  dismissBandRefusal(key);
-}
+let toldRefusals: readonly ToldRefusal[] = [];
 
-export function sendRefusalAgain(key: string): void {
-  void outbox.sendAgain(key);
-  sendBandRefusalAgain(key);
-}
-
-type AnyRefusal = RefusedChange | ToldRefusal;
-
-function listRefusals(): readonly AnyRefusal[] {
-  return [...outbox.read().refused, ...readBandRefusals()];
-}
-
-let toldRefusals: readonly AnyRefusal[] = [];
-
-export function readToldRefusals(): readonly AnyRefusal[] {
-  const told = listRefusals().filter(({ key }) => !isRefusalQuiet(key));
+export function readToldRefusals(): readonly ToldRefusal[] {
+  const told = readBandRefusals().filter(({ key }) => !isRefusalQuiet(key));
   const isUnchanged =
     told.length === toldRefusals.length &&
     told.every((refusal, index) => refusal === toldRefusals[index]);
@@ -131,7 +111,7 @@ export function readToldRefusals(): readonly AnyRefusal[] {
 }
 
 function listQueryFailures(query: Query): readonly unknown[] {
-  const read = { ...query.state, isShown: isUntoldOnScreen(query, listRefusals()) };
+  const read = { ...query.state, isShown: isUntoldOnScreen(query, readBandRefusals()) };
   return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
 }
 

@@ -1,8 +1,7 @@
-import { outbox } from './api.client';
 import { whenNextBandChangeIsKept } from './band/band.setup';
-import { LATE_CHECK_AFTER_MS } from './outbox.core';
-import { readSessionMember } from './session-marker.adapter';
 import { type Asker, isStillShown, lockForm, readShownScreen } from './shown-screen.adapter';
+
+const TIME_FOR_THE_ANSWER_ONCE_KEPT_MS = 2_100;
 
 interface SavingFollowUp {
   readonly onSaved: () => void;
@@ -16,12 +15,12 @@ async function whenBandChangeIsKept(): Promise<void> {
   const canStillBeAnswered = navigator.onLine;
   if (!canStillBeAnswered) return;
   await new Promise((resolve) => {
-    setTimeout(resolve, LATE_CHECK_AFTER_MS);
+    setTimeout(resolve, TIME_FOR_THE_ANSWER_ONCE_KEPT_MS);
   });
 }
 
 export async function whenAnsweredOrKept(saving: Promise<unknown>): Promise<void> {
-  await Promise.race([outbox.whenAnsweredOrKept(saving), whenBandChangeIsKept()]);
+  await Promise.race([saving, whenBandChangeIsKept()]);
 }
 
 export function lockFormDuring<Row>(creating: Promise<Row>): Promise<Row> {
@@ -70,13 +69,4 @@ export function followAnswer(saving: Promise<unknown>, steps: AnswerSteps): void
     },
     () => undefined,
   );
-}
-
-export async function sendInOrder(sends: readonly (() => Promise<void>)[]): Promise<void> {
-  const isKeptInOrder = readSessionMember() !== null;
-  if (isKeptInOrder) {
-    await Promise.all(sends.map((send) => send()));
-    return;
-  }
-  for (const send of sends) await send();
 }

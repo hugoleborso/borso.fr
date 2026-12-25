@@ -13,7 +13,7 @@ import { useBandRead } from '../band/band-read.hook';
 import { changeBand, readBand } from '../band/band.setup';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
 import { replaceEntityById } from './optimistic.utils';
 
 const ME_WRITE_SCOPE = { id: 'me-writes' } as const;
@@ -178,9 +178,8 @@ export function useRenamePasskey() {
       return { snapshot };
     },
     onError: (_error, _variables, context) => {
-      if (context?.snapshot !== undefined) {
-        writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, context.snapshot);
-      }
+      rollBackWrite(queryClient, passkeysKey, context?.snapshot);
+      void queryClient.invalidateQueries({ queryKey: passkeysKey });
     },
     onSuccess: (renamed) => {
       writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, (passkeys) =>
@@ -216,9 +215,13 @@ export function useRemovePasskey() {
       return { snapshot };
     },
     onError: (_error, _variables, context) => {
-      if (context?.snapshot !== undefined) {
-        writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, context.snapshot);
-      }
+      rollBackWrite(queryClient, passkeysKey, context?.snapshot);
+      void queryClient.invalidateQueries({ queryKey: passkeysKey });
+    },
+    onSuccess: (_body, { passkeyId }) => {
+      writeKeepingStaleness<PasskeySummary[]>(queryClient, passkeysKey, (passkeys) =>
+        passkeys === undefined ? passkeys : withoutPasskey(passkeys, passkeyId),
+      );
     },
   });
 }

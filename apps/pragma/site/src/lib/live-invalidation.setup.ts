@@ -64,15 +64,10 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   function open(generation: number, address: string): void {
     socket = settings.openSocket(address, {
       onOpen: () => {
-        dispatch({ kind: 'socket-opened', generation, isMutating: client.isMutating() > 0 });
+        dispatch({ kind: 'socket-opened', generation });
       },
       onMessage: (data) => {
-        dispatch({
-          kind: 'message-received',
-          generation,
-          data,
-          isMutating: client.isMutating() > 0,
-        });
+        dispatch({ kind: 'message-received', generation, data });
       },
       onClose: () => {
         dispatch({ kind: 'socket-closed', generation });
@@ -124,9 +119,6 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   }
 
   client.getQueryCache().subscribe(refresh);
-  client.getMutationCache().subscribe(() => {
-    dispatch({ kind: 'mutations-changed', isMutating: client.isMutating() > 0 });
-  });
   settings.onPageVisibilityChange(refresh);
   settings.onConnectivityChange(refresh);
   settings.onPresenceChange(refresh);

@@ -1,12 +1,11 @@
 import type { ParseKeys } from 'i18next';
-import { KeptRefusalError } from './api.client';
 import { RefusedChangeError } from './band/change-runner.setup';
 import { BandStoppedError } from './band/change-waiter.utils';
-import { ChangeSetAsideError } from './change-set-aside.utils';
 import { isRecordGone } from './missing-record.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
-import { readIdentifiers } from './outbox-rows.core';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
+
+const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
 
 export type FailedReadKey = Extract<ParseKeys, 'common.readFailed' | 'common.readGone'>;
 export type FailedChangeKey = Extract<ParseKeys, 'common.writeFailed' | 'common.needsNetwork'>;
@@ -52,7 +51,9 @@ export function identifyChange({ scopeId, variables }: SentChange): string {
   return JSON.stringify([
     scopeId,
     fields.map(([name]) => name),
-    naming.flatMap(([, value]) => (typeof value === 'string' ? readIdentifiers(value) : [])),
+    naming.flatMap(([, value]) =>
+      typeof value === 'string' ? (value.match(IDENTIFIER) ?? []) : [],
+    ),
   ]);
 }
 
@@ -69,11 +70,7 @@ export function listUnsaid(errors: unknown, said: SaidFailures): object[] {
 }
 
 export function readKeptRefusals(errors: readonly object[]): string[] {
-  return errors.flatMap((error) =>
-    error instanceof KeptRefusalError || error instanceof RefusedChangeError
-      ? error.refusalKey
-      : [],
-  );
+  return errors.flatMap((error) => (error instanceof RefusedChangeError ? error.refusalKey : []));
 }
 
 export interface WatchedRead {
@@ -123,8 +120,6 @@ export function selectUntoldChange(
 }
 
 const ERRORS_TOLD_ELSEWHERE = [
-  ChangeSetAsideError,
-  KeptRefusalError,
   RefusedChangeError,
   BandStoppedError,
   PasskeyPromptClosedError,

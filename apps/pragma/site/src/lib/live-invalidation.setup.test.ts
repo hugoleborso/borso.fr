@@ -207,7 +207,7 @@ describe('the live invalidation of one tab', () => {
     expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
   });
 
-  it('holds an invalidation while a write is pending and flushes it once the write settles', async () => {
+  it('invalidates at once while a write is pending, because the band draws its changes over the answer', async () => {
     const harness = buildHarness();
     harness.queryClient.setQueryData(['setlists', 'list'], []);
     harness.signIn();
@@ -216,22 +216,12 @@ describe('the live invalidation of one tab', () => {
     });
     const socket = lastSocket(harness.sockets);
     socket.listeners.onOpen();
-    const settle = { resolve: (): void => undefined };
-    const pendingWrite = new Promise<null>((resolve) => {
-      settle.resolve = () => {
-        resolve(null);
-      };
-    });
     const write = harness.queryClient
       .getMutationCache()
-      .build(harness.queryClient, { mutationFn: () => pendingWrite });
-    const writing = write.execute(undefined);
+      .build(harness.queryClient, { mutationFn: () => new Promise(() => undefined) });
+    void write.execute(undefined);
 
     socket.listeners.onMessage('{"kind":"stale","written":["setlists"]}');
-    expect(isInvalidated(harness.queryClient, ['setlists', 'list'])).toBe(false);
-
-    settle.resolve();
-    await writing;
     expect(isInvalidated(harness.queryClient, ['setlists', 'list'])).toBe(true);
   });
 

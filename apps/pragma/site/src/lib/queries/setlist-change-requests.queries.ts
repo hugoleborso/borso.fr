@@ -1,6 +1,6 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { z } from 'zod';
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { readSubject } from './change-request-body.core';
 
@@ -34,7 +34,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     movesMoreRowsOf: ['setlists'],
     send: async (change) => {
       const { id, name, sessionIds } = readSubject(change, 'setlists').row;
-      return await bandChangeApi.api.setlists.$post(
+      return await api.api.setlists.$post(
         { json: { id, name, sessionId: sessionIds[0] ?? null } },
         change.options,
       );
@@ -44,7 +44,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     send: async (change) => {
       const { id, row } = readSubject(change, 'setlists');
-      return await bandChangeApi.api.setlists[':id'].$put(
+      return await api.api.setlists[':id'].$put(
         { param: { id }, json: { name: row.name } },
         change.options,
       );
@@ -53,7 +53,7 @@ export const SETLIST_CHANGE_REQUESTS = {
   deleteSetlist: {
     written: 'setlists',
     send: async (change) =>
-      await bandChangeApi.api.setlists[':id'].$delete(
+      await api.api.setlists[':id'].$delete(
         { param: { id: readSubject(change, 'setlists').id } },
         change.options,
       ),
@@ -62,7 +62,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     movesMoreRowsOf: ['setlists'],
     send: async (change) =>
-      await bandChangeApi.api.setlists[':id'].sessions.$post(
+      await api.api.setlists[':id'].sessions.$post(
         {
           param: { id: readSubject(change, 'setlists').id },
           json: linkedSessionInput.parse(change.input),
@@ -76,7 +76,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     send: async (change) => {
       const { id } = readSubject(change, 'setlists');
       const { sessionId } = linkedSessionInput.parse(change.input);
-      return await bandChangeApi.api.setlists[':id'].sessions[':sessionId'].$delete(
+      return await api.api.setlists[':id'].sessions[':sessionId'].$delete(
         { param: { id, sessionId } },
         change.options,
       );
@@ -89,7 +89,7 @@ export const SETLIST_CHANGE_REQUESTS = {
       const added = change.mutations.map((mutation) =>
         readSubject({ ...change, mutations: [mutation] }, 'setlistEntries'),
       );
-      return await bandChangeApi.api.setlists[':id'].entries.batch.$post(
+      return await api.api.setlists[':id'].entries.batch.$post(
         {
           param: { id: row.setlistId },
           json: {
@@ -105,7 +105,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     send: async (change) => {
       const { id: entryId, row, changes } = readSubject(change, 'setlistEntries');
-      return await bandChangeApi.api.setlists[':id'].entries[':entryId'].$put(
+      return await api.api.setlists[':id'].entries[':entryId'].$put(
         { param: { id: row.setlistId, entryId }, json: { ...changes } },
         change.options,
       );
@@ -116,7 +116,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     movesMoreRowsOf: RUNNING_ORDER,
     send: async (change) => {
       const { id: entryId, row } = readSubject(change, 'setlistEntries');
-      return await bandChangeApi.api.setlists[':id'].entries[':entryId'].$delete(
+      return await api.api.setlists[':id'].entries[':entryId'].$delete(
         { param: { id: row.setlistId, entryId } },
         change.options,
       );
@@ -126,7 +126,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     movesMoreRowsOf: RUNNING_ORDER,
     send: async (change) =>
-      await bandChangeApi.api.setlists[':id'].entries.$post(
+      await api.api.setlists[':id'].entries.$post(
         {
           param: { id: readSubject(change, 'setlistEntries').row.setlistId },
           json: restoredEntryInput.parse(change.input),
@@ -139,7 +139,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     movesMoreRowsOf: RUNNING_ORDER,
     send: async ({ input, options }) => {
       const { setlistId, entryIds } = setlistOrderInput.parse(input);
-      return await bandChangeApi.api.setlists[':id'].reorder.$put(
+      return await api.api.setlists[':id'].reorder.$put(
         { param: { id: setlistId }, json: { entryIds } },
         options,
       );
@@ -151,7 +151,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     send: async (change) => {
       const { id, row } = readSubject(change, 'setlistBreaks');
       const { afterEntryId } = insertedBreakInput.parse(change.input);
-      return await bandChangeApi.api.setlists[':id'].breaks.$post(
+      return await api.api.setlists[':id'].breaks.$post(
         { param: { id: row.setlistId }, json: { id, afterEntryId, label: row.label } },
         change.options,
       );
@@ -161,7 +161,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     send: async (change) => {
       const { id: breakId, row } = readSubject(change, 'setlistBreaks');
-      return await bandChangeApi.api.setlists[':id'].breaks[':breakId'].$put(
+      return await api.api.setlists[':id'].breaks[':breakId'].$put(
         { param: { id: row.setlistId, breakId }, json: { label: row.label } },
         change.options,
       );
@@ -172,7 +172,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     movesMoreRowsOf: RUNNING_ORDER,
     send: async (change) => {
       const { id: breakId, row } = readSubject(change, 'setlistBreaks');
-      return await bandChangeApi.api.setlists[':id'].breaks[':breakId'].$delete(
+      return await api.api.setlists[':id'].breaks[':breakId'].$delete(
         { param: { id: row.setlistId, breakId } },
         change.options,
       );
@@ -182,7 +182,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     send: async (change) => {
       const { setlistId, songId, points } = readSubject(change, 'setlistVotes').row;
-      return await bandChangeApi.api.setlists[':id'].votes[':songId'].$put(
+      return await api.api.setlists[':id'].votes[':songId'].$put(
         { param: { id: setlistId, songId }, json: { points } },
         change.options,
       );
@@ -193,7 +193,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     send: async (change) => {
       const { id, row, changes } = readSubject(change, 'setlists');
       const targetSongCount = 'targetSongCount' in changes ? row.targetSongCount : null;
-      return await bandChangeApi.api.setlists[':id']['vote-status'].$put(
+      return await api.api.setlists[':id']['vote-status'].$put(
         { param: { id }, json: { status: row.status, targetSongCount } },
         change.options,
       );
@@ -203,7 +203,7 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     movesMoreRowsOf: RUNNING_ORDER,
     send: async (change) =>
-      await bandChangeApi.api.setlists[':id'].close.$post(
+      await api.api.setlists[':id'].close.$post(
         {
           param: { id: readSubject(change, 'setlists').id },
           json: closedVoteInput.parse(change.input),

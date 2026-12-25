@@ -5,7 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { whenSaved } from '../../lib/saving-follow-up.setup';
 import { useRenamePasskey } from '../../lib/queries/me.queries';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';

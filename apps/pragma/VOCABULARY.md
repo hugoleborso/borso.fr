@@ -529,7 +529,7 @@ has answered it. The exceptions hold a secret, need the network at that moment,
 or have a queue of their own. A visitor's vote or registration change is never
 kept: it carries a token that must not reach the disk, so it needs the network.
 
-Lives in: `domain/kept-write.core.ts`
+Lives in: `domain/kept-write.core.ts`, `site/src/lib/band/band-changes.setup.ts`
 
 Invariants: `api/src/idempotent-writes/INVARIANTS.md`
 
@@ -554,27 +554,15 @@ it knew in part names the owners whose rows it holds (`onlyOf`).
 
 Lives in: `site/src/lib/band/earlier-outbox.setup.ts`, `site/src/lib/band/earlier-change.core.ts`, `site/src/lib/band/earlier-copy.core.ts`
 
-## Departure
-
-The moment a **kept write** leaves the phone for the API, answered or not, and
-the note of it in the browser's storage. The note names the path, the member and
-the identifiers of the write, never the words typed.
-
-Lives in: `site/src/lib/outbox-departures.utils.ts`, `site/src/lib/outbox-rows.core.ts` (`toDeparture`)
-
-Not to be confused with: **gone**, the note that the member dropped a kept
-write, or that the server answered it while the disk refused to delete it, in the
-same file.
-
 ## Set aside
 
-Said of a **kept write** the site stops sending by itself, because the API kept
-failing on it or because a newer write of its row already left. The member sees
-it in the notice, and sends it again or drops it.
+Said of a **kept write** the site stops sending by itself, because the API
+answered it 500 eight times, about two minutes in all. The changes behind it then
+leave. The member sees it in the notice, and sends it again or drops it.
 
-- Code: `state: 'refused'` with `canSendAgain: true`
+- Code: a refused change whose `status` is 500
 
-Lives in: `site/src/lib/outbox.core.ts` (`judgeServerError`), `site/src/lib/outbox-rows.core.ts` (`selectWithdrawals`)
+Lives in: `site/src/lib/band/change-verdict.core.ts` (`judgeAnswer`), `site/src/lib/band/refused-changes.setup.ts`
 
 Not to be confused with: a refused write, which the API answered with a no, or
 which waited more than fourteen days. The member can only drop it.

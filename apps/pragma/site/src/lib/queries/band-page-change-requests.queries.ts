@@ -1,4 +1,4 @@
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { readSubject } from './change-request-body.core';
 
@@ -8,7 +8,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
     written: 'improvements',
     send: async (change) => {
       const { id, title, details, status, kind } = readSubject(change, 'improvements').row;
-      return await bandChangeApi.api.improvements.$post(
+      return await api.api.improvements.$post(
         { json: { id, title, details, status, kind } },
         change.options,
       );
@@ -18,7 +18,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
     written: 'improvements',
     send: async (change) => {
       const { id, changes } = readSubject(change, 'improvements');
-      return await bandChangeApi.api.improvements[':id'].$put(
+      return await api.api.improvements[':id'].$put(
         { param: { id }, json: { ...changes } },
         change.options,
       );
@@ -27,7 +27,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   deleteImprovement: {
     written: 'improvements',
     send: async (change) =>
-      await bandChangeApi.api.improvements[':id'].$delete(
+      await api.api.improvements[':id'].$delete(
         { param: { id: readSubject(change, 'improvements').id } },
         change.options,
       ),
@@ -36,7 +36,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
     written: 'improvements',
     send: async (change) => {
       const { id, row } = readSubject(change, 'improvements');
-      const { vote } = bandChangeApi.api.improvements[':id'];
+      const { vote } = api.api.improvements[':id'];
       return row.votedByViewer
         ? await vote.$put({ param: { id } }, change.options)
         : await vote.$delete({ param: { id } }, change.options);
@@ -45,13 +45,13 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   createBar: {
     written: 'bars',
     send: async (change) =>
-      await bandChangeApi.api.bars.$post({ json: readSubject(change, 'bars').row }, change.options),
+      await api.api.bars.$post({ json: readSubject(change, 'bars').row }, change.options),
   },
   updateBar: {
     written: 'bars',
     send: async (change) => {
       const { id, changes } = readSubject(change, 'bars');
-      return await bandChangeApi.api.bars[':id'].$put(
+      return await api.api.bars[':id'].$put(
         { param: { id }, json: { ...changes } },
         change.options,
       );
@@ -60,7 +60,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   deleteBar: {
     written: 'bars',
     send: async (change) =>
-      await bandChangeApi.api.bars[':id'].$delete(
+      await api.api.bars[':id'].$delete(
         { param: { id: readSubject(change, 'bars').id } },
         change.options,
       ),
@@ -69,13 +69,13 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
     written: 'band-links',
     send: async (change) => {
       const { createdAt: _createdAt, ...bandLink } = readSubject(change, 'bandLinks').row;
-      return await bandChangeApi.api['band-links'].$post({ json: bandLink }, change.options);
+      return await api.api['band-links'].$post({ json: bandLink }, change.options);
     },
   },
   deleteBandLink: {
     written: 'band-links',
     send: async (change) =>
-      await bandChangeApi.api['band-links'][':id'].$delete(
+      await api.api['band-links'][':id'].$delete(
         { param: { id: readSubject(change, 'bandLinks').id } },
         change.options,
       ),
@@ -83,7 +83,7 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   saveOutreachTemplate: {
     written: 'outreach',
     send: async (change) =>
-      await bandChangeApi.api.outreach.template.$put(
+      await api.api.outreach.template.$put(
         { json: { body: readSubject(change, 'outreachTemplate').row.body ?? '' } },
         change.options,
       ),

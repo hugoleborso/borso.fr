@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import {
   type ClipPosition,
   findLaneName,

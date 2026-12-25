@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { readSubject } from './change-request-body.core';
 
@@ -16,26 +16,28 @@ export const CONCERT_CHANGE_REQUESTS = {
     written: 'concert-registrations',
     send: async (change) => {
       const { id: sessionId, changes } = readSubject(change, 'announcements');
-      return await bandChangeApi.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].announcement.$patch({ param: { sessionId }, json: { ...changes } }, change.options);
+      return await api.api['concert-registrations'].concerts[':sessionId'].announcement.$patch(
+        { param: { sessionId }, json: { ...changes } },
+        change.options,
+      );
     },
   },
   saveConcertPoster: {
     written: 'concert-registrations',
     send: async ({ input, options }) => {
       const { sessionId, posterS3Key } = posterInput.parse(input);
-      return await bandChangeApi.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].announcement.$patch({ param: { sessionId }, json: { posterS3Key } }, options);
+      return await api.api['concert-registrations'].concerts[':sessionId'].announcement.$patch(
+        { param: { sessionId }, json: { posterS3Key } },
+        options,
+      );
     },
   },
   removeRegistration: {
     written: 'concert-registrations',
     send: async ({ input, options }) => {
-      const answer = await bandChangeApi.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].registrations[':registrationId'].$delete({ param: removalInput.parse(input) }, options);
+      const answer = await api.api['concert-registrations'].concerts[':sessionId'].registrations[
+        ':registrationId'
+      ].$delete({ param: removalInput.parse(input) }, options);
       const isAlreadyRemoved = isRegistrationGone(answer.status);
       return isAlreadyRemoved ? new Response(null, { status: REMOVED_STATUS }) : answer;
     },
@@ -44,9 +46,10 @@ export const CONCERT_CHANGE_REQUESTS = {
     written: 'concert-registrations',
     send: async ({ input, options }) => {
       const { sessionId, replacesWinners } = drawInput.parse(input);
-      return await bandChangeApi.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].registrations.draw.$post({ param: { sessionId }, json: { replacesWinners } }, options);
+      return await api.api['concert-registrations'].concerts[':sessionId'].registrations.draw.$post(
+        { param: { sessionId }, json: { replacesWinners } },
+        options,
+      );
     },
   },
 } as const satisfies BandChangeRequests;

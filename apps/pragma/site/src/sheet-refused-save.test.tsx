@@ -22,7 +22,6 @@ import { BLANK_BAR_FORM } from './routes/bars/bar-form.core';
 import { ImprovementsPage } from './routes/improvements/ImprovementsPage';
 import { InstrumentsPage } from './routes/instruments/InstrumentsPage';
 import { MembersPage } from './routes/members/MembersPage';
-import { outbox } from './lib/api.client';
 import { BandProvider } from './lib/band/band-provider.test-utils';
 import { whenBandStarted } from './lib/band/band-start.test-utils';
 
@@ -275,9 +274,8 @@ describe('a refused save', () => {
     stub = stubFetch((request) => Promise.resolve(answerRefusingWrites(request)));
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     cleanup();
-    await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
     vi.restoreAllMocks();
     stub?.restore();
   });

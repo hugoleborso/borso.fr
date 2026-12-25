@@ -11,12 +11,8 @@ import { moveEarlierCopy } from './band/earlier-copy.core';
 import { forgetLastSync } from './band/last-sync.adapter';
 import { startSessionBand, stopBand } from './band/band.setup';
 import { discardKeptReads, PERSISTED_CACHE_KEY } from './recovery.adapter';
-import { onSessionEnded, outbox } from './api.client';
-import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
+import { onSessionEnded } from './api.client';
 import { readMemberPresence } from './member-presence.setup';
-import { limitRollback } from './rollback-limits.setup';
-import { MutationCacheInFiringOrder } from './mutation-order.setup';
-import { readAgainWhenLeftUnread, waitForKeptChanges } from './outbox-reads.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
 import { signedInMemberKeys } from './queries/signed-in-member.queries';
 import { selectProfileMemberId } from './queries/signed-in-member.utils';
@@ -27,6 +23,7 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
+import { isLeftUnread } from './queries/read-failure.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
 import {
   isQueryPersisted,
@@ -53,17 +50,11 @@ export const queryClient = new QueryClient({
       query.setState({ ...query.state, errorUpdateCount: 0 });
     },
   }),
-  mutationCache: new MutationCacheInFiringOrder({
-    onError: (_error, _variables, _context, mutation, { client }) => {
-      limitRollback(mutation, client);
-    },
-  }),
   defaultOptions: {
     queries: {
       staleTime: DEFAULT_STALE_TIME_MS,
       gcTime: OTHER_READS_MAX_AGE_MS,
       retry: 0,
-      persister: waitForKeptChanges,
       refetchInterval: (query) => selectNetworkRetryDelay(query, readMemberPresence().isPresent()),
     },
     mutations: { retry: 0, networkMode: 'always' },
@@ -125,16 +116,16 @@ queryClient.getQueryCache().subscribe((event) => {
   const isNews = memberId !== null && hasSessionMarker() && readSessionMember() !== memberId;
   if (!isNews) return;
   rememberSessionMember(memberId);
-  outbox.resume();
   startSessionBand(queryClient);
 });
 
-readAgainWhenLeftUnread(queryClient);
-
-outbox.onRootOutdated((root) => {
-  for (const filter of selectInvalidationFilters([readWrittenRoot(root)])) {
-    void queryClient.invalidateQueries(filter);
-  }
+queryClient.getQueryCache().subscribe(({ type, query: { queryHash, state } }) => {
+  if (type !== 'updated' || !isLeftUnread(state)) return;
+  const leftUnread = {
+    type: 'active',
+    predicate: (query: Query) => query.queryHash === queryHash && isLeftUnread(query.state),
+  } as const;
+  void Promise.resolve().then(async () => await queryClient.refetchQueries(leftUnread));
 });
 
 function isBandDataInCache(query: Query): boolean {

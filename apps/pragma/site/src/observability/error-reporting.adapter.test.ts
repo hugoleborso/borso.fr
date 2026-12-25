@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   recordTakeBreadcrumb,
-  reportKeptChangeAtRisk,
+  reportChangeStorageFailed,
   reportReadBatchFailed,
   reportRenderFailure,
   reportEntryNoteSaveFailed,
@@ -14,7 +14,6 @@ import {
   startErrorReporting,
 } from './error-reporting.adapter';
 import { ApiError } from '../lib/api.client';
-import { describeAlert } from '../lib/outbox.core';
 import { NetworkDropError } from '../lib/read-batch.core';
 
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
@@ -258,64 +257,20 @@ describe('screen placement', () => {
   });
 });
 
-describe('reportKeptChangeAtRisk', () => {
-  const change = {
-    key: 'secret-key',
-    memberId: 'secret-member',
-    root: 'tasks',
-    sequence: 1,
-    method: 'PUT',
-    path: '/api/tasks/secret-task',
-    body: '{"title":"secret words"}',
-    headers: {},
-    madeAt: 1,
-    state: 'waiting',
-    canSendAgain: false,
-    serverErrors: null,
-    isOverdueReported: false,
-  } as const;
-
+describe('a disk that fails under the changes of a member', () => {
   beforeEach(() => sentry.captureMessage.mockClear());
 
   it.each([
-    [
-      { kind: 'not-kept', change, error: new DOMException('secret', 'QuotaExceededError') },
-      'KeptChangeNotWritten',
-      'none',
-      'QuotaExceededError',
-    ],
-    [{ kind: 'refused', change, status: 409 }, 'KeptChangeRefusedAfterRestart', '409', 'none'],
-    [{ kind: 'overdue', change }, 'KeptChangeStillWaiting', 'none', 'none'],
-  ] as const)(
-    'reports %o without what was written nor who wrote it',
-    (cause, name, status, error) => {
-      reportKeptChangeAtRisk(describeAlert(cause));
+    ['not-kept', 'KeptChangeNotWritten'],
+    ['not-read', 'KeptChangesNotRead'],
+  ] as const)('reports %s, without what the error says', (kind, name) => {
+    const error = new DOMException('secret words', 'QuotaExceededError');
+    reportChangeStorageFailed({ kind, key: 'tx:secret', error });
 
-      expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
-        level: 'error',
-        tags: {
-          'outbox.root': 'tasks',
-          'outbox.method': 'PUT',
-          'outbox.status': status,
-          'outbox.error': error,
-        },
-      });
-      expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
-    },
-  );
-
-  it('reports that the kept changes could not be read', () => {
-    const error = new DOMException('secret', 'UnknownError');
-    reportKeptChangeAtRisk(describeAlert({ kind: 'not-read', error }));
-
-    expect(sentry.captureMessage).toHaveBeenCalledWith('KeptChangesNotRead', {
+    expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
       level: 'error',
-      tags: {
-        'outbox.root': 'none',
-        'outbox.method': 'none',
-        'outbox.status': 'none',
-        'outbox.error': 'UnknownError',
-      },
+      tags: { 'change.error': 'QuotaExceededError' },
     });
+    expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
   });
 });

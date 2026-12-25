@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followAnswer } from '../../lib/outbox-saving.setup';
+import { followAnswer } from '../../lib/saving-follow-up.setup';
 import type { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import { Button } from '../atoms/Button';
 import { OutreachTemplateSheet } from './OutreachTemplateSheet';

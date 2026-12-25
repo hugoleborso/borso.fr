@@ -4,7 +4,7 @@ import { indexRows } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
 import { debounce } from '../../lib/debounce.utils';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';

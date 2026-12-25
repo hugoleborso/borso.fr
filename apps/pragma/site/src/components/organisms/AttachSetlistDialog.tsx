@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import {
   type SetlistSummary,
   useLinkSetlistToSession,

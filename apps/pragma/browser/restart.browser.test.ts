@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from 'playwright';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MEMBER_ID } from '@site/lib/band/fake-band-server.test-utils';
-import { buildKeptChange } from '@site/lib/outbox.test-utils';
+import { buildEarlierChange } from '@site/lib/band/earlier-outbox.test-utils';
 import { type BandSite, startBandSite } from './band-phone.test-utils';
 
 const PATIENCE = { timeout: 20_000, interval: 100 } as const;
@@ -88,7 +88,7 @@ describe('the band on a phone that closes', () => {
     let tab = await openWithEveryRow();
     site.server.isCut = true;
     const left = ['One', 'Two', 'Three', 'Four'].map((title, index) =>
-      buildKeptChange({
+      buildEarlierChange({
         key: `earlier-${4 - index}`,
         memberId: MEMBER_ID,
         root: 'songs',

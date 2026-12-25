@@ -3,7 +3,7 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { debounce } from '../../lib/debounce.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';

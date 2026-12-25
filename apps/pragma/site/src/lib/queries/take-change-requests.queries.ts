@@ -1,4 +1,4 @@
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { readSubject } from './change-request-body.core';
 
@@ -8,7 +8,7 @@ export const TAKE_CHANGE_REQUESTS = {
     written: 'takes',
     movesMoreRowsOf: ['takeComments'],
     send: async (change) =>
-      await bandChangeApi.api.takes[':id'].$delete(
+      await api.api.takes[':id'].$delete(
         { param: { id: readSubject(change, 'takes').id } },
         change.options,
       ),
@@ -17,7 +17,7 @@ export const TAKE_CHANGE_REQUESTS = {
     written: 'takes',
     send: async (change) => {
       const { id, takeId, body, atSeconds } = readSubject(change, 'takeComments').row;
-      return await bandChangeApi.api.takes[':id'].comments.$post(
+      return await api.api.takes[':id'].comments.$post(
         { param: { id: takeId }, json: { id, body, atSeconds } },
         change.options,
       );
@@ -27,7 +27,7 @@ export const TAKE_CHANGE_REQUESTS = {
     written: 'takes',
     send: async (change) => {
       const { id: commentId, row } = readSubject(change, 'takeComments');
-      return await bandChangeApi.api.takes[':id'].comments[':commentId'].$delete(
+      return await api.api.takes[':id'].comments[':commentId'].$delete(
         { param: { id: row.takeId, commentId } },
         change.options,
       );

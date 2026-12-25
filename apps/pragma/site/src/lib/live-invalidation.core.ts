@@ -28,7 +28,6 @@ export interface LiveConnectionState {
   readonly generation: number;
   readonly failedAttempts: number;
   readonly hasOpenedBefore: boolean;
-  readonly pendingWrittenRoots: readonly WrittenRoot[];
 }
 
 export const INITIAL_LIVE_CONNECTION: LiveConnectionState = {
@@ -36,7 +35,6 @@ export const INITIAL_LIVE_CONNECTION: LiveConnectionState = {
   generation: 0,
   failedAttempts: 0,
   hasOpenedBefore: false,
-  pendingWrittenRoots: [],
 };
 
 export type LiveConnectionEvent =
@@ -53,16 +51,14 @@ export type LiveConnectionEvent =
       readonly grant: RealtimeTicketGrant | null;
       readonly clientId: string;
     }
-  | { readonly kind: 'socket-opened'; readonly generation: number; readonly isMutating: boolean }
+  | { readonly kind: 'socket-opened'; readonly generation: number }
   | { readonly kind: 'socket-closed'; readonly generation: number }
   | { readonly kind: 'retry-due'; readonly generation: number }
   | {
       readonly kind: 'message-received';
       readonly generation: number;
       readonly data: unknown;
-      readonly isMutating: boolean;
-    }
-  | { readonly kind: 'mutations-changed'; readonly isMutating: boolean };
+    };
 
 export interface LiveConnectionEffects {
   readonly ticketRequestFor: number | null;
@@ -124,14 +120,6 @@ export function readStaleWrittenRoots(data: unknown): readonly WrittenRoot[] | n
   return staleMessage.data.written.map(readWrittenRoot);
 }
 
-export function addPendingWrittenRoots(
-  pendingWrittenRoots: readonly WrittenRoot[],
-  written: readonly WrittenRoot[],
-): readonly WrittenRoot[] {
-  const merged = [...new Set([...pendingWrittenRoots, ...written])];
-  return merged.includes(EVERY_WRITTEN_ROOT) ? [EVERY_WRITTEN_ROOT] : merged;
-}
-
 export function selectInvalidationFilters(
   written: readonly WrittenRoot[],
 ): readonly { readonly queryKey?: readonly [string] }[] {
@@ -142,23 +130,6 @@ export function selectInvalidationFilters(
 
 export function isWriteMethod(method: string | undefined): boolean {
   return method !== undefined && !isReadMethod(method);
-}
-
-function receiveWrittenRoots(
-  state: LiveConnectionState,
-  written: readonly WrittenRoot[],
-  isMutating: boolean,
-): LiveConnectionStep {
-  if (isMutating) {
-    return {
-      state: {
-        ...state,
-        pendingWrittenRoots: addPendingWrittenRoots(state.pendingWrittenRoots, written),
-      },
-      effects: NO_EFFECTS,
-    };
-  }
-  return { state, effects: { ...NO_EFFECTS, writtenRootsToInvalidate: written } };
 }
 
 function waitToRetry(state: LiveConnectionState): LiveConnectionStep {
@@ -210,7 +181,7 @@ function answerTicket(
   };
 }
 
-function openSocket(state: LiveConnectionState, isMutating: boolean): LiveConnectionStep {
+function openSocket(state: LiveConnectionState): LiveConnectionStep {
   const opened: LiveConnectionState = {
     ...state,
     phase: 'open',
@@ -218,28 +189,16 @@ function openSocket(state: LiveConnectionState, isMutating: boolean): LiveConnec
     hasOpenedBefore: true,
   };
   if (!state.hasOpenedBefore) return { state: opened, effects: NO_EFFECTS };
-  return receiveWrittenRoots(opened, [EVERY_WRITTEN_ROOT], isMutating);
-}
-
-function flushPendingWrittenRoots(
-  state: LiveConnectionState,
-  isMutating: boolean,
-): LiveConnectionStep {
-  if (isMutating) return { state, effects: NO_EFFECTS };
   return {
-    state: { ...state, pendingWrittenRoots: [] },
-    effects: { ...NO_EFFECTS, writtenRootsToInvalidate: state.pendingWrittenRoots },
+    state: opened,
+    effects: { ...NO_EFFECTS, writtenRootsToInvalidate: [EVERY_WRITTEN_ROOT] },
   };
 }
 
-function receiveMessage(
-  state: LiveConnectionState,
-  data: unknown,
-  isMutating: boolean,
-): LiveConnectionStep {
+function receiveMessage(state: LiveConnectionState, data: unknown): LiveConnectionStep {
   const written = readStaleWrittenRoots(data);
   if (written === null) return { state, effects: NO_EFFECTS };
-  return receiveWrittenRoots(state, written, isMutating);
+  return { state, effects: { ...NO_EFFECTS, writtenRootsToInvalidate: written } };
 }
 
 function isCurrentGeneration(state: LiveConnectionState, event: LiveConnectionEvent): boolean {
@@ -264,7 +223,6 @@ const PHASES_EXPECTING: Readonly<
   'socket-closed': new Set(['connecting', 'open']),
   'retry-due': new Set(['waiting-to-retry']),
   'message-received': new Set(['open']),
-  'mutations-changed': EVERY_PHASE,
 };
 
 // @FollowsBlueprint core-client-state-machine
@@ -284,14 +242,12 @@ export function advanceLiveConnection(
     case 'ticket-answered':
       return answerTicket(state, event.grant, event.clientId);
     case 'socket-opened':
-      return openSocket(state, event.isMutating);
+      return openSocket(state);
     case 'socket-closed':
       return waitToRetry(state);
     case 'retry-due':
       return requestTicket(state, state.generation);
     case 'message-received':
-      return receiveMessage(state, event.data, event.isMutating);
-    case 'mutations-changed':
-      return flushPendingWrittenRoots(state, event.isMutating);
+      return receiveMessage(state, event.data);
   }
 }

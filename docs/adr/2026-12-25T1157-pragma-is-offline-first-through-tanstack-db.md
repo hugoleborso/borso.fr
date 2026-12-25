@@ -1,6 +1,6 @@
 # ADR-2026-12-25T1157: Pragma is offline first through TanStack DB and its offline transactions
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 - **Deciders:** Hugo
 - **Tags:** pragma, offline, data
@@ -37,7 +37,7 @@ Run on 2026-12-25 in Node, versions 1.0.0-rc.1.10, 1.5.5 and 1.2.1, with a stub 
 | Another member deleted the row edited offline | The server refuses, the typed text is kept aside, the others leave |
 | The server answers 500 to one change | Set aside after three tries, as configured, and the next one leaves |
 
-Not tried: Safari on an iPhone, two tabs, and the size of the bundle.
+Not tried: Safari on an iPhone, two tabs, and the size of the bundle. The prototype awaited a refetch inside the function that sends a change, and never fired the `online` event. The plan found that such a refetch never ends for a change restored after a restart (measured, [trap T1](../features/pragma/the-whole-band-without-network/plan/plan.md)). So that function writes the answer of the server into the collection, and a read starts only once the change is complete.
 
 ## Consequences
 

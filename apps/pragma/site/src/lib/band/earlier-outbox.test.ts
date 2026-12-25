@@ -5,8 +5,8 @@ import {
   createFakeRecordDatabase,
   type FakeRecordDatabase,
 } from '../fake-record-database.test-utils';
-import type { KeptChange } from '../outbox.core';
-import { buildKeptChange } from '../outbox.test-utils';
+import type { EarlierChange } from './earlier-change.core';
+import { buildEarlierChange } from './earlier-outbox.test-utils';
 import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
 import { bandListKey } from './band-lists.core';
 import { createBandClient, openPhone } from './band.test-utils';
@@ -18,8 +18,8 @@ type Phone = Awaited<ReturnType<typeof openPhone>>;
 
 const RENAMED = '{ "title":"Karma" }';
 
-function buildSongChange(key: string, over: Partial<KeptChange> = {}): KeptChange {
-  return buildKeptChange({
+function buildSongChange(key: string, over: Partial<EarlierChange> = {}): EarlierChange {
+  return buildEarlierChange({
     key,
     memberId: MEMBER_ID,
     root: 'songs',
@@ -45,7 +45,7 @@ describe('the changes the earlier version left waiting', () => {
   let bodies: string[];
   const failures: StorageFailure[] = [];
 
-  function leaveWaiting(...changes: readonly KeptChange[]): void {
+  function leaveWaiting(...changes: readonly EarlierChange[]): void {
     for (const change of changes) earlier.rows.set(change.key, change);
   }
 
@@ -66,7 +66,7 @@ describe('the changes the earlier version left waiting', () => {
     });
   }
 
-  async function openWithRefusal(over: Partial<KeptChange> = {}) {
+  async function openWithRefusal(over: Partial<EarlierChange> = {}) {
     leaveWaiting(buildSongChange('refused', { state: 'refused', ...over }));
     await open();
     await handOver();

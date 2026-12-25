@@ -19,7 +19,7 @@ import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
-import { whenSaved } from '../../lib/outbox-saving.setup';
+import { whenSaved } from '../../lib/saving-follow-up.setup';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
 import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';

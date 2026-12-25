@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { readSubject } from './change-request-body.core';
 
@@ -22,7 +22,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'songs',
     send: async (change) => {
       const { row } = readSubject(change, 'songs');
-      return await bandChangeApi.api.songs.$post(
+      return await api.api.songs.$post(
         { json: { ...row, defaultLineup: toLineupPayload(row.defaultLineup) } },
         change.options,
       );
@@ -32,7 +32,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'songs',
     send: async (change) => {
       const { id, changes } = readSubject(change, 'songs');
-      return await bandChangeApi.api.songs[':id'].$put(
+      return await api.api.songs[':id'].$put(
         { param: { id }, json: { ...changes } },
         change.options,
       );
@@ -41,7 +41,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   deleteSong: {
     written: 'songs',
     send: async (change) =>
-      await bandChangeApi.api.songs[':id'].$delete(
+      await api.api.songs[':id'].$delete(
         { param: { id: readSubject(change, 'songs').id } },
         change.options,
       ),
@@ -49,7 +49,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   createInstrument: {
     written: 'instruments',
     send: async (change) =>
-      await bandChangeApi.api.instruments.$post(
+      await api.api.instruments.$post(
         { json: readSubject(change, 'instruments').row },
         change.options,
       ),
@@ -58,7 +58,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'instruments',
     send: async (change) => {
       const { id, changes } = readSubject(change, 'instruments');
-      return await bandChangeApi.api.instruments[':id'].$put(
+      return await api.api.instruments[':id'].$put(
         { param: { id }, json: { ...changes } },
         change.options,
       );
@@ -67,15 +67,12 @@ export const CATALOG_CHANGE_REQUESTS = {
   reorderInstruments: {
     written: 'instruments',
     send: async ({ input, options }) =>
-      await bandChangeApi.api.instruments.order.$put(
-        { json: instrumentOrderInput.parse(input) },
-        options,
-      ),
+      await api.api.instruments.order.$put({ json: instrumentOrderInput.parse(input) }, options),
   },
   deleteInstrument: {
     written: 'instruments',
     send: async (change) =>
-      await bandChangeApi.api.instruments[':id'].$delete(
+      await api.api.instruments[':id'].$delete(
         { param: { id: readSubject(change, 'instruments').id } },
         change.options,
       ),
@@ -83,16 +80,13 @@ export const CATALOG_CHANGE_REQUESTS = {
   createMember: {
     written: 'members',
     send: async (change) =>
-      await bandChangeApi.api.members.$post(
-        { json: readSubject(change, 'members').row },
-        change.options,
-      ),
+      await api.api.members.$post({ json: readSubject(change, 'members').row }, change.options),
   },
   updateMember: {
     written: 'members',
     send: async (change) => {
       const { id, changes } = readSubject(change, 'members');
-      return await bandChangeApi.api.members[':id'].$put(
+      return await api.api.members[':id'].$put(
         { param: { id }, json: { ...changes } },
         change.options,
       );
@@ -101,7 +95,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   deleteMember: {
     written: 'members',
     send: async (change) =>
-      await bandChangeApi.api.members[':id'].$delete(
+      await api.api.members[':id'].$delete(
         { param: { id: readSubject(change, 'members').id } },
         change.options,
       ),
@@ -110,7 +104,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'members',
     send: async ({ input, options }) => {
       const { memberId, instrumentIds } = memberInstrumentsInput.parse(input);
-      return await bandChangeApi.api.members[':id'].instruments.$put(
+      return await api.api.members[':id'].instruments.$put(
         { param: { id: memberId }, json: { instrumentIds } },
         options,
       );
@@ -119,7 +113,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   saveMasteryDefault: {
     written: 'mastery',
     send: async (change) =>
-      await bandChangeApi.api.mastery.defaults.$put(
+      await api.api.mastery.defaults.$put(
         { json: readSubject(change, 'masteryDefaults').row },
         change.options,
       ),
@@ -128,7 +122,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'mastery',
     send: async (change) => {
       const { memberId, instrumentId } = readSubject(change, 'masteryDefaults').row;
-      return await bandChangeApi.api.mastery.defaults[':memberId'][':instrumentId'].$delete(
+      return await api.api.mastery.defaults[':memberId'][':instrumentId'].$delete(
         { param: { memberId, instrumentId } },
         change.options,
       );
@@ -138,7 +132,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     written: 'transition-comments',
     send: async (change) => {
       const { songAId, songBId, comment } = readSubject(change, 'transitionNotes').row;
-      return await bandChangeApi.api['transition-comments'][':a'][':b'].$put(
+      return await api.api['transition-comments'][':a'][':b'].$put(
         { param: { a: songAId, b: songBId }, json: { comment } },
         change.options,
       );
@@ -147,7 +141,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   saveContactDetails: {
     written: 'me',
     send: async (change) =>
-      await bandChangeApi.api.me.contact.$put(
+      await api.api.me.contact.$put(
         { json: { ...readSubject(change, 'me').changes } },
         change.options,
       ),
@@ -155,7 +149,7 @@ export const CATALOG_CHANGE_REQUESTS = {
   removeCalendarFeed: {
     written: 'me',
     send: async ({ input, options }) =>
-      await bandChangeApi.api.me['calendar-feeds'][':id'].$delete(
+      await api.api.me['calendar-feeds'][':id'].$delete(
         { param: removedFeedInput.parse(input) },
         options,
       ),

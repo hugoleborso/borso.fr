@@ -1501,7 +1501,6 @@ const NO_SCREEN_WRITES_IT = [
   'PATCH /api/takes/:id/comments/:commentId',
   'PUT /api/mastery/overrides',
 ];
-const LEFT_TO_THE_ACCOUNT = ['PATCH /api/me/passkeys/:passkeyId'];
 const CARRIES_THE_TOKEN_OF_A_VISITOR = [
   'PATCH /api/concert-registrations/registrations/:registrationId',
 ];
@@ -1609,10 +1608,6 @@ describe('a change of the band', () => {
     const missing = routes
       .map(({ method, path }) => `${method} ${path}`)
       .filter((route) => !CASES.some(({ sent }) => toPattern(route).test(sent.route)));
-    expect(missing.toSorted()).toEqual([
-      ...CARRIES_THE_TOKEN_OF_A_VISITOR,
-      ...LEFT_TO_THE_ACCOUNT,
-      ...NO_SCREEN_WRITES_IT,
-    ]);
+    expect(missing.toSorted()).toEqual([...CARRIES_THE_TOKEN_OF_A_VISITOR, ...NO_SCREEN_WRITES_IT]);
   });
 });

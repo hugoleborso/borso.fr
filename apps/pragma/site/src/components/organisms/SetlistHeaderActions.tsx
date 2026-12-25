@@ -4,7 +4,7 @@ import type { SetlistStatus } from '@domain/setlist-vote.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSetlist, useRenameSetlist } from '../../lib/queries/setlists.queries';
 import { useSetVoteStatus } from '../../lib/queries/voting.queries';

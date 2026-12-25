@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, KeptRefusalError } from './api.client';
-import { ChangeSetAsideError } from './change-set-aside.utils';
+import { ApiError } from './api.client';
+import { RefusedChangeError } from './band/change-runner.setup';
+import { buildRefusedChange } from './band/refused-changes.test-utils';
 import {
   type ChangeOutcome,
   type FailedChange,
@@ -120,10 +121,10 @@ describe('listUnsaid', () => {
 });
 
 describe('readKeptRefusals', () => {
-  it('names the changes the outbox still holds', () => {
-    expect(readKeptRefusals([REFUSAL, new KeptRefusalError('key-1', 400, null)])).toEqual([
-      'key-1',
-    ]);
+  it('names the changes the phone still holds', () => {
+    expect(
+      readKeptRefusals([REFUSAL, new RefusedChangeError(buildRefusedChange(), false)]),
+    ).toEqual(['key-1']);
   });
 });
 
@@ -146,8 +147,8 @@ describe('recordOutcome', () => {
   });
 
   it.each([
-    ['a change set aside, which the outbox names', new ChangeSetAsideError()],
-    ['a refusal the outbox kept', new KeptRefusalError('key-1', 400, null)],
+    ['a change set aside', new RefusedChangeError(buildRefusedChange({ status: 500 }), true)],
+    ['a refusal the phone kept', new RefusedChangeError(buildRefusedChange(), false)],
     ['a passkey prompt the member closed', new PasskeyPromptClosedError()],
   ])('leaves alone %s', (_case, error) => {
     expect(recordOutcome([], sent(1, {}), refused({ error }))).toEqual([]);

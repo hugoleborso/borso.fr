@@ -11,7 +11,7 @@ import { bandListKey, type KeptList } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { askBand, changeBand, keepAnsweredRows, readBand } from '../band/band.setup';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
 import { CONCERT_CHANGE_REQUESTS } from './concert-change-requests.queries';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 
@@ -133,8 +133,7 @@ function useRemoveRegistrationOfAnotherConcert(sessionId: string) {
       void queryClient.invalidateQueries({ queryKey });
     },
     onError: (_error, _removal, context) => {
-      if (context?.previous === undefined) return;
-      writeKeepingStaleness(queryClient, queryKey, context.previous);
+      rollBackWrite(queryClient, queryKey, context?.previous);
       void queryClient.invalidateQueries({ queryKey });
     },
   });

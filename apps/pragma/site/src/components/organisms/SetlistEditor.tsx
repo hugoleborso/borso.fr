@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';

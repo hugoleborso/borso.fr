@@ -4,7 +4,7 @@ import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { formatSessionDateTime } from '../../lib/formatters.utils';
 import { isListedRecordGone } from '../../lib/missing-record.utils';

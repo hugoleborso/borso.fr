@@ -10,7 +10,8 @@ import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api.client';
 import { i18next } from '../../i18n/i18n.setup';
-import { ChangeSetAsideError } from '../../lib/change-set-aside.utils';
+import { RefusedChangeError } from '../../lib/band/change-runner.setup';
+import { buildRefusedChange } from '../../lib/band/refused-changes.test-utils';
 import { writeKeepingStaleness } from '../../lib/queries/cache-write.queries';
 import {
   createIsolatedQueryClient,
@@ -235,7 +236,7 @@ describe('FailureNotice', () => {
 
   it('says that a change cut by the network needs it, and nothing for one set aside', async () => {
     const answers = [
-      () => Promise.reject(new ChangeSetAsideError()),
+      () => Promise.reject(new RefusedChangeError(buildRefusedChange(), true)),
       () => Promise.reject(new NetworkDropError('songs')),
     ];
     render(around(client, <SaveSheet save={async () => await answers.shift()?.()} />));

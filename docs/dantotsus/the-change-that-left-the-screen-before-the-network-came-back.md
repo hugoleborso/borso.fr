@@ -6,7 +6,7 @@ severity: high
 related-pr: '#26'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [apps/pragma/domain/kept-write.core.ts, apps/pragma/api/src/idempotent-writes/idempotent-writes.middleware.ts, apps/pragma/api/src/idempotent-writes/kept-write-coverage.test.ts, apps/pragma/site/src/lib/outbox.store.ts, apps/pragma/site/src/lib/api.client.ts]
+eradication-paths: [apps/pragma/domain/kept-write.core.ts, apps/pragma/api/src/idempotent-writes/idempotent-writes.middleware.ts, apps/pragma/api/src/idempotent-writes/kept-write-coverage.test.ts, apps/pragma/site/src/lib/band/band-changes.setup.ts, apps/pragma/site/src/lib/api.client.ts]
 time-to-detect: months
 tags: [pragma, offline, tanstack-query, optimistic-updates, idempotency]
 zone: apps/pragma/site/src/lib
@@ -83,6 +83,8 @@ Verified by `apps/pragma/site/src/lib/kept-writes.test.tsx`, which replays the t
 ```
 
 The outbox sits under the one function every write passes through, so a mutation cannot forget it. `kept-write-coverage.test.ts` reads the routes the API mounts, and fails when one is neither kept nor an exception with a reason. A new kind of data therefore cannot ship without that choice.
+
+Since [ADR-2026-12-25T1157](../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md), TanStack DB carries the waiting changes in place of that outbox. The same function now throws on a kept write that carries no key, so a mutation still cannot forget it.
 
 **Proof it can fail:** with the exception of `/api/uploads/*` removed:
 

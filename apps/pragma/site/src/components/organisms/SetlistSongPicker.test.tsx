@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
-import { KeptRefusalError, outbox } from '../../lib/api.client';
+import * as band from '../../lib/band/band.setup';
+import { RefusedChangeError } from '../../lib/band/change-runner.setup';
+import { buildRefusedChange } from '../../lib/band/refused-changes.test-utils';
 import { createIsolatedQueryClient, deferred } from '../../lib/queries/queries.test-utils';
 import { SetlistSongPicker, type SetlistSongPickerProps } from './SetlistSongPicker';
 
@@ -240,9 +242,11 @@ describe('the Add songs sheet', () => {
   });
 
   it('drops the refusal of a track the catalogue holds, and ticks the song that holds it', async () => {
-    const dismiss = vi.spyOn(outbox, 'dismissRefusal').mockResolvedValue();
+    const dismiss = vi.spyOn(band, 'dismissBandRefusal');
     const taken = { error: 'deezer-track-taken', songId: 'jolene', songTitle: 'Jolene' };
-    songCreation.mutateAsync.mockRejectedValueOnce(new KeptRefusalError('key-1', 409, taken));
+    songCreation.mutateAsync.mockRejectedValueOnce(
+      new RefusedChangeError(buildRefusedChange({ status: 409, body: taken }), false),
+    );
     render(<SetlistSongPicker {...buildProps()} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
     fireEvent.click(screen.getByRole('button', { name: /New song as an idea/ }));

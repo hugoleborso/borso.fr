@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAnswer, followSaving, lockFormDuring, whenSaved } from './outbox-saving.setup';
+import { followAnswer, followSaving, lockFormDuring, whenSaved } from './saving-follow-up.setup';
 
 const LONGER_THAN_THE_WAIT_MS = 3_000;
 

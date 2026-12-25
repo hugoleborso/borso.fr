@@ -19,7 +19,6 @@ import {
   readAgainWhenMemberReturns,
 } from './lib/query-client.setup';
 import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
-import { startOutbox } from './lib/outbox.setup';
 import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
@@ -27,7 +26,6 @@ import { pinBottomBarsToVisualViewport } from './lib/visual-viewport.adapter';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
 registerServiceWorker();
-startOutbox();
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();

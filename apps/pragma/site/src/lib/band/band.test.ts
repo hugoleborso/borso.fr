@@ -3,7 +3,7 @@ import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
-import { buildKeptChange } from '../outbox.test-utils';
+import { buildEarlierChange } from './earlier-outbox.test-utils';
 import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
 import {
   readSessionMember,
@@ -88,7 +88,7 @@ describe('the band of the signed-in member', () => {
 
   it('takes over what the earlier version left waiting before the first screen', async () => {
     const earlier = createFakeRecordDatabase('key');
-    earlier.rows.set('key-1', buildKeptChange({ memberId: MEMBER_ID }));
+    earlier.rows.set('key-1', buildEarlierChange({ memberId: MEMBER_ID }));
     vi.stubGlobal('indexedDB', {
       open: (name: string, version: number) =>
         (name === 'pragma-outbox' ? earlier : database.current).open(name, version),

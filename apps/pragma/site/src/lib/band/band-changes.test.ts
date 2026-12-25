@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from './change-runner.setup';
 import { type FetchStub, jsonResponse, stubFetch } from '../queries/queries.test-utils';
 import { createBandClient, openPhone } from './band.test-utils';
@@ -31,7 +31,7 @@ const ASKED = {
   askServer: {
     written: 'songs',
     send: async ({ input, options }) =>
-      await bandChangeApi.api.songs[':id'].$put(
+      await api.api.songs[':id'].$put(
         { param: { id: 'asked' }, json: { ...Object(input) } },
         options,
       ),

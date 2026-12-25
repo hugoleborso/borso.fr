@@ -1,5 +1,5 @@
 import type { ApiRoot } from '@domain/stale-scope.core';
-import { bandChangeApi } from '../api.client';
+import { api } from '../api.client';
 import type { BandChangeRequests } from './change-runner.setup';
 
 export const MEMBER_ID = 'anna';
@@ -10,7 +10,7 @@ export const TEST_CHANGES = {
   editSong: {
     written: SONGS_ROOT,
     send: async ({ mutations: [song], options }) =>
-      await bandChangeApi.api.songs[':id'].$put(
+      await api.api.songs[':id'].$put(
         { param: { id: song?.key ?? '' }, json: { ...song?.changes } },
         options,
       ),
@@ -18,7 +18,7 @@ export const TEST_CHANGES = {
   deleteSong: {
     written: SONGS_ROOT,
     send: async ({ mutations: [song], options }) =>
-      await bandChangeApi.api.songs[':id'].$delete({ param: { id: song?.key ?? '' } }, options),
+      await api.api.songs[':id'].$delete({ param: { id: song?.key ?? '' } }, options),
   },
 } satisfies BandChangeRequests;
 

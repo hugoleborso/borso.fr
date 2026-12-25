@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildKeptChange } from '../outbox.test-utils';
+import { buildEarlierChange } from './earlier-outbox.test-utils';
 import {
   describeEarlierRow,
   type EarlierChange,
@@ -16,7 +16,7 @@ const NOTHING_KNOWN: KnownChanges = { left: [], doneKeys: new Set() };
 const TASK = { collection: 'tasks', key: 'task-1', name: 'Strings' } as const;
 
 function build(over: Partial<EarlierChange> = {}): EarlierChange {
-  return { ...buildKeptChange(), ...over };
+  return { ...buildEarlierChange(), ...over };
 }
 
 function listKeys(changes: readonly EarlierChange[]): string[] {

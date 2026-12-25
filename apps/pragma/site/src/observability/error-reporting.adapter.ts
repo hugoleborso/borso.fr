@@ -11,7 +11,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 import { ApiError } from '../lib/api.client';
-import type { OutboxAlert } from '../lib/outbox.core';
+import type { StorageFailure } from '../lib/band/change-storage.adapter';
 import type { ReadBatchFailure } from '../lib/read-batch.adapter';
 import { NetworkDropError } from '../lib/read-batch.core';
 import type {
@@ -131,23 +131,19 @@ export function reportReadBatchFailed(failure: ReadBatchFailure): void {
   });
 }
 
-const KEPT_CHANGE_AT_RISK = {
+const CHANGE_STORAGE_FAILED = {
   'not-kept': 'KeptChangeNotWritten',
-  refused: 'KeptChangeRefusedAfterRestart',
-  overdue: 'KeptChangeStillWaiting',
   'not-read': 'KeptChangesNotRead',
-} as const satisfies Record<OutboxAlert['kind'], string>;
+} as const satisfies Record<StorageFailure['kind'], string>;
 
-export function reportKeptChangeAtRisk(alert: OutboxAlert): void {
-  const { root, method, status, errorName } = alert;
-  Sentry.captureMessage(KEPT_CHANGE_AT_RISK[alert.kind], {
+function readErrorName(error: unknown): string {
+  return error instanceof Error || error instanceof DOMException ? error.name : NO_STATUS;
+}
+
+export function reportChangeStorageFailed({ kind, error }: StorageFailure): void {
+  Sentry.captureMessage(CHANGE_STORAGE_FAILED[kind], {
     level: 'error',
-    tags: {
-      'outbox.root': root ?? NO_STATUS,
-      'outbox.method': method ?? NO_STATUS,
-      'outbox.status': String(status ?? NO_STATUS),
-      'outbox.error': errorName ?? NO_STATUS,
-    },
+    tags: { 'change.error': readErrorName(error) },
   });
 }
 

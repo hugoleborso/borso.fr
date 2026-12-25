@@ -1,5 +1,5 @@
 import type { WrittenApiRoot } from '@domain/stale-scope.core';
-import type { RefusedChange } from '../../lib/outbox.core';
+import type { ToldRefusal } from '../../lib/band/told-refusals.core';
 import { readInspirationRefusalBody } from '../../lib/queries/inspiration-refusal.core';
 import { readSketchRefusalBody } from '../../lib/queries/sketch-refusal.core';
 import { readTrackHolder } from '../../lib/queries/song-save-refusal.core';
@@ -71,7 +71,7 @@ export type RefusalSentenceKey =
 
 // @FollowsBlueprint core-label-key
 export function selectRefusalSentenceKey(
-  { canSendAgain }: Pick<RefusedChange, 'canSendAgain'>,
+  { canSendAgain }: Pick<ToldRefusal, 'canSendAgain'>,
   isAlone: boolean,
 ): RefusalSentenceKey {
   if (!isAlone) return 'common.changesRefused';
@@ -90,6 +90,6 @@ export function hasMoreToShow({
   typedTexts,
   typedNumbers,
   canSendAgain,
-}: Pick<RefusedChange, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
+}: Pick<ToldRefusal, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
   return canSendAgain || typedTexts.length + typedNumbers.length > 0;
 }

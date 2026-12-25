@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followAnswer, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { followAnswer, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
 import { Card } from '../atoms/Card';

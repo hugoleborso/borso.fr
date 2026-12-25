@@ -16,7 +16,6 @@ import { startBand, startSessionBand, stopBand } from '../lib/band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../lib/band/fake-band-server.test-utils';
 import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import { authKeys } from '../lib/queries/auth.queries';
-import { startOutbox } from '../lib/outbox.setup';
 import { type FetchStub, jsonResponse, stubFetch } from '../lib/queries/queries.test-utils';
 import { queryCachePersistOptions, queryClient } from '../lib/query-client.setup';
 import { rememberSessionMarker, rememberSessionMember } from '../lib/session-marker.adapter';
@@ -298,7 +297,6 @@ describe('an evening at a concert with no network', () => {
     network.stub?.restore();
     const reads = stubFetch(answerFromServer);
     network.stub = reads;
-    startOutbox();
     render(
       <PersistQueryClientProvider
         client={queryClient}
