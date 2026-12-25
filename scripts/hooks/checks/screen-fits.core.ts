@@ -3,7 +3,20 @@ import { type Check, PASS } from '../check.core.ts';
 import { listBrowserFlagsBeforeScreenshots } from './screenshot-page-health.core.ts';
 
 const BROWSER = 'agent-browser';
-const SCROLL_SCAN = `(() => {
+export const SCREENS = [
+  { width: 375, height: 553, fits: true },
+  { width: 390, height: 650, fits: true },
+  { width: 412, height: 720, fits: true },
+  { width: 1280, height: 720, fits: true },
+  { width: 320, height: 568, fits: false },
+  { width: 667, height: 375, fits: false },
+];
+const FITTING = SCREENS.filter(({ fits }) => fits);
+const LEAST_WIDTH = Math.min(...FITTING.map(({ width }) => width));
+const LEAST_HEIGHT = Math.min(...FITTING.map(({ height }) => height));
+
+export const SCROLL_SCAN = `(() => {
+  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return '[]';
   const LISTS = 'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table]';
   const ROOT = document.scrollingElement;
   const scrolls = (value) => value === 'auto' || value === 'scroll';
@@ -34,7 +47,7 @@ const SCROLL_SCAN = `(() => {
     if (element === ROOT ? isLocked(axis.key) : !scrolls(getComputedStyle(element)['overflow' + axis.key])) return [];
     const lists = element === ROOT && axis.key === 'X' ? [] : [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
     const rows = Math.max(0, ...[...(element.matches(LISTS) ? [element] : []), ...lists].map((list) => measureRows(list, axis)));
-    if (content - rows <= view) return [];
+    if (content - rows <= view && rows * 2 >= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
   const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
