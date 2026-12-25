@@ -19,6 +19,7 @@ const BRING_IN_SIGHT_SCRIPT = `((element) => {
   if (!isInSight()) element.scrollIntoView({ block: 'center' });
   return isInSight();
 })`;
+const SAFARI_TIP = "label BEGINSWITH 'View Bookmarks'";
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -135,12 +136,17 @@ async function pressNative(label: string): Promise<void> {
 
 async function closeSafariTip(): Promise<void> {
   await inNativeContext(() =>
-    getNativeElement(TIP_CLOSE_BUTTON)
+    getNativeElement(SAFARI_TIP)
+      .then(() => getNativeElement(TIP_CLOSE_BUTTON))
       .then(clickNative)
-      .catch(() => {
-        log('no Safari tip to close');
-      }),
+      .catch(() => null),
   );
+}
+
+async function open(url: string): Promise<void> {
+  await call('POST', `${session}/url`, { url });
+  await pause(SETTLE_MILLISECONDS);
+  await closeSafariTip();
 }
 
 async function typeText(text: string): Promise<void> {
@@ -158,7 +164,7 @@ async function typeText(text: string): Promise<void> {
 async function run(step: IphoneStep): Promise<unknown> {
   switch (step.verb) {
     case 'open':
-      return call('POST', `${session}/url`, { url: step.argument });
+      return open(step.argument);
     case 'tap':
       return call('POST', `${session}/element/${await getTarget(step.argument)}/click`);
     case 'press':
@@ -192,7 +198,6 @@ async function play(step: IphoneStep, position: number): Promise<void> {
 }
 
 try {
-  await closeSafariTip();
   for (const [index, step] of steps.entries()) await play(step, index + 1);
 } finally {
   await call('DELETE', session).catch(() => null);
