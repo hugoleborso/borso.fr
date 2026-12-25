@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
 import { bandRowsStorage } from '../lib/band/band-rows.adapter';
+import { bandListKey } from '../lib/band/band-lists.core';
 import { stopBand } from '../lib/band/band.setup';
 import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import { authKeys } from '../lib/queries/auth.queries';
@@ -140,6 +141,15 @@ async function closeAndOpenAgain(build?: string): Promise<void> {
   await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
 }
 
+async function openNewVersionOverEarlierCopy(): Promise<void> {
+  await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+  queryClient.clear();
+  const saved = (await bandRowsStorage.getItem(SAVED_CACHE_KEY)) ?? '';
+  await bandRowsStorage.removeItem(SAVED_CACHE_KEY);
+  localStorage.setItem(SAVED_CACHE_KEY, saved.replace('"buster":"test"', '"buster":"earlier"'));
+  await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+}
+
 async function show(path: string): Promise<void> {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   render(
@@ -215,6 +225,21 @@ describe('an evening at a concert with no network', () => {
       expect(screen.getByRole('heading', { name: 'Maniac' })).toBeTruthy();
     },
   );
+
+  it('shows the setlist at the first opening of the version that moves the copy to another place', async () => {
+    await openNewVersionOverEarlierCopy();
+    expect(localStorage.getItem(SAVED_CACHE_KEY)).toBeNull();
+    expect(queryClient.getQueryData(bandListKey('setlistEntries'))).toMatchObject({
+      rows: [{ id: 'entry-1' }, { id: 'entry-2' }],
+      onlyOf: ['setlist-1'],
+    });
+    await show('/setlists/setlist-1');
+    expect(document.body.textContent).toContain('Maniac');
+    cleanup();
+    await closeAndOpenAgain();
+    await show('/setlists/setlist-1');
+    expect(document.body.textContent).toContain('Maniac');
+  });
 
   it('still shows the setlist when the app is opened a third time, after reads the network cut', async () => {
     await closeAndOpenAgain('yesterday');

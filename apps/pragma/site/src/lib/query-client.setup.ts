@@ -1,3 +1,4 @@
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import type {
@@ -6,6 +7,7 @@ import type {
 } from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
 import { bandRowsStorage } from './band/band-rows.adapter';
+import { moveEarlierCopy } from './band/earlier-copy.core';
 import { forgetLastSync } from './band/last-sync.adapter';
 import { startSessionBand, stopBand } from './band/band.setup';
 import { discardKeptReads, PERSISTED_CACHE_KEY } from './recovery.adapter';
@@ -86,8 +88,17 @@ const queryCachePersister = createAsyncStoragePersister({
   key: PERSISTED_CACHE_KEY,
 });
 
+async function takeOverEarlierCopy(): Promise<PersistedClient | undefined> {
+  const moved = moveEarlierCopy(deviceStorage.getItem(PERSISTED_CACHE_KEY), new Date());
+  if (moved === null) return undefined;
+  await bandRowsStorage.setItem(PERSISTED_CACHE_KEY, JSON.stringify(moved));
+  const isOnDisk = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) !== null;
+  if (isOnDisk) deviceStorage.removeItem(PERSISTED_CACHE_KEY);
+  return moved;
+}
+
 async function restoreKeptReads(): Promise<PersistedClient | undefined> {
-  const kept = await queryCachePersister.restoreClient();
+  const kept = (await queryCachePersister.restoreClient()) ?? (await takeOverEarlierCopy());
   return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__, Date.now());
 }
 

@@ -45,6 +45,22 @@ describe('useBandRead', () => {
     });
   });
 
+  it('gives the rows of a list known in part only for the owner it is known for', () => {
+    queryClient.setQueryData(bandListKey('setlistEntries'), {
+      etag: null,
+      rows: ROWS,
+      onlyOf: ['set-1'],
+    });
+    const read = (setlistId: string) =>
+      renderHook(() => useBandRead(['setlistEntries'], ROWS, setlistId), {
+        wrapper: ({ children }: { readonly children: ReactNode }): JSX.Element => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      }).result.current.data;
+    expect(read('set-1')).toEqual(ROWS);
+    expect(read('set-2')).toBeUndefined();
+  });
+
   it('tells a first try from a list that could not be read, without a request of its own', async () => {
     queryClient.setQueryData(bandListKey('bars'), { etag: null, rows: [] });
     const song = deferred<Error>();

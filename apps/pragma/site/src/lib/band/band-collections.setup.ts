@@ -1,13 +1,16 @@
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
-import { selectNextSession } from '@domain/session-schedule.core';
-import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { queryCollectionOptions, type QueryCollectionUtils } from '@tanstack/query-db-collection';
 import { type Collection, createCollection } from '@tanstack/react-db';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
 import { BAND_LISTS, type BandList } from './band-lists.setup';
-import { bandListKey, type KeptList } from './band-lists.core';
+import {
+  bandListKey,
+  type KeptList,
+  type KeptSession,
+  selectNextConcertId,
+} from './band-lists.core';
 import { type KeptMutation, selectAnsweredFields } from './refused-changes.core';
 
 const NOT_MODIFIED_STATUS = 304;
@@ -20,17 +23,6 @@ export type BandCollection<Row extends object> = Collection<
   string,
   QueryCollectionUtils<Row, string>
 >;
-
-interface KeptSession {
-  readonly id: string;
-  readonly kind: string;
-  readonly date: string;
-}
-
-function selectNextConcertId(sessions: readonly KeptSession[], now: Date): string | null {
-  const concerts = sessions.filter(({ kind }) => kind === CONCERT_KIND);
-  return selectNextSession(concerts, now)?.id ?? null;
-}
 
 function readKeptSessions(queryClient: QueryClient): readonly KeptSession[] | undefined {
   return queryClient.getQueryData<KeptList<KeptSession>>(SESSIONS_KEY)?.rows;

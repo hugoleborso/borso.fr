@@ -1,10 +1,19 @@
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
+import { selectNextSession } from '@domain/session-schedule.core';
+import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import type { QUERY_READ_ROOTS } from '../queries/query-read-roots.core';
 
 export interface KeptList<Row> {
   readonly etag: string | null;
   readonly rows: Row[];
   readonly sessionId?: string | null;
+  readonly onlyOf?: readonly string[];
+}
+
+export interface KeptSession {
+  readonly id: string;
+  readonly kind: string;
+  readonly date: string;
 }
 
 export type BandListKey = readonly [root: string, name: BandCollectionName];
@@ -48,6 +57,16 @@ const QUERY_ROOT_BY_COLLECTION = {
 
 export function bandListKey(name: BandCollectionName): BandListKey {
   return [QUERY_ROOT_BY_COLLECTION[name], name];
+}
+
+export function selectNextConcertId(sessions: readonly KeptSession[], now: Date): string | null {
+  const concerts = sessions.filter(({ kind }) => kind === CONCERT_KIND);
+  return selectNextSession(concerts, now)?.id ?? null;
+}
+
+export function isListRead(list: KeptList<unknown> | undefined, ownerId?: string): boolean {
+  if (list?.onlyOf === undefined) return list !== undefined;
+  return ownerId !== undefined && list.onlyOf.includes(ownerId);
 }
 
 export function readBandListName(queryKey: readonly unknown[]): BandCollectionName | null {

@@ -6,7 +6,7 @@ const PARAMETER_PREFIX = ':';
 const EVERY_PATH_BELOW = '*';
 const EVERY_WRITE_METHOD = 'ANY';
 
-const KEPT_API_ROOTS = [...WRITTEN_API_ROOTS, 'assistant-grants', 'notifications'] as const;
+export const KEPT_API_ROOTS = [...WRITTEN_API_ROOTS, 'assistant-grants', 'notifications'] as const;
 
 export type UnkeptWriteReason =
   | 'holds-a-secret'

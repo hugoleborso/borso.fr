@@ -3,6 +3,7 @@ import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import { buildKeptChange } from '../outbox.test-utils';
 import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
 import {
   readSessionMember,
@@ -85,6 +86,19 @@ describe('the band of the signed-in member', () => {
     await vi.waitFor(() => expect(server.sent).toHaveLength(1), { timeout: 500 });
   });
 
+  it('takes over what the earlier version left waiting before the first screen', async () => {
+    const earlier = createFakeRecordDatabase('key');
+    earlier.rows.set('key-1', buildKeptChange({ memberId: MEMBER_ID }));
+    vi.stubGlobal('indexedDB', {
+      open: (name: string, version: number) =>
+        (name === 'pragma-outbox' ? earlier : database.current).open(name, version),
+    });
+    server.isCut = true;
+    await startBand(queryClient, MEMBER_ID);
+    expect(earlier.rows.size).toBe(0);
+    expect(database.current.rows.size).toBe(1);
+  });
+
   it('gives the next member a band of their own, without the rows of the one before', async () => {
     await startBand(queryClient, MEMBER_ID);
     await vi.waitFor(() => expect(readBand().collections.songs.size).toBe(2));
@@ -103,7 +117,7 @@ describe('the band of the signed-in member', () => {
     await startBand(queryClient, MEMBER_ID);
     stopListening();
     expect(readBandStatus()).toBe('started');
-    expect(failures).toMatchObject([{ kind: 'not-read' }]);
+    expect(failures).toMatchObject([{ kind: 'not-read' }, { kind: 'not-read' }]);
   });
 
   it('notes the time once every list was read, and not before', async () => {

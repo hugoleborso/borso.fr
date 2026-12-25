@@ -1,6 +1,6 @@
 import type { BandCollectionName } from '@domain/read-group.core';
-import { useQueries } from '@tanstack/react-query';
-import { bandListKey } from './band-lists.core';
+import { queryOptions, useQueries } from '@tanstack/react-query';
+import { bandListKey, isListRead, type KeptList } from './band-lists.core';
 
 export interface BandRead<Rows> {
   readonly data: Rows | undefined;
@@ -12,12 +12,15 @@ export interface BandRead<Rows> {
 export function useBandRead<Rows>(
   names: readonly BandCollectionName[],
   rows: Rows | undefined,
+  ownerId?: string,
 ): BandRead<Rows> {
   const lists = useQueries({
     // eslint-disable-next-line borso/no-request-fan-out-in-site -- each query is disabled and watches a list the band already reads, so no request leaves
-    queries: names.map((name) => ({ queryKey: bandListKey(name), enabled: false })),
+    queries: names.map((name) =>
+      queryOptions<KeptList<unknown>>({ queryKey: bandListKey(name), enabled: false }),
+    ),
   });
-  const missing = lists.filter(({ data }) => data === undefined);
+  const missing = lists.filter(({ data }) => !isListRead(data, ownerId));
   return {
     data: missing.length === 0 ? rows : undefined,
     isLoading: missing.some(({ isFetching }) => isFetching),

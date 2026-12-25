@@ -11,6 +11,7 @@ import { readTabLocks } from './change-leader.adapter';
 import type { BandChangeRequests } from './change-runner.setup';
 import type { StorageFailure } from './change-storage.adapter';
 import { readBrowserDatabase } from './kept-records.adapter';
+import { handOverEarlierOutbox } from './earlier-outbox.setup';
 import { noteEachWholeRead } from './last-sync.setup';
 import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup';
 
@@ -24,6 +25,7 @@ export interface Band {
 export type BandStatus = 'stopped' | 'starting' | 'started';
 
 interface OpenedBand extends Band {
+  readonly handOver: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
 
@@ -69,6 +71,14 @@ function openBand(
     collections: opened.collections,
     changes,
     refusals,
+    handOver: async () =>
+      await handOverEarlierOutbox({
+        factory: readBrowserDatabase(),
+        memberId,
+        changes,
+        refusals,
+        report: storageFailures.emit,
+      }),
     close: async () => {
       stopListening();
       stopNoting();
@@ -108,9 +118,13 @@ export function startBand(
     await phone.whenClosed;
     if (phone.running !== starting) return;
     starting.opened = openBand(queryClient, memberId, requests);
-    await starting.opened.changes.whenReady().catch((error: unknown) => {
-      storageFailures.emit({ kind: 'not-read', key: null, error });
-    });
+    const { changes, handOver } = starting.opened;
+    await changes
+      .whenReady()
+      .then(handOver)
+      .catch((error: unknown) => {
+        storageFailures.emit({ kind: 'not-read', key: null, error });
+      });
     if (phone.running !== starting) return;
     starting.isStarted = true;
     news.emit(readBandStatus());

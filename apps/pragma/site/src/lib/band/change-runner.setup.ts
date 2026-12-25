@@ -8,6 +8,12 @@ import { selectWrittenRootsBehind } from '../queries/query-read-roots.core';
 import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
 import type { OpenedCollections } from './band-collections.setup';
 import { readBandListName } from './band-lists.core';
+import {
+  DELETE_METHOD,
+  describeEarlierRow,
+  HANDED_OVER,
+  readHandedOver,
+} from './earlier-change.core';
 import { isExpired, judgeAnswer } from './change-verdict.core';
 import { DeadlineError, withinDeadline } from './deadline.utils';
 import {
@@ -37,7 +43,7 @@ export interface ChangeAnswer {
 }
 
 export interface BandChangeRequest {
-  readonly written: ApiRoot;
+  readonly written: ApiRoot | ((input: unknown) => string | null);
   readonly send: (change: ChangeToSend) => Promise<ChangeAnswer>;
 }
 
@@ -101,6 +107,14 @@ function buildHeaders(key: string, { madeAt }: ChangeMetadata, tries: number) {
   };
 }
 
+function describeChangedRows(
+  { request, mutations }: ChangeAttempt,
+  { input, things }: ChangeMetadata,
+): KeptMutation[] {
+  const earlier = readHandedOver(request, input);
+  return earlier === null ? describeMutations(mutations) : describeEarlierRow(earlier, things);
+}
+
 async function sendOrWait(
   request: BandChangeRequest | undefined,
   change: ChangeToSend,
@@ -120,7 +134,7 @@ async function sendOrWait(
 export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
   const { queryClient, memberId, opened, requests, refusals } = settings;
 
-  function readAgain(written: ApiRoot, upToDate: ReadonlySet<BandCollectionName>): void {
+  function readAgain(written: string, upToDate: ReadonlySet<BandCollectionName>): void {
     void queryClient.invalidateQueries({
       predicate: ({ queryKey }) => {
         const name = readBandListName(queryKey);
@@ -137,8 +151,9 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
   ): void {
     const tell = (): void => {
       attempt.settle(outcome);
-      const written = requests[attempt.request]?.written;
-      if (written !== undefined) readAgain(written, upToDate);
+      const written = requests[attempt.request]?.written ?? null;
+      const root = typeof written === 'function' ? written(attempt.metadata.input) : written;
+      if (root !== null) readAgain(root, upToDate);
     };
     void attempt.whenDone.then(tell, tell);
   }
@@ -147,12 +162,13 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     attempt: ChangeAttempt,
     { status, body, isSetAside }: { status: number; body: unknown; isSetAside: boolean },
   ): Promise<void> {
+    const metadata = readChangeMetadata(attempt.metadata);
     const refused: RefusedChange = {
       key: attempt.key,
       memberId,
       request: attempt.request,
-      metadata: readChangeMetadata(attempt.metadata),
-      mutations: describeMutations(attempt.mutations),
+      metadata,
+      mutations: describeChangedRows(attempt, metadata),
       status,
       body,
       refusedAt: Date.now(),
@@ -164,12 +180,13 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
 
   async function accept(
     attempt: ChangeAttempt,
-    mutations: readonly KeptMutation[],
+    changedRows: readonly KeptMutation[],
     { madeAt }: ChangeMetadata,
     answer: unknown,
   ): Promise<void> {
     const upToDate = new Set<BandCollectionName>();
-    for (const mutation of mutations) {
+    const isHandedOver = attempt.request === HANDED_OVER;
+    for (const mutation of isHandedOver ? [] : changedRows) {
       const rows = opened.rowsByName.get(mutation.collection);
       const isConfirmed = await rows?.confirm(mutation, answer).then(
         () => true,
@@ -179,7 +196,7 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       if (isUpToDate) upToDate.add(mutation.collection);
       else upToDate.delete(mutation.collection);
     }
-    const [subject] = mutations;
+    const [subject] = changedRows;
     const replaced =
       subject === undefined
         ? []
@@ -197,7 +214,8 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       await refuse(attempt, { status: EXPIRED_STATUS, body: null, isSetAside: true });
       return;
     }
-    const mutations = describeMutations(attempt.mutations);
+    const earlier = readHandedOver(attempt.request, metadata.input);
+    const mutations = describeChangedRows(attempt, metadata);
     const tries = metadata.tries + 1;
     Object.assign(attempt.metadata, { tries });
     const response = await sendOrWait(requests[attempt.request], {
@@ -209,7 +227,9 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     const body = await readBody(response);
     const isSessionEnded = canAnswerEndedSession(status) && isEndedSessionBody(body);
     if (isSessionEnded) throw new ChangeWaitsError(false);
-    const isDeletionSentAgain = metadata.tries > 0 && mutations[0]?.type === 'delete';
+    const isMaybeSentBefore = metadata.tries > 0 || earlier !== null;
+    const isDeletion = mutations[0]?.type === 'delete' || earlier?.method === DELETE_METHOD;
+    const isDeletionSentAgain = isMaybeSentBefore && isDeletion;
     const verdict = judgeAnswer({
       status,
       serverErrors: metadata.serverErrors,

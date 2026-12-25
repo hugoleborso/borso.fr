@@ -17,7 +17,7 @@ export interface ChangeStorageSettings {
   readonly factory: DatabaseFactoryLike | undefined;
   readonly memberId: string;
   readonly report: (failure: StorageFailure) => void;
-  readonly onStored: (key: string) => void;
+  readonly onStored: (key: string, isOnDisk: boolean) => void;
 }
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
@@ -69,7 +69,7 @@ export function openChangeStorage({
         onlyInMemory.add(key);
         report({ kind: 'not-kept', key, error: outcome.error });
       }
-      onStored(key);
+      onStored(key, isKept);
     },
     delete: forget,
     keys: async () => {

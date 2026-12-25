@@ -13,7 +13,7 @@ const STORAGE_KEY = 'pragma.refused-changes';
 export interface RefusedChanges {
   readonly collection: Collection<RefusedChange, string>;
   readonly listOf: (memberId: string) => RefusedChange[];
-  readonly add: (change: RefusedChange) => Promise<void>;
+  readonly add: (change: RefusedChange) => Promise<boolean>;
   readonly drop: (key: string) => void;
   readonly close: () => void;
 }
@@ -39,6 +39,7 @@ export function openRefusedChanges(): RefusedChanges {
     add: async (change) => {
       drop(change.key);
       await collection.insert(change).when('settled');
+      return deviceStorage.getItem(STORAGE_KEY)?.includes(JSON.stringify(change.key)) === true;
     },
     drop,
     close: () => {

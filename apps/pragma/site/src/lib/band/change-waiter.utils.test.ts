@@ -25,8 +25,8 @@ describe('createWaiter', () => {
   it('says the change is kept before the server answered', async () => {
     const onSettled = vi.fn();
     const { kept, waiter } = createWaiter(onSettled);
-    waiter.keep();
-    await expect(kept).resolves.toBeUndefined();
+    waiter.keep(true);
+    await expect(kept).resolves.toBe(true);
     expect(onSettled).not.toHaveBeenCalled();
   });
 
@@ -35,7 +35,7 @@ describe('createWaiter', () => {
     const { kept, answered, waiter } = createWaiter(onSettled);
     waiter.settle({ kind: 'accepted', answer: { id: 'song-1' } });
     await expect(answered).resolves.toEqual({ id: 'song-1' });
-    await expect(kept).resolves.toBeUndefined();
+    await expect(kept).resolves.toBe(true);
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
@@ -54,6 +54,6 @@ describe('createWaiter', () => {
     const { answered, kept, waiter } = createWaiter(() => undefined);
     waiter.fail(new Error('the band stopped'));
     await expect(answered).rejects.toThrow('the band stopped');
-    await expect(kept).resolves.toBeUndefined();
+    await expect(kept).resolves.toBe(false);
   });
 });

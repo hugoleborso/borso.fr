@@ -177,7 +177,10 @@ async function sendWatchingSessionEnd(
   return response;
 }
 
-async function sendBandChange(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export async function sendBandChange(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   return await sendWatchingSessionEnd(input, signWrite(init));
 }
 

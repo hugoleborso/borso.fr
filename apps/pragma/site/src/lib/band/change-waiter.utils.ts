@@ -1,12 +1,12 @@
 import type { ChangeOutcome } from './change-runner.setup';
 
 export interface BandChange {
-  readonly kept: Promise<void>;
+  readonly kept: Promise<boolean>;
   readonly answered: Promise<unknown>;
 }
 
 export interface Waiter {
-  readonly keep: () => void;
+  readonly keep: (isOnDisk: boolean) => void;
   readonly settle: (outcome: ChangeOutcome) => void;
   readonly fail: (error: unknown) => void;
 }
@@ -33,14 +33,19 @@ function createDeferred(): Deferred {
 export function createWaiter(onSettled: () => void): BandChange & { readonly waiter: Waiter } {
   const keeping = createDeferred();
   const answering = createDeferred();
-  const keep = (): void => keeping.resolve(null);
-  const answered = answering.promise.finally(() => {
-    keep();
+  const keep = (isOnDisk: boolean): void => keeping.resolve(isOnDisk);
+  const settleAs = (isAccepted: boolean): void => {
+    keep(isAccepted);
     onSettled();
-  });
+  };
+  answering.promise.then(
+    () => settleAs(true),
+    () => settleAs(false),
+  );
+  const answered = answering.promise;
   void answered.catch(() => undefined);
   return {
-    kept: keeping.promise.then(() => undefined),
+    kept: keeping.promise.then((isOnDisk) => isOnDisk === true),
     answered,
     waiter: {
       keep,

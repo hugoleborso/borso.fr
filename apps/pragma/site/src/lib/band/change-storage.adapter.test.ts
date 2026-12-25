@@ -4,7 +4,7 @@ import { openChangeStorage, type StorageFailure } from './change-storage.adapter
 
 function openStorage(memberId = 'anna', database = createFakeRecordDatabase('key')) {
   const report = vi.fn<(failure: StorageFailure) => void>();
-  const onStored = vi.fn<(key: string) => void>();
+  const onStored = vi.fn<(key: string, isOnDisk: boolean) => void>();
   const storage = openChangeStorage({ factory: database, memberId, report, onStored });
   return { database, storage, report, onStored };
 }
@@ -19,7 +19,11 @@ describe('openChangeStorage', () => {
     const reopened = openStorage('anna', database);
     expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a']);
     expect(await reopened.storage.get('tx:b')).toBe('first, tried once');
-    expect(onStored.mock.calls).toEqual([['tx:b'], ['tx:a'], ['tx:b']]);
+    expect(onStored.mock.calls).toEqual([
+      ['tx:b', true],
+      ['tx:a', true],
+      ['tx:b', true],
+    ]);
     await reopened.storage.set('tx:0', 'third');
     expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a', 'tx:0']);
   });
@@ -60,7 +64,7 @@ describe('openChangeStorage', () => {
     database.fail({ write: error });
     await storage.set('tx:a', 'one');
     expect(report.mock.calls).toEqual([[{ kind: 'not-kept', key: 'tx:a', error }]]);
-    expect(onStored).toHaveBeenCalledWith('tx:a');
+    expect(onStored).toHaveBeenCalledWith('tx:a', false);
     expect(await storage.keys()).toEqual(['tx:a']);
     expect(await storage.get('tx:a')).toBe('one');
     database.fail({});

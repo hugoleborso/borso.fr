@@ -1,5 +1,7 @@
 import type { BrowserContext, Page } from 'playwright';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MEMBER_ID } from '@site/lib/band/fake-band-server.test-utils';
+import { buildKeptChange } from '@site/lib/outbox.test-utils';
 import { type BandSite, startBandSite } from './band-phone.test-utils';
 
 const PATIENCE = { timeout: 20_000, interval: 100 } as const;
@@ -7,6 +9,10 @@ const COPY_REACHES_THE_DISK_MS = 1_500;
 
 function listTitles(tab: Page): Promise<string[]> {
   return tab.evaluate(() => bandPage.listTitles().toSorted());
+}
+
+async function countEarlier(tab: Page): Promise<number> {
+  return await tab.evaluate(async () => await bandPage.countInEarlierOutbox());
 }
 
 function countWaiting(tab: Page): Promise<number> {
@@ -76,6 +82,47 @@ describe('the band on a phone that closes', () => {
       { id: 'song-2', title: 'Three', notes: 'from another member' },
     ]);
     expect(await listTitles(tab)).toEqual(['Three', 'Two']);
+  });
+
+  it('sends each change of the earlier outbox once, in order, under its key, after a hand-over the closing app interrupted', async () => {
+    let tab = await openWithEveryRow();
+    site.server.isCut = true;
+    const left = ['One', 'Two', 'Three', 'Four'].map((title, index) =>
+      buildKeptChange({
+        key: `earlier-${4 - index}`,
+        memberId: MEMBER_ID,
+        root: 'songs',
+        sequence: index,
+        path: `/api/songs/song-${1 + (index % 2)}`,
+        body: JSON.stringify({ title }),
+        madeAt: Date.now(),
+      }),
+    );
+    const leave = (page: Page) =>
+      page.evaluate(async (changes) => {
+        await bandPage.leaveInEarlierOutbox(changes);
+      }, left);
+
+    await leave(tab);
+    tab = await restart();
+    expect([await countEarlier(tab), await countWaiting(tab)]).toEqual([0, 4]);
+    await leave(tab);
+    tab = await restart();
+    expect([await countEarlier(tab), await countWaiting(tab)]).toEqual([0, 4]);
+
+    site.server.isCut = false;
+    await returnOnline(tab);
+    await vi.waitFor(async () => expect(await countWaiting(tab)).toBe(0), PATIENCE);
+    expect(site.server.sent.map(({ key, body }) => [key, body])).toEqual([
+      ['earlier-4', { title: 'One' }],
+      ['earlier-3', { title: 'Two' }],
+      ['earlier-2', { title: 'Three' }],
+      ['earlier-1', { title: 'Four' }],
+    ]);
+    await vi.waitFor(
+      async () => expect(await listTitles(tab)).toEqual(['Four', 'Three']),
+      PATIENCE,
+    );
   });
 
   it('sets a change aside at the eighth answer of 500, counted across a restart, and sends the next one', async () => {

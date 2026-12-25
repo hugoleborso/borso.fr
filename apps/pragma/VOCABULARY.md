@@ -543,6 +543,17 @@ Lives in: `domain/read-group.core.ts`
 
 Invariants: `domain/INVARIANTS.md`
 
+## Handed over
+
+Said of a **kept write** the earlier version of the site left waiting in its own
+outbox, once the library of this version keeps it. It leaves with the key and the
+body it had. The lists the earlier version saved are moved the same way, and one
+it knew in part names the owners whose rows it holds (`onlyOf`).
+
+- Code: `request: 'handed-over'`, a name that is on the disk of the phones
+
+Lives in: `site/src/lib/band/earlier-outbox.setup.ts`, `site/src/lib/band/earlier-change.core.ts`, `site/src/lib/band/earlier-copy.core.ts`
+
 ## Departure
 
 The moment a **kept write** leaves the phone for the API, answered or not, and

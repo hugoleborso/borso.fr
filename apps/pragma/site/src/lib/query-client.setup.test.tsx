@@ -163,6 +163,42 @@ describe('the query cache saved on the phone', () => {
     expect(sessionProbe()).toStrictEqual({ authenticated: true });
   });
 
+  it('takes over the copy of the earlier version however old, and removes it once its own is on the disk', async () => {
+    const songs = { songs: [{ id: 'song-1' }] };
+    queryClient.setQueryData(songKeys.list(), songs, { updatedAt: 1 });
+    await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    const earlier = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? '';
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, earlier);
+    queryClient.clear();
+
+    await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+
+    expect(queryClient.getQueryData(bandListKey('songs'))).toStrictEqual({
+      etag: null,
+      rows: songs.songs,
+    });
+    expect(queryClient.getQueryState(bandListKey('songs'))?.isInvalidated).toBe(true);
+    expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBeNull();
+    expect(await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)).toContain('song-1');
+  });
+
+  it('keeps the copy of the earlier version while the disk refuses its own', async () => {
+    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    const earlier = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? '';
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, earlier);
+    queryClient.clear();
+    vi.spyOn(bandRowsStorage, 'getItem').mockResolvedValue(null);
+
+    await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+    vi.restoreAllMocks();
+
+    expect(queryClient.getQueryData(bandListKey('songs'))).toBeDefined();
+    expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBe(earlier);
+  });
+
   it('restores no public page read more than seven days ago', async () => {
     queryClient.setQueryData(concertRegistrationKeys.upcoming(), { concerts: [] });
 
