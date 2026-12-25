@@ -26,7 +26,7 @@ Agents check screens in Chromium on a Linux container with no macOS. Safari on a
 
 - `+` A session sees the real Safari, its bars and its keyboard, without the operator's computer.
 - `+` CI is not slower, because no pull request starts the run.
-- `-` A run takes minutes, so the Chromium checks stay the first filter.
+- `-` A run takes minutes, and GitHub may have no Mac free, so the Chromium checks stay the first filter.
 - `-` The run opens public URLs only, and its log and pictures are public.
 - `-` Appium and its driver are pinned in the workflow, and a new Xcode on the GitHub image can require a newer pair.
 - `~` Appium is installed on the GitHub machine and is no dependency of the workspace.

@@ -88,6 +88,14 @@ public, so use a preview's seeded accounts and never a real one.
 A preview is not dated. For an app whose screen depends on the date, call its
 `/api/__test/clock` route from an `eval` step.
 
+A run took from 8 to 15 minutes on 2026-12-25, once a Mac was free. GitHub gives
+up when no Mac comes free in 15 minutes, which happened to two runs that evening,
+and the script then says to run it again. So play the steps in Chromium first,
+and put every screen of one check in one file.
+
+Sign in with a `fetch` in an `eval` step. The form brings the Save Password
+prompt of iOS, which hides the page until `press Not Now`.
+
 `eval` returns a value and does not wait for a promise. Store the answer on
 `window`, add a `pause`, and read it with a second `eval`.
 
