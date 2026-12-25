@@ -6,7 +6,6 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
-  type Query,
 } from '@tanstack/react-query';
 import { selectReadOutcome } from '../read-outcome.utils';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -217,10 +216,6 @@ export function useDeleteSetlistEntry() {
   });
 }
 
-function isStale({ state }: Query): boolean {
-  return state.isInvalidated;
-}
-
 export interface RestoreSetlistEntryVariables {
   readonly setlistId: string;
   readonly entry: MinimalSetlistEntry;
@@ -267,14 +262,6 @@ export function useRestoreSetlistEntry() {
             ? cache
             : settleRestoredEntry(cache, variables.entry.id, data.restored),
       );
-    },
-    onSettled: () => {
-      const staleSetlists = {
-        queryKey: setlistKeys.all,
-        type: 'active',
-        predicate: isStale,
-      } as const;
-      void queryClient.refetchQueries(staleSetlists);
     },
   });
 }

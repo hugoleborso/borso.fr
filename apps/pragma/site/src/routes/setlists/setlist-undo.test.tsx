@@ -204,7 +204,7 @@ describe('the undo of a song removal', () => {
     expect(readShownItems()).toEqual(['this break', 'Three']);
   });
 
-  it('stops offering the undo of a removal the server refused', async () => {
+  it('puts song and break back, and offers no undo, when the server refuses the removal', async () => {
     const refusal = deferred<Response>();
     await openSetlist(createServer(async () => await refusal.promise));
     await removeSong('One');
@@ -214,5 +214,6 @@ describe('the undo of a song removal', () => {
     await screen.findByText(REFUSED_CHANGE);
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
+    await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
   });
 });

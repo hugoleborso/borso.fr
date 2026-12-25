@@ -14,6 +14,7 @@ const IDENTIFIER = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const ANY_IDENTIFIER = new RegExp(IDENTIFIER, 'giu');
 const IDENTIFIERS_IN_A_ROW = new RegExp(`(?:/${IDENTIFIER})+`, 'giu');
 const IDENTIFIERS_AT_THE_END = new RegExp(`(?:/${IDENTIFIER})+$`, 'iu');
+const ROWS_BEFORE_IT = /"precedingIds":\[[^\]]*\]/u;
 const ROW_OF_A_ROOT = new RegExp(`^/api/[^/]+/(${IDENTIFIER})$`, 'iu');
 
 export function readIdentifiers(text: string): readonly string[] {
@@ -22,6 +23,10 @@ export function readIdentifiers(text: string): readonly string[] {
 
 export function readEndingIdentifiers(pathname: string): readonly string[] {
   return readIdentifiers(String(IDENTIFIERS_AT_THE_END.exec(pathname)?.[0]));
+}
+
+function readWrittenRows(change: KeptChange): string {
+  return String(change.body).split(ROWS_BEFORE_IT).join();
 }
 
 function readRow(change: KeptChange): readonly string[] {
@@ -40,8 +45,8 @@ function isWithin(identifiers: readonly string[], others: readonly string[]): bo
 function isWritingSameRow(earlier: KeptChange, later: KeptChange): boolean {
   const [earlierRow, laterRow] = [readRow(earlier), readRow(later)];
   const [earlierBody, laterBody] = [
-    readIdentifiers(String(earlier.body)),
-    readIdentifiers(String(later.body)),
+    readIdentifiers(readWrittenRows(earlier)),
+    readIdentifiers(readWrittenRows(later)),
   ];
   const isNamedByPath = earlierRow.length > 0 || laterRow.length > 0;
   if (!isNamedByPath) {
@@ -61,7 +66,7 @@ function isNamingCreatedRow(change: KeptChange, creation: KeptChange): boolean {
   const createdId = readCreatedId(creation);
   return (
     createdId !== null &&
-    [change.path, change.body].some((text) => text?.includes(createdId) === true)
+    [change.path, readWrittenRows(change)].some((text) => text.includes(createdId))
   );
 }
 
@@ -89,7 +94,7 @@ function selectHeldKeys(
 
 // @FollowsBlueprint core-projection
 export function toDeparture(change: KeptChange): KeptChange {
-  const named = readIdentifiers(String(change.body)).toSorted();
+  const named = readIdentifiers(readWrittenRows(change)).toSorted();
   return {
     ...change,
     headers: {},
