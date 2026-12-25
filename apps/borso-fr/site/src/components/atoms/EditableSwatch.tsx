@@ -8,7 +8,7 @@ const PENCIL_ON_TOUCH =
   "[@media(hover:none)]:after:absolute [@media(hover:none)]:after:inset-0 [@media(hover:none)]:after:flex [@media(hover:none)]:after:items-center [@media(hover:none)]:after:justify-center [@media(hover:none)]:after:bg-black/[0.18] [@media(hover:none)]:after:text-[16px] [@media(hover:none)]:after:text-white [@media(hover:none)]:after:[text-shadow:0_1px_3px_rgba(0,0,0,0.6)] [@media(hover:none)]:after:content-['✎']";
 
 const SWATCH_NAME_CLASS_NAME =
-  'absolute -bottom-[18px] left-1/2 w-max -translate-x-1/2 text-center font-atelier-mono text-[8px] tracking-[0.18em] whitespace-nowrap text-atelier-ink-soft uppercase opacity-0 transition-opacity duration-[160ms] group-hover:opacity-70 [@media(hover:none)]:opacity-70';
+  'absolute top-full left-1/2 mt-1 w-14 -translate-x-1/2 text-center font-atelier-mono text-[11px] leading-none text-atelier-ink-soft uppercase opacity-0 transition-opacity duration-[160ms] group-hover:opacity-70 [@media(hover:none)]:opacity-70';
 
 interface EditableSwatchProps {
   color: string;

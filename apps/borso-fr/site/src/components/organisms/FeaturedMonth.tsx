@@ -22,10 +22,10 @@ export function FeaturedMonth({ month }: FeaturedMonthProps) {
   const coverAlternativeText = t('twelve-labours.featured.cover-alt', { month: monthName });
 
   return (
-    <article className="grid min-h-40 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 border-t border-labours-rule pt-3 labours-stack:min-h-0 labours-stack:grid-cols-[320px_minmax(0,1fr)] labours-stack:grid-rows-1 labours-stack:gap-12 labours-stack:pt-5">
+    <article className="grid min-h-40 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 max-labours-stack:shorter:gap-2 border-t border-labours-rule pt-3 max-labours-stack:shorter:pt-2 labours-stack:min-h-0 labours-stack:grid-cols-[320px_minmax(0,1fr)] labours-stack:grid-rows-1 labours-stack:gap-12 labours-stack:pt-5">
       <div className="flex min-h-0 flex-col gap-2 labours-stack:gap-4">
         <div className="flex items-end justify-between gap-3 labours-stack:flex-col-reverse labours-stack:items-stretch labours-stack:gap-4">
-          <h2 className="m-0 font-labours-serif text-[36px] leading-[0.9] font-normal tracking-[-0.02em] text-labours-ink labours-stack:text-[72px]">
+          <h2 className="m-0 font-labours-serif text-[36px] max-labours-stack:shorter:text-[26px] leading-[0.9] font-normal tracking-[-0.02em] text-labours-ink labours-stack:text-[72px]">
             {monthName}.
           </h2>
           <div className="flex shrink-0 flex-col items-end gap-0.5 labours-stack:flex-row labours-stack:items-baseline labours-stack:justify-between">
@@ -49,7 +49,7 @@ export function FeaturedMonth({ month }: FeaturedMonthProps) {
         ))}
       </div>
       {/* eslint-disable-next-line borso/no-vertical-scroll-container -- the challenges of the chosen month, the one list of a page that does not scroll itself */}
-      <ol className="m-0 flex min-h-0 list-none flex-col gap-4 overflow-y-auto overscroll-contain p-0">
+      <ol className="m-0 flex min-h-0 list-none flex-col gap-4 max-labours-stack:shorter:gap-2 overflow-y-auto overscroll-contain p-0">
         {listChosenCoverImages(month).map((coverImage) => (
           <li key={coverImage} className="labours-stack:hidden">
             <img src={coverImage} alt={coverAlternativeText} className="block h-auto w-full" />

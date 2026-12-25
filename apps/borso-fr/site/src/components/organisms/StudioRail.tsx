@@ -101,7 +101,7 @@ export function StudioRail({
       className={clsx(RAIL_CLASS_NAME, selectRailClassName(isRailOpen))}
       aria-label={t('mondrian.rail.label')}
     >
-      <div className="flex items-center gap-2.5 font-atelier-mono text-[10px] tracking-[0.28em] text-atelier-ink-soft uppercase opacity-70">
+      <div className="flex items-center gap-2.5 font-atelier-mono text-[11px] leading-[13px] tracking-[0.2em] text-atelier-ink-soft uppercase opacity-70">
         <span className="inline-block h-2 w-2 bg-atelier-ink" aria-hidden="true" />
         <span>{t('mondrian.brandmark')}</span>
       </div>

@@ -16,7 +16,7 @@ export function MonthFilmstrip({
   onMonthSelected,
 }: MonthFilmstripProps) {
   return (
-    <div className="grid grid-cols-4 gap-1 labours-stack:grid-cols-6 xl:grid-cols-12">
+    <div className="grid grid-cols-4 max-labours-stack:shorter:grid-cols-6 gap-1 labours-stack:grid-cols-6 xl:grid-cols-12">
       {edition.months.map((month) => (
         <FilmstripCard
           key={month.monthNumber}

@@ -3,7 +3,7 @@ import clsx from 'clsx';
 export type TagSize = 'regular' | 'large';
 
 const SIZING_BY_SIZE: Readonly<Record<TagSize, string>> = {
-  regular: 'text-[10px] px-[7px] py-[3px]',
+  regular: 'text-[11px] leading-[13px] px-[7px] py-[3px]',
   large: 'text-[12px] px-2.5 py-[5px]',
 };
 

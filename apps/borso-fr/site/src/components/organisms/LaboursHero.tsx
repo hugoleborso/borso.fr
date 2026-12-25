@@ -22,15 +22,15 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
 
   return (
     <>
-      <div className="grid grid-cols-1 items-end gap-4 border-y border-labours-rule py-4 labours-stack:grid-cols-[1.4fr_1fr] labours-stack:gap-12 labours-stack:py-8">
+      <div className="grid grid-cols-1 items-end gap-4 max-labours-stack:shorter:gap-2.5 border-y border-labours-rule py-4 max-labours-stack:shorter:py-3 labours-stack:grid-cols-[1.4fr_1fr] labours-stack:gap-12 labours-stack:py-8">
         <div>
-          <div className="mb-2 font-labours-sans text-[12px] font-semibold tracking-[0.22em] text-labours-muted uppercase">
+          <div className="mb-2 max-labours-stack:shorter:mb-1 font-labours-sans text-[12px] font-semibold tracking-[0.22em] text-labours-muted uppercase">
             {t('twelve-labours.hero.edition-label')}
           </div>
-          <h2 className="m-0 font-labours-serif text-[88px] leading-[0.82] font-normal tracking-[-0.045em] text-labours-ink labours-stack:text-[180px]">
+          <h2 className="m-0 font-labours-serif text-[88px] max-labours-stack:shorter:text-[60px] leading-[0.82] font-normal tracking-[-0.045em] text-labours-ink labours-stack:text-[180px]">
             {year}
           </h2>
-          <div className="mt-3 max-w-[520px] font-labours-serif text-[26px] leading-[1.2] text-labours-ink italic labours-stack:text-[30px]">
+          <div className="mt-3 max-labours-stack:shorter:mt-2 max-w-[520px] font-labours-serif text-[26px] leading-[1.2] text-labours-ink italic labours-stack:text-[30px]">
             {t(edition.titleKey)}
             <span className="text-labours-accent">.</span>
           </div>
@@ -38,7 +38,7 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
             {t(edition.subtitleKey)}
           </div>
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 max-labours-stack:shorter:gap-2">
           <div className="flex items-baseline justify-between">
             <div className="font-labours-sans text-[11px] font-medium tracking-[0.18em] text-labours-muted uppercase">
               {t('twelve-labours.hero.tally-label')}
