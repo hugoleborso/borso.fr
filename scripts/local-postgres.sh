@@ -36,21 +36,14 @@ resolve_paths() {
   DB_PURPOSE="${2:-test}"
   PG_HOME="/tmp/borso-pg-${APP_SLUG}"
   PG_LOG="/tmp/borso-pg-${APP_SLUG}.log"
-  # Stable port derived from the app slug — same app → same port across runs,
-  # different apps → different ports (no cross-app interference). The range
-  # sits above Linux's ephemeral ports (32768-60999), so a client socket left
-  # in TIME_WAIT by one app's run never holds another app's port.
+  # One stable port per app, above Linux's ephemeral ports (32768-60999), so a
+  # client socket left in TIME_WAIT never holds another app's port.
   PORT_BASE=61000
   PORT_RANGE=4000
   HASH=$(printf '%s' "$APP_SLUG" | cksum | awk '{print $1}')
   PG_PORT=$(( PORT_BASE + (HASH % PORT_RANGE) ))
-  # One database per checkout, not per app. Parallel agents each run in their
-  # own git worktree, and with one `<app>_test` database between them every
-  # back-e2e run truncated and re-migrated the tables another run was using:
-  # four agents of one weekend saw 49 to 76 tests fail on duplicate app_config
-  # rows and missing relations that a rerun alone did not reproduce. The
-  # cluster stays shared, so the port and the start-up cost do not multiply.
-  # See docs/dantotsus/four-worktrees-one-test-database.md.
+  # One database per checkout: agents in several worktrees truncated each
+  # other's tables (docs/dantotsus/four-worktrees-one-test-database.md).
   CHECKOUT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
   CHECKOUT_KEY=$(printf '%s' "$CHECKOUT_ROOT" | cksum | awk '{print $1}')
   DB_NAME="${APP_SLUG//-/_}_${DB_PURPOSE}_${CHECKOUT_KEY}"

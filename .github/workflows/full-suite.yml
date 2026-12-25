@@ -1,14 +1,8 @@
 # The unscoped gate: every application, every suite, mutation included.
 #
-# Pre-push and `ci` are both scoped — pre-push mutates only the pure files a
-# push touches, `ci` tests only the apps a pull request changes. That is what
-# keeps them affordable enough to be run rather than skipped, and it leaves one
-# hole: a change in app A that resurrects a mutant in app B, or in a file the
-# push never touched. This workflow is that hole's backstop. It runs after the
-# merge, on main, where nobody is waiting on it.
-#
-# One job per app, in parallel, so wall-clock is the slowest single app rather
-# than the sum of four.
+# `ci` tests and mutates only what a pull request changes, so a change in app A
+# can bring back a mutant in app B unseen. This runs after the merge, on main,
+# one job per app, where nobody waits on it.
 
 name: full-suite
 

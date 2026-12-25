@@ -53,7 +53,7 @@ None apart from the eradication.
 
 ## Eradication
 
-**Type:** DevX check (level 2). A list excuses the scroll only when it fills half the window or more. Under 375 x 667 the scan says nothing.
+**Type:** DevX check (level 2). A list excuses the scroll only when it fills half the window or more. On a window smaller than the screens that must fit, the scan says nothing.
 
 **Reference:** the commit adding this file.
 

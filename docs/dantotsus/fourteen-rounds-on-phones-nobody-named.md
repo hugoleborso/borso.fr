@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: high
 related-pr: '#558'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: [.claude/agents/visual-validator.md]
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [scripts/hooks/checks/screen-fits.core.ts, scripts/browser/screens.ts, .claude/agents/visual-validator.md]
 time-to-detect: days
 tags: [meta, review, agents, cost, self-improvement-loop]
 zone: .claude/agents/visual-validator.md
@@ -15,8 +15,6 @@ recurs: [one-hundred-and-twenty-three-reports-for-one-rule, the-screen-sizes-tha
 ---
 
 # Fourteen rounds on phones nobody named
-
-Analysis. The operator has not chosen the fix yet.
 
 ## User impact
 
@@ -51,22 +49,23 @@ The reports were counted with `git diff --diff-filter=A` on the merge. The 48 ro
 
 ## Countermeasure
 
-None shipped. The choice is the operator's, because it decides which phones may show a defect.
+The first proposal was one smallest phone, 375 x 667. The operator asked « Est-ce qu'il faut pas juste tester plusieurs écrans ? ». That size is the whole screen of an iPhone SE, and Safari's bars leave about 553 px of it. Nine of the 31 `ScreenPlacementBreach` events of Pragma, read in Sentry, show 651 px of height for an iPhone in Safari, 703 to 767 for Android and 802 to 848 for an installed app. Their widths are not recorded.
 
-- **A. The smallest phone is 375 x 667, held upright.** Nothing is checked below. A member with a smaller phone, or one held sideways, may meet a cut screen, and nobody is told before.
-- **B. The smallest phone is 320 x 568, held upright.** Sideways is not checked. More screens need a layout of their own, and part of the 14 rounds stays.
-- **C. As today.** Any size counts, and the search has no end.
-
-A is recommended. It is the size the standard already names. Which phones members use was not measured.
+He chose six screens on 2026-12-25. Four must hold a screen whole: 375 x 553, 390 x 650, 412 x 720 and 1280 x 720. On 320 x 568 and 667 x 375 the page may scroll, as long as every part can be reached.
 
 ## Eradication
 
-**Type:** knowledge (level 5), until the choice is made. Then one line in the standard names the size, the validator's sweep starts there, and `screen-fits` already stays silent below 375 x 667.
+**Type:** DevX check (level 2). The six sizes sit once, in `SCREENS`. `screen-fits` reads them to judge a screenshot, and `scripts/browser/screens.ts` shoots a page on all six, so whoever writes the screen runs the validator's check first. The validator's definition allows no other size.
 
-**Reference:** none yet.
+**Reference:** the commit adding this file.
 
-**Proof it can fail:** none yet.
+```diff
+-  if (innerWidth < 375 || innerHeight < 667) return '[]';
++  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return '[]';
+```
 
-**Limit:** the number of rounds stays without an upper bound.
+**Proof it can fail:** `screens.ts` run on Pragma's production build in this session printed "the page scrolls down: 618 px in 553 px, 134 px of it one list" for the home page at 375 x 553, and `fits` on the three other screens. The catalogue and the tasks fit on all four.
+
+**Limit:** no hook stops a validator from trying a seventh size. A defect on another size can reach production, which the operator accepted. 375 x 553 is stricter than the rule before, and screens that scroll there are brought in line when a change touches them.
 
 **Similar instances:** PRs #552 and #557 took 18 rounds between them on the same question, as the validator's definition records.

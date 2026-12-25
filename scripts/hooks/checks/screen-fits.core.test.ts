@@ -150,9 +150,13 @@ describe('the scan, on a page that holds one list', () => {
 
   it.each([
     ['held sideways', { innerWidth: 667, innerHeight: 375 }],
-    ['narrower than 375 px', { innerWidth: 320, innerHeight: 667 }],
+    ['narrower than 375 px', { innerWidth: 320, innerHeight: 568 }],
   ])('says nothing on a phone %s, where the rule asks only that all is reached', (_shape, size) => {
     expect(scanPageHolding(SHORT_LIST, 676, size)).toEqual([]);
+  });
+
+  it('reports a scroll on the lowest phone that must hold a screen whole', () => {
+    expect(scanPageHolding(SHORT_LIST, 676, { innerWidth: 375, innerHeight: 553 })).toHaveLength(1);
   });
 
   it('counts nothing for a list of a single row', () => {

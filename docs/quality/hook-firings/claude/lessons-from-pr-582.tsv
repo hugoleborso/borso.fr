@@ -1,3 +1,7 @@
 2026-12-25	knowledge-triggers	context	20
 2026-12-25	screen-fits	context	1
 2026-12-25	session-start	context	1
+2026-12-25	knowledge-triggers	context	2
+2026-12-25	no-swallowed-push	refuse	1
+2026-12-25	notification-gets-no-reply	context	2
+2026-12-25	session-start	context	2
