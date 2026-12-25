@@ -1,6 +1,6 @@
 # The whole band is on the phone, with or without network
 
-> Draft of 2026-12-25. Every open question has its answer. The operator has not ratified the whole yet.
+> Ratified by the operator on 2026-12-25.
 
 ## Perspectives confronted
 
@@ -79,7 +79,7 @@ No new screen. The existing screens show with no network what they show today. T
 | How long does the phone keep the data? | Until sign-out, 30 days, or 7 days as today | Until sign-out (operator, 2026-12-25) |
 | How does a member know the data is old? | The date when older than a day, always, or never | The date when it is not from the same day (operator, 2026-12-25) |
 | Which library carries it? | [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md), options A to G | TanStack DB (operator, 2026-12-25) |
-| When is a change answered 500 set aside? | | Eight tries (author, to ratify) |
+| When is a change answered 500 set aside? | Eight tries, or ten minutes as today | Eight tries, about two minutes (operator, 2026-12-25) |
 
 **Out of scope:** the other applications, visitors with no account, the merge of two edits of one text, and changes made by an assistant through MCP.
 
