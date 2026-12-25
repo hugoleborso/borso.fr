@@ -73,7 +73,7 @@ async function shoot(name: string): Promise<void> {
   const picture = join(outDirectory, `${name}.png`);
   execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', picture]);
   const orientation = await call('GET', `${session}/orientation`);
-  if (orientation === 'LANDSCAPE') execFileSync('sips', ['--rotate', '270', picture]);
+  if (orientation === 'LANDSCAPE') execFileSync('/usr/bin/sips', ['--rotate', '270', picture]);
 }
 
 async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
