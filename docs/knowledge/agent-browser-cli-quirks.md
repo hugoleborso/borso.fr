@@ -595,3 +595,10 @@ Each was seen by its validators, on 0.45.0.
 ## Playwright's first page is not always agent-browser's (PR #576, December 2026)
 
 Attached with `connectOverCDP`, `browser.contexts()[0].pages()[0]` was Chrome's hidden `chrome://new-tab-page/` in two starts out of three (measured on 0.45.0). A script that navigates it leaves two tabs of the application. agent-browser then holds the one the script opened, which never received `set viewport`: its next screenshot came out at 1280 x 577 instead of 375 x 667. Pick the page by its URL, `pages().find((page) => page.url().startsWith(appUrl))`, and run `set viewport` again after a script that opened a page.
+
+## Traps seen on PR #582 (December 2026)
+
+- `network route` has no `--status`. It prints its usage and exits 1, so a script without `set -e` goes on with no route, and a deletion meant to be refused reached the server. To answer a status, use Playwright's `page.route` over CDP, or `Fetch` over raw CDP when the machine is loaded, because `page.route` then left pages blank for over 14 s.
+- A script attached with `connectOverCDP` can print its last line and stay alive for 10 to 40 minutes after `browser.close()`. End it with `process.exit()`.
+- Four sweeps in parallel on one session change each other's viewport, insets and network state. Run one sweep per session.
+- A script written for another run can exit 0 and print nothing. Count the cases it measured before you read an empty answer as a pass.

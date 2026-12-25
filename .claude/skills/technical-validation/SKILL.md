@@ -21,7 +21,7 @@ The inputs:
 - `plan_path` is `plan/plan.md` beside the spec's folder, or `none` when the tier wrote no plan.
 - `app_pkg` is `@borso-app/<app>`, or `@borso/infra` for `infra`.
 - `report_path` is `docs/features/<app>/<slug>/validation/technical-validation-<stamp>.md`, with the stamp printed by `date -u +%Y-%m-%d-%H%M`.
-- `work_dir` is `<scratchpad>/technical-<app>-<stamp>`, a folder no other agent has.
+- `work_dir` is `<scratchpad>/technical-<slug>-<stamp>`, a folder no other agent has.
 
 The agent reads its round and its base from the reports the branch already holds, so the brief names neither.
 

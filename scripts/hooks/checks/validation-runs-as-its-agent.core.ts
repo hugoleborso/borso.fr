@@ -34,6 +34,14 @@ function refuseOtherTestData(prompt: string, folder: string, world: HookWorld): 
   ]);
 }
 
+function refuseSharedServer(prompt: string): Verdict | null {
+  if (!/dev_url:/u.test(prompt)) return null;
+  return refuse(RULE, 'a visual brief hands over a server that something else can change', [
+    'On PR #582 validators sharing one server deleted each other’s rows, and an edit reloaded their pages.',
+    'Replace the dev_url line with app: <folder under apps/>. The validator serves its own worktree.',
+  ]);
+}
+
 function refuseUnboundedRecheck(prompt: string, world: HookWorld): Verdict {
   const reportPath = /report_path:\s*(\S+)/u.exec(prompt)?.[1];
   const rows = /rows_to_check:[ \t]*(\S+)/u.exec(prompt)?.[1] ?? 'all';
@@ -57,7 +65,7 @@ export const validationRunsAsItsAgent: Check = {
       const agentType = input.tool_input?.['subagent_type'] ?? 'general-purpose';
       if (typeof prompt !== 'string') return PASS;
       return agentType === 'visual-validator'
-        ? refuseUnboundedRecheck(prompt, world)
+        ? (refuseSharedServer(prompt) ?? refuseUnboundedRecheck(prompt, world))
         : refuseBriefThatValidates(prompt, String(agentType));
     }
     const requested = input.tool_input?.['skill'];

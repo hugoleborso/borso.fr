@@ -17,7 +17,7 @@ INPUTS:
                                      # `none` on a Tier 1 change or a kaizen sweep: no plan row
 - app_pkg:      {{app_pkg}}          # e.g. @borso-app/borso-fr
 - report_path:  {{report_path}}      # relative to your worktree root
-- work_dir:     {{work_dir}}         # <scratchpad>/technical-<app>-<stamp>; its last part is your label
+- work_dir:     {{work_dir}}         # <scratchpad>/technical-<slug>-<stamp>; its last part is your label
 
 Walk the five validation categories of your definition for the round it derives. Write every log, backup and probe inside work_dir. Write the report at report_path and return only its path.
 
