@@ -1,0 +1,13 @@
+open https://mois-des-darons-pr-579.preview.borso.fr/
+pause 3000
+shot 01-start
+eval document.body.innerText.slice(0, 400)
+eval JSON.stringify({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio, ua: navigator.userAgent, coarse: matchMedia('(pointer: coarse)').matches })
+eval [...document.querySelectorAll('button, input, a')].map((e) => e.tagName + ':' + (e.getAttribute('aria-label') || e.innerText || e.type)).join(' | ')
+rotate landscape
+shot 02-landscape
+rotate portrait
+tap input
+shot 03-keyboard
+type Bricole
+shot 04-typed

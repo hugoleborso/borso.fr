@@ -5,11 +5,11 @@ import {
   emulateTouch,
   openSession,
   pause,
-  FIRST_VISIBLE_SCRIPT,
   PROBE_SIGNAL,
   READ_PAGE_SCRIPT,
   RESET_PROBE_SCRIPT,
 } from './cdp-session';
+import { FIRST_VISIBLE_SCRIPT } from './first-visible';
 import {
   judgeTouchTap,
   parseTapPoint,

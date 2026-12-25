@@ -1,0 +1,61 @@
+name: iphone
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: 'What to do in Safari, one step a line.'
+        required: true
+        type: string
+      device:
+        description: 'Simulator to use.'
+        default: 'iPhone 17'
+        type: string
+  push:
+    branches: [claude/iphone-simulator]
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      DEVICE: ${{ inputs.device || 'iPhone 17' }}
+      STEPS: ${{ inputs.steps }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Boot the simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available
+          udid="$(xcrun simctl list devices available --json |
+            jq -er --arg name "$DEVICE" '[.devices[][] | select(.name == $name)] | last.udid')"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Install Appium
+        run: |
+          set -euo pipefail
+          npm install --global appium@4.1.0
+          appium driver install xcuitest@13.13.1
+          appium driver run xcuitest download-wda -- --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios
+          ls -R "$RUNNER_TEMP/wda" | head -20
+      - name: Drive Safari
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$UDID"
+          if [ -n "$STEPS" ]; then printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"; else cp trial.steps "$RUNNER_TEMP/steps"; fi
+          mkdir -p "$RUNNER_TEMP/iphone"
+          appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
+          for _ in $(seq 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 1; done
+          node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" "$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone
+          path: ${{ runner.temp }}/iphone
+          retention-days: 7
