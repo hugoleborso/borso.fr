@@ -15,7 +15,7 @@ interface CoachCelebrationProps {
   onNext: () => void;
 }
 
-const STAGE_CLASS = 'flex w-full flex-col items-center gap-3 text-center';
+const STAGE_CLASS = 'flex w-full flex-col items-center gap-3 shorter:gap-1 text-center';
 const HINT_CLASS = 'text-sm font-semibold underline underline-offset-4';
 
 // @FollowsBlueprint molecule-presentational
@@ -28,7 +28,7 @@ export function CoachCelebration({
   const { t } = useTranslation();
   const scene = (
     <span key={celebration.kind} className={STAGE_CLASS}>
-      <span className="relative block w-36">
+      <span className="relative block w-36 shorter:w-21 [body:has([data-band])_&]:shorter:w-10">
         <CelebrationBurst kind={BURST_BY_CELEBRATION[celebration.kind]} />
         <CoachAvatar characterId={characterId} mood="proud" />
       </span>

@@ -55,5 +55,5 @@ it.each([
   ['a trap card', TRAP_DECK],
 ])('says it is the opponent who moves on %s', async (_label, deck) => {
   await openReview(deck);
-  expect(screen.getByText("Opponent's move")).toBeTruthy();
+  expect(await screen.findByText("Opponent's move")).toBeTruthy();
 });

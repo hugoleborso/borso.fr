@@ -109,7 +109,7 @@ export function SettingsSheet({ isOpenedOnSignIn, onClose }: SettingsSheetProps)
         idPrefix={SETTINGS_TABS_ID}
         onSelect={setShownSection}
       />
-      <div className="min-h-100">
+      <div className="min-h-100 shorter:min-h-82 shorter:[&>[role=tabpanel]]:gap-3">
         <TabPanel idPrefix={SETTINGS_TABS_ID} tabId="look" isSelected={shownSection === 'look'}>
           <CoachPicker />
           <BoardPicker />

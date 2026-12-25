@@ -60,7 +60,11 @@ function Cadence({ view, onSelect }: CadenceProps) {
 
 function EdgeCaption() {
   const { t } = useTranslation();
-  return <p className="text-sm text-ink-muted">{t('progress.openings.edge-caption')}</p>;
+  return (
+    <p className="text-sm text-ink-muted shorter:leading-none">
+      {t('progress.openings.edge-caption')}
+    </p>
+  );
 }
 
 const CAPTION_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
@@ -84,24 +88,27 @@ function AllOpeningsRow({ progress, hasGames, isNothingFound }: AllOpeningsRowPr
   const Caption = CAPTION_BY_HAVING_GAMES[`${hasGames}`];
   const Invitation = INVITATION_BY_NEED[`${!hasGames && !isNothingFound}`];
   return (
-    <li className="flex flex-col gap-2 py-3 short:py-2 border-b border-rule last:border-b-0">
+    <li className="flex flex-col gap-2 shorter:gap-1 py-3 short:py-2 shorter:py-1 border-b border-rule last:border-b-0">
       <h3 className="font-heading font-heavy leading-tight">{t('progress.openings.all')}</h3>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+      <div className="grid grid-cols-2 shorter:grid-cols-[auto_auto_auto] shorter:justify-between gap-x-3 shorter:gap-x-1.5 gap-y-2 shorter:gap-y-1">
         <ProgressFigure
           label={t('progress.openings.training')}
           reading={readStanding(progress.training)}
+          notesPlaceWhenShorter="under"
         />
         <ProgressFigure
           label={t('progress.openings.games')}
           reading={readPerformance(progress.games)}
+          notesPlaceWhenShorter="under"
         />
-        <div className="col-start-2">
+        <div className="col-start-2 shorter:col-start-3 shorter:row-start-1">
           <ProgressFigure
             label={t('progress.openings.recent')}
             reading={readPerformance(progress.recentGames)}
+            notesPlaceWhenShorter="under"
           />
         </div>
-        <div className="col-start-1 row-start-2">
+        <div className="col-start-1 row-start-2 shorter:col-span-3">
           <Caption />
         </div>
       </div>
@@ -156,12 +163,16 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
   );
 }
 
+const SECTION_CLASS =
+  'flex flex-col gap-3 short:gap-2 shorter:flex-row shorter:flex-wrap shorter:gap-1.5 shorter:[&>div]:w-full ' +
+  'shorter:[&>select]:px-1.5 shorter:[&>select:has(+div)]:grow shorter:[&>input]:px-1.5 shorter:[&>input]:flex-1 shorter:[&>input]:placeholder:tracking-tight';
+
 // @FollowsBlueprint organism-table-dispatch
 export function ProgressOpenings({ hasGames }: { hasGames: boolean }) {
   const [view, setView] = useState<TimeClassView>('all');
   const progress = useOpeningProgress(view);
   return (
-    <section className="flex flex-col gap-3 short:gap-2">
+    <section className={SECTION_CLASS}>
       <Cadence view={view} onSelect={setView} />
       <OpeningList progress={progress} hasGames={hasGames} />
     </section>

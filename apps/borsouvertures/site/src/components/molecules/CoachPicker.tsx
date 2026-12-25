@@ -11,7 +11,7 @@ export function CoachPicker() {
   const chosenId = useCoachCharacterId();
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-bold">{t('looks.coach')}</legend>
+      <legend className="mb-2 shorter:mb-1 font-bold">{t('looks.coach')}</legend>
       <div className="grid grid-cols-4 gap-1">
         {Object.values(COACH_CHARACTERS).map((character) => (
           <PictureOption
@@ -21,7 +21,7 @@ export function CoachPicker() {
             isChosen={character.id === chosenId}
             onChoose={() => setCoachCharacter(character.id)}
           >
-            <span aria-hidden="true" className="w-16">
+            <span aria-hidden="true" className="w-16 shorter:w-14">
               <CoachAvatar characterId={character.id} mood="calm" />
             </span>
           </PictureOption>

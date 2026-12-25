@@ -43,7 +43,7 @@ export function ProgressScreen({ decks }: AppScreenProps) {
   const hasGames = usePlayedGames().length > 0;
   const [shownSection, setShownSection] = useState<ProgressSection>('openings');
   return (
-    <div className="flex flex-col gap-4 short:gap-2 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-4 short:gap-2 shorter:gap-1.5 w-full max-w-xl mx-auto">
       <DisplayTitle text={t('progress.title')} size="screen" />
       <SectionTabs
         tabs={PROGRESS_SECTIONS.map((section) => ({

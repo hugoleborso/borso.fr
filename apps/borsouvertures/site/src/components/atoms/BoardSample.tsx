@@ -11,7 +11,7 @@ export function BoardSample({ theme, whitePieceUrl, blackPieceUrl }: BoardSample
   return (
     <span
       aria-hidden="true"
-      className="grid grid-cols-2 w-22 overflow-hidden rounded-lg shadow-board"
+      className="grid grid-cols-2 w-22 shorter:w-18 overflow-hidden rounded-lg shadow-board"
     >
       <span style={{ backgroundColor: theme.light }}>
         <img src={blackPieceUrl} alt="" className="block w-full aspect-square" />

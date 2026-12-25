@@ -16,7 +16,7 @@ export function CoachSessionCelebration({ mood }: CoachSessionCelebrationProps) 
   const [celebration, ...next] = celebrations;
   if (celebration === undefined) {
     return (
-      <div className="w-36">
+      <div className="w-36 shorter:w-21">
         <CoachAvatar characterId={characterId} mood={mood} />
       </div>
     );

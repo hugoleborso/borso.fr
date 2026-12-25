@@ -19,10 +19,11 @@ const NUMBER_CLASS =
   ' relative z-1 -mt-3 text-giant tabular-nums text-on-goal-number animate-goal-number';
 
 const TITLE_CLASS =
-  DISPLAY_CLASS + ' relative z-1 mt-5 py-1.5 text-4xl leading-[1.1] text-on-goal-title';
+  DISPLAY_CLASS +
+  ' relative z-1 mt-5 shorter:mt-2 py-1.5 text-4xl leading-[1.1] text-on-goal-title';
 
 const FLAME_CLASS =
-  'relative z-1 flex items-center gap-2 mt-5 py-1.5 pl-3 pr-4.5 rounded-full ' +
+  'relative z-1 flex items-center gap-2 mt-5 shorter:mt-2 py-1.5 pl-3 pr-4.5 rounded-full ' +
   'bg-goal-flame text-on-goal-flame text-lg font-bold animate-goal-flame';
 
 // @FollowsBlueprint molecule-presentational
@@ -43,7 +44,7 @@ export function TrainingGoalReached({
         <GoalDecor />
       </div>
       <div className="relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pt-[env(safe-area-inset-top)] text-center">
-        <div className="w-54 origin-bottom animate-goal-coach">
+        <div className="w-54 shorter:w-34 origin-bottom animate-goal-coach">
           <div className="origin-bottom animate-goal-coach-idle">{coach}</div>
         </div>
         <p className={NUMBER_CLASS}>

@@ -32,7 +32,7 @@ export function IdeaPanel({ idea }: IdeaPanelProps) {
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
         {hasMoreToRead ? (
-          <div className="-my-3.5 -mr-2">
+          <div className="relative z-1 -my-3.5 -mr-2">
             <Button
               label={t('review.idea.read-all')}
               variant="quiet"

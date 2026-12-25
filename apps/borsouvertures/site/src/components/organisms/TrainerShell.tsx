@@ -21,7 +21,7 @@ const SCREEN_CLASS =
   '[@media(min-height:45rem)]:has-[[data-coach-scene]]:h-svh [@media(min-height:45rem)]:has-[[data-coach-scene]]:[container:screen/size]';
 
 const SHELL_CLASS =
-  'flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] roomy:px-6 ' +
+  'flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] shorter:pb-[calc(var(--spacing-tab-bar)+0.5rem)] roomy:px-6 ' +
   'has-[[data-board-stage]]:max-w-none has-[[data-board-stage]]:p-0! has-[[data-board-stage]]:[&>:not(main)]:hidden';
 
 const SHELL_CLASS_BY_ROOM: ValueByFlag<string> = {

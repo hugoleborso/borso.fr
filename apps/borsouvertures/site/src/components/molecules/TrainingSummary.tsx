@@ -60,11 +60,11 @@ const SUMMARY_CLASS_BY_MISSED: ValueByFlag<string> = {
 };
 
 const FIGURES_CLASS =
-  'flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8';
+  'flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 shorter:gap-3 shorter:pt-3 shorter:pb-3 roomy:px-8';
 
 // @FollowsBlueprint component-lookup-table
 const FIGURES_CLASS_BY_MISSED: ValueByFlag<string> = {
-  true: FIGURES_CLASS + ' short:gap-3 short:pt-3 short:pb-3',
+  true: FIGURES_CLASS + ' short:gap-3 short:pt-3 short:pb-3 shorter:gap-2 shorter:pt-2',
   false: FIGURES_CLASS,
 };
 

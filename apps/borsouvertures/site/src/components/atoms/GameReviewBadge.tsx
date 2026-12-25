@@ -10,7 +10,8 @@ const BADGE_CLASS = 'shrink-0 text-sm leading-5 whitespace-nowrap';
 const CLASS_BY_KIND: Record<GameReviewKind, string> = {
   'not-analysed': BADGE_CLASS + ' opacity-70',
   'nothing-to-replay': BADGE_CLASS + ' opacity-70',
-  'to-replay': BADGE_CLASS + ' px-2 rounded-badge bg-points text-on-points font-bold',
+  'to-replay':
+    BADGE_CLASS + ' px-2 max-roomy:px-1.5 rounded-badge bg-points text-on-points font-bold',
   replayed: BADGE_CLASS + ' font-bold',
 };
 

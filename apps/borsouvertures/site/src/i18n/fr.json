@@ -334,7 +334,7 @@
   },
   "load-failure": {
     "title": "Impossible de charger les ouvertures",
-    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Rechargez la page."
+    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Recharge la page."
   },
   "board": {
     "piece": {
