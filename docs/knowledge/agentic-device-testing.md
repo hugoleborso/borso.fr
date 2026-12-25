@@ -1,5 +1,5 @@
 ---
-summary: 'A 375 px Chromium resize is not a phone test; a real tap here is `scripts/phone.sh touch <selector>`, and the sandbox has no `/dev/kvm` and no Xcode for simulators or emulators.'
+summary: 'A 375 px Chromium resize is not a phone test; a real tap here is `scripts/phone.sh touch <selector>`, and Safari on an iPhone simulator is `scripts/iphone.sh`, which runs on a GitHub macOS machine.'
 triggers:
   paths:
     - 'apps/*/site/index.html'
@@ -9,6 +9,7 @@ triggers:
     - 'apps/*/site/src/components/organisms/Galaxy.tsx'
   commands:
     - 'scripts/phone\.sh'
+    - 'scripts/iphone\.sh'
     - '\bset viewport 3[0-9][0-9]\b'
     - '\b(adb|xcrun simctl)\b'
 ---
@@ -51,8 +52,8 @@ emulator or a real phone is the real check.
 ## What does not work in the Claude Code web sandbox
 
 The sandbox this repository's agent sessions run in is Linux x86_64 with no
-`/dev/kvm`, no Android SDK platform tools, and no macOS. So an agent session on
-the web can drive Chromium and nothing else.
+`/dev/kvm`, no Android SDK platform tools, and no macOS. So Chromium is the only
+browser that runs in it. An iPhone runs elsewhere, as the next section says.
 
 Last verified: 2026-08-15 — `uname -sm` answered `Linux x86_64`, `ls /dev/kvm`
 found nothing, and neither `adb` nor `emulator` is on `PATH`.
@@ -69,17 +70,34 @@ When any of the three is missing, say so and return a partial verdict. Do not
 resize a desktop Chromium window and report it as a phone result, because the
 four differences above are exactly what the phone pass exists to catch.
 
-When the operator asks what a session needs for an iOS check, the answer is
-his Mac. A cloud session can attach one folder of his computer through Remote
-Control (`list_computer_folders`, then `request_computer_folder`). On a Mac
-with Xcode, `xcrun simctl` boots an iPhone simulator whose Safari opens the
-preview URL. The operator asked this on PR #505, after a gap said only
-Chromium runs here. Whether his Mac has Xcode installed is unknown.
-
 The operator never tests a preview. A pull request names what only a device
 can confirm as a gap under *Validation*, and a check the app runs on itself,
 such as `ScreenPlacementBreach`, reports it from real phones once live. CI
 keeps the Chromium viewport pass.
+
+## Safari on an iPhone simulator
+
+`scripts/iphone.sh <steps file> <output folder>` plays a list of steps in Safari
+on an iPhone simulator and brings the pictures back. Its header lists the steps.
+It runs on a GitHub macOS machine, for free on a public repository
+([ADR-2026-12-25T1820](../adr/2026-12-25T1820-iphone-simulator-on-github-macos-machines.md)).
+
+It opens public URLs only, so check a preview. The log and the pictures are
+public, so use a preview's seeded accounts and never a real one.
+
+A preview is not dated. For an app whose screen depends on the date, call its
+`/api/__test/clock` route from an `eval` step.
+
+A run took from 8 to 15 minutes on 2026-12-25, once a Mac was free. GitHub gives
+up when no Mac comes free in 15 minutes, which happened to two runs that evening,
+and the script then says to run it again. So play the steps in Chromium first,
+and put every screen of one check in one file.
+
+Sign in with a `fetch` in an `eval` step. The form brings the Save Password
+prompt of iOS, which hides the page until `press Not Now`.
+
+`eval` returns a value and does not wait for a promise. Store the answer on
+`window`, add a `pause`, and read it with a second `eval`.
 
 ## A change to the visible screen on iOS
 
@@ -104,7 +122,7 @@ them into another app. Move an element in-flow, or hide it while typing, before
 reaching for `visualViewport`.
 
 Chromium here opens no keyboard and has no rubber-band bounce, so these states
-never occur in the sandbox:
+never occur in the sandbox. The simulator opens the keyboard:
 
 | State on an iPhone | What moves | What broke when it was forgotten |
 | --- | --- | --- |
