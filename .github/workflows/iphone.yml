@@ -16,8 +16,6 @@ on:
         description: 'Name that finds this run again.'
         default: by hand
         type: string
-  push:
-    branches: [claude/iphone-simulator]
 
 permissions:
   contents: read
@@ -27,7 +25,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 25
     env:
-      DEVICE: ${{ inputs.device || 'iPhone 17' }}
+      DEVICE: ${{ inputs.device }}
       STEPS: ${{ inputs.steps }}
       APPIUM: 4.1.0
       XCUITEST: 13.13.1
@@ -68,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/iphone"
-          if [ -n "$STEPS" ]; then printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"; else cp trial.steps "$RUNNER_TEMP/steps"; fi
+          printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"
           ~/iphone-driver/node_modules/.bin/appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
           curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
           node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" \
