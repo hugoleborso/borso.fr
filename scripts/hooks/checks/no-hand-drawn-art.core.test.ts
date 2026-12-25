@@ -43,10 +43,10 @@ describe('noHandDrawnArt', () => {
     ).toEqual({
       kind: 'refuse',
       rule: 'no-hand-drawn-art',
-      summary: 'wrote SVG drawing with no named source, an illustration drawn by hand',
+      summary: 'wrote a drawing or a sound with no named source, made by hand',
       lines: [
-        '[no-hand-drawn-art] This writes SVG path data or shapes into site/src or site/public with no named source, so it is a drawing made by hand.',
-        '[no-hand-drawn-art] Search free-licensed art instead: icons already installed (lucide-react), iconify, game-icons.net, CC0 packs.',
+        '[no-hand-drawn-art] This writes SVG path data, shapes or a synthesised sound into site/src or site/public with no named source, so it is made by hand.',
+        '[no-hand-drawn-art] Search free-licensed art instead: icons already installed (lucide-react), iconify, game-icons.net, CC0 packs, and OpenGameArt for recorded sounds.',
         '[no-hand-drawn-art] Composite two to four candidates on the real screen, side by side, publish that image and let the operator pick.',
         "[no-hand-drawn-art] Then put `@AssetSource <url> <license>` in the file and credit it in the app's CREDITS.md.",
       ],
@@ -67,6 +67,14 @@ describe('noHandDrawnArt', () => {
       'a Write of the favicon PR #493 invented, made of shapes in site/public',
       'Write',
       { file_path: PUBLIC_SVG, content: INVENTED_FAVICON },
+    ],
+    [
+      'a Write of the tones PR #580 first synthesised for a dice roll',
+      'Write',
+      {
+        file_path: SITE_FILE.replace('.tsx', '.ts'),
+        content: 'const tone = context.createOscillator();',
+      },
     ],
     [
       'a Bash heredoc into a relative site/src path',
@@ -97,7 +105,7 @@ describe('noHandDrawnArt', () => {
       'Bash',
       { command: `node -e "fs.writeFile( '${PUBLIC_SVG}', '<polyline />')"` },
     ],
-  ])('refuses a drawing written through %s', (_shape, tool, toolInput) => {
+  ])('refuses art made by hand, written through %s', (_shape, tool, toolInput) => {
     expect(noHandDrawnArt.run(buildInput(toolInput, tool), WORLD).kind).toBe('refuse');
   });
 

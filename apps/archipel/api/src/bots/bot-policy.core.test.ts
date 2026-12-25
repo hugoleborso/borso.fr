@@ -18,7 +18,13 @@ import {
   withHand,
   withRoads,
 } from '@domain/rules/game-fixture.test-utils';
-import { type BotGame, makeBotSettings, playBotGame, viewOf } from './bot-game.test-utils';
+import {
+  type BotGame,
+  makeBotSettings,
+  playBotGame,
+  playBotGameShowing,
+  viewOf,
+} from './bot-game.test-utils';
 import { pickAtRandom } from './bot-decision.core';
 import { decideBotAction } from './bot-policy.core';
 import { canPartnerWinAfter } from './bot-trade.core';
@@ -399,6 +405,18 @@ function listStates(game: BotGame): GameState[] {
   });
 }
 
+function isWaitingWhileTheClockRuns(state: GameState): boolean {
+  return state.phase === 'rush-live' && state.pending.length > 0;
+}
+
+function listChosenDice({ records }: BotGame) {
+  return records.flatMap(({ action, revision }) =>
+    action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
+      ? [{ revision, dice: action.card.dice }]
+      : [],
+  );
+}
+
 function hasRolledSeven(state: GameState): boolean {
   const [first, second] = state.diceHistory.at(-1)?.dice ?? [1, 1];
   return first + second === BLOCKER_TOTAL;
@@ -509,15 +527,17 @@ describe('a whole game of the city expansion paired with another option', () => 
   it.each(CITIES_PAIRINGS)(
     'ends without a stall, every play able to happen, with $label',
     ({ level, settings, seed }) => {
-      const game = playBotGame({
-        settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
-        profiles: STYLED(level),
-        seed,
-        recordBudget: RECORD_BUDGET,
-      });
+      const game = playBotGameShowing(
+        {
+          settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
+          profiles: STYLED(level),
+          seed,
+          recordBudget: RECORD_BUDGET,
+        },
+        ({ records }) => records.some(({ action }) => action.type === 'play-progress-card'),
+      );
       const states = listStates(game);
       expect(game.final.winner).not.toBeNull();
-      expect(game.records.some(({ action }) => action.type === 'play-progress-card')).toBe(true);
       expect(states.filter((state) => state.phase === 'rush-paused').every(hasRolledSeven)).toBe(
         true,
       );
@@ -525,31 +545,29 @@ describe('a whole game of the city expansion paired with another option', () => 
   );
 
   it('waits on decisions while the clock of a rush runs', () => {
-    const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's10' }),
-      profiles: STYLED('casual'),
-      seed: 10,
-      recordBudget: RECORD_BUDGET,
-    });
-    const waiting = listStates(game).filter(
-      (state) => state.phase === 'rush-live' && state.pending.length > 0,
+    const game = playBotGameShowing(
+      {
+        settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's10' }),
+        profiles: STYLED('casual'),
+        seed: 10,
+        recordBudget: RECORD_BUDGET,
+      },
+      (played) => listStates(played).some(isWaitingWhileTheClockRuns),
     );
-    expect(waiting.length).toBeGreaterThan(0);
+    expect(game.final.winner).not.toBeNull();
   });
 
   it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
-    const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's11' }),
-      profiles: STYLED('casual'),
-      seed: 11,
-      recordBudget: RECORD_BUDGET,
-    });
-    const chosen = game.records.flatMap(({ action, revision }) =>
-      action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
-        ? [{ revision, dice: action.card.dice }]
-        : [],
+    const game = playBotGameShowing(
+      {
+        settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's11' }),
+        profiles: STYLED('casual'),
+        seed: 11,
+        recordBudget: RECORD_BUDGET,
+      },
+      (played) => listChosenDice(played).length > 0,
     );
-    expect(chosen.length).toBeGreaterThan(0);
+    const chosen = listChosenDice(game);
     expect(
       chosen.map(
         ({ revision }) =>

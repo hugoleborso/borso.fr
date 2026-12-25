@@ -164,6 +164,14 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     expect(calls).toEqual([]);
   });
 
+  it('runs nothing for the Vitest config of browser tests, which Stryker never reads', () => {
+    const repository = createRepository();
+    repository.writeFiles({ 'apps/web/vitest.browser.config.ts': 'export default {};\n' });
+
+    expect(repository.mutateChanged()).toMatchObject({ status: 0, calls: [] });
+    expect(repository.readShards()).toEqual(['1/1']);
+  });
+
   it('fails, naming the workspace, when its dry run fails', () => {
     const repository = createRepository();
     repository.writeFiles({ 'apps/game/stryker.config.js': 'export default { changed: 1 };\n' });

@@ -15,6 +15,8 @@ createRuleTester('apps/last-loop-lepin/api/src/runner/runner.schema.ts', { jsx: 
       'const department = organisation.department;',
       'const departureTime = leg.departureTime;',
       'const pieces = board.pieces;',
+      'const pieceCount = 3;',
+      'const isPromotionPiece = (piece) => piece === "queen";',
       'const instrumentSlot = lineup.instrumentSlot;',
       'const pianoBench = 1;',
       'const label = "Classement général";',
@@ -66,10 +68,6 @@ createRuleTester('apps/last-loop-lepin/api/src/runner/runner.schema.ts', { jsx: 
         errors: [{ messageId: 'frenchIdentifier' }],
       },
       {
-        code: 'const pieceCount = 3;',
-        errors: [{ messageId: 'frenchIdentifier' }],
-      },
-      {
         code: 'const departTime = 3;',
         errors: [{ messageId: 'frenchIdentifier' }],
       },
@@ -81,22 +79,8 @@ createRuleTester('apps/borsouvertures/site/components/atoms/BoardView.tsx').run(
   'no-french-identifiers (options)',
   rule,
   {
-    valid: [
-      { code: 'const dossard = 1;', options: [{}] },
-      {
-        code: 'const onPieceDrop = (from, to) => move(from, to);',
-        options: [{ allowedWords: ['piece'] }],
-      },
-      {
-        code: 'const isPromotionPiece = (piece) => piece === "queen";',
-        options: [{ allowedWords: ['piece'] }],
-      },
-    ],
+    valid: [{ code: 'const dossard = 1;', options: [{}] }],
     invalid: [
-      {
-        code: 'const onPieceDrop = (from, to) => move(from, to);',
-        errors: [{ messageId: 'frenchIdentifier' }],
-      },
       {
         code: 'const dossard = 1;',
         options: [{ additionalFrenchWords: ['dossard'] }],

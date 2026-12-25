@@ -44,6 +44,8 @@ export function createSender(socket: WebSocket): CdpSend {
       socket.send(JSON.stringify({ id, method, params }));
     });
     if (reply.error !== undefined) throw new Error(`${method}: ${reply.error.message}`);
+    const thrown = reply.result?.exceptionDetails?.exception?.description;
+    if (thrown !== undefined) throw new Error(thrown.split('\n')[0]);
     return reply.result?.result?.value;
   };
 }

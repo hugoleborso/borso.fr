@@ -77,8 +77,8 @@ if [ "$#" -gt 0 ]; then
     echo "$changed" | awk -v scope="${scope%/}" '$0 == scope || index($0, scope "/") == 1'
   done | sort -u)
 fi
-# A workspace's Stryker and Vitest configs are read by every run and listed by
-# no gated file, so a change to them alone dry-runs the workspace
+# A workspace's Stryker and Vitest configs, its browser one apart, are read by
+# every run and listed by no gated file, so a change to them alone dry-runs it
 # (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
 # glob also mutates the files it newly selects, because a dry run scores nothing
 # (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
@@ -88,7 +88,7 @@ if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
 else
   setup_workspaces=$(echo "$changed" |
-    { grep -E '(^|/)(stryker\.config\.js|vitest[^/]*\.config\.[cm]?[jt]s)$' || true; } |
+    { grep -E '(^|/)(stryker\.config\.js|vitest(\.mutation|\.timeout)?\.config\.[cm]?[jt]s)$' || true; } |
     while read -r config; do
       workspace=$(dirname "$config")
       if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi

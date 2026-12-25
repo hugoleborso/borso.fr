@@ -736,17 +736,6 @@
       }
     },
     {
-      "files": ["apps/borsouvertures/**/*.{ts,tsx}"],
-      "rules": {
-        "borso/no-french-identifiers": [
-          "error",
-          {
-            "allowedWords": ["piece"]
-          }
-        ]
-      }
-    },
-    {
       "files": ["apps/talos/**/*.{ts,tsx}"],
       "rules": {
         "borso/no-french-identifiers": [
